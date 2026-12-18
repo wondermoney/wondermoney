@@ -234,8 +234,18 @@ describe('finding or creating a household merchant', () => {
         server.em().transactional(async (tx) => {
           const merchant = await findOrCreateHouseholdMerchant(tx, tenantKey, 'Quiosque');
           release();
-          // Hold the transaction open while the other one inserts the same name.
-          await new Promise((resolve) => setTimeout(resolve, 200));
+          // The uncommitted merchant holds the household's unique name. Commit only once the
+          // other transaction's insert of the same name is waiting on it.
+          await vi.waitFor(async () => {
+            const [waiting] = await tx.getConnection().execute<{ blocked: boolean }[]>(
+              `select exists (
+                select from pg_stat_activity
+                where datname = current_database() and wait_event_type = 'Lock'
+                  and query ilike '%insert into "transaction_merchant"%'
+              ) as blocked`,
+            );
+            expect(waiting?.blocked).toBe(true);
+          }, { timeout: 10_000 });
           return merchant?.transactionMerchantKey;
         }),
         firstInserted.then(() => server.em().transactional(async (tx) => (await findOrCreateHouseholdMerchant(tx, tenantKey, 'QUIOSQUE'))?.transactionMerchantKey)),
