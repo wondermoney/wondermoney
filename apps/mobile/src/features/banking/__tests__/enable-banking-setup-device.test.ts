@@ -1,8 +1,8 @@
 import * as Linking from 'expo-linking'
 import * as WebBrowser from 'expo-web-browser'
-import { Platform } from 'react-native'
+import { Platform, Share } from 'react-native'
 
-import { openControlPanel } from '../enable-banking-setup-device'
+import { openControlPanel, shareLink } from '../enable-banking-setup-device'
 
 jest.mock('expo-linking', () => ({ openURL: jest.fn() }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
@@ -41,5 +41,34 @@ describe('openControlPanel', () => {
     Object.defineProperty(Platform, 'OS', { value: 'ios' })
     openURL.mockRejectedValue(new Error('no browser'))
     await expect(openControlPanel(URL)).resolves.toBe(false)
+  })
+})
+
+describe('shareLink', () => {
+  const originalOS = Platform.OS
+  const share = jest.spyOn(Share, 'share')
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: originalOS })
+    share.mockReset()
+  })
+  const LINK = 'https://app.example.test/en?bankKeyStep=activate'
+
+  it('shares a link on iOS, which AirDrop opens in the computer\'s browser', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'ios' })
+    share.mockResolvedValue({ action: 'sharedAction', activityType: undefined })
+    await expect(shareLink(LINK, 'Finish setting up')).resolves.toBe(true)
+    expect(share.mock.calls[0]?.[0]).toEqual({ url: LINK })
+  })
+
+  it('shares the link as the message on Android', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android' })
+    share.mockResolvedValue({ action: 'sharedAction', activityType: undefined })
+    await expect(shareLink(LINK, 'Finish setting up')).resolves.toBe(true)
+    expect(share.mock.calls[0]?.[0]).toMatchObject({ message: LINK })
+  })
+
+  it('says when the share sheet could not open', async () => {
+    share.mockRejectedValue(new Error('no sheet'))
+    await expect(shareLink(LINK, 'Finish setting up')).resolves.toBe(false)
   })
 })

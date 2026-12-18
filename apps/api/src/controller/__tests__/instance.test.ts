@@ -46,6 +46,8 @@ describe('GET /v1/instance', () => {
 
     expect((await describeInstance())).toEqual({
       apiVersion: 1,
+      // APP_URL (vitest.setup.ts): where a link to the web app goes.
+      appUrl: 'https://app.example.test',
       ...buildInfo(),
       enableBankingSetup: {
         applicationDescription: 'Personal use: reads my own bank accounts into WonderMoney.',
@@ -215,8 +217,9 @@ describe('GET /v1/instance', () => {
     for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
     const body = (await describeInstance());
     expect(body).toMatchObject({ features: { ai: { statementImport: true } } });
-    // `enableBankingSetup` carries this server's own public URLs, for registering an application.
-    const { enableBankingSetup: _setup, ...rest } = body;
+    // `enableBankingSetup` carries this server's own public URLs, for registering an application,
+    // and `appUrl` the web app's.
+    const { appUrl: _appUrl, enableBankingSetup: _setup, ...rest } = body;
     const text = JSON.stringify(rest);
     expect(text).not.toMatch(/:\/\/|https?:/u);
     for (const secret of secrets) expect(JSON.stringify(body)).not.toContain(secret);

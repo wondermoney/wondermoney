@@ -51,6 +51,9 @@ export function hostOf(url: string): string {
 
 const instanceSchema = z.object({
   apiVersion: z.number().int().positive(),
+  // The web app's address (`APP_URL`), for a link opened on another device ("Finish on a
+  // computer"). Absent on an older server, and malformed, it reads as absent.
+  appUrl: z.string().min(1).optional().catch(undefined),
   // Which build the server runs. Optional so an older server that doesn't report them still
   // parses; the More screen leaves the server line out then.
   commit: z.string().nullable().optional(),

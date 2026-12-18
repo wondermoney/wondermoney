@@ -534,6 +534,12 @@
       "importHint": "Un file esportato dalla tua banca",
       "manual": "Aggiungi un conto a mano",
       "manualHint": "Un nome e un saldo facoltativo"
+    },
+    "bankKeyWaiting": {
+      "title": "La tua chiave bancaria è in attesa di attivazione",
+      "message": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca. La chiave resta in attesa fino al {{date}}.",
+      "messageNoDate": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca.",
+      "continue": "Continua"
     }
   },
   "netWorthHistory": {
@@ -4656,6 +4662,12 @@
       "manual": {
         "action": "Aggiungi un conto manualmente",
         "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+      },
+      "computer": {
+        "action": "Completa da computer",
+        "hint": "Inviati un link a questo passaggio e continua su WonderMoney dal browser di un computer, accanto a Enable Banking.",
+        "shareTitle": "Completa la configurazione della tua chiave bancaria",
+        "failed": "Impossibile aprire la condivisione. Apri WonderMoney da un computer e continua dalla Home."
       }
     },
     "existingAccountOffers": {

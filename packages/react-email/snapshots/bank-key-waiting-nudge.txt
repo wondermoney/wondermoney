@@ -1,0 +1,149 @@
+# bank-key-waiting-nudge: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your bank key is waiting for activation
+Preheader: One step at Enable Banking, then your bank connects.
+
+Hi Marta,
+
+
+FINISH CONNECTING YOUR BANK
+
+You created an Enable Banking key to connect your bank, and it's waiting for activation. Two steps are left:
+
+1
+
+Activate the application
+
+In Enable Banking's Control Panel, choose "Activate by linking accounts" and link one of your own bank accounts.
+
+2
+
+Paste the application ID
+
+Back in WonderMoney; then you choose your bank.
+
+The key waits until 22 December 2026. After that, you start again with a new certificate. It's easiest on a computer, with Enable Banking and the setup side by side.
+
+This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
+
+Continue the setup https://app.wonder.money/en?bankKeyStep=activate
+
+You're receiving this because you created a WonderMoney account and haven't added an account to it yet.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua chave bancária está à espera de ativação
+Preheader: Um passo na Enable Banking e o teu banco fica ligado.
+
+Olá Marta,
+
+
+TERMINA A LIGAÇÃO AO TEU BANCO
+
+Criaste uma chave da Enable Banking para ligar o teu banco, e ela está à espera de ativação. Faltam dois passos:
+
+1
+
+Ativa a aplicação
+
+No Painel de Controlo da Enable Banking, escolhe "Activate by linking accounts" e liga uma das tuas contas bancárias.
+
+2
+
+Cola o ID da aplicação
+
+De volta ao WonderMoney; depois escolhes o teu banco.
+
+A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo certificado. É mais fácil num computador, com a Enable Banking e a configuração lado a lado.
+
+É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
+
+Continuar a configuração https://app.wonder.money/en?bankKeyStep=activate
+
+Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma conta.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu clave bancaria está esperando la activación
+Preheader: Un paso en Enable Banking y tu banco queda conectado.
+
+Hola Marta,
+
+
+TERMINA DE CONECTAR TU BANCO
+
+Creaste una clave de Enable Banking para conectar tu banco, y está esperando la activación. Faltan dos pasos:
+
+1
+
+Activa la aplicación
+
+En el Panel de Control de Enable Banking, elige "Activate by linking accounts" y vincula una de tus cuentas bancarias.
+
+2
+
+Pega el ID de la aplicación
+
+De vuelta en WonderMoney; después eliges tu banco.
+
+La clave espera hasta el 22 de diciembre de 2026. Después, empiezas de nuevo con un certificado nuevo. Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.
+
+Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
+
+Continuar la configuración https://app.wonder.money/en?bankKeyStep=activate
+
+Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna cuenta.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: La tua chiave bancaria è in attesa di attivazione
+Preheader: Un passaggio su Enable Banking e la tua banca è collegata.
+
+Ciao Marta,
+
+
+COMPLETA IL COLLEGAMENTO DELLA TUA BANCA
+
+Hai creato una chiave Enable Banking per collegare la tua banca, ed è in attesa di attivazione. Mancano due passaggi:
+
+1
+
+Attiva l'applicazione
+
+Nel pannello di controllo di Enable Banking, scegli "Activate by linking accounts" e collega uno dei tuoi conti bancari.
+
+2
+
+Incolla l'ID dell'applicazione
+
+Di nuovo su WonderMoney; poi scegli la tua banca.
+
+La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo certificato. È più semplice da un computer, con Enable Banking e la configurazione affiancati.
+
+È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
+
+Continua la configurazione https://app.wonder.money/en?bankKeyStep=activate
+
+Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessun conto.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -115,6 +115,11 @@ interface Props {
   onChooseBank: () => void;
   /** First run can use its own manual form; other entries reuse the account dialog. */
   onChooseManual?: () => void;
+  /**
+   * The step a link asked for (`?bankKeyStep=`), in place of the one this browser remembers. The
+   * server's pending key still decides, as it does for a remembered step (`resolveResumeStep`).
+   */
+  requestedStep?: EnableBankingSetupStep | null;
 }
 
 /**
@@ -140,6 +145,7 @@ export default function EnableBankingSetupWizard({
   onOpenChange,
   onChooseBank,
   onChooseManual,
+  requestedStep = null,
 }: Props) {
   const t = useTranslations("bankProvider.wizard");
   const tGenerated = useTranslations("bankProvider.generated");
@@ -197,7 +203,10 @@ export default function EnableBankingSetupWizard({
   const step: EnableBankingSetupStep | null =
     chosenStep ??
     (credentialKnown
-      ? resolveResumeStep(credentialQuery.data, readRememberedStep(userId))
+      ? resolveResumeStep(
+          credentialQuery.data,
+          requestedStep ?? readRememberedStep(userId),
+        )
       : null);
   const pendingExpiresAt = credentialQuery.data?.pending?.expiresAt ?? null;
   // Removed, lapsed or replaced since it was created: then it registers nothing, so it is not

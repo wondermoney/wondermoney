@@ -890,3 +890,22 @@ test("without Document Picture-in-Picture there is no floating window to offer",
 
   assert.equal(screen.queryByRole("button", { name: "Keep the steps on top" }), null);
 });
+
+test("a link's step opens the wizard there while a key waits, ahead of the step this browser remembers", async () => {
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.credential = PENDING;
+  const renderAt = () =>
+    render(
+      <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+        <EnableBankingSetupWizard entry="home_card" open requestedStep="activate" onOpenChange={vi.fn()} onChooseBank={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+  renderAt();
+  heading("Activate the application");
+  cleanup();
+
+  // The key lapsed since the link was sent: there is nothing to activate, so a new certificate first.
+  h.credential = null;
+  renderAt();
+  heading("Create the application");
+});

@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
+
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -8,6 +10,7 @@ import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import { SentEmail } from '@entity/SentEmail';
 import {
   ACTIVATION_NUDGE_EMAIL_TYPE,
@@ -49,6 +52,20 @@ async function signedUp(em: EntityManager, appuser: Appuser, daysAgo: number, ve
   );
 }
 
+/**
+ * An Enable Banking key of `appuser`'s made `daysAgo` days before {@link NOW}: by default one
+ * WonderMoney generated that waits for its application ID.
+ */
+async function bankKey(em: EntityManager, appuser: Appuser, daysAgo: number, status = EnableBankingCredentialStatus.PENDING): Promise<EnableBankingCredential> {
+  const key = em.create(EnableBankingCredential, {
+    applicationId: status === EnableBankingCredentialStatus.PENDING ? null : randomUUID(),
+    appuserKey: appuser, encryptionKeyVersion: 1, privateKeyAuthTag: 'tag', privateKeyCiphertext: 'cipher', privateKeyIv: 'iv', status,
+  }, { partial: true });
+  await em.flush();
+  await em.getConnection().execute('update "enable_banking_credential" set "created_at" = ? where "enable_banking_credential_key" = ?', [new Date(NOW.getTime() - daysAgo * DAY_MS), key.enableBankingCredentialKey]);
+  return key;
+}
+
 /** A household whose owner signed up `daysAgo` days ago and has added no account yet. */
 async function newcomer(em: EntityManager, daysAgo = 2.5, verified = true): Promise<Household> {
   const household = await seedHousehold(em);
@@ -61,8 +78,15 @@ describe('the activation nudge', () => {
   // From the migrations: whether an address is verified lives in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
 
+  /** The households the server's shared Enable Banking key covers in this test; none by default. */
+  let sharedKeyHouseholds = new Set<number>();
+  beforeEach(() => {
+    sharedKeyHouseholds = new Set();
+  });
   const run = (send: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>, now = NOW) =>
-    sendActivationNudges({ em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, now, send, spacingMs: 0 });
+    sendActivationNudges({
+      em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, mayUseSharedKey: (_em, tenantKey) => Promise.resolve(sharedKeyHouseholds.has(tenantKey)), now, send, spacingMs: 0,
+    });
   const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
 
   it('goes once to an account with no financial account two days after it signed up', async () => {
@@ -74,7 +98,7 @@ describe('the activation nudge', () => {
 
     expect(first).toMatchObject({ due: 1, sent: 1 });
     expect(later).toMatchObject({ due: 0, sent: 0 });
-    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN }]);
+    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN, variant: { kind: 'first_account' } }]);
     expect(await nudgeRow(appuser)).toMatchObject({ providerMessageIds: ['message-1'], providerOutcome: 'accepted', status: 'sent' });
   });
 
@@ -186,6 +210,93 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([otherOff.appuser.appuserKey]);
   });
 
+  describe('to someone whose bank key waits for activation', () => {
+    it('speaks of the waiting key, and of when it lapses, instead of the first account', async () => {
+      const em = db.em();
+      const waiting = await newcomer(em);
+      await bankKey(em, waiting.appuser, 1.5);
+      const plain = await newcomer(em);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      const variantOf = (appuser: Appuser) => provider.sent.find((input) => input.appuserKey === appuser.appuserKey)?.variant;
+      expect(variantOf(waiting.appuser)).toEqual({ keyExpiresAt: new Date(NOW.getTime() + 5.5 * DAY_MS), kind: 'bank_key_waiting' });
+      expect(variantOf(plain.appuser)).toEqual({ kind: 'first_account' });
+    });
+
+    it('is still sent once per account, and never again as the other kind', async () => {
+      const em = db.em();
+      const { appuser } = await newcomer(em);
+      await bankKey(em, appuser, 1);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+      await em.getConnection().execute('delete from "enable_banking_credential"');
+      const later = await run(provider.send, new Date(NOW.getTime() + DAY_MS / 2));
+
+      expect(later.due).toBe(0);
+      expect(provider.sent).toHaveLength(1);
+      expect(await nudgeRow(appuser)).toMatchObject({ status: 'sent' });
+    });
+
+    it('speaks of the first account once the key has lapsed, or when an active key stands beside it', async () => {
+      const em = db.em();
+      const lapsed = await newcomer(em);
+      await bankKey(em, lapsed.appuser, 7.5);
+      const replacing = await newcomer(em);
+      await bankKey(em, replacing.appuser, 3, EnableBankingCredentialStatus.ACTIVE);
+      await bankKey(em, replacing.appuser, 1);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.variant)).toEqual([{ kind: 'first_account' }, { kind: 'first_account' }]);
+    });
+
+    it("speaks of the first account where the server's shared key covers the household", async () => {
+      const em = db.em();
+      const covered = await newcomer(em);
+      await bankKey(em, covered.appuser, 1);
+      const own = await newcomer(em);
+      await bankKey(em, own.appuser, 1);
+      sharedKeyHouseholds = new Set([covered.tenant.tenantKey]);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      const variantOf = (appuser: Appuser) => provider.sent.find((input) => input.appuserKey === appuser.appuserKey)?.variant.kind;
+      expect(variantOf(covered.appuser)).toBe('first_account');
+      expect(variantOf(own.appuser)).toBe('bank_key_waiting');
+    });
+
+    it("reads only the person's own keys, never a partner's or another household's", async () => {
+      const em = db.em();
+      const shared = await newcomer(em);
+      const partner = await addPartner(em, shared);
+      await bankKey(em, partner, 1);
+      const other = await seedHousehold(em);
+      await bankKey(em, other.appuser, 1);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent).toEqual([expect.objectContaining({ appuserKey: shared.appuser.appuserKey, variant: { kind: 'first_account' } })]);
+    });
+
+    it('records which email was sent for analytics', async () => {
+      const em = db.em();
+      const waiting = await newcomer(em);
+      await bankKey(em, waiting.appuser, 1);
+      await newcomer(em);
+
+      await run(acceptingProvider().send);
+
+      const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'activation_email_sent' });
+      expect(events.map((event) => [event.distinctId === waiting.appuser.externalUserId, event.properties['variant']]).toSorted()).toEqual([[false, 'first_account'], [true, 'bank_key_waiting']]);
+    });
+  });
+
   it('records the send for analytics once, with no personal data, and not for someone who objected', async () => {
     const em = db.em();
     const { appuser } = await newcomer(em);
@@ -200,7 +311,7 @@ describe('the activation nudge', () => {
     expect(provider.sent).toHaveLength(2);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ distinctId: appuser.externalUserId });
-    expect(Object.keys(events[0]?.properties ?? {}).toSorted()).toEqual(['$insert_id', 'locale']);
+    expect(Object.keys(events[0]?.properties ?? {}).toSorted()).toEqual(['$insert_id', 'locale', 'variant']);
     expect(events[0]?.properties['locale']).toBe('EN');
   });
 
@@ -316,6 +427,17 @@ describe('the activation nudge', () => {
       await expect(handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
     });
 
+    it('speaks of a waiting key on a server without a shared Enable Banking key', async () => {
+      const em = db.em();
+      const { appuser } = await newcomer(em);
+      await bankKey(em, appuser, 1);
+      const provider = acceptingProvider();
+
+      await handleActivationNudgeJob({ em, env: {}, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+
+      expect(provider.sent[0]?.variant.kind).toBe('bank_key_waiting');
+    });
+
     it('leaves out the import step on a server without file storage', async () => {
       await newcomer(db.em());
       const provider = acceptingProvider();
@@ -335,13 +457,14 @@ function lastMessage(): RenderedEmailInput {
 }
 
 describe('the activation nudge email', () => {
+  const FIRST_ACCOUNT = { kind: 'first_account' } as const;
   const unsubscribe = { headers: { 'List-Unsubscribe': '<https://api.example.test/v1/marketing/email-opt-out?token=T>' }, url: 'https://app.example.test/pt/unsubscribe?token=T' };
 
   it("links each way to add an account in the account's locale, with the unsubscribe for tips to get started", async () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
     const unsubscribeFor = vi.fn(() => unsubscribe);
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT }, unsubscribeFor);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: FIRST_ACCOUNT }, unsubscribeFor);
 
     const message = lastMessage();
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
@@ -356,10 +479,26 @@ describe('the activation nudge email', () => {
   it('leaves out the import step when the server cannot import files', async () => {
     vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
 
-    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN }, () => unsubscribe);
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN, variant: FIRST_ACCOUNT }, () => unsubscribe);
 
     const message = lastMessage();
     expect(message.html).not.toContain('start=import');
     expect(message.html).toContain('start=manual');
+  });
+
+  it('opens the bank key setup at its activate step when the key waits, as the same one email with the same unsubscribe', async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+    const unsubscribeFor = vi.fn(() => unsubscribe);
+    const keyExpiresAt = new Date('2026-12-05T09:30:00.000Z');
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { keyExpiresAt, kind: 'bank_key_waiting' } }, unsubscribeFor);
+
+    const message = lastMessage();
+    expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
+    expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
+    expect(message.headers).toEqual(unsubscribe.headers);
+    expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=activate"/);
+    expect(message.html).not.toContain('start=manual');
+    expect(message.text).toContain('5 de dezembro de 2026');
   });
 });

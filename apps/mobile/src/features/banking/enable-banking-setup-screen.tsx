@@ -14,6 +14,7 @@ import { normalizeTotpCode } from '@/lib/auth/mfa-code'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import type { BankKeyHandoffStep } from './bank-key-handoff'
 import {
   ENABLE_BANKING_APPLICATIONS_URL,
   ENABLE_BANKING_SETUP_STEP,
@@ -78,6 +79,12 @@ export type EnableBankingSetupScreenProps = Readonly<{
   onActivate: (applicationId: string, totpCode: string | undefined) => void
   onCopy: (value: string) => Promise<boolean>
   onShareCertificate: () => Promise<boolean>
+  /**
+   * "Finish on a computer": hands the web app's link to this step to the share sheet, on the two
+   * steps done in Enable Banking's Control Panel. Absent when the server does not report its web
+   * address, and then not offered. False when the share sheet could not open.
+   */
+  onFinishOnComputer?: (step: BankKeyHandoffStep) => Promise<boolean>
   onReadClipboard: () => Promise<string | null>
   onSignInAgain: () => void
 }>
@@ -287,6 +294,26 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
   const busy = props.creatingCertificate || props.activating
 
+  // The step whose share sheet just failed to open, so the notice stays with that step.
+  const [handoffFailed, setHandoffFailed] = useState<BankKeyHandoffStep | null>(null)
+  const finishOnComputer = (handoffStep: BankKeyHandoffStep) => {
+    const { onFinishOnComputer } = props
+    if (!onFinishOnComputer) return null
+    return (
+      <View style={styles.group}>
+        <Button
+          icon="laptop"
+          label={t('banking.keySetup.computer.action')}
+          onPress={async () => setHandoffFailed((await onFinishOnComputer(handoffStep)) ? null : handoffStep)}
+          testID="enable-banking-finish-on-computer"
+          variant="ghost"
+        />
+        <Text tone="muted" variant="meta">{t('banking.keySetup.computer.hint')}</Text>
+        {handoffFailed === handoffStep ? <Text accessibilityRole="alert" tone="destructive" variant="label">{t('banking.keySetup.computer.failed')}</Text> : null}
+      </View>
+    )
+  }
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safeArea}>
@@ -416,6 +443,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 {openControlPanel}
                 <Text tone="muted" variant="meta">{t(`banking.keySetup.create.switchHint.${browser}`)}</Text>
                 <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.createReturn')}</Text>
+                {finishOnComputer(ENABLE_BANKING_SETUP_STEP.createApplication)}
                 {navigation(props.certificatePem || props.pendingExpiresAt ? continueButton() : null)}
               </>
             ) : null}
@@ -432,6 +460,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 {failureNotice}
                 {openControlPanel}
                 <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
+                {finishOnComputer(ENABLE_BANKING_SETUP_STEP.activate)}
                 {navigation(continueButton())}
               </>
             ) : null}

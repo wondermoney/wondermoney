@@ -9,9 +9,10 @@ import { useHousehold } from '@/features/household/use-household'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
-import { useEnableBankingSetup } from '@/lib/server/use-instance'
+import { useEnableBankingSetup, useWebAppUrl } from '@/lib/server/use-instance'
 
-import { copyText, openControlPanel, readClipboardText, shareCertificate } from './enable-banking-setup-device'
+import { bankKeySetupWebUrl } from './bank-key-handoff'
+import { copyText, openControlPanel, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
   classifyEnableBankingSetupFailure,
@@ -52,8 +53,9 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * signs out and comes back here afterwards.
  */
 export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onChooseManual, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
+  const webAppUrl = useWebAppUrl()
   const server = useServerSwitch()?.apiBaseUrl ?? null
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
@@ -127,6 +129,11 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       }}
       onCopy={copyText}
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
+      // "Finish on a computer": the web link to the same step, offered once the server names its web app.
+      onFinishOnComputer={bankKeySetupWebUrl(webAppUrl, i18n.language, 'activate') ? (step) => {
+        const url = bankKeySetupWebUrl(webAppUrl, i18n.language, step)
+        return url ? shareLink(url, t('banking.keySetup.computer.shareTitle')) : Promise.resolve(false)
+      } : undefined}
       onReadClipboard={readClipboardText}
       onSignInAgain={() => {
         // Back to the connect screen as it was opened (still inside first run, when that is where it

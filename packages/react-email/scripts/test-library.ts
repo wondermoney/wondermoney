@@ -4,6 +4,7 @@ import {
   renderAccountDeletedEmail,
   getWeeklyInsightsPreheader,
   renderActivationNudgeEmail,
+  renderBankKeyWaitingNudgeEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
@@ -392,6 +393,34 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   );
 }
 
+// The activation nudge for a waiting bank key: in every language its own subject, the button to the
+// setup's activate step, the day the key lapses in the reader's language, the reply sentence only
+// when replies are read, and the unsubscribe for tips to get started beside the notification settings.
+{
+  const subjects = new Set<string>();
+  const lapseDays = { en: "22 December 2026", pt: "22 de dezembro de 2026", es: "22 de diciembre de 2026", it: "22 dicembre 2026" } as const;
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"]] as const) {
+    const app = `https://app.wonder.money/${language}`;
+    const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=activate`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+    const nudge = await renderBankKeyWaitingNudgeEmail(props);
+    const replying = await renderBankKeyWaitingNudgeEmail({ ...props, replyEnabled: true });
+    subjects.add(nudge.subject);
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `bank-key-waiting-nudge must declare ${language}`);
+    assert.ok(nudge.text.includes(greeting), `bank-key-waiting-nudge greeting missing for ${language}`);
+    assert.ok(nudge.html.includes(`href="${app}?bankKeyStep=activate"`), `bank-key-waiting-nudge button must open the activate step in ${language}`);
+    assert.ok(nudge.text.includes(lapseDays[language]), `bank-key-waiting-nudge must say when the key lapses in ${language}`);
+    assert.ok(!nudge.html.includes("start=manual"), `bank-key-waiting-nudge speaks only of the waiting key (${language})`);
+    assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `bank-key-waiting-nudge must carry its unsubscribe and settings links in ${language}`);
+    assert.ok(nudge.text.length < replying.text.length, `bank-key-waiting-nudge invites a reply only when replies are read (${language})`);
+    assert.ok(!/utm_/i.test(nudge.html), `bank-key-waiting-nudge must not carry campaign tracking (${language})`);
+  }
+  assert.equal(subjects.size, 4, "bank-key-waiting-nudge needs its own subject in each language");
+  await assert.rejects(
+    renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "javascript:alert(1)", keyExpiresAt: new Date(), settingsUrl: "https://a.test/", unsubscribeUrl }),
+    /must be an absolute http\(s\) URL/,
+  );
+}
+
 // Bank sync alerts: every kind renders in every language with the bank, its date and both links.
 {
   const kinds = ["consent_expiring_7d", "consent_expiring_1d", "consent_revoked", "sync_failing"] as const;
@@ -692,6 +721,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["card payment reminders", await renderCreditCardDueReminderEmail({ language: "en", amountDue: "€1.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3, statementUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("CARD") }), own("CARD")],
     ["account recovery emails", await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("RECOVERY") }), own("RECOVERY")],
     ["tips to get started", await renderActivationNudgeEmail({ language: "en", ctaUrl: "https://a.test/", connectUrl: "https://a.test/", manualUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", keyExpiresAt: new Date(), settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {
     assert.ok(email.html.includes(`href="${url}"`), `the ${kind} email must link its own unsubscribe`);
