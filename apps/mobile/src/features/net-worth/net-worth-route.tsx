@@ -9,6 +9,7 @@ import { useTopSpendingCategory } from '@/features/account-insights/use-top-spen
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { useInsights } from '@/features/insights/use-insights'
 import { useBankAlertBanner } from '@/features/banking/use-bank-alerts'
+import { useBankLinkCredential } from '@/features/banking/use-bank-link-credential'
 import { useEnableBankingCredential } from '@/features/banking/use-enable-banking-setup'
 import { mapBudget } from '@/features/budgets/budgets-view-model'
 import { useBudgets } from '@/features/budgets/use-budgets'
@@ -99,6 +100,7 @@ export function NetWorthRoute() {
   const linkPortfolio = useLinkPortfolioAccount()
   const bankAlerts = useBankAlertBanner()
   const bankKey = useEnableBankingCredential()
+  const bankLink = useBankLinkCredential()
   const dashboardLayout = useDashboardLayout()
   const fileStorage = useConfirmedFeature((features) => features.fileStorage)
 
@@ -208,7 +210,7 @@ export function NetWorthRoute() {
     setup,
     noAccounts: noAccountsCard({ accounts: accounts.data?.accounts, readOnly: members.readOnly, fileStorage }),
     bankAlert: bankAlerts.banner,
-    bankKeyWaiting: bankKeyWaitingCard(bankKey.data ?? undefined),
+    bankKeyWaiting: bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly }),
     month: monthRows,
     cashflow: sectionOf(cashflow, (data) => ({
       ...cashflowScale(data.cashflow),

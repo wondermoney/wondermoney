@@ -10,6 +10,7 @@ import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
 import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS } from '@service/enable-banking/enable-banking-credential.service';
+import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/instance-credential-policy';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import logger from '@utils/logger';
@@ -51,6 +52,8 @@ export interface ActivationNudgeDeps {
   limit?: number;
   now: Date;
   send?: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>;
+  /** Whether the server's shared Enable Banking key covers a household (the instance credential policy); tests pass their own. */
+  mayUseSharedKey?: (em: EntityManager, tenantKey: number) => Promise<boolean>;
   /** The pause between sends; tests pass 0. */
   spacingMs?: number;
 }
@@ -77,21 +80,10 @@ export interface ActivationNudgeRecipient {
   externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
+  /** The household they may add an account to (their active membership that is not a viewer's). */
+  tenantKey: number;
 }
 
-/**
- * What the one nudge speaks of. Each account gets one of them, once, under the same
- * `sent_email` row, schedule and opt-outs; {@link activationNudgeVariant} picks it.
- *
- * - `first_account`: the three ways to add a first account.
- * - `bank_key_waiting`: the person generated an Enable Banking key and has not activated it; the
- *   email opens the web setup at its activate step and says when the key lapses.
- */
-export type ActivationNudgeVariant =
-  | { keyExpiresAt: Date; kind: 'bank_key_waiting' }
-  | { kind: 'first_account' };
-
-/** The nudge for a recipient: the waiting key when they hold one, else the first account. */
 export interface ActivationNudgeRun {
   /** Accounts found due a nudge this run. */
   due: number;
@@ -106,8 +98,25 @@ export interface ActivationNudgeRun {
   unknown: number;
 }
 
-export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient, 'bankKeyCreatedAt'>): ActivationNudgeVariant {
-  if (recipient.bankKeyCreatedAt) {
+/**
+ * What the one nudge speaks of. Each account gets one of them, once, under the same
+ * `sent_email` row, schedule and opt-outs; {@link activationNudgeVariant} picks it.
+ *
+ * - `first_account`: the three ways to add a first account.
+ * - `bank_key_waiting`: the person generated an Enable Banking key and has not activated it; the
+ *   email opens the web setup at its activate step and says when the key lapses.
+ */
+export type ActivationNudgeVariant =
+  | { keyExpiresAt: Date; kind: 'bank_key_waiting' }
+  | { kind: 'first_account' };
+
+/**
+ * The nudge for a recipient: the waiting key when they hold one and need it, else the first
+ * account. A household the server's shared Enable Banking key covers links banks without a key of
+ * its own, so a personal key waiting there is not what stands between it and a first account.
+ */
+export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient, 'bankKeyCreatedAt'> & { sharedKeyCovers: boolean }): ActivationNudgeVariant {
+  if (recipient.bankKeyCreatedAt && !recipient.sharedKeyCovers) {
     return { keyExpiresAt: new Date(new Date(recipient.bankKeyCreatedAt).getTime() + PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), kind: 'bank_key_waiting' };
   }
   return { kind: 'first_account' };
@@ -120,7 +129,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * an account (not a household viewer) of a household that has none. A household with an account
  * of any member, private ones included, is not nudged: the email only says how to add a first one.
  * Each comes with their own Enable Banking key that waits for activation, if any
- * (`bankKeyCreatedAt`), never a partner's.
+ * (`bankKeyCreatedAt`), never a partner's, and the household they may add an account to.
  *
  * The worker has no tenant context, so this reads every household; each person's own memberships
  * decide whether they are nudged, never another household's accounts.
@@ -133,7 +142,9 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
               where "k"."appuser_key" = "a"."appuser_key" and "k"."status" = ? and "k"."deleted_at" is null and "k"."created_at" > ?
                 and not exists (
                   select 1 from "enable_banking_credential" "x"
-                   where "x"."appuser_key" = "a"."appuser_key" and "x"."status" = ? and "x"."deleted_at" is null)) as "bankKeyCreatedAt"
+                   where "x"."appuser_key" = "a"."appuser_key" and "x"."status" = ? and "x"."deleted_at" is null)) as "bankKeyCreatedAt",
+            (select min("m"."tenant_key") from "appuser_tenant" "m"
+              where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer') as "tenantKey"
        from "appuser" "a"
        join "better_auth"."user" "u" on "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true
        left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
@@ -222,6 +233,7 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
   const { em } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
   const spacingMs = deps.spacingMs ?? SEND_SPACING_MS;
+  const mayUseSharedKey = deps.mayUseSharedKey ?? mayUseInstanceEnableBankingCredential;
   const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
   const run: ActivationNudgeRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, stopped: false, unknown: 0 };
   const connection = em.getConnection();
@@ -255,7 +267,9 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
       return run.stopped;
     };
 
-    const variant = activationNudgeVariant(recipient);
+    // Asked only of someone with a waiting key: the policy reads across households.
+    const sharedKeyCovers = recipient.bankKeyCreatedAt ? await mayUseSharedKey(em, recipient.tenantKey) : false;
+    const variant = activationNudgeVariant({ ...recipient, sharedKeyCovers });
     let outcome: RenderedEmailOutcome;
     try {
       outcome = await send({

@@ -17,6 +17,8 @@ const PENDING = { expiresAt: "2026-12-22T09:30:00.000Z" };
 
 const h = vi.hoisted(() => ({
   credential: { data: null, isSuccess: true } as { data?: EnableBankingCredentialResponse; isSuccess: boolean },
+  credentialRequired: true,
+  viewer: false,
   search: "",
   wizard: null as null | { entry: string; open: boolean; requestedStep?: string | null; onChooseBank: () => void; onOpenChange: (open: boolean) => void },
 }));
@@ -24,6 +26,8 @@ const h = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
 vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({ default: () => h.credential }));
+vi.mock("@/lib/api/user/useBankLinkCredential", () => ({ default: () => ({ credentialRequired: h.credentialRequired }) }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
 vi.mock("@/components/settings/BankProvider/EnableBankingSetupWizard", () => ({
   default: (props: NonNullable<typeof h.wizard>) => {
     h.wizard = props;
@@ -37,6 +41,8 @@ vi.mock("@/components/account/AccountCreateSyncModal", () => ({
 afterEach(() => {
   cleanup();
   h.credential = { data: null, isSuccess: true };
+  h.credentialRequired = true;
+  h.viewer = false;
   h.search = "";
   h.wizard = null;
   window.history.replaceState(null, "", "/en");
@@ -84,6 +90,22 @@ test.each([
   const view = renderCard();
 
   assert.equal(screen.queryByText(copy.title), null);
+  assert.equal(view.container.innerHTML, "");
+});
+
+test("is not there for a household viewer, who cannot add a key", () => {
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  h.viewer = true;
+  const view = renderCard();
+
+  assert.equal(view.container.innerHTML, "");
+});
+
+test("is not there where the server's shared key covers the household", () => {
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  h.credentialRequired = false;
+  const view = renderCard();
+
   assert.equal(view.container.innerHTML, "");
 });
 

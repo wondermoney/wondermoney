@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -78,8 +78,15 @@ describe('the activation nudge', () => {
   // From the migrations: whether an address is verified lives in better-auth's own table, which has no entity.
   const db = useTestDatabase({ schema: 'migrations' });
 
+  /** The households the server's shared Enable Banking key covers in this test; none by default. */
+  let sharedKeyHouseholds = new Set<number>();
+  beforeEach(() => {
+    sharedKeyHouseholds = new Set();
+  });
   const run = (send: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>, now = NOW) =>
-    sendActivationNudges({ em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, now, send, spacingMs: 0 });
+    sendActivationNudges({
+      em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, mayUseSharedKey: (_em, tenantKey) => Promise.resolve(sharedKeyHouseholds.has(tenantKey)), now, send, spacingMs: 0,
+    });
   const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
 
   it('goes once to an account with no financial account two days after it signed up', async () => {
@@ -247,6 +254,22 @@ describe('the activation nudge', () => {
       expect(provider.sent.map((input) => input.variant)).toEqual([{ kind: 'first_account' }, { kind: 'first_account' }]);
     });
 
+    it("speaks of the first account where the server's shared key covers the household", async () => {
+      const em = db.em();
+      const covered = await newcomer(em);
+      await bankKey(em, covered.appuser, 1);
+      const own = await newcomer(em);
+      await bankKey(em, own.appuser, 1);
+      sharedKeyHouseholds = new Set([covered.tenant.tenantKey]);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      const variantOf = (appuser: Appuser) => provider.sent.find((input) => input.appuserKey === appuser.appuserKey)?.variant.kind;
+      expect(variantOf(covered.appuser)).toBe('first_account');
+      expect(variantOf(own.appuser)).toBe('bank_key_waiting');
+    });
+
     it("reads only the person's own keys, never a partner's or another household's", async () => {
       const em = db.em();
       const shared = await newcomer(em);
@@ -404,6 +427,17 @@ describe('the activation nudge', () => {
       await expect(handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
     });
 
+    it('speaks of a waiting key on a server without a shared Enable Banking key', async () => {
+      const em = db.em();
+      const { appuser } = await newcomer(em);
+      await bankKey(em, appuser, 1);
+      const provider = acceptingProvider();
+
+      await handleActivationNudgeJob({ em, env: {}, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+
+      expect(provider.sent[0]?.variant.kind).toBe('bank_key_waiting');
+    });
+
     it('leaves out the import step on a server without file storage', async () => {
       await newcomer(db.em());
       const provider = acceptingProvider();
@@ -465,6 +499,6 @@ describe('the activation nudge email', () => {
     expect(message.headers).toEqual(unsubscribe.headers);
     expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=activate"/);
     expect(message.html).not.toContain('start=manual');
-    expect(message.text).toContain('2026');
+    expect(message.text).toContain('5 de dezembro de 2026');
   });
 });

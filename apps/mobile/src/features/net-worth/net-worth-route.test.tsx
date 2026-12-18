@@ -73,6 +73,9 @@ jest.mock('@/features/banking/use-bank-alerts', () => ({
 // The signed-in person's own Enable Banking key, as the server answers it.
 let mockBankKey: unknown = null
 jest.mock('@/features/banking/use-enable-banking-setup', () => ({ useEnableBankingCredential: () => ({ data: mockBankKey }) }))
+// Whether linking a bank needs a key of the person's own (the server's shared key does not cover them).
+let mockBankLink: unknown = { status: 'credential-required', sharedUnavailable: false }
+jest.mock('@/features/banking/use-bank-link-credential', () => ({ useBankLinkCredential: () => mockBankLink }))
 let mockLinkDismissal = { dismissed: false, loaded: true }
 const mockDismissLink = jest.fn()
 jest.mock('./use-portfolio-link-suggestion-dismissal', () => ({ usePortfolioLinkSuggestionDismissal: () => ({ ...mockLinkDismissal, dismiss: mockDismissLink }) }))
@@ -119,6 +122,7 @@ describe('NetWorthRoute', () => {
     mockDismissed = false
     mockBankAlertBanner = null
     mockBankKey = null
+    mockBankLink = { status: 'credential-required', sharedUnavailable: false }
     mockDismissBankAlert.mockClear()
     mockLinkDismissal = { dismissed: false, loaded: true }
     mockDismissLink.mockClear()
@@ -271,6 +275,29 @@ describe('NetWorthRoute', () => {
       expect(view.getByText(/The key waits until Dec 22/)).toBeOnTheScreen()
       await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
       expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=home_card')
+    })
+
+    it('is not there for a household viewer, who cannot add a key', async () => {
+      const { householdMembersModel } = jest.requireActual<typeof import('@/features/household/member-attribution')>('@/features/household/member-attribution')
+      mockHouseholdMembers = householdMembersModel({
+        members: [
+          { appuserKey: 11, emailAddress: 'ana@example.test', firstName: 'Ana', role: 'owner' },
+          { appuserKey: 12, emailAddress: 'bruno@example.test', firstName: 'Bruno', role: 'viewer' },
+        ],
+        maxMembers: 6,
+        pendingInvites: [],
+        viewerAppuserKey: 12,
+      })
+      mockBankKey = waiting
+      const view = await renderRoute()
+      expect(view.queryByTestId('home-bank-key-waiting')).toBeNull()
+    })
+
+    it("is not there where the server's shared key covers the household", async () => {
+      mockBankKey = waiting
+      mockBankLink = { source: 'instance', status: 'ready' }
+      const view = await renderRoute()
+      expect(view.queryByTestId('home-bank-key-waiting')).toBeNull()
     })
 
     it.each([

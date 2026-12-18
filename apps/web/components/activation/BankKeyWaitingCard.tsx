@@ -14,9 +14,11 @@ import EnableBankingSetupWizard from "@/components/settings/BankProvider/EnableB
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
 import { useFeature } from "@/lib/api/instance/useInstance";
+import useBankLinkCredential from "@/lib/api/user/useBankLinkCredential";
 import useEnableBankingCredential, {
   type EnableBankingCredentialResponse,
 } from "@/lib/api/user/useEnableBankingCredential";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 /**
  * The query parameter that opens the Enable Banking setup at a step: the activation nudge's link
@@ -40,7 +42,9 @@ function parseSetupStep(value: string | null): EnableBankingSetupStep | null {
  * Home's notice for a bank key that waits for activation: while the person's generated Enable
  * Banking key is pending and none of theirs is active, it says so, with the day it lapses, and
  * "Continue" opens the setup where they left off (the server's pending key, then the step this
- * browser remembers). Once the key is active, or it lapses, it goes.
+ * browser remembers). Once the key is active, or it lapses, it goes. It never shows to a household
+ * viewer, nor where the server's shared key covers the household (`useBankLinkCredential`), which
+ * links banks without a key of its own.
  *
  * It also answers a link with `?bankKeyStep=<step>`: once the person's key is known, the setup
  * opens at that step (when the waiting key allows it) and the parameter leaves the address, so a
@@ -57,7 +61,11 @@ export function BankKeyWaitingCard() {
   const { data: credential, isSuccess } = useEnableBankingCredential({
     enabled: enableBanking,
   });
-  const waiting = isSuccess && isBankKeyWaiting(credential);
+  // The server's shared key covers the household: a personal key waiting is not needed to link.
+  const { credentialRequired } = useBankLinkCredential({ enabled: enableBanking });
+  const viewer = useIsHouseholdViewer();
+  const waiting =
+    isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
   const [wizardOpen, setWizardOpen] = useState(false);
   const [bankListOpen, setBankListOpen] = useState(false);
   const [requestedStep, setRequestedStep] =

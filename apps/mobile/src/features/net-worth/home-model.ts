@@ -466,10 +466,17 @@ export type BankKeyWaitingCardModel = Readonly<{ expiresAt: Date | null }>
 
 /**
  * Whether Home shows the waiting-key card: a key WonderMoney generated waits for its activation
- * and the person has no active key (`isBankKeyWaiting`). Its lapse date, when it reads as one.
+ * and the person has no active key (`isBankKeyWaiting`), still needs a key of their own to link a
+ * bank (`keyRequired`: the server's shared key does not cover the household), and may add one (not
+ * a household viewer). Its lapse date, when it reads as one.
  */
-export function bankKeyWaitingCard(credential: EnableBankingCredential | undefined): BankKeyWaitingCardModel | null {
-  if (!isBankKeyWaiting(credential)) return null
+export function bankKeyWaitingCard(input: {
+  credential: EnableBankingCredential | undefined
+  keyRequired: boolean
+  readOnly: boolean
+}): BankKeyWaitingCardModel | null {
+  const { credential } = input
+  if (!isBankKeyWaiting(credential) || !input.keyRequired || input.readOnly) return null
   const expiresAt = credential?.pending ? new Date(credential.pending.expiresAt) : null
   return { expiresAt: expiresAt && !Number.isNaN(expiresAt.getTime()) ? expiresAt : null }
 }
