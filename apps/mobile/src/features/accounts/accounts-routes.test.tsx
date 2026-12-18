@@ -58,14 +58,15 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
       {commitment ? <Native.Text>{`commitment ${commitment.status} ${commitment.data?.remainingAmount ?? 'none'}`}</Native.Text> : null}
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Accept suggestion" onPress={() => onAcceptInstallmentSuggestion?.('s-1')}><Native.Text>Accept suggestion</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Account transactions" onPress={onViewTransactions}><Native.Text>Account transactions</Native.Text></Native.Pressable>
-      {onImportTransactions ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Import" onPress={onImportTransactions}><Native.Text>Import</Native.Text></Native.Pressable> : null}</>
+      {onImportTransactions ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Import" onPress={onImportTransactions}><Native.Text>Import</Native.Text></Native.Pressable> : null}
+      {onConnectBank ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Connect instead" onPress={onConnectBank}><Native.Text>Connect instead</Native.Text></Native.Pressable> : null}</>
   },
 }))
 
@@ -268,6 +269,21 @@ describe('accounts route adapters', () => {
     mockFileStorage = false
     const without = await render(<AccountDetailRoute />)
     expect(without.queryByRole('button', { name: 'Import' })).not.toBeOnTheScreen()
+  })
+
+  it('offers a manual account the bank instead, through the bank picker, and a bank-linked one no such offer', async () => {
+    mockParams = { accountId: '42' }
+    const account = { accountFinancialInstitutionKey: null, accountKey: 42, accountName: 'Cash', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 10, balance: 10, currencyKey: { code: 'EUR' }, isOwnedByViewer: true, isPrivate: false, refreshedAt: null, source: 'manual' }
+    const loaded = (source: string) => ({ isInvalidId: false, isAccessTransition: false, isLoading: false, isRefreshFailure: false, refetch: jest.fn(), data: { account: { ...account, source } } })
+    mockUseAccount.mockReturnValue(loaded('manual'))
+    const view = await render(<AccountDetailRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Connect instead' }))
+    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=add_account')
+    await view.unmount()
+
+    mockUseAccount.mockReturnValue(loaded('open_banking'))
+    const linked = await render(<AccountDetailRoute />)
+    expect(linked.queryByRole('button', { name: 'Connect instead' })).not.toBeOnTheScreen()
   })
 
   it('maps Back to Accounts rather than exposing a third tab', async () => {

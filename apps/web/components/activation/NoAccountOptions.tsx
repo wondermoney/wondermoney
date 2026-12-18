@@ -15,8 +15,9 @@ export interface NoAccountOption {
 /**
  * The ways to start without a linked bank, as one list: an icon, a name and at most one
  * short line each, inside a single hairline container with dividers between the rows
- * (DESIGN.md, the No-Nesting Rule), not a row of separate boxes. Mobile draws the same
- * list (`features/accounts/no-account-options.tsx`).
+ * (DESIGN.md, the No-Nesting Rule), not a row of separate boxes. Home offers the first account
+ * with it, and an empty manual account its first transactions (`EmptyAccountActions`). Mobile
+ * draws the same list (`features/accounts/no-account-options.tsx`).
  */
 export function NoAccountOptionList({
   options,

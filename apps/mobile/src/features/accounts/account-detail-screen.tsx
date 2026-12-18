@@ -35,6 +35,7 @@ import { canWriteAccount } from './account-access'
 import { accountFreshness } from './account-freshness'
 import { type AccountDetailViewModel, balanceAsOfDate, bankUnavailableSinceDate } from './account-detail-view-model'
 import { CreditCardStatementSection, type CreditCardStatementState } from './credit-card-statement-section'
+import { EmptyAccountActions } from './empty-account-actions'
 import { FirstTransactionsActions } from './first-transactions-actions'
 import { ForecastCard, type AccountForecastState } from './forecast-card'
 import type { AccountRecalculationState } from './use-account-recalculation'
@@ -75,6 +76,8 @@ export type AccountDetailScreenProps = {
   onViewTransactions: () => void
   onCreateTransaction?: () => void
   onImportTransactions?: () => void
+  /** "Connect your bank instead", offered beside the first transactions of an empty manual account. */
+  onConnectBank?: () => void
   /**
    * Opens the account's edit screen. On an account the caller can only view (`myAccess: 'read'`)
    * it is offered as "Sharing" instead, and every other change on this screen is left out.
@@ -109,6 +112,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
       {...props}
       onAcceptInstallmentSuggestion={undefined}
       onCreateInstallmentPlan={undefined}
+      onConnectBank={undefined}
       onCreateTransaction={undefined}
       onImportTransactions={undefined}
       onRecalculate={undefined}
@@ -117,7 +121,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onLogout, onViewTransactions, onCreateTransaction, onImportTransactions, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onLogout, onViewTransactions, onCreateTransaction, onImportTransactions, onConnectBank, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -266,7 +270,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
             title={t('accountsOverview.lastTransactions')}
             variant="open"
           >
-            <RecentRows accountMark={mark} locale={locale} manual={data.source === 'manual'} onCreateTransaction={onCreateTransaction} onImportTransactions={onImportTransactions} onRetry={onRetryRecent} state={recentTransactions} />
+            <RecentRows accountMark={mark} locale={locale} manual={data.source === 'manual'} onConnectBank={onConnectBank} onCreateTransaction={onCreateTransaction} onImportTransactions={onImportTransactions} onRetry={onRetryRecent} state={recentTransactions} />
           </Section>
         </View>
       </ScrollView>
@@ -308,11 +312,12 @@ function RecalculationNotice({ state, locale, onDismiss }: { state: Exclude<Acco
 
 /**
  * The account's latest rows. With none, or only a manual account's opening balance, the section
- * offers the first transactions: one to add, or a statement to import (web's account page). A
- * bank-linked account shows the same opening row before its first sync, which would bring rows
+ * offers the first transactions (web's account page): on a manual account, a statement to import,
+ * one to add, or the bank to connect instead; on any other, one to add or a statement to import.
+ * A bank-linked account shows the same opening row before its first sync, which would bring rows
  * typed by hand in again: there the offer stays out.
  */
-function RecentRows({ state, locale, manual, onRetry, onCreateTransaction, onImportTransactions, accountMark: openingMark }: { state: RecentTransactionsSectionState; locale: string; manual: boolean; onRetry: () => void | Promise<void>; onCreateTransaction?: () => void; onImportTransactions?: () => void; accountMark: EntityMarkSource }) {
+function RecentRows({ state, locale, manual, onRetry, onCreateTransaction, onImportTransactions, onConnectBank, accountMark: openingMark }: { state: RecentTransactionsSectionState; locale: string; manual: boolean; onRetry: () => void | Promise<void>; onCreateTransaction?: () => void; onImportTransactions?: () => void; onConnectBank?: () => void; accountMark: EntityMarkSource }) {
   const { t } = useTranslation()
   if (state.status === 'loading') return <SectionMessage loading />
   if (state.status === 'error' || state.status === 'invalid-response') {
@@ -324,7 +329,12 @@ function RecentRows({ state, locale, manual, onRetry, onCreateTransaction, onImp
     )
   }
   if (state.rows.length === 0) {
-    return (
+    return manual ? (
+      <View style={styles.rows}>
+        <Text tone="muted" variant="meta">{t('accountsOverview.emptyTransactions')}</Text>
+        <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} />
+      </View>
+    ) : (
       <View style={styles.empty}>
         <Text style={styles.center} tone="muted" variant="meta">{t('accountsOverview.emptyTransactions')}</Text>
         <FirstTransactionsActions onAdd={onCreateTransaction} onImport={onImportTransactions} />
@@ -338,12 +348,7 @@ function RecentRows({ state, locale, manual, onRetry, onCreateTransaction, onImp
       <List>
         {state.rows.slice(0, LAST_TRANSACTIONS).map((row, index) => <RecentRow accountMark={openingMark} index={index} key={index} locale={locale} row={row} />)}
       </List>
-      {openingBalanceOnly && manual && (onCreateTransaction || onImportTransactions) ? (
-        <View style={styles.empty} testID="account-first-transactions">
-          <Text style={styles.center} tone="muted" variant="meta">{t(onImportTransactions ? 'accountsOverview.firstTransactions' : 'accountsOverview.firstTransactionsNoImport')}</Text>
-          <FirstTransactionsActions onAdd={onCreateTransaction} onImport={onImportTransactions} />
-        </View>
-      ) : null}
+      {openingBalanceOnly && manual ? <EmptyAccountActions onAdd={onCreateTransaction} onConnectBank={onConnectBank} onImport={onImportTransactions} /> : null}
     </View>
   )
 }

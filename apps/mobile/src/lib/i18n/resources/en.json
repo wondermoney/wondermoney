@@ -661,6 +661,15 @@
     }
   },
   "accountDetail": {
+    "emptyManual": {
+      "title": "Add this account's transactions",
+      "import": "Import a statement",
+      "importHint": "A file exported from your bank",
+      "add": "Add a transaction",
+      "addHint": "Type one in by hand",
+      "connect": "Connect your bank instead",
+      "connectHint": "New transactions arrive on their own"
+    },
     "back": "Back",
     "loading": "Loading account",
     "originalBalance": "Original balance",
@@ -5304,8 +5313,6 @@
     "unlinkedDescription": "Start with your current balance and take control by entering your own transactions.",
     "importTransactions": "Import transactions",
     "importStatement": "Import a statement",
-    "firstTransactions": "Add this account's transactions by hand, or import a statement from your bank.",
-    "firstTransactionsNoImport": "Add this account's transactions to follow its money in and out.",
     "actionsFor": "Actions for {{name}}",
     "justNow": "just now",
     "editAccount": "Edit account",

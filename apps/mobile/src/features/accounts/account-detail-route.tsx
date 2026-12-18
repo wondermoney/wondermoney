@@ -12,6 +12,7 @@ import { mapRecentTransactions } from '@/features/transactions/recent-transactio
 import { useRecentTransactions } from '@/features/transactions/use-recent-transactions'
 import type { InstallmentPlansSectionState } from '@/features/installments/installment-plans-section'
 import { useInstallmentCommitments, useInstallmentPlans, useInstallmentSuggestions } from '@/features/installments/use-installment-plans'
+import { connectBankHref } from '@/features/banking/connect-bank-entry'
 
 import { AccountDetailScreen, type AccountDetailData, type AccountDetailViewState } from './account-detail-screen'
 import { mapAccountDetail } from './account-detail-view-model'
@@ -126,6 +127,7 @@ export function AccountDetailRoute() {
         params: { accountId: String(accountId) },
       })}
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
+      onConnectBank={query.data?.account.source === 'manual' ? () => router.push(connectBankHref('add_account')) : undefined}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'
         ? () => router.push({ pathname: '/accounts/transactions/import', params: { accountId: String(accountId) } })
         : undefined}

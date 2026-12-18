@@ -1298,8 +1298,15 @@
   "import": "Importar",
   "import-transactions": "Importar transacciones",
   "import-statement-action": "Importar un extracto",
-  "first-transactions-prompt": "Añade las transacciones de esta cuenta a mano o importa un extracto de tu banco.",
-  "first-transactions-prompt-no-import": "Añade las transacciones de esta cuenta para seguir lo que entra y sale.",
+  "emptyManualAccount": {
+    "title": "Añade las transacciones de esta cuenta",
+    "import": "Importar un extracto",
+    "importHint": "Un archivo exportado de tu banco",
+    "add": "Añadir una transacción",
+    "addHint": "Introduce una a mano",
+    "connect": "Conectar tu banco en su lugar",
+    "connectHint": "Las nuevas transacciones llegan solas"
+  },
   "add-portfolio": "Añadir cartera",
   "fee-amount": "Importe de la comisión",
   "original-unit-price": "Precio unitario original",
