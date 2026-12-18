@@ -192,6 +192,84 @@ describe('applyRulesToTransactions', () => {
     });
   });
 
+  describe('the merchant a rule names', () => {
+    const merchantsOf = (household: Household) => db.em().find(TransactionMerchant, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionMerchantKey: 'ASC' } });
+
+    it('is the household\'s own merchant of that name, whatever its case and accents, never another household\'s', async () => {
+      const { neighbour, owner } = await households();
+      const theirs = await addMerchant(db.em(), neighbour, 'Café Central');
+      const own = await addMerchant(db.em(), owner, 'Café Central');
+      await addRule(owner, owner.appuser, [{ merchantName: 'CAFE  CENTRAL', type: 'set_merchant' }]);
+      const payment = await netflixPayment(owner);
+
+      await apply(owner, [payment]);
+
+      expect((await reload(payment)).transactionMerchantKey?.transactionMerchantKey).toBe(own.transactionMerchantKey);
+      expect((await merchantsOf(owner)).filter((merchant) => merchant.normalizedName === 'cafe central')).toHaveLength(1);
+      expect(await merchantsOf(neighbour)).toEqual([expect.objectContaining({ transactionMerchantKey: theirs.transactionMerchantKey })]);
+    });
+
+    it('is a new merchant of the household when it has none of that name, named as the rule spells it', async () => {
+      const { neighbour, owner } = await households();
+      await addMerchant(db.em(), neighbour, 'Quiosque');
+      await addRule(owner, owner.appuser, [{ merchantName: '  Quiosque   do Largo ', type: 'set_merchant' }]);
+      const payment = await netflixPayment(owner);
+
+      await apply(owner, [payment]);
+
+      const merchant = (await reload(payment)).transactionMerchantKey;
+      expect(merchant).toMatchObject({ name: 'Quiosque do Largo', normalizedName: 'quiosque do largo' });
+      expect(merchant?.tenantKey?.tenantKey).toBe(owner.tenant.tenantKey);
+    });
+
+    it('is none for a name with nothing left once normalized: the merchant is left as it was and the rule\'s other changes still apply', async () => {
+      const { owner } = await households();
+      const rule = await addRule(owner, owner.appuser, [{ merchantName: '́', type: 'set_merchant' }, { type: 'set_notes', value: 'streaming' }]);
+      const payment = await netflixPayment(owner);
+      const before = await merchantsOf(owner);
+
+      const applied = await apply(owner, [payment]);
+
+      expect(applied).toEqual([expect.objectContaining({ changes: { notes: { ruleKey: rule.ruleKey, value: 'streaming' } } })]);
+      expect(await reload(payment)).toMatchObject({ notes: 'streaming', transactionMerchantKey: expect.objectContaining({ transactionMerchantKey: payment.transactionMerchantKey?.transactionMerchantKey }) });
+      expect(await merchantsOf(owner)).toHaveLength(before.length);
+    });
+
+    describe.runIf(process.env['TEST_POSTGRES_URL'])('on a server with concurrent sessions', () => {
+      const server = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
+
+      it('is one merchant when two rule runs name the same new merchant at once', async () => {
+        const em = server.em();
+        const household = await seedHousehold(em);
+        em.create(Rule, { actions: [{ merchantName: 'Quiosque', type: 'set_merchant' }], active: true, conditions: [netflixMerchant], match: RuleMatchMode.ALL, name: 'Rule', ownerAppuserKey: household.appuser, position: 0, stopProcessing: false, tenantKey: household.tenant, version: 1 }, { partial: true });
+        await em.flush();
+        const payment = async (name: string) => addTransaction(server.em(), household, { amount: -3, date: new Date('2026-07-10T12:00:00Z'), merchant: await addMerchant(server.em(), household, name), status: 'BOOKED' });
+        const first = await payment('Netflix 1');
+        const second = await payment('Netflix 2');
+        const tenantKey = household.tenant.tenantKey;
+        let release!: () => void;
+        const firstWritten = new Promise<void>((resolve) => { release = resolve; });
+
+        await Promise.all([
+          server.em().transactional(async (tx) => {
+            await applyRulesToTransactions(tx, tenantKey, [first.transactionKey]);
+            release();
+            // Hold the first run's transaction open while the second one names the same merchant.
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }),
+          firstWritten.then(() => applyRulesToTransactions(server.em(), tenantKey, [second.transactionKey])),
+        ]);
+
+        const merchants = await server.em().find(TransactionMerchant, { normalizedName: 'quiosque', tenantKey: household.tenant }, { filters: false });
+        expect(merchants).toHaveLength(1);
+        for (const row of [first, second]) {
+          const stored = await server.em().findOneOrFail(Transaction, { transactionKey: row.transactionKey }, { filters: false });
+          expect(stored.transactionMerchantKey?.transactionMerchantKey).toBe(merchants[0]?.transactionMerchantKey);
+        }
+      });
+    });
+  });
+
   describe('entries typed by hand', () => {
     const create = (household: Household, enteredByHand: boolean) => transactionCreationService.createTransaction({
       accountId: household.account.accountKey,

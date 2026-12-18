@@ -128,6 +128,16 @@ describe('applying rules to existing transactions', () => {
       expect(await applyNow(scope)).toMatchObject({ changed: 0 });
     });
 
+    it('counts a merchant name with nothing left once normalized the way the run skips it', async () => {
+      const { owner } = await households();
+      const rule = await addRule(owner, owner.appuser, [{ merchantName: '́ ', type: 'set_merchant' }]);
+      await netflixPayment(owner);
+      const scope = scopeOf(owner, owner.appuser, rule);
+
+      expect(await countRuleRun(db.em(), scope)).toBe(0);
+      expect(await applyNow(scope)).toMatchObject({ changed: 0 });
+    });
+
     it('changes nothing the second time', async () => {
       const { owner } = await households();
       const streaming = await addCategory(db.em(), owner, 'Streaming');

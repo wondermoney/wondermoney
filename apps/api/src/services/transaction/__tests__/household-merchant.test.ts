@@ -181,6 +181,18 @@ describe('the merchant a statement import gives a line', () => {
   });
 });
 
+describe('storing a merchant', () => {
+  const db = useTestDatabase();
+
+  it('is refused for a live merchant with no household, whose name every household could share, but not for a retired one', async () => {
+    const live = db.em();
+    live.create(TransactionMerchant, { name: 'New Payee', normalizedName: 'new payee' }, { partial: true });
+    await expect(live.flush()).rejects.toThrow(/transaction_merchant_live_household_check/u);
+
+    await expect(retiredSharedMerchant(db.em(), 'Old Payee')).resolves.toBeInstanceOf(TransactionMerchant);
+  });
+});
+
 describe('finding or creating a household merchant', () => {
   const db = useTestDatabase();
 
