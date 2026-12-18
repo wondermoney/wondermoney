@@ -5,6 +5,7 @@ import {
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
   REFERRER_CLASS_PARAM,
+  SIGNUP_VISITOR_PARAM,
 } from "@/lib/analytics/landing-source";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
@@ -113,6 +114,10 @@ async function completeAuth(request: NextRequest) {
   // The website visitor's PostHog id, under the same consent; the API links it to a new account.
   const landingVisitorId =
     request.nextUrl.searchParams.get(LANDING_VISITOR_PARAM) || undefined;
+  // The signup page's own PostHog id, under the app's consent (SignupForm), so the page's
+  // `signup_started` joins the new account; the API keeps only an anonymous visitor's id.
+  const signupVisitorId =
+    request.nextUrl.searchParams.get(SIGNUP_VISITOR_PARAM) || undefined;
 
   let session: BetterAuthSession | null;
   try {
@@ -136,7 +141,14 @@ async function completeAuth(request: NextRequest) {
   try {
     const { data: callbackResult } = await api.post<AuthCallbackResponse>(
       "/v1/auth/callback",
-      { inviteToken, landingSource, landingVisitorId, locale, referrerClass },
+      {
+        inviteToken,
+        landingSource,
+        landingVisitorId,
+        locale,
+        referrerClass,
+        signupVisitorId,
+      },
       {
         baseURL: getServerApiUrl(),
         // The API refuses a cookie-authenticated POST without an allowed

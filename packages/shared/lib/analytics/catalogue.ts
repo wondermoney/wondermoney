@@ -704,6 +704,21 @@ export const ANALYTICS_EVENTS = {
     question: 'activation',
     properties: {},
   },
+  signup_submitted: {
+    description:
+      'The person sent the signup form, or chose Google or single sign-on on the signup page. A signup that succeeds is the service event `signup`; one that does not is `signup_failed`. Someone who already has an account and chooses Google or single sign-on there is only signed in, with no `signup`, so a ratio of signups to this event reads slightly low.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      method: {
+        type: 'enum',
+        values: ['email', 'google', 'oidc'],
+        description:
+          'How the person chose to sign up: the email and password form, Google, or the server\'s single sign-on.',
+      },
+    },
+  },
   signup_failed: {
     description:
       'A signup did not go through: the form was refused, or the account was made but the app could not finish signing in. A signup that succeeds is the service event `signup`.',

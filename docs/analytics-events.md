@@ -66,6 +66,7 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `signup` | server | service | Activation | A new account was created.<br>`method`: `email`, `google`, `apple`, `oidc`, `other`. How the person signed up.<br>`locale`: `EN`, `PT`, `ES`, `IT`. The language of the account.<br>`platform` (optional): `web`, `mobile`, `api`. Which app the person signed in from: the web app or the mobile app.<br>`landing_source` (optional): a code matching `^[a-z][A-Za-z0-9]{1,63}$`. The route id of the website's free tool or resource list the signup came from, sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`).<br>`referrer_class` (optional): `ai_assistant`, `search`, `social`, `direct`, `other`. Where the visitor came to the website from before signing up (an AI assistant, search, social, direct or other), sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`). |
 | `signup_failed` | web | behavioural | Activation | A signup did not go through: the form was refused, or the account was made but the app could not finish signing in. A signup that succeeds is the service event `signup`.<br>`reason`: `recaptcha`, `auth_provider`, `missing_user`, `app_callback`, `unknown`. Where it failed: the bot check, the sign-in provider, a response without an account, or finishing sign-in in the app. |
 | `signup_started` | web | behavioural | Activation | The signup form was shown.<br>none |
+| `signup_submitted` | web | behavioural | Activation | The person sent the signup form, or chose Google or single sign-on on the signup page. A signup that succeeds is the service event `signup`; one that does not is `signup_failed`. Someone who already has an account and chooses Google or single sign-on there is only signed in, with no `signup`, so a ratio of signups to this event reads slightly low.<br>`method`: `email`, `google`, `oidc`. How the person chose to sign up: the email and password form, Google, or the server's single sign-on. |
 | `user_active` | server | service | Retention | The person used WonderMoney today from this client: their first authenticated request of the UTC day from the web app, the mobile app or the API, so at most one a day per client.<br>`platform`: `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 
 ## Value lists
@@ -481,7 +482,7 @@ event counted only browsers with analytics consent.
 | `profile_completeness_viewed` | removed |  |
 | `signup_completed` | `signup` |  |
 | `signup_started` | `signup_started` |  |
-| `signup_submit_clicked` | removed |  |
+| `signup_submit_clicked` | `signup_submitted` | Now sent for the email form, Google and single sign-on alike, told apart by `method`. |
 | `signup_submit_failed` | `signup_failed` | `failure_category` is now `reason`. |
 | `signup_submit_succeeded` | `signup` | Sent with `signup_completed`: count one of the two. |
 | `transaction_added` | removed |  |

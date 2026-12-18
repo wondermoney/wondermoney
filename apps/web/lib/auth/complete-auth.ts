@@ -23,6 +23,8 @@ export type AuthCallbackBody = {
   readonly locale?: string;
   /** Where the visitor came to the website from, a coarse class (`landing-source.ts`), only with consent. */
   readonly referrerClass?: string;
+  /** The signup page's own PostHog id (`signup-visitor.ts`), only with consent; linked to a new account. */
+  readonly signupVisitorId?: string;
 };
 
 const DEFAULT_SIGNUP_METHOD = "email";

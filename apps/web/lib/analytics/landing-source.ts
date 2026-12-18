@@ -64,6 +64,14 @@ export function readLandingVisitorId(searchParams: {
   return isLandingVisitorId(value) ? value : undefined;
 }
 
+/**
+ * The query parameter the signup page adds to the Google and single sign-on callback URL
+ * (`/auth/complete`), with the app's analytics consent: the signup page's own anonymous PostHog id
+ * (`signup-visitor.ts`). The API links it to the new account, so the page's `signup_started` and
+ * the account are one person.
+ */
+export const SIGNUP_VISITOR_PARAM = "signup_visitor";
+
 /** A kept visitor id to send with a signup, only with the app's analytics consent at that moment. */
 export function consentedLandingVisitorId(value: string | undefined): string | undefined {
   return getAnalyticsConsent() === "granted" ? value : undefined;
