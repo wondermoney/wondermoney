@@ -27,6 +27,12 @@ const h = vi.hoisted(() => ({
   simplefinOpen: false,
   bankSyncProviders: ["enable_banking"] as string[],
   bankUnavailableSince: null as null | string,
+  closed: false,
+  portfolios: {
+    status: "success" as "error" | "loading" | "success",
+    linkedAccountKeys: [] as number[],
+  },
+  portfoliosEnabled: [] as boolean[],
 }));
 
 const account = () => ({
@@ -34,6 +40,7 @@ const account = () => ({
   accountName: "Cash",
   myAccess: h.myAccess,
   source: h.source,
+  closed: h.closed,
   isPrivate: false,
   isOwnedByViewer: true,
   balance: 100,
@@ -106,6 +113,29 @@ vi.mock("@/components/account/AccountTransactionAddModal", () => ({
     return null;
   },
 }));
+vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
+  default: ({ enabled }: { enabled: boolean }) => {
+    h.portfoliosEnabled.push(enabled);
+    const { status, linkedAccountKeys } = h.portfolios;
+    return {
+      data:
+        enabled && status === "success"
+          ? {
+              portfolios: linkedAccountKeys.map((accountKey, index) => ({
+                portfolioKey: index + 1,
+                accountLink: {
+                  accountKey,
+                  accountName: "Cash",
+                  mode: "includes_holdings",
+                },
+              })),
+            }
+          : undefined,
+      isSuccess: enabled && status === "success",
+      isError: enabled && status === "error",
+    };
+  },
+}));
 vi.mock("@/lib/api/instance/useInstance", () => {
   const features = () => ({
     bankSyncProviders: h.bankSyncProviders,
@@ -114,8 +144,9 @@ vi.mock("@/lib/api/instance/useInstance", () => {
   return {
     useFeature: (select: (f: ReturnType<typeof features>) => boolean) =>
       select(features()),
-    useConfirmedFeature: (select: (f: ReturnType<typeof features>) => boolean) =>
-      select(features()),
+    useConfirmedFeature: (
+      select: (f: ReturnType<typeof features>) => boolean,
+    ) => select(features()),
     useInstanceKnown: () => true,
   };
 });
@@ -182,6 +213,9 @@ afterEach(() => {
   h.simplefinOpen = false;
   h.bankSyncProviders = ["enable_banking"];
   h.bankUnavailableSince = null;
+  h.closed = false;
+  h.portfolios = { status: "success", linkedAccountKeys: [] };
+  h.portfoliosEnabled = [];
   window.history.replaceState(null, "", "/en/accounts/7");
 });
 
@@ -279,6 +313,46 @@ test("an account shared to view only, or seen by a household viewer, offers none
   assert.equal(screen.queryByTestId("empty-account-actions"), null);
   assert.equal(option("Add a transaction"), null);
   assert.equal(option("Connect your bank instead"), null);
+});
+
+test("a closed account offers none of them, and a ?start= link opens nothing on it", () => {
+  h.closed = true;
+  h.transactions = [{ transactionKey: -7 }];
+  renderPage("add");
+
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+  assert.equal(h.addOpen, false);
+});
+
+test("an account that holds an investment portfolio has started: no list, and the portfolios are asked for only for an empty manual account", () => {
+  h.transactions = [{ transactionKey: -7 }];
+  h.portfolios = { status: "success", linkedAccountKeys: [7] };
+  renderPage();
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+
+  cleanup();
+  h.portfolios = { status: "success", linkedAccountKeys: [8] };
+  renderPage();
+  screen.getByTestId("empty-account-actions");
+
+  cleanup();
+  h.portfoliosEnabled = [];
+  h.transactions = [{ transactionKey: 12 }];
+  renderPage();
+  assert.ok(h.portfoliosEnabled.length > 0);
+  assert.ok(h.portfoliosEnabled.every((enabled) => !enabled));
+});
+
+test("the list waits for the portfolios, and shows anyway when they cannot be read", () => {
+  h.transactions = [{ transactionKey: -7 }];
+  h.portfolios = { status: "loading", linkedAccountKeys: [] };
+  renderPage();
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+
+  cleanup();
+  h.portfolios = { status: "error", linkedAccountKeys: [] };
+  renderPage();
+  screen.getByTestId("empty-account-actions");
 });
 
 test("a bank-linked account before its first sync is not asked for rows the sync will bring", () => {

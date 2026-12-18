@@ -31,6 +31,8 @@ jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (f
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 jest.mock('./use-reorder-accounts', () => ({ useReorderAccounts: () => ({ mutateAsync: jest.fn() }) }))
 jest.mock('./use-account', () => ({ useAccount: (id: number | null) => mockUseAccount(id) }))
+const mockHoldsPortfolio = jest.fn((_id: number | null, _enabled: boolean): boolean | null => false)
+jest.mock('./use-account-holds-portfolio', () => ({ useAccountHoldsPortfolio: (id: number | null, enabled: boolean) => mockHoldsPortfolio(id, enabled) }))
 jest.mock('./use-account-recalculation', () => ({ useAccountRecalculation: () => ({ state: { phase: 'idle' }, start: jest.fn(), reset: jest.fn() }) }))
 jest.mock('./use-account-forecast', () => ({ useAccountForecast: () => ({ data: undefined, isAccessTransition: false, isLoading: false, refetch: jest.fn() }) }))
 jest.mock('./use-credit-card-statements', () => ({ useCreditCardStatements: () => ({ data: undefined, error: null, isAccessTransition: false, isLoading: false, refetch: jest.fn() }) }))
@@ -58,7 +60,7 @@ jest.mock('./accounts-screen', () => ({
   },
 }))
 jest.mock('./account-detail-screen', () => ({
-  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void }) => {
+  AccountDetailScreen: ({ state, onBack, onViewTransactions, onOpenInstallmentPlan, onAcceptInstallmentSuggestion, onImportTransactions, onConnectBank, holdsPortfolio }: { state: { status: string; data?: { installmentPlans?: { commitment: { status: string; data?: { remainingAmount: number } | null } } } }; onBack: () => void; onViewTransactions: () => void; onOpenInstallmentPlan?: (planId: number) => void; onAcceptInstallmentSuggestion?: (key: string) => void; onImportTransactions?: () => void; onConnectBank?: () => void; holdsPortfolio?: boolean }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const commitment = state.data?.installmentPlans?.commitment
     return <><Native.Text>{state.status}</Native.Text>
@@ -66,6 +68,7 @@ jest.mock('./account-detail-screen', () => ({
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Open plan" onPress={() => onOpenInstallmentPlan?.(5)}><Native.Text>Open plan</Native.Text></Native.Pressable>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Accept suggestion" onPress={() => onAcceptInstallmentSuggestion?.('s-1')}><Native.Text>Accept suggestion</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Account transactions" onPress={onViewTransactions}><Native.Text>Account transactions</Native.Text></Native.Pressable>
       {onImportTransactions ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Import" onPress={onImportTransactions}><Native.Text>Import</Native.Text></Native.Pressable> : null}
+      <Native.Text>{holdsPortfolio ? 'holds portfolio' : 'holds no portfolio'}</Native.Text>
       {onConnectBank ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Connect instead" onPress={onConnectBank}><Native.Text>Connect instead</Native.Text></Native.Pressable> : null}</>
   },
 }))
@@ -83,6 +86,8 @@ describe('accounts route adapters', () => {
     mockUseInsights.mockReturnValue({ metrics: resource({ metrics: [] }), cashflow: resource({ cashflow: [] }), categories: resource({ categorySpending: [] }) })
     mockUseAccountMetrics.mockReturnValue({ ...resource({ metrics: [] }), isInvalidId: false })
     mockUseRecentTransactions.mockReturnValue({ ...resource({ transactions: [] }), isInvalidId: false })
+    mockHoldsPortfolio.mockReset()
+    mockHoldsPortfolio.mockReturnValue(false)
     mockParams = {}
     mockFileStorage = true
     mockUseTransactions.mockReset()
@@ -284,6 +289,31 @@ describe('accounts route adapters', () => {
     mockUseAccount.mockReturnValue(loaded('open_banking'))
     const linked = await render(<AccountDetailRoute />)
     expect(linked.queryByRole('button', { name: 'Connect instead' })).not.toBeOnTheScreen()
+  })
+
+  it('asks whether a portfolio holds an open manual account with only its opening balance, and holds the offer back until it knows', async () => {
+    mockParams = { accountId: '42' }
+    const account = { accountFinancialInstitutionKey: null, accountKey: 42, accountName: 'Cash', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 10, balance: 10, currencyKey: { code: 'EUR' }, isOwnedByViewer: true, isPrivate: false, refreshedAt: null, source: 'manual' }
+    const loaded = (extra: Record<string, unknown>) => ({ isInvalidId: false, isAccessTransition: false, isLoading: false, isRefreshFailure: false, refetch: jest.fn(), data: { account: { ...account, ...extra } } })
+    mockUseAccount.mockReturnValue(loaded({}))
+    mockHoldsPortfolio.mockReturnValue(null)
+    const unknown = await render(<AccountDetailRoute />)
+    expect(mockHoldsPortfolio).toHaveBeenLastCalledWith(42, true)
+    expect(unknown.getByText('holds portfolio')).toBeOnTheScreen()
+    await unknown.unmount()
+
+    mockHoldsPortfolio.mockReturnValue(false)
+    const free = await render(<AccountDetailRoute />)
+    expect(free.getByText('holds no portfolio')).toBeOnTheScreen()
+    await free.unmount()
+
+    mockUseAccount.mockReturnValue(loaded({ closed: true }))
+    await (await render(<AccountDetailRoute />)).unmount()
+    expect(mockHoldsPortfolio).toHaveBeenLastCalledWith(42, false)
+
+    mockUseAccount.mockReturnValue(loaded({ source: 'open_banking' }))
+    await (await render(<AccountDetailRoute />)).unmount()
+    expect(mockHoldsPortfolio).toHaveBeenLastCalledWith(42, false)
   })
 
   it('maps Back to Accounts rather than exposing a third tab', async () => {

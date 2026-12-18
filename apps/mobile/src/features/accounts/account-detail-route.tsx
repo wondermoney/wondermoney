@@ -19,6 +19,7 @@ import { mapAccountDetail } from './account-detail-view-model'
 import { parseAccountId } from './accounts-contract'
 import { useAccount } from './use-account'
 import { useAccountForecast } from './use-account-forecast'
+import { useAccountHoldsPortfolio } from './use-account-holds-portfolio'
 import { useAccountRecalculation } from './use-account-recalculation'
 import { useCreditCardStatements } from './use-credit-card-statements'
 
@@ -54,6 +55,13 @@ export function AccountDetailRoute() {
   // comparison. (A fresh `new Date()` here would also churn the query key.)
   const metrics = useAccountMetrics(accountId)
   const recent = useRecentTransactions(accountId)
+  // Only an open manual account with no transaction of its own asks whether a portfolio holds it.
+  const openingBalanceOnly = recent.data?.transactions !== undefined
+    && mapRecentTransactions(recent.data.transactions).every((row) => row.kind === 'synthetic-initial-balance')
+  const holdsPortfolio = useAccountHoldsPortfolio(
+    accountId,
+    query.data?.account.source === 'manual' && query.data.account.closed !== true && openingBalanceOnly,
+  )
   // The projected low point and the recurring payments still to come.
   const forecast = useAccountForecast(accountId)
   // The Balance growth line over its window, summed by the API in one request, as on web.
@@ -128,6 +136,7 @@ export function AccountDetailRoute() {
       })}
       onCreateTransaction={() => router.push({ pathname: '/accounts/transactions/create', params: { accountId: String(accountId) } })}
       onConnectBank={query.data?.account.source === 'manual' ? () => router.push(connectBankHref('add_account')) : undefined}
+      holdsPortfolio={holdsPortfolio !== false}
       onImportTransactions={importAvailable && query.data?.account.source === 'manual'
         ? () => router.push({ pathname: '/accounts/transactions/import', params: { accountId: String(accountId) } })
         : undefined}

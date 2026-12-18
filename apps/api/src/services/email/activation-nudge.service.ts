@@ -79,8 +79,8 @@ export interface ActivationNudgeRecipient {
   emailAddress: string;
   /**
    * The account to add the first transactions to, when the household already has accounts (all
-   * added by hand, none with a transaction): the oldest one in `tenantKey` the person may change.
-   * Null when the household has no account at all.
+   * added by hand, none with a transaction): the oldest open one in `tenantKey` the person may
+   * change. Null when the household has no account at all.
    */
   emptyAccountKey: null | number;
   externalUserId: string;
@@ -141,11 +141,12 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * account, or whose accounts were all added by hand and hold no transaction.
  *
  * Every account of the household counts, another member's private ones included: one linked to a
- * bank (before its first sync too) or holding a transaction (a hidden one too) means it has
- * started, and nobody in it is nudged. Only whether such an account exists is read, never what it
- * holds. With accounts, the person is nudged only when they may change one of them
- * (`emptyAccountKey`: the oldest they own, that is shared with the household, or that is shared
- * with them to change), since the email opens that account to add its first transactions.
+ * bank (before its first sync too), holding a transaction (a hidden one too) or holding an
+ * investment portfolio (a portfolio linked to it) means it has started, and nobody in it is
+ * nudged. Only whether such an account exists is read, never what it holds. With accounts, the
+ * person is nudged only when they may change an open one (`emptyAccountKey`: the oldest that is
+ * not closed and that they own, that is shared with the household, or that is shared with them to
+ * change), since the email opens that account to add its first transactions.
  *
  * Each comes with their own Enable Banking key that waits for activation, if any
  * (`bankKeyCreatedAt`), never a partner's, and the household they may add an account to.
@@ -171,7 +172,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer') "home"
        left join lateral (
          select "w"."account_key" from "account" "w"
-          where "w"."tenant_key" = "home"."tenant_key" and "w"."deleted_at" is null
+          where "w"."tenant_key" = "home"."tenant_key" and "w"."deleted_at" is null and "w"."closed" = false
             and ("w"."is_private" = false or "w"."account_owner_appuser_key" = "a"."appuser_key" or exists (
               select 1 from "account_share" "ws"
                where "ws"."account_key" = "w"."account_key" and "ws"."appuser_key" = "a"."appuser_key" and "ws"."access" = 'write' and "ws"."deleted_at" is null))
@@ -189,7 +190,8 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
            where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null
              and ("acc"."account_id" is not null or "acc"."nordigen_requisition_key" is not null
                or "acc"."enable_banking_connection_key" is not null or "acc"."bank_connection_key" is not null
-               or exists (select 1 from "transaction" "t" where "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null)))
+               or exists (select 1 from "transaction" "t" where "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null)
+               or exists (select 1 from "portfolio" "pf" where "pf"."linked_account_key" = "acc"."account_key" and "pf"."deleted_at" is null)))
         and ("target"."account_key" is not null or not exists (
           select 1 from "appuser_tenant" "m"
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null

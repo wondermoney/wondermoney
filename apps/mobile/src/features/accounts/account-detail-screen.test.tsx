@@ -200,6 +200,22 @@ describe('AccountDetailScreen', () => {
     expect(handlers.onImportTransactions).toHaveBeenCalledTimes(1)
   })
 
+  it('a closed manual account, or one that holds an investment portfolio, gets none of them', async () => {
+    const opening = { kind: 'synthetic-initial-balance' as const, occurredAt: '2026-07-17T10:00:00.000Z', amount: 100, currencyCode: 'EUR' }
+    const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }
+    for (const [data, extra] of [
+      [{ ...openBanking, source: 'manual' as const, closed: true }, {}],
+      [{ ...openBanking, source: 'manual' as const }, { holdsPortfolio: true }],
+    ] as const) {
+      for (const rows of [[opening], []]) {
+        const { view } = await renderScreen({ status: 'loaded', data }, { ...handlers, ...extra, recentTransactions: { status: 'loaded', rows, stale: false } })
+        expect(view.queryByTestId('account-first-transactions')).not.toBeOnTheScreen()
+        expect(view.queryByTestId('no-account-option-connect')).not.toBeOnTheScreen()
+        await view.unmount()
+      }
+    }
+  })
+
   it('a household viewer, or someone the account is shared with to view, gets none of them', async () => {
     const opening = { kind: 'synthetic-initial-balance' as const, occurredAt: '2026-07-17T10:00:00.000Z', amount: 100, currencyCode: 'EUR' }
     const handlers = { onCreateTransaction: jest.fn(), onImportTransactions: jest.fn(), onConnectBank: jest.fn() }

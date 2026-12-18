@@ -53,6 +53,7 @@ import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useInstanceKnown } from "@/lib/api/instance/useInstance";
+import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -199,17 +200,41 @@ export default function AccountClient({
     setIsImportTransactionModalOpen(false);
   };
 
-  // A link can open adding a transaction or a statement import straight away, once the account
-  // has loaded and only where the viewer may change it; the parameter then leaves the address, so
-  // a reload does not open it again.
-  const [startHandled, setStartHandled] = useState(!initialStart);
   const loadedAccount = accountsData?.account;
-  const startAccount = accountsListData?.accounts.find(
+  const listedAccount = accountsListData?.accounts.find(
     (candidate) => candidate.accountKey === loadedAccount?.accountKey,
   );
+  const writableOpenAccount = Boolean(
+    loadedAccount &&
+    listedAccount &&
+    canEditAccount(loadedAccount) &&
+    !listedAccount.closed,
+  );
+
+  // An open account added by hand with no transaction of its own yet: the page lists the ways to
+  // fill it (import, add, or connect the bank instead), to someone who may change it. An account
+  // that holds an investment portfolio has started, so the portfolios are asked for only then, and
+  // the list waits for their answer (shown anyway if they cannot be read).
+  const emptyManualCandidate =
+    writableOpenAccount &&
+    listedAccount?.source === "manual" &&
+    !hasRealTransactions;
+  const portfolios = usePortfolios({ enabled: emptyManualCandidate });
+  const holdsPortfolio = portfolios.data?.portfolios.some(
+    (portfolio) =>
+      portfolio.accountLink?.accountKey === loadedAccount?.accountKey,
+  );
+  const emptyManualAccount =
+    emptyManualCandidate &&
+    (portfolios.isSuccess ? !holdsPortfolio : portfolios.isError);
+
+  // A link can open adding a transaction or a statement import straight away, once the account
+  // has loaded and only where the viewer may change it and it is open; the parameter then leaves
+  // the address, so a reload does not open it again.
+  const [startHandled, setStartHandled] = useState(!initialStart);
   if (!startHandled && loadedAccount && accountsListData && instanceKnown) {
     setStartHandled(true);
-    if (startAccount && canEditAccount(loadedAccount)) {
+    if (writableOpenAccount) {
       if (initialStart === "add") setIsAddManualTransactionOpen(true);
       else if (initialStart === "import" && importAvailable)
         setIsImportTransactionModalOpen(true);
@@ -234,10 +259,6 @@ export default function AccountClient({
   const accountName = account.accountName ?? t("unknown");
   // Shared to view only (or a household viewer): the page shows everything and changes nothing.
   const canEdit = canEditAccount(account);
-  // An account added by hand with no transaction of its own yet: the page lists the ways to fill
-  // it (import, add, or connect the bank instead), to someone who may change it.
-  const emptyManualAccount =
-    canEdit && transactionAccount?.source === "manual" && !hasRealTransactions;
   // `?? t("unknown")` printed "Unknown" under the title of every manual
   // account — a placeholder posing as a fact about the bank. A manual account
   // has no institution; the honest rendering is no line at all. § 9 rule 4.
