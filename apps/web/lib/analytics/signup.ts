@@ -73,6 +73,14 @@ export function captureSignupFunnelEvent(
     }
 
     if (getGoogleTagsConsent() !== "granted") return;
+    // The tag manager's `signup_submit_clicked` stays the email form's submit, as it was before
+    // the provider buttons sent the step to PostHog, so its triggers keep counting the same thing.
+    if (
+      eventName === SIGNUP_FUNNEL_EVENTS.submitClicked &&
+      (properties.method === "google" || properties.method === "oidc")
+    ) {
+      return;
+    }
     window.dataLayer = window.dataLayer ?? [];
     window.dataLayer.push({ ...withoutUndefined(properties), event: eventName });
   } catch {

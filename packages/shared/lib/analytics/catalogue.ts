@@ -694,7 +694,7 @@ export const ANALYTICS_EVENTS = {
   },
   signup_submitted: {
     description:
-      'The person sent the signup form, or chose Google or single sign-on on the signup page. A signup that succeeds is the service event `signup`; one that does not is `signup_failed`.',
+      'The person sent the signup form, or chose Google or single sign-on on the signup page. A signup that succeeds is the service event `signup`; one that does not is `signup_failed`. Someone who already has an account and chooses Google or single sign-on there is only signed in, with no `signup`, so a ratio of signups to this event reads slightly low.',
     surfaces: ['web'],
     tier: 'behavioural',
     question: 'activation',

@@ -110,6 +110,20 @@ describe("signup analytics", () => {
     ]);
   });
 
+  it("tells the tag manager only of the email form's submit, never of a Google or single sign-on button", () => {
+    const dataLayer: unknown[] = [];
+    givenWindow(dataLayer, consentValue);
+
+    for (const method of ["email", "google", "oidc"]) {
+      captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked, { locale: "en", method });
+    }
+
+    assert.deepEqual(dataLayer, [
+      { event: "signup_submit_clicked", locale: "en", method: "email" },
+    ]);
+    assert.equal(tracked.mock.calls.length, 3);
+  });
+
   it("does not block auth when the analytics client throws", () => {
     givenWindow([], consentValue);
     tracked.mockImplementation(() => {
