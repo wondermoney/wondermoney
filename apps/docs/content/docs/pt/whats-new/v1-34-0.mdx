@@ -1,0 +1,34 @@
+---
+title: WonderMoney 1.34.0
+description: Uma chave bancária à espera de ativação volta a aparecer, uma chave nova é tentada de novo enquanto a Enable Banking a aceita, e uma conta manual vazia mostra os próximos passos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.0)
+
+## Atualizar
+
+Nada a fazer: não há migrações, definições novas nem comandos a correr. Os arquivos do agregado familiar continuam no formato 1.17.
+
+`GET /v1/instance` passa a indicar o teu `APP_URL` como `appUrl`. A opção "Terminar num computador" da aplicação móvel aponta para aí, por isso tem de ser o endereço onde as pessoas abrem a aplicação web (vê [Configurar](/pt/docs/self-hosting/configure)). Ativar uma chave da Enable Banking tem agora um limite próprio de 30 tentativas por hora e por pessoa.
+
+## Novo
+
+- **Uma chave bancária à espera de ativação:** se criaste uma chave da Enable Banking e ainda não a ativaste, o Início na web e na aplicação mostra-a, com **Continuar**. O email enviado dois dias depois do registo passa a ser "termina a ligação ao teu banco", com uma ligação para o passo de ativação e a data em que a chave expira. Na aplicação, **Terminar num computador** partilha uma ligação para o mesmo passo.
+- **Uma chave nova é tentada de novo:** quando a Enable Banking recusa uma chave que acabaste de criar, a aplicação tenta de novo a cada 30 segundos durante até 5 minutos antes de mostrar o erro, porque uma aplicação nova pode demorar alguns minutos a ser aceite.
+- **Contas manuais vazias:** uma conta manual sem transações mostra os próximos passos: importar um extrato, adicionar uma transação ou, em vez disso, ligar o teu banco. O email enviado dois dias depois do registo sugere adicionar as primeiras transações quando as tuas únicas contas são contas manuais vazias.
+
+## Correções
+
+- **Regras:** duas regras que indicam o mesmo comerciante novo ao mesmo tempo já não falham. Um nome de comerciante feito só de espaços ou acentos é ignorado em vez de criar um comerciante sem nome, e a importação de regras recusa-o, tal como criar e editar uma regra. Restaurar uma cópia de segurança deixa essa ação de fora em vez de falhar.
+
+## Privacidade
+
+Com a análise de utilização ligada, o identificador anónimo de análise da página de registo na web passa a ficar associado à tua nova conta, para percebermos onde o registo corre mal. A [política de privacidade](/pt/about/privacy-policy) explica-o.
+
+## Aplicação móvel
+
+O cartão da chave à espera no Início, **Terminar num computador**, as novas tentativas com uma chave nova e os próximos passos numa conta vazia chegam numa atualização automática da próxima vez que abrires a aplicação, sem precisares de a atualizar na loja.
+
+## Agradecimentos
+
+- @nip10

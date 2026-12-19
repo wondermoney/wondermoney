@@ -34,6 +34,7 @@ vi.mock("@/components/household/MemberFilterSelect", () => ({
 vi.mock("./BankAlertsBanner", () => ({ BankAlertsBanner: () => null }));
 vi.mock("@/components/activation/BankKeyWaitingCard", () => ({ BankKeyWaitingCard: () => null }));
 vi.mock("@/components/banking/ExistingAccountOffers", () => ({ default: () => null }));
+vi.mock("./LegacyBankMigrationBanner", () => ({ LegacyBankMigrationBanner: () => null }));
 vi.mock("./CustomizeHomeSheet", () => ({ CustomizeHomeSheet: () => null }));
 vi.mock("@/components/activation/SetupChecklistCard", () => ({
   SetupChecklistCard: ({

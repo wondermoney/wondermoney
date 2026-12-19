@@ -4,6 +4,7 @@ import { getBankList, getBankSyncStatus, startBankConnection, unlinkRequisition 
 import { getBankingAlerts } from '@controller/banking-alerts';
 import { getBankConnections, getBankConnectionSyncs } from '@controller/banking-connections';
 import { answerReconnectCardQuestionHandler, decideExistingAccountOfferHandler, getExistingAccountOffers, getReconnectCardQuestions } from '@controller/banking-existing-accounts';
+import { finishLegacyBankMigration, readLegacyBankMigration, readLegacyBankMigrationOverview } from '@controller/banking-legacy-migration';
 import { connectSimplefinBank, disconnectSimplefinBank, getSimplefinConnectionSyncs } from '@controller/banking-simplefin';
 import { blockDemoStateChange } from '@middleware/demo';
 import { bankConnectRateLimit } from '@middleware/rate-limit';
@@ -14,6 +15,9 @@ router.get('/bank', getBankList);
 router.get('/alerts', getBankingAlerts);
 router.get('/connections', getBankConnections);
 router.get('/connections/:connectionId/syncs', getBankConnectionSyncs);
+router.get('/legacy-migration', readLegacyBankMigrationOverview);
+router.get('/legacy-migration/:connectionId', readLegacyBankMigration);
+router.post('/legacy-migration/:connectionId', blockDemoStateChange, finishLegacyBankMigration);
 router.get('/sync/:incidentId/status', getBankSyncStatus);
 // Accounts a link found already in the household as another member's, and the person's choice for each.
 router.get('/existing-account-offers', getExistingAccountOffers);

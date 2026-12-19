@@ -41,6 +41,16 @@ export const bankConnectionSyncsRequestSchema = z.object({
   }),
 });
 
+export const completeLegacyBankMigrationRequestSchema = bankConnectionSyncsRequestSchema.extend({
+  body: z.object({
+    decisions: z.array(z.discriminatedUnion('action', [
+      z.object({ accountKey: z.number().int().positive(), action: z.literal('link'), candidate: z.number().int().nonnegative(), historyThrough: z.iso.date().nullable() }),
+      z.object({ action: z.literal('add'), candidate: z.number().int().nonnegative() }),
+      z.object({ action: z.literal('skip'), candidate: z.number().int().nonnegative() }),
+    ])).min(1),
+  }),
+});
+
 export const unlinkRequisitionRequestSchema = z.object({
   params: z.object({
     requisitionId: positiveIntId,

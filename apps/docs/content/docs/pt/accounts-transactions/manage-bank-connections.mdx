@@ -5,12 +5,18 @@ description: Revê, atualiza ou remove bancos e contas ligados.
 
 As ligações bancárias podem expirar, exigir nova aprovação ou deixar de sincronizar quando o banco altera os requisitos de segurança. Usa esta página para manter os dados importados atualizados e remover as fontes que já não queres usar.
 
+## Voltar a ligar uma conta da GoCardless
+
+Abre **Definições → Ligações bancárias** na aplicação web e escolhe **Voltar a ligar um banco**. Depois de autorizares o acesso no banco, revê cada conta partilhada. O WonderMoney sugere a conta existente se o IBAN coincidir. Escolhe a conta a ligar, adiciona uma conta separada ou ignora-a.
+
+A ligação mantém o histórico que guardaste. A sincronização automática começa após a data do último movimento que aparece na revisão. Se encontrares lacunas no histórico partilhado pelo banco, abre a conta e usa **Importar transações** para rever e adicionar os movimentos em falta.
+
 ## Estado da ligação
 
 Na web, **Definições → Ligações** mostra cada banco com as suas contas, quando expira o consentimento e um estado:
 
 - **Ligada** — a ligação está ativa.
-- **Criado** ou **Autorizada** — a ligação foi iniciada, mas a aprovação no banco ainda não terminou.
+- **Criado** ou **Autorizada** — a ligação aguarda autorização no banco ou revisão das contas.
 - **Expira em N dias** — o consentimento termina dentro de 14 dias. **Voltar a ligar** aparece na linha.
 - **Expirada** — o consentimento terminou e a ligação precisa de nova aprovação.
 - **Terminada pelo banco** — o banco retirou o acesso antes da data de fim do consentimento.

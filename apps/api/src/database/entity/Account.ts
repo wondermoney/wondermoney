@@ -169,6 +169,10 @@ export class Account extends Base {
   @Property({ nullable: true })
   historyWindowDays?: number;
 
+  /** Last day kept from an existing account when it was migrated to Enable Banking. */
+  @Property({ columnType: 'date', nullable: true })
+  legacyBankHistoryThrough?: null | string;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   refreshedAt?: Date;
 
