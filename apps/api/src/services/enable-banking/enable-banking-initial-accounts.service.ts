@@ -1,4 +1,5 @@
 import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { transactionImport } from '@wondermoney/shared';
 
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
@@ -18,6 +19,11 @@ import { endedStandbysOf, forgetConnectionLinks, memberChoseAccount, serveAccoun
 import { findHouseholdAccountWithIban, holdSessionAccount } from './existing-household-account';
 import { carriedQuestions, forgetQuestionsAbout, holdUnmatchedCard } from './reconnect-card-lookalike';
 
+export interface ConfirmedBankAccountMigration {
+  accountKey: number;
+  historyThrough: null | string;
+}
+
 /**
  * The shape of one entry in Enable Banking's `POST /sessions` response `accounts[]`
  * array (confirmed against https://enablebanking.com/docs/api/reference/) — the ONLY place Enable
@@ -28,6 +34,7 @@ import { carriedQuestions, forgetQuestionsAbout, holdUnmatchedCard } from './rec
  * calling Enable Banking again — this function is what puts them there in the first place.
  */
 export interface CreateInitialEnableBankingAccountsOptions {
+  migration?: ReadonlyMap<string, ConfirmedBankAccountMigration>;
   /**
    * The person chose to add these session accounts as their own even though the household holds
    * them already (`existing-account-offer.service.ts`): no offer is made for them again.
@@ -223,6 +230,7 @@ export async function createInitialEnableBankingAccounts(
     try {
       await em.persist(account).flush();
     } catch (error) {
+      if (options.migration?.has(accountId)) throw error;
       if (!isUniqueConstraintError(error)) throw error;
       const reloaded = await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
       if (!reloaded) throw error;
@@ -274,7 +282,28 @@ export async function createInitialEnableBankingAccounts(
     const sessionName = bankAccountName(sessionAccount.name, connection.aspspName);
     const lookAlike = lookAlikeKey(sessionAccount, connection.aspspName);
     const reconnect = { card, claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, identificationHash, institution, name: sessionName, reconnects, tenantKey, uniqueInSession: answer !== 'different' && lookAlike !== undefined && lookAlikes.get(lookAlike) === 1 };
-    const existingActive = existingById ?? await findReconnectedAccount(em, reconnect);
+    const migration = options.migration?.get(accountId);
+    let existingActive = existingById;
+    if (migration) {
+      if (existingById && existingById.accountKey !== migration.accountKey) throw new ConflictError('This bank account is already connected');
+      const original = await em.findOne(Account, {
+        ...household,
+        accountKey: migration.accountKey,
+        closed: false,
+        currencyKey: currency,
+        deletedAt: null,
+        enableBankingConnectionKey: null,
+        nordigenRequisitionKey: { $ne: null },
+      });
+      if (!original || (claimedAccountKeys.has(original.accountKey) && original.accountKey !== existingById?.accountKey)) throw new ConflictError('The selected GoCardless account is no longer available');
+      original.legacyBankHistoryThrough = migration.historyThrough;
+      original.nordigenRequisitionKey = undefined;
+      original.bankUnavailableSince = undefined;
+      original.accountNumber = transactionImport.normalizeIban(sessionAccount.account_id?.iban) ?? original.accountNumber;
+      original.historyWindowDays = undefined;
+      original.transactionsRefreshedAt = undefined;
+      existingActive = original;
+    } else existingActive ??= await findReconnectedAccount(em, reconnect);
     if (!existingActive && !options.separateCopy) {
       const member = owner;
       const householdAccount = await findHouseholdAccountWithIban(em, { currency, iban: sessionAccount.account_id?.iban, institution, member });

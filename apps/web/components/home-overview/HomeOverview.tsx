@@ -33,6 +33,7 @@ import { CashflowSection } from "./CashflowSection";
 import { CustomizeHomeSheet } from "./CustomizeHomeSheet";
 import { InsightsSection } from "./InsightsSection";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
+import { LegacyBankMigrationBanner } from "./LegacyBankMigrationBanner";
 import { LoansSection } from "./LoansSection";
 import { NetWorthHero } from "./NetWorthHero";
 import { ThisMonthSection } from "./ThisMonthSection";
@@ -111,6 +112,7 @@ export function HomeOverview() {
       {hydrated ? <BankAlertsBanner /> : null}
       {hydrated ? <BankKeyWaitingCard /> : null}
       {hydrated ? <ExistingAccountOffers /> : null}
+      {hydrated ? <LegacyBankMigrationBanner /> : null}
 
       <div className="flex flex-col gap-2">
         <NetWorthHero

@@ -826,6 +826,21 @@ describe('account initial sync transaction service — Enable Banking', () => {
     expect(created?.['nordigenInternalTransactionId']).toBeUndefined();
   });
 
+  it('imports only dates after the confirmed GoCardless history when the first Enable Banking fetch overlaps it', async () => {
+    const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11, balance: 100, legacyBankHistoryThrough: '2026-01-03' }] });
+    const result = await service.syncTransactionsForRequisition({ connection: conn(5) }, { em: asEm(em), provider: enableBankingFactory({
+      'acc-1': { booked: [
+        { amount: '10', bookingDate: '2026-01-02', currency: 'EUR', entryReference: 'before' },
+        { amount: '10', bookingDate: '2026-01-03', currency: 'EUR', entryReference: 'overlap' },
+        { amount: '10', bookingDate: '2026-01-04', currency: 'EUR', entryReference: 'new' },
+        { amount: '10', bookingDate: '', currency: 'EUR', entryReference: 'unknown-date' },
+      ], pending: [] },
+    }) });
+
+    expect(result).toMatchObject({ status: 'completed', transactionsCreated: 1, transactionsFetched: 4, transactionsSkipped: 3 });
+    expect(em.create).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ enableBankingTransactionId: 'new' }), expect.anything());
+  });
+
   it('dedups Enable Banking rows on enableBankingTransactionId, not nordigenInternalTransactionId', async () => {
     const em = createEm();
     // No `transactionId` on this row (only `entryReference`), so `externalTransactionId` stays

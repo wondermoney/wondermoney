@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 
 import { Appuser } from '../entity/Appuser';
 import { BankConnection, BankConnectionStatus } from '../entity/BankConnection';
@@ -131,10 +131,13 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
    * appuser/tenant and the credential (needed to decrypt and resume the provider
    * call), matching what the callback needs in one query.
    */
-  public findByState = (state: EnableBankingConnection['state']) => {
+  public findByState = (state: EnableBankingConnection['state'], lock = false) => {
     return this.findOne(
       { deletedAt: undefined, state },
-      { populate: ['appuserKey', 'bankConnectionKey', 'enableBankingCredentialKey', 'tenantKey'] },
+      {
+        ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true, strategy: 'select-in' } : {}),
+        populate: ['appuserKey', 'bankConnectionKey', 'enableBankingCredentialKey', 'tenantKey'],
+      },
     );
   };
 

@@ -66,11 +66,12 @@ interface Actor {
  * legacy provider column is shared: SimpleFIN stores its rows there under `simplefin:<id>`, the
  * removed GoCardless integration stored its rows there on accounts with a legacy requisition, and a
  * file import stores its statement row ids there on any account, a SimpleFIN one included. So the
- * column counts only for a SimpleFIN id, or on an account with a legacy requisition; an imported row
+ * column counts only for a SimpleFIN id, on an account with a legacy requisition, or through the account’s
+ * recorded GoCardless cutover date; a newer imported row
  * stays deletable wherever it is. Needs `accountKey` loaded for the requisition check: an unloaded
  * account cannot say.
  */
-export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountKey' | 'enableBankingTransactionId' | 'nordigenInternalTransactionId'>): boolean {
+export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountKey' | 'enableBankingTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
   if (transaction.enableBankingTransactionId != null) return true;
   const providerId = transaction.nordigenInternalTransactionId;
   if (providerId == null) return false;
@@ -78,7 +79,9 @@ export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountK
   const account = transaction.accountKey;
   if (!account) return false;
   if (!wrap(account).isInitialized()) throw new Error('isBankSyncedTransaction needs the transaction\'s account loaded');
-  return account.nordigenRequisitionKey != null;
+  const historyThrough = account.legacyBankHistoryThrough;
+  return account.nordigenRequisitionKey != null
+    || Boolean(historyThrough && transaction.transactionDate && transaction.transactionDate.toISOString().slice(0, 10) <= historyThrough);
 }
 
 const ascending = (a: number, b: number) => a - b;

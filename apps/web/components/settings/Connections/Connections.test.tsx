@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { BankConnection } from "@/lib/api/banking/useBankConnections";
+import type { LegacyBankMigrationReview } from "@/lib/api/banking/useLegacyBankMigration";
 import {
   instanceFeatures,
   queryClientWithInstance,
@@ -29,6 +30,8 @@ const server = vi.hoisted(() => ({
   accountsFetches: 0,
   connections: [] as BankConnection[],
   connectionsFailed: false,
+  migrationReview: null as LegacyBankMigrationReview | null,
+  search: "",
   post: vi.fn(),
   toastSuccess: vi.fn(),
   push: vi.fn(),
@@ -48,6 +51,10 @@ vi.mock("@/lib/api/api", () => ({
         return server.connectionsFailed
           ? Promise.reject(new Error("Offline"))
           : Promise.resolve({ data: { connections: server.connections } });
+      if (url === "/v1/banking/legacy-migration")
+        return Promise.resolve({ data: { legacyAccountCount: 0, pending: [] } });
+      if (url === "/v1/banking/legacy-migration/51")
+        return Promise.resolve({ data: server.migrationReview });
       if (url === "/v1/user/enable-banking-credential")
         return Promise.resolve({ data: null });
       return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -55,6 +62,7 @@ vi.mock("@/lib/api/api", () => ({
     post: server.post,
   },
 }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(server.search) }));
 vi.mock("sonner", () => ({
   toast: { error: vi.fn(), success: server.toastSuccess },
 }));
@@ -102,6 +110,8 @@ afterEach(() => {
   server.accountsFetches = 0;
   server.connections = [];
   server.connectionsFailed = false;
+  server.migrationReview = null;
+  server.search = "";
   server.post.mockReset();
   server.toastSuccess.mockReset();
   server.push.mockReset();
@@ -167,6 +177,54 @@ test("reports a failed connection list and reloads it when retried", async () =>
   server.connectionsFailed = false;
   await user.click(retry);
   await screen.findByText("Example Credit Union");
+});
+
+test("keeps a suggested match and asks for a choice when the bank account has no confirmed match", async () => {
+  server.search = "tab=connections&legacyBankMigration=51";
+  server.migrationReview = {
+    accounts: [
+      {
+        candidates: [{ accountKey: 10, accountName: "Everyday", currency: "EUR", historyThrough: "2026-06-01", lastFour: "0154", sameIban: true }],
+        currency: "EUR",
+        lastFour: "0154",
+        name: "Checking",
+        suggestedAccountKey: 10,
+      },
+      {
+        candidates: [{ accountKey: 11, accountName: "Emergency fund", currency: "EUR", historyThrough: null, lastFour: null, sameIban: false }],
+        currency: "EUR",
+        lastFour: null,
+        name: "Savings",
+        suggestedAccountKey: null,
+      },
+    ],
+    bankName: "Test Bank",
+    status: "review",
+  };
+  server.post.mockResolvedValue({ data: { accountsLinked: 1 } });
+  renderSettings();
+  const confirm = await screen.findByRole<HTMLButtonElement>("button", { name: "Confirm and start sync" });
+  const checking = screen.getByRole("combobox", { name: /checking/i });
+  const savings = screen.getByRole("combobox", { name: /savings/i });
+
+  assert.match(checking.textContent ?? "", /link to everyday/i);
+  assert.match(savings.textContent ?? "", /choose what to do/i);
+  assert.equal(confirm.disabled, true);
+  assert.equal(server.post.mock.calls.length, 0);
+
+  const user = userEvent.setup();
+  await user.click(checking);
+  assert.equal(screen.queryByRole("option", { name: "Add as a new account" }), null);
+  await user.keyboard("{Escape}");
+  await user.click(savings);
+  await user.click(screen.getByRole("option", { name: "Skip this account" }));
+  await user.click(confirm);
+
+  await screen.findByText(/your accounts are connected/i);
+  assert.deepEqual(server.post.mock.calls, [["/v1/banking/legacy-migration/51", { decisions: [
+    { accountKey: 10, action: "link", candidate: 0, historyThrough: "2026-06-01" },
+    { action: "skip", candidate: 1 },
+  ] }]]);
 });
 
 test("connecting SimpleFIN from an empty Settings page finishes, and the account lists refresh after the first sync", async () => {

@@ -5,12 +5,18 @@ description: Revisa, actualiza o elimina los bancos y las cuentas conectados.
 
 Las conexiones bancarias pueden caducar, necesitar una nueva aprobación o dejar de sincronizarse después de que un banco cambie sus requisitos de seguridad. Usa esta página para mantener los datos importados al día y eliminar las fuentes que ya no quieras usar.
 
+## Volver a conectar una cuenta de GoCardless
+
+Abre **Configuración → Conexiones bancarias** en la aplicación web y elige **Volver a conectar un banco**. Tras autorizar el acceso en tu banco, revisa cada cuenta que haya compartido. WonderMoney sugiere la cuenta existente si coincide el IBAN. Elige la cuenta que quieres vincular, añade una cuenta separada u omítela.
+
+Al vincularla conservas el historial que guardaste. La sincronización automática empieza después de la fecha de la última transacción que aparece en la revisión. Si detectas un hueco en el historial que compartió tu banco, abre la cuenta y usa **Importar transacciones** para revisar y añadir los movimientos que falten.
+
 ## Estado de la conexión
 
 En la web, **Configuración → Conexiones** muestra cada banco con sus cuentas, cuándo caduca su consentimiento y un estado:
 
 - **Vinculada** — la conexión está activa.
-- **Creado** o **Autorizada** — la conexión se inició, pero la aprobación en el banco aún no ha terminado.
+- **Creado** o **Autorizada** — la conexión está pendiente de autorización en el banco o de la revisión de las cuentas.
 - **Caduca en N días** — el consentimiento termina en un plazo de 14 días. **Volver a conectar** aparece en la fila.
 - **Caducada** — el consentimiento ha terminado y la conexión necesita una nueva aprobación.
 - **Finalizada por tu banco** — el banco retiró el acceso antes de la fecha de fin del consentimiento.
