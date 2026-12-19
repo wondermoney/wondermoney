@@ -106,6 +106,7 @@ const SERVICE_CHECKED = new Set([
   'PATCH /v1/transaction-import-sessions/:importId/account-mapping', // accounts the member may write to (transaction-import.service.ts)
   'PATCH /v1/transaction-import-sessions/:importId/rows', // the session's accounts must still be writable
   'POST /v1/assistant/proposals/:proposalId/apply', // fails on a view-only row (assistant-proposal.service.ts)
+  'POST /v1/banking/legacy-migration/:connectionId', // only the connection owner's accounts may be linked
   'POST /v1/expense-groups/:groupId/settlements', // a linked transaction's account must be writable
   'POST /v1/expense-groups/:groupId/shares', // the shared transaction's account must be writable
   'POST /v1/portfolio', // linking an account needs write access (portfolio-account-link.ts)
