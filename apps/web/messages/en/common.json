@@ -2935,6 +2935,10 @@
     }
   },
   "emailVerification": {
+    "reconnectTitle": "Check your email",
+    "reconnectMessage": "Open the verification link we sent, then sign in again to continue to your existing account. Enter the same email address below if you need another link.",
+    "reconnectResendRequested": "If this address still needs verification, we’ll send another link. Check your inbox.",
+    "reconnectSignIn": "Back to sign in",
     "message": "Verify your email to use this feature. We sent a link to {email}.",
     "messageNoEmail": "Verify your email to use this feature. We sent you a link when you signed up.",
     "resend": "Resend verification email",

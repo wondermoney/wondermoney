@@ -24,6 +24,13 @@ describe('auth callback request boundary', () => {
     expect(mapRouteLocaleToEmailLanguage(locale)).toBe(language);
   });
 
+  it('keeps a local destination while dropping external URLs from the email handoff', () => {
+    const next = '/pt/settings?tab=connections';
+    expect(authCallbackRequestSchema.parse({ body: { next } }).body.next).toBe(next);
+    expect(authCallbackRequestSchema.parse({ body: { next: 'https://other.example/en' } }).body.next).toBeUndefined();
+    expect(authCallbackRequestSchema.parse({ body: { next: '//other.example/en' } }).body.next).toBeUndefined();
+  });
+
   it('keeps a landing page route id', () => {
     const parsed = authCallbackRequestSchema.parse({ body: { landingSource: 'curatedPodcasts' } });
 

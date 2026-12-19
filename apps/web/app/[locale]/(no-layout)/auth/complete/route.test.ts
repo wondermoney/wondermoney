@@ -220,3 +220,19 @@ test("a Google signup hands the signup page's PostHog id to the API beside the w
     ["019d5d0b-d629-73b4-a00a-901f7c2392e9", "019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f"],
   );
 });
+
+
+test("Google sign-in shows email verification instructions with a safe destination and clears the provisional cookie", async () => {
+  stubSession(true);
+  apiPost.mockRejectedValue({ response: { data: { code: "account_reconnect_email_unverified" }, status: 400 } });
+
+  const response = await GET(new NextRequest(`${APP_ORIGIN}/en/auth/complete?next=%2Fen%2Fsettings%3Ftab%3Dconnections`, {
+    headers: { Cookie: "better-auth.session_token=provisional" },
+  }));
+
+  const location = new URL(response.headers.get("location") ?? "", APP_ORIGIN);
+  assert.equal(location.pathname, "/en/auth/check-email");
+  assert.equal(location.searchParams.get("next"), "/en/settings?tab=connections");
+  assert.equal(apiPost.mock.calls.at(-1)?.[1]?.next, "/en/settings?tab=connections");
+  assert.match(response.headers.get("set-cookie") ?? "", /better-auth\.session_token=;.*Max-Age=0/);
+});

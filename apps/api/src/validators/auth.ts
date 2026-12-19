@@ -45,6 +45,8 @@ export const authCallbackRequestSchema = z.object({
     landingSource: landingSourceSchema,
     landingVisitorId: landingVisitorIdSchema,
     locale: z.enum(SIGNUP_ROUTE_LOCALES).default('en'),
+    // Only carried inside the app login URL. The web app validates it before navigating.
+    next: z.string().max(2048).regex(/^\/(?![\\/])/u).optional().catch(undefined),
     referrerClass: referrerClassSchema,
     signupVisitorId: signupVisitorIdSchema,
   }),

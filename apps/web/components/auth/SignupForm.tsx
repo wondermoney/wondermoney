@@ -15,6 +15,7 @@ import {
   useOidcProvider,
 } from "@/lib/api/instance/useInstance";
 import { resolveAuthLocale } from "@/lib/auth/auth-error-redirect";
+import { buildLocalizedLoginPath } from "@/lib/auth/auth-error-redirect";
 import { authClient } from "@/lib/auth/client";
 import { completeAuthAndRedirect } from "@/lib/auth/complete-auth";
 import {
@@ -199,11 +200,15 @@ export default function SignupForm({
         : {}),
       ...(captchaToken ? { [CAPTCHA_RESPONSE_HEADER]: captchaToken } : {}),
     };
+    const next = getNext();
+    const verificationCallback = next
+      ? new URL(withNextParam(buildLocalizedLoginPath(locale), next), window.location.origin).toString()
+      : getEmailVerificationCallbackURL(locale);
     const { data, error } = await authClient.signUp.email({
       email: values.email,
       password: values.password,
       name: deriveNameFromEmail(values.email),
-      callbackURL: getEmailVerificationCallbackURL(locale),
+      callbackURL: verificationCallback,
       ...(Object.keys(headers).length > 0 ? { fetchOptions: { headers } } : {}),
     });
 
@@ -235,7 +240,7 @@ export default function SignupForm({
         signupVisitorId: getConsentedSignupVisitorId(),
       },
       "signup_form",
-      getNext(),
+      next,
       { accountId: data.user.id },
     );
 

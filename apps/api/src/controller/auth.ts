@@ -44,14 +44,7 @@ export async function authCallback(req: Request, res: Response) {
       logger.info({ appuserKey: existingUserByExternalId.appuserKey }, 'Existing user logging in');
       // An `inviteToken` on a sign-in joins nothing: an existing user moves household only by
       // confirming on the /join screen (`POST /v1/household/invites/:token/accept`).
-      const sessionId = getAuthSessionId(authUser);
-      if (sessionId) {
-        await recordServiceEvent(DI.em, { analyticsObjectedAt: existingUserByExternalId.analyticsObjectedAt, externalUserId }, 'login', getBaseAnalyticsProperties(existingUserByExternalId, method, platform), {
-          eventId: loginEventId(sessionId),
-        });
-      } else {
-        logger.warn({ appuserKey: existingUserByExternalId.appuserKey }, 'Skipping login analytics because the auth session id is missing');
-      }
+      await recordLoginAnalytics(existingUserByExternalId, externalUserId, getAuthSessionId(authUser), method, platform);
 
       if (isDemoAccount(existingUserByExternalId)) {
         return sendAuthCallbackSuccess(res, existingUserByExternalId.appuserKey, method, 'demo');
@@ -82,10 +75,11 @@ export async function authCallback(req: Request, res: Response) {
         committedSignupAppuserKey = reconnected.appuserKey;
         provisioningStage = 'tenant';
         await provisionHomeTenant(DI.em, reconnected);
+        await recordLoginAnalytics(reconnected, externalUserId, getAuthSessionId(authUser), method, platform);
         return sendAuthCallbackSuccess(res, reconnected.appuserKey, method, 'login');
       }
       if (reconnect === 'email-unverified') {
-        await sendReconnectVerificationEmail(email, body.locale);
+        await sendReconnectVerificationEmail(email, body.locale, body.next);
         throw new BadRequestError(
           'This email has an account from before the sign-in change. We emailed you a link: follow it, then sign in again to reconnect it.',
           ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED,
@@ -203,6 +197,16 @@ function getBaseAnalyticsProperties(appUser: Appuser, method: string, platform: 
 
 function isDemoAccount(appuser: Appuser) {
   return appuser.accountType === AppuserAccountType.DEMO;
+}
+
+async function recordLoginAnalytics(appuser: Appuser, externalUserId: string, sessionId: string | undefined, method: string, platform: AnalyticsPlatform): Promise<void> {
+  if (!sessionId) {
+    logger.warn({ appuserKey: appuser.appuserKey }, 'Skipping login analytics because the auth session id is missing');
+    return;
+  }
+  await recordServiceEvent(DI.em, { analyticsObjectedAt: appuser.analyticsObjectedAt, externalUserId }, 'login', getBaseAnalyticsProperties(appuser, method, platform), {
+    eventId: loginEventId(sessionId),
+  });
 }
 
 function sendAuthCallbackSuccess(res: Response, appuserKey: number, method: string, outcome: 'demo' | 'login' | 'signup') {

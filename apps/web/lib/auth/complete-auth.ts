@@ -3,7 +3,9 @@
 import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
-import { getSafeNextPath } from "@/lib/auth/safe-next-path";
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
+import { buildLocalizedCheckEmailPath } from "@/lib/auth/auth-error-redirect";
+import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
 import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 export type AuthCallbackOutcome = "demo" | "login" | "signup";
@@ -42,7 +44,7 @@ function buildPostAuthRedirectUrl(
   next: string | null,
 ): string {
   const url = new URL(
-    getSafeNextPath(next, window.location.origin) ?? `/${locale}`,
+    next ?? `/${locale}`,
     window.location.origin,
   );
   // Markers on `next` itself would let a crafted link fake a signup event.
@@ -81,8 +83,8 @@ function buildPostAuthRedirectUrl(
  * says it created the account, analytics identify it before the page navigates
  * (`lib/analytics/identify-new-account.ts`).
  *
- * On failure, best-effort signs the now-orphaned session out and returns the
- * error so the caller can show a message instead of navigating away.
+ * If an older account needs verification, signs out the provisional session and sends
+ * the browser to the email instructions. Other failures return the original error.
  */
 export async function completeAuthAndRedirect(
   locale: string,
@@ -91,25 +93,29 @@ export async function completeAuthAndRedirect(
   next: string | null = null,
   options: { readonly accountId?: string } = {},
 ): Promise<{ ok: true } | { ok: false; error: unknown }> {
+  const safeNext = getSafeNextPath(next, window.location.origin);
   try {
     const { data } = await api.post<AuthCallbackResponse | undefined>(
       "/v1/auth/callback",
-      body,
+      { ...body, locale, ...(safeNext ? { next: safeNext } : {}) },
     );
     if (data?.outcome === "signup" && options.accountId) {
       identifyNewAccount(options.accountId);
     }
     window.location.assign(
-      buildPostAuthRedirectUrl(locale, signupSource, data, next),
+      buildPostAuthRedirectUrl(locale, signupSource, data, safeNext),
     );
     return { ok: true };
   } catch (error) {
-    // no-excuse-ok: catch -- best-effort rollback of an orphaned session;
-    // the caller surfaces the failure to the user via a toast.
+    // no-excuse-ok: catch -- best-effort rollback of the provisional session.
     try {
       await signOutOnPurpose();
     } catch {
       // Never mask the original provisioning error if rollback fails too.
+    }
+    if (getApiErrorCode(error) === API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED) {
+      window.location.assign(withNextParam(buildLocalizedCheckEmailPath(locale), safeNext));
+      return { ok: true };
     }
     return { error, ok: false };
   }
