@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -40,6 +40,16 @@ describe('a household with members in two currencies', () => {
   const goals = tenantHttp('/v1/goal', goalRoutes);
 
   const now = new Date();
+  // The tests work out "today" and "last month" from `now`, and the API reads the clock again. The
+  // clock stays at noon on `now`'s UTC day, so a run that crosses midnight cannot put them on
+  // different days.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0, 23, 59, 59));
   const inMonth = (day: number) => new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth(), day, 12));
