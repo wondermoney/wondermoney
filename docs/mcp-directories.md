@@ -79,15 +79,19 @@ From the repository root on `develop`, once the release's follow-up pull request
 ```bash
 brew install mcp-publisher        # or the release binary from github.com/modelcontextprotocol/registry
 mcp-publisher validate            # reads ./server.json
-PRIVATE_KEY="$($OPENSSL pkey -in key.pem -noout -text | grep -A3 'priv:' | tail -n +2 | tr -d ' :\n')"
+# The 32-byte private key as 64 hex characters: everything between "priv:" and "pub:"
+PRIVATE_KEY="$($OPENSSL pkey -in key.pem -noout -text | awk '/^priv:/{f=1;next} /^pub:/{f=0} f' | tr -d ' :\n')"
 mcp-publisher login http --domain wonder.money --private-key "$PRIVATE_KEY"
 mcp-publisher publish
-curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=money.wonder'
+curl -s 'https://registry.modelcontextprotocol.io/v0/servers/money.wonder%2Fwondermoney/versions'
 ```
 
 `login` fails with `token exchange failed with status 401` when the registry cannot read the proof
-or the key does not match it: run the `curl` check above. The listing shows the new version once
-`publish` succeeds; Glama and PulseMCP pick it up from there.
+or the key does not match it: run the `curl` check above. It fails with `invalid seed length` or
+`invalid hex private key format` when `PRIVATE_KEY` is not exactly the 64 hex characters of the
+private key; OpenSSL 3 prints them on three lines and OpenSSL 4 on two, which the `awk` above
+handles. The versions listing marks the new version `isLatest` once `publish` succeeds (the
+`?search=` listing can lag behind); Glama and PulseMCP pick it up from there.
 
 ## Claude connectors directory
 
