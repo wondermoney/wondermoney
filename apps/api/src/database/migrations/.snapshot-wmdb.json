@@ -403,6 +403,23 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
+        "legacy_bank_history_through": {
+          "name": "legacy_bank_history_through",
+          "type": "date",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "date"
+        },
         "legacy_stable_id_account_id": {
           "name": "legacy_stable_id_account_id",
           "type": "varchar(255)",

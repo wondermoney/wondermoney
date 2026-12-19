@@ -38,7 +38,7 @@ import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/rec
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
-import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
@@ -233,6 +233,12 @@ class AccountInitialSyncTransactionService {
         }
         const identity = stableIdentityOf(account, enableBanking);
         const accountStableId = identity.id;
+        const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
+        const afterExistingHistory = (row: BankSyncTransaction) => {
+          if (!historyThrough) return true;
+          const dates = syncedTransactionDates(row, { card });
+          return dates.length > 0 && dates.every((date) => date.toISOString().slice(0, 10) > historyThrough);
+        };
         const prefix = transactionIdentity.prefix;
         // An `entry_reference` this fetch gives two different transactions identifies neither: those
         // rows are keyed on their content instead. Logged by count only: the reference names a row.
@@ -240,9 +246,10 @@ class AccountInitialSyncTransactionService {
         if (listed.reused > 0) log.warn({ accountId: account.accountId, entryReferencesReused: listed.reused, requisitionId }, 'Enable Banking sent one entry_reference for different transactions; keying them on their content');
         // Identical id-less rows are told apart by their position among their twins, counted per
         // list: a pending row and its booked version must not shift each other's identity.
-        const booked = withStableIdOccurrences(accountStableId, listed.booked, { card, prefix });
-        const pending = withStableIdOccurrences(accountStableId, listed.pending, { card, prefix });
-        const voided = withStableIdOccurrences(accountStableId, listed.voided, { card, prefix });
+        const booked = withStableIdOccurrences(accountStableId, listed.booked, { card, prefix }).filter(afterExistingHistory);
+        const pending = withStableIdOccurrences(accountStableId, listed.pending, { card, prefix }).filter(afterExistingHistory);
+        const voided = withStableIdOccurrences(accountStableId, listed.voided, { card, prefix }).filter(afterExistingHistory);
+        accountSkipped += listed.booked.length + listed.pending.length - booked.length - pending.length;
         const listedPending = pendingNotListedAsBooked(accountStableId, pending, booked, transactionIdentity.prefix, { card });
         // What the household's rules wrote on this account's rows, for rows stored before the bank's
         // name was kept on them (transitional, `rule-written-fields.ts`): read once, when a row needs it.
@@ -265,7 +272,7 @@ class AccountInitialSyncTransactionService {
           for (const row of pending) { const tx = row as Partial<BankSyncTransaction>; for (const id of [tx.transactionId, tx.internalTransactionId, tx.entryReference, ...(enableBanking ? [buildStableId(accountStableId, row, transactionIdentity.prefix, { card }), otherSchemeStableId(accountStableId, row, transactionIdentity.prefix, { card }), ...previousStableIds(identity, row, card)] : [])]) if (id) seenPendingIdentities.add(id); }
           if (reconciliationMode === 'apply') {
             const promotedKeys = await this.applyPromotions(em, account, tenant, booked, { booked: txnStatusBooked, expired: txnStatusExpired, pending: txnStatusPending }, seenPendingIdentities, ruleWritten, enableBanking, fetchContext);
-            if (txnStatusExpired) await this.applyExpirations(em, account, txnStatusPending, txnStatusExpired, seenPendingIdentities, promotedKeys);
+            if (txnStatusExpired) await this.applyExpirations(em, account, txnStatusPending, txnStatusExpired, seenPendingIdentities, promotedKeys, historyThrough);
           } else {
             const bookedMatchables = booked
               .map((row) => bookedMatchableOf(row, card))
@@ -275,7 +282,7 @@ class AccountInitialSyncTransactionService {
           }
         }
         const rows: { pending: boolean; row: BankSyncTransaction }[] = [...listedPending.map((row) => ({ pending: true, row })), ...booked.map((row) => ({ pending: false, row }))];
-        transactionsFetched += pending.length + booked.length;
+        transactionsFetched += listed.pending.length + listed.booked.length;
         const accountTransactionsStart = createdTransactions.length;
         let referencesRekeyed = 0;
         for (const item of rows) {
@@ -299,7 +306,15 @@ class AccountInitialSyncTransactionService {
         // *previous* balance is exactly the case where `account.balance` and the top of the
         // transactions list would silently disagree. Inside the try so a failure marks the account failed
         // rather than leaving a half-written chain.
-        if (staleBalanceAccountIds.has(account.accountId ?? '')) {
+        if (historyThrough) {
+          if (!staleBalanceAccountIds.has(account.accountId ?? '') && account.balance != null) {
+            // A gap near the migration must never shift the already recorded running balances.
+            const firstNewDay = startOfNextUtcDay(historyThrough);
+            const suffix = await loadChainRows(em, account, { transactionDate: { $gte: firstNewDay } });
+            accumulateChain(suffix, openingFromTail(suffix, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance }));
+            await em.flush();
+          }
+        } else if (staleBalanceAccountIds.has(account.accountId ?? '')) {
           // No new balance to anchor on: derive it from the chain already stored.
           const derived = await this.deriveStaleBalance(em, account, tenant);
           if (derived) log.info({ accountId: account.accountId, derived: derived.derived, rewritten: derived.changed }, 'Rebuilt account running-balance chain without a new balance');
@@ -825,7 +840,8 @@ class AccountInitialSyncTransactionService {
     let plan: ReturnType<typeof planPromotions>; let pendingByKey: Map<number, Transaction>;
     try {
       // Hidden pendings too: otherwise the booked row is stored again as a visible duplicate.
-      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+      const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
+      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
       if (storedPendings.length === 0) return handled;
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
       const bookedMatchables = booked.map((row) => bookedMatchableOf(row, card));
@@ -901,10 +917,10 @@ class AccountInitialSyncTransactionService {
    * and are past the grace window move to EXPIRED (hidden, auditable). Skips rows just promoted this
    * sync. Pending rows carry no running balance, so this is a status change only. Best-effort.
    */
-  private async applyExpirations(em: EntityManager, account: Account, pendingStatus: TransactionStatus, expiredStatus: TransactionStatus, seenIdentities: Set<string>, promotedKeys: Set<number>): Promise<void> {
+  private async applyExpirations(em: EntityManager, account: Account, pendingStatus: TransactionStatus, expiredStatus: TransactionStatus, seenIdentities: Set<string>, promotedKeys: Set<number>, historyThrough?: null | string): Promise<void> {
     try {
       // Hidden pendings too: a ghost the user hid is still a ghost.
-      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: pendingStatus }, { filters: { [HIDDEN_FILTER]: false } });
+      const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: pendingStatus, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false } });
       if (storedPendings.length === 0) return;
       const expirable = storedPendings
         .filter((pending) => !promotedKeys.has(pending.transactionKey))
@@ -932,6 +948,12 @@ class AccountInitialSyncTransactionService {
    * The type is no input to a row's identity (`buildStableId`, the generated internal id).
    */
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
+}
+
+function startOfNextUtcDay(isoDate: string): Date {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date;
 }
 
 /**

@@ -5,12 +5,18 @@ description: Review, refresh, or remove connected banks and accounts.
 
 Bank connections can expire, need re-approval, or stop syncing after a bank changes its security requirements. Use this page to keep imported data current and remove sources you no longer want to use.
 
+## Reconnect an account from GoCardless
+
+Open **Settings → Bank connections** in the web app and select **Reconnect a bank**. After you approve access with the bank, review each account it shared. WonderMoney suggests the existing account if the IBAN matches. Choose which account to link, add a separate account, or skip it.
+
+Linking keeps your saved history. Automatic sync starts after the last saved transaction date that the review shows. If there are gaps in the history your bank shared, open the account and use **Import transactions** to review and add the missing entries.
+
 ## Connection status
 
 On the web, **Settings → Connections** lists each bank with its accounts, when its consent expires, and a status:
 
 - **Linked** — the connection is active.
-- **Created** or **Authorized** — the connection was started, but the approval at the bank has not finished.
+- **Created** or **Authorized** — the connection is waiting for bank approval or account review.
 - **Expires in N days** — the consent ends within 14 days. **Reconnect** appears on the row.
 - **Expired** — the consent has ended and the connection needs re-approval.
 - **Ended by your bank** — the bank withdrew access before the consent's end date.

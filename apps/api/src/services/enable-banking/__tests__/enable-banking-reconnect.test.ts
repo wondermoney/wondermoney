@@ -1,18 +1,25 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  process.env['CREDENTIAL_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 7).toString('base64');
+});
 
 import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
+import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { Transaction } from '@entity/Transaction';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 
 import { createInitialEnableBankingAccounts } from '../enable-banking-initial-accounts.service';
+import { completeLegacyBankMigration, getLegacyBankMigration, stageLegacyBankMigration } from '../legacy-bank-migration.service';
 
 /*
  * Reconnecting a bank (a fresh consent after the old one expired, was about to, or was ended by the
@@ -118,6 +125,70 @@ describe('reconnecting an Enable Banking bank', () => {
     // Every account moved to the new connection, so the old one leaves the connections list.
     const retired = await db.em().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: oldConnection.enableBankingConnectionKey });
     expect(retired.deletedAt).toBeInstanceOf(Date);
+  });
+
+  it('moves a confirmed GoCardless account onto Enable Banking without creating a second account or replacing its history', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const legacy = em.create(NordigenRequisition, {
+      appuserKey: household.appuser, internalReference: 'legacy', requisitionId: 'legacy', status: NordigenRequisitionStatus.EX, tenantKey: household.tenant,
+    }, { partial: true });
+    const account = em.create(Account, {
+      accountId: 'legacy-uid', accountName: 'My checking', accountNumber: '•••• 0154', accountOwnerAppuserKey: household.appuser,
+      balance: 500, currencyKey: household.currency, isPrivate: true, nordigenRequisitionKey: legacy, tenantKey: household.tenant,
+    }, { partial: true });
+    await em.flush();
+    const oldPayment = await addTransaction(em, household, { account, amount: -20, date: new Date('2026-06-01T12:00:00Z'), status: 'BOOKED' });
+    const fresh = await connection(em, household, { accessValidUntil: new Date(Date.now() + 180 * DAY), status: EnableBankingConnectionStatus.LINKED });
+
+    const result = await createInitialEnableBankingAccounts(em, fresh, [{ account_id: { iban: IBAN }, currency: 'EUR', name: 'Checking', uid: 'new-uid' }], {
+      migration: new Map([['new-uid', { accountKey: account.accountKey, historyThrough: '2026-06-01' }]]),
+    });
+
+    expect(result.accountsAdded).toBe(0);
+    const accounts = await accountsOf(household);
+    expect(accounts.map((row) => row.accountKey)).toEqual([account.accountKey]);
+    expect(accounts[0]).toMatchObject({ accountId: 'new-uid', accountName: 'My checking', accountNumber: IBAN, isPrivate: true, legacyBankHistoryThrough: '2026-06-01' });
+    expect(accounts[0]?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(fresh.enableBankingConnectionKey);
+    expect(accounts[0]?.nordigenRequisitionKey == null).toBe(true);
+    expect(await db.em().findOne(Transaction, { accountKey: account })).toHaveProperty('transactionKey', oldPayment.transactionKey);
+  });
+
+  it('waits for the household owner to confirm a suggested match and completes only once', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const legacy = em.create(NordigenRequisition, {
+      appuserKey: household.appuser, internalReference: 'review', requisitionId: 'legacy-review', status: NordigenRequisitionStatus.EX, tenantKey: household.tenant,
+    }, { partial: true });
+    const account = em.create(Account, {
+      accountId: 'old', accountName: 'Checking', accountNumber: IBAN, accountOwnerAppuserKey: household.appuser,
+      currencyKey: household.currency, nordigenRequisitionKey: legacy, tenantKey: household.tenant,
+    }, { partial: true });
+    await em.flush();
+    await addTransaction(em, household, { account, amount: -20, date: new Date('2026-06-01T12:00:00Z'), status: 'BOOKED' });
+    const accessValidUntil = new Date(Date.now() + 30 * DAY);
+    const fresh = await em.getRepository(EnableBankingConnection).createConnection(household.appuser, household.tenant, null, 'review-state', BANK.name, BANK.country);
+    const bankConnectionKey = fresh.bankConnectionKey?.bankConnectionKey;
+    if (!bankConnectionKey) throw new Error('Expected a generic bank connection');
+    const scope = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+
+    expect(await stageLegacyBankMigration(em, fresh, { accessValidUntil, accounts: [{ account_id: { iban: IBAN }, currency: 'EUR', uid: 'new' }], sessionId: 'approved' })).toBe(true);
+    expect(await db.em().findOneOrFail(BankConnection, { bankConnectionKey })).toMatchObject({ externalId: 'approved', status: BankConnectionStatus.AUTHORIZED });
+    const review = await getLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey);
+    expect(review.accounts[0]).toMatchObject({ candidates: [{ accountKey: account.accountKey, historyThrough: '2026-06-01' }], suggestedAccountKey: account.accountKey });
+    expect((await accountsOf(household))[0]?.accountId).toBe('old');
+    await expect(getLegacyBankMigration(db.em(), { ...scope, appuserKey: scope.appuserKey + 1 }, fresh.enableBankingConnectionKey)).rejects.toThrow();
+    await expect(getLegacyBankMigration(db.em(), { ...scope, tenantKey: scope.tenantKey + 1 }, fresh.enableBankingConnectionKey)).rejects.toThrow();
+    await expect(completeLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey, [{ action: 'add', candidate: 0 }])).rejects.toThrow('already has GoCardless history');
+
+    const decision = { accountKey: account.accountKey, action: 'link' as const, candidate: 0, historyThrough: '2026-06-02' };
+    await addTransaction(em, household, { account, amount: -5, date: new Date('2026-06-02T12:00:00Z'), status: 'BOOKED' });
+    await expect(completeLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey, [{ ...decision, historyThrough: '2026-06-01' }])).rejects.toThrow('history changed');
+    await expect(completeLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey, [decision])).resolves.toMatchObject({ accountsLinked: 1 });
+    expect(await db.em().findOneOrFail(BankConnection, { bankConnectionKey })).toMatchObject({ status: BankConnectionStatus.LINKED });
+    await expect(completeLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey, [decision])).resolves.toMatchObject({ accountsLinked: 1 });
+    await expect(getLegacyBankMigration(db.em(), scope, fresh.enableBankingConnectionKey)).resolves.toMatchObject({ status: 'linked' });
+    expect((await accountsOf(household)).map((row) => row.accountId)).toEqual(['new']);
   });
 
   it('keeps the old connection while it still holds an account the new consent did not include', async () => {

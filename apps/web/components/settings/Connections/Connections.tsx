@@ -20,6 +20,7 @@ import { useUser } from "@/lib/auth/user-context";
 
 import { Heading, Text } from "../../ui/Typography";
 import ConnectionsTable from "./ConnectionsTable";
+import { LegacyBankMigration } from "./LegacyBankMigration";
 import SimplefinConnectButton, {
   useSimplefinAvailable,
 } from "./SimplefinConnectButton";
@@ -48,7 +49,9 @@ export default function Connections() {
   } = useBankConnections({ enabled: !!user?.id });
   const simplefin = simplefinConnections(connectionsData?.connections);
   const simplefinAvailable = useSimplefinAvailable();
-  const requisitions = requisitionsData?.requisitions ?? [];
+  const requisitions = (requisitionsData?.requisitions ?? []).filter(
+    (requisition) => requisition.provider !== "GoCardless" || requisition.accounts.length > 0,
+  );
   const [isAddAccountModalOpen, setIsAddAccountModalOpen] = useState(false);
   const [isAddSyncAccountModalOpen, setIsAddSyncAccountModalOpen] =
     useState(false);
@@ -72,6 +75,7 @@ export default function Connections() {
           </Text>
         </div>
         <div className="bg-card flex flex-col gap-6 rounded p-4 md:col-span-2">
+          <LegacyBankMigration onReconnect={() => setIsAddSyncAccountModalOpen(true)} />
           <ExistingAccountOffers />
           {!isLoading && requisitionsFailed && !requisitionsData ? (
             <DataLoadError

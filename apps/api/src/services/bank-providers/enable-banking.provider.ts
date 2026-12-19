@@ -19,6 +19,7 @@ import { createInitialEnableBankingAccounts } from '@service/enable-banking/enab
 import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-reconnect-target';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
+import { stageLegacyBankMigration } from '@service/enable-banking/legacy-bank-migration.service';
 import { householdCan } from '@service/household/household-permissions';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId, decodeEnableBankingInstitutionId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
@@ -53,6 +54,11 @@ export interface EnableBankingProviderDeps {
   clientFor?: (connection: EnableBankingConnection) => EnableBankingClient;
 }
 
+type ConsentExchangeOutcome =
+  | { accounts: unknown[]; connection: EnableBankingConnection; result: BankCompleteConnectionResult }
+  | { error: unknown }
+  | { result: BankCompleteConnectionResult };
+
 export class EnableBankingProvider implements BankProvider {
   readonly id = 'enable_banking';
   readonly institutionProvider = AccountFinancialInstitutionProvider.ENABLE_BANKING;
@@ -61,18 +67,31 @@ export class EnableBankingProvider implements BankProvider {
   constructor(private readonly deps: EnableBankingProviderDeps = {}) {}
 
   async completeConnection(input: BankCompleteConnectionInput): Promise<BankCompleteConnectionResult> {
-    const repository = DI.em.getRepository(EnableBankingConnection);
-    const connection = await repository.findByState(input.state);
-    if (!connection) throw new NotFoundError('Enable Banking connection not found');
-    // Reloading a completed callback URL re-sends the spent one-time `code`: never exchange it
-    // again or let a failed re-exchange overwrite a live LINKED connection with ERROR.
-    if (connection.status === EnableBankingConnectionStatus.LINKED) {
-      return {
-        accountsCreated: 0,
-        bankConnectionKey: bankConnectionKeyOf(connection),
-        returnTo: connection.returnTo ?? null,
-      };
+    // Serialize callbacks so the one-time authorization code is exchanged once, even if the
+    // bank's redirect is opened twice while the first request is still in flight.
+    const outcome = await DI.em.transactional((em) => this.exchangeConsent(em, input));
+    if ('error' in outcome) throw outcome.error;
+    if (!('accounts' in outcome)) return outcome.result;
+
+    const { accounts, connection, result } = outcome;
+    let accountResult;
+    try {
+      accountResult = await createInitialEnableBankingAccounts(DI.em, connection, accounts);
+    } catch (error) {
+      return { ...result, postLinkError: error };
     }
+    for (let added = 0; added < accountResult.accountsAdded; added += 1) {
+      await recordAccountCreated(DI.em, connection.appuserKey, { method: 'bank_connection', platform: enableBankingPlatform(connection.returnTo) });
+    }
+    return { ...result, accountsCreated: accountResult.accountsCreated, offersHeld: accountResult.offersHeld, questionsHeld: accountResult.questionsHeld };
+  }
+
+  private async exchangeConsent(em: EntityManager, input: BankCompleteConnectionInput): Promise<ConsentExchangeOutcome> {
+    const repository = em.getRepository(EnableBankingConnection);
+    const connection = await repository.findByState(input.state, true);
+    if (!connection) throw new NotFoundError('Enable Banking connection not found');
+    const result = { accountsCreated: 0, bankConnectionKey: bankConnectionKeyOf(connection), returnTo: connection.returnTo ?? null };
+    if (connection.status === EnableBankingConnectionStatus.LINKED) return { result };
     if (
       connection.status === EnableBankingConnectionStatus.ERROR
       || connection.status === EnableBankingConnectionStatus.EXPIRED
@@ -82,51 +101,35 @@ export class EnableBankingProvider implements BankProvider {
     // The callback has no session: the link creates the household's accounts on behalf of the
     // person who started it, so only while they may still change the household's shared data.
     // Checked before the code is exchanged, so a refused link never fetches the bank's data.
-    if (!(await initiatorMayWrite(connection))) {
+    if (!(await initiatorMayWrite(em, connection))) {
       await repository.changeToError(connection);
-      throw new ForbiddenError('The person who started this bank link can no longer change this household.', ERROR_CODE.HOUSEHOLD_READ_ONLY);
+      return { error: new ForbiddenError('The person who started this bank link can no longer change this household.', ERROR_CODE.HOUSEHOLD_READ_ONLY) };
     }
 
-    let client;
-    try {
-      client = createEnableBankingClient(enableBankingCredentialService.decryptForConnection(connection));
-    } catch (error) {
-      await repository.changeToError(connection);
-      throw mapEnableBankingError(error);
-    }
+    const migrationReview = { result: { ...result, migrationReviewKey: connection.enableBankingConnectionKey } };
+    if (connection.status === EnableBankingConnectionStatus.AUTHORIZED && connection.sessionId) return migrationReview;
+
     let session;
     try {
-      session = await client.exchangeSession(input.code);
+      session = await this.clientFor(connection).exchangeSession(input.code);
     } catch (error) {
       await repository.changeToError(connection);
-      throw mapEnableBankingError(error);
+      return { error: mapEnableBankingError(error) };
     }
 
     if (session.accounts.length === 0) {
       await repository.changeToNoAccountsShared(connection, session.sessionId);
       // Best-effort: a failure leaves the session to the revocation sweep.
-      await revokeDeletedEnableBankingSession(DI.em, connection);
-      return { accountsCreated: 0, bankConnectionKey: bankConnectionKeyOf(connection), noAccountsShared: true, returnTo: connection.returnTo ?? null };
+      await revokeDeletedEnableBankingSession(em, connection);
+      return { result: { ...result, noAccountsShared: true } };
     }
 
-    await repository.changeToLinked(connection, session.sessionId, new Date(session.access.validUntil), connection.maxConsentValiditySeconds);
-    let accountResult;
-    try {
-      accountResult = await createInitialEnableBankingAccounts(DI.em, connection, session.accounts);
-    } catch (error) {
-      return { accountsCreated: 0, bankConnectionKey: bankConnectionKeyOf(connection), postLinkError: error, returnTo: connection.returnTo ?? null };
+    const accessValidUntil = new Date(session.access.validUntil);
+    if (await stageLegacyBankMigration(em, connection, { accessValidUntil, accounts: session.accounts, sessionId: session.sessionId })) {
+      return migrationReview;
     }
-    for (let added = 0; added < accountResult.accountsAdded; added += 1) {
-      await recordAccountCreated(DI.em, connection.appuserKey, { method: 'bank_connection', platform: enableBankingPlatform(connection.returnTo) });
-    }
-
-    return {
-      accountsCreated: accountResult.accountsCreated,
-      bankConnectionKey: bankConnectionKeyOf(connection),
-      offersHeld: accountResult.offersHeld,
-      questionsHeld: accountResult.questionsHeld,
-      returnTo: connection.returnTo ?? null,
-    };
+    await repository.changeToLinked(connection, session.sessionId, accessValidUntil, connection.maxConsentValiditySeconds);
+    return { accounts: session.accounts, connection, result };
   }
 
   /** The ASPSP name and country stored on each Enable Banking row; its id is the one the sync records. */
@@ -321,9 +324,9 @@ export class EnableBankingProvider implements BankProvider {
  * Whether the person who started a link is still an active member of its household with a role
  * that changes shared data. Read fresh: their role may have changed while they were at the bank.
  */
-async function initiatorMayWrite(connection: EnableBankingConnection): Promise<boolean> {
+async function initiatorMayWrite(em: EntityManager, connection: EnableBankingConnection): Promise<boolean> {
   if (!connection.tenantKey) return false;
-  const membership = await DI.em.findOne(
+  const membership = await em.findOne(
     AppuserTenant,
     { appuserKey: connection.appuserKey, deletedAt: null, recordActive: true, tenantKey: connection.tenantKey },
     { filters: false, refresh: true },

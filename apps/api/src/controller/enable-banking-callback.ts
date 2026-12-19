@@ -11,7 +11,7 @@ import { type BankConnectionFailureReason, bankConnectionFailureReason, bankConn
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { BankProviderError } from '@service/bank-providers/errors';
 import { ENABLE_BANKING_PROVIDER_ID, requireBankProvider } from '@service/bank-providers/registry';
-import { ENABLE_BANKING_CALLBACK_REDIRECT_URL } from '@utils/constants';
+import { ENABLE_BANKING_CALLBACK_REDIRECT_URL, FRONTEND_URL } from '@utils/constants';
 import { scrubDatabaseError } from '@utils/database-error';
 import { sanitizeProviderResponse } from '@utils/error-sanitizer';
 import logger from '@utils/logger';
@@ -79,6 +79,14 @@ export async function enableBankingCallback(req: Request, res: Response) {
     if (isOwnFailure(exchangeError)) Sentry.captureException(scrubDatabaseError(exchangeError), { tags: { stage: 'enable-banking-callback' } });
     await recordFailure(bankConnectionFailureReason(exchangeError));
     res.redirect(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ returnTo, status: 'error' }));
+    return;
+  }
+
+  if (completed.migrationReviewKey) {
+    const review = new URL('/settings', FRONTEND_URL);
+    review.searchParams.set('tab', 'connections');
+    review.searchParams.set('legacyBankMigration', String(completed.migrationReviewKey));
+    res.redirect(review.toString());
     return;
   }
 

@@ -4,7 +4,7 @@ const changeToError = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const changeToLinked = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const changeToNoAccountsShared = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const findByState = vi.hoisted(() => vi.fn());
-const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, changeToNoAccountsShared, findByState })) }));
+const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, changeToNoAccountsShared, findByState })), transactional: vi.fn() }));
 const revokeDeletedEnableBankingSession = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const recordServiceEvent = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const decryptForConnection = vi.hoisted(() => vi.fn());
@@ -12,6 +12,7 @@ const createEnableBankingClient = vi.hoisted(() => vi.fn());
 const exchangeSession = vi.hoisted(() => vi.fn());
 const logger = vi.hoisted(() => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn() }));
 const createInitialEnableBankingAccounts = vi.hoisted(() => vi.fn());
+const stageLegacyBankMigration = vi.hoisted(() => vi.fn());
 const enqueue = vi.hoisted(() => vi.fn());
 // Real error class needed so `postLinkError instanceof AccountInitialSyncQueueError` narrows correctly.
 const { AccountInitialSyncQueueError } = vi.hoisted(() => {
@@ -33,6 +34,7 @@ vi.mock('@service/enable-banking/enable-banking-credential.service', () => ({
 vi.mock('@service/enable-banking/enable-banking-initial-accounts.service', () => ({ createInitialEnableBankingAccounts }));
 vi.mock('@service/enable-banking/enable-banking-revocation', () => ({ revokeDeletedEnableBankingSession }));
 vi.mock('@service/analytics/service-events.service', async (importOriginal) => ({ ...await importOriginal<typeof import('@service/analytics/service-events.service')>(), recordServiceEvent }));
+vi.mock('@service/enable-banking/legacy-bank-migration.service', () => ({ stageLegacyBankMigration }));
 vi.mock('@service/account/account-initial-sync-enqueue.service', () => ({ AccountInitialSyncQueueError, default: { enqueue } }));
 vi.mock('@utils/logger', () => ({ default: logger }));
 const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
@@ -43,7 +45,7 @@ import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { markEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
-import { ENABLE_BANKING_CALLBACK_REDIRECT_URL } from '@utils/constants';
+import { ENABLE_BANKING_CALLBACK_REDIRECT_URL, FRONTEND_URL } from '@utils/constants';
 import { UnauthorizedError } from '@utils/errors';
 
 import { mockReq, mockRes } from '../../__tests__/__helpers__/mock-request';
@@ -66,12 +68,14 @@ describe('enableBankingCallback', () => {
     recordServiceEvent.mockReset().mockResolvedValue(undefined);
     em.getRepository.mockReset().mockReturnValue({ changeToError, changeToLinked, changeToNoAccountsShared, findByState });
     em.findOneOrFail.mockReset().mockResolvedValue({ bankConnectionKey: 42 });
+    em.transactional.mockImplementation((work: (manager: typeof em) => unknown) => work(em));
     // The person who started the link is still a member who may change the household.
     em.findOne.mockReset().mockResolvedValue({ role: HouseholdRole.MEMBER });
     decryptForConnection.mockReset().mockReturnValue({ applicationId: 'app-1', privateKeyPem: 'pem' });
     createEnableBankingClient.mockReset().mockReturnValue({ exchangeSession });
     exchangeSession.mockReset();
     createInitialEnableBankingAccounts.mockReset().mockResolvedValue({ accounts: [{ accountId: 'acc-1' }], accountsCreated: 1, accountsSkipped: 0, skippedReasons: [] });
+    stageLegacyBankMigration.mockReset().mockResolvedValue(false);
     enqueue.mockReset().mockResolvedValue({ incidentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' });
     logger.warn.mockReset();
   });
@@ -145,6 +149,31 @@ describe('enableBankingCallback', () => {
     expect(createInitialEnableBankingAccounts).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
     expect(redirect).toHaveBeenCalledWith(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ status: 'success' }));
+  });
+
+  it('sends a returning user to review before creating accounts or starting a sync, including after reload', async () => {
+    const connection = {
+      bankConnectionKey: { bankConnectionKey: 42 },
+      enableBankingConnectionKey: 51,
+      status: EnableBankingConnectionStatus.CREATED,
+      tenantKey: { tenantKey: 1 },
+    };
+    findByState.mockResolvedValue(connection);
+    exchangeSession.mockResolvedValue({ access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: [{ uid: 'acc-1' }], sessionId: 'approved' });
+    stageLegacyBankMigration.mockResolvedValue(true);
+    const { redirect, res } = createRes();
+    const req = createReq({ code: 'code-123', state: 'state-1' });
+
+    await enableBankingCallback(req, res);
+    findByState.mockResolvedValue({ ...connection, sessionId: 'approved', status: EnableBankingConnectionStatus.AUTHORIZED });
+    await enableBankingCallback(req, res);
+
+    const review = new URL('/settings?tab=connections&legacyBankMigration=51', FRONTEND_URL);
+    expect(redirect.mock.calls).toEqual([[review.toString()], [review.toString()]]);
+    expect(exchangeSession).toHaveBeenCalledTimes(1);
+    expect(changeToLinked).not.toHaveBeenCalled();
+    expect(createInitialEnableBankingAccounts).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('rejects a callback for an already-ERROR connection without calling exchangeSession', async () => {
