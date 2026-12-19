@@ -1,0 +1,34 @@
+---
+title: WonderMoney 1.34.0
+description: Una clave bancaria pendiente de activación vuelve a aparecer, una clave nueva se reintenta mientras Enable Banking la acepta, y una cuenta manual vacía muestra los siguientes pasos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.0)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones, ajustes nuevos ni comandos que ejecutar. Los archivos del hogar siguen en el formato 1.17.
+
+`GET /v1/instance` ahora indica tu `APP_URL` como `appUrl`. La opción "Terminar en un ordenador" de la aplicación móvil enlaza ahí, así que debe ser la dirección en la que se abre la aplicación web (consulta [Configurar](/es/docs/self-hosting/configure)). Activar una clave de Enable Banking tiene ahora su propio límite de 30 intentos por hora y persona.
+
+## Nuevo
+
+- **Una clave bancaria pendiente de activación:** si creaste una clave de Enable Banking y aún no la activaste, Inicio en la web y en la aplicación la muestra, con **Continuar**. El correo que se envía dos días después del registro pasa a ser "termina de conectar tu banco", con un enlace al paso de activación y la fecha en que caduca la clave. En la aplicación, **Terminar en un ordenador** comparte un enlace al mismo paso.
+- **Una clave nueva se reintenta:** cuando Enable Banking rechaza una clave que acabas de crear, la aplicación lo vuelve a intentar cada 30 segundos durante hasta 5 minutos antes de mostrar el error, porque una aplicación nueva puede tardar unos minutos en ser aceptada.
+- **Cuentas manuales vacías:** una cuenta manual sin transacciones muestra los siguientes pasos: importar un extracto, añadir una transacción o, en su lugar, conectar tu banco. El correo que se envía dos días después del registro sugiere añadir las primeras transacciones cuando tus únicas cuentas son cuentas manuales vacías.
+
+## Correcciones
+
+- **Reglas:** dos reglas que indican el mismo comercio nuevo a la vez ya no fallan. Un nombre de comercio formado solo por espacios o acentos se omite en lugar de crear un comercio sin nombre, y la importación de reglas lo rechaza, igual que crear y editar una regla. Restaurar una copia de seguridad deja fuera esa acción en lugar de fallar.
+
+## Privacidad
+
+Con la analítica de uso activada, el identificador anónimo de analítica de la página de registro web queda ahora vinculado a tu nueva cuenta, para saber dónde falla el registro. La [política de privacidad](/es/about/privacy-policy) lo explica.
+
+## Aplicación móvil
+
+La tarjeta de la clave pendiente en Inicio, **Terminar en un ordenador**, los reintentos con una clave nueva y los siguientes pasos en una cuenta vacía llegan en una actualización automática la próxima vez que abras la aplicación, sin actualizarla en la tienda.
+
+## Agradecimientos
+
+- @nip10
