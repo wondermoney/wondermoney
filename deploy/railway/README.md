@@ -23,7 +23,7 @@ To configure an instance manually with a specific release, add a service in a Ra
 from this public Docker image:
 
 ```text
-ghcr.io/wondermoney/wondermoney-aio:1.33.0
+ghcr.io/wondermoney/wondermoney-aio:1.34.0
 ```
 
 Configure the service before deploying:

@@ -1,0 +1,34 @@
+---
+title: WonderMoney 1.34.0
+description: A bank key waiting for activation comes back in front of you, a new key is retried while Enable Banking accepts it, and an empty manual account shows its next steps.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.0)
+
+## Upgrading
+
+Nothing to do: no migrations, no new settings and no commands to run. Household archives stay at format 1.17.
+
+`GET /v1/instance` now reports your `APP_URL` as `appUrl`. The mobile app's "Finish on a computer" links there, so it needs to be the address people open the web app at (see [Configure](/en/docs/self-hosting/configure)). Activating an Enable Banking key has its own limit of 30 tries an hour per person.
+
+## New
+
+- **A bank key waiting for activation:** if you created an Enable Banking key but haven't activated it, Home on the web and in the app shows it, with **Continue**. The email two days after sign-up becomes "finish connecting your bank", with a link to the activate step and the date the key lapses. In the app, **Finish on a computer** shares a link to the same step.
+- **A new key is retried:** when Enable Banking refuses a key you've just created, the app tries again every 30 seconds for up to 5 minutes before showing the error, because a new application can take a few minutes to be accepted.
+- **Empty manual accounts:** a manual account with no transactions offers its next steps: import a statement, add a transaction, or connect your bank instead. The email two days after sign-up suggests adding your first transactions when your only accounts are empty manual ones.
+
+## Fixes
+
+- **Rules:** two rules naming the same new merchant at once no longer fail. A merchant name made only of spaces or accents is skipped instead of creating a nameless merchant, and rule import refuses it, as creating and editing a rule do. Restoring a backup leaves that action out instead of failing.
+
+## Privacy
+
+With analytics on, the web sign-up page's anonymous analytics identifier is now linked to your new account, so we can see where sign-up goes wrong. The [privacy policy](/about/privacy-policy) says so.
+
+## Mobile app
+
+The waiting-key card on Home, **Finish on a computer**, the retry of a new key and the next steps on an empty account arrive as an automatic update the next time you open the app, with no store update needed.
+
+## Thanks to
+
+- @nip10
