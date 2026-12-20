@@ -31,6 +31,7 @@ export type InstallmentLinking = Readonly<{
   failure: string | null
   open: (installmentNumber: number) => void
   close: () => void
+  retryCandidates: () => void
   toggleShowAllAmounts: () => void
   toggleIncludePositivePayments: () => void
   /** Link the open installment to this transaction; the picker closes once it is linked. */
@@ -68,7 +69,7 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
 
   let candidates: InstallmentLinkCandidates = { status: 'loading' }
   if (search.data && installment) candidates = { status: 'loaded', rows: linkCandidates(search.data.transactions, installment, { showAllAmounts, includePositivePayments }) }
-  else if (search.isError) candidates = { status: 'error' }
+  else if (search.isError && !search.isFetching) candidates = { status: 'error' }
 
   return {
     target: installment ? target : null,
@@ -87,6 +88,7 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
       setFailure(null)
       setTarget(null)
     },
+    retryCandidates: () => { if (installment) void search.refetch() },
     toggleShowAllAmounts: () => setShowAllAmounts((value) => !value),
     toggleIncludePositivePayments: () => setIncludePositivePayments((value) => !value),
     link: async (transactionKey) => {

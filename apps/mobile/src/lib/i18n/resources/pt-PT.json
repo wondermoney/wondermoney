@@ -2346,6 +2346,7 @@
       "currency": "Moeda",
       "currencyHint": "Em {{currency}}.",
       "date": "Data",
+      "invalidDate": "Introduz uma data válida.",
       "notes": "Notas",
       "notesPlaceholder": "Opcional",
       "amountErrors": {

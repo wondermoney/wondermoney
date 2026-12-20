@@ -261,6 +261,10 @@ export default function LoanFormDrawer({
   }));
   const optionalNumber = (value: string) => (value === "" ? undefined : value);
   const submit = async (values: FormValues) => {
+    const scheduleChanged =
+      !loan ||
+      values.openingBalanceDate !== defaultValues.openingBalanceDate ||
+      values.termMonths !== defaultValues.termMonths;
     const securedAssetKey =
       values.securedAssetKey === NO_SECURED_ASSET
         ? null
@@ -287,10 +291,14 @@ export default function LoanFormDrawer({
       // term when possible instead of ever sending "" (see
       // `computeMaturityDate`'s comment for why the empty string breaks
       // the backend's date parser).
-      maturityDate: computeMaturityDate(
-        values.openingBalanceDate,
-        values.termMonths,
-      ),
+      ...(scheduleChanged
+        ? {
+            maturityDate: computeMaturityDate(
+              values.openingBalanceDate,
+              values.termMonths,
+            ),
+          }
+        : {}),
       includeInNetWorth: values.includeInNetWorth,
       notes: values.notes || undefined,
       // Sent only when it changes: a new loan sends the asset it is secured

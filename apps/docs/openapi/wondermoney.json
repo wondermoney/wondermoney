@@ -19838,19 +19838,37 @@
           },
           {
             "schema": {
-              "type": "integer",
-              "exclusiveMinimum": 0
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ],
+              "description": "A positive integer account ID."
             },
             "required": false,
+            "description": "A positive integer account ID.",
             "name": "accountKey",
             "in": "query"
           },
           {
             "schema": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                }
+              ],
+              "description": "A positive decimal amount."
             },
             "required": false,
+            "description": "A positive decimal amount.",
             "name": "amount",
             "in": "query"
           },
@@ -19865,9 +19883,11 @@
                   "type": "string",
                   "format": "date-time"
                 }
-              ]
+              ],
+              "description": "Inclusive end time. A date without a time includes the entire UTC day."
             },
             "required": false,
+            "description": "Inclusive end time. A date without a time includes the entire UTC day.",
             "name": "endDate",
             "in": "query"
           },
@@ -19908,9 +19928,11 @@
                   "type": "string",
                   "format": "date-time"
                 }
-              ]
+              ],
+              "description": "Inclusive start time. A date without a time starts at UTC midnight."
             },
             "required": false,
+            "description": "Inclusive start time. A date without a time starts at UTC midnight.",
             "name": "startDate",
             "in": "query"
           }

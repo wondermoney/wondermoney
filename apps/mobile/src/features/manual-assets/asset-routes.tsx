@@ -206,11 +206,14 @@ export function ValuationRoute() {
   const mutation = useRecordValuation()
   const [outcome, setOutcome] = useState<ManualAssetWriteFailure | null>(null)
   const back = () => (assetId === null ? router.replace('/assets' as Href) : router.replace(detailHref(assetId)))
+  if (query.isAccessTransition) return null
+  const loadFailed = Boolean(query.error) && !query.data && !query.isLoading && !query.isNotFound && assetId !== null
   return <ValuationScreen
     assetName={query.data?.asset.name ?? null}
     currency={query.data?.asset.currency ?? null}
     pending={mutation.isPending}
-    outcome={assetId === null ? 'not-found' : outcome}
+    outcome={assetId === null || query.isNotFound ? 'not-found' : outcome}
+    onRetryLoad={loadFailed ? () => { void query.refetch() } : undefined}
     onBack={back}
     onSave={async (value) => {
       if (assetId === null) return

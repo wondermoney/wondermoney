@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
+import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
@@ -24,13 +25,14 @@ import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
  * "Update value": what the asset is worth on a day. It records a valuation, never a transaction;
  * a value already recorded for that day is replaced.
  */
-export function ValuationScreen({ assetName, currency, pending, outcome, onBack, onSave }: Readonly<{
+export function ValuationScreen({ assetName, currency, pending, outcome, onBack, onRetryLoad, onSave }: Readonly<{
   /** Null while the asset is loading. */
   assetName: string | null
   currency: string | null
   pending: boolean
   outcome: ManualAssetWriteFailure | null
   onBack: () => void
+  onRetryLoad?: () => void
   onSave: (value: ManualAssetValuationWrite) => Promise<void>
 }>) {
   const { t, i18n } = useTranslation()
@@ -43,7 +45,7 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
   const result = buildValuationPayload({ value: toWireDecimalInput(value, locale), date, note })
   const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value') ? t('manualAssetCreate.fieldErrors.value') : null
   const submit = () => {
-    if (!result.success || pending) return
+    if (!result.success || pending || assetName === null) return
     void onSave(result.payload)
   }
   return (
@@ -60,6 +62,12 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
       />
       <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
+          {onRetryLoad ? (
+            <View style={styles.retry}>
+              <Notice message={t('manualAssetDetail.errorTitle')} tone="destructive" />
+              <Button label={t('common.retry')} onPress={onRetryLoad} variant="secondary" />
+            </View>
+          ) : null}
           {assetName ? <Text tone="muted" variant="meta">{assetName}</Text> : null}
           <AmountEntry
             accessibilityLabel={t('manualAssetValuation.value')}
@@ -87,4 +95,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
+  retry: { gap: themeTokens.spacing[2] },
 })
