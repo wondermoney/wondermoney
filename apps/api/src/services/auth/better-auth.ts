@@ -458,6 +458,9 @@ const auth = betterAuth({
 /** Express handler for all `/api/auth/*` routes (mounted in app.ts). */
 export const authHandler = toNodeHandler(auth);
 
+/** The account-row hooks the live config runs, so a test can show sign-in tokens are never stored. */
+export const authAccountHooks = auth.options.databaseHooks.account;
+
 /**
  * Re-verify the signed-in user's TOTP code.
  *

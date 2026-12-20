@@ -14,7 +14,7 @@ vi.hoisted(() => {
 });
 vi.unmock('./better-auth');
 
-import { hashPasswordShim, isLegacyBcryptHash, verifyPasswordShim } from './better-auth';
+import { authAccountHooks, hashPasswordShim, isLegacyBcryptHash, verifyPasswordShim } from './better-auth';
 
 describe('isLegacyBcryptHash', () => {
   it.each(['$2a$10$abcdefghijklmnopqrstuv', '$2b$12$abcdefghijklmnopqrstuv', '$2y$10$abcdefghijklmnopqrstuv'])(
@@ -64,5 +64,28 @@ describe('verifyPasswordShim (legacy bcrypt branch)', () => {
     const legacyHash = bcrypt.hashSync('legacy-password', 10);
 
     await expect(verifyPasswordShim({ hash: legacyHash, password: 'wrong-password' })).resolves.toBe(false);
+  });
+});
+
+describe('sign-in account rows', () => {
+  it('are written without the provider\'s tokens by the live auth config', async () => {
+    const account = {
+      accessToken: 'ya29.provider-access-token',
+      accountId: 'google-subject-123',
+      createdAt: new Date(),
+      id: 'account-1',
+      idToken: 'eyJ.provider-id-token',
+      providerId: 'google',
+      refreshToken: '1//provider-refresh-token',
+      updatedAt: new Date(),
+      userId: 'user-1',
+    };
+
+    const created = await authAccountHooks.create.before(account);
+    const updated = await authAccountHooks.update.before(account);
+
+    for (const result of [created, updated]) {
+      expect(result).toMatchObject({ data: { accessToken: null, accountId: 'google-subject-123', idToken: null, refreshToken: null } });
+    }
   });
 });
