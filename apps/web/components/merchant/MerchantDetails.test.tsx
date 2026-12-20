@@ -110,9 +110,35 @@ test("the API's validation refusal is shown on the form", async () => {
   await userEvent.click(
     screen.getByRole("button", { name: "Edit merchant details" }),
   );
+  await userEvent.type(
+    screen.getByLabelText("Logo URL"),
+    "https://cdn.example.com/new.png",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
   const alert = await screen.findByRole("alert");
   assert.match(alert.textContent ?? "", /were not accepted/);
   assert.equal(onSaved.mock.calls.length, 0);
+});
+
+test("editing only the logo leaves the website out of the update", async () => {
+  state.edit.mockResolvedValue({ transactionMerchant: merchant });
+  renderDetails();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Edit merchant details" }),
+  );
+  await userEvent.type(
+    screen.getByLabelText("Logo URL"),
+    "https://cdn.example.com/new.png",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() =>
+    assert.deepEqual(state.edit.mock.calls[0], [
+      {
+        transactionMerchantKey: 42,
+        logoUrl: "https://cdn.example.com/new.png",
+      },
+    ]),
+  );
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
@@ -208,4 +208,33 @@ test("is offered only while the household is empty, or while a restore is under 
     }),
     false,
   );
+});
+
+test("does not switch backups while the restore confirmation is being sent", async () => {
+  state.overview = eligible({
+    status: "ready",
+    summary: { counts: { accounts: 3 }, warnings: [] },
+  });
+  let finish!: (value: DataRestoreItem) => void;
+  state.commit.mockReturnValue(
+    new Promise<DataRestoreItem>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const user = userEvent.setup();
+  renderRestore();
+
+  await user.click(
+    screen.getByRole("button", {
+      name: enCommon["privacy-data-restore-commit"],
+    }),
+  );
+  assert.equal(state.commit.mock.calls.length, 1);
+  assert.equal(
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: enCommon["privacy-data-restore-choose-another"],
+    }).disabled,
+    true,
+  );
+  await act(async () => finish({ ...base, status: "restoring" }));
 });

@@ -22169,13 +22169,11 @@
         "parameters": [
           {
             "schema": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "format": "date-time"
+              "type": "string",
+              "description": "Starting date for the metrics, as an ISO date or timestamp."
             },
             "required": false,
+            "description": "Starting date for the metrics, as an ISO date or timestamp.",
             "name": "fromDate",
             "in": "query"
           },

@@ -395,7 +395,7 @@ export const deletePortfolioTransactionRequestSchema = z.object({
 
 export const getPortfoliosMetricsRequestSchema = z.object({
   query: z.object({
-    fromDate: z.coerce.date().optional(),
+    fromDate: transactionListDate.describe('Starting date for the metrics, as an ISO date or timestamp.'),
     memberKeys: portfolioMemberKeys,
   }),
 });

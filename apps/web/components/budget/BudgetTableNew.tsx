@@ -210,7 +210,7 @@ function MobileBudgetEditorList({
                                     depth: 1,
                                   } as Row<BudgetRow>
                                 }
-                                value={Number(row.budgeted).toFixed(2)}
+                                value={row.budgeted}
                                 column={{ id: "budgeted" }}
                                 updateData={updateData}
                                 inputPrefix={getCurrencySymbol(currency)}
@@ -372,14 +372,15 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
       const categoryKey = row.original.key;
       const newBudgetedValue = parseLocaleNumber(value, locale);
 
+      const previousBudgetedValue = dataRef.current
+        .flatMap((row) => row.subRows)
+        .find((subRow) => subRow.key === categoryKey)?.budgeted;
+
+      if (newBudgetedValue === previousBudgetedValue) return false;
       if (newBudgetedValue === null || newBudgetedValue <= 0) {
         toast.error(t("budget-amount-positive"));
         return false;
       }
-
-      const previousBudgetedValue = dataRef.current
-        .flatMap((row) => row.subRows)
-        .find((subRow) => subRow.key === categoryKey)?.budgeted;
 
       const updateCategoryBudgetedValue = (
         rows: BudgetRow[],
@@ -439,7 +440,6 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
             });
           },
           onError: (error) => {
-            if (notifyIfRateLimited(error)) return;
             if (previousBudgetedValue !== undefined) {
               const rolledBack = updateCategoryBudgetedValue(
                 dataRef.current,
@@ -452,6 +452,7 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
               onBudgetChange?.(rolledBack);
             }
 
+            if (notifyIfRateLimited(error)) return;
             if (isDemoReadOnlyError(error)) {
               toast.error(t("demo-read-only-title"), {
                 description: t("demo-read-only-description"),
@@ -670,7 +671,7 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
             <TableCellEditable
               className="ml-auto min-w-[120px]"
               row={row}
-              value={Number(getValue()).toFixed(2)}
+              value={getValue()}
               column={column}
               updateData={updateData}
               inputPrefix={getCurrencySymbol(currency)}
