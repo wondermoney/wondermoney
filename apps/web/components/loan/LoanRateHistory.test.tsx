@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail, LoanRatePeriod } from "@/lib/api/loan/types";
 
+import common from "../../messages/en/common.json";
 import loans from "../../messages/en/loans.json";
 import LoanRateHistory from "./LoanRateHistory";
 
@@ -19,13 +20,16 @@ const mock = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   toastError: vi.fn(),
+  refetch: vi.fn(),
+  failed: false,
   periods: [] as LoanRatePeriod[],
 }));
 vi.mock("@/lib/api/loan/useLoanHistory", () => ({
   useLoanRatePeriods: () => ({
-    data: { ratePeriods: mock.periods },
+    data: mock.failed ? undefined : { ratePeriods: mock.periods },
     isLoading: false,
-    isError: false,
+    isError: mock.failed,
+    refetch: mock.refetch,
   }),
   useLoanRateMutations: () => ({
     create: { mutateAsync: mock.create, isPending: false },
@@ -78,7 +82,7 @@ const loan: LoanDetail = {
 
 function renderHistory(locale = "en") {
   render(
-    <NextIntlClientProvider locale={locale} messages={loans}>
+    <NextIntlClientProvider locale={locale} messages={{ ...common, ...loans }}>
       <LoanRateHistory loan={loan} />
     </NextIntlClientProvider>,
   );
@@ -87,6 +91,7 @@ function renderHistory(locale = "en") {
 afterEach(() => {
   cleanup();
   mock.periods = [];
+  mock.failed = false;
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -173,4 +178,15 @@ it("deletes a rate change only after confirmation", async () => {
   vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
   fireEvent.click(screen.getByRole("button", { name: "Delete rate change" }));
   await waitFor(() => expect(mock.remove).toHaveBeenCalledWith(9));
+});
+
+it("can retry loading rate changes without clearing the rate draft", () => {
+  mock.failed = true;
+  renderHistory();
+  const rate = screen.getByLabelText<HTMLInputElement>(/Annual interest rate/);
+  fireEvent.change(rate, { target: { value: "3.75" } });
+  fireEvent.click(screen.getByRole("button", { name: common["try-again"] }));
+
+  expect(mock.refetch).toHaveBeenCalledOnce();
+  expect(rate.value).toBe("3.75");
 });

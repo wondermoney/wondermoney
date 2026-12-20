@@ -1,5 +1,6 @@
 "use client";
 
+import { isAxiosError } from "axios";
 import { Bookmark, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -31,11 +32,13 @@ export function TransactionTemplatesMenu({
   onSelect: (template: TransactionTemplate) => void;
 }) {
   const t = useTranslations();
-  const { data, isError, isLoading } = useTransactionTemplates();
+  const { data, error, isError, isFetching, isLoading, refetch } =
+    useTransactionTemplates();
   const templates = data?.templates ?? [];
 
   // A server too old to have templates answers 404: the control simply stays out of the way.
-  if (isLoading || isError) return null;
+  if (isLoading || (isAxiosError(error) && error.response?.status === 404))
+    return null;
 
   return (
     <DropdownMenu>
@@ -47,19 +50,38 @@ export function TransactionTemplatesMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
         <DropdownMenuLabel>{t("transactionTemplates.menu")}</DropdownMenuLabel>
-        {templates.map((template) => (
-          <DropdownMenuItem
-            key={template.transactionTemplateKey}
-            onSelect={() => onSelect(template)}
-          >
-            <span className="truncate">{template.name}</span>
-          </DropdownMenuItem>
-        ))}
-        {templates.length > 0 ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem onSelect={onCreate}>
-          <Plus className="size-4" />
-          {t("transactionTemplates.new-template")}
-        </DropdownMenuItem>
+        {isError ? (
+          <>
+            <DropdownMenuLabel className="text-muted-foreground font-normal">
+              {t("error-loading-data")}
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              disabled={isFetching}
+              onSelect={(event) => {
+                event.preventDefault();
+                void refetch();
+              }}
+            >
+              {t("try-again")}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            {templates.map((template) => (
+              <DropdownMenuItem
+                key={template.transactionTemplateKey}
+                onSelect={() => onSelect(template)}
+              >
+                <span className="truncate">{template.name}</span>
+              </DropdownMenuItem>
+            ))}
+            {templates.length > 0 ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuItem onSelect={onCreate}>
+              <Plus className="size-4" />
+              {t("transactionTemplates.new-template")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

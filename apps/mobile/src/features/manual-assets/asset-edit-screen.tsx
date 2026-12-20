@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { DateField } from '@/components/ui/date-field'
@@ -31,11 +32,12 @@ export type AssetEditViewState =
  * value, which keeps the history. Privacy is the owner's alone, and the form says so to anyone
  * else. Only what changed is sent, so the ✓ waits until something has changed and is valid.
  */
-export function AssetEditScreen({ state, pending, outcome, onBack, onSave }: Readonly<{
+export function AssetEditScreen({ state, pending, outcome, onBack, onRetry, onSave }: Readonly<{
   state: AssetEditViewState
   pending: boolean
   outcome: ManualAssetWriteFailure | null
   onBack: () => void
+  onRetry: () => void
   onSave: (value: ManualAssetUpdateWrite) => Promise<void>
 }>) {
   const { t } = useTranslation()
@@ -43,7 +45,8 @@ export function AssetEditScreen({ state, pending, outcome, onBack, onSave }: Rea
   if (state.status === 'loading') return <StatePage title={t('manualAssetEdit.loading')} onBack={onBack} progress />
   if (state.status !== 'loaded') {
     const key = state.status === 'not-found' || state.status === 'invalid-id' ? 'notFound' : state.status === 'invalid-response' ? 'invalid' : 'error'
-    return <StatePage title={t(`manualAssetEdit.${key}`)} onBack={onBack} />
+    const retry = state.status === 'error' || state.status === 'invalid-response' ? onRetry : undefined
+    return <StatePage title={t(`manualAssetEdit.${key}`)} onBack={onBack} onRetry={retry} />
   }
   // Keyed by the asset, so the form starts again from whatever asset it is given.
   return <AssetEditForm key={state.asset.manualAssetKey} asset={state.asset} pending={pending} outcome={outcome} onBack={onBack} onSave={onSave} />
@@ -114,7 +117,7 @@ function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
   )
 }
 
-function StatePage({ title, onBack, progress = false }: { title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ title, onBack, onRetry, progress = false }: { title: string; onBack: () => void; onRetry?: () => void; progress?: boolean }) {
   const { t } = useTranslation()
   const palette = usePalette()
   return (
@@ -122,6 +125,7 @@ function StatePage({ title, onBack, progress = false }: { title: string; onBack:
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('manualAssetEdit.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="secondary" /> : null}
       </View>
     </SafeAreaView>
   )
@@ -131,5 +135,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
-  state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },
+  state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[3], padding: themeTokens.layout.screenPadding },
 })

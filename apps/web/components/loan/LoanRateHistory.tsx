@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import DatePicker from "@/components/ui/DatePicker";
 import {
   Form,
@@ -44,7 +45,9 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
   const tCommon = useTranslations();
   const locale = useLocale();
   const formatShortDate = useFormatShortDate();
-  const { data, isLoading, isError } = useLoanRatePeriods(loan.loanKey);
+  const { data, error, isLoading, isError, refetch } = useLoanRatePeriods(
+    loan.loanKey,
+  );
   const mutations = useLoanRateMutations(loan.loanKey);
   const [editing, setEditing] = useState<LoanRatePeriod | null>(null);
   const periods = data?.ratePeriods ?? [];
@@ -120,9 +123,12 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
       {isLoading ? (
         <RowsSkeleton rows={2} />
       ) : isError ? (
-        <p role="alert" className="text-destructive-text text-sm">
-          {t("loadError")}
-        </p>
+        <DataLoadError
+          title={t("loadError")}
+          description={tCommon("server-error")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
       ) : periods.length === 0 ? (
         <p className="text-muted-foreground border-border border-b pb-4 text-sm">
           {loan.initialAnnualInterestRateBps != null

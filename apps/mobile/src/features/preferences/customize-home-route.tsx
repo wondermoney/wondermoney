@@ -46,7 +46,7 @@ export function CustomizeHomeRoute() {
       onMove={onMove}
       onReset={() => commit([])}
       onRetryLoad={retryLoad}
-      onRetrySave={() => save(layout)}
+      onRetrySave={() => { if (draft !== null) save(draft) }}
       onToggle={onToggle}
       saveError={saveError}
     />

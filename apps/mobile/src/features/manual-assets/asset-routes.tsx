@@ -247,6 +247,7 @@ export function AssetEditRoute() {
     pending={mutation.isPending}
     outcome={outcome}
     onBack={back}
+    onRetry={() => void query.refetch()}
     onSave={async (value) => {
       if (assetId === null) return
       setOutcome(null)

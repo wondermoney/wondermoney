@@ -1052,6 +1052,7 @@
       "suggested": "Spese suggerite",
       "results": "Spese corrispondenti",
       "loading": "Caricamento delle spese",
+      "linkLoadError": "Impossibile caricare i dettagli del rimborso.",
       "loadError": "Impossibile caricare le spese.",
       "empty": "Nessuna spesa da suggerire. Cerca per commerciante o descrizione.",
       "emptySearch": "Nessuna spesa corrisponde a “{{search}}”.",
@@ -1129,6 +1130,7 @@
       "type": "Questo tipo di file non è supportato.",
       "access": "Verifica la tua sessione e riprova.",
       "network": "Controlla la connessione e riprova.",
+      "listError": "Impossibile caricare gli allegati.",
       "general": "Impossibile completare l'operazione. Riprova."
     },
     "bulk": {

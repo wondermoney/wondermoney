@@ -1052,6 +1052,7 @@
       "suggested": "Suggested expenses",
       "results": "Matching expenses",
       "loading": "Loading expenses",
+      "linkLoadError": "Could not load the reimbursement details.",
       "loadError": "The expenses could not be loaded.",
       "empty": "No expense to suggest. Search by merchant or description.",
       "emptySearch": "No expense matches “{{search}}”.",
@@ -1129,6 +1130,7 @@
       "type": "That file type is not supported.",
       "access": "Verify your session and try again.",
       "network": "Check your connection and try again.",
+      "listError": "Could not load attachments.",
       "general": "Could not finish that. Try again."
     },
     "bulk": {
