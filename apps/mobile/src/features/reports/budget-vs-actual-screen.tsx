@@ -87,6 +87,7 @@ export function BudgetVsActualBody({ state, currencyCode, exportState, onExport,
         ]}
         rows={state.report.rows.map((row) => {
           const name = categoryName(row.name)
+          const used = row.percentUsed === null ? null : percent(row.percentUsed)
           return {
             key: row.categoryKey,
             emphasis: row.overBudget ? 'over' as const : undefined,
@@ -95,7 +96,7 @@ export function BudgetVsActualBody({ state, currencyCode, exportState, onExport,
               `${t('reports.budgetVsActual.budgeted')}, ${money(row.budgeted)}`,
               `${t('reports.budgetVsActual.actual')}, ${money(row.actual)}`,
               `${t('reports.budgetVsActual.variance')}, ${money(row.variance)}`,
-              `${t('reports.budgetVsActual.percentUsed')}, ${percent(row.percentUsed)}`,
+              `${t('reports.budgetVsActual.percentUsed')}, ${used ?? t('common.unavailable')}`,
               row.overBudget ? t('reports.budgetVsActual.overBudget') : null,
             ].filter(Boolean).join(', '),
             cells: {
@@ -109,7 +110,7 @@ export function BudgetVsActualBody({ state, currencyCode, exportState, onExport,
               budgeted: amount(row.budgeted),
               actual: amount(row.actual),
               variance: amount(row.variance),
-              percentUsed: <Text align="right" variant="amount">{percent(row.percentUsed)}</Text>,
+              percentUsed: <Text align="right" variant="amount">{used ?? '—'}</Text>,
             },
           }
         })}

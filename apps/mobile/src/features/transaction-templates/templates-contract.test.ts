@@ -2,6 +2,7 @@ import {
   createTransactionTemplateEndpoint,
   deleteTransactionTemplateEndpoint,
   freezeTemplateInput,
+  freezeTemplateUpdate,
   transactionTemplateSchema,
   transactionTemplatesEndpoint,
   updateTransactionTemplateEndpoint,
@@ -61,5 +62,10 @@ describe('transaction template contract', () => {
       notes: 'Monthly',
     })
     expect(() => freezeTemplateInput({ name: 'Zero', direction: 'out', amount: 0 })).toThrow()
+  })
+
+  it('distinguishes an omitted template field from an explicitly cleared one', () => {
+    expect(freezeTemplateUpdate({ name: ' New name ', notes: null })).toEqual({ name: 'New name', notes: null })
+    expect(freezeTemplateUpdate({})).toEqual({})
   })
 })

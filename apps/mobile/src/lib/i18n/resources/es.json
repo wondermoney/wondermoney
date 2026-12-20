@@ -4842,6 +4842,7 @@
     },
     "quoteUnavailable": "Cotización no disponible",
     "remove": "Quitar {{symbol}} de la lista de seguimiento",
+    "removeFailed": "No se pudo quitar {{symbol}} de tu lista de seguimiento. Inténtalo de nuevo.",
     "removeAction": "Quitar",
     "removing": "Quitando…",
     "toggle": {

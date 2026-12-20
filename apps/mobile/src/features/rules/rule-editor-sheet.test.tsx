@@ -53,6 +53,19 @@ const bodyOf = (path: string) => {
 describe('RuleEditorSheet', () => {
   beforeEach(() => jest.clearAllMocks())
 
+  it('does not present a previous condition count while the new rule is checked', async () => {
+    mockWrite.mockImplementation(async (_endpoint, options) => ({
+      matchCount: options.body.conditions[0].value === 'Corner shop' ? 3 : 1,
+      changeCount: 1,
+      transactions: [],
+    }))
+    const { view } = await renderSheet({ seed: seedRuleFromTransaction({ merchant: 'Corner shop', categoryId: 9 }) })
+    expect(await view.findByText('3 transactions match · 1 would change')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Value for condition 1'), 'Cafe')
+    expect(view.queryByText('3 transactions match · 1 would change')).not.toBeOnTheScreen()
+    expect(await view.findByText('1 transaction matches · 1 would change')).toBeOnTheScreen()
+  })
+
   it('pre-fills a rule from a transaction, shows the preview count and saves only the supported fields', async () => {
     mockWrite.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/rule/preview') return { matchCount: 3, changeCount: 2, transactions: [] }

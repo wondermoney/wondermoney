@@ -169,15 +169,18 @@ function RuleEditorBody({
     )
   }
 
+  const checkingDraft = draftKey !== debouncedKey || preview.isPlaceholderData
   const previewText = !draftKey
     ? t('rules.preview.incomplete')
-    : preview.isError && !preview.data
-      ? t('rules.preview.error')
-      : !preview.data
-        ? t('rules.preview.loading')
-        : preview.data.matchCount === 0
-          ? t('rules.preview.matches', { count: 0 })
-          : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
+    : checkingDraft
+      ? t('rules.preview.loading')
+      : preview.isError && !preview.data
+        ? t('rules.preview.error')
+        : !preview.data
+          ? t('rules.preview.loading')
+          : preview.data.matchCount === 0
+            ? t('rules.preview.matches', { count: 0 })
+            : `${t('rules.preview.matches', { count: preview.data.matchCount })} · ${t('rules.preview.changes', { count: preview.data.changeCount })}`
 
   return (
     <View style={styles.form}>

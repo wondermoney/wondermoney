@@ -1,6 +1,7 @@
 import {
   type QueryClient,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -18,6 +19,8 @@ interface LegacyWatchlist {
 }
 
 const WATCHLIST_QUERY_KEY = ["financial-markets", "watchlist"] as const;
+const WATCHLIST_WRITE_KEY = ["financial-markets", "watchlist-membership"] as const;
+type WatchlistChange = { isWatched: boolean; symbol: string };
 
 // The pre-server watchlist lived only in this localStorage key (Zustand persist).
 const LEGACY_WATCHLIST_STORAGE_KEY = "wondermoney.financialMarketsWatchlist.v1";
@@ -31,18 +34,27 @@ async function getWatchlist(): Promise<string[]> {
 
 export default function useWatchlist() {
   useMigrateLocalWatchlist();
-  return useQuery({ queryFn: getWatchlist, queryKey: WATCHLIST_QUERY_KEY });
+  const query = useQuery({ queryFn: getWatchlist, queryKey: WATCHLIST_QUERY_KEY });
+  const changes = useMutationState({
+    filters: { mutationKey: WATCHLIST_WRITE_KEY, exact: true, status: "pending" },
+    select: (mutation) => mutation.state.variables as WatchlistChange,
+  });
+  // Keep the server response intact. Each pending change has its own effect on
+  // the displayed list, so one refusal cannot undo a different pending change.
+  return { ...query, data: query.data && changes.reduce(applyWatchlistChange, query.data) };
+}
+
+function applyWatchlistChange(symbols: string[], { isWatched, symbol }: WatchlistChange) {
+  if (isWatched) return symbols.filter((existing) => existing !== symbol);
+  return symbols.includes(symbol) ? symbols : [...symbols, symbol];
 }
 
 export function useToggleWatchlist() {
   const queryClient = useQueryClient();
 
-  return useMutation<
-    unknown,
-    Error,
-    { isWatched: boolean; symbol: string },
-    { previous: string[] }
-  >({
+  return useMutation<unknown, Error, WatchlistChange>({
+    mutationKey: WATCHLIST_WRITE_KEY,
+    scope: { id: "watchlist-membership" },
     mutationFn: ({ isWatched, symbol }) =>
       isWatched
         ? api.delete(
@@ -51,22 +63,10 @@ export function useToggleWatchlist() {
         : api.put(
             `/v1/financial-markets/watchlist/${encodeURIComponent(symbol)}`,
           ),
-    // Optimistically flip membership so the star toggles instantly, then roll
-    // back on error and reconcile with the server on settle.
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(WATCHLIST_QUERY_KEY, context.previous);
-      }
-    },
-    onMutate: async ({ isWatched, symbol }) => {
-      await queryClient.cancelQueries({ queryKey: WATCHLIST_QUERY_KEY });
-      const previous =
-        queryClient.getQueryData<string[]>(WATCHLIST_QUERY_KEY) ?? [];
-      const next = isWatched
-        ? previous.filter((existing) => existing !== symbol)
-        : [...previous, symbol];
-      queryClient.setQueryData(WATCHLIST_QUERY_KEY, next);
-      return { previous };
+    onSuccess: (_result, change) => {
+      queryClient.setQueryData<string[]>(WATCHLIST_QUERY_KEY, (symbols) =>
+        symbols && applyWatchlistChange(symbols, change),
+      );
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEY }),
