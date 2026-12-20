@@ -46,12 +46,12 @@ describe('createPostHogAnalyticsClient', () => {
       captureAppLifecycleEvents: false,
       enableSessionReplay: false,
       disableSurveys: true,
-      disableRemoteConfig: true,
       disableRemoteFeatureFlags: true,
       preloadFeatureFlags: false,
       sendFeatureFlagEvent: false,
       personProfiles: 'identified_only',
       persistence: 'memory',
+      flushInterval: 10_000,
     })
   })
 

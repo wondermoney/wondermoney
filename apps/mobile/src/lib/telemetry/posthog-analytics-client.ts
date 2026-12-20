@@ -23,6 +23,8 @@ import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
  *   stays anonymous.
  * - `persistence: 'memory'`: nothing about the identity outlives the process, so
  *   a launch is anonymous until the server confirms the person has not objected.
+ *   The queue is in memory too, so it is sent every 10 seconds (the SDK's default
+ *   is 30): events still queued when the app is killed are lost.
  *
  * Autocapture (touches and screen views) is only wired up by `PostHogProvider`,
  * which this app deliberately does not mount — screen views come from the closed
@@ -39,12 +41,12 @@ export function createPostHogAnalyticsClient(
     captureAppLifecycleEvents: false,
     enableSessionReplay: false,
     disableSurveys: true,
-    disableRemoteConfig: true,
     disableRemoteFeatureFlags: true,
     preloadFeatureFlags: false,
     sendFeatureFlagEvent: false,
     personProfiles: 'identified_only',
     persistence: 'memory',
+    flushInterval: 10_000,
   })
   // `app`, `surface` and `environment` (ADR record of 2026-11-30) on everything the SDK sends,
   // its own `$identify` included, which the capture path never sees. `reset()` clears registered
