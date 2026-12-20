@@ -5,6 +5,7 @@ import { BUDGET_VISIBILITIES } from '@service/budget/budget-visibility';
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { Recurrency } from '@utils/budget';
 import { memberKeysFilter } from '@validators/reports';
+import { finiteAmount } from '@validators/shared';
 
 // Matches the existing income-amount ceiling below (createBudgetRequestSchema.incomes[].amount) so
 // every budget-domain money field shares one sanity cap. Generous enough for any real household
@@ -159,7 +160,10 @@ export const getBudgetTemplateByYearUntilMonthRequestSchema = z.object({
 
 export const updateBudgetCategoryAmountRequestSchema = z.object({
   body: z.object({
-    amount: z.coerce.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { message: budgetCategoryAmountErrorMessage }).optional(),
+    amount: finiteAmount
+      .pipe(z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { message: budgetCategoryAmountErrorMessage }))
+      .optional()
+      .describe(`A decimal amount greater than zero and at most ${MAX_BUDGET_CATEGORY_AMOUNT}.`),
     applyToFollowingMonths: z.boolean().optional().default(true),
     recurrency: z.enum(Recurrency).optional(),
     rolloverEnabled: z.boolean().optional(),

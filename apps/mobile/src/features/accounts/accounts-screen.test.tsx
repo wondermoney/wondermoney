@@ -126,6 +126,14 @@ describe('AccountsScreen', () => {
     expect(view.queryByTestId('account-fx-status')).not.toBeOnTheScreen()
   })
 
+  it('shows a date-only bank booking on its calendar day in the overview', async () => {
+    const transactions = { status: 'loaded' as const, data: mapTransactions({
+      transactions: [{ ...transactionFixture, transactionDate: '2026-03-01T00:00:00.000Z' }],
+    }) }
+    const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, transactions } } })
+    expect(view.queryByText(/^Mar 1 ·/)).toBeOnTheScreen()
+  })
+
   it('shows a last transaction with no exchange rate in its own currency, marked, and an estimated one with its rate date', async () => {
     const transactions = { status: 'loaded' as const, data: mapTransactions({ transactions: [unconvertedTransactionFixture, estimatedTransactionFixture, transactionFixture] }) }
     const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, transactions } } })

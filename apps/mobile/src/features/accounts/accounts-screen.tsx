@@ -23,6 +23,7 @@ import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { type AccountsCompleteness, UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -596,7 +597,7 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
 function TransactionRow({ row, locale, separated }: { row: TransactionViewModel; locale: string; separated: boolean }) {
   const { t } = useTranslation()
   const date = Number.isFinite(Date.parse(row.date))
-    ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(row.date))
+    ? formatTransactionDate(row.date, locale, { month: 'short', day: 'numeric' })
     : null
   const title = row.title ?? row.description ?? t('accounts.unnamed')
   // With no exchange rate the row shows its original amount, marked "Not converted".

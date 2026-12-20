@@ -177,7 +177,13 @@ export const getTransactionMerchantsRequestSchema = z.object({
     search: z.string().trim().max(200).optional().default(''),
   }),
 });
-export const createOfflineAccountRequestSchema = z.object({ body: z.object({ accountTypeId: positiveIntId.optional(), currencyId: positiveIntId, currentBalance: z.preprocess((v) => (typeof v === 'string' ? Number(v) : v), z.number().max(999999999999)), financialInstitutionId: z.number().optional(), name: z.string().trim().min(1).max(100) }) });
+const MAX_OFFLINE_ACCOUNT_BALANCE = 999_999_999_999;
+const offlineAccountBalance = z.preprocess(
+  (value) => typeof value === 'string' ? value.trim() : value,
+  finiteAmount.pipe(z.number().min(-MAX_OFFLINE_ACCOUNT_BALANCE).max(MAX_OFFLINE_ACCOUNT_BALANCE)),
+).describe(`A signed decimal balance between -${MAX_OFFLINE_ACCOUNT_BALANCE} and ${MAX_OFFLINE_ACCOUNT_BALANCE}.`);
+
+export const createOfflineAccountRequestSchema = z.object({ body: z.object({ accountTypeId: positiveIntId.optional(), currencyId: positiveIntId, currentBalance: offlineAccountBalance, financialInstitutionId: z.number().optional(), name: z.string().trim().min(1).max(100) }) });
 export const createTransactionRequestSchema = z.object({ body: z.object({ categoryId: z.string().nullable().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)), description: z.string().max(500).optional().transform((val) => (val ? val : undefined)), exchangeRate: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), notes: z.string().max(1000).nullable().optional(), originalAmount: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), originalCurrencyId: z.string().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)), settlementAmount: finiteAmount, settlementCurrencyId: positiveIntId, tagIds: tagIdList.optional(), transactionDate: validDate, transactionMerchantId: z.number().nullable().optional(), transactionMerchantName: z.string().max(200).nullable().optional().transform((val) => (val ? val : undefined)), transactionTypeId: positiveIntId }), params: z.object({ accountId: positiveIntId }) });
 export const createTransactionOCRImportRequestSchema = z.object({ file: z.object({ buffer: z.instanceof(Buffer), encoding: z.string(), fieldname: z.string(), mimetype: z.string(), originalname: z.string(), size: z.number() }).refine((file) => file.size <= 5000000, `Max file size is 5MB.`).refine((file) => ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.mimetype), 'Only .jpg, .jpeg, .png, .webp and .pdf formats are supported.').refine((file) => magicByteMatches(file.buffer, file.mimetype), 'Uploaded file content does not match the declared file type.') });
 

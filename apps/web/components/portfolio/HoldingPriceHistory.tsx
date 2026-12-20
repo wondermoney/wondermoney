@@ -18,6 +18,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
@@ -78,7 +79,8 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   // Until the member types a note, show the one saved for the day.
   const noteValue = note ?? dayOverride?.note ?? "";
   const priceNumber = parsePositivePrice(price);
-  const canSave = validDate && priceNumber !== null && currency !== null && !demoBlocked;
+  const dayReady = day.data?.date === date && !day.isError && !day.isFetching;
+  const canSave = validDate && dayReady && priceNumber !== null && currency !== null && !demoBlocked;
   // Prices are for calendar days, so they are formatted in UTC, never shifted by the viewer's zone.
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }), [locale]);
   const axisFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }), [locale]);
@@ -121,6 +123,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   async function confirmRemove() {
     setError("");
     try {
+      if (!dayReady || !editing) return;
       await remove.mutateAsync({ date, financialAssetKey });
       setOpen(false);
     } catch (cause) {
@@ -212,6 +215,16 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
               <Label htmlFor="holding-price-date">{t("holding-price-date")}</Label>
               <Input id="holding-price-date" type="date" max={utcTomorrow()} value={date} onChange={(event) => selectDate(event.target.value)} required />
             </div>
+            {validDate && day.isError && !day.isFetching ? (
+              <DataLoadError
+                title={t("holding-price-history-error")}
+                description={t("server-error")}
+                error={day.error}
+                onRetry={() => void day.refetch()}
+              />
+            ) : validDate && (day.isPending || day.isFetching) ? (
+              <Spinner />
+            ) : null}
             {day.data?.source === "manual" && !day.data.override ? (
               <p className="text-muted-foreground text-sm">{t("holding-price-inherited-manual")}</p>
             ) : null}
@@ -238,7 +251,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
             {demoBlocked ? <p className="text-muted-foreground text-sm">{t("holding-price-demo-readonly")}</p> : null}
             <div className="flex flex-wrap justify-between gap-2 pt-2">
               {editing ? (
-                <Button type="button" variant="destructive" className="min-h-11" disabled={demoBlocked} loading={remove.isPending} onClick={() => setConfirmingRemove(true)}>
+                <Button type="button" variant="destructive" className="min-h-11" disabled={demoBlocked || !dayReady} loading={remove.isPending} onClick={() => setConfirmingRemove(true)}>
                   {t("holding-price-remove")}
                 </Button>
               ) : <span />}

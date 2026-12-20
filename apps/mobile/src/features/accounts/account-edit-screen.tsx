@@ -10,6 +10,7 @@ import { FormGroup, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text as UiText } from '@/components/ui/text'
+import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -86,12 +87,9 @@ export type CreditCardForm = Readonly<{
   minimumPaymentPercent: string
 }>
 
-const optionalNumber = (value: string): null | number => {
-  const trimmed = value.trim()
-  if (trimmed === '') return null
-  const parsed = Number(trimmed)
-  return Number.isFinite(parsed) ? parsed : Number.NaN
-}
+const optionalNumber = (value: string, locale: string): null | number => (
+  value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
+)
 
 /**
  * The card settings to send, or null when there is nothing to change. A card cannot be un-marked:
@@ -100,13 +98,14 @@ const optionalNumber = (value: string): null | number => {
 export function createCreditCardChanges(
   original: CreditCardSettingsDto | null,
   form: CreditCardForm,
+  locale = 'en',
 ): CreditCardWrite | null {
   if (!form.enabled) return null
   const next: CreditCardWrite = {
-    statementCloseDay: Number(form.statementCloseDay),
-    paymentDueDay: Number(form.paymentDueDay),
-    creditLimit: optionalNumber(form.creditLimit),
-    minimumPaymentPercent: optionalNumber(form.minimumPaymentPercent),
+    statementCloseDay: parseNumberInput(form.statementCloseDay, locale) ?? Number.NaN,
+    paymentDueDay: parseNumberInput(form.paymentDueDay, locale) ?? Number.NaN,
+    creditLimit: optionalNumber(form.creditLimit, locale),
+    minimumPaymentPercent: optionalNumber(form.minimumPaymentPercent, locale),
   }
   if (!original) return next
   const unchanged = original.statementCloseDay === next.statementCloseDay
@@ -150,7 +149,8 @@ export function AccountEditScreen(props: Props) {
 }
 
 function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state' | 'onRetry'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
-  const { t } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // A member who can only view the account sees its sharing and nothing to change on it.
   const readOnly = !canWriteAccount(model)
   // An older API has no per-member sharing: the owner's private switch is saved with the name.
@@ -174,13 +174,13 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
   const [cardEnabled, setCardEnabled] = useState(Boolean(model.creditCard))
   const [statementCloseDay, setStatementCloseDay] = useState(String(model.creditCard?.statementCloseDay ?? 1))
   const [paymentDueDay, setPaymentDueDay] = useState(String(model.creditCard?.paymentDueDay ?? 1))
-  const [creditLimit, setCreditLimit] = useState(model.creditCard?.creditLimit == null ? '' : String(model.creditCard.creditLimit))
-  const [minimumPaymentPercent, setMinimumPaymentPercent] = useState(model.creditCard?.minimumPaymentPercent == null ? '' : String(model.creditCard.minimumPaymentPercent))
+  const [creditLimit, setCreditLimit] = useState(model.creditCard?.creditLimit == null ? '' : formatNumberInput(model.creditCard.creditLimit, locale))
+  const [minimumPaymentPercent, setMinimumPaymentPercent] = useState(model.creditCard?.minimumPaymentPercent == null ? '' : formatNumberInput(model.creditCard.minimumPaymentPercent, locale))
   const [failure, setFailure] = useState<AccountWriteFailure | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<AccountDeleteFailure | null>(null)
   const changes = readOnly ? null : createAccountMetadataChanges(saved, { name, isPrivate: legacyPrivacy ? isPrivate : saved.isPrivate, isJoint: showJoint ? isJoint : saved.isJoint })
   const cardForm: CreditCardForm = { creditLimit, enabled: cardEnabled, minimumPaymentPercent, paymentDueDay, statementCloseDay }
-  const cardChanges = readOnly ? null : createCreditCardChanges(saved.creditCard ?? null, cardForm)
+  const cardChanges = readOnly ? null : createCreditCardChanges(saved.creditCard ?? null, cardForm, locale)
   const dirty = changes !== null || cardChanges !== null || sharingChanges !== null
   const locked = pending || creditCardPending || deletePending || sharingPending
   const saving = pending || creditCardPending || sharingPending
@@ -216,22 +216,27 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
     setFailure(null)
     setSharingFailure(null)
     try {
-      if (cardChanges) await onSaveCreditCard(cardChanges)
-      if (changes) await onSaveAccount(changes)
-      setSaved((current) => ({
-        ...current,
-        name,
-        isPrivate: legacyPrivacy ? isPrivate : current.isPrivate,
-        isJoint: changes?.isJoint ?? current.isJoint,
-        creditCard: cardChanges
-          ? {
-              statementCloseDay: cardChanges.statementCloseDay,
-              paymentDueDay: cardChanges.paymentDueDay,
-              creditLimit: cardChanges.creditLimit ?? null,
-              minimumPaymentPercent: cardChanges.minimumPaymentPercent ?? null,
-            }
-          : current.creditCard,
-      }))
+      if (cardChanges) {
+        await onSaveCreditCard(cardChanges)
+        setSaved((current) => ({
+          ...current,
+          creditCard: {
+            statementCloseDay: cardChanges.statementCloseDay,
+            paymentDueDay: cardChanges.paymentDueDay,
+            creditLimit: cardChanges.creditLimit ?? null,
+            minimumPaymentPercent: cardChanges.minimumPaymentPercent ?? null,
+          },
+        }))
+      }
+      if (changes) {
+        await onSaveAccount(changes)
+        setSaved((current) => ({
+          ...current,
+          name: changes.accountName ?? current.name,
+          isPrivate: changes.isPrivate ?? current.isPrivate,
+          isJoint: changes.isJoint ?? current.isJoint,
+        }))
+      }
     } catch (error) {
       setFailure(classifyAccountWriteFailure(error))
       return

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   runs: [] as BankSyncHistoryRun[],
   isLoading: false,
   isError: false,
+  refetch: vi.fn(),
 }));
 
 vi.mock("@/lib/api/banking/useBankSyncHistory", () => ({
@@ -21,6 +22,7 @@ vi.mock("@/lib/api/banking/useBankSyncHistory", () => ({
     data: state.isLoading || state.isError ? undefined : { syncs: state.runs },
     isError: state.isError,
     isLoading: state.isLoading,
+    refetch: state.refetch,
   }),
 }));
 
@@ -46,6 +48,7 @@ afterEach(() => {
   state.runs = [];
   state.isLoading = false;
   state.isError = false;
+  state.refetch.mockClear();
 });
 
 function renderDrawer() {
@@ -118,4 +121,13 @@ test("a rate-limited run says the bank limited the frequency and when the next a
 test("says so when the connection has no runs yet", () => {
   renderDrawer();
   screen.getByText(m.history.empty);
+});
+
+test("can retry after the bank sync history fails to load", () => {
+  state.isError = true;
+  renderDrawer();
+
+  screen.getByText(m.history.error);
+  fireEvent.click(screen.getByRole("button", { name: enCommon["try-again"] }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });

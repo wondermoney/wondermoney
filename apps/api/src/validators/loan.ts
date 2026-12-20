@@ -12,26 +12,17 @@ import { validateRepaymentAllocation } from '@service/loan/loan-calculation.serv
 import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { finiteAmount, positiveIntId, validDate } from '@validators/shared';
 
-const dateSchema = z
-  .union([z.date(), z.number(), z.string()])
-  .superRefine((value, ctx) => {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
-      ctx.addIssue({ code: 'custom', message: 'Invalid date' });
-    }
-  })
-  .pipe(validDate);
-
-const loanDateSchema = dateSchema.refine(isLoanDateInRange, {
+const loanDateSchema = validDate.refine(isLoanDateInRange, {
   error: `Date must fall between ${MIN_LOAN_YEAR} and ${MAX_LOAN_HORIZON_YEAR}`,
 });
 
 const booleanLike = z.union([z.boolean(), z.string()]).transform((val) => (typeof val === 'string' ? val.toLowerCase() === 'true' : val));
 
+const annualInterestRateBps = finiteAmount.pipe(z.number().int().min(0).max(10_000));
+
 const baseLoanSchema = z.object({
   amortizationMethod: z.enum(LoanAmortizationMethod).optional(),
-  annualInterestRateBps: z.coerce.number().int().min(0).max(10_000).refine(Number.isSafeInteger).optional(),
+  annualInterestRateBps: annualInterestRateBps.optional(),
   currencyKey: positiveIntId,
   firstPaymentDate: loanDateSchema.optional(),
   includeInNetWorth: booleanLike.optional(),
@@ -118,7 +109,7 @@ export const loanIdParamSchema = z.object({
 const adjustmentTypeSchema = z.enum(LoanAdjustmentType);
 const adjustmentShape = z.object({
   amount: finiteAmount,
-  effectiveDate: dateSchema,
+  effectiveDate: validDate,
   reason: z.string().max(1000).nullable().optional(),
   type: adjustmentTypeSchema,
 });
@@ -140,8 +131,8 @@ export const updateLoanAdjustmentSchema = z.object({
 export const deleteLoanAdjustmentSchema = z.object({ params: z.object({ adjustmentId: positiveIntId, loanId: positiveIntId }) });
 
 const ratePeriodFields = z.object({
-  annualInterestRateBps: z.coerce.number().int().min(0).max(10_000).refine(Number.isSafeInteger),
-  effectiveDate: dateSchema,
+  annualInterestRateBps,
+  effectiveDate: validDate,
 });
 export const loanRatePeriodsSchema = loanIdParamSchema;
 export const createLoanRatePeriodSchema = z.object({ body: ratePeriodFields, params: loanIdParamSchema.shape.params });
@@ -155,7 +146,7 @@ export const loanProjectionSchema = z.object({
   query: z.object({
     extra: finiteAmount.refine((value) => value >= 0).optional().default(0),
     frequency: z.enum(['monthly', 'one-off']).optional().default('monthly'),
-    startDate: dateSchema.optional(),
+    startDate: validDate.optional(),
   }),
 });
 

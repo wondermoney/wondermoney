@@ -5,7 +5,7 @@ vi.mock('../../app.js', () => ({ DI: { em: {} } }));
 import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstanding, buildLoanUpdatePatch, validateMergedLoanUpdate } from '@controller/loan';
 import type { Loan } from '@entity/Loan';
 
-import { createLoanSchema, linkLoanRepaymentSchema, updateLoanSchema } from '../loan';
+import { createLoanRatePeriodSchema, createLoanSchema, linkLoanRepaymentSchema, updateLoanSchema } from '../loan';
 
 describe('loan validators', () => {
   it('creates valid data', () => {
@@ -255,5 +255,19 @@ describe('loan validators', () => {
 
   it('rejects principal above outstanding cap', () => {
     expect(() => { assertPrincipalWithinOutstanding(101, 100); }).toThrow();
+  });
+});
+
+describe('loan rate changes', () => {
+  it('validates the entered rate instead of converting blank or non-decimal values', () => {
+    const parse = (annualInterestRateBps: unknown) => createLoanRatePeriodSchema.safeParse({
+      body: { annualInterestRateBps, effectiveDate: '2026-01-01' },
+      params: { loanId: 4 },
+    });
+    for (const value of ['', ' ', true, null, '0x10']) {
+      expect(parse(value).success).toBe(false);
+    }
+    expect(parse('250').data?.body.annualInterestRateBps).toBe(250);
+    expect(parse(0).data?.body.annualInterestRateBps).toBe(0);
   });
 });
