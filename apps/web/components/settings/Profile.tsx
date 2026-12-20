@@ -35,11 +35,11 @@ export default function Profile() {
         </label>
         <Input
           autoComplete="email"
-          defaultValue={userData?.emailAddress}
           id="email"
           name="email"
           readOnly
           type="email"
+          value={userData?.emailAddress ?? ""}
         />
       </div>
     </div>

@@ -69,10 +69,12 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
     portfolio.benchmarkSymbol ?? "",
   );
 
-  // Reload the fields from the portfolio when the modal opens (or the
-  // portfolio changes while open), adjusting during render.
+  // Keep the opening values as the draft's baseline across query refreshes.
   const [syncedFrom, setSyncedFrom] = useState({ isOpen, portfolio });
-  if (syncedFrom.isOpen !== isOpen || syncedFrom.portfolio !== portfolio) {
+  if (
+    syncedFrom.isOpen !== isOpen ||
+    syncedFrom.portfolio.portfolioKey !== portfolio.portfolioKey
+  ) {
     setSyncedFrom({ isOpen, portfolio });
     if (isOpen) {
       setConfirmDelete(false);
@@ -85,8 +87,6 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
     }
   }
 
-  const costBasisMethodChanged =
-    (portfolio.costBasisMethod ?? "FIFO") !== costBasisMethod;
   const methodOptions: Array<{
     hint: string;
     label: string;
@@ -106,20 +106,34 @@ const PortfolioSettingsModal: React.FC<PortfolioSettingsModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const initial = syncedFrom.portfolio;
+    const benchmark = benchmarkSymbol.trim();
+    const changes = {
+      ...(name !== initial.name ? { name } : {}),
+      ...(description !== (initial.description ?? "")
+        ? { description: description || null }
+        : {}),
+      // If the user left a link untouched, leave it alone even after a refresh.
+      ...(linkChanged(initial.accountLink, link)
+        ? { accountLink: linkInputFromDraft(link) }
+        : {}),
+      ...((initial.costBasisMethod ?? "FIFO") !== costBasisMethod
+        ? { costBasisMethod }
+        : {}),
+      ...(excluded !== (initial.excluded ?? false) ? { excluded } : {}),
+      ...(benchmark !== (initial.benchmarkSymbol ?? "")
+        ? { benchmarkSymbol: benchmark || null }
+        : {}),
+    };
+    if (Object.keys(changes).length === 0) {
+      closeModal();
+      return;
+    }
+
     try {
       await updatePortfolio.mutateAsync({
         portfolioId: portfolio.portfolioKey,
-        name,
-        description: description || null,
-        // Sent only when changed: a link this member cannot see is never touched.
-        ...(linkChanged(portfolio.accountLink, link)
-          ? { accountLink: linkInputFromDraft(link) }
-          : {}),
-        ...(costBasisMethodChanged ? { costBasisMethod } : {}),
-        ...(excluded !== (portfolio.excluded ?? false) ? { excluded } : {}),
-        ...(benchmarkSymbol.trim() !== (portfolio.benchmarkSymbol ?? "")
-          ? { benchmarkSymbol: benchmarkSymbol.trim() || null }
-          : {}),
+        ...changes,
       });
       toast.success(t("save"));
       closeModal();

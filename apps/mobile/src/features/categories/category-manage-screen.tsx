@@ -101,7 +101,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const alwaysCounts = props.mode === 'create'
     ? parent !== null && props.parents.find(({ id }) => id === parent)?.income === true
     : props.alwaysCounts === true
-  const effectiveCounts = parentBlocksSpending ? false : counts
+  const effectiveCounts = alwaysCounts || (!parentBlocksSpending && counts)
   const candidate = props.mode === 'create'
     // Counting is the server's default, so only "does not count" is sent.
     ? { name, color: color.toUpperCase(), icon, ...(effectiveCounts ? {} : { countsAsSpending: false }), ...(parent === null ? {} : { parentCategoryKey: String(parent) }) }

@@ -56,23 +56,41 @@ const portfolio: Portfolio = {
 function renderModal(
   shown: Portfolio = portfolio,
   onDelete?: () => Promise<void>,
+  closeModal = vi.fn(),
 ) {
   vi.mocked(useUpdatePortfolio).mockReturnValue({
     isPending: false,
     mutateAsync,
   } as unknown as ReturnType<typeof useUpdatePortfolio>);
 
-  return render(
+  const modal = (current: Portfolio) => (
     <NextIntlClientProvider locale="en" messages={messages}>
       <PortfolioSettingsModal
-        closeModal={vi.fn()}
+        closeModal={closeModal}
         isOpen
-        portfolio={shown}
+        portfolio={current}
         onDelete={onDelete}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const view = render(modal(shown));
+  return { closeModal, refresh: (current: Portfolio) => view.rerender(modal(current)) };
 }
+
+test("keeps an open draft when the same portfolio refreshes", async () => {
+  const user = userEvent.setup();
+  const { refresh } = renderModal();
+  const name = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
+  await user.clear(name);
+  await user.type(name, "My draft");
+  refresh({ ...portfolio, balance: 42, description: "Updated from another tab" });
+  assert.equal(name.value, "My draft");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  assert.deepEqual(mutateAsync.mock.calls[0]?.[0], {
+    name: "My draft",
+    portfolioId: 7,
+  });
+});
 
 test("deletes the named portfolio only after confirmation", async () => {
   const user = userEvent.setup();
@@ -109,8 +127,6 @@ test("saves a changed cost basis method", async () => {
   await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
   assert.deepEqual(mutateAsync.mock.calls[0]?.[0], {
     costBasisMethod: "AVERAGE",
-    description: null,
-    name: "Shares",
     portfolioId: 7,
   });
 });
@@ -133,17 +149,14 @@ test("saves a trimmed benchmark and allows clearing it to the default", async ()
   );
 });
 
-test("does not send the method when it did not change", async () => {
+test("closes unchanged settings without a write", async () => {
   const user = userEvent.setup();
-  renderModal();
+  const { closeModal } = renderModal();
 
   await user.click(screen.getByRole("button", { name: "Save" }));
 
-  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
-  assert.equal(
-    Object.hasOwn(mutateAsync.mock.calls[0]?.[0] ?? {}, "costBasisMethod"),
-    false,
-  );
+  assert.equal(mutateAsync.mock.calls.length, 0);
+  assert.equal(closeModal.mock.calls.length, 1);
 });
 
 test("switches the portfolio out of the aggregate dashboard", async () => {
@@ -169,6 +182,7 @@ test("shows an excluded portfolio as excluded and sends the switch only when cha
     name: "Exclude from aggregate dashboard",
   });
   assert.equal(toggle.getAttribute("aria-checked"), "true");
+  await user.type(screen.getByLabelText("Description"), "Long-term investments");
   await user.click(screen.getByRole("button", { name: "Save" }));
 
   await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));

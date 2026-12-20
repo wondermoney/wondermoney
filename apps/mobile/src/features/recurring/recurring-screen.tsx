@@ -632,7 +632,9 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
   const [validation, setValidation] = useState<Validation | null>(null)
   const save = async () => {
     const number = (value: string) => value.trim() === '' ? null : parseNumberInput(value, locale) ?? Number.NaN
-    const expectedAmount = number(amount); const expectedAmountMin = number(min); const expectedAmountMax = number(max)
+    const expectedAmount = amountType === 'fixed' ? number(amount) : null
+    const expectedAmountMin = amountType === 'variable' ? number(min) : null
+    const expectedAmountMax = amountType === 'variable' ? number(max) : null
     if (!name.trim() || name.length > 255) { setValidation({ field: 'name', message: t('recurring.validation.name') }); return }
     if ([expectedAmount, expectedAmountMin, expectedAmountMax].some((value) => value !== null && (!Number.isFinite(value) || value < 0))) { setValidation({ field: 'amount', message: t('recurring.validation.amount') }); return }
     if (amountType === 'variable' && expectedAmountMin !== null && expectedAmountMax !== null && expectedAmountMin > expectedAmountMax) { setValidation({ field: 'range', message: t('recurring.validation.range') }); return }
@@ -647,9 +649,9 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       categoryKey,
       ...(amountType === 'unknown' ? {} : {
         amountType,
-        expectedAmount: amountType === 'fixed' ? expectedAmount : null,
-        expectedAmountMin: amountType === 'variable' ? expectedAmountMin : null,
-        expectedAmountMax: amountType === 'variable' ? expectedAmountMax : null,
+        expectedAmount,
+        expectedAmountMin,
+        expectedAmountMax,
       }),
     })
   }
