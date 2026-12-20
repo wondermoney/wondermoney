@@ -5,6 +5,7 @@ import { genericOAuth } from 'better-auth/plugins';
 
 import type { OidcConfiguration } from '@config/configuration';
 import { isOidcCallback, OIDC_PROVIDER_ID } from '@service/auth/oidc-provider';
+import { providerTokenFreeAccountHooks } from '@service/auth/provider-tokens';
 
 export { isOidcCallback, OIDC_PROVIDER_ID };
 
@@ -131,21 +132,9 @@ const oidcPolicy = (config: OidcConfiguration, deps: OidcDependencies): BetterAu
   init: () => ({
     options: {
       databaseHooks: {
-        // The provider's tokens are never used after sign-in, and the id_token (often the
-        // access token too) lists every group the person is in. Keep the account row to the
-        // subject that identifies them.
-        account: {
-          create: {
-            before: (account) => Promise.resolve(account.providerId === OIDC_PROVIDER_ID
-              ? { data: { ...account, accessToken: null, idToken: null, refreshToken: null } }
-              : { data: account }),
-          },
-          update: {
-            before: (account) => Promise.resolve(account.providerId === OIDC_PROVIDER_ID
-              ? { data: { ...account, accessToken: null, idToken: null, refreshToken: null } }
-              : { data: account }),
-          },
-        },
+        // The provider's tokens are never kept (provider-tokens.ts). Hooked here too, so a server
+        // that builds its auth from this plugin alone still drops them.
+        account: providerTokenFreeAccountHooks,
       },
       user: {
         // better-auth calls this with the provider's fresh, verified claims on every OIDC
