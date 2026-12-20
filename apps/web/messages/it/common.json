@@ -2935,6 +2935,10 @@
     }
   },
   "emailVerification": {
+    "reconnectTitle": "Controlla la tua email",
+    "reconnectMessage": "Apri il link di verifica che ti abbiamo inviato e accedi di nuovo per ritrovare il tuo account. Se ti serve un altro link, inserisci lo stesso indirizzo email qui sotto.",
+    "reconnectResendRequested": "Se questo indirizzo deve ancora essere verificato, ti invieremo un altro link. Controlla la posta in arrivo.",
+    "reconnectSignIn": "Torna alla pagina di accesso",
     "message": "Verifica la tua email per usare questa funzione. Abbiamo inviato un link a {email}.",
     "messageNoEmail": "Verifica la tua email per usare questa funzione. Ti abbiamo inviato un link al momento della registrazione.",
     "resend": "Invia di nuovo l'email di verifica",

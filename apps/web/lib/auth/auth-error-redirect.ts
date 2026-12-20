@@ -16,6 +16,10 @@ export function buildLocalizedAuthErrorPath(locale: string) {
   return `/${resolveAuthLocale(locale)}/auth/auth-code-error`;
 }
 
+export function buildLocalizedCheckEmailPath(locale: string) {
+  return `/${resolveAuthLocale(locale)}/auth/check-email`;
+}
+
 export function buildLocalizedLoginPath(locale: string) {
   return `/${resolveAuthLocale(locale)}/auth/login`;
 }

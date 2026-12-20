@@ -13,12 +13,14 @@ const mocked = vi.hoisted(() => ({
   identified: [] as string[],
   outcome: "signup" as "login" | "signup",
   postError: null as unknown,
+  requestBody: undefined as unknown,
   signOutError: null as unknown,
 }));
 
 vi.mock("@/lib/api/api", () => ({
   default: {
-    post: async () => {
+    post: async (_path: string, body: unknown) => {
+      mocked.requestBody = body;
       if (mocked.postError) throw mocked.postError;
       return { data: { method: "email", outcome: mocked.outcome } };
     },
@@ -85,4 +87,17 @@ test("preserves the original provisioning error when best-effort sign-out rollba
   const result = await completeAuthAndRedirect("en", { locale: "en" }, "login_form");
 
   assert.deepEqual(result, { error: provisioningError, ok: false });
+});
+
+
+test("an older account that needs email verification sees the next step and keeps its destination", async () => {
+  mocked.postError = { response: { data: { code: "account_reconnect_email_unverified" }, status: 400 } };
+
+  await completeAuthAndRedirect("en", {}, "auth_complete", "/en/settings?tab=connections");
+
+  assert.deepEqual(mocked.requestBody, { locale: "en", next: "/en/settings?tab=connections" });
+  const target = new URL(assign.mock.calls.at(-1)?.[0], window.location.origin);
+  assert.equal(target.pathname, "/en/auth/check-email");
+  assert.equal(target.searchParams.get("next"), "/en/settings?tab=connections");
+  assert.equal(target.searchParams.has("email"), false);
 });

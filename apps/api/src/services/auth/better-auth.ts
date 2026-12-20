@@ -777,8 +777,10 @@ export const endAllAuthSessions = async (userId: string): Promise<void> => {
  * lands on the web login page, where signing in again reconnects the account from before
  * better-auth (see legacy-account-reconnect.service.ts).
  */
-export const sendReconnectVerificationEmail = async (email: string, locale: string): Promise<void> => {
-  await auth.api.sendVerificationEmail({ body: { callbackURL: `${FRONTEND_URL}/${locale}/auth/login`, email } });
+export const sendReconnectVerificationEmail = async (email: string, locale: string, next?: string): Promise<void> => {
+  const callbackURL = new URL(`${FRONTEND_URL.replace(/\/$/u, '')}/${locale}/auth/login`);
+  if (next) callbackURL.searchParams.set('next', next);
+  await auth.api.sendVerificationEmail({ body: { callbackURL: callbackURL.toString(), email } });
 };
 
 /** Create a better-auth email/password user in-process (correct password hashing, credential account).
