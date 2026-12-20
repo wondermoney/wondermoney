@@ -13,6 +13,7 @@ import {
 } from "date-fns";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
+import { z } from "zod";
 
 import { useRouter } from "@/i18n/navigation";
 import { dateRangeParams } from "@/lib/api/date-range";
@@ -79,8 +80,12 @@ function getDefaultDateRange(): { from: Date; to: Date } {
   };
 }
 
+const reportCalendarDate = z.iso.date();
+
 function parseDateParam(value: string | null): Date | undefined {
   if (!value) return undefined;
+  const day = /^\d{4}-\d{2}-\d{2}(?=$|[T ])/i.exec(value.trim())?.[0];
+  if (day && !reportCalendarDate.safeParse(day).success) return undefined;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }

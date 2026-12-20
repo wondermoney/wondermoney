@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
+import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
@@ -43,6 +44,7 @@ export function WatchlistRoute() {
   if (!runtime) throw new Error('WatchlistRoute requires an authenticated runtime')
   const watchlist = useWatchlist()
   const removeMutation = useRemoveFromWatchlist()
+  const removeInFlight = useRef(false)
   const router = useRouter()
 
   const symbols = watchlist.data?.symbols ?? []
@@ -68,8 +70,13 @@ export function WatchlistRoute() {
       onOpenExplorer={() => router.replace('/markets' as Href)}
       onRetry={() => { void watchlist.refetch() }}
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
-      onRemove={(symbol) => removeMutation.mutate(symbol)}
+      onRemove={(symbol) => {
+        if (removeInFlight.current || removeMutation.isPending) return
+        removeInFlight.current = true
+        removeMutation.mutate(symbol, { onSettled: () => { removeInFlight.current = false } })
+      }}
       removingSymbol={removingSymbol}
+      failedRemoval={removeMutation.isError ? removeMutation.variables ?? null : null}
     />
   )
 }

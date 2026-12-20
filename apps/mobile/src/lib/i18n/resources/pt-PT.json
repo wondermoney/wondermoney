@@ -4842,6 +4842,7 @@
     },
     "quoteUnavailable": "Cotação indisponível",
     "remove": "Remover {{symbol}} da lista de seguimento",
+    "removeFailed": "Não foi possível remover {{symbol}} da tua lista de seguimento. Tenta novamente.",
     "removeAction": "Remover",
     "removing": "A remover…",
     "toggle": {

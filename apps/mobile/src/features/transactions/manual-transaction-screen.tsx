@@ -16,7 +16,7 @@ import type { AccountSummaryViewModel } from '@/features/accounts/accounts-view-
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import type { TagDto } from '@/features/tags/tags-contract'
-import type { TransactionTemplateDto, TransactionTemplateInput } from '@/features/transaction-templates/templates-contract'
+import { templateUpdateOf, type TransactionTemplateDto, type TransactionTemplateInput, type TransactionTemplateUpdate } from '@/features/transaction-templates/templates-contract'
 import { TemplateChips } from '@/features/transaction-templates/template-chips'
 import { TemplateEditorSheet } from '@/features/transaction-templates/template-editor-sheet'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
@@ -54,7 +54,7 @@ export type ManualTransactionScreenProps = Readonly<{
   templatesStatus?: 'loading' | 'error' | 'loaded'
   templatesPending?: boolean
   onCreateTemplate?: (input: TransactionTemplateInput) => Promise<unknown>
-  onUpdateTemplate?: (transactionTemplateId: number, input: TransactionTemplateInput) => Promise<unknown>
+  onUpdateTemplate?: (transactionTemplateId: number, input: TransactionTemplateUpdate) => Promise<unknown>
   onDeleteTemplate?: (transactionTemplateId: number) => Promise<unknown>
   types: readonly TransactionTypeDto[]
   currencies: readonly SettlementCurrencyDto[]
@@ -417,8 +417,12 @@ export function ManualTransactionScreen({
             }
           : undefined}
         onSave={async (input) => {
-          if (editingTemplate) await onUpdateTemplate?.(editingTemplate.transactionTemplateKey, input)
-          else await onCreateTemplate?.(input)
+          if (editingTemplate) {
+            const changes = templateUpdateOf(editingTemplate, input)
+            if (Object.keys(changes).length > 0) await onUpdateTemplate?.(editingTemplate.transactionTemplateKey, changes)
+          } else {
+            await onCreateTemplate?.(input)
+          }
           setTemplateEditorOpen(false)
         }}
         pending={templatesPending}

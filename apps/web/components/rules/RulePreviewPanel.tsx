@@ -98,8 +98,9 @@ export function RulePreviewPanel({
     () => (debouncedKey ? (JSON.parse(debouncedKey) as RuleDraft) : null),
     [debouncedKey],
   );
-  const { data, isError, isFetching } = useRulePreview(debouncedDraft);
-  const settling = draftKey !== debouncedKey || isFetching;
+  const { data, isError, isFetching, isPlaceholderData } = useRulePreview(debouncedDraft);
+  const showingPreviousDraft = draftKey !== debouncedKey || isPlaceholderData;
+  const settling = showingPreviousDraft || isFetching;
 
   return (
     <section
@@ -116,6 +117,8 @@ export function RulePreviewPanel({
 
       {!draft ? (
         <p className="text-muted-foreground text-sm">{t("incomplete")}</p>
+      ) : showingPreviousDraft ? (
+        <p className="text-muted-foreground text-sm">{t("loading")}</p>
       ) : isError && !data ? (
         <p role="alert" className="text-muted-foreground text-sm">
           {t("error")}

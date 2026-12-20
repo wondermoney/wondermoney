@@ -101,6 +101,16 @@ describe('transaction templates', () => {
       expect((await listed(owner.appuser)).map((template) => template.name)).toEqual(['Second', 'Third', 'First']);
     });
 
+    it('can append after the highest storable position and rejects positions beyond it', async () => {
+      const { owner } = await households();
+      const last = await createTemplate(owner.appuser, { direction: 'out', name: 'Already last', position: 2_147_483_647 });
+      await createTemplate(owner.appuser, { direction: 'out', name: 'New last' });
+
+      expect((await listed(owner.appuser)).map((template) => template.name)).toEqual(['Already last', 'New last']);
+      const invalid = await templates.as(owner.appuser).patch(`/v1/transaction-template/${last.transactionTemplateKey}`).send({ position: 2_147_483_648 });
+      expect(invalid.status).toBe(400);
+    });
+
     it('keeps a template usable after its account closes', async () => {
       const { owner } = await households();
       const saved = await createTemplate(owner.appuser, { accountKey: owner.account.accountKey, amount: 25, direction: 'out', name: 'Groceries' });

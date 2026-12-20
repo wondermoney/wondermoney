@@ -14,11 +14,23 @@ const row = (overrides: Partial<{ categoryKey: string; name: string; color: stri
 describe('budget-vs-actual view model', () => {
   it('flags rows over 100% as over-budget and leaves the rest untouched', () => {
     const result = mapBudgetVsActualReport({
-      data: [row({ categoryKey: 'a', percentUsed: 80 }), row({ categoryKey: 'b', percentUsed: 120 })],
+      data: [row({ categoryKey: 'a', percentUsed: 80 }), row({ categoryKey: 'b', actual: 480, variance: -80, percentUsed: 120 })],
       generatedAt: '2026-08-11T00:00:00.000Z',
     })
     expect(result.rows.find((r) => r.categoryKey === 'a')?.overBudget).toBe(false)
     expect(result.rows.find((r) => r.categoryKey === 'b')?.overBudget).toBe(true)
+  })
+
+  it('flags overspending independently of the rounded percentage or a zero budget', () => {
+    const { rows } = mapBudgetVsActualReport({
+      data: [
+        row({ categoryKey: 'zero', actual: 8, budgeted: 0, variance: -8, percentUsed: 0 }),
+        row({ categoryKey: 'rounded', actual: 400.01, variance: -0.01, percentUsed: 100 }),
+      ],
+      generatedAt: '2026-08-11T00:00:00.000Z',
+    })
+    expect(rows.find((item) => item.categoryKey === 'zero')).toMatchObject({ overBudget: true, percentUsed: null })
+    expect(rows.find((item) => item.categoryKey === 'rounded')).toMatchObject({ overBudget: true, percentUsed: 100 })
   })
 
   it('treats exactly 100% as not over budget', () => {

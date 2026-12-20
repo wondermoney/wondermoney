@@ -4842,6 +4842,7 @@
     },
     "quoteUnavailable": "Quote unavailable",
     "remove": "Remove {{symbol}} from watchlist",
+    "removeFailed": "Could not remove {{symbol}} from your watchlist. Try again.",
     "removeAction": "Remove",
     "removing": "Removing…",
     "toggle": {

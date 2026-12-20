@@ -4842,6 +4842,7 @@
     },
     "quoteUnavailable": "Quotazione non disponibile",
     "remove": "Rimuovi {{symbol}} dalla watchlist",
+    "removeFailed": "Impossibile rimuovere {{symbol}} dalla tua watchlist. Riprova.",
     "removeAction": "Rimuovi",
     "removing": "Rimozione…",
     "toggle": {

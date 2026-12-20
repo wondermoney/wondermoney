@@ -8,9 +8,11 @@ import {
   createTransactionTemplateEndpoint,
   deleteTransactionTemplateEndpoint,
   freezeTemplateInput,
+  freezeTemplateUpdate,
   transactionTemplatesEndpoint,
   type TransactionTemplateDto,
   type TransactionTemplateInput,
+  type TransactionTemplateUpdate,
   updateTransactionTemplateEndpoint,
 } from './templates-contract'
 
@@ -61,9 +63,9 @@ export function useUpdateTransactionTemplate() {
   const invalidate = useInvalidateTemplates()
   return useMutation({
     retry: false,
-    mutationFn: async ({ transactionTemplateId, input }: { transactionTemplateId: number; input: TransactionTemplateInput }): Promise<TransactionTemplateDto> => {
+    mutationFn: async ({ transactionTemplateId, input }: { transactionTemplateId: number; input: TransactionTemplateUpdate }): Promise<TransactionTemplateDto> => {
       const { template } = await runtime.apiClient.write(updateTransactionTemplateEndpoint(transactionTemplateId), {
-        body: freezeTemplateInput(input),
+        body: freezeTemplateUpdate(input),
         commit: () => { void invalidate() },
       })
       return template

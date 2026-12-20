@@ -189,7 +189,7 @@ export function BudgetVsActualReport() {
           </TableHeader>
           <TableBody>
             {sortedRows.map((row) => {
-              const isOverBudget = row.percentUsed > 100;
+              const isOverBudget = row.variance < 0;
 
               return (
                 <TableRow
@@ -248,9 +248,9 @@ export function BudgetVsActualReport() {
                     className="text-right font-mono"
                     mobileLabel={t("percentUsed")}
                   >
-                    {formatPercentage(row.percentUsed / 100, {
-                      maximumFractionDigits: 0,
-                    })}
+                    {row.budgeted > 0
+                      ? formatPercentage(row.percentUsed / 100, { maximumFractionDigits: 0 })
+                      : "—"}
                   </TableCell>
                 </TableRow>
               );

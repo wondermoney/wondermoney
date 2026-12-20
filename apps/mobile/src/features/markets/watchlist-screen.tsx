@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 
 import { Button } from '@/components/ui/button'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
+import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -33,6 +34,7 @@ export type WatchlistScreenProps = {
   onRemove: (symbol: string) => void
   /** The symbol whose remove mutation is currently in flight, or null if none is. */
   removingSymbol: string | null
+  failedRemoval?: string | null
 }
 
 /**
@@ -40,7 +42,7 @@ export type WatchlistScreenProps = {
  * rows — the ticker's mark, symbol (16/500) and name (14 muted), the price with
  * its day change, and a filled star that removes the ticker.
  */
-export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSelectSymbol, onRemove, removingSymbol }: WatchlistScreenProps) {
+export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSelectSymbol, onRemove, removingSymbol, failedRemoval }: WatchlistScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -70,6 +72,7 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSele
       <ScrollView contentContainerStyle={marketsStyles.content}>
         <View style={marketsStyles.page}>
           <PageHeader description={t('watchlist.description')} title={t('navigation.watchlist')} />
+          {failedRemoval ? <Notice message={t('watchlist.removeFailed', { symbol: failedRemoval })} tone="destructive" /> : null}
 
           {state.status === 'empty' ? (
             <View style={styles.emptyGroup}>
@@ -87,6 +90,7 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSele
                   row={row}
                   separated={index > 0}
                   removing={removingSymbol === row.symbol}
+                  removeDisabled={removingSymbol !== null}
                   onPress={() => onSelectSymbol(row.symbol)}
                   onRemove={() => onRemove(row.symbol)}
                 />
@@ -99,10 +103,11 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSele
   )
 }
 
-function WatchlistRowView({ row, separated, removing, onPress, onRemove }: {
+function WatchlistRowView({ row, separated, removing, removeDisabled, onPress, onRemove }: {
   row: WatchlistRow
   separated: boolean
   removing: boolean
+  removeDisabled: boolean
   onPress: () => void
   onRemove: () => void
 }) {
@@ -124,8 +129,8 @@ function WatchlistRowView({ row, separated, removing, onPress, onRemove }: {
     : quote && quote.change !== null ? `${signPrefix(quote.change)}${money(quote.change)}` : null
   const direction = quote?.changePercent ?? quote?.change ?? 0
   const changeTone = direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted'
-  const noLiveQuote = quote !== null && quote.price === null && quote.change === null
-  const label = [row.symbol, quote?.name ?? null, priceText, changeText, row.quoteStatus === 'error' ? t('watchlist.marketDataUnavailable') : null].filter(Boolean).join(', ')
+  const noLiveQuote = quote !== null && quote.price === null && quote.change === null && quote.changePercent === null
+  const label = [row.symbol, quote?.name ?? null, priceText, changeText ?? dayChange, row.quoteStatus === 'error' ? t('watchlist.marketDataUnavailable') : null].filter(Boolean).join(', ')
 
   return (
     <View
@@ -168,6 +173,7 @@ function WatchlistRowView({ row, separated, removing, onPress, onRemove }: {
       </View>
 
       <Button
+        disabled={removeDisabled}
         icon="star-filled"
         label={t('watchlist.remove', { symbol: row.symbol })}
         loading={removing}

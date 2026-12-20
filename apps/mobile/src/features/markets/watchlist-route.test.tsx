@@ -29,7 +29,7 @@ let mockWatchlistState: {
   refetch: mockRefetch,
 }
 
-let mockRemoveState: { isPending: boolean; variables: string | undefined } = { isPending: false, variables: undefined }
+let mockRemoveState: { isPending: boolean; variables: string | undefined; isError?: boolean } = { isPending: false, variables: undefined }
 
 // Each quote is looked up by symbol so tests can drive per-symbol query state independently.
 let mockQuoteResultsBySymbol: Record<string, { data?: unknown; isPending: boolean; isError: boolean }> = {}
@@ -61,6 +61,7 @@ jest.mock('./watchlist-screen', () => ({
     onSelectSymbol: (symbol: string) => void
     onRemove: (symbol: string) => void
     removingSymbol: string | null
+    failedRemoval?: string | null
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
@@ -68,6 +69,7 @@ jest.mock('./watchlist-screen', () => ({
         <Native.Text testID="state">{props.state.status}</Native.Text>
         <Native.Text testID="rows">{(props.state.rows ?? []).map((row) => `${row.symbol}:${row.quoteStatus}`).join(',')}</Native.Text>
         <Native.Text testID="removing-symbol">{props.removingSymbol ?? ''}</Native.Text>
+        <Native.Text testID="failed-removal">{props.failedRemoval ?? ''}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={props.onBack}><Native.Text>Back</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={props.onRetry}><Native.Text>Retry</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Select" onPress={() => props.onSelectSymbol('AAPL')}><Native.Text>Select</Native.Text></Native.Pressable>
@@ -144,7 +146,12 @@ describe('WatchlistRoute', () => {
     mockWatchlistState = { ...mockWatchlistState, data: { symbols: ['AAPL'] }, isLoading: false }
     const view = await render(<WatchlistRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Remove' }))
-    expect(mockRemoveMutate).toHaveBeenCalledWith('AAPL')
+    expect(mockRemoveMutate).toHaveBeenCalledWith('AAPL', { onSettled: expect.any(Function) })
+    await fireEvent.press(view.getByRole('button', { name: 'Remove' }))
+    expect(mockRemoveMutate).toHaveBeenCalledTimes(1)
+    mockRemoveMutate.mock.calls[0][1].onSettled()
+    await fireEvent.press(view.getByRole('button', { name: 'Remove' }))
+    expect(mockRemoveMutate).toHaveBeenCalledTimes(2)
   })
 
   it('reports the removing symbol only while the remove mutation is pending for that symbol', async () => {
@@ -152,6 +159,14 @@ describe('WatchlistRoute', () => {
     mockRemoveState = { isPending: true, variables: 'AAPL' }
     const view = await render(<WatchlistRoute />)
     expect(view.getByTestId('removing-symbol')).toHaveTextContent('AAPL')
+  })
+
+  it('reports which ticker could not be removed', async () => {
+    mockWatchlistState = { ...mockWatchlistState, data: { symbols: ['AAPL'] }, isLoading: false }
+    mockRemoveState = { isError: true, isPending: false, variables: 'AAPL' }
+    const view = await render(<WatchlistRoute />)
+    expect(view.getByTestId('failed-removal')).toHaveTextContent('AAPL')
+    expect(view.getByTestId('rows')).toHaveTextContent('AAPL:loading')
   })
 
   it('reports no removing symbol when the mutation is idle', async () => {

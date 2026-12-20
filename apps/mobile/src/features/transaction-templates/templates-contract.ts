@@ -43,6 +43,7 @@ export type TransactionTemplateInput = Readonly<{
   description?: string | null
   notes?: string | null
 }>
+export type TransactionTemplateUpdate = Partial<TransactionTemplateInput>
 
 export const createTransactionTemplateEndpoint = writeEndpoint({
   method: 'POST',
@@ -70,14 +71,38 @@ export function deleteTransactionTemplateEndpoint(transactionTemplateId: number)
 
 /** The fields the editor sends, trimmed and with a positive amount or none. */
 export function freezeTemplateInput(input: TransactionTemplateInput): TransactionTemplateInput {
-  const trimmedName = name.parse(input.name)
-  const amount = input.amount ?? null
-  if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) throw new Error('Amount must be greater than zero.')
   return Object.freeze({
-    name: trimmedName,
+    name: name.parse(input.name),
     direction: input.direction,
-    amount,
+    amount: templateAmount(input.amount ?? null),
     description: input.description?.trim() || null,
     notes: input.notes?.trim() || null,
   })
+}
+
+function templateAmount(amount: number | null): number | null {
+  if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) throw new Error('Amount must be greater than zero.')
+  return amount
+}
+
+/** Leave omitted fields out of a PATCH, including optional fields cleared explicitly with null. */
+export function freezeTemplateUpdate(input: TransactionTemplateUpdate): TransactionTemplateUpdate {
+  return Object.freeze({
+    ...(input.name === undefined ? {} : { name: name.parse(input.name) }),
+    ...(input.direction === undefined ? {} : { direction: input.direction }),
+    ...(input.amount === undefined ? {} : { amount: templateAmount(input.amount) }),
+    ...(input.description === undefined ? {} : { description: input.description?.trim() || null }),
+    ...(input.notes === undefined ? {} : { notes: input.notes?.trim() || null }),
+  })
+}
+
+export function templateUpdateOf(template: TransactionTemplateDto, input: TransactionTemplateInput): TransactionTemplateUpdate {
+  const { name, direction, amount, description, notes } = freezeTemplateInput(input)
+  return {
+    ...(name === template.name ? {} : { name }),
+    ...(direction === template.direction ? {} : { direction }),
+    ...(amount === template.amount ? {} : { amount }),
+    ...(description === template.description ? {} : { description }),
+    ...(notes === template.notes ? {} : { notes }),
+  }
 }

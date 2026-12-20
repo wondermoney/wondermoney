@@ -286,4 +286,15 @@ describe('manual transaction screen', () => {
     expect(submit).not.toHaveBeenCalled()
     view.unmount()
   })
+
+  it('saves only the edited fields of a transaction template', async () => {
+    const template = { transactionTemplateKey: 4, name: 'Weekly groceries', direction: 'out' as const, amount: 12.5, description: 'Market', notes: 'Cash', position: 0, account: null, category: null, transactionMerchant: null }
+    const onUpdateTemplate = jest.fn(async () => undefined)
+    const { view, i18n, rerender } = await renderScreen({ templates: [template], templatesStatus: 'loaded', onUpdateTemplate })
+    await fireEvent(view.getByRole('button', { name: i18n.t('transactionTemplates.use', { name: template.name }) }), 'longPress')
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Local market')
+    await rerender({ templates: [{ ...template, amount: 25 }] })
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    expect(onUpdateTemplate).toHaveBeenCalledWith(4, { name: 'Local market' })
+  })
 })
