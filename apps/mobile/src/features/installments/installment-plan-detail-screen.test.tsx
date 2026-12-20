@@ -99,6 +99,7 @@ describe('InstallmentPlanDetailScreen', () => {
       failure: null,
       open: jest.fn(),
       close: jest.fn(),
+      retryCandidates: jest.fn(),
       toggleShowAllAmounts: jest.fn(),
       toggleIncludePositivePayments: jest.fn(),
       link: jest.fn(async () => undefined),
@@ -124,6 +125,14 @@ describe('InstallmentPlanDetailScreen', () => {
       buttons[1]?.onPress?.()
       expect(linking.unlink).toHaveBeenCalledWith(1)
       alert.mockRestore()
+    })
+
+    it('offers to retry an installment transaction search after a load failure', async () => {
+      const retryCandidates = jest.fn()
+      const linking = linkingFor({ target: 3, candidates: { status: 'error' }, retryCandidates })
+      const { view } = await renderScreen({ linking })
+      await fireEvent.press(within(view.getByTestId('installment-link-sheet')).getByRole('button', { name: 'Retry' }))
+      expect(retryCandidates).toHaveBeenCalledTimes(1)
     })
 
     it('offers no row actions without linking', async () => {

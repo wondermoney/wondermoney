@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -85,9 +85,14 @@ export default function ValuationDrawer({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  const assetKey = asset.manualAssetKey;
+  const valuationKey = valuation?.manualAssetValuationKey;
+  const resetDraft = useEffectEvent(() => {
+    form.reset({ ...defaultValues, date: defaultValues.date || dayString(new Date()) });
+  });
   useEffect(() => {
-    if (open) form.reset({ ...defaultValues, date: defaultValues.date || dayString(new Date()) });
-  }, [open, defaultValues, form]);
+    if (open) resetDraft();
+  }, [open, assetKey, valuationKey]);
 
   const submit = async (values: FormValues) => {
     try {

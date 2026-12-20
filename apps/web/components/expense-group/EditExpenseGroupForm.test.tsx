@@ -53,25 +53,23 @@ beforeEach(() => {
 function renderForm() {
   const onDone = vi.fn();
   const onCancel = vi.fn();
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const form = (group: ExpenseGroup) => (
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale="en"
         messages={{ ...enCommon, ...enExpenseGroups }}
       >
         <EditExpenseGroupForm
-          group={trip}
+          group={group}
           onDone={onDone}
           onCancel={onCancel}
         />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { onDone, onCancel };
+  const view = render(form(trip));
+  return { onDone, onCancel, refresh: (group: ExpenseGroup) => view.rerender(form(group)) };
 }
 
 beforeAll(() => {
@@ -139,6 +137,19 @@ test("a rename alone sends only the name", async () => {
     "/v1/expense-groups/4",
     { name: "Porto trip" },
   ]);
+});
+
+test("preserves a currency change made elsewhere while renaming a group", async () => {
+  const user = userEvent.setup();
+  apiMock.patch.mockResolvedValue({ data: { group: trip } });
+  const { refresh } = renderForm();
+  await user.clear(nameField());
+  await user.type(nameField(), "Porto trip");
+  refresh({ ...trip, currencyCode: "USD" });
+  await user.click(save());
+
+  await waitFor(() => assert.equal(apiMock.patch.mock.calls.length, 1));
+  assert.deepEqual(apiMock.patch.mock.calls[0], ["/v1/expense-groups/4", { name: "Porto trip" }]);
 });
 
 test("a group needs a name", async () => {

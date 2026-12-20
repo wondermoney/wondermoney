@@ -28,13 +28,14 @@ type Props = Readonly<{
  */
 export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onClose }: Props) {
   const { t } = useTranslation()
-  const [name, setName] = useState(group.name)
-  const [currency, setCurrency] = useState(group.currencyCode)
+  const [initial] = useState(group)
+  const [name, setName] = useState(initial.name)
+  const [currency, setCurrency] = useState(initial.currencyCode)
   const [touched, setTouched] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nameMissing = name.trim() === ''
-  const options = [...new Set([group.currencyCode, ...currencies])].map((code) => ({ value: code, label: code }))
+  const options = [...new Set([group.currencyCode, currency, ...currencies])].map((code) => ({ value: code, label: code }))
 
   const close = () => { if (!pending) onClose() }
   const save = async () => {
@@ -42,7 +43,7 @@ export function ExpenseGroupEditSheet({ visible, group, currencies, onSave, onCl
     if (nameMissing || pending) return
     let payload: UpdateGroupPayload | null
     try {
-      payload = freezeUpdateGroup(group, { name, currencyCode: currency })
+      payload = freezeUpdateGroup(initial, { name, currencyCode: currency })
     } catch {
       setError(t('expenseGroups.errors.error'))
       return

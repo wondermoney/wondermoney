@@ -19,7 +19,7 @@ import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { type ExpenseGroupDto, SETTLEMENT_NOTES_MAX, type SettlementSuggestionDto } from './expense-groups-contract'
+import { type ExpenseGroupDto, SETTLEMENT_NOTES_MAX, settlementDateSchema, type SettlementSuggestionDto } from './expense-groups-contract'
 import { canLinkSettlement, classifyGroupFailure, readSettlementAmount } from './expense-groups-view-model'
 import { useRecordSettlement, useSettlementSuggestions } from './use-expense-groups'
 
@@ -71,7 +71,8 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const capUnits = linked ? amountToUnits(linked.remainingAmount) : null
   const read = useMemo(() => readSettlementAmount(amount, locale, capUnits), [amount, capUnits, locale])
   const samePerson = fromId !== null && fromId === toId
-  const canSave = fromId !== null && toId !== null && !samePerson && read.units !== null && read.error === null && settledOn !== null && !record.isPending
+  const validDate = settlementDateSchema.safeParse(settledOn).success
+  const canSave = fromId !== null && toId !== null && !samePerson && read.units !== null && read.error === null && validDate && !record.isPending
   const currencyOptions = [...new Set([group.currencyCode, ...currencies, currencyCode])]
 
   const money = (value: number, code: string | null = currencyCode) => (code ? formatMoneyForDisplay(value, { locale, currency: code }, amountsHidden) : String(value))
@@ -174,6 +175,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
             <DateField
               appearance="row"
               disabled={record.isPending}
+              error={settledOn !== null && !validDate ? t('expenseGroups.settlement.invalidDate') : undefined}
               label={t('expenseGroups.settlement.date')}
               onChange={setSettledOn}
               value={settledOn}

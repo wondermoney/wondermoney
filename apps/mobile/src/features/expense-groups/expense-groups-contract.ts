@@ -16,6 +16,7 @@ const money = z.number().finite()
 const positiveId = z.number().int().positive()
 const currencyCode = z.string().regex(/^[A-Z]{3}$/)
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const settlementDateSchema = z.iso.date().refine((value) => !value.startsWith('0000-'))
 
 export const expenseGroupMemberSchema = z.object({
   expenseGroupMemberKey: positiveId,
@@ -363,7 +364,7 @@ export function freezeRecordSettlement(draft: RecordSettlementDraft): RecordSett
     fromMemberId,
     toMemberId,
     amount,
-    settledOn: isoDay.parse(draft.settledOn),
+    settledOn: settlementDateSchema.parse(draft.settledOn),
     currencyCode: currencyCode.parse(draft.currencyCode),
     notes: notes === '' ? null : notes,
     transactionId: draft.transactionId === null ? null : pathId(draft.transactionId),

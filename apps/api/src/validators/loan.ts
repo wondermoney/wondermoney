@@ -157,19 +157,24 @@ const repaymentAllocationSchema = z.object({
   totalPaymentAmount: finiteAmount.refine((value) => value > 0),
 });
 
-const repaymentFilterDate = z.union([z.iso.date(), z.iso.datetime({ offset: true })]).pipe(z.coerce.date());
+const repaymentFilterInstant = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+const repaymentFilterStart = z.union([z.iso.date().transform((value) => new Date(value)), repaymentFilterInstant]);
+const repaymentFilterEnd = z.union([
+  z.iso.date().transform((value) => new Date(`${value}T23:59:59.999Z`)),
+  repaymentFilterInstant,
+]);
 
 export const repaymentCandidatesSchema = z.object({
   params: z.object({
     loanId: positiveIntId,
   }),
   query: z.object({
-    accountKey: z.coerce.number().int().positive().optional(),
-    amount: z.coerce.number().positive().optional(),
-    endDate: repaymentFilterDate.optional(),
+    accountKey: positiveIntId.optional().describe('A positive integer account ID.'),
+    amount: finiteAmount.pipe(z.number().positive()).optional().describe('A positive decimal amount.'),
+    endDate: repaymentFilterEnd.optional().describe('Inclusive end time. A date without a time includes the entire UTC day.'),
     includeUnpriced: booleanLike.optional().describe('Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null.'),
     search: z.string().min(1).optional(),
-    startDate: repaymentFilterDate.optional(),
+    startDate: repaymentFilterStart.optional().describe('Inclusive start time. A date without a time starts at UTC midnight.'),
   }).refine(({ endDate, startDate }) => !startDate || !endDate || startDate <= endDate, {
     error: 'End date must be on or after start date',
     path: ['endDate'],

@@ -60,28 +60,32 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   for (const mock of Object.values(state)) mock.mockReset();
 });
 
 const m = enAssets.assets;
 
 function renderDrawer(asset?: ManualAsset) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const drawer = (current?: ManualAsset, open = true) => (
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale="en"
         messages={{ ...enCommon, ...enNavigation, ...enAssets }}
       >
         <ManualAssetFormDrawer
-          open
+          open={open}
           onOpenChange={state.onOpenChange}
-          asset={asset}
+          asset={current}
           userCurrency="EUR"
           onCreated={state.onCreated}
         />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(drawer(asset));
+  return (current?: ManualAsset, open = true) => view.rerender(drawer(current, open));
 }
 
 test("adds an asset in the viewer's currency, valued today, with no transaction fields", async () => {
@@ -164,16 +168,42 @@ test("editing changes the details only: the value moves through Update value", a
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.deepEqual(state.update.mock.calls[0][0], {
     manualAssetId: 3,
-    payload: {
-      name: "Lisbon flat",
-      kind: "property",
-      purchasePrice: null,
-      purchaseDate: null,
-      growthRule: null,
-      notes: null,
-      isPrivate: true,
-    },
+    payload: { name: "Lisbon flat" },
   });
+});
+
+test("keeps an open asset edit after a background refresh", async () => {
+  const asset = manualAsset({ manualAssetKey: 3, notes: "Original note" });
+  const refresh = renderDrawer(asset);
+  const user = userEvent.setup();
+  const name = screen.getByLabelText<HTMLInputElement>(new RegExp(m.fields.name));
+  await user.clear(name);
+  await user.type(name, "My draft");
+  refresh({ ...asset, notes: "Changed elsewhere" });
+
+  assert.equal(name.value, "My draft");
+  state.update.mockResolvedValue(asset);
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+  await waitFor(() => assert.deepEqual(state.update.mock.calls[0]?.[0], {
+    manualAssetId: 3,
+    payload: { name: "My draft" },
+  }));
+});
+
+test("starts a new asset on the day the drawer opens after midnight", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 6, 11, 23, 55));
+  const reopen = renderDrawer();
+  reopen(undefined, false);
+  vi.setSystemTime(new Date(2026, 6, 12, 0, 5));
+  reopen();
+  state.create.mockResolvedValue(manualAsset());
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(new RegExp(m.fields.name)), "Car");
+  await user.type(screen.getByLabelText(new RegExp(m.fields.value)), "5000");
+  await user.click(screen.getByRole("button", { name: m.actions.add }));
+
+  await waitFor(() => assert.equal(state.create.mock.calls[0]?.[0].valuationDate, "2026-07-12"));
 });
 
 test("the member who does not own a shared asset cannot change its privacy, and the form never sends it", async () => {
@@ -183,6 +213,9 @@ test("the member who does not own a shared asset cannot change its privacy, and 
 
   assert.equal(screen.queryByRole("switch"), null);
   screen.getByText(m.detail.ownerOnlyPrivacy);
+  const name = screen.getByLabelText(new RegExp(m.fields.name));
+  await user.clear(name);
+  await user.type(name, "Renamed shared asset");
   await user.click(screen.getByRole("button", { name: m.actions.save }));
 
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
@@ -207,6 +240,6 @@ test("a crypto wallet is renamed here, but its kind and value fields are not off
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.deepEqual(state.update.mock.calls[0][0], {
     manualAssetId: 5,
-    payload: { name: "Cold wallet", notes: null, isPrivate: true },
+    payload: { name: "Cold wallet", isPrivate: true },
   });
 });

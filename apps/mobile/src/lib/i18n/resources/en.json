@@ -2346,6 +2346,7 @@
       "currency": "Currency",
       "currencyHint": "In {{currency}}.",
       "date": "Date",
+      "invalidDate": "Enter a valid calendar date.",
       "notes": "Notes",
       "notesPlaceholder": "Optional",
       "amountErrors": {

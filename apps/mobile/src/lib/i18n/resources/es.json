@@ -2346,6 +2346,7 @@
       "currency": "Divisa",
       "currencyHint": "En {{currency}}.",
       "date": "Fecha",
+      "invalidDate": "Introduce una fecha válida.",
       "notes": "Notas",
       "notesPlaceholder": "Opcional",
       "amountErrors": {

@@ -280,6 +280,22 @@ describe('loan repayment candidate date filter', () => {
     expect(parse({ endDate: '2026-02-14', startDate: '2026-02-15' }).error?.issues[0]?.path).toEqual(['query', 'endDate']);
     expect(parse({ endDate: '2024-02-29T23:59:59Z', startDate: '2024-02-29' }).data?.query.startDate).toEqual(new Date('2024-02-29'));
   });
+
+  it('includes the whole end day when given a date, and preserves a precise end time', () => {
+    expect(parse({ endDate: '2026-03-04', startDate: '2026-03-04' }).data?.query.endDate)
+      .toEqual(new Date('2026-03-04T23:59:59.999Z'));
+    expect(parse({ endDate: '2026-03-04T14:00:00+02:00' }).data?.query.endDate)
+      .toEqual(new Date('2026-03-04T12:00:00.000Z'));
+  });
+
+  it('does not turn a malformed account or amount filter into a different search', () => {
+    for (const field of ['accountKey', 'amount'] as const) {
+      for (const value of [true, ['2'], '0x10', '1e3']) {
+        expect(parse({ [field]: value }).error?.issues[0]?.path).toEqual(['query', field]);
+      }
+    }
+    expect(parse({ accountKey: '2', amount: '12.50' }).data?.query).toMatchObject({ accountKey: 2, amount: 12.5 });
+  });
 });
 
 describe('loan schedules', () => {

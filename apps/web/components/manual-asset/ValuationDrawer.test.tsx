@@ -72,8 +72,9 @@ test("opens a new valuation on the current day when the detail page was left ope
 const m = enAssets.assets;
 
 function renderDrawer(valuation?: ManualAssetValuation) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const drawer = (value: number) => (
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale="en"
         messages={{ ...enCommon, ...enNavigation, ...enAssets }}
@@ -81,13 +82,28 @@ function renderDrawer(valuation?: ManualAssetValuation) {
         <ValuationDrawer
           open
           onOpenChange={state.onOpenChange}
-          asset={{ currency: "EUR", manualAssetKey: 5, value: 250_000 }}
+          asset={{ currency: "EUR", manualAssetKey: 5, value }}
           valuation={valuation}
         />
       </NextIntlClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(drawer(250_000));
+  return (value: number) => view.rerender(drawer(value));
 }
+
+test("keeps a valuation draft when the asset value refreshes", async () => {
+  const user = userEvent.setup();
+  const refresh = renderDrawer();
+  const value = screen.getByLabelText<HTMLInputElement>(new RegExp(m.valuation.value));
+  const note = screen.getByLabelText<HTMLInputElement>(m.valuation.note);
+  await user.clear(value);
+  await user.type(value, "265000");
+  await user.type(note, "Agent estimate");
+  refresh(255_000);
+  assert.equal(value.value, "265000");
+  assert.equal(note.value, "Agent estimate");
+});
 
 test("Update value records today's value, starting from the current one, and says it is no transaction", async () => {
   state.save.mockResolvedValue({});

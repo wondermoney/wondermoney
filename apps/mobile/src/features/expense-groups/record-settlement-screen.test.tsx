@@ -48,6 +48,16 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('keeps an impossible settlement date out of the request', async () => {
+    const { view, client } = await renderScreen({ fromMemberKey: 2, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-30')
+    expect(view.getByTestId('record-settlement-save')).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Date'), '2028-02-29')
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(posted()[0]?.body.settledOn).toBe('2028-02-29'))
+    client.clear()
+  })
+
   it('starts from a suggested payment and links the transaction that brought the money in', async () => {
     serve()
     const { view, onClose, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
