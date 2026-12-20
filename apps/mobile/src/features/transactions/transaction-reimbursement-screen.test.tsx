@@ -122,6 +122,30 @@ describe('Mark as reimbursement', () => {
     client.clear()
   })
 
+  it('waits for the refund capacity and can retry a failed lookup', async () => {
+    serve()
+    const serveNormally = mockRead.getMockImplementation()
+    let fail = true
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (fail && endpoint.path.endsWith('/reimbursements')) {
+        fail = false
+        throw new ApiError('network')
+      }
+      return serveNormally?.(endpoint)
+    })
+    const { view, client } = await renderScreen()
+
+    const retry = await view.findByRole('button', { name: 'Retry' })
+    expect(view.queryByTestId('transaction-reimbursement-remaining')).not.toBeOnTheScreen()
+    expect(view.getByTestId('transaction-reimbursement-save')).toBeDisabled()
+    await fireEvent.press(retry)
+
+    expect(await view.findByRole('radio', { name: /^Corner shop/ })).toBeOnTheScreen()
+    expect(view.getByTestId('transaction-reimbursement-remaining')).toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
+    client.clear()
+  })
+
   it('defaults the amount to what is left on both sides, then links the chosen expense', async () => {
     serve()
     mockWrite.mockImplementation(async (_endpoint, options: { commit: (value: unknown) => void }) => {

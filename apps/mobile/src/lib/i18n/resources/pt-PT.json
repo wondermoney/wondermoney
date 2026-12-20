@@ -1052,6 +1052,7 @@
       "suggested": "Despesas sugeridas",
       "results": "Despesas correspondentes",
       "loading": "A carregar despesas",
+      "linkLoadError": "Não foi possível carregar os detalhes do reembolso.",
       "loadError": "Não foi possível carregar as despesas.",
       "empty": "Não há despesas a sugerir. Pesquisa por comerciante ou descrição.",
       "emptySearch": "Nenhuma despesa corresponde a «{{search}}».",
@@ -1129,6 +1130,7 @@
       "type": "Esse tipo de ficheiro não é suportado.",
       "access": "Verifica a sessão e tenta novamente.",
       "network": "Verifica a ligação e tenta novamente.",
+      "listError": "Não foi possível carregar os anexos.",
       "general": "Não foi possível concluir. Tenta novamente."
     },
     "bulk": {

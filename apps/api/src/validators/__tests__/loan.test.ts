@@ -5,7 +5,7 @@ vi.mock('../../app.js', () => ({ DI: { em: {} } }));
 import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstanding, buildLoanUpdatePatch, validateMergedLoanUpdate } from '@controller/loan';
 import type { Loan } from '@entity/Loan';
 
-import { createLoanRatePeriodSchema, createLoanSchema, linkLoanRepaymentSchema, updateLoanSchema } from '../loan';
+import { createLoanRatePeriodSchema, createLoanSchema, linkLoanRepaymentSchema, repaymentCandidatesSchema, updateLoanSchema } from '../loan';
 
 describe('loan validators', () => {
   it('creates valid data', () => {
@@ -269,5 +269,15 @@ describe('loan rate changes', () => {
     }
     expect(parse('250').data?.body.annualInterestRateBps).toBe(250);
     expect(parse(0).data?.body.annualInterestRateBps).toBe(0);
+  });
+});
+
+describe('loan repayment candidate date filter', () => {
+  const parse = (query: unknown) => repaymentCandidatesSchema.safeParse({ params: { loanId: 7 }, query });
+
+  it('rejects nonexistent days and inverted ranges before searching', () => {
+    expect(parse({ startDate: '2026-02-31' }).error?.issues[0]?.path).toEqual(['query', 'startDate']);
+    expect(parse({ endDate: '2026-02-14', startDate: '2026-02-15' }).error?.issues[0]?.path).toEqual(['query', 'endDate']);
+    expect(parse({ endDate: '2024-02-29T23:59:59Z', startDate: '2024-02-29' }).data?.query.startDate).toEqual(new Date('2024-02-29'));
   });
 });

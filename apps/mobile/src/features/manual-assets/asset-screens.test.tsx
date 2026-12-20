@@ -341,7 +341,7 @@ describe('Asset detail: edit, archive and delete', () => {
 
 describe('Edit asset', () => {
   const edit = (asset = assetFixture, onSave = jest.fn().mockResolvedValue(undefined), outcome: React.ComponentProps<typeof AssetEditScreen>['outcome'] = null) => (
-    <AssetEditScreen state={{ status: 'loaded', asset }} pending={false} outcome={outcome} onBack={jest.fn()} onSave={onSave} />
+    <AssetEditScreen state={{ status: 'loaded', asset }} pending={false} outcome={outcome} onBack={jest.fn()} onRetry={jest.fn()} onSave={onSave} />
   )
 
   it('starts from the asset, saves nothing until something changes, then sends only the change', async () => {
@@ -401,8 +401,17 @@ describe('Edit asset', () => {
     expect(view.getByText('The demo is read-only, so nothing was saved.')).toBeOnTheScreen()
   })
 
+  it('lets the editor retry after a transient asset lookup failure', async () => {
+    const retry = jest.fn()
+    const view = await renderScreen(<AssetEditScreen state={{ status: 'error' }} pending={false} outcome={null} onBack={jest.fn()} onRetry={retry} onSave={jest.fn()} />)
+
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(retry).toHaveBeenCalledTimes(1)
+  })
+
   it('says when the asset is gone', async () => {
-    const view = await renderScreen(<AssetEditScreen state={{ status: 'not-found' }} pending={false} outcome={null} onBack={jest.fn()} onSave={jest.fn()} />)
+    const view = await renderScreen(<AssetEditScreen state={{ status: 'not-found' }} pending={false} outcome={null} onBack={jest.fn()} onRetry={jest.fn()} onSave={jest.fn()} />)
     expect(view.getByText('This asset no longer exists, or it is private to another member of your household.')).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()
   })
 })

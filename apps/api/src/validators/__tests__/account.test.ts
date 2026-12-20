@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createOfflineAccountRequestSchema, createTransactionRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+import { acceptTransactionOCRImportRequestSchema, createOfflineAccountRequestSchema, createTransactionRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
 
 describe('createOfflineAccountRequestSchema', () => {
   const baseBody = { currencyId: 1, currentBalance: 100, name: 'Cash' };
@@ -175,5 +175,17 @@ describe('transaction booking dates', () => {
     for (const date of ['2024-02-29', '2024-02-29T12:30:00+01:00', 1709211600000, '1709211600000']) {
       expect(parse(date).data?.body.transactionDate).toEqual(new Date(typeof date === 'string' && /^\d+$/.test(date) ? Number(date) : date));
     }
+  });
+});
+
+describe('manual and receipt transaction exchange rates', () => {
+  it.each([createTransactionRequestSchema, acceptTransactionOCRImportRequestSchema])('requires a positive rate when supplied', (schema) => {
+    const body = { accountId: 1, settlementAmount: '10', settlementCurrencyId: 1, transactionDate: '2026-12-01', transactionTypeId: 1 };
+    const params = { accountId: 1, transactionOCRImportId: 1 };
+    for (const exchangeRate of ['0', '-1']) {
+      expect(schema.safeParse({ body: { ...body, exchangeRate }, params }).error?.issues[0]?.path).toEqual(['body', 'exchangeRate']);
+    }
+    expect(schema.parse({ body: { ...body, exchangeRate: '0.95' }, params }).body.exchangeRate).toBe(0.95);
+    expect(schema.parse({ body: { ...body, exchangeRate: '' }, params }).body.exchangeRate).toBeUndefined();
   });
 });

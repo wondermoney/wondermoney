@@ -11,7 +11,12 @@ const MAX_TOTAL_AMOUNT = 1_000_000_000;
 /** A calendar day (`YYYY-MM-DD`), read as midnight UTC. */
 const calendarDay = z.iso.date().transform((value) => new Date(`${value}T00:00:00.000Z`));
 
-const installmentCount = z.coerce.number().int().min(MIN_INSTALLMENT_COUNT).max(MAX_INSTALLMENT_COUNT);
+const installmentCount = positiveIntId
+  .pipe(z.number().min(MIN_INSTALLMENT_COUNT).max(MAX_INSTALLMENT_COUNT))
+  .describe(`The number of installments, from ${MIN_INSTALLMENT_COUNT} to ${MAX_INSTALLMENT_COUNT}.`);
+const installmentNumber = positiveIntId
+  .pipe(z.number().max(MAX_INSTALLMENT_COUNT))
+  .describe(`The installment's number, from 1 to ${MAX_INSTALLMENT_COUNT}.`);
 /** A positive purchase total; stored rounded to cents. */
 const totalAmount = finiteAmount.pipe(z.number().positive().max(MAX_TOTAL_AMOUNT));
 const description = z.string().trim().min(1).max(255);
@@ -33,7 +38,7 @@ export const createInstallmentPlanRequestSchema = z.object({
     installmentCount,
     /** Posted transactions to link as they are created, as from an accepted suggestion. */
     links: z
-      .array(z.object({ installmentNumber: z.coerce.number().int().min(1).max(MAX_INSTALLMENT_COUNT), transactionKey: positiveIntId }))
+      .array(z.object({ installmentNumber, transactionKey: positiveIntId }))
       .max(MAX_INSTALLMENT_COUNT)
       .optional(),
     purchaseDate: calendarDay,
@@ -54,7 +59,7 @@ export const updateInstallmentPlanRequestSchema = z.object({
   params: planParams,
 });
 
-const installmentParams = planParams.extend({ installmentNumber: z.coerce.number().int().min(1).max(MAX_INSTALLMENT_COUNT) });
+const installmentParams = planParams.extend({ installmentNumber });
 
 export const linkInstallmentRequestSchema = z.object({
   body: z.object({ transactionKey: positiveIntId }),

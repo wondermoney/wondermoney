@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
@@ -49,30 +49,34 @@ export function TransactionAttachmentsSection({ transactionId, readOnly = false 
   const attachments = useTransactionAttachments(transactionId, storageAvailable)
   const upload = useUploadTransactionAttachment(transactionId, attachments.data?.attachments.length ?? 0)
   const remove = useDeleteTransactionAttachment(transactionId)
-  const [busy, setBusy] = useState(false)
+  const [addingPhase, setAddingPhase] = useState<'picking' | 'uploading' | null>(null)
+  const adding = useRef(false)
   const [failure, setFailure] = useState<AttachmentFailure | null>(null)
 
-  const add = useCallback(async (picked: PickedAttachment[]) => {
-    if (picked.length === 0) return
+  const add = useCallback(async (pick: () => Promise<PickedAttachment[]>) => {
+    if (adding.current) return
+    adding.current = true
     setFailure(null)
-    setBusy(true)
+    setAddingPhase('picking')
     try {
+      const picked = await pick()
+      if (picked.length === 0) return
+      setAddingPhase('uploading')
       for (const file of picked) await upload.mutateAsync(file)
     } catch (error) {
       setFailure(classifyAttachmentFailure(error))
     } finally {
-      setBusy(false)
+      adding.current = false
+      setAddingPhase(null)
     }
   }, [upload])
 
-  const addFromCamera = useCallback(async () => {
+  const addFromCamera = () => add(async () => {
     const picked = await pickAttachmentFromCamera()
-    if (picked) await add([picked])
-  }, [add])
+    return picked ? [picked] : []
+  })
 
-  const addFromFiles = useCallback(async () => {
-    await add(await pickAttachmentsFromFiles())
-  }, [add])
+  const addFromFiles = () => add(pickAttachmentsFromFiles)
 
   const removeAttachment = useCallback(async (attachment: TransactionAttachmentDto) => {
     setFailure(null)
@@ -84,18 +88,28 @@ export function TransactionAttachmentsSection({ transactionId, readOnly = false 
   }, [remove])
 
   if (!storageAvailable) return null
-  // Nothing to show and nothing to add: a view-only row carries no empty section.
-  if (readOnly && (attachments.data?.attachments.length ?? 0) === 0) return null
-
   const list = attachments.data?.attachments ?? []
   const atLimit = list.length >= TRANSACTION_ATTACHMENT_MAX_FILES
+  const canAdd = addingPhase === null && !!attachments.data && !attachments.isError && !atLimit
+
+  if (readOnly && list.length === 0 && !attachments.isPending && !attachments.isError) return null
 
   return (
     <View style={styles.section}>
       <Text tone="muted" variant="label">{t('transactions.attachments.title')}</Text>
-      {list.length === 0 ? (
+      {attachments.isError ? (
+        <View style={styles.actions}>
+          <FormNotice tone="destructive">{t('transactions.attachments.listError')}</FormNotice>
+          <UiButton label={t('common.retry')} onPress={() => void attachments.refetch()} size="sm" variant="secondary" />
+        </View>
+      ) : null}
+      {attachments.isPending ? (
+        <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
+      ) : null}
+      {!attachments.isPending && !attachments.isError && list.length === 0 ? (
         <Text tone="muted" variant="meta">{t('transactions.attachments.empty')}</Text>
-      ) : (
+      ) : null}
+      {list.length > 0 ? (
         <View style={styles.list}>
           {list.map((attachment) => (
             <View key={attachment.transactionAttachmentKey} style={[styles.row, { borderTopColor: palette.border }]}>
@@ -122,18 +136,18 @@ export function TransactionAttachmentsSection({ transactionId, readOnly = false 
             </View>
           ))}
         </View>
-      )}
+      ) : null}
       {readOnly ? null : <View style={styles.actions}>
         <UiButton
-          disabled={busy || atLimit}
+          disabled={!canAdd}
           icon="camera"
-          label={busy ? t('transactions.attachments.uploading') : t('transactions.attachments.addPhoto')}
+          label={addingPhase === 'uploading' ? t('transactions.attachments.uploading') : t('transactions.attachments.addPhoto')}
           onPress={addFromCamera}
           size="sm"
           variant="secondary"
         />
         <UiButton
-          disabled={busy || atLimit}
+          disabled={!canAdd}
           icon="paperclip"
           label={t('transactions.attachments.chooseFiles')}
           onPress={addFromFiles}

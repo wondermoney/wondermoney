@@ -8,6 +8,7 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import type { TransactionTemplate } from "@/lib/api/transaction-template/useTransactionTemplates";
 
+import enCommon from "../../messages/en/common.json";
 import enTransactions from "../../messages/en/transactions.json";
 import { TransactionTemplatesMenu } from "./TransactionTemplatesMenu";
 
@@ -15,12 +16,19 @@ const state = vi.hoisted(() => ({
   templates: [] as TransactionTemplate[],
   isLoading: false,
   isError: false,
+  error: null as unknown,
+  refetch: vi.fn(),
 }));
 
 vi.mock("@/lib/api/transaction-template/useTransactionTemplates", () => ({
   default: () => ({
-    data: state.isLoading || state.isError ? undefined : { templates: state.templates },
+    data:
+      state.isLoading || state.isError
+        ? undefined
+        : { templates: state.templates },
     isError: state.isError,
+    error: state.error,
+    refetch: state.refetch,
     isLoading: state.isLoading,
   }),
 }));
@@ -41,6 +49,8 @@ afterEach(() => {
   state.templates = [];
   state.isLoading = false;
   state.isError = false;
+  state.error = null;
+  state.refetch.mockClear();
 });
 
 const template = (
@@ -65,7 +75,7 @@ function renderMenu() {
   render(
     <NextIntlClientProvider
       locale="en"
-      messages={enTransactions}
+      messages={{ ...enCommon, ...enTransactions }}
       timeZone="UTC"
     >
       <TransactionTemplatesMenu onCreate={onCreate} onSelect={onSelect} />
@@ -104,7 +114,21 @@ test("offers a new template even before any exists", async () => {
 
 test("stays out of the way when the API has no templates endpoint", () => {
   state.isError = true;
+  state.error = { isAxiosError: true, response: { status: 404 } };
   renderMenu();
 
   assert.equal(screen.queryByRole("button", { name: "Templates" }), null);
+});
+
+test("keeps the templates menu accessible after a temporary read failure", async () => {
+  state.isError = true;
+  state.error = new Error("Offline");
+  renderMenu();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Templates" }));
+  await user.click(
+    screen.getByRole("menuitem", { name: enCommon["try-again"] }),
+  );
+
+  expect(state.refetch).toHaveBeenCalledOnce();
 });

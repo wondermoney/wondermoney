@@ -157,6 +157,8 @@ const repaymentAllocationSchema = z.object({
   totalPaymentAmount: finiteAmount.refine((value) => value > 0),
 });
 
+const repaymentFilterDate = z.union([z.iso.date(), z.iso.datetime({ offset: true })]).pipe(z.coerce.date());
+
 export const repaymentCandidatesSchema = z.object({
   params: z.object({
     loanId: positiveIntId,
@@ -164,11 +166,14 @@ export const repaymentCandidatesSchema = z.object({
   query: z.object({
     accountKey: z.coerce.number().int().positive().optional(),
     amount: z.coerce.number().positive().optional(),
-    endDate: z.coerce.date().optional(),
+    endDate: repaymentFilterDate.optional(),
     includeUnpriced: booleanLike.optional().describe('Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null.'),
     search: z.string().min(1).optional(),
-    startDate: z.coerce.date().optional(),
-  }).partial(),
+    startDate: repaymentFilterDate.optional(),
+  }).refine(({ endDate, startDate }) => !startDate || !endDate || startDate <= endDate, {
+    error: 'End date must be on or after start date',
+    path: ['endDate'],
+  }),
 });
 
 export const linkLoanRepaymentSchema = z.object({
