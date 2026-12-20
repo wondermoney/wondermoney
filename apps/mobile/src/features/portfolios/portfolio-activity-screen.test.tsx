@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
 import { activityCalendarFilters, formatPortfolioActivityTimestamp, PortfolioActivityScreen } from './portfolio-activity-screen'
 import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
@@ -24,7 +25,31 @@ const transaction = { amount: 20.25, cashCurrency: null as string | null, curren
 const split = { amount: null, cashCurrency: null, currency: null, id: 'split:1', itemType: 'STOCK_SPLIT' as const, name: 'Apple', notes: null, portfolioId: 3, portfolioName: 'Broker', quantity: null, split: { denominator: 1, numerator: 4, ratio: 4 }, ticker: 'AAPL', timestamp: '2026-07-18T00:00:00.000Z', transactionKey: null, type: 'STOCK_SPLIT', typeLabel: 'Stock split', unitPrice: null }
 const incompleteSplit = { ...split, id: 'split:incomplete', split: { denominator: null, numerator: 4, ratio: 4 } }
 
+describe('portfolio date filters in a non-UTC timezone', () => {
+  inTimeZone('America/New_York')
+
+  it('includes the entire chosen local day even when daylight saving time begins', () => {
+    expect(activityCalendarFilters('2026-03-08', '2026-03-08')).toEqual({
+      fromDate: '2026-03-08T05:00:00.000Z',
+      toDate: '2026-03-09T03:59:59.999Z',
+    })
+  })
+
+  it('opens the range editor on the applied dates and discards a canceled draft', async () => {
+    const filters = { fromDate: '2026-06-01T04:00:00.000Z', toDate: '2026-06-03T03:59:59.999Z' }
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={filters} {...callbacks} />)
+    await fireEvent.press(view.getByRole('button', { name: /^Date range,/ }))
+    await fireEvent.changeText(view.getByLabelText('From date'), '2026-05-01')
+    const [dismiss] = view.getAllByRole('button', { name: 'Close' })
+    await fireEvent.press(dismiss)
+    await fireEvent.press(view.getByRole('button', { name: /^Date range,/ }))
+    expect(view.getByLabelText('From date').props.value).toBe('2026-06-01')
+    expect(view.getByLabelText('To date').props.value).toBe('2026-06-02')
+  })
+})
+
 describe('portfolio activity and analytics presentation', () => {
+  inTimeZone('Etc/UTC')
   it('formats timestamps by locale and validates real calendar boundaries', () => {
     expect(formatPortfolioActivityTimestamp('2026-07-19T10:00:00.000Z', 'en-GB', 'Unavailable')).toContain('19 Jul 2026')
     expect(activityCalendarFilters('2026-07-01', '2026-07-31')).toEqual({ fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' })

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { DateField } from '@/components/ui/date-field'
+import { DateField, formatIsoDate, parseIsoDate } from '@/components/ui/date-field'
 import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
 import { Divider } from '@/components/ui/section'
 import { Icon } from '@/components/ui/icon'
@@ -19,10 +19,9 @@ import type { PortfolioActivityFilters } from './portfolios-contract'
 export function activityCalendarFilters(from: string, to: string): PortfolioActivityFilters | null {
   const date = (value: string, end: boolean): string | undefined | null => {
     if (value === '') return undefined
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
-    const suffix = end ? 'T23:59:59.999Z' : 'T00:00:00.000Z'
-    const parsed = new Date(`${value}${suffix}`)
-    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null
+    const parsed = parseIsoDate(value)
+    if (!parsed) return null
+    if (end) parsed.setHours(23, 59, 59, 999)
     return parsed.toISOString()
   }
   const fromDate = date(from, false)
@@ -73,11 +72,18 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
   const [rangeOpen, setRangeOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const period = presetFor(filters)
-  const [from, setFrom] = useState<string | null>(period === 'custom' ? filters.fromDate?.slice(0, 10) ?? null : null)
-  const [to, setTo] = useState<string | null>(period === 'custom' ? filters.toDate?.slice(0, 10) ?? null : null)
+  const [from, setFrom] = useState<string | null>(null)
+  const [to, setTo] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
   const rangeLabel = formatRange(filters, locale) ?? t('transactions.allDates')
   const count = activeRowFilterCount(rowFilters)
+
+  const openRange = () => {
+    setFrom(period === 'custom' && filters.fromDate ? formatIsoDate(new Date(filters.fromDate)) : null)
+    setTo(period === 'custom' && filters.toDate ? formatIsoDate(new Date(filters.toDate)) : null)
+    setInvalid(false)
+    setRangeOpen(true)
+  }
 
   const choosePeriod = (next: RangePreset | 'all') => {
     setRangeOpen(false)
@@ -110,7 +116,7 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
         accessibilityLabel={`${t('transactions.dateRange')}, ${rangeLabel}`}
         icon="calendar"
         label={rangeLabel}
-        onPress={() => setRangeOpen(true)}
+        onPress={openRange}
         size="sm"
         style={styles.range}
         testID="portfolio-activity-range"

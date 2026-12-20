@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { MAX_RECURRING_OCCURRENCE_RANGE_DAYS } from '@service/recurring/recurring-schedule';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
-import { finiteAmount } from '@validators/shared';
+import { finiteAmount, positiveIntId } from '@validators/shared';
 
 const DAY_MS = 86_400_000;
 const positiveInt = z.coerce.number().int().positive();
@@ -49,8 +49,8 @@ export const updateRecurringSchema = z.object({
   body: z.object({
     amountType: z.enum(RecurringAmountType).optional(),
     cadence: z.enum(RecurringCadence).optional(),
-    categoryKey: positiveInt.nullable().optional(),
-    displayName: z.string().min(1).max(255).optional(),
+    categoryKey: positiveIntId.nullable().optional(),
+    displayName: z.string().trim().min(1).max(255).optional(),
     expectedAmount: nullableNonNegativeNumber.optional(),
     expectedAmountMax: nullableNonNegativeNumber.optional(),
     expectedAmountMin: nullableNonNegativeNumber.optional(),

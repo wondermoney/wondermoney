@@ -108,6 +108,19 @@ describe('RecurringScreen', () => {
     await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ categoryKey: null, expectedAmount: null, expectedAmountMin: 10, expectedAmountMax: 20 })))
     await act(async () => { finishUpdate('success'); await Promise.resolve() })
   })
+  it('saves a fixed amount after leaving an unreadable draft in a hidden variable field', async () => {
+    const i18n = await initMobileI18n('en')
+    const onUpdate = jest.fn(async () => 'success' as const)
+    const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, amountType: 'variable', expectedAmount: null, expectedAmountMin: 10, expectedAmountMax: 20 }] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} categories={[]} onBack={jest.fn()} onRefresh={jest.fn()} onUpdate={onUpdate} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await fireEvent.changeText(view.getByLabelText('Minimum amount'), 'invalid')
+    await fireEvent.press(view.getByRole('button', { name: 'Amount, Variable range' }))
+    await fireEvent.press(view.getByRole('radio', { name: i18n.t('recurring.amountType.fixed') }))
+    await fireEvent.changeText(view.getByLabelText(i18n.t('recurring.editor.expectedAmount')), '25')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(onUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ amountType: 'fixed', expectedAmount: 25, expectedAmountMin: null, expectedAmountMax: null }))
+  })
   it.each([
     ['en', '1,500', 1500],
     ['pt-PT', '1.500,25', 1500.25],
