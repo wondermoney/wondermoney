@@ -5,7 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { budgetCreateWriteSchema, createBudgetEndpoint, type BudgetCreateWrite } from './budgets-contract'
-import { isBudgetQueryForEpoch } from './query-keys'
+import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
 export type CreateBudgetFailure = 'unknown' | 'demo' | 'read-only' | 'access' | 'invalid' | 'general'
 
@@ -34,7 +34,7 @@ export function useCreateBudget() {
         const frozen = Object.freeze({ ...parsed, incomes: Object.freeze(parsed.incomes.map((income) => Object.freeze({ ...income }))) })
         return await runtime.apiClient.write(createBudgetEndpoint, {
           body: frozen,
-          commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetQueryForEpoch(query.queryKey, runtime.epochId) }) },
+          commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId) }) },
         })
       } finally { flight.current = false }
     },

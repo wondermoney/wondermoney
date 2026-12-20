@@ -12,8 +12,14 @@ const filtersTuple = (filters: ReportFilters) => [
   filters.memberKeys?.join(',') ?? null,
 ] as const
 
+const budgetVsActualReportRootKey = (epochId: number) => ['reports', epochId, 'budget-vs-actual'] as const
+
+export const isBudgetVsActualReportQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
+  budgetVsActualReportRootKey(epochId).every((part, index) => queryKey[index] === part)
+)
+
 export const budgetVsActualReportKey = (epochId: number, filters: ReportFilters) => (
-  ['reports', epochId, 'budget-vs-actual', ...filtersTuple(filters)] as const
+  [...budgetVsActualReportRootKey(epochId), ...filtersTuple(filters)] as const
 )
 
 export const portfolioPerformanceReportKey = (epochId: number, filters: ReportFilters) => (

@@ -4,7 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { budgetMetadataWriteSchema, createBudgetMetadataEndpoint, type BudgetMetadataWrite } from './budgets-contract'
-import { isBudgetQueryForEpoch } from './query-keys'
+import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
 export type BudgetWriteFailure = 'demo' | 'read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'general'
 
@@ -34,7 +34,7 @@ export function useBudgetMetadataMutation() {
         body,
         commit: () => {
           void queryClient.invalidateQueries({
-            predicate: (query) => isBudgetQueryForEpoch(query.queryKey, runtime.epochId),
+            predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
           })
         },
       })

@@ -18,6 +18,9 @@ const state = vi.hoisted(() => ({
       { date: "2026-01-03", price: 13, provider: "stooq", source: "market" },
     ],
   } as History,
+  dayFailed: false,
+  dayPending: false,
+  refetchDay: vi.fn(),
   remove: vi.fn(),
   save: vi.fn(),
 }));
@@ -25,7 +28,10 @@ vi.mock("@/lib/api/portfolio/useHoldingPriceOverrides", () => ({
   useDeleteHoldingPriceOverride: () => ({ isPending: false, mutateAsync: state.remove }),
   useHoldingPriceHistory: () => ({ data: state.history, isError: false, isLoading: false }),
   useHoldingPriceOnDay: (_asset: number, date: string) => ({
-    data: date === "2026-01-02"
+    isError: state.dayFailed,
+    isPending: state.dayPending,
+    refetch: state.refetchDay,
+    data: state.dayFailed || state.dayPending ? undefined : date === "2026-01-02"
       ? { currency: "USD", date, override: { note: "manual note", price: 12 }, price: 12, provider: null, source: "manual" }
       : { currency: "USD", date, override: null, price: 13, provider: null, source: date > "2026-01-02" ? "manual" : "market" },
   }),
@@ -54,6 +60,9 @@ afterEach(() => {
   cleanup();
   state.save.mockReset();
   state.remove.mockReset();
+  state.dayFailed = false;
+  state.dayPending = false;
+  state.refetchDay.mockClear();
 });
 
 test("charts every price and marks only the manual days", () => {
@@ -141,4 +150,28 @@ test("offers no price form for a security without a currency", () => {
   } finally {
     state.history = { ...state.history, currency: "USD" };
   }
+});
+
+test("waits for the saved note before writing over a manual holding price", () => {
+  state.dayPending = true;
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Price (USD)"), { target: { value: "14.75" } });
+  const button = screen.getByRole<HTMLButtonElement>("button", { name: "Save price" });
+
+  assert.equal(button.disabled, true);
+  fireEvent.click(button);
+  assert.equal(state.save.mock.calls.length, 0);
+});
+
+test("can retry the price lookup without losing the price draft", () => {
+  state.dayFailed = true;
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const price = screen.getByLabelText<HTMLInputElement>("Price (USD)");
+  fireEvent.change(price, { target: { value: "14.75" } });
+  fireEvent.click(screen.getByRole("button", { name: messages["try-again"] }));
+
+  assert.equal(state.refetchDay.mock.calls.length, 1);
+  assert.equal(price.value, "14.75");
 });

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { budgetVsActualReportKey, cashflowReportKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { classifyBudgetCategoryWriteFailure, useBudgetCategoryMutation } from './use-budget-category-mutation'
@@ -34,6 +35,23 @@ describe('budget child-category write', () => {
     expect(predicate?.({ queryKey: ['budgets', 'month', 8, 7, 2026, 4] } as never)).toBe(true)
     expect(predicate?.({ queryKey: ['budgets', 'month', 9, 7, 2026, 4] } as never)).toBe(false)
     await hook.unmount(); client.clear()
+  })
+
+  it('refreshes Budget vs Actual for the current session after editing a budget amount', async () => {
+    const { client, wrapper } = setup()
+    const filters = { fromDate: '2026-04-01', toDate: '2026-04-30' }
+    const changed = budgetVsActualReportKey(8, filters)
+    const untouched = [budgetVsActualReportKey(9, filters), cashflowReportKey(8, filters)]
+    for (const key of [changed, ...untouched]) client.setQueryData(key, {})
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const hook = await renderHook(() => useBudgetCategoryMutation(), { wrapper })
+
+    await act(async () => { await hook.result.current.mutateAsync({ budgetId: 7, year: 2026, month: 4, categoryId: 11, value: { amount: 120, recurrency: 'MONTHLY', applyToFollowingMonths: false } }) })
+
+    expect(client.getQueryState(changed)?.isInvalidated).toBe(true)
+    for (const key of untouched) expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+    await hook.unmount()
+    client.clear()
   })
 
   it('sends the rollover switch with the write when it is part of the value', async () => {

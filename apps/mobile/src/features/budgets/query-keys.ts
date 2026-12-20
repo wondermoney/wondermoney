@@ -1,3 +1,5 @@
+import { isBudgetVsActualReportQueryForEpoch } from '@/features/reports/query-keys'
+
 /** The list, and under it one entry per member filter, so invalidating the list refreshes them all. */
 export const budgetsKey = (epochId: number, member?: string) => (
   member === undefined ? ['budgets', 'list', epochId] as const : ['budgets', 'list', epochId, member] as const
@@ -41,4 +43,8 @@ export const isBudgetContentQueryForEpoch = (queryKey: readonly unknown[], epoch
   queryKey[0] === 'budgets'
   && (queryKey[1] === 'list' || queryKey[1] === 'detail' || queryKey[1] === 'month')
   && queryKey[2] === epochId
+)
+
+export const isBudgetWriteAffectedQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
+  isBudgetQueryForEpoch(queryKey, epochId) || isBudgetVsActualReportQueryForEpoch(queryKey, epochId)
 )

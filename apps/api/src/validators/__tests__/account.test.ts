@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createOfflineAccountRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+import { createOfflineAccountRequestSchema, createTransactionRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
 
 describe('createOfflineAccountRequestSchema', () => {
   const baseBody = { currencyId: 1, currentBalance: 100, name: 'Cash' };
@@ -45,6 +45,15 @@ describe('createOfflineAccountRequestSchema', () => {
         body: { ...baseBody, accountTypeId: 'not-a-number' },
       }),
     ).toThrow();
+  });
+
+  it('accepts signed decimal opening balances and rejects ambiguous or out-of-range values', () => {
+    const parse = (currentBalance: unknown) => createOfflineAccountRequestSchema.safeParse({ body: { ...baseBody, currentBalance } });
+    expect(parse(' -25.50 ').data?.body.currentBalance).toBe(-25.5);
+    expect(parse(0).data?.body.currentBalance).toBe(0);
+    for (const value of ['', ' ', '0x10', -1_000_000_000_000]) {
+      expect(parse(value).success).toBe(false);
+    }
   });
 });
 
@@ -147,5 +156,24 @@ describe('transaction OCR model output schema', () => {
         transactionMerchantName: { name: 'Coffee Shop' },
       }),
     ).toThrow();
+  });
+});
+
+describe('transaction booking dates', () => {
+  const parse = (transactionDate: unknown) => createTransactionRequestSchema.safeParse({
+    body: { settlementAmount: 10, settlementCurrencyId: 1, transactionDate, transactionTypeId: 1 },
+    params: { accountId: 1 },
+  });
+
+  it('rejects ISO dates and timestamps whose calendar day does not exist', () => {
+    for (const date of ['2026-02-29', '2026-02-31T12:30:00+01:00']) {
+      expect(parse(date).error?.issues[0]?.path).toEqual(['body', 'transactionDate']);
+    }
+  });
+
+  it('keeps accepting valid leap days, offset timestamps and epoch milliseconds', () => {
+    for (const date of ['2024-02-29', '2024-02-29T12:30:00+01:00', 1709211600000, '1709211600000']) {
+      expect(parse(date).data?.body.transactionDate).toEqual(new Date(typeof date === 'string' && /^\d+$/.test(date) ? Number(date) : date));
+    }
   });
 });

@@ -4,7 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { createDeleteBudgetCategoryForMonthEndpoint, createRemoveBudgetCategoryEndpoint, isValidBudgetId, isValidBudgetPeriod } from './budgets-contract'
-import { isBudgetQueryForEpoch } from './query-keys'
+import { isBudgetWriteAffectedQueryForEpoch } from './query-keys'
 
 export type BudgetCategoryRemovalScope = 'month' | 'forward'
 export type BudgetCategoryDeleteDraft = Readonly<{
@@ -47,7 +47,7 @@ export function useBudgetCategoryDeleteMutation() {
       return runtime.apiClient.write(endpoint, {
         commit: () => {
           void queryClient.invalidateQueries({
-            predicate: (query) => isBudgetQueryForEpoch(query.queryKey, runtime.epochId),
+            predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, runtime.epochId),
           })
         },
       })

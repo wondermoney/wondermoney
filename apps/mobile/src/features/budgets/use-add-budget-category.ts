@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isBudgetVsActualReportQueryForEpoch } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { budgetAddCategoryWriteSchema, createBudgetAddCategoryEndpoint, type BudgetAddCategoryWrite } from './budgets-contract'
@@ -34,7 +35,7 @@ export function useAddBudgetCategory() {
         const body = Object.freeze({ ...budgetAddCategoryWriteSchema.parse(value) })
         return await runtime.apiClient.write(createBudgetAddCategoryEndpoint(budgetId), {
           body,
-          commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetContentQueryForEpoch(query.queryKey, runtime.epochId) }) },
+          commit: () => { void queryClient.invalidateQueries({ predicate: (query) => isBudgetContentQueryForEpoch(query.queryKey, runtime.epochId) || isBudgetVsActualReportQueryForEpoch(query.queryKey, runtime.epochId) }) },
         })
       } finally { flight.current = false }
     },
