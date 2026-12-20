@@ -7,57 +7,56 @@ jest.mock('expo-sharing', () => ({
   shareAsync: (...args: unknown[]) => mockShareAsync(...args),
 }))
 
-const mockDelete = jest.fn()
-const mockCreate = jest.fn()
+let mockNumber = 0
+jest.mock('expo-crypto', () => ({ randomUUID: () => String(++mockNumber) }))
+
+const mockCreateDirectory = jest.fn()
+const mockDeleteDirectory = jest.fn()
 const mockWrite = jest.fn()
-let mockExists = false
-const mockFileInstances: { uri: string }[] = []
 jest.mock('expo-file-system', () => ({
   Paths: { cache: { uri: 'file:///cache/' } },
-  File: jest.fn().mockImplementation((_dir: unknown, filename: string) => {
-    const instance = {
-      uri: `file:///cache/${filename}`,
-      get exists() { return mockExists },
-      delete: mockDelete,
-      create: mockCreate,
-      write: mockWrite,
-    }
-    mockFileInstances.push(instance)
-    return instance
-  }),
+  Directory: jest.fn().mockImplementation((_dir: unknown, folder: string) => ({
+    create: mockCreateDirectory,
+    delete: mockDeleteDirectory,
+    createFile: (filename: string) => ({ uri: `file:///cache/${folder}/${filename}`, write: mockWrite }),
+  })),
 }))
 
 describe('shareReportCsv', () => {
   beforeEach(() => {
     mockIsAvailableAsync.mockReset().mockResolvedValue(true)
     mockShareAsync.mockReset().mockResolvedValue(undefined)
-    mockDelete.mockReset()
-    mockCreate.mockReset()
+    mockCreateDirectory.mockReset()
+    mockDeleteDirectory.mockReset()
     mockWrite.mockReset()
-    mockExists = false
-    mockFileInstances.length = 0
+    mockNumber = 0
   })
 
-  it('creates the cache file, writes the CSV text, and shares it with a CSV mime type', async () => {
+  it('creates a separate cache directory, writes the CSV and shares the visible filename', async () => {
     await shareReportCsv('month,net\n2026-08,500', 'cashflow-2026-08-11.csv')
-    expect(mockCreate).toHaveBeenCalledTimes(1)
+    expect(mockCreateDirectory).toHaveBeenCalledTimes(1)
     expect(mockWrite).toHaveBeenCalledWith('month,net\n2026-08,500')
-    expect(mockShareAsync).toHaveBeenCalledWith('file:///cache/cashflow-2026-08-11.csv', {
+    expect(mockShareAsync).toHaveBeenCalledWith('file:///cache/report-1/cashflow-2026-08-11.csv', {
       mimeType: 'text/csv', UTI: 'public.comma-separated-values-text',
     })
   })
 
-  it('deletes a pre-existing file at the same path before recreating it', async () => {
-    mockExists = true
-    await shareReportCsv('a,b', 'report.csv')
-    expect(mockDelete).toHaveBeenCalledTimes(1)
-    expect(mockCreate).toHaveBeenCalledTimes(1)
+  it('shares two same-day exports through different files with the same visible name', async () => {
+    await Promise.all([
+      shareReportCsv('first period', 'cashflow-2026-08-11.csv'),
+      shareReportCsv('second period', 'cashflow-2026-08-11.csv'),
+    ])
+    const uris = mockShareAsync.mock.calls.map(([uri]) => String(uri))
+    expect(uris).toHaveLength(2)
+    expect(new Set(uris).size).toBe(2)
+    expect(uris.map((uri) => uri.split('/').at(-1))).toEqual(['cashflow-2026-08-11.csv', 'cashflow-2026-08-11.csv'])
+    expect(mockDeleteDirectory).not.toHaveBeenCalled()
   })
 
-  it('does not attempt to delete when no file exists yet', async () => {
-    mockExists = false
-    await shareReportCsv('a,b', 'report.csv')
-    expect(mockDelete).not.toHaveBeenCalled()
+  it('cleans up only the failed export when the share sheet rejects it', async () => {
+    mockShareAsync.mockRejectedValueOnce(new Error('Share unavailable'))
+    await expect(shareReportCsv('a,b', 'report.csv')).rejects.toThrow('Share unavailable')
+    expect(mockDeleteDirectory).toHaveBeenCalledTimes(1)
   })
 
   it('throws without writing or sharing when the OS share sheet is unavailable', async () => {

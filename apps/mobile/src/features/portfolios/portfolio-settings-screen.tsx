@@ -92,6 +92,7 @@ export function PortfolioSettingsScreen({
   const palette = usePalette()
   // Percentages are read in the app's language ("12,5" in pt and es).
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
+  const [baseline, setBaseline] = useState(model)
   const [name, setName] = useState(unknownPayload?.name ?? model.name)
   const [description, setDescription] = useState(unknownPayload && 'description' in unknownPayload ? unknownPayload.description ?? '' : model.description ?? '')
   const [benchmarkSymbol, setBenchmarkSymbol] = useState(unknownPayload && 'benchmarkSymbol' in unknownPayload ? unknownPayload.benchmarkSymbol ?? '' : model.benchmarkSymbol ?? '')
@@ -138,13 +139,13 @@ export function PortfolioSettingsScreen({
     ? null
     : Object.fromEntries(allocationEntries.map(([key, raw]) => [key, parseNumberInput(raw, locale) ?? Number.NaN]))
   const candidate = {
-    ...(nextName !== model.name ? { name: nextName } : {}),
-    ...(nextDescription !== model.description ? { description: nextDescription } : {}),
-    ...(nextBenchmarkSymbol !== model.benchmarkSymbol ? { benchmarkSymbol: nextBenchmarkSymbol } : {}),
-    ...(excluded !== model.excluded ? { excluded } : {}),
-    ...(!portfolioTargetAllocationsEqual(nextAllocation, model.targetAllocation) ? { targetAllocation: nextAllocation } : {}),
+    ...(nextName !== baseline.name ? { name: nextName } : {}),
+    ...(nextDescription !== baseline.description ? { description: nextDescription } : {}),
+    ...(nextBenchmarkSymbol !== baseline.benchmarkSymbol ? { benchmarkSymbol: nextBenchmarkSymbol } : {}),
+    ...(excluded !== baseline.excluded ? { excluded } : {}),
+    ...(!portfolioTargetAllocationsEqual(nextAllocation, baseline.targetAllocation) ? { targetAllocation: nextAllocation } : {}),
     // Sent only when changed: a link this member cannot see is never touched.
-    ...(linkChanged(model.accountLink, link) ? { accountLink: linkInputFromDraft(link) } : {}),
+    ...(linkChanged(baseline.accountLink, link) ? { accountLink: linkInputFromDraft(link) } : {}),
   }
   const parsed = portfolioSettingsWriteSchema.safeParse(candidate)
   const invalidAllocation = (key: PortfolioTargetAssetClass) => {
@@ -161,6 +162,7 @@ export function PortfolioSettingsScreen({
 
   const editReview = () => setReviewed(null)
   const cancelReview = () => {
+    setBaseline(model)
     setName(model.name)
     setDescription(model.description ?? '')
     setBenchmarkSymbol(model.benchmarkSymbol ?? '')

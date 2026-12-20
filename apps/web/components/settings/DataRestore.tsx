@@ -84,6 +84,8 @@ export default function DataRestore({
   const [password, setPassword] = useState("");
   const [startError, setStartError] = useState<string | null>(null);
   const [choosingAnother, setChoosingAnother] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const notifiedRef = useRef<string | null>(null);
 
   const restore = choosingAnother ? null : currentRestore(overview);
@@ -97,6 +99,18 @@ export default function DataRestore({
   }, [onRestored, reload, restore]);
 
   if (!overview) return null;
+
+  const runRestoreAction = async (action: () => Promise<void>) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await action();
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
 
   const onUpload = async () => {
     if (!file) return;
@@ -125,6 +139,7 @@ export default function DataRestore({
 
   const onUnlock = async (current: DataRestoreItem) => {
     if (!password) return;
+    setStartError(null);
     try {
       await validate.mutateAsync({ id: current.id, password });
     } catch {
@@ -135,6 +150,7 @@ export default function DataRestore({
   };
 
   const onCommit = async (current: DataRestoreItem) => {
+    setStartError(null);
     try {
       await commit.mutateAsync(current.id);
     } catch (error) {
@@ -149,6 +165,7 @@ export default function DataRestore({
   };
 
   const chooseAnother = () => {
+    if (submittingRef.current) return;
     setChoosingAnother(true);
     setFile(null);
     setPassword("");
@@ -156,7 +173,12 @@ export default function DataRestore({
     if (fileInput.current) fileInput.current.value = "";
   };
 
-  const busy = upload.isPending || isDataRestoreBusy(restore);
+  const busy =
+    submitting ||
+    upload.isPending ||
+    validate.isPending ||
+    commit.isPending ||
+    isDataRestoreBusy(restore);
   const needsPassword =
     restore?.status === "invalid" &&
     PASSWORD_ERRORS.has(restore.error?.code ?? "");
@@ -220,7 +242,7 @@ export default function DataRestore({
             variant="outline"
             className="self-start"
             disabled={!file}
-            onClick={() => void onUpload()}
+            onClick={() => void runRestoreAction(onUpload)}
           >
             {t("privacy-data-restore-cta")}
           </Button>
@@ -244,7 +266,7 @@ export default function DataRestore({
           className="flex flex-col gap-3 self-stretch"
           onSubmit={(event) => {
             event.preventDefault();
-            void onUnlock(restore);
+            void runRestoreAction(() => onUnlock(restore));
           }}
         >
           <div className="flex flex-col gap-1.5">
@@ -254,6 +276,7 @@ export default function DataRestore({
             <PasswordInput
               id={`${id}-password`}
               autoComplete="off"
+              disabled={busy}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
@@ -262,12 +285,17 @@ export default function DataRestore({
             <Button
               type="submit"
               variant="default"
-              disabled={!password}
+              disabled={!password || busy}
               loading={validate.isPending}
             >
               {t("privacy-data-restore-unlock")}
             </Button>
-            <Button type="button" variant="ghost" onClick={chooseAnother}>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={chooseAnother}
+            >
               {t("privacy-data-restore-choose-another")}
             </Button>
           </div>
@@ -330,12 +358,18 @@ export default function DataRestore({
           <Button
             type="button"
             variant="default"
+            disabled={busy}
             loading={commit.isPending}
-            onClick={() => void onCommit(restore)}
+            onClick={() => void runRestoreAction(() => onCommit(restore))}
           >
             {t("privacy-data-restore-commit")}
           </Button>
-          <Button type="button" variant="ghost" onClick={chooseAnother}>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={chooseAnother}
+          >
             {t("privacy-data-restore-choose-another")}
           </Button>
         </div>

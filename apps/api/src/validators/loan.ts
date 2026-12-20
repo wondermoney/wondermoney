@@ -32,7 +32,7 @@ const baseLoanSchema = z.object({
   openingBalanceDate: loanDateSchema,
   openingPrincipalBalance: finiteAmount.refine((value) => value > 0),
   originalPrincipal: finiteAmount.optional(),
-  paymentDayOfMonth: z.coerce.number().int().min(1).max(31).refine(Number.isSafeInteger).optional(),
+  paymentDayOfMonth: finiteAmount.pipe(z.number().int().min(1).max(31)).optional(),
   paymentFrequency: z.enum(LoanPaymentFrequency).optional(),
   providerName: z.string().max(255).optional(),
   rateType: z.enum(LoanRateType).optional(),
@@ -40,7 +40,7 @@ const baseLoanSchema = z.object({
   /** The household asset the loan finances; null unlinks it. */
   securedAssetKey: positiveIntId.nullable().optional(),
   status: z.enum(LoanStatus).optional(),
-  termMonths: z.coerce.number().int().positive().max(MAX_LOAN_TERM_MONTHS).refine(Number.isSafeInteger).optional(),
+  termMonths: finiteAmount.pipe(z.number().int().positive().max(MAX_LOAN_TERM_MONTHS)).optional(),
   type: z.enum(LoanType),
 });
 

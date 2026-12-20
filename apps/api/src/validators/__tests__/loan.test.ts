@@ -281,3 +281,14 @@ describe('loan repayment candidate date filter', () => {
     expect(parse({ endDate: '2024-02-29T23:59:59Z', startDate: '2024-02-29' }).data?.query.startDate).toEqual(new Date('2024-02-29'));
   });
 });
+
+describe('loan schedules', () => {
+  it('rejects payment days and terms coerced from non-decimal inputs', () => {
+    const body = { currencyKey: 1, name: 'Mortgage', openingBalanceDate: '2026-01-01', openingPrincipalBalance: 100000, type: 'MORTGAGE' };
+    for (const patch of [{ paymentDayOfMonth: true }, { paymentDayOfMonth: '0x10' }, { termMonths: [12] }, { termMonths: '0x0C' }]) {
+      expect(createLoanSchema.safeParse({ body: { ...body, ...patch } }).success).toBe(false);
+      expect(updateLoanSchema.safeParse({ body: patch, params: { loanId: 7 } }).success).toBe(false);
+    }
+    expect(createLoanSchema.parse({ body: { ...body, paymentDayOfMonth: '25', termMonths: '12' } }).body).toMatchObject({ paymentDayOfMonth: 25, termMonths: 12 });
+  });
+});
