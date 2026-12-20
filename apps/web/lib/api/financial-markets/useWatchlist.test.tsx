@@ -21,9 +21,15 @@ it("rolls back only the failed ticker while another removal is still pending", a
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   api.get.mockResolvedValue({ data: { symbols: ["ACME", "TEST"] } });
-  const refused = Promise.withResolvers<never>();
-  const accepted = Promise.withResolvers<unknown>();
-  api.delete.mockImplementation((path: string) => path.endsWith("/ACME") ? refused.promise : accepted.promise);
+  let rejectRemoval!: (reason: Error) => void;
+  const refused = new Promise<never>((_resolve, reject) => {
+    rejectRemoval = reject;
+  });
+  let approveRemoval!: () => void;
+  const accepted = new Promise<void>((resolve) => {
+    approveRemoval = resolve;
+  });
+  api.delete.mockImplementation((path: string) => path.endsWith("/ACME") ? refused : accepted);
   const { result } = renderHook(() => ({
     list: useWatchlist(),
     first: useToggleWatchlist(),
@@ -36,12 +42,12 @@ it("rolls back only the failed ticker while another removal is still pending", a
     result.current.second.mutate({ isWatched: true, symbol: "TEST" });
   });
   await waitFor(() => expect(result.current.list.data).toEqual([]));
-  refused.reject(new Error("Offline"));
+  rejectRemoval(new Error("Offline"));
   await waitFor(() => expect(result.current.first.isError).toBe(true));
   expect(result.current.list.data).toEqual(["ACME"]);
 
   api.get.mockResolvedValue({ data: { symbols: ["ACME"] } });
-  accepted.resolve({});
+  approveRemoval();
   await waitFor(() => expect(result.current.second.isSuccess).toBe(true));
   expect(result.current.list.data).toEqual(["ACME"]);
 });

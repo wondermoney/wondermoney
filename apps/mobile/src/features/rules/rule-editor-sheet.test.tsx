@@ -59,7 +59,7 @@ describe('RuleEditorSheet', () => {
       changeCount: 1,
       transactions: [],
     }))
-    const { view } = await renderSheet({ seed: seedRuleFromTransaction({ merchant: 'Corner shop', categoryId: 9 }) })
+    const { view } = await renderSheet({ seed: seedRuleFromTransaction({ merchant: 'Corner shop', description: null, categoryId: 9 }) })
     expect(await view.findByText('3 transactions match · 1 would change')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Value for condition 1'), 'Cafe')
     expect(view.queryByText('3 transactions match · 1 would change')).not.toBeOnTheScreen()
