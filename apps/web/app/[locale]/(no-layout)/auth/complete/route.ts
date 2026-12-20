@@ -9,13 +9,16 @@ import {
 } from "@/lib/analytics/landing-source";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
+import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { getServerApiUrl } from "@/lib/api/server-api-url";
 import {
   buildLocalizedAuthErrorPath,
+  buildLocalizedCheckEmailPath,
   buildSafeAuthOrigin,
   resolveAuthLocale,
 } from "@/lib/auth/auth-error-redirect";
 import { getSafeNextPath, withNextParam } from "@/lib/auth/safe-next-path";
+import { expireBetterAuthCookies } from "@/lib/auth/stale-session";
 
 type AuthCallbackResponse = {
   outcome?: "demo" | "login" | "signup";
@@ -146,6 +149,7 @@ async function completeAuth(request: NextRequest) {
         landingSource,
         landingVisitorId,
         locale,
+        ...(next ? { next } : {}),
         referrerClass,
         signupVisitorId,
       },
@@ -169,6 +173,10 @@ async function completeAuth(request: NextRequest) {
 
     return { errorUrl, ok: true as const, successUrl };
   } catch (error) { // no-excuse-ok: catch -- HTTP boundary normalizes callback failures
+    if (getApiErrorCode(error) === API_ERROR_CODE.ACCOUNT_RECONNECT_EMAIL_UNVERIFIED) {
+      const checkEmail = withNextParam(buildLocalizedCheckEmailPath(locale), next);
+      return { clearProvisionalCookies: true, errorUrl: new URL(checkEmail, safeOrigin), ok: false as const, successUrl };
+    }
     Sentry.captureException(error);
 
     return { errorUrl, ok: false as const, successUrl };
@@ -178,5 +186,7 @@ async function completeAuth(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const result = await completeAuth(request);
 
-  return NextResponse.redirect(result.ok ? result.successUrl : result.errorUrl);
+  const response = NextResponse.redirect(result.ok ? result.successUrl : result.errorUrl);
+  if (result.clearProvisionalCookies) expireBetterAuthCookies(request, response);
+  return response;
 }

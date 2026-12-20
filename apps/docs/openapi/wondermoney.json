@@ -9619,8 +9619,16 @@
                     ]
                   },
                   "currentBalance": {
-                    "type": "number",
-                    "maximum": 999999999999
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                      }
+                    ],
+                    "description": "A signed decimal balance between -999999999999 and 999999999999."
                   },
                   "financialInstitutionId": {
                     "type": "number"
@@ -15405,9 +15413,16 @@
                 "type": "object",
                 "properties": {
                   "amount": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 999999999
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                      }
+                    ],
+                    "description": "A decimal amount greater than zero and at most 999999999."
                   },
                   "applyToFollowingMonths": {
                     "type": "boolean",

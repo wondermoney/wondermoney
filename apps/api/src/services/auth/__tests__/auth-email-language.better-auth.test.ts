@@ -157,6 +157,22 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('auth emails in the account lan
     expect(linkIn(sentEmail(0)).searchParams.get('callbackURL')).toBe(APP);
   });
 
+  it('keeps the original destination through an older account’s verification email', async () => {
+    const email = await accountWith(SupportedLanguages.PT);
+    const next = '/pt/settings?tab=connections';
+
+    await auth.sendReconnectVerificationEmail(email, 'en', next);
+
+    expect(sent).toHaveLength(1);
+    const link = linkIn(sentEmail(0));
+    const followed = await request(app).get(`${link.pathname}${link.search}`);
+    expect(followed.status).toBe(302);
+    const login = new URL(String(followed.headers['location']));
+    expect(login.origin).toBe(APP);
+    expect(login.pathname).toBe('/pt/auth/login');
+    expect(login.searchParams.get('next')).toBe(next);
+  });
+
   it("resends a verification link in the account's language, landing on the app in its locale", async () => {
     const email = await accountWith(SupportedLanguages.PT);
 

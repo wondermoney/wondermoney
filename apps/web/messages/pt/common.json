@@ -2935,6 +2935,10 @@
     }
   },
   "emailVerification": {
+    "reconnectTitle": "Verifica o teu email",
+    "reconnectMessage": "Abre o link de verificação que te enviámos e volta a entrar para acederes à tua conta. Se precisares de outro link, introduz o mesmo endereço de email abaixo.",
+    "reconnectResendRequested": "Se este endereço ainda precisar de ser verificado, enviamos outro link. Consulta a tua caixa de entrada.",
+    "reconnectSignIn": "Voltar à página de início de sessão",
     "message": "Verifica o teu email para usar esta funcionalidade. Enviámos um link para {email}.",
     "messageNoEmail": "Verifica o teu email para usar esta funcionalidade. Enviámos-te um link quando te registaste.",
     "resend": "Reenviar email de verificação",

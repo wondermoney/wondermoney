@@ -131,3 +131,13 @@ describe('budget validators — category amount upper bound', () => {
     });
   });
 });
+
+describe('budget category amount changes', () => {
+  it('does not coerce booleans or hexadecimal amounts into money', () => {
+    const params = { budgetKey: '7', categoryKey: '3', month: '12', year: '2026' };
+    for (const amount of [true, '0x10', [25]]) {
+      expect(updateBudgetCategoryAmountRequestSchema.safeParse({ body: { amount }, params }).success).toBe(false);
+    }
+    expect(updateBudgetCategoryAmountRequestSchema.parse({ body: { amount: '25.50' }, params }).body.amount).toBe(25.5);
+  });
+});

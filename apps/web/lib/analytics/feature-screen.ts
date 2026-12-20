@@ -13,6 +13,7 @@ const SCREENS: readonly (readonly [RegExp, WebFeatureScreen | null])[] = [
   [/^\/auth\/login$/u, "sign_in"],
   [/^\/auth\/mfa$/u, "sign_in_mfa"],
   [/^\/auth\/auth-code-error$/u, "sign_in_error"],
+  [/^\/auth\/check-email$/u, null],
   [/^\/auth\/signup$/u, "sign_up"],
   // A new server's first-run setup is its first sign-up.
   [/^\/setup$/u, "sign_up"],

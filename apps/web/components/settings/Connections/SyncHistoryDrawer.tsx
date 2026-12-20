@@ -7,6 +7,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, type BadgeProps } from "@/components/ui/badge";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { InspectorDrawer } from "@/components/ui/InspectorDrawer";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
@@ -76,9 +77,12 @@ export default function SyncHistoryDrawer({
           </Spinner>
         </div>
       ) : query.isError ? (
-        <Text variant="mutedText" className="py-6 text-sm">
-          {t("bank-sync.history.error")}
-        </Text>
+        <DataLoadError
+          title={t("bank-sync.history.error")}
+          description={t("server-error")}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
       ) : runs.length === 0 ? (
         <Text variant="mutedText" className="py-6 text-sm">
           {t("bank-sync.history.empty")}

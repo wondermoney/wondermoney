@@ -297,6 +297,15 @@ describe('createCreditCardChanges', () => {
   })
 })
 
+test('parses credit card amounts using the app language', () => {
+  const form = {
+    enabled: true, statementCloseDay: '25', paymentDueDay: '10',
+    creditLimit: '1.234,56', minimumPaymentPercent: '2,5',
+  }
+  expect(createCreditCardChanges(null, form, 'pt-PT')).toMatchObject({ creditLimit: 1234.56, minimumPaymentPercent: 2.5 })
+  expect(createCreditCardChanges(null, { ...form, creditLimit: '0x100' }, 'en')?.creditLimit).toBeNaN()
+})
+
 describe('credit card settings in the editor', () => {
   it('reveals the cycle fields once the card switch is on', async () => {
     const { view } = await renderEditor()
@@ -319,6 +328,22 @@ describe('credit card settings in the editor', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
     await waitFor(() => expect(saveCard).toHaveBeenCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: null, minimumPaymentPercent: null }))
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('retries only the account details after its card settings were saved', async () => {
+    const saveCard = jest.fn().mockResolvedValue(undefined)
+    const save = jest.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined)
+    const { view } = await renderEditor({ onSaveCreditCard: saveCard, onSaveAccount: save })
+    await fireEvent(view.getByRole('switch', { name: 'Credit card account' }), 'valueChange', true)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Travel card')
+    const saveButton = view.getByRole('button', { name: 'Save details' })
+    await fireEvent.press(saveButton)
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+
+    await fireEvent.press(saveButton)
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    expect(saveCard).toHaveBeenCalledTimes(1)
   })
 
   it('locks the card toggle once the account is a card', async () => {

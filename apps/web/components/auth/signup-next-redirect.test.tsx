@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     async (..._args: unknown[]) => ({ ok: true as const }),
   ),
   searchParams: new URLSearchParams("next=%2Fpt%2Fbudgets%2Ffrom-calculator"),
-  signUpEmail: vi.fn(async (..._args: unknown[]) => ({
+  signUpEmail: vi.fn(async (_input: { callbackURL: string; fetchOptions?: { headers?: Record<string, string> } }) => ({
     data: { user: { id: "user-1" } },
     error: null,
   })),
@@ -99,7 +99,7 @@ test("LoginPage drops an unsafe external next path from the Sign up link", () =>
   assert.equal(signupLink.getAttribute("href"), "/auth/signup");
 });
 
-test("SignupForm forwards a safe calculator handoff next path to completeAuthAndRedirect", async () => {
+test("SignupForm keeps the destination in the verification email and the app handoff", async () => {
   const user = userEvent.setup();
   render(wrap(<SignupForm />));
 
@@ -109,6 +109,12 @@ test("SignupForm forwards a safe calculator handoff next path to completeAuthAnd
     "StrongPass123!",
   );
   await user.click(screen.getByRole("button", { name: /join now/i }));
+
+  const signup = mocks.signUpEmail.mock.calls[0]?.[0];
+  assert.ok(signup);
+  const verification = new URL(signup.callbackURL);
+  assert.equal(verification.pathname, "/pt/auth/login");
+  assert.equal(verification.searchParams.get("next"), "/pt/budgets/from-calculator");
 
   assert.equal(mocks.completeAuthAndRedirect.mock.calls.length, 1);
   assert.equal(
@@ -149,9 +155,9 @@ async function submitSignup(ui: ReactNode, email?: string) {
   );
   await user.click(screen.getByRole("button", { name: /join now/i }));
   assert.equal(mocks.signUpEmail.mock.calls.length, 1);
-  return mocks.signUpEmail.mock.calls[0]?.[0] as {
-    fetchOptions?: { headers?: Record<string, string> };
-  };
+  const signup = mocks.signUpEmail.mock.calls[0]?.[0];
+  assert.ok(signup);
+  return signup;
 }
 
 test("SignupForm from a household invite sends the invite token with the sign-up", async () => {
