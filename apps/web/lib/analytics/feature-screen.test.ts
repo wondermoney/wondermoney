@@ -4,10 +4,15 @@ import { describe, expect, it } from "vitest";
 import { resolveFeatureScreen } from "./feature-screen";
 
 /**
- * Routes walked from the app that are deliberately not counted. An email's unsubscribe page is
- * mostly opened signed out, and its address holds the link's token.
+ * Routes walked from the app that are deliberately not counted. The check-email screen is
+ * part of account recovery, and the unsubscribe address holds the email's token.
  */
-const NOT_COUNTED = new Set(["/admin/bank-sync", "/sample-rest", "/unsubscribe"]);
+const NOT_COUNTED = new Set([
+  "/admin/bank-sync",
+  "/auth/check-email",
+  "/sample-rest",
+  "/unsubscribe",
+]);
 
 /**
  * Every `page.tsx` under `app/[locale]`, as the pathname `usePathname` reports for it: route
@@ -49,9 +54,8 @@ describe("resolveFeatureScreen", () => {
     },
   );
 
-  it("counts no route of the operators' console, and no unknown path", () => {
-    expect(resolveFeatureScreen("/admin/bank-sync")).toBeNull();
-    expect(resolveFeatureScreen("/sample-rest")).toBeNull();
+  it.each([...NOT_COUNTED])("counts no screen for %s", (route) => {
+    expect(resolveFeatureScreen(route)).toBeNull();
   });
 
   it("leaves no identifier without a route", () => {
