@@ -385,7 +385,9 @@
       "back": "Volver al inicio",
       "sections": {
         "net-worth": "Patrimonio neto",
+        "insights": "Información",
         "this-month": "Este mes",
+        "credit-cards": "Tarjetas de crédito",
         "balance-sheet": "Balance",
         "cashflow": "Flujo de caja neto",
         "loans": "Préstamos",
@@ -492,6 +494,16 @@
       "noneDueTitle": "No hay pagos de préstamos previstos",
       "noneDueBody": "Aquí aparecen los préstamos activos con una próxima fecha de pago.",
       "action": "Ver préstamos"
+    },
+    "creditCards": {
+      "title": "Tarjetas de crédito",
+      "unnamed": "Tarjeta de crédito",
+      "view": "Ver los extractos de {{name}}",
+      "open": "Extracto abierto, cierra el {{close}}, vence el {{due}}",
+      "installments_one": "{{count}} cuota este mes: {{amount}}",
+      "installments_other": "{{count}} cuotas este mes: {{amount}}",
+      "lastUnpaid": "Último extracto: {{amount}} a pagar hasta el {{due}}",
+      "lastOverdue": "Vencido: {{amount}} del último extracto, vencía el {{due}}"
     },
     "latest": {
       "title": "Últimas transacciones",

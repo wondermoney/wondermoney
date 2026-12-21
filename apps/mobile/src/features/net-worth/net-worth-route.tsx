@@ -7,6 +7,7 @@ import { accountMark, portfolioMark } from '@/components/ui/entity-mark'
 import { mapCategorySpending } from '@/features/account-insights/insights-view-model'
 import { useTopSpendingCategory } from '@/features/account-insights/use-top-spending-category'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useCreditCardSummaries } from '@/features/accounts/use-credit-card-summaries'
 import { useInsights } from '@/features/insights/use-insights'
 import { useBankAlertBanner } from '@/features/banking/use-bank-alerts'
 import { useBankLinkCredential } from '@/features/banking/use-bank-link-credential'
@@ -72,7 +73,7 @@ export function NetWorthRoute() {
   // app returns to the foreground or Home is pulled to refresh on a later day.
   const { today, refreshToday } = useToday()
   // The member filter (households of more than one): net worth, its history, cash flow, the top
-  // category and the latest transactions follow it; budgets stay the household's.
+  // category, the latest transactions and the credit cards follow it; budgets stay the household's.
   const members = useHouseholdMembers()
   const [memberChoice, setMemberChoice] = useState<MemberFilter>(null)
   const memberFilter = effectiveMemberFilter(memberChoice, members)
@@ -90,6 +91,9 @@ export function NetWorthRoute() {
   const cashflowComparison = useHomeCashflowComparison(today, member)
   const comparisonRange = useMemo(() => monthComparisonRange(today), [today])
   const loans = useLoans()
+  // The accounts list says whether there is a card at all; without one Home asks nothing more.
+  const hasCreditCard = (accounts.data?.accounts ?? []).some((account) => account.creditCard && account.closed !== true)
+  const creditCards = useCreditCardSummaries(member, hasCreditCard)
   const latest = useTransactions(latestFilters)
   const reviewSummary = useTransactionReviewSummary()
   const portfolios = useHomePortfolios()
@@ -157,6 +161,7 @@ export function NetWorthRoute() {
   }))
 
   const loansState = sectionOf(loans, (data) => ({ upcoming: upcomingLoanPayments(data.loans, today), hasLoans: data.loans.length > 0 }))
+  const creditCardsState = hasCreditCard ? sectionOf(creditCards, (data) => data.creditCards) : null
   const latestState = sectionOf(latest, (data) => ({ review: reviewSummary.data ?? null, transactions: data.transactions.slice(0, LATEST_SHOWN) }))
 
   const accountMarks = useMemo(() => new Map((accounts.data?.accounts ?? []).map((account) => [
@@ -221,6 +226,7 @@ export function NetWorthRoute() {
       ),
     })),
     loans: loansState,
+    creditCards: creditCardsState,
     latest: latestState,
     insights: insightsState,
     insight: insightState,
@@ -245,7 +251,7 @@ export function NetWorthRoute() {
       onLogout={signOut}
       onNavigate={(href) => router.push(href as Href)}
       onRefresh={async () => {
-        const undated = [query.refetch(), accounts.refetch(), loans.refetch(), latest.refetch(), reviewSummary.refetch(), bankAlerts.refetch()]
+        const undated = [query.refetch(), accounts.refetch(), loans.refetch(), latest.refetch(), reviewSummary.refetch(), bankAlerts.refetch(), ...(hasCreditCard ? [creditCards.refetch()] : [])]
         if (refreshToday()) {
           // A new day: the dated windows load under their new keys and the effect above asks
           // history, budgets and insights again; refetching this render's queries would only
@@ -273,6 +279,7 @@ export function NetWorthRoute() {
       onRetryHistory={() => void history.refetch()}
       onRetryLatest={() => void latest.refetch()}
       onRetryLoans={() => void loans.refetch()}
+      onRetryCreditCards={() => void creditCards.refetch()}
       onViewHistory={() => router.push('/net-worth/history' as unknown as Href)}
       layout={dashboardLayout.layout}
       onCustomize={() => router.push('/home/customize' as Href)}

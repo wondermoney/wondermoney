@@ -21,6 +21,7 @@ export const DASHBOARD_SECTION_IDS = [
   'net-worth',
   'insights',
   'this-month',
+  'credit-cards',
   'balance-sheet',
   'cashflow',
   'loans',

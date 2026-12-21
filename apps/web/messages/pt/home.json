@@ -8,6 +8,7 @@
         "net-worth": "Património",
         "insights": "Estatísticas",
         "this-month": "Este mês",
+        "credit-cards": "Cartões de crédito",
         "balance-sheet": "Balanço",
         "cashflow": "Fluxo de caixa líquido",
         "loans": "Empréstimos",
@@ -139,6 +140,15 @@
       "vs": "vs {month}",
       "vs-same-point": "vs o mesmo ponto do mês passado",
       "formula": "A taxa de poupança é o rendimento menos as despesas, dividido pelo rendimento. É — quando o rendimento é zero."
+    },
+    "creditCards": {
+      "title": "Cartões de crédito",
+      "unnamed": "Cartão de crédito",
+      "view": "Ver os extratos de {name}",
+      "open": "Extrato aberto, fecha a {close}, vence a {due}",
+      "installments": "{count, plural, one {# prestação} other {# prestações}} este mês: <amount></amount>",
+      "last-unpaid": "Último extrato: <amount></amount> a pagar até {due}",
+      "last-overdue": "Em atraso: <amount></amount> do último extrato, vencido a {due}"
     },
     "loans": {
       "title": "Próximos pagamentos de empréstimos",

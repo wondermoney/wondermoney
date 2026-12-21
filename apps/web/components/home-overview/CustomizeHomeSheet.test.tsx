@@ -69,7 +69,9 @@ test("lists every section in the saved order, net worth first", () => {
     "home-section-balance-sheet",
     "home-section-cashflow",
     "home-section-insights",
+    "home-section-credit-cards",
   ]);
+  assert.ok(screen.getByRole("switch", { name: "Credit cards" }));
   assert.equal(
     screen.getByRole("switch", { name: "This month" }).getAttribute(
       "aria-checked",
@@ -92,8 +94,9 @@ test("moves a section down and saves the whole layout", async () => {
       dashboardLayout: [
         { id: "net-worth", hidden: false },
         { id: "insights", hidden: false },
-        { id: "balance-sheet", hidden: false },
+        { id: "credit-cards", hidden: false },
         { id: "this-month", hidden: false },
+        { id: "balance-sheet", hidden: false },
         { id: "cashflow", hidden: false },
         { id: "loans", hidden: false },
         { id: "latest-transactions", hidden: false },
@@ -113,6 +116,7 @@ test("hides a section with its visibility switch", async () => {
         { id: "net-worth", hidden: false },
         { id: "insights", hidden: false },
         { id: "this-month", hidden: false },
+        { id: "credit-cards", hidden: false },
         { id: "balance-sheet", hidden: false },
         { id: "cashflow", hidden: false },
         { id: "loans", hidden: true },
@@ -162,7 +166,7 @@ test("a failed save offers a retry with the same layout", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-  assert.equal(state.mutate.mock.calls[0]?.[0].dashboardLayout.length, 7);
+  assert.equal(state.mutate.mock.calls[0]?.[0].dashboardLayout.length, 8);
 });
 
 test("a failed load explains itself and offers a retry", async () => {

@@ -98,6 +98,8 @@ export const SCREENS = {
   tags: ["tags"],
   transactionHistory: ["transaction-history", 31],
   cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
+  // Home's credit cards, the household's (`useCreditCardSummaries` with no member).
+  cardSummaries: ["credit-card-summaries", null],
 } as const satisfies Record<string, QueryKey>;
 
 export type Screen = keyof typeof SCREENS;
@@ -115,6 +117,7 @@ export const TRANSACTION_SCREENS: Screen[] = [
   "cashflow",
   "categorySpending",
   "netWorth",
+  "cardSummaries",
 ];
 
 /** What `invalidateSpendingTotals` refreshes: those, the reports and the budgets. */

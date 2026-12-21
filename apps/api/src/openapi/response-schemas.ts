@@ -648,6 +648,32 @@ export const creditCardStatementDetailSchema = open('CreditCardStatementDetail',
   })),
 });
 
+/** One card on Home: its open statement, the installments in it and the last closed one while unpaid. */
+export const creditCardSummarySchema = open('CreditCardSummary', {
+  accountKey: id,
+  accountName: nullableString,
+  currency: z.string(),
+  installments: open('CreditCardSummaryInstallments', {
+    amount: money.openapi({ description: 'The installments scheduled in the open statement, paid or not, as a positive figure.' }),
+    count: z.number().int(),
+  }),
+  openStatement: open('CreditCardOpenStatement', {
+    balance: money.openapi({ description: 'What the statement owes so far: its charges less the payments counted against it.' }),
+    charges: money,
+    dueDate: date,
+    payments: money,
+    periodEnd: date,
+    periodStart: date,
+  }),
+  unpaidStatement: open('CreditCardUnpaidStatement', {
+    balance: money.openapi({ description: 'What is still to pay on it.' }),
+    dueDate: date,
+    periodEnd: date,
+    periodStart: date,
+    status: z.enum(['closed', 'overdue']),
+  }).nullable().openapi({ description: 'The last closed statement while something on it is still to pay; null once it is paid.' }),
+});
+
 /** The days a budget month covers, which the budget's start day decides. */
 const budgetPeriod = z.object({
   firstDay: z.string().describe('The month\'s first day, `YYYY-MM-DD`.'),
