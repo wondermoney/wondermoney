@@ -46,6 +46,11 @@ image alone does not update the running site.
 
 Scheduled runs explicitly check out main, even when the repository's default
 branch is develop. Their image tags identify that checked-out production commit.
+Until main includes the container, LANDING_CONTAINER_FALLBACK_REF may pin an
+approved full container-source commit. The schedule automatically follows main
+once its Dockerfile is released. Manual runs can refresh daily data and explicitly
+promote a verified candidate; ordinary candidate runs publish only their unique
+build tag. Publication tags the exact smoke-tested image without rebuilding it.
 
 Station names are retained only in disposable deployment builders: VERCEL=1, or
 LANDING_EPHEMERAL_BUILD=1 set inside this Dockerfile. Local refreshes stay redacted
