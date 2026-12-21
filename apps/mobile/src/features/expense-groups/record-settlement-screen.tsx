@@ -206,7 +206,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
                 returnKeyType="search"
                 value={search}
               />
-              {suggestions.isLoading ? (
+              {suggestions.isLoading || suggestions.isPlaceholderData ? (
                 <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('expenseGroups.settlement.loading')}</Text>
               ) : suggestions.isError && list.length === 0 ? (
                 <View accessibilityRole="alert" style={styles.inline}>
@@ -244,6 +244,12 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
                   })}
                 </View>
               )}
+              {linked ? (
+                <View style={styles.inline}>
+                  <Text tone="muted" variant="label">{linked.merchantName?.trim() || linked.description?.trim() || t('transactions.unnamed')}</Text>
+                  <Button disabled={record.isPending} label={t('expenseGroups.settlement.unlink')} onPress={() => setLinked(null)} size="sm" variant="outline" />
+                </View>
+              ) : null}
             </View>
           ) : null}
 

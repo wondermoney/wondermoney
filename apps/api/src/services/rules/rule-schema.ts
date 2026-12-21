@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
+import { big } from '@utils/money';
 import { positiveIntId } from '@validators/shared';
 
 /**
@@ -36,7 +37,7 @@ export const amountValueSchema = z
   .number()
   .min(0, 'Amounts are compared without their sign; use a direction condition for in or out')
   .max(MAX_AMOUNT)
-  .refine((value) => Number.isInteger(Number((value * 10 ** AMOUNT_SCALE).toFixed(6))), { message: `At most ${AMOUNT_SCALE} decimal places` });
+  .refine((value) => big(value).round(AMOUNT_SCALE).eq(value), { error: `At most ${AMOUNT_SCALE} decimal places` });
 
 export const uniqueListSchema = <T extends z.ZodType>(item: T) =>
   z

@@ -2368,6 +2368,7 @@
         "over": "En la transacción vinculada quedan como máximo {{amount}}."
       },
       "linkTitle": "Transacción vinculada",
+      "unlink": "Desvincular transacción",
       "linkHint": "Opcional: el dinero que se movió. Deja de contar como ingreso o gasto.",
       "searchLabel": "Buscar transacciones",
       "searchPlaceholder": "Descripción o comercio",

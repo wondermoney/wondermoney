@@ -23,6 +23,21 @@ const form = (overrides: Partial<RuleFormState>): RuleFormState => ({
   ...overrides,
 });
 
+test("validates the decimal precision of rule amounts at both ends of the scale", () => {
+  const withAmount = (value: string) =>
+    formToRule(
+      form({
+        actions: [newAction("hide")],
+        conditions: [{ ...newCondition("amount"), operator: "eq", value }],
+      }),
+      "en",
+    );
+
+  assert.equal(withAmount("99999999.0004").ok, true);
+  assert.equal(withAmount("0.00010000001").ok, false);
+  assert.equal(withAmount("1000000000001").ok, false);
+});
+
 test("a complete form becomes the API rule, with amounts read in the reader's locale", () => {
   const result = formToRule(
     form({

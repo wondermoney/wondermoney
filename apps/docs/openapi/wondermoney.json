@@ -11341,6 +11341,10 @@
                   "categoryKey": {
                     "type": "string"
                   },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
                   "notes": {
                     "type": [
                       "string",

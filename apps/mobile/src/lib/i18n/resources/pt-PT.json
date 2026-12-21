@@ -2368,6 +2368,7 @@
         "over": "Restam no máximo {{amount}} na transação associada."
       },
       "linkTitle": "Transação associada",
+      "unlink": "Desassociar transação",
       "linkHint": "Opcional: o dinheiro que se moveu. Deixa de contar como rendimento ou despesa.",
       "searchLabel": "Pesquisar transações",
       "searchPlaceholder": "Descrição ou comerciante",

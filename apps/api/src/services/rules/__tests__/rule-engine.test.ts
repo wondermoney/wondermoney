@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type EvaluableRule, evaluateRules, hasChanges, type TransactionFacts } from '@service/rules/rule-engine';
-import type { RuleAction, RuleCondition } from '@service/rules/rule-schema';
+import { amountValueSchema, type RuleAction, type RuleCondition } from '@service/rules/rule-schema';
 
 const TENANT = 1;
 const OWNER = 10;
@@ -42,7 +42,17 @@ const matches = (condition: RuleCondition, overrides: Partial<TransactionFacts> 
   evaluateRules([rule([condition], [SET_CATEGORY_42])], facts(overrides)).matchedRuleKeys.length === 1;
 
 describe('evaluateRules', () => {
+  it('validates amount precision without binary floating-point rounding', () => {
+    expect(amountValueSchema.parse(99999999.0004)).toBe(99999999.0004);
+    expect(amountValueSchema.safeParse(0.00010000001).success).toBe(false);
+  });
+
   describe('text conditions', () => {
+    it.each(['contains', 'starts_with', 'ends_with', 'equals'] as const)('does not match an accent-only %s pattern', (operator) => {
+      expect(matches({ field: 'description', operator, source: 'cleaned', value: '\u0301' }, { description: '' })).toBe(false);
+      expect(matches({ field: 'description', operator, source: 'cleaned', value: '\u0301' })).toBe(false);
+    });
+
     it.each([
       ['contains', 'flix', true],
       ['contains', 'spotify', false],

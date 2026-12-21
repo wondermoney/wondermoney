@@ -2368,6 +2368,7 @@
         "over": "Sulla transazione collegata restano al massimo {{amount}}."
       },
       "linkTitle": "Transazione collegata",
+      "unlink": "Scollega transazione",
       "linkHint": "Facoltativa: il movimento di denaro effettivo. Da quel momento non conta più come entrata o spesa.",
       "searchLabel": "Cerca transazioni",
       "searchPlaceholder": "Descrizione o commerciante",

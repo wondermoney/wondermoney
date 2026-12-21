@@ -157,6 +157,8 @@ describe('form validation', () => {
       actions: [{ ...base.actions[0], categoryId: '9' }],
     })
     expect(formToRuleInput(amountForm('1.234,56'), 'pt-PT')).toMatchObject({ ok: true, input: { conditions: [{ field: 'amount', operator: 'eq', value: 1234.56 }] } })
+    expect(formToRuleInput(amountForm('99999999.0004'), 'en')).toMatchObject({ ok: true, input: { conditions: [{ field: 'amount', operator: 'eq', value: 99999999.0004 }] } })
+    expect(formToRuleInput(amountForm('0.00010000001'), 'en')).toMatchObject({ ok: false })
     for (const invalid of ['-1', '1,23456', 'abc']) {
       expect(formToRuleInput(amountForm(invalid), 'en')).toMatchObject({ ok: false, problems: { conditions: { [base.conditions[0].id]: 'amountInvalid' } } })
     }
@@ -174,12 +176,13 @@ describe('form validation', () => {
 
   it('refuses the same kind of action twice', () => {
     const base = { ...emptyRuleForm(), name: 'Coffee' }
-    const conversion = formToRuleInput({
+    const duplicate = {
       ...base,
       conditions: [{ ...base.conditions[0], value: 'coffee' }],
       actions: [{ ...base.actions[0], categoryId: '9' }, { ...base.actions[0], id: 'second', categoryId: '10' }],
-    }, 'en')
-    expect(conversion).toMatchObject({ ok: false, problems: { duplicateActions: true } })
+    }
+    expect(formToRuleInput(duplicate, 'en')).toMatchObject({ ok: false, problems: { duplicateActions: true } })
+    expect(ruleEditorDraft(duplicate, 'en')).toBeNull()
   })
 })
 

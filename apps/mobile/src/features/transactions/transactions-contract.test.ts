@@ -243,8 +243,13 @@ describe('freezeEditTransactionAmount', () => {
     expect(freezeEditTransactionAmount({ transactionId: 5, updatedAmount: '10', description: '   ' }).payload).toEqual({ updatedAmount: '10', description: '' })
   })
 
-  it('rejects a description longer than 500 characters', () => {
-    expect(() => freezeEditTransactionAmount({ transactionId: 5, updatedAmount: '10', description: 'x'.repeat(501) })).toThrow()
+  it('can change or clear a description by itself', () => {
+    expect(freezeEditTransactionAmount({ transactionId: 5, description: '  Groceries  ' }).payload).toEqual({ description: 'Groceries' })
+    expect(freezeEditTransactionAmount({ transactionId: 5, description: '' }).payload).toEqual({ description: '' })
+  })
+
+  it('rejects a description longer than 255 characters', () => {
+    expect(() => freezeEditTransactionAmount({ transactionId: 5, updatedAmount: '10', description: 'x'.repeat(256) })).toThrow()
   })
 })
 

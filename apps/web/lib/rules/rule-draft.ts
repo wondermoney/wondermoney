@@ -1,3 +1,5 @@
+import { parseDecimal } from "@wondermoney/shared/decimal";
+
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import {
   type ListOperator,
@@ -13,7 +15,7 @@ import {
   UNCATEGORIZED,
 } from "@/lib/api/rule/useRules";
 import type { RuleSuggestion } from "@/lib/api/rule/useRuleSuggestions";
-import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
+import { formatLocaleNumberInput } from "@/lib/utils/number";
 
 /**
  * The rule editor's form state, and its conversion to and from the API shape.
@@ -267,13 +269,21 @@ export type FormConversion =
   | { ok: false; problems: FormProblems; draft: null };
 
 const AMOUNT_DECIMALS = 4;
+const MAX_AMOUNT = 1_000_000_000_000;
 
 function parseAmount(value: string, locale: string): number | null {
-  const parsed = parseLocaleNumber(value.trim(), locale);
-  if (parsed === null || !Number.isFinite(parsed) || parsed < 0) return null;
-  const scaled = parsed * 10 ** AMOUNT_DECIMALS;
-  if (Math.abs(scaled - Math.round(scaled)) > 1e-6) return null;
-  return parsed;
+  const decimal = parseDecimal(value, { locale });
+  if (decimal === null) return null;
+  const [whole, fraction = ""] = decimal.split(".");
+  const digits = fraction.replace(/0+$/, "");
+  const canonical = digits ? `${whole}.${digits}` : whole;
+  const amount = Number(canonical);
+  return amount >= 0 &&
+    amount <= MAX_AMOUNT &&
+    digits.length <= AMOUNT_DECIMALS &&
+    String(amount) === canonical
+    ? amount
+    : null;
 }
 
 function toText(value: string): string | RowProblem {

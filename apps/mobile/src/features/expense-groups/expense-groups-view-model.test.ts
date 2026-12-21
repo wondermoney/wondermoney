@@ -159,6 +159,8 @@ describe('settlements', () => {
     expect(readSettlementAmount('20,50', 'pt-PT')).toEqual({ units: units('20.5'), error: null })
     expect(readSettlementAmount('', 'en')).toEqual({ units: null, error: null })
     expect(readSettlementAmount('25%', 'en')).toEqual({ units: null, error: 'invalid' })
+    expect(readSettlementAmount('-25', 'en')).toEqual({ units: null, error: 'invalid' })
+    expect(readSettlementAmount('(25)', 'en')).toEqual({ units: null, error: 'invalid' })
     expect(readSettlementAmount('0', 'en').error).toBe('zero')
     expect(readSettlementAmount('1.00001', 'en').error).toBe('too-precise')
     expect(readSettlementAmount('25', 'en', units('20'))).toEqual({ units: units('25'), error: 'over' })

@@ -16,7 +16,7 @@ import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditL
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
 import { type AuthedContext, authedContext, authedUser } from '@middleware/authed-context';
-import { accountActor, assertTransactionsWritable, loadSharedAccountKeys, onlyWritableTransactions } from '@service/account/account-access';
+import { accountActor, assertTransactionsWritable, assertTransactionWritable, loadSharedAccountKeys, onlyWritableTransactions } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
@@ -404,12 +404,14 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   if (body.transactionDate !== undefined && !canEditTransactionDate(transaction)) {
     throw new BadRequestError('Only manual transactions can change date');
   }
+  if (body.description !== undefined) await assertTransactionWritable(DI.em, transactionId, accountActor(req));
   try {
     const previousDate = transaction.transactionDate;
     // A conflicting amount edit must also roll back any other fields in the request.
-    const applied = body.updatedAmount === undefined
-      ? await applyTransactionUpdate(transaction, body, context)
-      : await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
+    const changesBalanceAndDescription = body.description !== undefined && body.transactionDate !== undefined;
+    const applied = body.updatedAmount !== undefined || changesBalanceAndDescription
+      ? await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em))
+      : await applyTransactionUpdate(transaction, body, context);
     let updated = applied.transaction;
     if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
       // A new amount or date can make or break a transfer pair: match again over the row's old and
@@ -434,7 +436,7 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
 
 async function applyTransactionUpdate(
   initialTransaction: Transaction,
-  { attributedAppuserKey, categoryKey, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { attributedAppuserKey, categoryKey, description, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
   { tenant, tenantKey, user }: AuthedContext,
   amountEditEm?: EntityManager,
 ) {
@@ -625,6 +627,24 @@ async function applyTransactionUpdate(
   if (statementDateOverride !== undefined) {
     transaction.statementDateOverride = statementDateOverride ?? undefined;
     await em.persist(transaction).flush();
+  }
+  if (description !== undefined && description !== (transaction.description ?? '')) {
+    const previous = transaction.description ?? null;
+    transaction.description = description;
+    transaction.descriptionEditedByUser = true;
+    em.persist(transaction);
+    await TransactionAuditService.log(em, {
+      accountKey: transaction.accountKey?.accountKey ?? null,
+      actorAppuserKey: user.appuserKey,
+      actorType: TransactionAuditActorType.USER,
+      appuserKey: user.appuserKey,
+      changes: { description: { from: previous, to: description } },
+      eventType: TransactionAuditEventType.USER_EDIT,
+      source: 'user-edit',
+      tenantKey: tenant.tenantKey,
+      transactionKey: transaction.transactionKey,
+    }, { flush: false });
+    await em.flush();
   }
 
   return { ruleSuggestion, transaction };
