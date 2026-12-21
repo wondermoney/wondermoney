@@ -54,6 +54,16 @@ describe('projectPayoff', () => {
 });
 
 describe('compareStrategies', () => {
+  it('does not clear a one-cent debt with a half-cent monthly payment', () => {
+    const debt = { annualInterestRateBps: 0, balance: 0.01, id: 1, minimumPayment: 0.005 };
+    const projection = projectPayoff({ ...debt, monthlyPayment: debt.minimumPayment });
+    const { avalanche, snowball } = compareStrategies({ debts: [debt], extraBudget: 0 });
+
+    expect(projection.months).toBeNull();
+    expect(avalanche.perDebt[0]?.months).toBeNull();
+    expect(snowball.perDebt[0]?.months).toBeNull();
+  });
+
   it('uses the rest of the monthly budget in the month a priority debt clears', () => {
     const debts = [
       { annualInterestRateBps: 0, balance: 20, id: 1, minimumPayment: 30 },

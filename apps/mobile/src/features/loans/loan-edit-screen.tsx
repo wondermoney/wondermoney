@@ -71,25 +71,26 @@ export function createLoanMetadataChanges(
   if (current.type !== original.type) changes.type = current.type
   // Optional numeric fields can't be cleared via PATCH (baseLoanSchema keeps them optional, not
   // nullable) — blanking one back to empty is treated as a no-op rather than an unsendable "clear".
-  if (current.openingPrincipalBalance.trim() !== '' && current.openingPrincipalBalance !== String(original.openingPrincipalBalance)) {
-    changes.openingPrincipalBalance = Number(current.openingPrincipalBalance)
+  const principal = Number(current.openingPrincipalBalance)
+  if (current.openingPrincipalBalance.trim() !== '' && principal !== original.openingPrincipalBalance) {
+    changes.openingPrincipalBalance = principal
   }
   if (current.openingBalanceDate.trim() !== '' && current.openingBalanceDate !== original.openingBalanceDate) {
     changes.openingBalanceDate = current.openingBalanceDate
   }
-  const originalRegular = original.regularPaymentAmount === null ? '' : String(original.regularPaymentAmount)
-  if (current.regularPaymentAmount.trim() !== '' && current.regularPaymentAmount !== originalRegular) {
-    changes.regularPaymentAmount = Number(current.regularPaymentAmount)
+  const installment = Number(current.regularPaymentAmount)
+  if (current.regularPaymentAmount.trim() !== '' && installment !== original.regularPaymentAmount) {
+    changes.regularPaymentAmount = installment
   }
   // The stored value is basis points; the field shows a percentage, so the
   // comparison has to happen in the same unit or every save looks like a change.
-  const originalRate = original.annualInterestRateBps === null ? '' : String(basisPointsToPercent(original.annualInterestRateBps))
-  if (current.annualInterestRateBps.trim() !== '' && current.annualInterestRateBps !== originalRate) {
-    changes.annualInterestRateBps = percentToBasisPoints(Number(current.annualInterestRateBps))
+  const rate = percentToBasisPoints(Number(current.annualInterestRateBps))
+  if (current.annualInterestRateBps.trim() !== '' && rate !== original.annualInterestRateBps) {
+    changes.annualInterestRateBps = rate
   }
-  const originalTerm = original.termMonths === null ? '' : String(original.termMonths)
-  if (current.termMonths.trim() !== '' && current.termMonths !== originalTerm) {
-    changes.termMonths = Number(current.termMonths)
+  const term = Number(current.termMonths)
+  if (current.termMonths.trim() !== '' && term !== original.termMonths) {
+    changes.termMonths = term
   }
   // Unlike the numbers, the link can be cleared: PATCH takes null to unlink.
   if (current.securedAssetKey !== undefined && current.securedAssetKey !== (original.securedAssetKey ?? null)) {
@@ -140,8 +141,10 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const [type, setType] = useState<LoanType>(model.type)
   const [openingPrincipalBalance, setOpeningPrincipalBalance] = useState(() => formatNumberInput(model.openingPrincipalBalance, locale))
   const [openingBalanceDate, setOpeningBalanceDate] = useState(model.openingBalanceDate)
-  const [regularPaymentAmount, setRegularPaymentAmount] = useState(model.regularPaymentAmount === null ? '' : formatNumberInput(model.regularPaymentAmount, locale))
-  const [annualInterestRateBps, setAnnualInterestRateBps] = useState(model.annualInterestRateBps === null ? '' : formatNumberInput(basisPointsToPercent(model.annualInterestRateBps), locale))
+  const formatOptional = (value: number | null) => value === null ? '' : formatNumberInput(value, locale)
+  const formatRate = (bps: number | null) => formatOptional(bps === null ? null : basisPointsToPercent(bps))
+  const [regularPaymentAmount, setRegularPaymentAmount] = useState(() => formatOptional(model.regularPaymentAmount))
+  const [annualInterestRateBps, setAnnualInterestRateBps] = useState(() => formatRate(model.annualInterestRateBps))
   const [termMonths, setTermMonths] = useState(model.termMonths === null ? '' : String(model.termMonths))
   const [securedAssetKey, setSecuredAssetKey] = useState<number | null>(model.securedAssetKey ?? null)
   const [includeInNetWorth, setIncludeInNetWorth] = useState(model.includeInNetWorth)
@@ -220,6 +223,17 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
     try {
       const authoritative = await onRefreshAuthoritative()
       if (!authoritative) return
+      // Rebase the draft on fresh data while keeping only the values the user edited.
+      if (changes?.name === undefined) setName(authoritative.name)
+      if (changes?.providerName === undefined) setProviderName(authoritative.providerName ?? '')
+      if (changes?.notes === undefined) setNotes(authoritative.notes ?? '')
+      if (changes?.type === undefined) setType(authoritative.type)
+      if (changes?.openingPrincipalBalance === undefined) setOpeningPrincipalBalance(formatNumberInput(authoritative.openingPrincipalBalance, locale))
+      if (changes?.openingBalanceDate === undefined) setOpeningBalanceDate(authoritative.openingBalanceDate)
+      if (changes?.regularPaymentAmount === undefined) setRegularPaymentAmount(formatOptional(authoritative.regularPaymentAmount))
+      if (changes?.annualInterestRateBps === undefined) setAnnualInterestRateBps(formatRate(authoritative.annualInterestRateBps))
+      if (changes?.termMonths === undefined) setTermMonths(authoritative.termMonths === null ? '' : String(authoritative.termMonths))
+      if (changes?.securedAssetKey === undefined) setSecuredAssetKey(authoritative.securedAssetKey ?? null)
       setSaved(authoritative)
       setFailure(null)
       if (!preserveInclusionIntent) {

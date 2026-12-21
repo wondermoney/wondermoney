@@ -33,6 +33,19 @@ const concurrencyCases = concurrentMutations.flatMap((first) => concurrentMutati
 describe('goal guarded writes', () => {
   beforeEach(() => { mockEpochId = 8; mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
+  it('marks a cached debt strategy stale when a goal is archived', async () => {
+    const { client, wrapper } = setup()
+    const strategyKey = ['goals', 'debt-strategy', 8]
+    client.setQueryData(strategyKey, { debtIds: [3, 4] })
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit() })
+    const hook = await renderHook(() => useGoalMutations(), { wrapper })
+
+    await act(async () => { await hook.result.current.mutateAsync({ kind: 'archive', goalId: 3 }) })
+
+    expect(client.getQueryState(strategyKey)?.isInvalidated).toBe(true)
+    await hook.unmount(); client.clear()
+  })
+
   it.each([
     [{ kind: 'metadata', goalId: 3, value: { name: 'Reserve' } }, 'PATCH', '/v1/goals/3', { name: 'Reserve' }],
     [{ kind: 'link', goalId: 3, accountId: 42 }, 'POST', '/v1/goals/3/accounts', { accountKey: 42 }],
@@ -56,12 +69,13 @@ describe('goal guarded writes', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method, path })
     expect(mockWrite.mock.calls[0][1].body).toEqual(body)
-    expect(invalidate).toHaveBeenCalledTimes(4)
+    expect(invalidate).toHaveBeenCalledTimes(5)
     expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual([
       { queryKey: ['goals', 8], exact: true },
       { queryKey: ['goals', 'archived', 8], exact: true },
       { queryKey: ['goal', 8, 3], exact: true },
       { queryKey: ['goal-activity', 8, 3], exact: true },
+      { queryKey: ['goals', 'debt-strategy', 8], exact: true },
     ])
     expect(client.getQueryData(['accounts', 8])).toEqual({ canonical: 'accounts' })
     expect(client.getQueryData(['goal', 8, 3])).not.toEqual(raw)

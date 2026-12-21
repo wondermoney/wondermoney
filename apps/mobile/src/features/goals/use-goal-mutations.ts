@@ -16,7 +16,7 @@ import {
   goalReserveWriteSchema,
   type GoalMetadataWrite,
 } from './goals-contract'
-import { archivedGoalsKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
+import { archivedGoalsKey, debtStrategyKey, goalActivityKey, goalDetailKey, goalsKey } from './query-keys'
 
 export type GoalWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'network-ambiguous' | 'invalid-response' | 'general'
 
@@ -69,6 +69,7 @@ export function useGoalMutations() {
           queryClient.invalidateQueries({ queryKey: archivedGoalsKey(runtime.epochId), exact: true }),
           queryClient.invalidateQueries({ queryKey: goalDetailKey(runtime.epochId, mutation.goalId), exact: true }),
           queryClient.invalidateQueries({ queryKey: goalActivityKey(runtime.epochId, mutation.goalId), exact: true }),
+          queryClient.invalidateQueries({ queryKey: debtStrategyKey(runtime.epochId), exact: true }),
         ])
       }
       try {

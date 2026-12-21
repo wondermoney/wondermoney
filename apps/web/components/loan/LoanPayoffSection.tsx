@@ -45,13 +45,14 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   // React coalesce the edits while the previous projection stays on screen.
   const deferredExtra = useDeferredValue(extra);
 
-  const { data, error, isError, isFetching, isLoading, refetch } =
+  const { data, error, isError, isFetching, isLoading, isPlaceholderData, refetch } =
     useLoanProjection(
       loan.loanKey,
       { extra: deferredExtra },
       { enabled: !invalidExtra, placeholderData: keepPreviousData },
     );
   const projection = data?.projection;
+  const calculating = isLoading || isPlaceholderData || deferredExtra !== extra;
 
   const chartDateFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
@@ -77,7 +78,7 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
     <Section
       id="loan-payoff-heading"
       title={t("detail.payoff.title")}
-      busy={isLoading || isFetching}
+      busy={calculating || isFetching}
     >
       <div className="mb-8 max-w-sm">
         <Label htmlFor="loan-payoff-extra">{t("detail.payoff.extraLabel")}</Label>
@@ -103,7 +104,7 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
         ) : null}
       </div>
 
-      {invalidExtra ? null : isLoading ? (
+      {invalidExtra ? null : calculating ? (
         <p className="text-muted-foreground text-sm">{t("detail.loading")}</p>
       ) : isError ? (
         getApiErrorCode(error) ===

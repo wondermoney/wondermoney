@@ -44,6 +44,25 @@ describe('loan metadata editor', () => {
     expect(createLoanMetadataChanges(model, { ...currentFromModel, name: 'Renamed', notes: '' })).toEqual({ name: 'Renamed', notes: '' })
   })
 
+  it('does not resubmit loan terms when an equivalent number is typed with trailing zeros', () => {
+    expect(createLoanMetadataChanges(model, {
+      ...currentFromModel, name: 'Renamed', openingPrincipalBalance: '250000.00', regularPaymentAmount: '1200.0', annualInterestRateBps: '4.500',
+    })).toEqual({ name: 'Renamed' })
+  })
+
+  it('keeps a local edit and adopts untouched terms after refreshing the loan', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const refresh = jest.fn().mockResolvedValue({ ...model, openingPrincipalBalance: 260_000, notes: 'Updated elsewhere' })
+    const { view } = await renderEditor({ state: { status: 'refresh-error', model }, onRefreshAuthoritative: refresh, onSaveLoan: save })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed')
+    await fireEvent.press(view.getByRole('button', { name: 'Refresh loan data' }))
+
+    expect(view.getByLabelText('Opening principal balance').props.value).toBe('260000')
+    expect(view.getByLabelText('Notes').props.value).toBe('Updated elsewhere')
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Renamed' }))
+  })
+
   it('widens the diff to financial terms, coercing numeric strings and ignoring blanked optionals', () => {
     expect(createLoanMetadataChanges(model, { ...currentFromModel, type: 'PERSONAL_LOAN', openingPrincipalBalance: '300000', openingBalanceDate: '2026-02-01', regularPaymentAmount: '1500', annualInterestRateBps: '5', termMonths: '240' }))
       .toEqual({ type: 'PERSONAL_LOAN', openingPrincipalBalance: 300_000, openingBalanceDate: '2026-02-01', regularPaymentAmount: 1500, annualInterestRateBps: 500, termMonths: 240 })
