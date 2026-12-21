@@ -12,7 +12,6 @@ import { buildInstallmentSchedule } from '@service/installment/installment-sched
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
-import { userPreferencesSchema } from '@validators/preferences';
 
 import type { AssetRef, DataFileName, DataRows } from './restore-format';
 import { type ParsedExport, RestoreError } from './restore-reader';
@@ -427,7 +426,9 @@ class HouseholdRestore {
     }
     // The app preferences document is personal: only the exporter's own, and only onto the restoring member.
     const document = preferences.memberId === this.parsed.manifest.exportedBy.memberId ? (preferences.appPreferences ?? null) : null;
-    const stored = document === null ? null : JSON.stringify(userPreferencesSchema.parse(document));
+    // The reader already parsed it with `userPreferencesSchema` (`restore-format.ts`), which reports
+    // a bad value with its file and row; parsing again here could only throw a bare ZodError.
+    const stored = document === null ? null : JSON.stringify(document);
     await sql`
       update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language),
         preferences = coalesce(${stored}::jsonb, preferences), updated_at = ${this.now}

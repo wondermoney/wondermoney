@@ -104,7 +104,8 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.18 adds `appPreferences` to `data/preferences.json`: the exporting member's app preferences
  * document (`dashboardLayout`, the home sections' order and visibility; `onboardingGoals`; `aiHidden`;
  * `previewFeatures`) as the app reads it, or null when the stored document cannot be read. A
- * restore applies it to the restoring member only; an older export leaves theirs as it is.
+ * restore applies it to the restoring member only, replacing their whole document (a key the
+ * archive lacks takes its default); an older export leaves theirs as it is.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
