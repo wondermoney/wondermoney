@@ -44,6 +44,9 @@ deploy-hook job. Configure the production registry pull and deployment mechanism
 and test a refresh before changing this variable or moving DNS. Publishing an
 image alone does not update the running site.
 
+Scheduled runs explicitly check out main, even when the repository's default
+branch is develop. Their image tags identify that checked-out production commit.
+
 Station names are retained only in disposable deployment builders: VERCEL=1, or
 LANDING_EPHEMERAL_BUILD=1 set inside this Dockerfile. Local refreshes stay redacted
 and the existing committed-snapshot tests remain in force.
