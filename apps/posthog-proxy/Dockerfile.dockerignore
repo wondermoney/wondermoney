@@ -1,0 +1,4 @@
+**
+!apps
+!apps/posthog-proxy
+!apps/posthog-proxy/Caddyfile
