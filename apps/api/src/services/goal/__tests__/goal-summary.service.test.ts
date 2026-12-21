@@ -120,6 +120,22 @@ describe('buildGoalSummary', () => {
     expect(result.debtProjection?.paidOffAmount).toBe(700);
     expect(result.debtProjection?.progressPercentage).toBe(70);
     expect(result.debtProjection?.currentBalance).toBe(300);
+    expect(result).toMatchObject({ progressPercentage: 70, remainingToTarget: 300 });
+  });
+
+  it('keeps a debt with a remaining balance open after reserves reach its original amount', () => {
+    const result = buildGoalSummary({
+      assignedThisMonth: 0,
+      availableAmount: 1000,
+      debt: { currentBalance: 1250, minimumPayment: 100 },
+      isDebt: true,
+      now: new Date('2026-01-15T00:00:00.000Z'),
+      paused: false,
+      spentAmount: 0,
+      targetAmount: 1000,
+    });
+
+    expect(result).toMatchObject({ progressPercentage: 75, remainingToTarget: 250, status: 'on_track' });
   });
 
   it('projects from the reported balance even when it grew past the original balance', () => {

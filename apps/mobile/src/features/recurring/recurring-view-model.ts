@@ -97,8 +97,8 @@ export type RecurringAgendaEntry = Readonly<{
 
 export function mapRecurringOccurrences(input: { items: readonly RecurringOccurrenceDto[]; installments?: readonly InstallmentOccurrenceDto[] }): RecurringAgendaEntry[] {
   return [
-    ...input.items.map((item) => ({
-      key: `series-${item.seriesKey}-${item.date}`,
+    ...input.items.map((item, index) => ({
+      key: `series-${item.seriesKey}-${item.date}-${index}`,
       name: item.name,
       date: item.date,
       day: localCalendarDay(item.date),
@@ -116,7 +116,7 @@ export function mapRecurringOccurrences(input: { items: readonly RecurringOccurr
       status: item.status,
       installment: { number: item.installmentNumber, count: item.installmentCount },
     })),
-  ].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key))
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
 }
 
 export function mapRecurringSummary(summary: RecurringSummaryDto): RecurringSummaryViewModel {

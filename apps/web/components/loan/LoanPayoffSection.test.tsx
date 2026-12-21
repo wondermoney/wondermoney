@@ -18,6 +18,7 @@ import LoanPayoffSection from "./LoanPayoffSection";
 
 const query = vi.hoisted(() => ({
   error: null as Error | null,
+  awaitingExtra: false,
   refetch: vi.fn(),
 }));
 
@@ -34,7 +35,8 @@ vi.mock("@/lib/api/loan/useLoanProjection", () => ({
       };
     }
     const extra = filters.extra ?? 0;
-    const withExtra = extra > 0;
+    const isPlaceholderData = extra > 0 && query.awaitingExtra;
+    const withExtra = extra > 0 && !isPlaceholderData;
     return {
       data: {
         projection: {
@@ -58,8 +60,9 @@ vi.mock("@/lib/api/loan/useLoanProjection", () => ({
       },
       error: null,
       isError: false,
-      isFetching: false,
+      isFetching: isPlaceholderData,
       isLoading: false,
+      isPlaceholderData,
     };
   },
 }));
@@ -99,10 +102,24 @@ function renderSection() {
 afterEach(() => {
   cleanup();
   query.error = null;
+  query.awaitingExtra = false;
   query.refetch.mockClear();
 });
 
 describe("LoanPayoffSection", () => {
+  it("hides the old payoff date and chart while a new payment amount is being calculated", async () => {
+    query.awaitingExtra = true;
+    renderSection();
+    expect(screen.getByText("Sep 15, 2027")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Extra monthly payment"), {
+      target: { value: "100" },
+    });
+
+    await waitFor(() => expect(Boolean(screen.queryByText("Sep 15, 2027"))).toBe(false));
+    expect(screen.queryByTestId("payoff-chart")).toBeNull();
+  });
+
   it("shows the contract-only payoff and the baseline balance line", () => {
     renderSection();
 

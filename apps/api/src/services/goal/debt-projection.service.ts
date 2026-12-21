@@ -1,5 +1,5 @@
 import { monthlyLoanInterest } from '@service/loan/amortization-schedule';
-import { big, roundDisplay } from '@utils/money';
+import { addMoney, big, DISPLAY_SCALE, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
 
 /**
  * Debt payoff strategy comparison for debt-paydown goals.
@@ -42,27 +42,24 @@ interface SimDebt {
   totalInterest: number;
 }
 
-function round2(value: number): number {
-  // Not `Math.round((value + Number.EPSILON) * 100) / 100`: the EPSILON term fixes nothing at
-  // realistic money magnitudes, and Math.round is asymmetric for negatives. Delegates to the
-  // shared half-even helper.
-  return roundDisplay(value);
-}
-
 /**
  * Simulate paying a set of debts in a fixed priority order. Every debt pays its minimum
  * each month; the pooled `extraBudget` plus unused minimums go to active debts in priority order.
  */
 function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
-  const debts: SimDebt[] = order.map((debt) => ({
-    annualInterestRateBps: debt.annualInterestRateBps,
-    balance: Math.max(debt.balance, 0),
-    cleared: debt.balance <= 0,
-    id: debt.id,
-    minimumPayment: debt.minimumPayment,
-    months: debt.balance <= 0 ? 0 : null,
-    totalInterest: 0,
-  }));
+  // Post each scheduled minimum in cents before allocating and rolling over unused money.
+  const debts: SimDebt[] = order.map((debt) => {
+    const balance = Math.max(roundDisplay(debt.balance), 0);
+    return {
+      ...debt,
+      balance,
+      cleared: balance === 0,
+      minimumPayment: roundDisplay(debt.minimumPayment),
+      months: balance === 0 ? 0 : null,
+      totalInterest: 0,
+    };
+  });
+  const monthlyExtra = roundDisplay(extraBudget);
 
   let month = 0;
   while (debts.some((debt) => !debt.cleared) && month < MAX_MONTHS) {
@@ -72,22 +69,23 @@ function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
     for (const debt of debts) {
       if (debt.cleared) continue;
       const interest = monthlyLoanInterest(big(debt.balance), debt.annualInterestRateBps);
-      debt.balance = round2(debt.balance + interest);
-      debt.totalInterest = round2(debt.totalInterest + interest);
+      debt.balance = addMoney(debt.balance, interest, DISPLAY_SCALE);
+      debt.totalInterest = addMoney(debt.totalInterest, interest, DISPLAY_SCALE);
     }
 
-    let pool = extraBudget;
+    let pool = monthlyExtra;
     for (const debt of debts) {
       const minimum = Math.min(debt.minimumPayment, debt.balance);
-      debt.balance = round2(debt.balance - minimum);
-      pool = round2(pool + debt.minimumPayment - minimum);
+      debt.balance = subtractMoney(debt.balance, minimum, DISPLAY_SCALE);
+      const unused = subtractMoney(debt.minimumPayment, minimum, DISPLAY_SCALE);
+      pool = addMoney(pool, unused, DISPLAY_SCALE);
     }
 
     for (const debt of debts) {
       if (debt.cleared) continue;
       const payment = Math.min(pool, debt.balance);
-      pool = round2(pool - payment);
-      debt.balance = round2(debt.balance - payment);
+      pool = subtractMoney(pool, payment, DISPLAY_SCALE);
+      debt.balance = subtractMoney(debt.balance, payment, DISPLAY_SCALE);
       if (debt.balance <= 0) {
         debt.balance = 0;
         debt.cleared = true;
@@ -100,8 +98,8 @@ function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
   return {
     months,
     order: debts.map((debt) => debt.id),
-    perDebt: debts.map((debt) => ({ id: debt.id, months: debt.months, totalInterest: round2(debt.totalInterest) })),
-    totalInterest: round2(debts.reduce((sum, debt) => sum + debt.totalInterest, 0)),
+    perDebt: debts.map((debt) => ({ id: debt.id, months: debt.months, totalInterest: debt.totalInterest })),
+    totalInterest: sumMoney(debts.map((debt) => debt.totalInterest), DISPLAY_SCALE),
   };
 }
 

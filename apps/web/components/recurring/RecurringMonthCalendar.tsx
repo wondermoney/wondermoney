@@ -85,8 +85,8 @@ export function calendarItems(
   installments: readonly InstallmentOccurrence[] = [],
 ): CalendarItem[] {
   return [
-    ...items.map((item) => ({
-      key: `${item.seriesKey}-${item.date}`,
+    ...items.map((item, index) => ({
+      key: `${item.seriesKey}-${item.date}-${index}`,
       name: item.name,
       date: item.date,
       expectedAmount: item.expectedAmount,

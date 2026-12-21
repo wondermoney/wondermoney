@@ -19,11 +19,11 @@ export function shiftMonth(month: string, delta: number): string {
   return monthKey(new Date(year, monthIndex + delta, 1))
 }
 
-/** The first and last day listed in the selected month of the agenda. */
+/** The selected month plus the UTC days that can overlap it in the device calendar. */
 export function calendarRange(month: string): Readonly<{ from: string; to: string }> {
   const [year, monthIndex] = monthParts(month)
-  const start = new Date(year, monthIndex, 1)
-  const end = new Date(year, monthIndex + 1, 0)
+  const start = new Date(year, monthIndex, 0)
+  const end = new Date(year, monthIndex + 1, 1)
   return Object.freeze({ from: dayKey(start), to: dayKey(end) })
 }
 
