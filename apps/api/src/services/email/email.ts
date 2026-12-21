@@ -405,7 +405,7 @@ export async function sendBankRecoveryEmail(
   if (isEmailInterceptionEnabled()) return { code: 'intercepted', status: 'pre_acceptance_permanent' };
 
   if (!seam.send && resolveEmailDriver() !== 'resend') {
-    const outcome = await sendWithTransport({ from: payload.from, headers: payload.headers ?? {}, html: rendered.html, ...(inbox ? { replyTo: inbox } : {}), subject: rendered.subject, text: rendered.text, to: input.recipient }, input.signal ? { signal: input.signal } : {});
+    const outcome = await sendWithTransport({ from: payload.from, headers: input.unsubscribe.headers, html: rendered.html, ...(inbox ? { replyTo: inbox } : {}), subject: rendered.subject, text: rendered.text, to: input.recipient }, input.signal ? { signal: input.signal } : {});
     return toBankRecoveryOutcome(outcome);
   }
 
