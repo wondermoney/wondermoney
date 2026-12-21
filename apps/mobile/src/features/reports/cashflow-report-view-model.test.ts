@@ -3,6 +3,14 @@ import { mapCashflowReport } from './cashflow-report-view-model'
 const point = (month: string, income: number, expenses: number) => ({ month, income, expenses, net: income - expenses })
 
 describe('cashflow report view model', () => {
+  it('excludes months outside the viewer’s filter from the chart and its average', () => {
+    const result = mapCashflowReport({
+      data: [point('2026-05-01', 900, 0), point('2026-06-01', 200, 0), point('2026-07-01', 400, 0), point('2026-08-01', 1000, 0)],
+    }, { fromDate: '2026-06-15T12:00:00Z', toDate: '2026-07-21T12:00:00Z' })
+    expect(result.months).toEqual(['2026-06-01', '2026-07-01'])
+    expect(result.trailingNetAverage).toBe(300)
+  })
+
   it('maps points to indexed series coordinates and collects their months', () => {
     const result = mapCashflowReport({ data: [point('2026-06-01', 1000, 600), point('2026-07-01', 1200, 700)] })
     expect(result.points).toEqual([{ x: 0, income: 1000, expenses: 600, net: 400 }, { x: 1, income: 1200, expenses: 700, net: 500 }])

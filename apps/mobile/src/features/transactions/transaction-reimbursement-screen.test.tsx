@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
+import { reimbursementSuggestionsKey } from './query-keys'
 import type { LinkedTransactionDto, ReimbursementLinkDto, ReimbursementSuggestionDto, TransactionReimbursementsDto } from './reimbursements-contract'
 import { TransactionReimbursementScreen, SUGGESTION_SEARCH_DELAY_MS } from './transaction-reimbursement-screen'
 import { mapTransactions } from './transactions-view-model'
@@ -94,6 +95,21 @@ beforeEach(() => {
 })
 
 describe('Mark as reimbursement', () => {
+  it('keeps the typed amount but prevents saving above the refreshed suggestion balance', async () => {
+    let remainingAmount = 20
+    serve({ suggestions: () => [suggestion({ remainingAmount })] })
+    const { view, client } = await renderScreen()
+    await fireEvent.press(await view.findByRole('radio', { name: /^Corner shop/ }))
+    expect(view.getByTestId('transaction-reimbursement-save')).toBeEnabled()
+
+    remainingAmount = 5
+    await act(async () => { await client.invalidateQueries({ queryKey: reimbursementSuggestionsKey(3, 90, '') }) })
+    expect(await view.findByText('At most €5.00 can be linked.')).toBeOnTheScreen()
+    expect(view.getByLabelText('Amount to link')).toHaveDisplayValue('20')
+    expect(view.getByTestId('transaction-reimbursement-save')).toBeDisabled()
+    client.clear()
+  })
+
   it('distinguishes the applied offset, income and capacity after a settlement changes', async () => {
     serve({ links: {
       role: 'reimbursement', currencyCode: 'EUR', linkedAmount: 20, netAmount: 12, remainingAmount: 0,

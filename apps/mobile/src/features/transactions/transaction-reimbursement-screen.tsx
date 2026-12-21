@@ -70,7 +70,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   }, [search, settledSearch])
   const link = useLinkReimbursement()
   const unlink = useUnlinkReimbursement()
-  const [chosen, setChosen] = useState<ReimbursementSuggestionDto | null>(null)
+  const [chosenKey, setChosenKey] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -81,25 +81,28 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const hasReducedLink = existing.some(isReducedReimbursementLink)
   const remaining = links.data?.remainingAmount ?? 0
   const net = links.data?.netAmount ?? remaining
-  const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
-  const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
   const fullyLinked = linksReady && amountToUnits(remaining) === 0n
   const suggestions = useReimbursementSuggestions(transaction.id, settledSearch, linksReady && !fullyLinked)
+  const list = suggestions.data?.suggestions ?? []
+  const chosen = list.find((suggestion) => suggestion.transactionKey === chosenKey)
+  const suggestionsReady = suggestions.isSuccess && !suggestions.isFetching && search.trim() === settledSearch
+  const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
+  const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
 
   const pending = link.isPending || unlink.isPending
-  const canSave = linksReady && chosen !== null && read.units !== null && read.error === null && !pending && !fullyLinked
+  const canSave = linksReady && suggestionsReady && chosen !== undefined && read.units !== null && read.error === null && !pending && !fullyLinked
 
   const money = (value: number) => (currency ? formatMoneyForDisplay(value, { locale, currency }, amountsHidden) : String(value))
   const failureMessage = (caught: unknown) => t(`transactions.reimbursement.errors.${classifyReimbursementFailure(caught)}`)
 
   const choose = (suggestion: ReimbursementSuggestionDto) => {
     setError(null)
-    if (chosen?.transactionKey === suggestion.transactionKey) {
-      setChosen(null)
+    if (chosenKey === suggestion.transactionKey) {
+      setChosenKey(null)
       setAmount('')
       return
     }
-    setChosen(suggestion)
+    setChosenKey(suggestion.transactionKey)
     setAmount(formatUnitsForInput(defaultLinkAmountUnits(remaining, suggestion.remainingAmount), locale))
   }
 
@@ -138,7 +141,6 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const amountError = read.error === 'over'
     ? t('transactions.reimbursement.amountErrors.over', { amount: money(unitsToNumber(capUnits)) })
     : read.error ? t(`transactions.reimbursement.amountErrors.${read.error}`) : null
-  const list = suggestions.data?.suggestions ?? []
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen" visible>
@@ -243,7 +245,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
                   {list.map((suggestion, index) => (
                     <SuggestionLine
                       checked={chosen?.transactionKey === suggestion.transactionKey}
-                      disabled={pending}
+                      disabled={pending || !suggestionsReady}
                       first={index === 0}
                       key={suggestion.transactionKey}
                       locale={locale}

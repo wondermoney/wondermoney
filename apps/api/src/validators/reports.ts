@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { MEMBER_FILTER_VALUE } from '@service/household/member-attribution';
 import { isSupportedTimeZone, REPORT_DEFAULT_TIME_ZONE } from '@service/reports/report-months';
+import { positiveIntId } from '@validators/shared';
 
 /**
  * Reports filter envelope shared by every /v1/reports endpoint.
@@ -23,7 +24,7 @@ const optionalStringArray = z
   .optional();
 
 /** Like `optionalStringArray`, but every entry must be a positive integer key. */
-const optionalKeyArray = optionalStringArray.refine((keys) => keys === undefined || keys.every((key) => /^[1-9]\d*$/.test(key)), { message: 'Keys must be positive integers' });
+const optionalKeyArray = optionalStringArray.refine((keys) => keys === undefined || keys.every((key) => positiveIntId.safeParse(key).success), { message: 'Keys must be positive integers' });
 
 /**
  * An on/off switch as a query string carries it: `true`/`false` (or `1`/`0`), off when absent.
@@ -51,15 +52,15 @@ export { MAX_REPORT_RANGE_DAYS };
 export const memberKeysFilter = optionalStringArray.refine((keys) => keys === undefined || keys.every((key) => MEMBER_FILTER_VALUE.test(key)), { message: 'Member keys must be positive integers or "shared"' });
 
 export const reportFiltersSchema = z.object({
-  accountKeys: optionalStringArray,
-  categoryKeys: optionalStringArray,
+  accountKeys: optionalKeyArray,
+  categoryKeys: optionalKeyArray,
   currencyKey: z.string().optional(),
   fromDate: z.iso.datetime({ offset: true }).optional(),
   includePending: querySwitch,
   includeTransfers: querySwitch,
   /** Only what these members spent and earned, or Shared; see `memberKeysFilter`. */
   memberKeys: memberKeysFilter,
-  merchantKeys: optionalStringArray,
+  merchantKeys: optionalKeyArray,
   /** Tag keys; a transaction counts when it carries any of them. */
   tagKeys: optionalKeyArray,
   timezone: z

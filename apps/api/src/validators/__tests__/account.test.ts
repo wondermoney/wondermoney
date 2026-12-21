@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { acceptTransactionOCRImportRequestSchema, createOfflineAccountRequestSchema, createTransactionRequestSchema, getAccountsForecastRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+import { acceptTransactionOCRImportRequestSchema, createOfflineAccountRequestSchema, createTransactionRequestSchema, getAccountsForecastRequestSchema, getCreditCardStatementDetailRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+
+describe('credit card statement date', () => {
+  it('accepts a calendar day and rejects impossible dates before lookup', () => {
+    const parse = (statementDate: string) => getCreditCardStatementDetailRequestSchema.safeParse({ params: { accountId: '4', statementDate } });
+    expect(parse('2028-02-29').success).toBe(true);
+    for (const date of ['2026-02-29', '2026-04-31', '2026-13-01']) {
+      expect(parse(date).success).toBe(false);
+    }
+  });
+});
 
 describe('getAccountsForecastRequestSchema', () => {
   it('accepts a single decimal day count and defaults to 30 days when omitted', () => {

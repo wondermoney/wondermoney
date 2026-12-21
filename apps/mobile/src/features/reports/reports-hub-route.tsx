@@ -67,7 +67,7 @@ export function ReportsHubRoute() {
   let cashflowState: CashflowReportViewState
   if (cashflowQuery.isAccessTransition) cashflowState = { status: 'access-transition' }
   else if (cashflowQuery.isLoading) cashflowState = { status: 'loading' }
-  else if (cashflowQuery.data) cashflowState = { status: 'loaded', report: mapCashflowReport(cashflowQuery.data), completeness: cashflowQuery.data.completeness, refreshing: cashflowQuery.isFetching }
+  else if (cashflowQuery.data) cashflowState = { status: 'loaded', report: mapCashflowReport(cashflowQuery.data, filters), completeness: cashflowQuery.data.completeness, refreshing: cashflowQuery.isFetching }
   else if (cashflowQuery.error instanceof ApiError && cashflowQuery.error.code === 'invalid-response') cashflowState = { status: 'invalid-response' }
   else cashflowState = { status: 'error' }
 

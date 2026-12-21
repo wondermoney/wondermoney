@@ -107,6 +107,7 @@ function ReimbursementPicker({
   onLinked,
 }: PickerProps) {
   const t = useTranslations("transactionReimbursement");
+  const tCommon = useTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const formatCurrency = useFormatCurrency();
@@ -119,12 +120,19 @@ function ReimbursementPicker({
     transactionKey,
     debouncedSearch,
   );
-  const [selected, setSelected] = useState<ReimbursementSuggestion | null>(
-    null,
-  );
+  const [selectedKey, setSelectedKey] = useState<number | null>(null);
   const [amount, setAmount] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const list = suggestions.data ?? [];
+  const selected = list.find(
+    (suggestion) => suggestion.transactionKey === selectedKey,
+  );
+  const suggestionsReady =
+    suggestions.isSuccess &&
+    !suggestions.isFetching &&
+    search.trim() === debouncedSearch;
+  const busy = disabled || link.isPending;
 
   const maxUnits = selected
     ? defaultLinkUnits(ownRemaining, selected.remainingAmount)
@@ -143,7 +151,7 @@ function ReimbursementPicker({
   const showAmountError = submitted && amountError !== null;
 
   const choose = (suggestion: ReimbursementSuggestion) => {
-    setSelected(suggestion);
+    setSelectedKey(suggestion.transactionKey);
     setAmount(
       formatUnitsForInput(
         defaultLinkUnits(ownRemaining, suggestion.remainingAmount),
@@ -155,6 +163,7 @@ function ReimbursementPicker({
   };
 
   const submit = async () => {
+    if (busy || !suggestionsReady) return;
     setSubmitted(true);
     if (!selected || amountError !== null || parsed.units === null) return;
     setRefusal(null);
@@ -186,8 +195,6 @@ function ReimbursementPicker({
     onLinked();
   };
 
-  const list = suggestions.data ?? [];
-  const busy = disabled || link.isPending;
   const amountErrorId = `reimbursement-amount-error-${transactionKey}`;
 
   return (
@@ -213,7 +220,18 @@ function ReimbursementPicker({
           {t("loading")}
         </p>
       ) : suggestions.isError ? (
-        <p className="text-destructive-text text-xs">{t("errors.load")}</p>
+        <div className="flex items-center gap-2" role="status">
+          <p className="text-destructive-text text-xs">{t("errors.load")}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            loading={suggestions.isFetching}
+            onClick={() => void suggestions.refetch()}
+          >
+            {tCommon("try-again")}
+          </Button>
+        </div>
       ) : list.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           {debouncedSearch
@@ -234,7 +252,7 @@ function ReimbursementPicker({
                 <button
                   type="button"
                   aria-pressed={isSelected}
-                  disabled={busy}
+                  disabled={busy || !suggestionsReady}
                   className={cn(
                     "focus-visible:ring-ring flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
                     isSelected ? "bg-accent" : "hover:bg-accent",
@@ -315,7 +333,7 @@ function ReimbursementPicker({
           type="button"
           size="sm"
           loading={link.isPending}
-          disabled={busy || !selected}
+          disabled={busy || !suggestionsReady || !selected}
           onClick={() => void submit()}
         >
           {t("link")}
@@ -342,6 +360,7 @@ interface SectionProps {
 
 function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
   const t = useTranslations("transactionReimbursement");
+  const tCommon = useTranslations();
   const queryClient = useQueryClient();
   const notifyWriteError = useNotifyWriteError();
   const transactionKey = transaction.transactionKey;
@@ -357,7 +376,8 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
   const remaining =
     query.data?.remainingAmount ?? Math.abs(effectiveAmount(transaction));
   const canLink =
-    query.data?.role !== null && reimbursementRoleOf(transaction) !== null;
+    query.data?.role != null && reimbursementRoleOf(transaction) !== null;
+  const linksReady = query.isSuccess && !query.isFetching;
   const net = canLink
     ? (query.data?.netAmount ?? (hasExpiredLink ? undefined : remaining))
     : undefined;
@@ -392,7 +412,22 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
       </h3>
 
       {query.isError ? (
-        <p className="text-destructive-text text-xs">{t("errors.load")}</p>
+        <div className="flex items-center gap-2" role="status">
+          <p className="text-destructive-text text-xs">{t("errors.load")}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            loading={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {tCommon("try-again")}
+          </Button>
+        </div>
+      ) : query.isPending ? (
+        <p className="text-muted-foreground text-xs" role="status">
+          {tCommon("loading")}
+        </p>
       ) : null}
 
       {links.length > 0 ? (
@@ -478,7 +513,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
           role={role}
           currency={currency}
           ownRemaining={remaining}
-          disabled={disabled}
+          disabled={disabled || !linksReady}
           onCancel={() => setPicking(false)}
           onLinked={() => setPicking(false)}
         />
@@ -490,7 +525,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
             variant="outline"
             size="sm"
             className="shrink-0"
-            disabled={disabled || !query.data}
+            disabled={disabled || !linksReady}
             onClick={() => setPicking(true)}
           >
             {role === "reimbursement" ? t("mark") : t("find")}

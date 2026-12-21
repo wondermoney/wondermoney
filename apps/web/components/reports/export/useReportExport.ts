@@ -2,7 +2,7 @@
 
 import { serializeCsvRows } from "@wondermoney/shared/csv-escape";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 export interface UseReportExportOptions<T extends Record<string, unknown>> {
@@ -50,8 +50,11 @@ export function useReportExport<T extends Record<string, unknown>>({
   const t = useTranslations("reports.export");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const exporting = useRef(false);
 
   const exportData = async () => {
+    if (exporting.current) return;
+    exporting.current = true;
     setIsPending(true);
     setError(null);
 
@@ -90,6 +93,7 @@ export function useReportExport<T extends Record<string, unknown>>({
       setError(exportError);
       toast.error(t("error"));
     } finally {
+      exporting.current = false;
       setIsPending(false);
     }
   };

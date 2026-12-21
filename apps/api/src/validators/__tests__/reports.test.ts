@@ -11,6 +11,16 @@ const isoDaysApart = (days: number) => {
   return { fromDate: from.toISOString(), toDate: to.toISOString() };
 };
 
+describe('report filter keys', () => {
+  it.each(['accountKeys', 'categoryKeys', 'merchantKeys', 'tagKeys'] as const)('rejects malformed or unsafe %s', (field) => {
+    for (const value of ['0x10', '1e2', '1.5', '0', '9007199254740992']) {
+      expect(reportFiltersSchema.safeParse({ [field]: value }).success).toBe(false);
+    }
+    expect(reportFiltersSchema.parse({ [field]: ['3', '4'] })[field]).toEqual(['3', '4']);
+    expect(reportFiltersSchema.parse({ [field]: '3, 4' })[field]).toEqual(['3', '4']);
+  });
+});
+
 /**
  * An unbounded span lets one authenticated account force a full-history aggregation per request,
  * which the generous `read` rate-limit budget does not contain.
