@@ -61,11 +61,11 @@ export type SharePreview = Readonly<{
 }>
 
 /** A magnitude typed in the reader's format, in units; a leading sign is ignored. */
-function readMagnitude(text: string, locale: string): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
+function readMagnitude(text: string, locale: string, { positiveOnly = false } = {}): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
   const trimmed = text.trim()
   if (trimmed === '') return { units: null, error: null }
   const parsed = parseAmountInput(trimmed, locale)
-  if (parsed === null) return { units: null, error: 'invalid' }
+  if (parsed === null || (positiveOnly && (parsed.startsWith('-') || trimmed.endsWith('%')))) return { units: null, error: 'invalid' }
   const units = decimalToUnits(parsed.replace(/^[-+]/, ''))
   if (units === null) return { units: null, error: 'too-precise' }
   if (units === 0n) return { units: null, error: 'zero' }
@@ -314,7 +314,7 @@ export type SettlementAmountResult = Readonly<{ units: bigint | null; error: Set
 
 /** Reads a settlement's amount as a positive magnitude; more than `capUnits` (a linked transaction's remainder) is over. */
 export function readSettlementAmount(input: string, locale: string, capUnits: bigint | null = null): SettlementAmountResult {
-  const read = readMagnitude(input, locale)
+  const read = readMagnitude(input, locale, { positiveOnly: true })
   if (read.error === 'over-100') return { units: null, error: 'invalid' }
   if (read.error) return { units: null, error: read.error }
   if (read.units === null) return { units: null, error: null }

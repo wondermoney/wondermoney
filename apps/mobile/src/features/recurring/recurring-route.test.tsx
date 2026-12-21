@@ -1,6 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react-native'
 
 import { ApiError } from '@/lib/api/errors'
+import { inTimeZone } from '@/test/time-zone'
 
 import { RecurringRoute } from './recurring-route'
 import { recurringSummaryFixture } from './test-fixtures'
@@ -21,7 +22,7 @@ jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => 
 jest.mock('./use-recurring-items', () => ({ useRecurringItems: () => mockItems() }))
 jest.mock('./use-recurring-mutations', () => ({ useRecurringMutations: () => mockMutation() }))
 jest.mock('./use-recurring-summary', () => ({ useRecurringSummary: () => mockSummary() }))
-jest.mock('./use-recurring-occurrences', () => ({ useRecurringOccurrences: () => mockOccurrences() }))
+jest.mock('./use-recurring-occurrences', () => ({ useRecurringOccurrences: (from: string, to: string) => mockOccurrences(from, to) }))
 jest.mock('./recurring-screen', () => ({ RecurringScreen: (props: { state: { status: string } }) => { mockScreenProps = props; const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <Native.Text>{props.state.status}</Native.Text> } }))
 
 const base = { isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() }
@@ -50,6 +51,42 @@ describe('RecurringRoute', () => {
     mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
     const view = await render(<RecurringRoute />)
     expect(view.getByText('refresh-error')).toBeOnTheScreen()
+  })
+  it('shows when only the agenda failed to refresh while keeping its cached entries', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [] } })
+    mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+    mockOccurrences.mockReturnValue({ ...base, isRefreshFailure: true, data: { items: [] } })
+
+    const view = await render(<RecurringRoute />)
+
+    expect(view.getByText('refresh-error')).toBeOnTheScreen()
+  })
+  describe('in New York', () => {
+    inTimeZone('America/New_York')
+
+    it('includes a March payment booked on April 1 UTC but excludes an April date-only payment', async () => {
+      mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+      mockItems.mockReturnValue({ ...base, data: { items: [] } })
+      mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
+      const item = { currency: 'EUR', expectedAmount: 10, name: 'Rent', seriesKey: 1, status: 'paid' }
+      const items = [
+        { ...item, date: '2026-02-28T00:00:00.000Z' },
+        { ...item, date: '2026-04-01T02:30:00.000Z', name: 'March payment' },
+        { ...item, date: '2026-04-01T00:00:00.000Z' },
+      ]
+      mockOccurrences.mockImplementation((from: string, to: string) => ({
+        ...base,
+        data: { items: items.filter((occurrence) => occurrence.date.slice(0, 10) >= from && occurrence.date.slice(0, 10) <= to) },
+      }))
+      await render(<RecurringRoute />)
+
+      const changeMonth = mockScreenProps.onAgendaMonthChange as (month: string) => void
+      await act(() => changeMonth('2026-03'))
+
+      expect(mockOccurrences).toHaveBeenLastCalledWith('2026-02-28', '2026-04-01')
+      expect(mockScreenProps.state).toMatchObject({ agenda: [{ day: '2026-03-31', entries: [{ name: 'March payment' }] }] })
+    })
   })
   it('retries categories when refreshing an agenda whose category picker is unavailable', async () => {
     const refetch = jest.fn().mockResolvedValue({ isError: false })

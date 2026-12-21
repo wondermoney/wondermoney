@@ -403,14 +403,22 @@ function TransactionsContent({
   // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
   const amountWire = parseAmountInput(amountDraft, locale)
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
-    if (!onEditAmount || amountWire === null || (item.dateEditable && !dateDraft)) return
+    const amountMissing = item.settlementAmount === null && amountDraft.trim() === ''
+    if (!onEditAmount || (!amountMissing && amountWire === null) || (item.dateEditable && !dateDraft)) return
+    const changedAmount = amountWire !== null && Number(amountWire) !== item.settlementAmount ? amountWire : undefined
+    const description = descriptionDraft.trim()
+    const changedDescription = description !== (item.description ?? '').trim() ? description : undefined
     const changedDate = item.dateEditable && dateDraft && dateDraft !== localCalendarDay(item.date) ? dateDraft : undefined
+    if (changedAmount === undefined && changedDescription === undefined && changedDate === undefined) {
+      cancelEditAmount()
+      return
+    }
     void (async () => {
       setAmountSubmitting(true)
       setReviewResult(null)
       const result = changedDate
-        ? await onEditAmount(item.id, Number(amountWire) === item.settlementAmount ? undefined : amountWire, descriptionDraft, changedDate)
-        : await onEditAmount(item.id, amountWire, descriptionDraft)
+        ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
+        : await onEditAmount(item.id, changedAmount, changedDescription)
       setReviewResult(result)
       setAmountSubmitting(false)
       if (result === 'success') {
@@ -419,7 +427,7 @@ function TransactionsContent({
         setDescriptionDraft('')
       }
     })()
-  }, [onEditAmount, amountWire, descriptionDraft, dateDraft])
+  }, [onEditAmount, amountWire, amountDraft, cancelEditAmount, descriptionDraft, dateDraft])
   const openRowMenu = useCallback((id: number) => setRowMenuId(id), [])
   const openTagEditor = useCallback((id: number) => { setTagNotice(null); setTagEditId(id) }, [])
   const openSpentBy = useCallback((id: number) => setSpentById(id), [])
@@ -1595,6 +1603,7 @@ const TransactionRow = memo(function TransactionRow({
               <TextField
                 editable={!editing.amountSubmitting}
                 label={t('transactions.editDescriptionInput')}
+                maxLength={255}
                 multiline
                 onChangeText={editing.onDescriptionChange}
                 placeholder={t('transactions.descriptionPlaceholder')}
@@ -1602,7 +1611,7 @@ const TransactionRow = memo(function TransactionRow({
               />
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
-                <UiButton disabled={editing.amountSubmitting || !editing.amountReadable || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
+                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && (item.settlementAmount !== null || editing.amountDraft.trim() !== '')) || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
               </View>
             </View>
           ) : (

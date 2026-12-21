@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { pageColumn } from '@/components/ui/content-column'
-import { DateField } from '@/components/ui/date-field'
+import { DateField, parseIsoDate } from '@/components/ui/date-field'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormRowNote, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
@@ -31,7 +31,6 @@ const localToday = () => {
 type TransactionField = 'type' | 'asset' | 'quantity' | 'unitPrice' | 'date' | 'currency'
 
 const QUANTITY_PATTERN = /^(?:\d+(?:\.\d*)?|\.\d+)$/
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 function invalidFields(draft: {
   assetSymbol: string
@@ -46,7 +45,8 @@ function invalidFields(draft: {
   if (draft.assetSymbol.trim().length === 0) fields.add('asset')
   if (!(QUANTITY_PATTERN.test(draft.quantity.trim()) && Number(draft.quantity.trim()) > 0)) fields.add('quantity')
   if (!(QUANTITY_PATTERN.test(draft.unitPrice.trim()) && Number(draft.unitPrice.trim()) > 0)) fields.add('unitPrice')
-  if (!DATE_PATTERN.test(draft.transactionDate.trim())) fields.add('date')
+  const date = draft.transactionDate.trim()
+  if (!parseIsoDate(date) || date > localToday()) fields.add('date')
   if (draft.settlementCurrencyId === null) fields.add('currency')
   return fields
 }
@@ -92,7 +92,8 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
   const defaultType = transactionTypes.find((type) => type.name.toUpperCase() === 'BUY') ?? transactionTypes[0]
   const financialTransactionTypeId = chosenTypeId ?? defaultType?.financialTransactionTypeKey ?? null
   const isDividend = transactionTypes.some((type) => type.financialTransactionTypeKey === financialTransactionTypeId && type.name.toUpperCase() === 'DIVIDEND')
-  const [settlementCurrencyId, setSettlementCurrencyId] = useState<number | null>(defaultCurrencyId)
+  const [chosenCurrencyId, setSettlementCurrencyId] = useState<number | null>(null)
+  const settlementCurrencyId = chosenCurrencyId ?? defaultCurrencyId
   const [quantity, setQuantity] = useState('')
   const [unitPrice, setUnitPrice] = useState('')
   const [transactionDate, setTransactionDate] = useState(localToday)

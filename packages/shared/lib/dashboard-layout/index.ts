@@ -16,11 +16,14 @@
  * (`@wondermoney/shared/dashboard-layout`).
  */
 
+import type { OnboardingGoal } from '../onboarding-goals';
+
 /** Every section this release can render, in the default order. */
 export const DASHBOARD_SECTION_IDS = [
   'net-worth',
   'insights',
   'this-month',
+  'credit-cards',
   'balance-sheet',
   'cashflow',
   'loans',
@@ -132,4 +135,79 @@ export function setDashboardSectionHidden(
   return layout.map((entry) =>
     entry.id === id ? { id: entry.id, hidden } : { id: entry.id, hidden: entry.hidden },
   );
+}
+
+/**
+ * What each onboarding goal (`@wondermoney/shared/onboarding-goals`) puts first
+ * on the home, below net worth, and what it hides. `all_in_one` and `exploring`
+ * arrange nothing. Keyed by every goal this release offers, so a goal added there
+ * without a layout here is a type error; a stored id missing here (one a newer
+ * client stores) is ignored.
+ */
+const GOAL_LAYOUTS: Readonly<
+  Record<OnboardingGoal, { lead: readonly DashboardSectionId[]; hidden: readonly DashboardSectionId[] }>
+> = {
+  credit_card: {
+    lead: ['credit-cards', 'this-month', 'latest-transactions', 'cashflow'],
+    hidden: ['balance-sheet'],
+  },
+  spending: {
+    lead: ['this-month', 'latest-transactions', 'cashflow', 'credit-cards'],
+    hidden: ['balance-sheet'],
+  },
+  budget: {
+    lead: ['this-month', 'cashflow', 'latest-transactions', 'credit-cards'],
+    hidden: ['balance-sheet'],
+  },
+  investments_net_worth: {
+    lead: ['balance-sheet', 'insights', 'cashflow'],
+    hidden: [],
+  },
+  financial_freedom: {
+    lead: ['balance-sheet', 'cashflow', 'insights'],
+    hidden: [],
+  },
+  all_in_one: { lead: [], hidden: [] },
+  exploring: { lead: [], hidden: [] },
+};
+
+/**
+ * The home layout the onboarding goals ask for, in the order they were chosen,
+ * as a normal stored layout (every section, net worth first), or an empty list
+ * when they arrange nothing — the default order, so nothing needs saving.
+ *
+ * - The first goal's lead sections come first, then the next goal's that are
+ *   not listed yet, then every other section in the default order.
+ * - A section is hidden only when every chosen goal hides it; a goal that
+ *   arranges nothing (`all_in_one`, `exploring`) hides nothing.
+ * - Ids this release does not know are ignored, and a goal given twice counts
+ *   once.
+ *
+ * The API applies it when a person who has not finished onboarding saves their
+ * goals, and again when they change them, until they arrange the home
+ * themselves or finish onboarding; web and mobile only render the result.
+ */
+export function dashboardLayoutForGoals(goals: readonly string[]): DashboardLayoutEntry[] {
+  const chosen = [...new Set(goals)].flatMap((goal) => {
+    const layout = Object.prototype.hasOwnProperty.call(GOAL_LAYOUTS, goal)
+      ? GOAL_LAYOUTS[goal as OnboardingGoal]
+      : undefined;
+    return layout ? [layout] : [];
+  });
+
+  const order: DashboardSectionId[] = [];
+  for (const layout of chosen) {
+    for (const id of layout.lead) if (!order.includes(id)) order.push(id);
+  }
+  if (order.length === 0) return [];
+
+  const hidden = (id: DashboardSectionId) => chosen.every((layout) => layout.hidden.includes(id));
+  for (const id of DASHBOARD_SECTION_IDS) {
+    if (id !== PINNED_DASHBOARD_SECTION_ID && !order.includes(id)) order.push(id);
+  }
+
+  return [
+    { id: PINNED_DASHBOARD_SECTION_ID, hidden: false },
+    ...order.map((id) => ({ id, hidden: hidden(id) })),
+  ];
 }

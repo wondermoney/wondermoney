@@ -38,6 +38,7 @@ import {
   BalanceSheetSection,
   type BudgetMonthRow,
   CashflowSection,
+  CreditCardsSection,
   InsightsSection,
   type InsightsState,
   LatestTransactionsSection,
@@ -56,6 +57,7 @@ import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
 import type { LoanDto } from '@/features/loans/loans-contract'
+import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
 import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
 
 export type NetWorthData = {
@@ -101,6 +103,8 @@ export type HomeSections = {
   month: SectionState<readonly BudgetMonthRow[]>
   cashflow: SectionState<CashflowView>
   loans: SectionState<{ upcoming: readonly LoanDto[]; hasLoans: boolean }>
+  /** Each visible card's open statement; null or absent while the viewer sees no card, so nothing renders. */
+  creditCards?: SectionState<readonly CreditCardSummaryDto[]> | null
   latest: SectionState<{ review: TransactionReviewSummaryDto | null; transactions: readonly TransactionDto[] }>
   /** Deterministic insights, with "Spent most on" as the fallback when none fires. */
   insights: InsightsState
@@ -127,6 +131,7 @@ export type NetWorthScreenProps = {
   onRetryBudgets: () => void
   onRetryCashflow: () => void
   onRetryLoans: () => void
+  onRetryCreditCards?: () => void
   onRetryLatest: () => void
   onDismissSetup: () => void
   onDismissBankAlert?: () => void
@@ -143,8 +148,8 @@ export type NetWorthScreenProps = {
  * its change since last month and over the history, what is owned and owed,
  * the month-closing trend), then any bank connection alert, the setup checklist,
  * and the remaining sections in the person's saved order — this month's budgets,
- * the balance sheet, net cash flow, the next loan payments and the latest
- * transactions. Every section loads on its own, so one failed request costs
+ * the credit cards, the balance sheet, net cash flow, the next loan payments and
+ * the latest transactions. Every section loads on its own, so one failed request costs
  * one section, not the page.
  */
 export function NetWorthScreen(props: NetWorthScreenProps) {
@@ -175,6 +180,15 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
   const sectionNodes: Record<Exclude<DashboardSectionId, 'net-worth'>, ReactNode> = {
     insights: <InsightsSection fallbackCurrency={currency} locale={locale} onNavigate={props.onNavigate} state={sections.insights} />,
     'this-month': <ThisMonthSection locale={locale} onNavigate={props.onNavigate} onRetry={props.onRetryBudgets} state={sections.month} today={today} />,
+    'credit-cards': sections.creditCards ? (
+      <CreditCardsSection
+        accountMarks={sections.accountMarks}
+        locale={locale}
+        onNavigate={props.onNavigate}
+        onRetry={() => props.onRetryCreditCards?.()}
+        state={sections.creditCards}
+      />
+    ) : null,
     'balance-sheet': sheet && hasSheet ? (
       <BalanceSheetSection
         accountMarks={sections.accountMarks}

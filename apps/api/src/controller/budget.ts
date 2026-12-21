@@ -276,10 +276,8 @@ export async function editBudget(req: Request, res: Response) {
     deletedAt: undefined,
   });
   if (!budget) throw new NotFoundError('Budget not found');
-  if (name !== undefined) {
-    budget.name = name;
-    budget.description = description;
-  }
+  if (name !== undefined) budget.name = name;
+  if (description !== undefined) budget.description = description;
   if (periodStartDay !== undefined) budget.periodStartDay = periodStartDay;
   if (rolloverCarriesOverspend !== undefined) budget.rolloverCarriesOverspend = rolloverCarriesOverspend;
   await DI.em.persist(budget).flush();

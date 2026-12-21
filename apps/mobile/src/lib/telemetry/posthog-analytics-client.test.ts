@@ -1,6 +1,7 @@
 const mockCapture = jest.fn()
 const mockConstructor = jest.fn()
 const mockIdentify = jest.fn()
+const mockSetPersonProperties = jest.fn()
 const mockReset = jest.fn()
 const mockOptOut = jest.fn(async () => undefined)
 const mockOptIn = jest.fn(async () => undefined)
@@ -16,6 +17,7 @@ jest.mock('posthog-react-native', () => ({
     }
     capture = mockCapture
     identify = mockIdentify
+    setPersonProperties = mockSetPersonProperties
     reset = mockReset
     optOut = mockOptOut
     optIn = mockOptIn
@@ -34,6 +36,7 @@ describe('createPostHogAnalyticsClient', () => {
     mockCapture.mockReset()
     mockConstructor.mockReset()
     mockIdentify.mockReset()
+    mockSetPersonProperties.mockReset()
     mockReset.mockReset()
     mockRegister.mockClear()
   })
@@ -63,6 +66,17 @@ describe('createPostHogAnalyticsClient', () => {
     expect(mockCapture).toHaveBeenCalledWith('feedback_submitted', { category: 'bug' })
   })
 
+  it('forwards a list property, and the person properties it is given, as plain lists', () => {
+    const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
+    const goals = Object.freeze(['credit_card', 'budget'] as const)
+
+    client.capture('onboarding_goals_selected', { goals })
+    client.setPersonProperties({ onboarding_goals: goals })
+
+    expect(mockCapture).toHaveBeenCalledWith('onboarding_goals_selected', { goals: ['credit_card', 'budget'] })
+    expect(mockSetPersonProperties).toHaveBeenCalledWith({ onboarding_goals: ['credit_card', 'budget'] })
+  })
+
   it('identifies with the id alone, never with person properties, and resets', () => {
     const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
 
@@ -71,7 +85,7 @@ describe('createPostHogAnalyticsClient', () => {
 
     expect(mockIdentify.mock.calls).toEqual([['d429ca40-d20c-4c37-bfbd-f1dbaeced27a']])
     expect(mockReset).toHaveBeenCalledTimes(1)
-    expect(Object.keys(client)).toEqual(['capture', 'identify', 'reset', 'optOut', 'optIn'])
+    expect(Object.keys(client)).toEqual(['capture', 'identify', 'setPersonProperties', 'reset', 'optOut', 'optIn'])
     expect(client).not.toHaveProperty('alias')
     expect(Object.isFrozen(client)).toBe(true)
   })

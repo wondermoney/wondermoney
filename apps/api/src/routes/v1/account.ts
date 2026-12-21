@@ -47,7 +47,7 @@ import {
   updateTransactionMerchant,
   updateTransactions,
 } from '@controller/account';
-import { getCreditCardStatementDetailHandler, getCreditCardStatementsHandler, putCreditCardSettings } from '@controller/account/credit-card';
+import { getCreditCardStatementDetailHandler, getCreditCardStatementsHandler, getCreditCardSummariesHandler, putCreditCardSettings } from '@controller/account/credit-card';
 import { setTransactionTags } from '@controller/tag';
 import { getReimbursementSuggestions, getTransactionReimbursements, linkReimbursement, unlinkReimbursement } from '@controller/transaction-reimbursement';
 import { removeTransactionSplits, setTransactionSplits } from '@controller/transaction-split';
@@ -106,6 +106,7 @@ router.delete('/transaction/:transactionId/attachments/:attachmentId', requireWr
 router.get('/cashflow', getAccountsCashflow);
 router.get('/forecast', getAccountsForecast);
 router.get('/balance-series', getBalanceSeriesController);
+router.get('/credit-cards', getCreditCardSummariesHandler);
 router.patch('/:accountId', requireWritableAccount, updateAccount);
 router.delete('/:accountId', requireWritableAccount, deleteAccount);
 router.get('/:accountId/metrics', getAccountMetrics);

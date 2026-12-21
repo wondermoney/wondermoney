@@ -1,10 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it } from 'vitest';
 
 import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
+import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
+import { AppuserTenant } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Budget } from '@entity/Budget';
 import { Category } from '@entity/Category';
@@ -656,6 +659,100 @@ describe('household restore', () => {
       expect(appuser.currencyKey.code).toBe('EUR');
       const [preference] = await db.em().getConnection().execute<{ budget_alerts_enabled: boolean; weekly_insights_enabled: boolean }[]>('select budget_alerts_enabled, weekly_insights_enabled from email_notification_preference where appuser_key = ?', [target.appuser.appuserKey]);
       expect(preference).toEqual({ budget_alerts_enabled: false, weekly_insights_enabled: false });
+    });
+
+    describe('app preferences', () => {
+      const restorerOwn = { aiHidden: false, dashboardLayout: [{ hidden: true, id: 'budgets' }], onboardingGoals: ['save_more'], previewFeatures: false };
+      const preferencesOf = async (appuserKey: number) => (await db.em().fork().findOneOrFail(Appuser, { appuserKey }, { filters: false })).preferences;
+
+      /** An empty household whose restoring member already has a document, with a second member who has their own. */
+      async function targetWithMembers() {
+        const em = db.em();
+        const target = await emptyHousehold(em);
+        target.appuser.preferences = restorerOwn;
+        const housemate = em.create(Appuser, {
+          currencyKey: target.appuser.currencyKey, emailAddress: `housemate-${randomUUID()}@example.test`, externalUserId: randomUUID(), firstName: 'Housemate',
+          preferences: { aiHidden: true, dashboardLayout: [{ hidden: true, id: 'portfolio' }], onboardingGoals: ['invest'], previewFeatures: true },
+        }, { partial: true });
+        em.create(AppuserTenant, { appuserKey: housemate, recordActive: true, tenantKey: target.tenant }, { partial: true });
+        await em.flush();
+        return { housemate, housemateOwn: { ...housemate.preferences }, target };
+      }
+
+      it("restores the exporter's home layout, goals and switches onto the restoring member alone", async () => {
+        const { owner } = await richHousehold(db.em());
+        const { housemate, housemateOwn, target } = await targetWithMembers();
+
+        await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+        expect(await preferencesOf(target.appuser.appuserKey)).toEqual(RICH_APP_PREFERENCES);
+        expect(await preferencesOf(housemate.appuserKey)).toEqual(housemateOwn);
+      });
+
+      it("never applies another member's document, whatever an edited export holds", async () => {
+        const { owner } = await richHousehold(db.em());
+        const partner = await addPartner(db.em(), owner);
+        const parsed = await parsedExportOf(scopeOf(owner));
+        const partnerId = parsed.rows.members.find((member) => !member.isExporter && member.firstName === partner.firstName)!.id;
+        const exporterRow = parsed.rows.preferences[0]!;
+        const theirs = { aiHidden: true, dashboardLayout: [{ hidden: true, id: 'theirs' }], onboardingGoals: ['theirs'], previewFeatures: true };
+        // Another member's row, first in the file: the exporter's own document is the one restored.
+        parsed.rows.preferences = [{ ...exporterRow, appPreferences: theirs, memberId: partnerId }, exporterRow];
+        const { housemate, housemateOwn, target } = await targetWithMembers();
+
+        await restore(scopeOf(target), parsed);
+
+        expect(await preferencesOf(target.appuser.appuserKey)).toEqual(RICH_APP_PREFERENCES);
+        expect(await preferencesOf(housemate.appuserKey)).toEqual(housemateOwn);
+
+        // With only the other member's row left, nobody's document changes.
+        parsed.rows.preferences = [{ ...exporterRow, appPreferences: theirs, memberId: partnerId }];
+        const again = await targetWithMembers();
+        await restore(scopeOf(again.target), parsed);
+        expect(await preferencesOf(again.target.appuser.appuserKey)).toEqual(restorerOwn);
+        expect(await preferencesOf(again.housemate.appuserKey)).toEqual(again.housemateOwn);
+      });
+
+      it("keeps the restoring member's own document for an export without one", async () => {
+        const { owner } = await richHousehold(db.em());
+        const parsed = await parsedExportOf(scopeOf(owner));
+        parsed.manifest.formatVersion = '1.17';
+        for (const row of parsed.rows.preferences) delete row.appPreferences;
+        const { target } = await targetWithMembers();
+
+        await restore(scopeOf(target), parsed);
+
+        expect(await preferencesOf(target.appuser.appuserKey)).toEqual(restorerOwn);
+      });
+
+      it('writes nothing to the document on a dry run', async () => {
+        const { owner } = await richHousehold(db.em());
+        const { target } = await targetWithMembers();
+
+        await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)), { dryRun: true });
+
+        expect(await preferencesOf(target.appuser.appuserKey)).toEqual(restorerOwn);
+      });
+    });
+
+    it("applies none of another member's preferences when the exporter's own row is missing", async () => {
+      const { owner } = await richHousehold(db.em());
+      const partner = await addPartner(db.em(), owner);
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const partnerId = parsed.rows.members.find((member) => !member.isExporter && member.firstName === partner.firstName)!.id;
+      const exporterRow = parsed.rows.preferences.find((row) => row.memberId === parsed.manifest.exportedBy.memberId)!;
+      // Only the other member's row is left, in a currency this server does not have: it is never read.
+      parsed.rows.preferences = [{ ...exporterRow, currency: 'XQQ', language: 'ES', memberId: partnerId }];
+      const target = await emptyHousehold(db.em(), { currency: 'USD' });
+
+      const { summary } = await restore(scopeOf(target), parsed);
+
+      expect(summary.warnings).not.toContainEqual(expect.objectContaining({ code: 'currency_changed' }));
+      expect(summary.counts.preferences).toBeUndefined();
+      const appuser = await db.em().fork().findOneOrFail(Appuser, { appuserKey: target.appuser.appuserKey }, { filters: false, populate: ['currencyKey'] });
+      expect({ currency: appuser.currencyKey.code, language: appuser.language }).toEqual({ currency: 'USD', language: target.appuser.language });
+      const preferences = await db.em().getConnection().execute('select 1 from email_notification_preference where appuser_key = ?', [target.appuser.appuserKey]);
+      expect(preferences).toEqual([]);
     });
 
     describe('account language', () => {

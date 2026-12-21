@@ -48,6 +48,14 @@ jest.mock('@/features/household/use-household-members', () => ({
 jest.mock('./use-net-worth', () => ({ useNetWorth: (member?: string) => { mockMemberArgs.netWorth = member; return mocks.netWorth } }))
 jest.mock('./use-net-worth-history', () => ({ useNetWorthHistory: (_months: number, member?: string) => { mockMemberArgs.history = member; return mocks.history } }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mocks.accounts }))
+const mockCreditCardArgs: { member?: string; enabled?: boolean } = {}
+jest.mock('@/features/accounts/use-credit-card-summaries', () => ({
+  useCreditCardSummaries: (member: string | undefined, enabled: boolean) => {
+    mockCreditCardArgs.member = member
+    mockCreditCardArgs.enabled = enabled
+    return mocks.creditCards
+  },
+}))
 jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => true }))
 jest.mock('@/features/budgets/use-budgets', () => ({ useBudgets: () => mocks.budgets }))
 jest.mock('@/features/loans/use-loans', () => ({ useLoans: () => mocks.loans }))
@@ -91,6 +99,7 @@ jest.mock('@/features/preferences/use-dashboard-layout', () => ({
       { id: 'net-worth', hidden: false },
       { id: 'insights', hidden: false },
       { id: 'this-month', hidden: false },
+      { id: 'credit-cards', hidden: false },
       { id: 'balance-sheet', hidden: false },
       { id: 'cashflow', hidden: false },
       { id: 'loans', hidden: false },
@@ -142,6 +151,7 @@ describe('NetWorthRoute', () => {
       cashflow: loaded({ cashflow: [] }),
       cashflowComparison: loaded({ cashflow: [] }),
       portfolios: loaded({ portfolios: [] }),
+      creditCards: idle(),
     }
   })
 
@@ -169,6 +179,27 @@ describe('NetWorthRoute', () => {
     await fireEvent.press(view.getByTestId('member-filter'))
     await fireEvent.press(view.getByRole('radio', { name: 'Shared' }))
     expect(mockMemberArgs).toMatchObject({ netWorth: 'shared', cashflow: 'shared', latest: { memberKeys: ['shared'] } })
+    expect(mockCreditCardArgs.member).toBe('shared')
+  })
+
+  it('asks for the credit cards only when the accounts include a card, and lists them', async () => {
+    const without = await renderRoute()
+    expect(mockCreditCardArgs.enabled).toBe(false)
+    expect(without.queryByTestId('home-credit-cards')).toBeNull()
+    without.unmount()
+
+    mocks.accounts = loaded({ accounts: [{ accountKey: 7, creditCard: { statementCloseDay: 25, paymentDueDay: 10, creditLimit: null } }] })
+    mocks.creditCards = loaded({ creditCards: [{
+      accountKey: 7, accountName: 'Visa', currency: 'EUR', installments: { amount: 0, count: 0 },
+      openStatement: { balance: 12, charges: 12, dueDate: '2026-12-10', payments: 0, periodEnd: '2026-11-25', periodStart: '2026-10-26' },
+      unpaid: null,
+    }] })
+    const view = await renderRoute()
+    expect(mockCreditCardArgs.enabled).toBe(true)
+    expect(view.getByTestId('home-credit-cards')).toBeOnTheScreen()
+    expect(view.getByText('Visa')).toBeOnTheScreen()
+    await pullToRefresh()
+    expect(mocks.creditCards!.refetch).toHaveBeenCalled()
   })
 
   it('asks every section again on pull to refresh, the top spending category included', async () => {

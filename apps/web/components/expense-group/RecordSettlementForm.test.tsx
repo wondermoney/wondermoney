@@ -148,6 +148,66 @@ const amountField = () =>
   screen.getByRole("textbox", { name: "Amount" }) as HTMLInputElement;
 const submit = () => screen.getByRole("button", { name: "Record settlement" });
 
+test.each(["-20", "1000000%"])(
+  "does not turn %s into a positive payment",
+  async (input) => {
+    const user = userEvent.setup();
+    renderForm({
+      fromMemberKey: 3,
+      toMemberKey: 1,
+      amount: 20,
+      currencyCode: "EUR",
+    });
+    await user.clear(amountField());
+    await user.type(amountField(), input);
+    await user.click(submit());
+
+    assert.ok(
+      screen.getByText(
+        enExpenseGroups.expenseGroups.settlement["amount-invalid"],
+      ),
+    );
+    assert.equal(apiMock.post.mock.calls.length, 0);
+  },
+);
+
+test("hides transactions from the previous currency while new suggestions load", async () => {
+  const user = userEvent.setup();
+  renderForm({
+    fromMemberKey: 3,
+    toMemberKey: 1,
+    amount: 20,
+    currencyCode: "EUR",
+  });
+  await screen.findByRole("button", { name: /Transfer from Sam/ });
+  type SuggestionResponse = { data: { suggestions: SettlementSuggestion[] } };
+  let resolve!: (value: SuggestionResponse) => void;
+  const promise = new Promise<SuggestionResponse>((complete) => {
+    resolve = complete;
+  });
+  apiMock.get.mockReturnValueOnce(promise);
+
+  await pickOption(user, "Currency", "USD");
+  assert.equal(
+    screen.queryByRole("button", { name: /Transfer from Sam/ }),
+    null,
+  );
+
+  resolve({
+    data: {
+      suggestions: [
+        {
+          ...transfer,
+          description: "Dollar payment",
+          currencyCode: "USD",
+          transactionKey: 56,
+        },
+      ],
+    },
+  });
+  assert.ok(await screen.findByRole("button", { name: /Dollar payment/ }));
+});
+
 test("records a suggested payment, prefilled, linked to the money that came in", async () => {
   const user = userEvent.setup();
   apiMock.post.mockResolvedValue({ data: { settlement: {} } });

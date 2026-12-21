@@ -385,7 +385,9 @@
       "back": "Volver al inicio",
       "sections": {
         "net-worth": "Patrimonio neto",
+        "insights": "Información",
         "this-month": "Este mes",
+        "credit-cards": "Tarjetas de crédito",
         "balance-sheet": "Balance",
         "cashflow": "Flujo de caja neto",
         "loans": "Préstamos",
@@ -492,6 +494,16 @@
       "noneDueTitle": "No hay pagos de préstamos previstos",
       "noneDueBody": "Aquí aparecen los préstamos activos con una próxima fecha de pago.",
       "action": "Ver préstamos"
+    },
+    "creditCards": {
+      "title": "Tarjetas de crédito",
+      "unnamed": "Tarjeta de crédito",
+      "view": "Ver los extractos de {{name}}",
+      "open": "Extracto abierto, cierra el {{close}}, vence el {{due}}",
+      "installments_one": "{{count}} cuota en este extracto: {{amount}}",
+      "installments_other": "{{count}} cuotas en este extracto: {{amount}}",
+      "unpaid": "Pendiente de los extractos cerrados: {{amount}} hasta el {{due}}",
+      "overdue": "Vencido: {{amount}} de los extractos cerrados, vencía el {{due}}"
     },
     "latest": {
       "title": "Últimas transacciones",
@@ -2356,6 +2368,7 @@
         "over": "En la transacción vinculada quedan como máximo {{amount}}."
       },
       "linkTitle": "Transacción vinculada",
+      "unlink": "Desvincular transacción",
       "linkHint": "Opcional: el dinero que se movió. Deja de contar como ingreso o gasto.",
       "searchLabel": "Buscar transacciones",
       "searchPlaceholder": "Descripción o comercio",
@@ -4265,6 +4278,7 @@
           "all_in_one": "Verlo todo en un solo lugar",
           "spending": "Entender adónde va mi dinero",
           "budget": "Crear un mejor presupuesto",
+          "credit_card": "Tener mi tarjeta de crédito bajo control",
           "investments_net_worth": "Seguir inversiones y patrimonio",
           "financial_freedom": "Planificar objetivos a largo plazo",
           "exploring": "Solo estoy explorando"
@@ -4275,6 +4289,7 @@
           "all_in_one": "Reúne cuentas, presupuestos e inversiones compatibles.",
           "spending": "Ver a dónde va el dinero cada mes.",
           "budget": "Convertir el gasto en un plan simple.",
+          "credit_card": "Ver cada extracto, su fecha de vencimiento y lo que llega en cuotas.",
           "investments_net_worth": "Mantener juntos efectivo, inversiones y patrimonio neto.",
           "financial_freedom": "Mantener el foco en objetivos a largo plazo.",
           "exploring": "Explora primero cómo funciona."

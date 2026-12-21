@@ -18,6 +18,21 @@ import { detectRecurringCandidatesForTenant } from '../recurring-detection.servi
 describe('recurring detection and transaction status', () => {
   const db = useTestDatabase();
 
+  it('finds an annual payment from three consecutive charges', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const merchant = await addMerchant(em, household, 'Annual membership');
+    for (const year of [2024, 2025, 2026]) {
+      await addTransaction(em, household, { amount: -120, date: new Date(Date.UTC(year, 0, 15, 12)), merchant, status: 'BOOKED' });
+    }
+
+    await detectRecurringCandidatesForTenant(household.tenant.tenantKey, { referenceDate: new Date('2026-02-01T00:00:00Z') });
+
+    expect(await db.em().find(RecurringSeries, {})).toMatchObject([
+      { cadence: 'yearly', nextExpectedAt: new Date('2027-01-15T12:00:00Z'), occurrenceCount: 3 },
+    ]);
+  });
+
   async function seedMonthlyCharges(statuses: (null | StatusName)[]) {
     const em = db.em();
     const household = await seedHousehold(em);

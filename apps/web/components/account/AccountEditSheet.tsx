@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -49,6 +49,7 @@ import {
   isHouseholdReadOnlyError,
 } from "@/lib/api/errors";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
+import { formatLocaleNumberInput, parseLocaleNumber } from "@/lib/utils/number";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -87,6 +88,7 @@ const buildFormSchema = (nameRequired: string) =>
 type FormSchema = z.infer<ReturnType<typeof buildFormSchema>>;
 
 const dayOfMonth = (value: string): number | null => {
+  if (!/^\d{1,2}$/.test(value.trim())) return null;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : null;
 };
@@ -101,6 +103,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
   onOpenChange,
 }) => {
   const t = useTranslations();
+  const locale = useLocale();
   const { members } = useHouseholdMembers();
   // Attribution only means something with someone to attribute to; the API also refuses it
   // (403 `account_owner_required`) from anyone but the owner.
@@ -164,54 +167,46 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
     String(creditCard?.paymentDueDay ?? 1),
   );
   const [creditLimit, setCreditLimit] = useState(
-    creditCard?.creditLimit == null ? "" : String(creditCard.creditLimit),
+    formatLocaleNumberInput(creditCard?.creditLimit, locale),
   );
   const [minimumPaymentPercent, setMinimumPaymentPercent] = useState(
-    creditCard?.minimumPaymentPercent == null
-      ? ""
-      : String(creditCard.minimumPaymentPercent),
+    formatLocaleNumberInput(creditCard?.minimumPaymentPercent, locale),
   );
+  const [savedCard, setSavedCard] = useState(creditCard);
   const [cardError, setCardError] = useState<string | null>(null);
 
-  const saveCreditCard = async (): Promise<boolean> => {
+  const readCreditCard = (): CreditCardSettings | null => {
     const close = dayOfMonth(statementCloseDay);
     const due = dayOfMonth(paymentDueDay);
     if (close === null || due === null) {
       setCardError(t("credit-card-day-invalid"));
-      return false;
+      return null;
     }
-    const limit = creditLimit.trim() === "" ? null : Number(creditLimit);
-    if (limit !== null && (!Number.isFinite(limit) || limit < 0)) {
+    const limit = parseLocaleNumber(creditLimit, locale);
+    if (creditLimit.trim() && (limit === null || limit < 0)) {
       setCardError(t("credit-card-limit-invalid"));
-      return false;
+      return null;
     }
-    const minimum =
-      minimumPaymentPercent.trim() === ""
-        ? null
-        : Number(minimumPaymentPercent);
+    const minimum = parseLocaleNumber(minimumPaymentPercent, locale);
     if (
-      minimum !== null &&
-      (!Number.isFinite(minimum) || minimum < 0 || minimum > 100)
+      minimumPaymentPercent.trim() &&
+      (minimum === null || minimum < 0 || minimum > 100)
     ) {
       setCardError(t("credit-card-minimum-invalid"));
-      return false;
+      return null;
     }
     setCardError(null);
-    await updateCreditCard.mutateAsync({
-      accountKey,
+    return {
       statementCloseDay: close,
       paymentDueDay: due,
       creditLimit: limit,
       minimumPaymentPercent: minimum,
-    });
-    return true;
+    };
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
-    if (isCreditCard) {
-      const saved = await saveCreditCard();
-      if (!saved) return;
-    }
+    const card = isCreditCard ? readCreditCard() : null;
+    if (isCreditCard && !card) return;
     const ownershipCheck =
       ownership?.canManage &&
       ownershipState &&
@@ -241,6 +236,17 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       ownership: false,
     };
     try {
+      if (
+        card &&
+        (!savedCard ||
+          card.statementCloseDay !== savedCard.statementCloseDay ||
+          card.paymentDueDay !== savedCard.paymentDueDay ||
+          card.creditLimit !== savedCard.creditLimit ||
+          card.minimumPaymentPercent !== savedCard.minimumPaymentPercent)
+      ) {
+        await updateCreditCard.mutateAsync({ accountKey, ...card });
+        setSavedCard(card);
+      }
       await editAccountMutation.mutateAsync({
         accountKey,
         accountName: data.accountName,
@@ -369,7 +375,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                 <Switch
                   aria-label={t("credit-card-account")}
                   checked={isCreditCard}
-                  disabled={Boolean(creditCard)}
+                  disabled={Boolean(savedCard) || isSubmitting}
                   onCheckedChange={setIsCreditCard}
                 />
               </div>
@@ -380,6 +386,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                     <FormLabel required>{t("credit-card-close-day")}</FormLabel>
                     <Input
                       aria-label={t("credit-card-close-day")}
+                      disabled={isSubmitting}
                       max={31}
                       min={1}
                       onChange={(event) =>
@@ -393,6 +400,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                     <FormLabel required>{t("credit-card-due-day")}</FormLabel>
                     <Input
                       aria-label={t("credit-card-due-day")}
+                      disabled={isSubmitting}
                       max={31}
                       min={1}
                       onChange={(event) => setPaymentDueDay(event.target.value)}
@@ -404,11 +412,11 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                     <FormLabel>{t("credit-card-limit")}</FormLabel>
                     <Input
                       aria-label={t("credit-card-limit")}
-                      min={0}
+                      disabled={isSubmitting}
+                      inputMode="decimal"
                       onChange={(event) => setCreditLimit(event.target.value)}
                       placeholder={t("credit-card-limit-placeholder")}
-                      step="0.01"
-                      type="number"
+                      type="text"
                       value={creditLimit}
                     />
                   </div>
@@ -416,16 +424,13 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
                     <FormLabel>{t("credit-card-minimum-payment")}</FormLabel>
                     <Input
                       aria-label={t("credit-card-minimum-payment")}
-                      max={100}
-                      min={0}
+                      disabled={isSubmitting}
+                      inputMode="decimal"
                       onChange={(event) =>
                         setMinimumPaymentPercent(event.target.value)
                       }
-                      placeholder={t(
-                        "credit-card-minimum-payment-placeholder",
-                      )}
-                      step="0.01"
-                      type="number"
+                      placeholder={t("credit-card-minimum-payment-placeholder")}
+                      type="text"
                       value={minimumPaymentPercent}
                     />
                   </div>

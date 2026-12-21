@@ -385,7 +385,9 @@
       "back": "Voltar ao início",
       "sections": {
         "net-worth": "Património",
+        "insights": "Estatísticas",
         "this-month": "Este mês",
+        "credit-cards": "Cartões de crédito",
         "balance-sheet": "Balanço",
         "cashflow": "Fluxo de caixa líquido",
         "loans": "Empréstimos",
@@ -492,6 +494,16 @@
       "noneDueTitle": "Sem pagamentos de empréstimos previstos",
       "noneDueBody": "Os empréstimos ativos com uma próxima data de pagamento aparecem aqui.",
       "action": "Ver empréstimos"
+    },
+    "creditCards": {
+      "title": "Cartões de crédito",
+      "unnamed": "Cartão de crédito",
+      "view": "Ver os extratos de {{name}}",
+      "open": "Extrato aberto, fecha a {{close}}, vence a {{due}}",
+      "installments_one": "{{count}} prestação neste extrato: {{amount}}",
+      "installments_other": "{{count}} prestações neste extrato: {{amount}}",
+      "unpaid": "Por pagar dos extratos fechados: {{amount}} até {{due}}",
+      "overdue": "Em atraso: {{amount}} dos extratos fechados, vencido a {{due}}"
     },
     "latest": {
       "title": "Últimas transações",
@@ -2356,6 +2368,7 @@
         "over": "Restam no máximo {{amount}} na transação associada."
       },
       "linkTitle": "Transação associada",
+      "unlink": "Desassociar transação",
       "linkHint": "Opcional: o dinheiro que se moveu. Deixa de contar como rendimento ou despesa.",
       "searchLabel": "Pesquisar transações",
       "searchPlaceholder": "Descrição ou comerciante",
@@ -4265,6 +4278,7 @@
           "all_in_one": "Ver tudo num só lugar",
           "spending": "Perceber para onde vai o dinheiro",
           "budget": "Criar um orçamento melhor",
+          "credit_card": "Manter o meu cartão de crédito sob controlo",
           "investments_net_worth": "Acompanhar investimentos e património",
           "financial_freedom": "Planear objetivos a longo prazo",
           "exploring": "Estou só a explorar"
@@ -4275,6 +4289,7 @@
           "all_in_one": "Reúne contas, orçamentos e investimentos suportados.",
           "spending": "Vê para onde vai o dinheiro todos os meses.",
           "budget": "Transforma gastos num plano simples.",
+          "credit_card": "Vê cada extrato, a data de vencimento e o que vem em prestações.",
           "investments_net_worth": "Mantém dinheiro, investimentos e património juntos.",
           "financial_freedom": "Mantém o foco nos objetivos de longo prazo.",
           "exploring": "Vê primeiro como funciona."

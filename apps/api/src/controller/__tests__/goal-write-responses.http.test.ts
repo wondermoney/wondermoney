@@ -112,15 +112,16 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     em.create(ExchangeRate, { date: new Date('2026-01-01'), fromCurrency: usd, rate: 0.8, toCurrency: household.currency }, { partial: true });
     await em.flush();
 
+    await eurView.post(`/v1/goals/${eurKey}/assign`).send({ amount: 20 }).expect(200);
     const response = await eurView.get('/v1/goals/debt-strategy').expect(200);
     expect(response.body).toMatchObject({
       currencyCode: 'EUR',
       debts: expect.arrayContaining([
-        expect.objectContaining({ balance: 90, id: eurKey, minimumPayment: 20 }),
+        expect.objectContaining({ balance: 70, id: eurKey, minimumPayment: 20 }),
         expect.objectContaining({ balance: 80, id: usdKey, minimumPayment: 16 }),
       ]),
       extraBudget: 18,
-      snowball: { order: [usdKey, eurKey] },
+      snowball: { order: [eurKey, usdKey] },
       unconvertedCurrencies: [],
     });
   });

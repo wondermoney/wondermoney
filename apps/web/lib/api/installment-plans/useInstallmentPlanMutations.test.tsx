@@ -56,6 +56,7 @@ const refreshed = (invalidated: unknown[][]) =>
     "transactions",
     "accounts-transactions",
     "accounts-transactions-infinite",
+    "credit-card-summaries",
   ].every((root) => invalidated.some((key) => key[0] === root));
 
 describe("installment link mutations", () => {

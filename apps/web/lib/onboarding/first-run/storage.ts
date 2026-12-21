@@ -1,9 +1,8 @@
+import { normalizeOnboardingGoals } from "@wondermoney/shared/onboarding-goals";
+
 import {
-  FIRST_RUN_GOALS,
-  FIRST_RUN_MAX_GOALS,
   FIRST_RUN_ONBOARDING_STORAGE_KEY,
   FIRST_RUN_STEPS,
-  type FirstRunGoal,
   type FirstRunOnboardingState,
   type FirstRunStep,
 } from "./types";
@@ -44,20 +43,6 @@ function normalizeCurrentStep(value: unknown): FirstRunStep {
   return isOneOf(FIRST_RUN_STEPS, value)
     ? value
     : createInitialFirstRunState().currentStep;
-}
-
-function isFirstRunGoal(value: string): value is FirstRunGoal {
-  return isOneOf(FIRST_RUN_GOALS, value);
-}
-
-function normalizeGoals(goals: unknown): FirstRunGoal[] {
-  if (!Array.isArray(goals)) return [];
-
-  const validGoals = goals.filter(
-    (goal): goal is FirstRunGoal =>
-      typeof goal === "string" && isFirstRunGoal(goal),
-  );
-  return Array.from(new Set(validGoals)).slice(0, FIRST_RUN_MAX_GOALS);
 }
 
 export function getFirstRunState(userId?: string): FirstRunOnboardingState {
@@ -141,7 +126,7 @@ function parseFirstRunState(rawState: unknown): FirstRunOnboardingState {
           ? state.status
           : initialState.status,
     currentStep: normalizeCurrentStep(state.currentStep),
-    selectedGoals: normalizeGoals(state.selectedGoals),
+    selectedGoals: normalizeOnboardingGoals(state.selectedGoals),
     accountStep: isOneOf(FIRST_RUN_ACCOUNT_STEPS, state.accountStep)
       ? state.accountStep
       : initialState.accountStep,

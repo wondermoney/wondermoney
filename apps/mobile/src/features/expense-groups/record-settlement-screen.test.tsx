@@ -48,6 +48,20 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('can unlink a transaction after a search filters it out', async () => {
+    serve()
+    const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
+    await fireEvent.press(await view.findByRole('radio', { name: /Sam/ }))
+    mockRead.mockResolvedValueOnce({ suggestions: [] })
+    await fireEvent.changeText(view.getByLabelText('Search transactions'), 'another payment')
+    await view.findByText('No matching transactions.')
+    await fireEvent.press(view.getByRole('button', { name: 'Unlink transaction' }))
+
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(posted()[0]?.body.transactionId).toBeNull())
+    client.clear()
+  })
+
   it('keeps an impossible settlement date out of the request', async () => {
     const { view, client } = await renderScreen({ fromMemberKey: 2, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })
     await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-30')

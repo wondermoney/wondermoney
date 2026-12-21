@@ -14,6 +14,12 @@ export interface UserPreferences {
    * anything: both mean the default order.
    */
   dashboardLayout?: DashboardLayoutEntry[];
+  /**
+   * What the person chose to improve first in onboarding, shared with mobile: goal ids from
+   * `@wondermoney/shared/onboarding-goals`, though a newer client may store one this release does
+   * not know. Absent from an API that predates it, and empty until the person answers.
+   */
+  onboardingGoals?: string[];
 }
 
 /** A partial update: only the keys present are changed. */
@@ -21,4 +27,5 @@ export interface UpdateUserPreferencesInput {
   aiHidden?: boolean;
   previewFeatures?: boolean;
   dashboardLayout?: DashboardLayoutEntry[];
+  onboardingGoals?: string[];
 }

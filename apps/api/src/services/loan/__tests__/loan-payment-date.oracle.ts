@@ -7,6 +7,7 @@
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 
+import { scheduledLoanPaymentDate } from '../amortization-schedule';
 import { calculateNextPaymentDate } from '../loan-calculation.service';
 
 interface History { day: number; dueDay: number; hour: number; month: number; year: number }
@@ -77,4 +78,63 @@ oracleProperty<History, number>({
     const state = onDay === due ? 'due today' : onDay < due ? 'before due date' : 'past due date';
     return due < h.dueDay ? [state, 'short month'] : [state];
   },
+});
+
+interface ScheduleHistory {
+  firstDay: number;
+  firstMonth: number;
+  firstYear: number;
+  offset: number;
+  regularDay: number | undefined;
+}
+
+const SCHEDULE_DAY = 'a short month never changes the regular loan payment day';
+const savedFirstDay = (history: ScheduleHistory) => Math.min(history.firstDay, daysInMonth(history.firstYear, history.firstMonth));
+
+oracleProperty<ScheduleHistory, number>({
+  calibrations: [{
+    corrupt: (trace) => trace.map((item) => ({ ...item, value: Date.UTC(2026, 2, 28) })),
+    history: { constructed: 'a clipped February first payment returns to the 31st in March' },
+    law: SCHEDULE_DAY,
+    name: 'repeats the clipped first payment day',
+  }],
+  check: (_history, observations, expected) =>
+    differs('scheduled payment date', SCHEDULE_DAY, observations.find((item) => item.checkpoint === 'scheduled payment date')?.value, expected) ?? pass,
+  driver: (history, observe) => {
+    const first = new Date(Date.UTC(history.firstYear, history.firstMonth, savedFirstDay(history)));
+    const paymentDate = scheduledLoanPaymentDate(first, history.offset, history.regularDay);
+    observe('scheduled payment date', paymentDate.getTime());
+  },
+  histories: {
+    arbitrary: fc.record({
+      firstDay: fc.integer({ max: 31, min: 1 }),
+      firstMonth: fc.integer({ max: 11, min: 0 }),
+      firstYear: fc.integer({ max: 2101, min: 2020 }),
+      offset: fc.integer({ max: 24, min: -1 }),
+      regularDay: fc.option(fc.integer({ max: 31, min: 1 }), { nil: undefined }),
+    }),
+    constructed: [
+      { build: () => ({ firstDay: 28, firstMonth: 1, firstYear: 2026, offset: 1, regularDay: 31 }), enters: ['regular day'], name: 'a clipped February first payment returns to the 31st in March' },
+      { build: () => ({ firstDay: 20, firstMonth: 0, firstYear: 2026, offset: 0, regularDay: 31 }), enters: ['first payment'], name: 'an explicit first payment stays on its own date' },
+      { build: () => ({ firstDay: 31, firstMonth: 11, firstYear: 2026, offset: 2, regularDay: undefined }), enters: ['inferred day'], name: 'an absent regular day follows the first payment into the following year' },
+    ],
+    fixedSeeds: [1, 2, 3],
+    runs: 40,
+    states: ['first payment', 'inferred day', 'regular day'],
+  },
+  id: 'loan schedules retain the regular payment day',
+  law: {
+    authority: 'A loan stores its regular payment day and can specify its first payment date separately.',
+    limits: 'Monthly loans with valid UTC dates and payment days from 1 to 31.',
+    statement: 'The first payment keeps its explicit date. Other months use the regular payment day or the first day when no regular day is stored, clamped to the last day of the target month.',
+  },
+  model: (history) => {
+    const monthIndex = history.firstMonth + history.offset;
+    const year = history.firstYear + Math.floor(monthIndex / 12);
+    const month = monthIndex - 12 * Math.floor(monthIndex / 12);
+    const paymentDay = history.offset === 0 ? savedFirstDay(history) : history.regularDay ?? savedFirstDay(history);
+    return Date.UTC(year, month, Math.min(paymentDay, daysInMonth(year, month)));
+  },
+  owns: ['src/services/loan/amortization-schedule.ts#scheduledLoanPaymentDate'],
+  reached: ({ offset, regularDay }) => [offset === 0 ? 'first payment' : regularDay === undefined ? 'inferred day' : 'regular day'],
 });

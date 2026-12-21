@@ -11,6 +11,7 @@ import { onboardingBankConnectHref } from './onboarding-bank-connect'
 import { OnboardingScreen } from './onboarding-screen'
 import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from './use-complete-onboarding'
 import { useHasWritableAccount } from './use-has-writable-account'
+import { useAccountOnboardingGoals, useIntroOnboardingGoals, useSaveOnboardingGoals } from './use-onboarding-goals'
 import { useOnboardingBootstrap } from './use-onboarding-bootstrap'
 import { mapOnboardingState } from './onboarding-view-model'
 
@@ -31,6 +32,9 @@ export function OnboardingRoute() {
   const hasWritableAccount = useHasWritableAccount()
   const bootstrap = useOnboardingBootstrap()
   const completion = useCompleteOnboarding()
+  const saveGoals = useSaveOnboardingGoals()
+  const accountGoals = useAccountOnboardingGoals()
+  const introGoals = useIntroOnboardingGoals()
   const [outcome, setOutcome] = useState<Outcome>('idle')
   // Welcome, goals and privacy were already shown before sign-up (app/welcome.tsx).
   const [afterIntro] = useState(wasIntroCompleted)
@@ -87,6 +91,9 @@ export function OnboardingRoute() {
       resumeAt={resumeAt}
       importAvailable={importAvailable}
       afterIntro={afterIntro}
+      onGoalsChosen={saveGoals}
+      accountGoals={accountGoals}
+      introGoals={introGoals}
       onRetry={() => { void bootstrap.refetch() }}
       onConnectBank={async () => {
         if (state.status !== 'loaded') return

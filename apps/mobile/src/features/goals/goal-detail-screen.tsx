@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 
@@ -257,6 +257,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accoun
           <Sheet closeLabel={t('common.cancel')} visible={sheet === 'edit'} onClose={() => setSheet(null)} title={t('goalDetail.editTitle')}>
             {sheet === 'edit' ? (
               <MetadataEditor
+                key={goal.id}
                 goal={goal}
                 pending={mutationPending}
                 disabled={mutationDisabled}
@@ -391,18 +392,24 @@ function ReserveEditor({ action, goal, locale, pending, disabled, isGoalWriteBlo
   )
 }
 
+type MetadataDraft<T> = { value: string; original: T; changed: boolean }
+
+function draftText<T>(draft: MetadataDraft<T> | null, current: T, formatted: string) {
+  return draft && (draft.changed || draft.original === current) ? draft.value : formatted
+}
+
 function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCancel }: { goal: GoalDetailViewModel; pending: boolean; disabled: boolean; onSave: GoalDetailScreenProps['onSaveMetadata']; onDirtyChange: (dirty: boolean) => void; onCancel: () => void }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const inputOf = useCallback((value: number) => formatNumberInput(value, locale), [locale])
-  const [name, setName] = useState(goal.name)
-  const [target, setTarget] = useState(inputOf(goal.targetAmount))
-  const [monthly, setMonthly] = useState(goal.monthlyContributionTarget === null ? '' : inputOf(goal.monthlyContributionTarget))
+  const [nameDraft, setNameDraft] = useState<MetadataDraft<string> | null>(null)
+  const [targetDraft, setTargetDraft] = useState<MetadataDraft<number> | null>(null)
+  const [monthlyDraft, setMonthlyDraft] = useState<MetadataDraft<number | null> | null>(null)
   const [failure, setFailure] = useState<GoalWriteFailure | 'validation' | null>(null)
-  const authoritativeSignature = `${goal.name}\u0000${goal.targetAmount}\u0000${goal.monthlyContributionTarget ?? ''}`
-  const previousAuthoritativeSignature = useRef(authoritativeSignature)
-  const canonicalTarget = inputOf(goal.targetAmount)
-  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : inputOf(goal.monthlyContributionTarget)
+  const canonicalTarget = formatNumberInput(goal.targetAmount, locale)
+  const canonicalMonthly = goal.monthlyContributionTarget === null ? '' : formatNumberInput(goal.monthlyContributionTarget, locale)
+  const name = draftText(nameDraft, goal.name, goal.name)
+  const target = draftText(targetDraft, goal.targetAmount, canonicalTarget)
+  const monthly = draftText(monthlyDraft, goal.monthlyContributionTarget, canonicalMonthly)
   const trimmedName = name.trim()
   const candidateTarget = parseLocalizedGoalMoney(target, locale)
   const candidateMonthly = monthly.trim() === '' ? null : parseLocalizedGoalMoney(monthly, locale)
@@ -418,18 +425,12 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
   const saveEnabled = !disabled && (changes !== null || (rawChanged && invalid))
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false) }, [dirty, onDirtyChange])
 
-  useEffect(() => {
-    if (previousAuthoritativeSignature.current === authoritativeSignature) return
-    previousAuthoritativeSignature.current = authoritativeSignature
-    setName(goal.name)
-    setTarget(inputOf(goal.targetAmount))
-    setMonthly(goal.monthlyContributionTarget === null ? '' : inputOf(goal.monthlyContributionTarget))
-    setFailure(null)
-  }, [authoritativeSignature, goal.monthlyContributionTarget, goal.name, goal.targetAmount, inputOf])
-
   const discard = useCallback(() => {
-    setName(goal.name); setTarget(inputOf(goal.targetAmount)); setMonthly(goal.monthlyContributionTarget === null ? '' : inputOf(goal.monthlyContributionTarget)); setFailure(null)
-  }, [goal.monthlyContributionTarget, goal.name, goal.targetAmount, inputOf])
+    setNameDraft(null)
+    setTargetDraft(null)
+    setMonthlyDraft(null)
+    setFailure(null)
+  }, [])
   const confirmDiscard = useCallback((then?: () => void) => {
     Alert.alert(t('goalDetail.editor.discardTitle'), t('goalDetail.editor.discardMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -454,13 +455,29 @@ function MetadataEditor({ goal, pending, disabled, onSave, onDirtyChange, onCanc
     try { await onSave(changes) } catch (error) { setFailure(classifyGoalWriteFailure(error)) }
   }
 
+  const changeName = (value: string) => {
+    setNameDraft({ value, original: goal.name, changed: value.trim() !== goal.name.trim() })
+    setFailure(null)
+  }
+  const changeTarget = (value: string) => {
+    setTargetDraft({ value, original: goal.targetAmount, changed: parseLocalizedGoalMoney(value, locale) !== goal.targetAmount })
+    setFailure(null)
+  }
+  const changeMonthly = (value: string) => {
+    const unchanged = value.trim() === ''
+      ? goal.monthlyContributionTarget === null
+      : goal.monthlyContributionTarget !== null && parseLocalizedGoalMoney(value, locale) === goal.monthlyContributionTarget
+    setMonthlyDraft({ value, original: goal.monthlyContributionTarget, changed: !unchanged })
+    setFailure(null)
+  }
+
   return (
     <View style={styles.form}>
       <Text tone="muted" variant="meta">{t('goalDetail.editor.helper')}</Text>
       {failure ? <Notice tone="destructive" title={t(`goalDetail.writeFailures.${failure}`)} /> : null}
-      <Field label={t('goalDetail.editor.name')} value={name} onChange={(value) => { setName(value); setFailure(null) }} editable={!disabled} maxLength={100} />
-      <Field label={t('goalDetail.editor.target')} value={target} onChange={(value) => { setTarget(value); setFailure(null) }} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
-      <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={(value) => { setMonthly(value); setFailure(null) }} editable={!disabled} money />
+      <Field label={t('goalDetail.editor.name')} value={name} onChange={changeName} editable={!disabled} maxLength={100} />
+      <Field label={t('goalDetail.editor.target')} value={target} onChange={changeTarget} editable={!disabled} money invalid={failure === 'validation' && candidateTarget === null} />
+      <Field label={t('goalDetail.editor.monthly')} hint={t('goalDetail.editor.monthlyHint')} value={monthly} onChange={changeMonthly} editable={!disabled} money />
       <View style={styles.formActions}>
         <Button block disabled={!saveEnabled} label={pending ? t('goalDetail.editor.saving') : t('goalDetail.editor.save')} loading={pending} onPress={save} />
         <Button block label={t('common.cancel')} onPress={() => (dirty ? confirmDiscard(onCancel) : onCancel())} variant="secondary" />

@@ -22,7 +22,7 @@ import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { convertMoney, Money, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
-import { buildGoalSummary } from './goal-summary.service';
+import { buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
 export interface ActivityPageInput extends GoalContext { goalKey: number; limit: number; offset: number }
 
@@ -235,29 +235,41 @@ export class GoalService {
       type: GoalType.DEBT_PAYDOWN,
     }, { orderBy: { priority: 'desc' }, populate: ['currencyKey'] });
 
-    const eligible = (goal: Goal) => (goal.currentBalance ?? 0) > 0 && (goal.minimumPayment ?? 0) > 0;
     const empty = { avalanche: null, currencyCode, debts: [], extraBudget: 0, snowball: null, unconvertedCurrencies: [] };
-    if (!goals.some(eligible)) return empty;
+    if (goals.length === 0) return empty;
 
-    const relevant = goals.filter((goal) => eligible(goal) || (goal.extraPayment ?? 0) > 0);
+    const activities = await this.em.find(GoalActivity, {
+      deletedAt: undefined,
+      goalKey: { goalKey: { $in: goals.map((goal) => goal.goalKey) } },
+      tenantKey: getRef(this.em, Tenant, input.tenantKey),
+    });
+    const activitiesByGoal = Map.groupBy(activities, (activity) => activity.goalKey.goalKey);
+    const balances = goals.map((goal) => ({
+      balance: remainingGoalDebt(goal.targetAmount, goal.currentBalance, this.getBalance(activitiesByGoal.get(goal.goalKey) ?? []).toNumber()),
+      goal,
+    }));
+    const eligible = ({ balance, goal }: (typeof balances)[number]) => balance > 0 && (goal.minimumPayment ?? 0) > 0;
+    if (!balances.some(eligible)) return empty;
+
+    const relevant = balances.filter((item) => eligible(item) || (item.goal.extraPayment ?? 0) > 0);
     const asOf = new Date();
-    const pairs = relevant.map((goal) => ({ from: goal.currencyKey.code, to: currencyCode }));
+    const pairs = relevant.map(({ goal }) => ({ from: goal.currencyKey.code, to: currencyCode }));
     const rates = await loadRateTable(this.em, pairs, { from: asOf, to: asOf }, rateScope(input.tenantKey));
     const missing = new Set<string>();
-    const converted = relevant.flatMap((goal) => {
-      const from = goal.currencyKey.code;
+    const converted = relevant.flatMap((item) => {
+      const from = item.goal.currencyKey.code;
       const rate = rates.rateOn(from, currencyCode, asOf);
       if (rate == null) {
         missing.add(from);
         return [];
       }
-      return [{ goal, rate }];
+      return [{ ...item, rate }];
     });
     if (missing.size > 0) return { ...empty, unconvertedCurrencies: [...missing].sort() };
 
-    const debts = converted.filter(({ goal }) => eligible(goal)).map(({ goal, rate }) => ({
+    const debts = converted.filter(eligible).map(({ balance, goal, rate }) => ({
       annualInterestRateBps: goal.annualInterestRateBps ?? 0,
-      balance: convertMoney(goal.currentBalance ?? 0, rate),
+      balance: convertMoney(balance, rate),
       id: goal.goalKey,
       minimumPayment: convertMoney(goal.minimumPayment ?? 0, rate),
       name: goal.name,
@@ -576,7 +588,7 @@ export class GoalService {
 
   private sumActivities(activities: GoalActivity[], types: GoalActivityType[], now: Date): number {
     return activities
-      .filter((activity) => types.includes(activity.type) && activity.occurredAt.getFullYear() === now.getFullYear() && activity.occurredAt.getMonth() === now.getMonth())
+      .filter((activity) => types.includes(activity.type) && activity.occurredAt.getUTCFullYear() === now.getUTCFullYear() && activity.occurredAt.getUTCMonth() === now.getUTCMonth())
       .reduce((sum, activity) => sum + (activity.amount ?? 0), 0);
   }
 

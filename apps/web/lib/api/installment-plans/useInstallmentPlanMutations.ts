@@ -6,6 +6,7 @@ import {
 
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 
+import { creditCardSummariesRootKey } from "../account/creditCardSummariesKeys";
 import api from "../api";
 import { getApiErrorCode, isDemoReadOnlyError } from "../errors";
 import type {
@@ -22,8 +23,9 @@ import {
 /**
  * After a plan changes: every plan query (lists, detail, commitments, suggestions), the
  * transaction lists (their rows carry the "n/N" badge), the forecast and the bills calendar
- * (both project the upcoming installments) and the budgets (a posted installment counts in the
- * month of its schedule date).
+ * (both project the upcoming installments), Home's credit cards (each shows the installments in
+ * its open statement) and the budgets (a posted installment counts in the month of its schedule
+ * date).
  */
 export async function invalidateInstallmentPlans(
   queryClient: QueryClient,
@@ -47,6 +49,7 @@ export async function invalidateInstallmentPlans(
       ["account-transactions"],
       ["account-forecast"],
       ["recurring-occurrences"],
+      creditCardSummariesRootKey,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     invalidateBudgets(queryClient),
   ]);

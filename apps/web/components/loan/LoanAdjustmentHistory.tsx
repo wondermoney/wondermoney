@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import {
   RowsSkeleton,
   Section,
@@ -47,7 +48,9 @@ export default function LoanAdjustmentHistory({
   const t = useTranslations("loans.detail.adjustment");
   const tCommon = useTranslations();
   const formatShortDate = useFormatShortDate();
-  const { data, isLoading, isError } = useLoanAdjustments(loan.loanKey);
+  const { data, error, isLoading, isError, refetch } = useLoanAdjustments(
+    loan.loanKey,
+  );
   const { remove } = useLoanAdjustmentMutations(loan.loanKey);
   const adjustments = data?.adjustments ?? [];
 
@@ -81,9 +84,12 @@ export default function LoanAdjustmentHistory({
       {isLoading ? (
         <RowsSkeleton rows={2} />
       ) : isError ? (
-        <p role="alert" className="text-destructive-text text-sm">
-          {t("loadError")}
-        </p>
+        <DataLoadError
+          title={t("loadError")}
+          description={tCommon("server-error")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
       ) : adjustments.length === 0 ? (
         <SectionEmpty
           title={t("empty")}

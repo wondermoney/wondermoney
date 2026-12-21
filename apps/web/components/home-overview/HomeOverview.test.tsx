@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { dashboardLayoutForGoals } from "@wondermoney/shared/dashboard-layout";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -89,6 +90,11 @@ vi.mock("./ThisMonthSection", () => ({
     <div data-testid="section-this-month">this-month</div>
   ),
 }));
+vi.mock("./CreditCardsSection", () => ({
+  CreditCardsSection: () => (
+    <div data-testid="section-credit-cards">credit-cards</div>
+  ),
+}));
 vi.mock("./BalanceSheetSection", () => ({
   BalanceSheetSection: () => (
     <div data-testid="section-balance-sheet">balance-sheet</div>
@@ -140,6 +146,7 @@ test("renders the default order when nothing is saved", () => {
     "net-worth",
     "insights",
     "this-month",
+    "credit-cards",
     "balance-sheet",
     "cashflow",
     "loans",
@@ -156,13 +163,28 @@ test("renders the saved order and skips hidden sections", () => {
     { id: "balance-sheet", hidden: true },
   ]);
 
-  // The saved layout predates insights and cashflow, so they are appended, visible.
+  // The saved layout predates insights, the credit cards and cashflow, so they are appended, visible.
   assert.deepEqual(renderedSections(), [
     "net-worth",
     "loans",
     "latest-transactions",
     "insights",
+    "credit-cards",
     "cashflow",
+  ]);
+});
+
+test("leads with the cards, then this month, for the layout a credit card goal sets", () => {
+  renderHome(dashboardLayoutForGoals(["credit_card"]));
+
+  assert.deepEqual(renderedSections(), [
+    "net-worth",
+    "credit-cards",
+    "this-month",
+    "latest-transactions",
+    "cashflow",
+    "insights",
+    "loans",
   ]);
 });
 

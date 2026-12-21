@@ -19,9 +19,9 @@ describe('recurring calendar', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01')
   })
 
-  it('queries only the days listed under the selected month', () => {
-    expect(calendarRange('2026-03')).toEqual({ from: '2026-03-01', to: '2026-03-31' })
-    expect(calendarRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+  it('includes the UTC days that can overlap either end of the selected local month', () => {
+    expect(calendarRange('2026-03')).toEqual({ from: '2026-02-28', to: '2026-04-01' })
+    expect(calendarRange('2028-02')).toEqual({ from: '2028-01-31', to: '2028-03-01' })
   })
 
   it('groups entries by day, days and entries in date order', () => {

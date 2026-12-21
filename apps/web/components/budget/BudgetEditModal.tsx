@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { SubmitHandler, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import {
@@ -26,6 +27,8 @@ import { Switch } from "@/components/ui/switch";
 import { useRouter } from "@/i18n/navigation";
 import { Budget } from "@/lib/api/budget/useBudgets";
 import useEditBudget from "@/lib/api/budget/useEditBudget";
+import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { BUDGET_PERIOD_START_DAYS } from "@/lib/budget/period";
 import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 
@@ -51,13 +54,14 @@ interface BudgetEditModalProps {
   periodStartDay?: number;
 }
 
-const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  periodStartDay: z.number().int().min(1).max(28),
-  rolloverCarriesOverspend: z.boolean(),
-});
+const createFormSchema = (nameError: string) =>
+  z.object({
+    name: z.string().trim().min(1, nameError).max(100, nameError),
+    periodStartDay: z.number().int().min(1).max(28),
+    rolloverCarriesOverspend: z.boolean(),
+  });
 
-type FormSchema = z.infer<typeof formSchema>;
+type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   isOpen,
@@ -69,7 +73,7 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
 }) => {
   const t = useTranslations();
   const methods = useForm({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(t("invalid-name"))),
     defaultValues: {
       name: budgetName,
       periodStartDay,
@@ -83,10 +87,11 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
   const editBudgetMutation = useEditBudget();
   const qc = useQueryClient();
   const router = useRouter();
+  const notifyIfRateLimited = useRateLimitToast();
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
-    await editBudgetMutation.mutateAsync(
-      {
+    try {
+      await editBudgetMutation.mutateAsync({
         budgetKey,
         name: data.name,
         // Only a changed setting is sent, so a rename stays a rename.
@@ -96,14 +101,23 @@ const BudgetEditModal: React.FC<BudgetEditModalProps> = ({
         ...(data.rolloverCarriesOverspend !== rolloverCarriesOverspend
           ? { rolloverCarriesOverspend: data.rolloverCarriesOverspend }
           : {}),
-      },
-      {
-        onSettled: async () => {
-          await invalidateBudgets(qc, { refresh: () => router.refresh() });
-          onOpenChange(false);
-        },
-      },
-    );
+      });
+    } catch (error) {
+      if (notifyIfRateLimited(error)) return;
+      if (isDemoReadOnlyError(error)) {
+        toast.error(t("demo-read-only-title"), {
+          description: t("demo-read-only-description"),
+          duration: 9000,
+        });
+        return;
+      }
+      toast.error(t("server-error"));
+      return;
+    }
+
+    await invalidateBudgets(qc, { refresh: () => router.refresh() });
+    methods.reset(data);
+    onOpenChange(false);
   };
 
   return (

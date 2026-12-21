@@ -29,6 +29,8 @@ describe('useAccountMetadataMutation', () => {
     expect(mockWrite.mock.calls[0][1].body).toEqual({ accountName: 'Everyday', isPrivate: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['accounts', 8], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account', 8, 12], exact: true })
+    // Home's credit cards carry the name.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account', 8, 'credit-card-summaries'] })
     await hook.unmount(); client.clear()
   })
 

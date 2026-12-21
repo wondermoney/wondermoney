@@ -96,6 +96,35 @@ describe('OnboardingScreen', () => {
     expect(view.getByLabelText('Add account manually')).toBeTruthy()
   })
 
+  it('offers the credit card goal and hands the chosen goals over when the goals step is left with Continue', async () => {
+    const onGoalsChosen = jest.fn()
+    const view = await renderScreen({
+      state: { status: 'loaded', view: newUserView },
+      pending: false,
+      outcome: 'idle',
+      onSkip: jest.fn(),
+      onConnectBank: jest.fn(),
+      onCreateAccount: jest.fn(),
+      onImportStatement: jest.fn(),
+      onRetry: jest.fn(),
+      onGoalsChosen,
+    })
+
+    fireEvent.press(view.getByLabelText('Start setup'))
+    await waitFor(() => expect(view.getByText('Step 2 of 4')).toBeTruthy())
+    expect(onGoalsChosen).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByLabelText('Keep my credit card under control'))
+    await fireEvent.press(view.getByLabelText('Build a better budget'))
+    await waitFor(() => expect(view.getByLabelText('Continue').props.accessibilityState?.disabled).toBe(false))
+    await fireEvent.press(view.getByLabelText('Continue'))
+    await waitFor(() => expect(view.getByText('Step 3 of 4')).toBeTruthy())
+
+    expect(onGoalsChosen.mock.calls).toEqual([[['credit_card', 'budget']]])
+    await fireEvent.press(view.getByLabelText('Continue'))
+    await waitFor(() => expect(view.getByText('Step 4 of 4')).toBeTruthy())
+    expect(onGoalsChosen).toHaveBeenCalledTimes(1)
+  })
+
   it('calls onSkip from the skip control and disables it while pending', async () => {
     const onSkip = jest.fn()
     const view = await renderScreen({

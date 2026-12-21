@@ -1,3 +1,4 @@
+import { ONBOARDING_GOAL_IDS, type OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
@@ -9,7 +10,7 @@ import { Text } from '@/components/ui/text'
 import { AuthLink, AuthLogo } from '@/features/auth/auth-form-styles'
 import { externalDestinations } from '@/features/more/link-policy'
 import { openApprovedExternalOrAlert } from '@/features/more/open-external'
-import { GOAL_OPTIONS, GoalOptions, IconTile } from '@/features/onboarding/goal-options'
+import { GoalOptions, IconTile } from '@/features/onboarding/goal-options'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -29,8 +30,8 @@ const STEPS: readonly IntroStep[] = ['welcome', 'budget', 'privacy', 'goals', 's
 const TOUR: readonly IntroStep[] = ['budget', 'privacy', 'goals']
 
 export type IntroScreenProps = Readonly<{
-  goals: readonly string[]
-  onToggleGoal: (goal: string) => void
+  goals: readonly OnboardingGoal[]
+  onToggleGoal: (goal: OnboardingGoal) => void
   /** "I already have an account". */
   onSignIn: () => void
   /** Called once each time "Save your setup" opens, before any sign-up button can be pressed. */
@@ -283,10 +284,10 @@ function CardHead({ label }: { label: string }) {
   )
 }
 
-function ChosenGoals({ goals }: { goals: readonly string[] }) {
+function ChosenGoals({ goals }: { goals: readonly OnboardingGoal[] }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const chosen = GOAL_OPTIONS.filter((goal) => goals.includes(goal))
+  const chosen = ONBOARDING_GOAL_IDS.filter((goal) => goals.includes(goal))
   if (chosen.length === 0) return null
   return (
     <View style={styles.chips}>

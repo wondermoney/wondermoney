@@ -58,6 +58,8 @@ jest.mock('./use-complete-onboarding', () => ({
 }))
 
 let mockHasWritableAccount = false
+let mockAccountGoals: readonly string[] | undefined
+jest.mock('./use-onboarding-goals', () => ({ useSaveOnboardingGoals: () => () => undefined, useAccountOnboardingGoals: () => mockAccountGoals, useIntroOnboardingGoals: () => [] }))
 jest.mock('./use-has-writable-account', () => ({
   useHasWritableAccount: () => mockHasWritableAccount,
 }))
@@ -65,13 +67,13 @@ jest.mock('./use-has-writable-account', () => ({
 let capturedOnCreateAccount: ((from: 'account' | 'no-bank') => void) | undefined
 let capturedOnImportStatement: ((from?: 'account' | 'no-bank') => void | Promise<void>) | undefined
 let capturedOnConnectBank: (() => void | Promise<void>) | undefined
-let capturedScreen: { resumeAt?: string; importAvailable?: boolean } = {}
+let capturedScreen: { resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[] } = {}
 jest.mock('./onboarding-screen', () => ({
-  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean }) => {
+  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[] }) => {
     capturedOnCreateAccount = props.onCreateAccount
     capturedOnImportStatement = props.onImportStatement
     capturedOnConnectBank = props.onConnectBank
-    capturedScreen = { resumeAt: props.resumeAt, importAvailable: props.importAvailable }
+    capturedScreen = { resumeAt: props.resumeAt, importAvailable: props.importAvailable, accountGoals: props.accountGoals }
     return null
   },
 }))
@@ -235,5 +237,12 @@ describe('OnboardingRoute — create-account navigation', () => {
     await render(<OnboardingRoute />)
     expect(capturedScreen.importAvailable).toBe(false)
     mockFileStorage = true
+  })
+
+  it('hands the goals step the goals the account already holds', async () => {
+    mockAccountGoals = ['budget', 'spending']
+    await render(<OnboardingRoute />)
+    expect(capturedScreen.accountGoals).toEqual(['budget', 'spending'])
+    mockAccountGoals = undefined
   })
 })

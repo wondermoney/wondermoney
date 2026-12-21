@@ -12,7 +12,7 @@ it exports.
   root) before running or testing the API.
 - **Web and mobile import source**, and only through the subpath entries in `package.json`
   `exports` (`/decimal`, `/amount-expression`, `/bank-sync`, `/crypto-wallet`, `/csv-escape`,
-  `/dashboard-layout`, `/report-range`, `/name-match`, `/analytics`). Those entries run in a browser and in React Native, so
+  `/dashboard-layout`, `/onboarding-goals`, `/report-range`, `/name-match`, `/analytics`). Those entries run in a browser and in React Native, so
   they must stay dependency-free: no Node built-ins, no `big.js`, `csv-parse`, `xlsx` or
   `eodhd`, and no import from the rest of `lib/`. A new client entry needs its own line in
   `exports`.

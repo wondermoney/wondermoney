@@ -652,6 +652,16 @@
         }
       }
     },
+    "/v1/account/credit-cards": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v1/account/{accountId}": {
       "patch": {
         "description": "",

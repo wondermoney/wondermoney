@@ -313,7 +313,7 @@ export type FrozenEditTransactionAmount = Readonly<{
 }>
 
 const signedNumericString = z.string().trim().regex(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/)
-const editableDescription = z.string().trim().max(500)
+const editableDescription = z.string().trim().max(255)
 
 /** Resolves an edit-amount draft into the exact API body. The server, not this client, enforces
  * the magnitude-can-only-shrink-toward-zero rule, since it depends on the transaction's original
@@ -324,8 +324,8 @@ export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): 
   const updatedAmount = draft.updatedAmount === undefined ? undefined : signedNumericString.parse(draft.updatedAmount)
   if (updatedAmount !== undefined && !Number.isFinite(Number(updatedAmount))) throw new Error('Amount must be a real number.')
   const transactionDate = draft.transactionDate === undefined ? undefined : z.iso.date().parse(draft.transactionDate)
-  if (transactionDate === undefined && updatedAmount === undefined) throw new Error('A date or amount is required.')
   const description = draft.description === undefined ? undefined : editableDescription.parse(draft.description)
+  if (transactionDate === undefined && updatedAmount === undefined && description === undefined) throw new Error('A date, amount or description is required.')
   return Object.freeze({
     transactionId,
     payload: Object.freeze({

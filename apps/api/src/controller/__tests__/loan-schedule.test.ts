@@ -24,6 +24,16 @@ describe('GET /v1/loan/:loanId/schedule', () => {
   useRequestContextEm(db);
   const http = tenantHttp('/v1/loan', loanRoutes);
 
+  it.each([LoanAmortizationMethod.FRENCH, LoanAmortizationMethod.CONSTANT_PRINCIPAL])('keeps the payment day after a clipped first instalment for %s', async (amortizationMethod) => {
+    const household = await seedHousehold(db.em());
+    const loan = await addLoan(household, { amortizationMethod, firstPaymentDate: day('2026-02-28'), paymentDayOfMonth: 31 });
+    const response = await http.as(household.appuser).get(`/v1/loan/${loan.loanKey}/schedule`).expect(200);
+
+    expect(response.body.schedule.rows.map(({ date }: { date: string }) => date.slice(0, 10))).toEqual([
+      '2026-02-28', '2026-03-31', '2026-04-30',
+    ]);
+  });
+
   async function addLoan(
     household: Household,
     overrides: Partial<{
@@ -32,6 +42,7 @@ describe('GET /v1/loan/:loanId/schedule', () => {
       firstPaymentDate: Date;
       openingPrincipalBalance: number;
       originalPrincipal: number;
+      paymentDayOfMonth: number;
       termMonths: number;
     }> = {},
   ) {
@@ -46,6 +57,7 @@ describe('GET /v1/loan/:loanId/schedule', () => {
       openingPrincipalBalance: overrides.openingPrincipalBalance ?? 1_000,
       originalPrincipal: overrides.originalPrincipal,
       ownerAppuserKey: household.appuser,
+      paymentDayOfMonth: overrides.paymentDayOfMonth,
       paymentFrequency: LoanPaymentFrequency.MONTHLY,
       rateType: LoanRateType.FIXED,
       status: LoanStatus.ACTIVE,

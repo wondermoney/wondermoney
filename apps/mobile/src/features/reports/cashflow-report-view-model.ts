@@ -1,4 +1,4 @@
-import type { CashflowPoint } from './reports-contract'
+import type { CashflowPoint, ReportFilters } from './reports-contract'
 
 export type CashflowSeriesPoint = Readonly<{ x: number; income: number | null; expenses: number | null; net: number | null }>
 
@@ -19,11 +19,24 @@ function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
   return last.reduce((sum, point) => sum + point.net, 0) / last.length
 }
 
-export function mapCashflowReport(response: { data: readonly CashflowPoint[] }): CashflowReportViewModel {
+export function mapCashflowReport(
+  response: { data: readonly CashflowPoint[] },
+  range?: Pick<ReportFilters, 'fromDate' | 'toDate'>,
+): CashflowReportViewModel {
   const points: CashflowSeriesPoint[] = []
   const months: string[] = []
   let previousMonth: Date | undefined
-  for (const point of response.data) {
+  // The filters describe local days while the response encodes bucket labels in UTC.
+  const from = range ? new Date(range.fromDate) : null
+  const to = range ? new Date(range.toDate) : null
+  const first = from ? from.getFullYear() * 12 + from.getMonth() : -Infinity
+  const last = to ? to.getFullYear() * 12 + to.getMonth() : Infinity
+  const inPeriod = response.data.filter(({ month }) => {
+    const date = new Date(month)
+    const bucket = date.getUTCFullYear() * 12 + date.getUTCMonth()
+    return bucket >= first && bucket <= last
+  })
+  for (const point of inPeriod) {
     // The API encodes the calendar bucket at UTC midnight, regardless of the viewer's time zone.
     const month = new Date(point.month)
     if (previousMonth && Number.isFinite(month.getTime())) {
@@ -42,6 +55,6 @@ export function mapCashflowReport(response: { data: readonly CashflowPoint[] }):
   return {
     points,
     months,
-    trailingNetAverage: computeTrailingNetAverage(response.data),
+    trailingNetAverage: computeTrailingNetAverage(inPeriod),
   }
 }

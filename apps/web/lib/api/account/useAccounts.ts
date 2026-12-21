@@ -5,6 +5,7 @@ import type { FxStatus } from "@/lib/fx/fx-status";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
+import { creditCardSummariesRootKey } from "./creditCardSummariesKeys";
 
 export type SyncStaleness = "error" | "fresh" | "stale" | "very_stale";
 
@@ -509,7 +510,11 @@ export function useReorderAccounts() {
     mutationFn: async (accountIds: number[]) => {
       await api.put("/v1/account/order", { accountIds });
     },
-    // Only the order moves: no balance, list or total changes.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+    // Only the order moves: no balance, list or total changes. Home lists the cards in it too.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+        queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey }),
+      ]),
   });
 }

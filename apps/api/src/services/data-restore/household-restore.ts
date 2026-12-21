@@ -54,7 +54,10 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   lines, and settlements stay linked to their transaction when the export holds it.
  * - Formerly bank-linked accounts come back as manual accounts with their full history; no
  *   connection or credential is restored, and the summary lists them for reconnecting.
- * - The member's preferences (currency, language, email notifications) and account order are applied.
+ * - The member's preferences (currency, language, email notifications) and account order are applied,
+ *   and so is their app preferences document (home layout, onboarding goals, AI and preview switches),
+ *   but only the exporter's own: another member's row never reaches anyone. An export without one
+ *   leaves the restoring member's document as it is.
  * - Installment plans come back on their card with the schedule as exported, and each posted
  *   transaction pays the installment it paid; a transaction unlinked from a plan by hand stays
  *   unlinked from it. A schedule that is not whole is drawn again from the
@@ -376,7 +379,7 @@ class HouseholdRestore {
       if (code) codes.add(code);
     };
     const { rows } = this;
-    add(rows.preferences[0]?.currency);
+    add(this.ownPreferences()?.currency);
     for (const row of rows.accounts) add(row.currency);
     for (const row of rows.transactions) [row.originalCurrency, row.settlementCurrency, row.userCurrency].forEach(add);
     for (const row of rows['recurring-series']) add(row.currency);
@@ -409,8 +412,16 @@ class HouseholdRestore {
 
   // --- the member ---
 
+  /**
+   * The exporter's own preferences row. Another member's row, in an edited or partial export, is
+   * never applied to the restoring member: without the exporter's own, their settings stay as they are.
+   */
+  private ownPreferences(): DataRows['preferences'][number] | undefined {
+    return this.rows.preferences.find((row) => row.memberId === this.parsed.manifest.exportedBy.memberId);
+  }
+
   private async preferences(): Promise<void> {
-    const preferences = this.rows.preferences.find((row) => row.memberId === this.parsed.manifest.exportedBy.memberId) ?? this.rows.preferences[0];
+    const preferences = this.ownPreferences();
     const { rows } = await sql<{ code: null | string }>`
       select c.code from appuser au left join currency c on c.currency_key = au.currency_key where au.appuser_key = ${this.target.appuserKey}`.execute(this.db);
     this.memberCurrency = rows[0]?.code ?? null;
@@ -421,8 +432,14 @@ class HouseholdRestore {
       this.warnings.add('currency_changed', preferences.currency);
       this.memberCurrency = preferences.currency;
     }
+    // The app preferences document is personal: only the exporter's own, and only onto the restoring member.
+    const document = preferences.memberId === this.parsed.manifest.exportedBy.memberId ? (preferences.appPreferences ?? null) : null;
+    // The reader already parsed it with `userPreferencesSchema` (`restore-format.ts`), which reports
+    // a bad value with its file and row; parsing again here could only throw a bare ZodError.
+    const stored = document === null ? null : JSON.stringify(document);
     await sql`
-      update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language), updated_at = ${this.now}
+      update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language),
+        preferences = coalesce(${stored}::jsonb, preferences), updated_at = ${this.now}
       where appuser_key = ${this.target.appuserKey}`.execute(this.db);
     const flags = preferences.emailNotifications;
     const values = {

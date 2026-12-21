@@ -15,8 +15,9 @@ describe("the build's daily snapshot step", () => {
     expect(shouldFetch({ LANDING_DAILY_SNAPSHOTS: "0" }, { force: true })).toBe(true);
   });
 
-  it("writes station names only inside a Vercel build, never into files that could be committed", () => {
+  it("keeps station names in throwaway deployment builds while local refreshes stay redacted", () => {
     expect(keepStationNames({ VERCEL: "1", VERCEL_ENV: "production" })).toBe(true);
+    expect(keepStationNames({ LANDING_EPHEMERAL_BUILD: "1", LANDING_DAILY_SNAPSHOTS: "1" })).toBe(true);
     expect(keepStationNames({ LANDING_DAILY_SNAPSHOTS: "1" })).toBe(false);
     expect(keepStationNames({ VERCEL_ENV: "production" })).toBe(false);
     expect(keepStationNames({})).toBe(false);

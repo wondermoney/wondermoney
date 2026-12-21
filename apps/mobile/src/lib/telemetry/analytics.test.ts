@@ -19,7 +19,8 @@ const fakeClient = () => {
   const reset = jest.fn()
   const optOut = jest.fn()
   const optIn = jest.fn()
-  return { port: { capture, identify, reset, optOut, optIn } as AnalyticsClientPort, capture, identify, reset, optOut, optIn }
+  const setPersonProperties = jest.fn()
+  return { port: { capture, identify, setPersonProperties, reset, optOut, optIn } as AnalyticsClientPort, capture, identify, setPersonProperties, reset, optOut, optIn }
 }
 
 const ACCOUNT_ID = 'd429ca40-d20c-4c37-bfbd-f1dbaeced27a'
@@ -224,6 +225,49 @@ describe('the account identity', () => {
     analytics.setIdentity(ACCOUNT_ID)
 
     expect(identify).not.toHaveBeenCalled()
+  })
+})
+
+describe('the onboarding goals person property', () => {
+  afterEach(() => resetAnalytics())
+
+  it('sets the chosen goals on the identified person, and nothing else on anyone', () => {
+    const { port, capture, setPersonProperties } = fakeClient()
+    const analytics = createAnalytics({ environment: 'production', client: port })
+    analytics.setIdentity(ACCOUNT_ID)
+
+    analytics.capture('onboarding_completed')
+    analytics.capture('feature_screen_viewed', { screen: 'portfolio_detail' })
+    analytics.capture('onboarding_goals_selected', { goals: ['credit_card', 'budget'] })
+
+    expect(setPersonProperties.mock.calls).toEqual([[{ onboarding_goals: ['credit_card', 'budget'] }]])
+    expect(capture).toHaveBeenLastCalledWith('onboarding_goals_selected', {
+      goals: ['credit_card', 'budget'],
+      app: 'wondermoney',
+      environment: 'production',
+      surface: 'mobile',
+    })
+  })
+
+  it('sets nothing on an anonymous person, and keeps nothing for whoever is identified next', () => {
+    const { port, setPersonProperties } = fakeClient()
+    const analytics = createAnalytics({ environment: 'production', client: port })
+
+    analytics.capture('onboarding_goals_selected', { goals: ['spending'] })
+    analytics.setIdentity(ACCOUNT_ID)
+
+    expect(setPersonProperties).not.toHaveBeenCalled()
+  })
+
+  it('sets nothing while analytics is off', () => {
+    const { port, capture, setPersonProperties } = fakeClient()
+    initAnalytics({ config: { environment: 'production', apiKey: 'phc_key' }, createClient: () => port, enabled: false })
+
+    setAnalyticsIdentity(ACCOUNT_ID)
+    captureAnalyticsEvent('onboarding_goals_selected', { goals: ['spending'] })
+
+    expect(capture).not.toHaveBeenCalled()
+    expect(setPersonProperties).not.toHaveBeenCalled()
   })
 })
 

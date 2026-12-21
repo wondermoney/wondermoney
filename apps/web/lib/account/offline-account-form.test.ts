@@ -7,6 +7,20 @@ import { createOfflineAccountFormSchema } from "./offline-account-form";
 const t = (key: string) => key;
 const values = { name: "My account", currencyId: "151" };
 
+test("validates the name the same way as the account API", () => {
+  const schema = createOfflineAccountFormSchema(t, "en", true);
+  assert.equal(
+    schema.parse({ ...values, name: "  Cash  ", currentBalance: "" }).name,
+    "Cash",
+  );
+  for (const name of ["   ", "a".repeat(101)]) {
+    assert.equal(
+      schema.safeParse({ ...values, name, currentBalance: "" }).success,
+      false,
+    );
+  }
+});
+
 test("first-account quick add starts at zero with a blank or zero opening balance", () => {
   const schema = createOfflineAccountFormSchema(t, "en", true);
   for (const balance of ["", "  ", "0"]) {

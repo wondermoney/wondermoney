@@ -188,6 +188,36 @@ describe('GoalService', () => {
     expect(result).toEqual({ avalanche: null, currencyCode: 'EUR', debts: [], extraBudget: 0, snowball: null, unconvertedCurrencies: [] });
   });
 
+  it('compares outstanding debt after accounting for the money reserved toward each goal', async () => {
+    const { GoalService } = await import('../goal.service');
+    const service = new GoalService(emManager);
+    em.find.mockImplementation((Entity) => {
+      if (Entity === Goal) {
+        return [
+          { currencyKey: { code: 'EUR' }, currentBalance: 1000, goalKey: 1, minimumPayment: 50, name: 'Visa' },
+          { currencyKey: { code: 'EUR' }, currentBalance: 500, goalKey: 2, minimumPayment: 50, name: 'Car' },
+          { currencyKey: { code: 'EUR' }, goalKey: 3, minimumPayment: 50, name: 'Personal loan', targetAmount: 300 },
+          { currencyKey: { code: 'EUR' }, currentBalance: 100, goalKey: 4, minimumPayment: 50, name: 'Cleared loan' },
+        ];
+      }
+      if (Entity === GoalActivity) {
+        return [
+          { amount: 800, goalKey: { goalKey: 1 }, type: GoalActivityType.ASSIGNED },
+          { amount: 50, goalKey: { goalKey: 1 }, type: GoalActivityType.MOVED_OUT },
+          { amount: 100, goalKey: { goalKey: 4 }, type: GoalActivityType.ASSIGNED },
+        ];
+      }
+      return [];
+    });
+
+    const result = await service.getDebtStrategy({ appuserKey: 11, tenantKey: 22 });
+
+    expect(result.debts.map(({ balance, id }) => ({ balance, id }))).toEqual([
+      { balance: 250, id: 1 }, { balance: 500, id: 2 }, { balance: 300, id: 3 },
+    ]);
+    expect(result.snowball?.order).toEqual([1, 3, 2]);
+  });
+
   it('lists non-deleted, non-archived goals by default', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
@@ -327,6 +357,26 @@ describe('GoalService', () => {
     const result = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2024-01-31T00:00:00.000Z'), tenantKey: 22 });
 
     expect(result.summary.assignedThisMonth).toBe(75);
+  });
+
+  it('counts assignments by UTC month on a host west of UTC', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    try {
+      const { GoalService } = await import('../goal.service');
+      const service = new GoalService(emManager);
+      const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
+      em.findOne.mockResolvedValue(goal);
+      em.find.mockResolvedValue([
+        { amount: 25, occurredAt: new Date('2026-02-01T00:01:00Z'), type: GoalActivityType.ASSIGNED },
+        { amount: 50, occurredAt: new Date('2026-01-31T23:59:00Z'), type: GoalActivityType.ASSIGNED },
+      ]);
+
+      const result = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2026-02-01T12:00:00Z'), tenantKey: 22 });
+
+      expect(result.summary.assignedThisMonth).toBe(25);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('counts spentAmount historically across months and fundedHistorically reflects all-time spend', async () => {

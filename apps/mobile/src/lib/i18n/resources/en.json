@@ -385,7 +385,9 @@
       "back": "Back to Home",
       "sections": {
         "net-worth": "Net worth",
+        "insights": "Insights",
         "this-month": "This month",
+        "credit-cards": "Credit cards",
         "balance-sheet": "Balance sheet",
         "cashflow": "Net cash flow",
         "loans": "Loans",
@@ -492,6 +494,16 @@
       "noneDueTitle": "No loan payments due",
       "noneDueBody": "Active loans with a next payment date appear here.",
       "action": "Go to loans"
+    },
+    "creditCards": {
+      "title": "Credit cards",
+      "unnamed": "Credit card",
+      "view": "View the statements of {{name}}",
+      "open": "Open statement, closes {{close}}, due {{due}}",
+      "installments_one": "{{count}} installment in this statement: {{amount}}",
+      "installments_other": "{{count}} installments in this statement: {{amount}}",
+      "unpaid": "Still to pay from closed statements: {{amount}} by {{due}}",
+      "overdue": "Overdue: {{amount}} from closed statements, due {{due}}"
     },
     "latest": {
       "title": "Latest transactions",
@@ -2356,6 +2368,7 @@
         "over": "At most {{amount}} is left on the linked transaction."
       },
       "linkTitle": "Linked transaction",
+      "unlink": "Unlink transaction",
       "linkHint": "Optional: the money that moved. It then stops counting as income or spending.",
       "searchLabel": "Search transactions",
       "searchPlaceholder": "Description or merchant",
@@ -4265,6 +4278,7 @@
           "all_in_one": "See everything in one place",
           "spending": "Understand where my money goes",
           "budget": "Build a better budget",
+          "credit_card": "Keep my credit card under control",
           "investments_net_worth": "Track investments and net worth",
           "financial_freedom": "Plan for long-term goals",
           "exploring": "I'm just exploring"
@@ -4275,6 +4289,7 @@
           "all_in_one": "Bring accounts, budgets, and supported investments together.",
           "spending": "See where money goes each month.",
           "budget": "Turn spending into a simple plan.",
+          "credit_card": "See each statement, its due date and what's coming in installments.",
           "investments_net_worth": "Keep cash, investments, and net worth together.",
           "financial_freedom": "Stay focused on long-term goals.",
           "exploring": "Take a quick look around first."

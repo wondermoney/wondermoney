@@ -71,8 +71,16 @@ export function ApplyRulesDialog({
   const operation = useBackgroundOperation(operationId);
   const finished = useRef(false);
 
+  const running = operationId !== undefined;
+  const matchedCount = count.data ?? 0;
+  const counting = count.isPending || count.isFetching;
+  const canApply = !counting && !count.isError && matchedCount > 0;
   const nothingToOffer =
-    offer && (count.isError || (count.isSuccess && count.data === 0));
+    offer &&
+    !running &&
+    !apply.isPending &&
+    !counting &&
+    (count.isError || (count.isSuccess && matchedCount === 0));
   useEffect(() => {
     if (nothingToOffer) onClose();
   }, [nothingToOffer, onClose]);
@@ -92,10 +100,11 @@ export function ApplyRulesDialog({
     onClose();
   }, [onClose, progress?.changed, queryClient, status, t]);
 
-  const running = operationId !== undefined;
-  const open = !(offer && (count.isPending || nothingToOffer));
+  const open =
+    running || apply.isPending || !(offer && (counting || nothingToOffer));
 
   const onConfirm = async () => {
+    if (!canApply || apply.isPending) return;
     try {
       setOperationId(await apply.mutateAsync(target));
     } catch (error) {
@@ -144,7 +153,12 @@ export function ApplyRulesDialog({
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2">
-              {running ? (
+              {running && operation.isError ? (
+                <>
+                  <p role="alert">{tRoot("error-loading-data")}</p>
+                  <p className="text-xs">{t("background-hint")}</p>
+                </>
+              ) : running ? (
                 <>
                   <p>{t("running")}</p>
                   <Progress
@@ -162,7 +176,7 @@ export function ApplyRulesDialog({
                   </p>
                   <p className="text-xs">{t("background-hint")}</p>
                 </>
-              ) : count.isPending ? (
+              ) : counting ? (
                 <p className="flex items-center gap-2">
                   <Spinner />
                   {t("counting")}
@@ -173,7 +187,7 @@ export function ApplyRulesDialog({
                 <p>{t("nothing")}</p>
               ) : (
                 <>
-                  <p>{t("description", { count: count.data })}</p>
+                  <p>{t("description", { count: matchedCount })}</p>
                   <p className="text-xs">
                     {target === "all" ? t("all-scope-hint") : t("scope-hint")}
                   </p>
@@ -183,10 +197,22 @@ export function ApplyRulesDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          {running || !count.data ? (
-            <Button type="button" variant="secondary" onClick={onDismiss}>
-              {t("close")}
-            </Button>
+          {running || !canApply ? (
+            <>
+              {(running ? operation.isError : count.isError && !counting) ? (
+                <Button
+                  type="button"
+                  onClick={() =>
+                    void (running ? operation.refetch() : count.refetch())
+                  }
+                >
+                  {tRoot("try-again")}
+                </Button>
+              ) : null}
+              <Button type="button" variant="secondary" onClick={onDismiss}>
+                {t("close")}
+              </Button>
+            </>
           ) : (
             <>
               <Button type="button" variant="secondary" onClick={onDismiss}>
@@ -198,7 +224,7 @@ export function ApplyRulesDialog({
                 disabled={apply.isPending}
                 onClick={() => void onConfirm()}
               >
-                {t("confirm", { count: count.data })}
+                {t("confirm", { count: matchedCount })}
               </Button>
             </>
           )}

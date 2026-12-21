@@ -15,6 +15,7 @@ import { DI } from '@app/database/di';
 import { AUTHED_MOUNTS } from '@app/openapi/route-discovery';
 import { AccountShare } from '@entity/AccountShare';
 import type { Appuser } from '@entity/Appuser';
+import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { errorHandler } from '@middleware/error-handler';
@@ -52,6 +53,7 @@ const AGGREGATES = [
   `/v1/account/transaction/category-spending?${range}`,
   '/v1/account/transaction/review-summary',
   '/v1/account/transaction-merchants',
+  '/v1/account/credit-cards',
   '/v1/net-worth',
   '/v1/net-worth/history',
   `/v1/reports/spending-by-category?${range}`,
@@ -103,6 +105,8 @@ describe('a private account hidden from a member', () => {
     const transaction = await addTransaction(em, owner, { account: hidden, amount: -AMOUNT, category: groceries, date: DATED, merchant, status: 'BOOKED' });
     em.create(RecurringSeries, { accountKey: hidden, displayName: `${MARKER} gym`, expectedAmount: AMOUNT, normalizedMerchantKey: 'sentinel', status: RecurringSeriesStatus.confirmed, tenantKey: owner.tenant }, { partial: true });
     em.create(InstallmentPlan, { accountKey: hidden, description: `${MARKER} laptop`, installmentCount: 3, purchaseDate: DATED, tenantKey: owner.tenant, totalAmount: AMOUNT }, { partial: true });
+    // A card, so the card reads (Home's credit cards) have a statement to leak.
+    em.create(CreditCardDetail, { accountKey: hidden, paymentDueDay: 10, statementCloseDay: 25, tenantKey: owner.tenant }, { partial: true });
     await em.flush();
     return { hidden, member, owner, transaction };
   }
@@ -114,7 +118,7 @@ describe('a private account hidden from a member', () => {
     const elsewhere = await seedHousehold(db.em());
     const connection = db.em().getConnection();
     const tenant = elsewhere.tenant.tenantKey;
-    for (const table of ['transaction', 'recurring_series', 'installment_plan']) {
+    for (const table of ['transaction', 'recurring_series', 'installment_plan', 'credit_card_detail']) {
       await connection.execute(`update "${table}" set "tenant_key" = ? where "account_key" = ?`, [tenant, hiddenKey]);
     }
     await connection.execute('update "transaction_merchant" set "tenant_key" = ? where "name" like ?', [tenant, `${MARKER}%`]);
@@ -145,7 +149,7 @@ describe('a private account hidden from a member', () => {
     await addShare(db.em(), owner, hidden, member, 'read');
     const server = await app();
 
-    for (const path of ['/v1/account', '/v1/account/metrics', '/v1/account/transaction', '/v1/account/transaction-merchants', '/v1/net-worth', '/v1/recurring', '/v1/installment-plans']) {
+    for (const path of ['/v1/account', '/v1/account/metrics', '/v1/account/transaction', '/v1/account/transaction-merchants', '/v1/account/credit-cards', '/v1/net-worth', '/v1/recurring', '/v1/installment-plans']) {
       expect({ path, shown: leaks((await read(server, path, member)).text) }).toEqual({ path, shown: true });
     }
   });

@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 
 import AppShell from "@/components/layout/AppShell";
 import FirstRunOnboardingRedirectGate from "@/components/onboarding/first-run/FirstRunOnboardingRedirectGate";
+import OnboardingGoalsUpload from "@/components/onboarding/OnboardingGoalsUpload";
 import { requireServerAuth } from "@/lib/auth/server-auth";
 import { PrivacyModeBoundary } from "@/lib/privacy/PrivacyModeBoundary";
 
@@ -17,6 +18,7 @@ export default async function RootLayout({
 
   return (
     <PrivacyModeBoundary>
+      <OnboardingGoalsUpload />
       <FirstRunOnboardingRedirectGate>
         <AppShell>{children}</AppShell>
       </FirstRunOnboardingRedirectGate>

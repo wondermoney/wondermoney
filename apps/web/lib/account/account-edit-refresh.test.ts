@@ -30,9 +30,15 @@ async function assertRefreshesOnce(saved: AccountEditSaved, screens: Screen[]) {
   assert.deepEqual(refetched, inScreenOrder(screens));
 }
 
-const ROW: Screen[] = ["accounts", "account", "cardStatements"];
+const ROW: Screen[] = [
+  "accounts",
+  "account",
+  "cardStatements",
+  "cardStatementDetail",
+  "cardSummaries",
+];
 
-test("a rename refreshes the accounts list, the account and its statements", async () => {
+test("a rename or a card setting refreshes the accounts list, the account, its statements and Home's cards", async () => {
   await assertRefreshesOnce({ ...nothing, account: true }, ROW);
 });
 
@@ -70,6 +76,6 @@ test("the joint flag and ownership together refresh each screen once", async () 
 test("sharing moves everything an account feeds, each screen once, whatever else saved", async () => {
   await assertRefreshesOnce(
     { account: true, joint: true, sharing: true, ownership: true },
-    [...ACCOUNT_SCREENS, "cardStatements"],
+    ACCOUNT_SCREENS,
   );
 });

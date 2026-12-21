@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { RecurringOccurrence } from "@/lib/api/recurring/useRecurringOccurrences";
 
-import { RecurringMonthCalendar } from "./RecurringMonthCalendar";
+import { calendarItems, RecurringMonthCalendar } from "./RecurringMonthCalendar";
 
 afterEach(cleanup);
 
@@ -57,6 +57,16 @@ const renderCalendar = (
   );
 
 describe("RecurringMonthCalendar", () => {
+  test("assigns distinct row keys to two same-series payments booked on the same day", () => {
+    const rows = calendarItems([
+      occurrence({ expectedAmount: 20, status: "paid" }),
+      occurrence({ expectedAmount: 25, status: "paid" }),
+    ]);
+
+    expect(rows.map((row) => row.expectedAmount)).toEqual([20, 25]);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(2);
+  });
+
   test("shows the month and a day total", () => {
     const view = renderCalendar({
       items: [

@@ -30,6 +30,7 @@ import { useHydrated } from "@/lib/utils/useHydrated";
 import { BalanceSheetSection } from "./BalanceSheetSection";
 import { BankAlertsBanner } from "./BankAlertsBanner";
 import { CashflowSection } from "./CashflowSection";
+import { CreditCardsSection } from "./CreditCardsSection";
 import { CustomizeHomeSheet } from "./CustomizeHomeSheet";
 import { InsightsSection } from "./InsightsSection";
 import { LatestTransactionsSection } from "./LatestTransactionsSection";
@@ -90,7 +91,8 @@ export function HomeOverview() {
   const [customizing, setCustomizing] = useState(false);
   const layout = mergeDashboardLayout(preferences.data?.dashboardLayout);
   // One member's (or Shared) home, from the URL's `member`. The budget month and loans stay the
-  // household's: their figures come from endpoints that do not take the filter.
+  // household's: their figures come from endpoints that do not take the filter. The credit cards
+  // narrow to the cards the member holds a part of, as the balance sheet counts them.
   const { filter: member } = useMemberFilter();
   // The no-accounts card offers the ways in, so the net worth's own "Add an account" steps aside.
   const noAccounts = useNoAccountsCardShown();
@@ -101,6 +103,7 @@ export function HomeOverview() {
   > = {
     insights: <InsightsSection />,
     "this-month": <ThisMonthSection />,
+    "credit-cards": <CreditCardsSection member={member} />,
     "balance-sheet": <BalanceSheetSection member={member} />,
     cashflow: <CashflowSection member={member} />,
     loans: <LoansSection />,

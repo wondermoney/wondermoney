@@ -1,7 +1,14 @@
-import { mapRecurringItems, mapRecurringSummary } from './recurring-view-model'
+import { mapRecurringItems, mapRecurringOccurrences, mapRecurringSummary } from './recurring-view-model'
 import { recurringItemFixture, recurringSummaryFixture } from './test-fixtures'
 
 describe('recurring view model', () => {
+  it('preserves both same-day payments as distinct agenda rows', () => {
+    const occurrence = { currency: 'EUR', date: '2026-07-24T00:00:00.000Z', expectedAmount: 30, name: 'Internet', seriesKey: 2, status: 'paid' } as const
+    const rows = mapRecurringOccurrences({ items: [occurrence, { ...occurrence, expectedAmount: 40 }] })
+
+    expect(rows.map((row) => row.amount)).toEqual([30, 40])
+    expect(new Set(rows.map((row) => row.key)).size).toBe(2)
+  })
   it('derives review/inclusion only and orders upcoming dated items first', () => {
     const rows = mapRecurringItems({ items: [
       { ...recurringItemFixture, recurringSeriesKey: 1, nextExpectedAt: null, confidenceScore: 89, status: 'candidate' },

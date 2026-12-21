@@ -26,7 +26,7 @@ describe('budget metadata write', () => {
     await act(async () => { await hook.result.current.mutateAsync({ budgetId: 7, value: { name: ' Home ', description: '' } }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/budget/7' })
-    expect(mockWrite.mock.calls[0][1].body).toEqual({ name: ' Home ', description: '' })
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ name: 'Home', description: '' })
     const predicate = invalidate.mock.calls[0][0]?.predicate
     expect(predicate?.({ queryKey: ['budgets', 'list', 8] } as never)).toBe(true)
     expect(predicate?.({ queryKey: ['budgets', 'detail', 8, 7] } as never)).toBe(true)

@@ -4,7 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { createReorderAccountsEndpoint, reorderAccountsWriteSchema } from './accounts-contract'
-import { accountsKey } from './query-keys'
+import { accountsKey, creditCardSummariesRootKey } from './query-keys'
 
 /**
  * Saves this member's account order. The order is per member, so it never changes what the
@@ -24,7 +24,11 @@ export function useReorderAccounts() {
       return runtime.apiClient.write(createReorderAccountsEndpoint(), {
         body,
         commit: () => {
-          void queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true })
+          void Promise.all([
+            queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
+            // Home lists the cards in this order too.
+            queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
+          ])
         },
       })
     },

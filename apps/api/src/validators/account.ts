@@ -8,6 +8,7 @@ import { MEMBER_FILTER_VALUE, parseMemberFilter, SHARED_MEMBER } from '@service/
 import { isSupportedTimeZone } from '@service/reports/report-months';
 import { TRANSFER_DESTINATION_TYPES, USER_SETTABLE_TYPES } from '@service/transaction/transaction-transfer.service';
 import { bytesMatchContentType } from '@utils/file-signature';
+import { memberQuery } from '@validators/net-worth';
 import { boundedLimit, finiteAmount, importFileNameInput, positiveIntId, validDate } from '@validators/shared';
 import { tagIdList } from '@validators/tag';
 
@@ -25,6 +26,8 @@ function magicByteMatches(buffer: unknown, mimetype: string): boolean {
 export const updateTransactionRequestSchema = z.object({
   body: z.object({
     categoryKey: z.string().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)),
+    /** The editable description. The original bank description is preserved. */
+    description: z.string().trim().max(255).optional(),
     /** The transaction's note; null or an empty string clears it. */
     notes: z.string().max(1000).nullable().optional(),
     /** "Mark as transfer" and its undo; see `transaction-transfer.service.ts`. */
@@ -288,9 +291,13 @@ export const getCreditCardStatementsRequestSchema = z.object({
   params: z.object({ accountId: positiveIntId }),
   query: z.object({ from: validDate.optional(), to: validDate.optional() }),
 });
+/** `GET /credit-cards`: every visible card's open statement, for Home; `member` narrows it like net worth's. */
+export const getCreditCardSummariesRequestSchema = z.object({
+  query: z.object({ member: memberQuery }),
+});
 /** `GET /:accountId/statements/:statementDate`: one statement, named by its close day. */
 export const getCreditCardStatementDetailRequestSchema = z.object({
-  params: z.object({ accountId: positiveIntId, statementDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u) }),
+  params: z.object({ accountId: positiveIntId, statementDate: z.iso.date() }),
 });
 export const recalculateAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });
 export const deleteAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });

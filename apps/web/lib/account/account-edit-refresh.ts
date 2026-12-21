@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { creditCardStatementsKey } from "@/lib/api/account/creditCardStatementsKeys";
+import { creditCardSummariesRootKey } from "@/lib/api/account/creditCardSummariesKeys";
 import {
   invalidateAccounts,
   invalidateNetWorth,
@@ -24,25 +26,31 @@ export interface AccountEditSaved {
  * - sharing moves what every list, total and detail shows, so everything an account feeds;
  * - the joint flag moves who the spending belongs to, so every spending total (net worth too);
  * - ownership moves each member's net worth, today and over time;
- * - anything else: the accounts list (name, card settings), this account and its statements.
+ * - anything else: the accounts list (name, card settings), this account and its statements (a
+ *   card's cycle sets them), and Home's credit cards (a card's name and cycle show there).
+ *
+ * The first two refresh every card's statements and Home's cards with the transaction lists.
  */
 export async function refreshAfterAccountEdit(
   qc: QueryClient,
   accountKey: number | string,
   saved: AccountEditSaved,
 ) {
-  const statements = qc.invalidateQueries({
-    queryKey: ["credit-card-statements", accountKey],
-  });
   if (saved.sharing) {
-    await Promise.all([statements, invalidateAccounts(qc)]);
+    await invalidateAccounts(qc);
     return;
   }
+  const spending = saved.account && saved.joint;
   await Promise.all([
-    statements,
+    ...(spending
+      ? []
+      : [
+          qc.invalidateQueries({ queryKey: creditCardStatementsKey(accountKey) }),
+          qc.invalidateQueries({ queryKey: creditCardSummariesRootKey }),
+        ]),
     qc.invalidateQueries({ queryKey: ["accounts"], exact: true }),
     qc.invalidateQueries({ queryKey: ["account", accountKey] }),
-    saved.account && saved.joint
+    spending
       ? invalidateSpendingTotals(qc)
       : saved.ownership
         ? invalidateNetWorth(qc)

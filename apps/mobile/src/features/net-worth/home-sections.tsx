@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
+import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
 import type { InsightDto, SpendingVsNormalFactsDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
@@ -577,6 +578,80 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
   )
 }
 
+// ── Credit cards (web CreditCardsSection) ─────────────────────────────────
+
+/**
+ * Each credit card's month at a glance: what its open statement owes so far, when it closes and is
+ * due, the installments in it, and what its closed statements still owe (overdue in words, not by
+ * colour alone). A row opens the card, whose page carries its statements. The route passes no
+ * state (and nothing renders) while the viewer sees no card.
+ */
+export function CreditCardsSection({ state, locale, accountMarks, onNavigate, onRetry }: {
+  state: SectionState<readonly CreditCardSummaryDto[]>
+  locale: string
+  accountMarks?: ReadonlyMap<number, EntityMarkSource>
+  onNavigate: Navigate
+  onRetry: () => void
+}) {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  const formatMoney = useFormatMoney()
+  const moneyLabel = useMoneyLabel()
+  const title = t('home.creditCards.title')
+  if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={title} rows={2} /></Section>
+  if (state.status === 'error') return <Section title={title} variant="open"><SectionError onRetry={onRetry} /></Section>
+  if (state.data.length === 0) return null
+  const date = (iso: string) => formatShortDate(calendarDay(iso), locale)
+  return (
+    <Section title={title} variant="open" testID="home-credit-cards">
+      <View>
+        {state.data.map((card) => {
+          const name = card.accountName ?? t('home.creditCards.unnamed')
+          const money = (value: number) => formatMoney(value, { locale, currency: card.currency })
+          const { openStatement, installments, unpaid } = card
+          const open = t('home.creditCards.open', { close: date(openStatement.periodEnd), due: date(openStatement.dueDate) })
+          const installmentLine = installments.count > 0
+            ? t('home.creditCards.installments', { count: installments.count, amount: money(installments.amount) })
+            : null
+          const unpaidLine = unpaid
+            ? t(unpaid.status === 'overdue' ? 'home.creditCards.overdue' : 'home.creditCards.unpaid', { amount: money(unpaid.balance), due: date(unpaid.dueDate) })
+            : null
+          const mark = accountMarks?.get(card.accountKey) ?? { glyph: 'credit-card' as const }
+          return (
+            <Pressable
+              key={card.accountKey}
+              accessibilityHint={t('home.creditCards.view', { name })}
+              accessibilityLabel={[name, moneyLabel(openStatement.balance, { locale, currency: card.currency }), open, installmentLine, unpaidLine].filter(Boolean).join(', ')}
+              accessibilityRole="link"
+              onPress={() => onNavigate(`/accounts/${card.accountKey}`)}
+              style={({ pressed }) => [styles.cardRow, { borderBottomColor: palette.border }, pressed && { backgroundColor: palette.muted }]}
+              testID={`home-credit-card-${card.accountKey}`}
+            >
+              <EntityMark {...mark} size="sm" />
+              <View style={styles.loanMain}>
+                <View style={styles.loanTitle}>
+                  <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{name}</Text>
+                  <Amount currency={card.currency} locale={locale} value={openStatement.balance} />
+                </View>
+                <Text tone="muted" variant="meta">{open}</Text>
+                {installmentLine ? <Text tone="muted" variant="meta">{installmentLine}</Text> : null}
+                {unpaidLine ? (
+                  unpaid?.status === 'overdue' ? (
+                    <View style={styles.overdueLine}>
+                      <Icon color={palette.destructiveText} name="alert-circle" size={14} />
+                      <Text style={styles.flex} tone="destructive" variant="meta">{unpaidLine}</Text>
+                    </View>
+                  ) : <Text tone="muted" variant="meta">{unpaidLine}</Text>
+                ) : null}
+              </View>
+            </Pressable>
+          )
+        })}
+      </View>
+    </Section>
+  )
+}
+
 // ── Latest transactions (web LatestTransactionsSection) ───────────────────
 
 /**
@@ -869,6 +944,8 @@ const styles = StyleSheet.create({
   cashAmount: { width: 112 },
   caption: { marginTop: themeTokens.spacing[3] },
 
+  cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
+  overdueLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
   loanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   loanDate: { width: 56 },
   loanMain: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },

@@ -22,6 +22,7 @@ export const API_ROUTE_TEMPLATES = [
   '/v1/account/:param/transaction/upload',
   '/v1/account/account-types',
   '/v1/account/cashflow',
+  '/v1/account/credit-cards',
   '/v1/account/currencies',
   '/v1/account/financial-institutions',
   '/v1/account/forecast',

@@ -1,0 +1,113 @@
+name: Landing container image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/landing/**'
+      - 'packages/indexnow/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.pnpmfile.cjs'
+      - '.github/workflows/landing-image.yml'
+      - '.github/workflows/landing-daily-deploy.yml'
+  pull_request:
+    paths:
+      - 'apps/landing/**'
+      - 'packages/indexnow/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.pnpmfile.cjs'
+      - '.github/workflows/landing-image.yml'
+      - '.github/workflows/landing-daily-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      refresh_daily:
+        description: Refresh daily data in this candidate build
+        type: boolean
+        default: false
+      promote:
+        description: Promote this verified build to the production image channel
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 5 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: landing-image-${{ github.event_name == 'schedule' && 'refs/heads/main' || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.event_name != 'schedule' || vars.LANDING_DEPLOY_PROVIDER == 'coolify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # Schedules run on the default branch (develop), but refresh released code.
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
+      - name: Select a container source during migration
+        if: github.event_name == 'schedule'
+        env:
+          FALLBACK_REF: ${{ vars.LANDING_CONTAINER_FALLBACK_REF }}
+        run: |
+          # Follow normal releases as soon as main contains the container support.
+          if [ ! -f apps/landing/Dockerfile ]; then
+            [[ "$FALLBACK_REF" =~ ^[0-9a-f]{40}$ ]] || { echo 'No approved container source configured'; exit 1; }
+            git fetch --depth=1 origin "$FALLBACK_REF"
+            git checkout --detach FETCH_HEAD
+          fi
+      - name: Identify the checked-out source
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26.13.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - name: Build the candidate image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: apps/landing/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: landing-smoke:${{ steps.source.outputs.sha }}
+          build-args: |
+            LANDING_DAILY_SNAPSHOTS=${{ github.event_name != 'pull_request' && (github.event_name == 'schedule' || github.ref == 'refs/heads/main' || inputs.refresh_daily) && '1' || '0' }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=landing
+          cache-to: type=gha,scope=landing,mode=max
+      - name: Check HTTP policy cache and process lifecycle
+        run: node apps/landing/scripts/check-container.mjs landing-smoke:${{ steps.source.outputs.sha }}
+      - uses: docker/login-action@v4.8.0
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the verified build
+        if: github.event_name != 'pull_request'
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          REGISTRY_IMAGE: ghcr.io/${{ github.repository_owner }}/wondermoney-landing
+          PUBLISH_MAIN: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/main' || inputs.promote }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY_IMAGE:build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "landing-smoke:$SOURCE_SHA" "$image"
+          docker push "$image"
+          if [ "$PUBLISH_MAIN" = "true" ]; then
+            docker tag "$image" "$REGISTRY_IMAGE:main"
+            docker push "$REGISTRY_IMAGE:main"
+          fi

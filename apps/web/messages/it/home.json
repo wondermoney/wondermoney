@@ -8,6 +8,7 @@
         "net-worth": "Patrimonio netto",
         "insights": "Approfondimenti",
         "this-month": "Questo mese",
+        "credit-cards": "Carte di credito",
         "balance-sheet": "Stato patrimoniale",
         "cashflow": "Flusso di cassa netto",
         "loans": "Prestiti",
@@ -139,6 +140,15 @@
       "vs": "rispetto a {month}",
       "vs-same-point": "rispetto allo stesso punto del mese scorso",
       "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Mostra — quando le entrate sono zero."
+    },
+    "creditCards": {
+      "title": "Carte di credito",
+      "unnamed": "Carta di credito",
+      "view": "Vedi gli estratti conto di {name}",
+      "open": "Estratto conto aperto, chiude il {close}, scade il {due}",
+      "installments": "{count, plural, one {# rata} other {# rate}} in questo estratto conto: <amount></amount>",
+      "unpaid": "Da pagare sugli estratti conto chiusi: <amount></amount> entro il {due}",
+      "overdue": "Scaduto: <amount></amount> degli estratti conto chiusi, scadenza il {due}"
     },
     "loans": {
       "title": "Prossime rate dei prestiti",

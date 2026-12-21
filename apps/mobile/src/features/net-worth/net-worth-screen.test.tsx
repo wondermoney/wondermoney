@@ -545,6 +545,56 @@ describe('NetWorthScreen (Home)', () => {
     })
   })
 
+  describe('the credit cards', () => {
+    const visa = {
+      accountKey: 7,
+      accountName: 'Visa',
+      currency: 'EUR',
+      installments: { amount: 37.5, count: 2 },
+      openStatement: { balance: 60.15, charges: 60.15, dueDate: '2026-12-10', payments: 0, periodEnd: '2026-11-25', periodStart: '2026-10-26' },
+      unpaid: null,
+    }
+
+    it('shows nothing while the viewer sees no card', async () => {
+      const { view } = await renderScreen({}, { creditCards: null })
+      expect(view.queryByRole('header', { name: 'Credit cards' })).toBeNull()
+    })
+
+    it('shows nothing when no card is left under the member filter', async () => {
+      const { view } = await renderScreen({}, { creditCards: { status: 'loaded', data: [] } })
+      expect(view.queryByRole('header', { name: 'Credit cards' })).toBeNull()
+    })
+
+    it("shows each card's open statement, its installments, and opens the card", async () => {
+      const { view, props } = await renderScreen({}, { creditCards: { status: 'loaded', data: [visa] } })
+
+      expect(view.getByRole('header', { name: 'Credit cards' })).toBeOnTheScreen()
+      expect(view.getByText('Visa')).toBeOnTheScreen()
+      expect(view.getByText(/^Open statement, closes .+, due .+$/)).toBeOnTheScreen()
+      expect(view.getByText(/^2 installments in this statement: €37\.50$/)).toBeOnTheScreen()
+      await fireEvent.press(view.getByTestId('home-credit-card-7'))
+      expect(props.onNavigate).toHaveBeenCalledWith('/accounts/7')
+    })
+
+    it('says what closed statements still owe is overdue in words, and what is not yet due is to pay', async () => {
+      const overdue = { ...visa, accountKey: 8, accountName: 'Late card', unpaid: { balance: 170, dueDate: '2026-10-10', statementCount: 2, status: 'overdue' as const } }
+      const closed = { ...visa, accountKey: 9, accountName: 'Closed card', unpaid: { balance: 80, dueDate: '2026-11-10', statementCount: 1, status: 'closed' as const } }
+      const { view } = await renderScreen({}, { creditCards: { status: 'loaded', data: [overdue, closed] } })
+
+      expect(view.getByText(/^Overdue: €170\.00 from closed statements, due .+$/)).toBeOnTheScreen()
+      expect(view.getByText(/^Still to pay from closed statements: €80\.00 by .+$/)).toBeOnTheScreen()
+    })
+
+    it('keeps the section with a retry when it fails to load', async () => {
+      const onRetryCreditCards = jest.fn()
+      const { view } = await renderScreen({ onRetryCreditCards }, { creditCards: { status: 'error' } })
+
+      expect(view.getByRole('header', { name: 'Credit cards' })).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Try again' }))
+      expect(onRetryCreditCards).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('the saved home layout', () => {
     const headingOrder = (view: Awaited<ReturnType<typeof renderScreen>>['view']) =>
       view.getAllByRole('header').map((header) => header.props.children).filter((name): name is string => typeof name === 'string')

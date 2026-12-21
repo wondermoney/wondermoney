@@ -91,9 +91,14 @@ export function useTransactionImportSessionActions(id: string) {
     onMutate: async (action) => {
       if (action.type !== 'decide') return
       await queryClient.cancelQueries({ queryKey: rootKey })
+      const previousViews = queryClient.getQueriesData<TransactionImportViewDto>({ queryKey: rootKey })
       queryClient.setQueriesData<TransactionImportViewDto>({ queryKey: rootKey }, (view) => (view ? applyRowDecisions(view, action.rowIds, action.decision) : view))
+      return previousViews.map(([key, previous]) => ({ key, previous, optimistic: queryClient.getQueryData(key) }))
     },
-    onError: (error) => {
+    onError: (error, _action, views) => {
+      for (const { key, previous, optimistic } of views ?? []) {
+        if (previous && queryClient.getQueryData(key) === optimistic) queryClient.setQueryData(key, previous)
+      }
       if (!(error instanceof ApiError)) return
       if (error.code === 'mfa-required') blockAccess('mfa-required')
       if (error.code === 'demo-forbidden') setDemoLocked(true)

@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.34.2
+description: Automatic bank syncs reach every connection again, and fixes to goals, loans, installments and edited transaction amounts.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.2)
+
+## Upgrading
+
+Nothing to do: no migrations and no new settings. If you set `ACCOUNT_AUTO_SYNC_MAX_ENQUEUED` on your worker, keep it above the number of bank connections due in one scheduled scan (scans run every 4 hours), or remove it so every due connection is sent.
+
+## Fixes
+
+- **Bank sync:** automatic syncs reach every connection. Before, a bank linked more recently could go without any automatic sync after its first one, even after reconnecting. The scheduled scan now goes to the connections that have waited longest first, and the worker warns when it leaves any for a later scan.
+- **Goals and loans:** editing keeps the settings you didn't touch, including a loan's payment schedule. Goal funding stays within the goal's currency and available balance, a debt strategy says when it reaches the projection limit, and a wallet can be edited before its first valuation.
+- **Transactions and installments:** edited amounts are shown and converted correctly and are used to match card payments to installments. Installment plans are checked before saving, and scheduled card installments appear in the payment calendar.
+
+## Mobile app
+
+The goal, loan, installment and agenda fixes reach the app in its next store release.
+
+## Thanks to
+
+- @nip10

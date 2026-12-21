@@ -1,4 +1,5 @@
 import { projectPayoff } from '@service/loan/payoff-projection';
+import { addMoney, subtractMoney } from '@utils/money';
 
 export interface DebtProjection {
   currentBalance: number;
@@ -49,8 +50,9 @@ export type GoalSummaryStatus = 'behind' | 'funded' | 'on_track' | 'paused';
 
 export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
   const debtProjection = input.isDebt ? buildDebtProjection(input) : undefined;
-  const remainingToTarget = Math.max(input.targetAmount - input.availableAmount, 0);
-  const progressPercentage = input.targetAmount > 0 ? Math.min((input.availableAmount / input.targetAmount) * 100, 100) : 0;
+  const remainingToTarget = debtProjection?.currentBalance ?? Math.max(subtractMoney(input.targetAmount, input.availableAmount), 0);
+  const savingProgress = input.targetAmount > 0 ? Math.min((input.availableAmount / input.targetAmount) * 100, 100) : 0;
+  const progressPercentage = debtProjection?.progressPercentage ?? savingProgress;
   const fundedHistorically = input.availableAmount + input.spentAmount;
   const manualTarget = input.monthlyContributionTarget ?? null;
   const targetBasedRequired =
@@ -66,7 +68,7 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
 
   let status: GoalSummaryStatus = 'on_track';
   if (input.paused) status = 'paused';
-  else if (debtProjection?.currentBalance === 0 || input.availableAmount >= input.targetAmount) status = 'funded';
+  else if (remainingToTarget === 0) status = 'funded';
   else if (requiredMonthlyContribution !== null && input.assignedThisMonth < requiredMonthlyContribution) status = 'behind';
 
   return {
@@ -83,16 +85,20 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
   };
 }
 
+/** Funds reserved in the goal reduce the amount still owed on its balance snapshot. */
+export function remainingGoalDebt(targetAmount: number, currentBalance: null | number | undefined, availableAmount: number): number {
+  return Math.max(subtractMoney(currentBalance ?? targetAmount, availableAmount), 0);
+}
+
 function buildDebtProjection(input: GoalSummaryInput): DebtProjection {
   const originalBalance = input.targetAmount;
   // Paid off = (reduction in the user's manual balance snapshot) + (money funded toward the goal).
   // Without folding `availableAmount` in, the projection stays at 0% for debt goals that the user
   // pays down via the goal reserve instead of editing `currentBalance` directly.
-  const userReportedBalance = input.debt?.currentBalance ?? originalBalance;
-  const currentBalance = Math.max(userReportedBalance - input.availableAmount, 0);
-  const paidOffAmount = Math.max(originalBalance - currentBalance, 0);
+  const currentBalance = remainingGoalDebt(originalBalance, input.debt?.currentBalance, input.availableAmount);
+  const paidOffAmount = Math.max(subtractMoney(originalBalance, currentBalance), 0);
   const annualInterestRateBps = input.debt?.annualInterestRateBps ?? 0;
-  const monthlyPayment = (input.debt?.minimumPayment ?? 0) + (input.debt?.extraPayment ?? 0);
+  const monthlyPayment = addMoney(input.debt?.minimumPayment ?? 0, input.debt?.extraPayment ?? 0);
   const progressPercentage = originalBalance > 0 ? Math.min((paidOffAmount / originalBalance) * 100, 100) : 0;
 
   const projection = projectPayoff({ annualInterestRateBps, balance: currentBalance, monthlyPayment });
@@ -117,5 +123,5 @@ function buildDebtProjection(input: GoalSummaryInput): DebtProjection {
 
 function getMonthsRemaining(now: Date, targetDate?: Date | null): null | number {
   if (!targetDate) return null;
-  return (targetDate.getFullYear() - now.getFullYear()) * 12 + (targetDate.getMonth() - now.getMonth());
+  return (targetDate.getUTCFullYear() - now.getUTCFullYear()) * 12 + (targetDate.getUTCMonth() - now.getUTCMonth());
 }

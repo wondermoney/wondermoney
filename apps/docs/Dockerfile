@@ -1,0 +1,35 @@
+# Build context: repository root. The matching Dockerfile.dockerignore scopes it.
+FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS builder
+WORKDIR /repo
+RUN npm install -g corepack@0.36.0 && corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+COPY packages/indexnow packages/indexnow
+# The docs postinstall generates the MDX collection, so its sources must be present.
+COPY apps/docs apps/docs
+RUN --mount=type=cache,id=pnpm-docs,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter @wondermoney/docs...
+ARG NEXT_PUBLIC_SITE_URL=https://docs.wonder.money
+ARG NEXT_PUBLIC_VERCEL_ENV=production
+ARG BING_SITE_VERIFICATION=""
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_OUTPUT=standalone \
+    NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_VERCEL_ENV=$NEXT_PUBLIC_VERCEL_ENV \
+    BING_SITE_VERIFICATION=$BING_SITE_VERIFICATION \
+    INDEXNOW_SUBMIT=0
+RUN pnpm --filter @wondermoney/docs build
+
+FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+COPY --from=builder --chown=node:node /repo/apps/docs/.next/standalone ./
+COPY --from=builder --chown=node:node /repo/apps/docs/.next/static ./apps/docs/.next/static
+COPY --from=builder --chown=node:node /repo/apps/docs/public ./apps/docs/public
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/en').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["node", "apps/docs/server.js"]

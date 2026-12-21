@@ -31,12 +31,15 @@ import type { HouseholdMember } from "@/lib/api/household/types";
 
 import commonMessages from "../../messages/en/common.json";
 import householdMessages from "../../messages/en/household.json";
+import ptCommonMessages from "../../messages/pt/common.json";
+import ptHouseholdMessages from "../../messages/pt/household.json";
 import AccountEditSheet from "./AccountEditSheet";
 
 const api = vi.hoisted(() => ({
   shares: undefined as AccountSharesResponse | undefined,
   ownership: undefined as AccountOwnershipResponse | undefined,
   editAccount: vi.fn(),
+  updateCard: vi.fn(),
   updateShares: vi.fn(),
   updateOwnership: vi.fn(),
   toastError: vi.fn(),
@@ -53,7 +56,7 @@ vi.mock("@/lib/api/account/useEditAccount", () => ({
   default: () => ({ mutateAsync: api.editAccount }),
 }));
 vi.mock("@/lib/api/account/useUpdateCreditCard", () => ({
-  default: () => ({ mutateAsync: vi.fn() }),
+  default: () => ({ mutateAsync: api.updateCard }),
 }));
 vi.mock("@/lib/household/useHouseholdMembers", () => ({
   useHouseholdMembers: () => ({
@@ -90,6 +93,8 @@ beforeAll(() => {
 });
 beforeEach(() => {
   api.editAccount.mockReset().mockResolvedValue(undefined);
+  api.updateCard.mockReset().mockResolvedValue(undefined);
+  api.toastError.mockClear();
   api.updateShares.mockReset().mockResolvedValue(undefined);
   api.updateOwnership.mockReset().mockResolvedValue(undefined);
   api.ownership = undefined;
@@ -135,11 +140,16 @@ function shares(
 function renderSheet(
   creditCard: Parameters<typeof AccountEditSheet>[0]["creditCard"] = null,
   accountName = "Everyday card",
+  locale: "en" | "pt" = "en",
 ) {
   return render(
     <NextIntlClientProvider
-      locale="en"
-      messages={{ ...commonMessages, ...householdMessages }}
+      locale={locale}
+      messages={
+        locale === "pt"
+          ? { ...ptCommonMessages, ...ptHouseholdMessages }
+          : { ...commonMessages, ...householdMessages }
+      }
     >
       <AccountEditSheet
         accountKey={7}
@@ -204,6 +214,13 @@ describe("the account name in the edit sheet", () => {
 });
 
 describe("credit card settings in the account edit sheet", () => {
+  const card = {
+    statementCloseDay: 25,
+    paymentDueDay: 10,
+    creditLimit: 1500,
+    minimumPaymentPercent: 5,
+  };
+
   beforeEach(() => {
     api.shares = shares();
   });
@@ -242,6 +259,64 @@ describe("credit card settings in the account edit sheet", () => {
     expect(
       (screen.getByLabelText("Credit limit") as HTMLInputElement).value,
     ).toBe("1500");
+  });
+
+  test("does not rewrite unchanged card settings when renaming the account", async () => {
+    renderSheet(card);
+    fireEvent.change(screen.getByRole("textbox", { name: /Name/ }), {
+      target: { value: "New name" },
+    });
+    save();
+    await waitFor(() =>
+      expect(api.editAccount).toHaveBeenCalledWith({
+        accountKey: 7,
+        accountName: "New name",
+      }),
+    );
+    expect(api.updateCard).not.toHaveBeenCalled();
+  });
+
+  test("reports a refused card update and keeps the entered value for a retry", async () => {
+    api.updateCard.mockRejectedValueOnce(new Error("Offline"));
+    renderSheet(card);
+    fireEvent.change(screen.getByLabelText("Credit limit"), {
+      target: { value: "2000" },
+    });
+    save();
+    await waitFor(() =>
+      expect(api.toastError).toHaveBeenCalledWith(
+        commonMessages["account-update-error"],
+      ),
+    );
+    expect(screen.getByLabelText("Credit limit")).toHaveProperty(
+      "value",
+      "2000",
+    );
+    expect(api.editAccount).not.toHaveBeenCalled();
+  });
+
+  test("reads fractional card values in the viewer’s locale", async () => {
+    renderSheet(card, "Cartão", "pt");
+    fireEvent.change(
+      screen.getByLabelText(ptCommonMessages["credit-card-limit"]),
+      { target: { value: "2.345,67" } },
+    );
+    fireEvent.change(
+      screen.getByLabelText(ptCommonMessages["credit-card-minimum-payment"]),
+      { target: { value: "2,5" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: ptCommonMessages.save }),
+    );
+    await waitFor(() =>
+      expect(api.updateCard).toHaveBeenCalledWith({
+        accountKey: 7,
+        statementCloseDay: 25,
+        paymentDueDay: 10,
+        creditLimit: 2345.67,
+        minimumPaymentPercent: 2.5,
+      }),
+    );
   });
 });
 

@@ -300,9 +300,10 @@ export async function getLoanProjection(req: Request, res: Response) {
   if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
   if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
 
+  const paymentDayOfMonth = loan.paymentDayOfMonth ?? loan.firstPaymentDate?.getUTCDate() ?? loan.openingBalanceDate.getUTCDate();
   const firstPaymentDate =
     loan.firstPaymentDate ??
-    addMonthsClamped(loan.openingBalanceDate, 1, loan.paymentDayOfMonth ?? loan.openingBalanceDate.getUTCDate());
+    addMonthsClamped(loan.openingBalanceDate, 1, paymentDayOfMonth);
   if (!isLoanTermWithinHorizon(firstPaymentDate, termMonths)) throw missing('TERM_OUT_OF_RANGE');
 
   const now = new Date();
@@ -316,6 +317,7 @@ export async function getLoanProjection(req: Request, res: Response) {
     now,
     originalPrincipal: principal,
     outstandingPrincipal: await currentOutstandingPrincipal(loan, now),
+    paymentDayOfMonth,
     ratePeriods: await loadRatePeriods(loan),
     startDate: query.startDate ?? now,
     termMonths,
@@ -346,14 +348,16 @@ export async function getLoanSchedule(req: Request, res: Response) {
   if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
   if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
 
+  const paymentDayOfMonth = loan.paymentDayOfMonth ?? loan.firstPaymentDate?.getUTCDate() ?? loan.openingBalanceDate.getUTCDate();
   const firstPaymentDate =
     loan.firstPaymentDate ??
-    addMonthsClamped(loan.openingBalanceDate, 1, loan.paymentDayOfMonth ?? loan.openingBalanceDate.getUTCDate());
+    addMonthsClamped(loan.openingBalanceDate, 1, paymentDayOfMonth);
   if (!isLoanTermWithinHorizon(firstPaymentDate, termMonths)) throw missing('TERM_OUT_OF_RANGE');
   const schedule = buildAmortizationSchedule({
     annualInterestRateBps,
     firstPaymentDate,
     method: loan.amortizationMethod,
+    paymentDayOfMonth,
     principal,
     ratePeriods: await loadRatePeriods(loan),
     termMonths,
@@ -369,7 +373,7 @@ export async function getLoanSchedule(req: Request, res: Response) {
   const paymentDates = repayments.map((repayment) => repaymentDateOf(repayment, repayment.transactionKey));
   const rows = schedule.rows.map((row, index) => {
     const next = schedule.rows[index + 1];
-    const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, firstPaymentDate.getUTCDate());
+    const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, paymentDayOfMonth);
     const paid = paymentDates.some((date) => date >= row.date && date < periodEnd);
     return { ...row, date: row.date.toISOString(), paid };
   });

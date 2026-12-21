@@ -8,6 +8,7 @@
         "net-worth": "Patrimonio neto",
         "insights": "Información",
         "this-month": "Este mes",
+        "credit-cards": "Tarjetas de crédito",
         "balance-sheet": "Balance",
         "cashflow": "Flujo de caja neto",
         "loans": "Préstamos",
@@ -139,6 +140,15 @@
       "vs": "vs {month}",
       "vs-same-point": "vs el mismo punto del mes pasado",
       "formula": "La tasa de ahorro es los ingresos menos los gastos, dividido por los ingresos. Es — cuando los ingresos son cero."
+    },
+    "creditCards": {
+      "title": "Tarjetas de crédito",
+      "unnamed": "Tarjeta de crédito",
+      "view": "Ver los extractos de {name}",
+      "open": "Extracto abierto, cierra el {close}, vence el {due}",
+      "installments": "{count, plural, one {# cuota} other {# cuotas}} en este extracto: <amount></amount>",
+      "unpaid": "Pendiente de los extractos cerrados: <amount></amount> hasta el {due}",
+      "overdue": "Vencido: <amount></amount> de los extractos cerrados, vencía el {due}"
     },
     "loans": {
       "title": "Próximos pagos de préstamos",

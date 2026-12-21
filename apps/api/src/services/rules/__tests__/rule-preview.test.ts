@@ -54,6 +54,24 @@ describe('previewRule', () => {
   }
 
   describe('what it counts', () => {
+    it('matches and shows the edited settlement amount on an older ledger row', async () => {
+      const { owner } = await households();
+      const payment = await netflixPayment(owner);
+      await update(payment, { editedSettlementAmount: -4.5 });
+
+      const result = await preview(owner, owner.appuser, {
+        actions: [{ type: 'hide' }],
+        conditions: [{ field: 'amount', operator: 'lt', value: 5 }],
+        match: 'all',
+      });
+
+      expect(result).toMatchObject({
+        changeCount: 1,
+        matchCount: 1,
+        transactions: [{ amount: -4.5, changes: { hidden: true }, transactionKey: payment.transactionKey }],
+      });
+    });
+
     it('counts no change for a merchant name with nothing left once normalized, as the run skips it, and the rule\'s other changes still', async () => {
       const { owner } = await households();
       const payment = await netflixPayment(owner);

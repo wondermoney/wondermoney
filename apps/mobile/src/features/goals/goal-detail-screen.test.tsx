@@ -28,8 +28,9 @@ const data: GoalDetailData = {
 async function renderScreen(state: GoalDetailViewState, locale = 'en', mutationPending = false, goalWriteUnknown = false) {
   const i18n = await initMobileI18n(locale)
   const handlers = { back: jest.fn(), refresh: jest.fn(), loadMore: jest.fn(), logout: jest.fn(), save: jest.fn(), link: jest.fn(), unlink: jest.fn(), assign: jest.fn(), moveOut: jest.fn(), archive: jest.fn().mockResolvedValue(undefined), pendingCheck: jest.fn(() => false) }
-  const view = await render(<I18nextProvider i18n={i18n}><GoalDetailScreen state={state} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} /></I18nextProvider>)
-  return { view, handlers }
+  const element = (nextState: GoalDetailViewState) => <I18nextProvider i18n={i18n}><GoalDetailScreen state={nextState} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} /></I18nextProvider>
+  const view = await render(element(state))
+  return { view, handlers, rerender: (nextState: GoalDetailViewState) => view.rerender(element(nextState)) }
 }
 
 async function openSheet(view: Awaited<ReturnType<typeof render>>, name: RegExp | string) {
@@ -179,6 +180,23 @@ describe('GoalDetailScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     expect(view.getByText('Check the highlighted details. Amounts must be positive and use no more than four decimal places')).toBeOnTheScreen()
     expect(handlers.save).not.toHaveBeenCalled()
+  })
+
+  it('keeps unsaved goal fields and follows fresh values for untouched fields', async () => {
+    const initial = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const { view, handlers, rerender } = await renderScreen(initial)
+    await openEdit(view)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Emergency reserve ')
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Emergency reserve ')
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Rainy day')
+    await fireEvent.changeText(view.getByLabelText('Monthly contribution target'), '125.0')
+    await rerender({ ...initial, data: { ...data, goal: { ...data.goal, targetAmount: 1600, monthlyContributionTarget: 150 } } })
+
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Rainy day')
+    expect(view.getByLabelText('Target amount')).toHaveDisplayValue('1600')
+    expect(view.getByLabelText('Monthly contribution target')).toHaveDisplayValue('150')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(handlers.save).toHaveBeenCalledWith({ name: 'Rainy day' })
   })
 
   it('confirms and freezes a localized assign payload, clears only on success, and announces it', async () => {

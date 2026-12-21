@@ -24,6 +24,18 @@ type MockQuery = { data?: unknown; priorData?: unknown; isLoading: boolean; isFe
 
 const idleQuery = (): MockQuery => ({ data: undefined, isLoading: true, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() })
 
+const today = new Date()
+const loadedCashflow: MockQuery = {
+  ...idleQuery(),
+  isLoading: false,
+  data: {
+    completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 },
+    data: [{ month: new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1)).toISOString(), income: 2000, expenses: 1500, net: 500 }],
+    generatedAt: today.toISOString(),
+    filters: {},
+  },
+}
+
 let mockSankeyQuery = idleQuery()
 let mockCashflowQuery = idleQuery()
 let mockSpendingQuery: MockQuery = { ...idleQuery(), priorData: undefined }
@@ -69,14 +81,14 @@ describe('ReportsHubRoute', () => {
 
   it("does not let one report's failure block the others from loading", async () => {
     mockSankeyQuery = { data: undefined, isLoading: false, isFetching: false, isAccessTransition: false, error: new Error('boom'), refetch: jest.fn() }
-    mockCashflowQuery = { data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: [{ month: '2026-07-01', income: 2000, expenses: 1500, net: 500 }], generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() }
+    mockCashflowQuery = { ...loadedCashflow }
     const view = await renderRoute()
     expect(view.getByText('Check your connection and try again')).toBeOnTheScreen()
     expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeTruthy()
   })
 
   it('labels each section with the currency its own report names', async () => {
-    mockCashflowQuery = { data: { completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, data: [{ month: '2026-07-01', income: 2000, expenses: 1500, net: 500 }], generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() }
+    mockCashflowQuery = { ...loadedCashflow }
     // The household's budget is kept in pounds, whoever views it.
     mockBudgetQuery = { data: { completeness: { currencyCode: 'GBP', isComplete: true, unconvertedTransactions: 0 }, data: [{ categoryKey: '10', name: 'Food', color: '#f3f3f3', budgeted: 500, actual: 400, variance: 100, percentUsed: 80 }], generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() }
     const view = await renderRoute()

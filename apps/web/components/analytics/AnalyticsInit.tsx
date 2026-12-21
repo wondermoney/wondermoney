@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  ANALYTICS_EVENTS,
+  analyticsPersonProperties,
+} from "@wondermoney/shared/analytics";
 import posthog from "posthog-js";
 import { useEffect } from "react";
 
@@ -70,7 +74,10 @@ export function AnalyticsInit() {
         // The choice is re-read per event, and no event leaves with an identifier, an email
         // or a whole object in it (`lib/analytics/scrub-properties.ts`). No person
         // properties either: posthog-js would set the first page's address and referrer
-        // on the person, and the person is only ever the account's id. Every event carries
+        // on the person, and the person is only ever the account's id. The one exception is
+        // what the event catalogue declares an event sets on the person, copied from that
+        // event's own checked properties (`analyticsPersonProperties`): today the onboarding
+        // goals. PostHog applies it only to an identified person. Every event carries
         // `app`, `surface` and `environment` (`lib/analytics/super-properties.ts`), set here
         // rather than registered, so a reset or an opt-out cannot lose them.
         before_send: (event) => {
@@ -81,6 +88,12 @@ export function AnalyticsInit() {
           };
           delete event.$set;
           delete event.$set_once;
+          const person = analyticsPersonProperties(
+            ANALYTICS_EVENTS,
+            event.event,
+            event.properties,
+          );
+          if (person) event.$set = person;
           return event;
         },
       });

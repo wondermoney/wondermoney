@@ -4,6 +4,7 @@ import {
   type AnalyticsCaptureArgs,
   type AnalyticsCatalogue,
   analyticsEventProblems,
+  analyticsPersonProperties,
   type CatalogueCaptureArgs,
   createCatalogueCapture,
 } from '../../lib/analytics';
@@ -62,6 +63,21 @@ const FIXTURE = {
     tier: 'service',
     question: 'activation',
     properties: {},
+  },
+  interests_chosen: {
+    description: 'The person chose what interests them.',
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      interests: {
+        type: 'enum_list',
+        values: ['saving', 'investing', 'budgeting'],
+        maxItems: 2,
+        description: 'What they chose.',
+      },
+    },
+    personProperties: { chosen_interests: 'interests' },
   },
 } as const satisfies AnalyticsCatalogue;
 
@@ -147,11 +163,67 @@ describe('analyticsEventProblems', () => {
     }
   });
 
+  it('takes a list only of distinct values from its list, and no more than its maximum', () => {
+    expect(
+      analyticsEventProblems(FIXTURE, 'web', 'interests_chosen', {
+        interests: ['investing', 'saving'],
+      }),
+    ).toEqual([]);
+    expect(
+      analyticsEventProblems(FIXTURE, 'web', 'interests_chosen', {
+        interests: [],
+      }),
+    ).toEqual([]);
+    for (const interests of [
+      ['saving', 'investing', 'budgeting'],
+      ['saving', 'saving'],
+      ['gambling'],
+      [1],
+      'saving',
+      [['saving']],
+    ]) {
+      expect(
+        analyticsEventProblems(FIXTURE, 'web', 'interests_chosen', {
+          interests,
+        }),
+      ).toEqual(['interests_chosen.interests is not a valid enum_list']);
+    }
+  });
+
   it('takes a count only as a whole number from zero, never an amount', () => {
     for (const rows of [-1, 12.5, Number.NaN, Number.POSITIVE_INFINITY, '3']) {
       expect(
         analyticsEventProblems(FIXTURE, 'web', 'import_abandoned', { rows }),
       ).toEqual(['import_abandoned.rows is not a valid count']);
+    }
+  });
+});
+
+describe('analyticsPersonProperties', () => {
+  it('copies the properties an event declares onto the person, under their person names', () => {
+    expect(
+      analyticsPersonProperties(FIXTURE, 'interests_chosen', {
+        interests: ['saving'],
+        app: 'wondermoney',
+      }),
+    ).toEqual({ chosen_interests: ['saving'] });
+  });
+
+  it('sets nothing for an event that declares no person property, or one not in the catalogue', () => {
+    expect(
+      analyticsPersonProperties(FIXTURE, 'report_viewed', { report: 'cashflow' }),
+    ).toBeNull();
+    expect(
+      analyticsPersonProperties(FIXTURE, 'toString', { interests: ['saving'] }),
+    ).toBeNull();
+    expect(analyticsPersonProperties(FIXTURE, '$pageview', {})).toBeNull();
+  });
+
+  it('sets nothing from a value the catalogue refuses', () => {
+    for (const interests of [['gambling'], 'saving', undefined, ['person@example.com']]) {
+      expect(
+        analyticsPersonProperties(FIXTURE, 'interests_chosen', { interests }),
+      ).toBeNull();
     }
   });
 });
@@ -209,6 +281,11 @@ describe('createCatalogueCapture', () => {
     web('import_abandoned', { rows: '3' });
     // @ts-expect-error an event without properties takes none
     mobile('onboarding_started', { step: 'welcome' });
+    web('interests_chosen', { interests: ['saving', 'investing'] });
+    // @ts-expect-error a list holds values from its list only
+    web('interests_chosen', { interests: ['gambling'] });
+    // @ts-expect-error a list is a list
+    web('interests_chosen', { interests: 'saving' });
 
     expectTypeOf<
       CatalogueCaptureArgs<typeof FIXTURE, 'server'>
@@ -228,6 +305,7 @@ describe('createCatalogueCapture', () => {
       | 'import_reviewed'
       | 'import_started'
       | 'onboarding_completed'
+      | 'onboarding_goals_selected'
     >();
   });
 });

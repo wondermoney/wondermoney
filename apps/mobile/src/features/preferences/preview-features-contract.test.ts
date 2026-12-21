@@ -13,8 +13,8 @@ describe('preferences contract', () => {
   })
 
   it('accepts the document the API returns', () => {
-    expect(userPreferencesSchema.parse({ previewFeatures: true })).toEqual({ aiHidden: false, previewFeatures: true, dashboardLayout: [] })
-    expect(userPreferencesSchema.parse({ previewFeatures: false })).toEqual({ aiHidden: false, previewFeatures: false, dashboardLayout: [] })
+    expect(userPreferencesSchema.parse({ previewFeatures: true })).toEqual({ aiHidden: false, previewFeatures: true, dashboardLayout: [], onboardingGoals: [] })
+    expect(userPreferencesSchema.parse({ previewFeatures: false })).toEqual({ aiHidden: false, previewFeatures: false, dashboardLayout: [], onboardingGoals: [] })
   })
 
   it('accepts a saved home layout in order', () => {
@@ -33,13 +33,20 @@ describe('preferences contract', () => {
   })
 
   it('strips keys a newer API adds', () => {
-    expect(userPreferencesSchema.parse({ previewFeatures: true, futureToggle: 'on' })).toEqual({ aiHidden: false, previewFeatures: true, dashboardLayout: [] })
+    expect(userPreferencesSchema.parse({ previewFeatures: true, futureToggle: 'on' })).toEqual({ aiHidden: false, previewFeatures: true, dashboardLayout: [], onboardingGoals: [] })
   })
 
   it('keeps the AI-hidden choice, defaulting it off for an older API', () => {
     expect(userPreferencesSchema.parse({ previewFeatures: false }).aiHidden).toBe(false)
     expect(userPreferencesSchema.parse({ aiHidden: true, previewFeatures: false }).aiHidden).toBe(true)
     expect(userPreferencesSchema.safeParse({ aiHidden: 'yes', previewFeatures: false }).success).toBe(false)
+  })
+
+  it('keeps the onboarding goals, a goal this build does not know included, and reads an older API as none', () => {
+    expect(userPreferencesSchema.parse({ previewFeatures: false }).onboardingGoals).toEqual([])
+    expect(
+      userPreferencesSchema.parse({ previewFeatures: false, onboardingGoals: ['credit_card', 'a_goal_from_later'] }).onboardingGoals,
+    ).toEqual(['credit_card', 'a_goal_from_later'])
   })
 
   it('rejects a non-boolean flag or a malformed layout', () => {

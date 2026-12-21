@@ -11,11 +11,15 @@
  * distinct id the API's service events carry, which the server hands out only
  * while the person has not turned analytics off
  * (`features/preferences/use-telemetry-preferences.ts`), or `null` to go
- * anonymous. It takes nothing but a canonical UUID and sets no person
- * properties (ADR record of 2026-11-29). Deliberately absent: `alias`, `group`,
- * `register`, traits, and any free-form `properties` escape hatch, so there is
- * no surface here that could carry an email, a name, a resource ID, an amount,
- * or user-authored text.
+ * anonymous. It takes nothing but a canonical UUID (ADR record of 2026-11-29).
+ * The only person properties are the ones the catalogue declares an event sets,
+ * copied from that event's own checked properties (`analyticsPersonProperties`,
+ * today the onboarding goals, ADR record of 2026-12-21), and only on an
+ * identified person: an event captured while anonymous sets nothing, and nothing
+ * is kept for a later identity, which could be someone else's. Deliberately absent: `alias`,
+ * `group`, `register`, traits, and any free-form `properties` escape hatch, so
+ * there is no surface here that could carry an email, a name, a resource ID, an
+ * amount, or user-authored text.
  *
  * Usage analytics is on by default and the person can turn it off (Settings ›
  * Privacy, ADR record of 2026-11-29, #808): `setAnalyticsEnabled`, and the
@@ -28,9 +32,11 @@
  */
 
 import {
+  ANALYTICS_EVENTS,
   type AnalyticsCaptureArgs as CatalogueCaptureArgs,
   type AnalyticsEventNameFor,
   type AnalyticsEventProperties,
+  analyticsPersonProperties,
   type AnalyticsPropertyValue,
   analyticsSuperProperties,
   type MobileFeatureScreen as FeatureScreen,
@@ -76,6 +82,11 @@ export type AnalyticsClientPort = Readonly<{
   ) => void
   /** Identify with a distinct id alone: no person properties. */
   identify: (distinctId: string) => void
+  /**
+   * Set person properties on the identified person. Only `createAnalytics` calls it, with what
+   * the catalogue declares an event sets, and only after `identify`.
+   */
+  setPersonProperties: (properties: Readonly<Record<string, AnalyticsPropertyValue>>) => void
   /** A new anonymous id for the events that follow. */
   reset: () => void
   /** Stop sending anything: the person turned usage analytics off (Settings › Privacy). */
@@ -143,6 +154,10 @@ export function createAnalytics(
     capture: (...args: AnalyticsCaptureArgs): void => {
       const [event, properties] = args
       client.capture(event, { ...properties, ...superProperties })
+      // Only on the person identified now: never queued for whoever is identified next.
+      if (identifiedAs === null) return
+      const person = analyticsPersonProperties(ANALYTICS_EVENTS, event, properties)
+      if (person) client.setPersonProperties(person)
     },
     setIdentity: (distinctId: string | null): void => {
       if (distinctId === null) {
