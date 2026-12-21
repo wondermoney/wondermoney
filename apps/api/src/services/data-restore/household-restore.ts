@@ -12,6 +12,7 @@ import { buildInstallmentSchedule } from '@service/installment/installment-sched
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { userPreferencesSchema } from '@validators/preferences';
 
 import type { AssetRef, DataFileName, DataRows } from './restore-format';
 import { type ParsedExport, RestoreError } from './restore-reader';
@@ -54,7 +55,10 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   lines, and settlements stay linked to their transaction when the export holds it.
  * - Formerly bank-linked accounts come back as manual accounts with their full history; no
  *   connection or credential is restored, and the summary lists them for reconnecting.
- * - The member's preferences (currency, language, email notifications) and account order are applied.
+ * - The member's preferences (currency, language, email notifications) and account order are applied,
+ *   and so is their app preferences document (home layout, onboarding goals, AI and preview switches),
+ *   but only the exporter's own: another member's row never reaches anyone. An export without one
+ *   leaves the restoring member's document as it is.
  * - Installment plans come back on their card with the schedule as exported, and each posted
  *   transaction pays the installment it paid; a transaction unlinked from a plan by hand stays
  *   unlinked from it. A schedule that is not whole is drawn again from the
@@ -421,8 +425,12 @@ class HouseholdRestore {
       this.warnings.add('currency_changed', preferences.currency);
       this.memberCurrency = preferences.currency;
     }
+    // The app preferences document is personal: only the exporter's own, and only onto the restoring member.
+    const document = preferences.memberId === this.parsed.manifest.exportedBy.memberId ? (preferences.appPreferences ?? null) : null;
+    const stored = document === null ? null : JSON.stringify(userPreferencesSchema.parse(document));
     await sql`
-      update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language), updated_at = ${this.now}
+      update appuser set currency_key = coalesce(${currencyKey}, currency_key), language = coalesce(${language && LANGUAGES.has(language) ? language : null}, language),
+        preferences = coalesce(${stored}::jsonb, preferences), updated_at = ${this.now}
       where appuser_key = ${this.target.appuserKey}`.execute(this.db);
     const flags = preferences.emailNotifications;
     const values = {

@@ -85,6 +85,14 @@ export async function emptyHousehold(em: EntityManager, options: { currency?: st
   return { appuser, tenant };
 }
 
+/** The owner's app preferences document in {@link richHousehold}: nothing in it is a default. */
+export const RICH_APP_PREFERENCES = {
+  aiHidden: true,
+  dashboardLayout: [{ hidden: false, id: 'goals' }, { hidden: true, id: 'networth' }],
+  onboardingGoals: ['credit_card', 'budget'],
+  previewFeatures: true,
+};
+
 /**
  * A household with a row of every kind the export holds, every kind of reference between them, a
  * foreign-currency account and a formerly bank-linked one.
@@ -197,6 +205,8 @@ export async function richHousehold(em: EntityManager) {
 
   em.create(Watchlist, { appuserKey: owner.appuser, symbol: 'MSFT', tenantKey: owner.tenant }, { partial: true });
   em.create(EmailNotificationPreference, { appuserKey: owner.appuser, bankSyncAlertsEnabled: false, budgetAlertsEnabled: false, creditCardDueRemindersEnabled: false, weeklyInsightsEnabled: false }, { partial: true });
+  // The member's app preferences: a home layout of their own, their onboarding goals and both switches on.
+  owner.appuser.preferences = { ...RICH_APP_PREFERENCES };
 
   // The current account is also a card: its statement closes on the 25th and is due on the 10th.
   em.create(CreditCardDetail, { accountKey: current, creditLimit: 1500, minimumPaymentPercent: 5, paymentDueDay: 10, statementCloseDay: 25, tenantKey: owner.tenant }, { partial: true });

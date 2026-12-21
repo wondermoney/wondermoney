@@ -7,6 +7,7 @@ import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { buildInfo } from '@utils/constants';
+import { userPreferencesSchema } from '@validators/preferences';
 
 import { type ExportFileSource, writeExportArchive } from './export-archive';
 import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './export-format';
@@ -36,8 +37,9 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   public addresses and their tokens. The other member's private assets are absent.
  * - Credit-card settings and installment plans follow their card: those of every exported account.
  *   A transaction names the plan installment it pays only when the plan is in the export.
- * - Loans, the watchlist, transaction templates and the account order are personal in the app, so
- *   only the member's own.
+ * - Loans, the watchlist, transaction templates, the account order and the preferences (with the
+ *   app preferences document: home layout, onboarding goals, AI and preview switches) are personal
+ *   in the app, so only the member's own.
  * - Budgets: the household's budgets and the member's own personal ones (`Budget.ownerAppuserKey`),
  *   each with its lines and incomes. The other member's personal budgets are absent.
  * - Categories, category settings, tags, goals, portfolios and the household's own exchange rates and
@@ -507,7 +509,7 @@ class HouseholdExport {
 
   private async* preferences() {
     const [user] = await rowsOf(this.db, sql`
-      select au.language, c.code as currency, ${sql.raw(tsx('au.onboarding_completed_at'))} as onboarding_completed_at, ${sql.raw(tsx('au.marketing_opt_in'))} as marketing_opt_in, ${sql.raw(tsx('au.marketing_opt_out'))} as marketing_opt_out,
+      select au.language, au.preferences, c.code as currency, ${sql.raw(tsx('au.onboarding_completed_at'))} as onboarding_completed_at, ${sql.raw(tsx('au.marketing_opt_in'))} as marketing_opt_in, ${sql.raw(tsx('au.marketing_opt_out'))} as marketing_opt_out,
         enp.weekly_insights_enabled, enp.monthly_story_enabled, enp.budget_alerts_enabled, enp.growth_emails_enabled, enp.account_recovery_enabled, enp.bank_sync_alerts_enabled,
         enp.credit_card_due_reminders_enabled
       from appuser au
@@ -517,6 +519,8 @@ class HouseholdExport {
     if (!user) return;
     const flag = (value: unknown) => (value === null || value === undefined ? null : bool(value));
     yield {
+      // The member's own document, as the app reads it; null when the stored one cannot be read.
+      appPreferences: userPreferencesSchema.safeParse(user['preferences'] ?? {}).data ?? null,
       currency: str(user['currency']),
       emailNotifications: {
         accountRecovery: flag(user['account_recovery_enabled']),

@@ -9,6 +9,7 @@ import { LoanAmortizationMethod } from '@service/loan/loan-types';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
 import { MAX_INSTALLMENT_COUNT, MIN_INSTALLMENT_COUNT } from '@validators/installment-plan';
 import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENGTH } from '@validators/merchant';
+import { userPreferencesSchema } from '@validators/preferences';
 
 /**
  * What a restore accepts: the WonderMoney export format (`data-export/export-format.ts`), file by
@@ -31,7 +32,9 @@ import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENG
  * budget. 1.14 changed only which merchants an export holds, so an older export reads as it is; a
  * merchant it marks as having no household (`global`) is restored as the household's own, like any
  * other. 1.15 adds recurring detection
- * scores and version, which use the entity defaults for older exports. Another major version is refused.
+ * scores and version, which use the entity defaults for older exports. 1.18 adds the member's app
+ * preferences document to `data/preferences.json`; an older export has none, and the restoring member
+ * keeps their own. Another major version is refused.
  */
 export const RESTORE_MAJOR_VERSION = 1;
 
@@ -80,6 +83,13 @@ const overrideDay = day.refine((value) => value <= new Date(Date.now() + 86_400_
 const member = z.object({ email: text(320), firstName: text(255), id, isExporter: z.boolean(), lastName: text(255), role: z.enum(['admin', 'member', 'owner', 'viewer']).nullable() });
 
 const preferences = z.object({
+  /**
+   * The member's app preferences document (1.18: home layout, onboarding goals, AI and preview
+   * switches), read through the app's own validator: a key this server does not know is dropped and
+   * one it misses takes the app's default. Absent from older exports, and null when the exporting
+   * server could not read the member's document: the restoring member keeps their own.
+   */
+  appPreferences: userPreferencesSchema.nullable().optional(),
   currency: currency.nullable(),
   /** `bankSyncAlerts` and `creditCardDueReminders` are absent from older exports. */
   emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, monthlyStory: flag, weeklyInsights: flag }),
