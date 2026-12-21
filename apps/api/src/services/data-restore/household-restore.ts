@@ -379,7 +379,7 @@ class HouseholdRestore {
       if (code) codes.add(code);
     };
     const { rows } = this;
-    add(rows.preferences[0]?.currency);
+    add(this.ownPreferences()?.currency);
     for (const row of rows.accounts) add(row.currency);
     for (const row of rows.transactions) [row.originalCurrency, row.settlementCurrency, row.userCurrency].forEach(add);
     for (const row of rows['recurring-series']) add(row.currency);
@@ -412,8 +412,16 @@ class HouseholdRestore {
 
   // --- the member ---
 
+  /**
+   * The exporter's own preferences row. Another member's row, in an edited or partial export, is
+   * never applied to the restoring member: without the exporter's own, their settings stay as they are.
+   */
+  private ownPreferences(): DataRows['preferences'][number] | undefined {
+    return this.rows.preferences.find((row) => row.memberId === this.parsed.manifest.exportedBy.memberId);
+  }
+
   private async preferences(): Promise<void> {
-    const preferences = this.rows.preferences.find((row) => row.memberId === this.parsed.manifest.exportedBy.memberId) ?? this.rows.preferences[0];
+    const preferences = this.ownPreferences();
     const { rows } = await sql<{ code: null | string }>`
       select c.code from appuser au left join currency c on c.currency_key = au.currency_key where au.appuser_key = ${this.target.appuserKey}`.execute(this.db);
     this.memberCurrency = rows[0]?.code ?? null;

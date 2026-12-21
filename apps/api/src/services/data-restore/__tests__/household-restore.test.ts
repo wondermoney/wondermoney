@@ -735,6 +735,26 @@ describe('household restore', () => {
       });
     });
 
+    it("applies none of another member's preferences when the exporter's own row is missing", async () => {
+      const { owner } = await richHousehold(db.em());
+      const partner = await addPartner(db.em(), owner);
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const partnerId = parsed.rows.members.find((member) => !member.isExporter && member.firstName === partner.firstName)!.id;
+      const exporterRow = parsed.rows.preferences.find((row) => row.memberId === parsed.manifest.exportedBy.memberId)!;
+      // Only the other member's row is left, in a currency this server does not have: it is never read.
+      parsed.rows.preferences = [{ ...exporterRow, currency: 'XQQ', language: 'ES', memberId: partnerId }];
+      const target = await emptyHousehold(db.em(), { currency: 'USD' });
+
+      const { summary } = await restore(scopeOf(target), parsed);
+
+      expect(summary.warnings).not.toContainEqual(expect.objectContaining({ code: 'currency_changed' }));
+      expect(summary.counts.preferences).toBeUndefined();
+      const appuser = await db.em().fork().findOneOrFail(Appuser, { appuserKey: target.appuser.appuserKey }, { filters: false, populate: ['currencyKey'] });
+      expect({ currency: appuser.currencyKey.code, language: appuser.language }).toEqual({ currency: 'USD', language: target.appuser.language });
+      const preferences = await db.em().getConnection().execute('select 1 from email_notification_preference where appuser_key = ?', [target.appuser.appuserKey]);
+      expect(preferences).toEqual([]);
+    });
+
     describe('account language', () => {
       async function restoredLanguage(language: (parsed: ParsedExport) => void, owner?: { language: SupportedLanguages }) {
         const em = db.em();
