@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.35.0
+description: Your credit cards on Home, a Home shaped by what you want to improve first, and your layout in the data export.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.35.0)
+
+## Upgrading
+
+Nothing to do: no migrations and no new settings. The data export format moves to 1.18; exports from older versions still restore.
+
+## New
+
+- **Credit cards on Home.** Each card shows its open statement (balance so far, closing and due dates), the installments in that statement, and what earlier statements still owe, marked overdue once past due. It appears only when you have a credit card account. See [Credit cards](/en/docs/accounts-transactions/credit-cards).
+- **Onboarding shapes your Home.** Your answer to "What do you want to improve first?" is now kept with your account, and there's a new goal, "Keep my credit card under control". During onboarding it sets your first Home layout, which you can change any time from Customize home.
+- **Your home layout and onboarding answers are in the data export** and come back when you restore.
+- The onboarding goals step starts from the goals your account already holds, on any device.
+
+## Fixes
+
+- **Accounts and reports:** saving an unrelated account change no longer touches card billing settings, refused card updates are shown with a retry, report filters are validated, and mobile cash-flow charts stay within the selected months.
+- **Budgets, portfolio and import review:** budget edits survive a failed save, renames keep the description, trade dates and prices are checked, and import review offers a retry.
+- **Recurring payments, loans and goals:** annual payments are detected, payment days hold in short months, loan dates and payoff projections are correct, and goal edits survive refreshes.
+- **Rules, expense groups and the ledger:** accent-only conditions no longer match every row, rules use edited amounts, stale settlement suggestions are hidden, and a mobile description can be saved on its own.
+- A card's statements tab on the web refreshes after you add, edit or delete a transaction.
+
+## Security and privacy
+
+- The [privacy policy](/en/about/privacy-policy) now says the one detail attached to your analytics identifier: your answer to "What do you want to improve first?".
+- On a shared phone, an onboarding answer can only reach the account of the person who gave it.
+- A restore applies currency, language and email settings only from the exporter's own data, never another member's.
+
+## Mobile app
+
+All of the above reaches the iOS and Android app 1.0.22 as an automatic update.
+
+## Thanks to
+
+- @nip10
