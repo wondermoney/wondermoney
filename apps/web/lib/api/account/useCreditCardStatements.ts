@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
 import api from "../api";
+import { creditCardStatementsKey } from "./creditCardStatementsKeys";
 
 export type CreditCardStatementStatus = "closed" | "open" | "overdue" | "paid";
 
@@ -115,7 +116,11 @@ export default function useCreditCardStatements<R = GetCreditCardStatementsRespo
   >,
 ) {
   return useQuery({
-    queryKey: ["credit-card-statements", params.accountKey, params.from, params.to],
+    queryKey: [
+      ...creditCardStatementsKey(params.accountKey),
+      params.from,
+      params.to,
+    ],
     queryFn: () => getCreditCardStatements(params),
     ...options,
   });
@@ -157,8 +162,7 @@ export function useCreditCardStatementDetail(
   return useQuery({
     // Under the card's statements key, so invalidating the card's statements refreshes it too.
     queryKey: [
-      "credit-card-statements",
-      params.accountKey,
+      ...creditCardStatementsKey(params.accountKey),
       "detail",
       params.statementDate,
     ],

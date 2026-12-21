@@ -98,6 +98,8 @@ export const SCREENS = {
   tags: ["tags"],
   transactionHistory: ["transaction-history", 31],
   cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
+  // The statement opened in the card's tab, with the rows it counts.
+  cardStatementDetail: ["credit-card-statements", "7", "detail", "2026-11-25"],
   // Home's credit cards, the household's (`useCreditCardSummaries` with no member).
   cardSummaries: ["credit-card-summaries", null],
 } as const satisfies Record<string, QueryKey>;
@@ -117,6 +119,8 @@ export const TRANSACTION_SCREENS: Screen[] = [
   "cashflow",
   "categorySpending",
   "netWorth",
+  "cardStatements",
+  "cardStatementDetail",
   "cardSummaries",
 ];
 
