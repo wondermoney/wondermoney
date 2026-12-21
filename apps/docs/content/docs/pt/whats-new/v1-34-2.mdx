@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.34.2
+description: As sincronizações automáticas voltam a chegar a todas as ligações bancárias, e correções em objetivos, empréstimos, prestações e valores editados de transações.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.2)
+
+## Atualizar
+
+Nada a fazer: não há migrações nem definições novas. Se definiste `ACCOUNT_AUTO_SYNC_MAX_ENQUEUED` no worker, mantém-no acima do número de ligações bancárias pendentes numa verificação agendada (as verificações correm de 4 em 4 horas), ou remove-o para que todas as ligações pendentes sejam enviadas.
+
+## Correções
+
+- **Sincronização bancária:** as sincronizações automáticas chegam a todas as ligações. Antes, um banco ligado mais recentemente podia ficar sem nenhuma sincronização automática depois da primeira, mesmo depois de voltar a ligá-lo. A verificação agendada passa a ir primeiro às ligações que esperam há mais tempo, e o worker avisa quando deixa alguma para uma verificação seguinte.
+- **Objetivos e empréstimos:** editar mantém as definições em que não mexeste, incluindo o plano de pagamentos de um empréstimo. O reforço de um objetivo fica dentro da moeda e do saldo disponível do objetivo, uma estratégia de dívida diz quando chega ao limite da projeção, e uma carteira pode ser editada antes da primeira avaliação.
+- **Transações e prestações:** os valores editados aparecem e são convertidos corretamente e são usados para associar pagamentos com cartão a prestações. Os planos de prestações são verificados antes de serem guardados, e as prestações de cartão agendadas aparecem no calendário de pagamentos.
+
+## Aplicação móvel
+
+As correções a objetivos, empréstimos, prestações e agenda chegam à aplicação na próxima versão nas lojas.
+
+## Agradecimentos
+
+- @nip10

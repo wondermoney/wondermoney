@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.34.2
+description: Las sincronizaciones automáticas vuelven a llegar a todas las conexiones bancarias, y correcciones en objetivos, préstamos, cuotas e importes editados de transacciones.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.2)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones ni ajustes nuevos. Si definiste `ACCOUNT_AUTO_SYNC_MAX_ENQUEUED` en el worker, mantenlo por encima del número de conexiones bancarias pendientes en una revisión programada (las revisiones se ejecutan cada 4 horas), o elimínalo para que se envíen todas las conexiones pendientes.
+
+## Correcciones
+
+- **Sincronización bancaria:** las sincronizaciones automáticas llegan a todas las conexiones. Antes, un banco conectado más recientemente podía quedarse sin ninguna sincronización automática después de la primera, incluso tras volver a conectarlo. La revisión programada ahora va primero a las conexiones que llevan más tiempo esperando, y el worker avisa cuando deja alguna para una revisión posterior.
+- **Objetivos y préstamos:** editar conserva los ajustes que no tocaste, incluido el calendario de pagos de un préstamo. La aportación a un objetivo se mantiene dentro de su moneda y de su saldo disponible, una estrategia de deuda indica cuándo llega al límite de la proyección, y una cartera se puede editar antes de su primera valoración.
+- **Transacciones y cuotas:** los importes editados se muestran y se convierten correctamente y se usan para asociar pagos con tarjeta a cuotas. Los planes de cuotas se comprueban antes de guardarse, y las cuotas de tarjeta programadas aparecen en el calendario de pagos.
+
+## Aplicación móvil
+
+Las correcciones de objetivos, préstamos, cuotas y agenda llegan a la aplicación en su próxima versión en las tiendas.
+
+## Agradecimientos
+
+- @nip10
