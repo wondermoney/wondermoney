@@ -3169,6 +3169,7 @@
       "recommended": "Least interest",
       "savings": "Avalanche saves {{amount}} in interest versus snowball.",
       "timeToPayoff": "Time to payoff",
+      "noPayoff": "No payoff within projection",
       "totalInterest": "Total interest",
       "years_one": "{{count}} year",
       "years_other": "{{count}} years",

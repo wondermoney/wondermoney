@@ -135,6 +135,19 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
   const sharedCurrency = summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
+  const agenda = state.agendaMonth ? (
+    <Section title={t('recurring.calendar')} variant="open">
+      <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.calendarDescription')}</Text>
+      <Agenda
+        groups={state.agenda ?? []}
+        loading={state.agendaLoading ?? false}
+        locale={locale}
+        month={state.agendaMonth}
+        onMonthChange={onAgendaMonthChange}
+        unavailable={state.agendaUnavailable ?? false}
+      />
+    </Section>
+  ) : null
 
   const rowActions = (row: RecurringRowViewModel) => {
     const actions: React.ReactNode[] = []
@@ -188,11 +201,14 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
         ) : null}
 
         {rows.length === 0 ? (
-          <EmptyState
-            action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
-            message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
-            title={t('recurring.emptyTitle')}
-          />
+          <>
+            {agenda}
+            <EmptyState
+              action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
+              message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
+              title={t('recurring.emptyTitle')}
+            />
+          </>
         ) : (
           <>
             {summary ? (
@@ -242,19 +258,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
               <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
             </Section>
 
-            {state.agendaMonth ? (
-              <Section title={t('recurring.calendar')} variant="open">
-                <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.calendarDescription')}</Text>
-                <Agenda
-                  groups={state.agenda ?? []}
-                  loading={state.agendaLoading ?? false}
-                  locale={locale}
-                  month={state.agendaMonth}
-                  onMonthChange={onAgendaMonthChange}
-                  unavailable={state.agendaUnavailable ?? false}
-                />
-              </Section>
-            ) : null}
+            {agenda}
 
             <Section title={t('recurring.categoryImpact')} variant="open">
               <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.categoryImpactDescription')}</Text>
@@ -506,11 +510,12 @@ function Agenda({ month, groups, loading, unavailable, locale, onMonthChange }: 
         <View key={group.day} style={styles.agendaGroup}>
           <Text tone="muted" variant="label">{formatTransactionDate(`${group.day}T00:00:00.000Z`, locale, { day: 'numeric', month: 'short', weekday: 'short' })}</Text>
           {group.entries.map((entry) => (
-            <View key={`${entry.seriesKey}-${entry.date}`} style={styles.agendaRow}>
+            <View key={entry.key} style={styles.agendaRow}>
               <View style={styles.inline}>
                 <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{entry.name}</Text>
                 <OccurrenceBadge status={entry.status} />
               </View>
+              {entry.installment ? <Text tone="muted" variant="label">{t('installments.badgeLabel', { number: entry.installment.number, total: entry.installment.count })}</Text> : null}
               <Text variant="amount">{entry.amount === null || !isCurrency(entry.currency) ? '—' : money(entry.amount, entry.currency, locale, hidden)}</Text>
             </View>
           ))}

@@ -36,6 +36,7 @@ import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import { amountToUnits, toSplitRequest } from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
@@ -122,6 +123,7 @@ export function AccountTransactionEditSheet({
   const notifyIfRateLimited = useRateLimitToast();
 
   const locale = useLocale();
+  const rowAmount = effectiveAmount(transaction);
   const savedDate = transaction.dateEditable
     ? localCalendarDay(transaction.transactionDate)
     : undefined;
@@ -136,7 +138,7 @@ export function AccountTransactionEditSheet({
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      updatedAmount: transaction.settlementAmount,
+      updatedAmount: rowAmount,
       notes: transaction.notes ?? "",
       transactionDate: savedDate,
     },
@@ -160,16 +162,15 @@ export function AccountTransactionEditSheet({
     const typed =
       typeof watchedAmount === "string"
         ? parseAmountInput(watchedAmount, locale)
-        : Number(watchedAmount ?? transaction.settlementAmount);
+        : Number(watchedAmount ?? rowAmount);
     return amountToUnits(
       typed !== null && Number.isFinite(typed) && typed !== 0
         ? typed
-        : transaction.settlementAmount,
+        : rowAmount,
     );
-  }, [locale, transaction.settlementAmount, watchedAmount]);
+  }, [locale, rowAmount, watchedAmount]);
   const split = useSplitDraft(transaction, splitTotalUnits);
-  const amountFieldChanged =
-    splitTotalUnits !== amountToUnits(transaction.settlementAmount);
+  const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
   const editTransactionMutation = useEditTransaction();
   const setTransactionSplitsMutation = useSetTransactionSplits();
@@ -197,9 +198,6 @@ export function AccountTransactionEditSheet({
   const [transferDestination, setTransferDestination] =
     useState<TransferDestination | null>(initialDestination);
   // The row's direction is its stored amount's sign: an amount edit cannot flip it.
-  const rowAmount = Number(
-    transaction.editedSettlementAmount ?? transaction.settlementAmount,
-  );
   const transferEdit = buildTransferEdit(
     {
       amount: rowAmount,
@@ -233,7 +231,7 @@ export function AccountTransactionEditSheet({
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     // Only what changed is sent: an unchanged amount or tag list is no request.
-    const amountChanged = data.updatedAmount !== transaction.settlementAmount;
+    const amountChanged = data.updatedAmount !== rowAmount;
     const dateChanged =
       savedDate !== undefined && data.transactionDate !== savedDate;
     const notes = data.notes?.trim() || null;
@@ -353,7 +351,7 @@ export function AccountTransactionEditSheet({
               <FormField
                 control={form.control}
                 name="updatedAmount"
-                defaultValue={transaction.settlementAmount}
+                defaultValue={rowAmount}
                 render={({ field }) => {
                   const settleExpression = () => {
                     const result = amountExpressionResult(
@@ -392,7 +390,10 @@ export function AccountTransactionEditSheet({
                       <FormDescription>
                         {t("original-settlement-amount")}:{" "}
                         <Amount
-                          value={transaction.settlementAmount}
+                          value={
+                            transaction.uneditedSettlementAmount ??
+                            transaction.settlementAmount
+                          }
                           currency={transaction.settlementCurrencyKey.code}
                         />
                       </FormDescription>

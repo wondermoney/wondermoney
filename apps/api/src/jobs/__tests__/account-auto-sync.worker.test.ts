@@ -18,8 +18,8 @@ vi.mock('@service/bank-providers/registry', () => ({
 }));
 const em = vi.hoisted(() => ({ findOne: vi.fn() }));
 vi.mock('@app/database/di', () => ({ DI: { em } }));
-const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
-vi.mock('@sentry/node', () => ({ captureException: sentry.captureException }));
+const sentry = vi.hoisted(() => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
+vi.mock('@sentry/node', () => ({ captureException: sentry.captureException, captureMessage: sentry.captureMessage }));
 
 import { ACCOUNT_AUTO_SYNC_REQUISITION_QUEUE } from '@app/jobs/account-auto-sync.queue';
 import { handleAccountAutoSyncRequisitionJob, handleAccountAutoSyncScheduleJob } from '@app/jobs/account-auto-sync.worker';
@@ -106,6 +106,28 @@ describe('scheduled bank sync producer contract worker', () => {
     const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 1, failed: 0, skipped: 0 }) };
     await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-job', retryCount: 2, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).resolves.toBe(true);
     expect(scheduler.enqueueDueAccountSyncs).toHaveBeenCalledWith(expect.objectContaining({ scheduleRunId: 'schedule-job' }));
+  });
+
+  it.each([
+    ['sent fewer than were due', { enqueued: 10, failed: 0, moreDue: false, rateLimited: 3, skipped: 3, total: 13 }, true],
+    ['read a full page of due connections', { enqueued: 100, failed: 0, moreDue: true, rateLimited: 0, skipped: 0, total: 100 }, true],
+    ['sent every due connection', { enqueued: 13, failed: 0, moreDue: false, rateLimited: 0, skipped: 0, total: 13 }, false],
+  ])('warns when a scan %s', async (_case, scan, warned) => {
+    const h = harness();
+    sentry.captureMessage.mockClear();
+    const log = { warn: vi.fn() };
+    const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue(scan) };
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: `schedule-deferred-${String(warned)}`, retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, logger: log, schedulerService: scheduler })).resolves.toBe(true);
+    expect(sentry.captureMessage).toHaveBeenCalledTimes(warned ? 1 : 0);
+    expect(log.warn.mock.calls.filter(([, message]) => String(message).includes('for a later scan'))).toHaveLength(warned ? 1 : 0);
+  });
+
+  it('warns once per run, not on an attempt pg-boss will retry', async () => {
+    const h = harness();
+    sentry.captureMessage.mockClear();
+    const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 10, failed: 1, moreDue: false, rateLimited: 3, skipped: 3, total: 14 }) };
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-deferred-retry', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).rejects.toThrow();
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 
   it.each([

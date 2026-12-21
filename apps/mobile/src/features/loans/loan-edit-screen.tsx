@@ -6,7 +6,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
-import { DateField } from '@/components/ui/date-field'
+import { DateField, parseIsoDate } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
@@ -157,8 +157,8 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const fieldsLocked = locked || refreshRequired
   const numbers = loanNumberErrors(typed)
   const nameError = name === '' ? t('loanCreate.fieldErrors.name') : null
-  const dateError = openingBalanceDate.trim() !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(openingBalanceDate.trim()) ? t('loanCreate.fieldErrors.startDate') : undefined
-  const valid = changes !== null && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
+  const dateError = parseIsoDate(openingBalanceDate) ? undefined : t('loanCreate.fieldErrors.startDate')
+  const valid = changes !== null && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
 
   const requestExit = async () => {
     if (locked) return

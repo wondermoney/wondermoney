@@ -2,7 +2,7 @@ import { calendarRange, groupAgenda, monthKey, shiftMonth } from './recurring-ca
 import type { RecurringAgendaEntry } from './recurring-view-model'
 
 const entry = (overrides: Partial<RecurringAgendaEntry> = {}): RecurringAgendaEntry => ({
-  seriesKey: 1,
+  key: 'series-1',
   name: 'Rent',
   date: '2026-03-05T00:00:00.000Z',
   day: '2026-03-05',
@@ -26,9 +26,9 @@ describe('recurring calendar', () => {
 
   it('groups entries by day, days and entries in date order', () => {
     const groups = groupAgenda([
-      entry({ day: '2026-03-07', date: '2026-03-07T00:00:00.000Z', name: 'Gym', seriesKey: 3 }),
+      entry({ day: '2026-03-07', date: '2026-03-07T00:00:00.000Z', name: 'Gym', key: 'series-3' }),
       entry(),
-      entry({ name: 'Internet', seriesKey: 2 }),
+      entry({ name: 'Internet', key: 'series-2' }),
     ])
 
     expect(groups.map((group) => group.day)).toEqual(['2026-03-05', '2026-03-07'])

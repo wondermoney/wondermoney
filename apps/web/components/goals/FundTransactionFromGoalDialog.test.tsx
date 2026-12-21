@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -13,6 +19,7 @@ const state = vi.hoisted(() => ({
   goals: [] as Goal[],
   error: null as Error | null,
   refetch: vi.fn(),
+  fund: vi.fn(),
 }));
 vi.mock("@/lib/api/goals/useGoals", () => ({
   default: () => ({
@@ -24,7 +31,7 @@ vi.mock("@/lib/api/goals/useGoals", () => ({
   }),
 }));
 vi.mock("@/lib/api/goals/useFundGoalTransaction", () => ({
-  default: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  default: () => ({ mutateAsync: state.fund, isPending: false }),
 }));
 
 beforeEach(() => {
@@ -41,6 +48,74 @@ afterEach(() => {
   state.goals = [];
   state.error = null;
   state.refetch.mockClear();
+  state.fund.mockClear();
+});
+
+test("keeps goals in a different currency out of the funding picker", () => {
+  state.goals = [
+    {
+      goalKey: 1,
+      name: "Dollar savings",
+      status: "active",
+      targetAmount: 100,
+      currencyKey: { code: "USD" },
+    },
+    {
+      goalKey: 2,
+      name: "Euro savings",
+      status: "active",
+      targetAmount: 100,
+      currencyCode: "EUR",
+    },
+  ];
+  render(dialog());
+  expect(screen.getByRole("combobox").textContent).toBe("Euro savings");
+});
+
+test("caps the amount at the goal balance and accepts a corrected amount", async () => {
+  state.goals = [
+    {
+      goalKey: 1,
+      name: "Reserve",
+      status: "active",
+      targetAmount: 100,
+      summary: {
+        assignedThisMonth: 6,
+        availableAmount: 6,
+        fundedHistorically: 6,
+        monthlyShortfall: null,
+        progressPercentage: 6,
+        remainingToTarget: 94,
+        requiredMonthlyContribution: null,
+        spentAmount: 0,
+        status: "on_track",
+      },
+    },
+  ];
+  const user = userEvent.setup();
+  render(dialog());
+  const input = screen.getByRole("textbox");
+  const submit = screen.getByRole("button", {
+    name: messages.goals["fund-transaction-submit"],
+  });
+  await user.type(input, "7");
+  await user.click(submit);
+  expect(
+    await screen.findByText(
+      messages.goals["fund-transaction-amount-max"].replace("{amount}", "6"),
+    ),
+  ).toBeTruthy();
+  expect(state.fund).not.toHaveBeenCalled();
+
+  await user.clear(input);
+  await user.type(input, "6");
+  await user.click(submit);
+  await waitFor(() =>
+    expect(state.fund).toHaveBeenCalledWith(
+      { amount: 6, transactionKey: 3 },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    ),
+  );
 });
 
 function dialog() {

@@ -2,6 +2,7 @@
 
 import { Amount } from "@/components/ui/Amount";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { transactionFxView } from "@/lib/fx/fx-status";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ type AmountRow = Pick<
 
 /**
  * The figure a transaction row shows: its amount in the user's currency, or,
- * when no exchange rate converts it, its original amount in its own currency
+ * when no exchange rate converts it, its settlement amount in its own currency
  * (never a converted-looking figure and never an em-dash).
  */
 export function transactionDisplayAmount(transaction: AmountRow): {
@@ -28,13 +29,12 @@ export function transactionDisplayAmount(transaction: AmountRow): {
 } {
   if (transactionFxView(transaction).status === "missing") {
     return {
-      value: transaction.settlementAmount,
+      value: effectiveAmount(transaction),
       currency: transaction.settlementCurrencyKey.code,
     };
   }
   return {
-    value:
-      transaction.editedSettlementAmount ?? transaction.appuserSettlementAmount,
+    value: transaction.appuserSettlementAmount,
     currency: transaction.appuserCurrencyKey.code,
   };
 }

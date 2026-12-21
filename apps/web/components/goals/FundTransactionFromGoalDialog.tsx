@@ -60,10 +60,18 @@ export default function FundTransactionFromGoalDialog({
   });
   const goals = useMemo(
     () =>
-      (data?.goals ?? []).filter(
-        (goal) => goal.status === "active" || goal.status === "paused",
-      ),
-    [data?.goals],
+      (data?.goals ?? []).filter((goal) => {
+        const goalCurrency =
+          goal.currencyCode ??
+          (typeof goal.currencyKey === "object"
+            ? goal.currencyKey?.code
+            : undefined);
+        return (
+          (goal.status === "active" || goal.status === "paused") &&
+          (!goalCurrency || !currencyCode || goalCurrency === currencyCode)
+        );
+      }),
+    [currencyCode, data?.goals],
   );
   const defaultGoalKey = useMemo(
     () =>
@@ -71,24 +79,46 @@ export default function FundTransactionFromGoalDialog({
       goals[0]?.goalKey,
     [goals],
   );
+  const findGoal = (key: string) =>
+    goals.find((goal) => String(goal.goalKey) === key);
+  const fundingLimit = (goalKey: string) =>
+    Math.max(
+      0,
+      Math.min(
+        maxAmount,
+        findGoal(goalKey)?.summary?.availableAmount ?? maxAmount,
+      ),
+    );
   const form = useForm<FormValues>({
     resolver: zodResolver(
-      z.object({
-        goalKey: z.string().min(1, t("goals.fund-transaction-goal-required")),
-        // Read in the user's locale; unreadable input fails the first check
-        // instead of becoming another number.
-        amount: z
-          .string()
-          .refine(
-            (value) => (parseLocaleNumber(value, locale) ?? Number.NaN) > 0,
-            t("goals.fund-transaction-amount-positive"),
-          )
-          .refine(
-            (value) =>
-              (parseLocaleNumber(value, locale) ?? Number.NaN) <= maxAmount,
-            t("goals.fund-transaction-amount-max", { amount: maxAmount }),
-          ),
-      }),
+      z
+        .object({ goalKey: z.string(), amount: z.string() })
+        .superRefine((values, ctx) => {
+          if (!findGoal(values.goalKey)) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["goalKey"],
+              message: t("goals.fund-transaction-goal-required"),
+            });
+          }
+          const amount = parseLocaleNumber(values.amount, locale);
+          const limit = fundingLimit(values.goalKey);
+          if (amount === null || amount <= 0) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["amount"],
+              message: t("goals.fund-transaction-amount-positive"),
+            });
+          } else if (amount > limit) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["amount"],
+              message: t("goals.fund-transaction-amount-max", {
+                amount: limit,
+              }),
+            });
+          }
+        }),
     ),
     defaultValues: {
       goalKey: "",
@@ -97,21 +127,24 @@ export default function FundTransactionFromGoalDialog({
   });
 
   const watchedGoalKey = useWatch({ control: form.control, name: "goalKey" });
-  const selectedGoalKey = goals.find(
-    (goal) => String(goal.goalKey) === watchedGoalKey,
-  )?.goalKey;
+  const selectedGoalKey = findGoal(watchedGoalKey)?.goalKey;
   const mutation = useFundGoalTransaction(selectedGoalKey ?? 0);
-  const formattedMax = formatGoalCurrency(maxAmount, currencyCode, locale);
+  const limit = fundingLimit(watchedGoalKey);
+  const formattedMax = formatGoalCurrency(limit, currencyCode, locale);
 
   useEffect(() => {
     if (!isOpen) form.reset();
   }, [form, isOpen]);
 
   useEffect(() => {
-    if (isOpen && defaultGoalKey && !form.getValues("goalKey")) {
+    if (
+      isOpen &&
+      defaultGoalKey &&
+      !goals.some((goal) => String(goal.goalKey) === form.getValues("goalKey"))
+    ) {
       form.setValue("goalKey", String(defaultGoalKey));
     }
-  }, [defaultGoalKey, form, isOpen]);
+  }, [defaultGoalKey, form, goals, isOpen]);
 
   const onSubmit = async (values: FormValues) => {
     if (isError || !selectedGoalKey) return;
@@ -226,6 +259,7 @@ export default function FundTransactionFromGoalDialog({
                 form.formState.isSubmitting ||
                 mutation.isPending ||
                 isError ||
+                limit <= 0 ||
                 !selectedGoalKey
               }
             >

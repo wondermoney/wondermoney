@@ -1,0 +1,43 @@
+---
+title: WonderMoney 1.34.1
+description: As entradas deixam de guardar tokens da Google ou da Apple, o site diz exatamente o que é encriptado, e cerca de quarenta correções em orçamentos, portefólios, relatórios e na aplicação.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.1)
+
+## Atualizar
+
+Nada a fazer: não há migrações, definições novas nem comandos a correr. Os arquivos do agregado familiar continuam no formato 1.17.
+
+As contas que entraram com a Google ou a Apple antes desta versão ainda guardam os tokens dessa entrada, que expiraram há muito. São apagados da próxima vez que a pessoa entrar. Para os apagar todos já, corre isto na tua base de dados:
+
+```sql
+update better_auth.account set "accessToken" = null, "idToken" = null, "refreshToken" = null
+where "accessToken" is not null or "idToken" is not null or "refreshToken" is not null;
+```
+
+## Segurança e privacidade
+
+- **Nenhum token de entrada guardado:** quando entras com a Google ou a Apple, o WonderMoney guarda apenas o identificador que o fornecedor te dá, e não os tokens que devolve. Uma cópia da base de dados não tem nada que possa agir por ti na Google ou na Apple.
+- **O que é encriptado, exatamente:** o site deixa de dizer que todos os dados são encriptados em repouso. Diz o que é verdade: tudo viaja por HTTPS, a chave que liga ao teu banco é encriptada com AES-256-GCM, a palavra-passe do banco nunca chega aos nossos servidores, e a aplicação e a base de dados estão na Alemanha.
+- Atualizações de dependências, com as correções dos avisos publicados para semver, ws, minimatch e glob.
+
+## Correções
+
+- **Orçamentos:** deixar um valor igual já não reescreve os meses seguintes. Um valor abre com a precisão guardada e o teu separador decimal, e uma edição recusada por ser demasiado rápida é desfeita antes de a mensagem aparecer.
+- **Portefólios, bens e empréstimos:** os rascunhos de definições e de avaliações sobrevivem a uma atualização em segundo plano, e só os campos que alteraste são guardados. Um bem novo começa na data de hoje, e mudar o nome a um empréstimo mantém a data de vencimento registada.
+- **Relatórios:** o excesso de gasto é assinalado a partir da diferença registada, e uma ligação partilhada para um relatório com uma data impossível é recusada.
+- **Listas de Interesse:** remover um ticker já não faz voltar outro.
+- **Regras:** a pré-visualização espera pelo rascunho que estás a editar.
+- **Reembolsos:** uma pesquisa por data inclui o último dia inteiro.
+- **Falhas a carregar:** os modelos de transação, o histórico de taxas de um empréstimo, o calendário de dividendos, os lotes de compra e os bens oferecem tentar de novo em vez de um beco sem saída.
+- **Validação:** o número de prestações, os prazos de empréstimos, as taxas de câmbio, os filtros de datas, as categorias recorrentes e as posições de modelos recusam valores mal formados em vez de os guardar.
+- **O perfil** mostra o teu email mais recente, e um restauro de dados não deixa trocar de cópia de segurança a meio.
+
+## Aplicação móvel (1.0.21)
+
+A atividade do portefólio usa os teus dias locais, uma categoria de Rendimento nova mantém a regra quando lhe mudas a categoria-mãe, o editor de recorrentes verifica os campos de valor que mostra, os acertos precisam de uma data real, as exportações de relatórios do mesmo dia já não se substituem, os detalhes do extrato do cartão mantêm-se quando uma atualização falha, e as remoções da Lista de Interesse mostram quando falham. Os reembolsos, os anexos, os bens, as ligações de prestações e a reposição do Início oferecem tentar de novo quando não carregam. Atualiza a aplicação na App Store ou no Google Play.
+
+## Agradecimentos
+
+- @nip10

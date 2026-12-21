@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/Table/features";
 import { useRouter } from "@/i18n/navigation";
 import { dayBreaks, distinctMerchant, monthBreaks } from "@/lib/account/ledger";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import {
   isTransferType,
   transferDestinationName,
@@ -1136,7 +1137,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               <CellNumeric className="flex flex-col items-end justify-center gap-2">
                 <TooltipProvider>
                   <div className="flex items-center gap-2">
-                    {info.row.original.editedSettlementAmount && (
+                    {info.row.original.uneditedSettlementAmount != null && (
                       <Tooltip>
                         <TooltipTrigger
                           aria-label={t("original-amount")}
@@ -1147,8 +1148,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         <TooltipContent>
                           {t("original-amount")}:{" "}
                           <Amount
-                            value={info.getValue()}
-                            currency={info.row.original.appuserCurrencyKey.code}
+                            value={info.row.original.uneditedSettlementAmount}
+                            currency={info.row.original.settlementCurrencyKey.code}
                           />
                         </TooltipContent>
                       </Tooltip>
@@ -1162,14 +1163,14 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     />
                   </div>
                 </TooltipProvider>
-                {/* The original amount, under the converted one; a row with
+                {/* The settlement amount, under the converted one; a row with
                     no conversion already shows it as its figure. */}
                 {info.row.original.appuserCurrencyKey.code !==
                   info.row.original.settlementCurrencyKey.code &&
                 transactionFxView(info.row.original).status !== "missing" ? (
                   <span className="text-muted-foreground font-mono text-xs">
                     <Amount
-                      value={info.row.original.settlementAmount}
+                      value={effectiveAmount(info.row.original)}
                       currency={info.row.original.settlementCurrencyKey.code}
                     />
                   </span>

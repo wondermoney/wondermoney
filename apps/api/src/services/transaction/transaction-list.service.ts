@@ -261,6 +261,7 @@ function pickTransactionRow(transaction: Transaction, spendingFlags: CategorySpe
       'notes',
       'settlementAmount',
       'editedSettlementAmount',
+      'uneditedSettlementAmount',
       'settlementCurrencyKey.code',
       'appuserSettlementAmount',
       'appuserCurrencyKey.code',

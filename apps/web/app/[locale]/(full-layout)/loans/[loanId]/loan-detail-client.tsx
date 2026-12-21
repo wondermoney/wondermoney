@@ -42,10 +42,9 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
     isLoading: loanLoading,
     isError: loanError,
   } = useLoan(loanKey);
-  const { data: repaymentsData, isLoading: repaymentsLoading } =
-    useLoanRepayments(loanKey);
+  const repaymentsQuery = useLoanRepayments(loanKey);
   const loan = loanData?.loan;
-  const repayments = repaymentsData?.repayments ?? [];
+  const repayments = repaymentsQuery.data?.repayments ?? [];
 
   const summary = useMemo(() => (loan ? loanSummary(loan) : null), [loan]);
 
@@ -93,7 +92,9 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
       <LoanRepaymentsTable
         loan={loan}
         repayments={repayments}
-        loading={repaymentsLoading}
+        loading={repaymentsQuery.isLoading}
+        error={repaymentsQuery.error}
+        onRetry={() => void repaymentsQuery.refetch()}
         onEditRepayment={(repayment) => {
           setEditingRepayment(repayment);
           setCandidatesOpen(true);

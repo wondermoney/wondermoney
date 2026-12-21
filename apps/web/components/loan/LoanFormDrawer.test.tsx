@@ -176,7 +176,7 @@ test("clearing the asset on an edit unlinks it with null", async () => {
   assert.equal(payload.securedAssetKey, null);
 });
 
-test("renaming a loan keeps its recorded maturity date", async () => {
+test("renaming a loan preserves its recorded maturity and payment schedule", async () => {
   state.update.mockResolvedValue({});
   const user = userEvent.setup();
   renderForm({ ...mortgage, termMonths: 120, maturityDate: "2035-09-10" });
@@ -188,6 +188,7 @@ test("renaming a loan keeps its recorded maturity date", async () => {
 
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(Object.hasOwn(state.update.mock.calls[0][0].payload, "maturityDate"), false);
+  assert.equal(Object.hasOwn(state.update.mock.calls[0][0].payload, "paymentDayOfMonth"), false);
 });
 
 test("an edit sends a new asset, and leaves an untouched link alone", async () => {

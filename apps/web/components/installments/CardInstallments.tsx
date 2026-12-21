@@ -178,7 +178,12 @@ export default function CardInstallments({
             </p>
           )}
 
-          {suggestions.length > 0 && !readOnly ? (
+          {!readOnly && suggestionsQuery.isError && !suggestionsQuery.data ? (
+            <DataLoadError
+              error={suggestionsQuery.error}
+              onRetry={() => void suggestionsQuery.refetch()}
+            />
+          ) : suggestions.length > 0 && !readOnly ? (
             <section
               aria-labelledby="installment-suggestions-heading"
               className="flex flex-col gap-3"

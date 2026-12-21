@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -95,12 +95,13 @@ export default function GoalEditDialog({
   const currencyCode =
     goal.currencyCode ??
     (typeof goal.currencyKey === "object" ? goal.currencyKey?.code : undefined);
+  const defaults = buildDefaults(goal, locale);
+  const original = useRef(defaults);
   const tomorrowIso = useMemo(() => {
     const tomorrow = new Date();
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     return tomorrow.toISOString().slice(0, 10);
   }, []);
-  const existingTargetDate = toDateInputValue(goal.targetDate);
 
   const schema = z
     .object({
@@ -115,19 +116,21 @@ export default function GoalEditDialog({
           (value) => !value.trim() || money(value) > 0,
           t("invalid-amount"),
         ),
-      name: z.string().trim().min(1, t("invalid-name")).max(100, t("invalid-name")),
+      name: z
+        .string()
+        .trim()
+        .min(1, t("invalid-name"))
+        .max(100, t("invalid-name")),
       priority: z.union([z.literal(0), z.literal(1), z.literal(2)]),
       targetAmount: z.string(),
-      targetDate: z
-        .string()
-        .refine(
-          (value) => !value || value === existingTargetDate || value >= tomorrowIso,
-          t("invalid-date"),
-        ),
+      targetDate: z.string(),
     })
     .superRefine((values, ctx) => {
       if (isDebt) {
-        if (!values.currentBalance.trim() || !(money(values.currentBalance) >= 0))
+        if (
+          !values.currentBalance.trim() ||
+          !(money(values.currentBalance) >= 0)
+        )
           ctx.addIssue({
             code: "custom",
             message: t("invalid-amount"),
@@ -163,15 +166,20 @@ export default function GoalEditDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: buildDefaults(goal, locale),
+    defaultValues: defaults,
   });
 
+  const resetDraft = useEffectEvent(() => {
+    original.current = defaults;
+    form.reset(defaults);
+  });
+  const goalKey = goal.goalKey;
   useEffect(() => {
-    if (!isOpen) return;
-    form.reset(buildDefaults(goal, locale));
-  }, [form, goal, isOpen, locale]);
+    if (isOpen) resetDraft();
+  }, [goalKey, isOpen]);
 
   const priority = useWatch({ control: form.control, name: "priority" });
+  const existingTargetDate = form.formState.defaultValues?.targetDate;
 
   const setPriority = (next: GoalPriority) => {
     form.setValue("priority", next, {
@@ -181,28 +189,52 @@ export default function GoalEditDialog({
   };
 
   const onSubmit = async (values: FormValues) => {
-    const body: UpdateGoalRequest = isDebt
-      ? {
-          annualInterestRatePercent: money(values.interestRate),
-          currentBalance: money(values.currentBalance),
-          description: values.description.trim() || null,
-          extraPayment: values.extraPayment.trim()
-            ? money(values.extraPayment)
-            : 0,
-          minimumPayment: money(values.minimumPayment),
-          name: values.name.trim(),
-          priority: values.priority,
-        }
-      : {
-          description: values.description.trim() || null,
-          monthlyContributionTarget: values.monthlyContributionTarget.trim()
-            ? money(values.monthlyContributionTarget)
-            : null,
-          name: values.name.trim(),
-          priority: values.priority,
-          targetAmount: money(values.targetAmount),
-        };
-    if (values.targetDate !== existingTargetDate) body.targetDate = values.targetDate || null;
+    const initial = original.current;
+    if (
+      values.targetDate &&
+      values.targetDate !== initial.targetDate &&
+      values.targetDate < tomorrowIso
+    ) {
+      form.setError("targetDate", { message: t("invalid-date") });
+      return;
+    }
+    const body: UpdateGoalRequest = {};
+    if (values.name !== initial.name.trim()) body.name = values.name;
+    if (values.description.trim() !== initial.description.trim())
+      body.description = values.description.trim() || null;
+    if (values.priority !== initial.priority) body.priority = values.priority;
+    if (values.targetDate !== initial.targetDate)
+      body.targetDate = values.targetDate || null;
+    if (isDebt) {
+      if (money(values.interestRate) !== money(initial.interestRate))
+        body.annualInterestRatePercent = money(values.interestRate);
+      if (money(values.currentBalance) !== money(initial.currentBalance))
+        body.currentBalance = money(values.currentBalance);
+      if (money(values.minimumPayment) !== money(initial.minimumPayment))
+        body.minimumPayment = money(values.minimumPayment);
+      const extraPayment = (value: string) => (value.trim() ? money(value) : 0);
+      if (
+        extraPayment(values.extraPayment) !== extraPayment(initial.extraPayment)
+      )
+        body.extraPayment = extraPayment(values.extraPayment);
+    } else {
+      if (money(values.targetAmount) !== money(initial.targetAmount))
+        body.targetAmount = money(values.targetAmount);
+      const contribution = (value: string) =>
+        value.trim() ? money(value) : null;
+      if (
+        contribution(values.monthlyContributionTarget) !==
+        contribution(initial.monthlyContributionTarget)
+      )
+        body.monthlyContributionTarget = contribution(
+          values.monthlyContributionTarget,
+        );
+    }
+
+    if (Object.keys(body).length === 0) {
+      onOpenChange(false);
+      return;
+    }
 
     try {
       await mutation.mutateAsync(body);
@@ -226,7 +258,10 @@ export default function GoalEditDialog({
       title={t("goals.edit-title")}
     >
       <Form {...form}>
-        <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          className="space-y-6"
+          onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        >
           <FormField
             control={form.control}
             name="name"

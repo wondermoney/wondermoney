@@ -225,7 +225,14 @@ test("the member who does not own a shared asset cannot change its privacy, and 
 test("a crypto wallet is renamed here, but its kind and value fields are not offered or sent", async () => {
   state.update.mockResolvedValue(cryptoWalletAsset());
   const user = userEvent.setup();
-  renderDrawer(cryptoWalletAsset({ manualAssetKey: 5 }));
+  renderDrawer(
+    cryptoWalletAsset({
+      manualAssetKey: 5,
+      lastValuation: null,
+      value: null,
+      valueInUserCurrency: null,
+    }),
+  );
 
   assert.equal(screen.queryByLabelText(m.fields.kind), null);
   assert.equal(screen.queryByRole("combobox"), null);

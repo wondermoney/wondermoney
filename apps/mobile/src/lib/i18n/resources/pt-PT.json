@@ -3169,6 +3169,7 @@
       "recommended": "Menos juros",
       "savings": "A avalanche poupa {{amount}} em juros face à bola de neve.",
       "timeToPayoff": "Tempo até quitar",
+      "noPayoff": "Sem liquidação no período projetado",
       "totalInterest": "Juros totais",
       "years_one": "{{count}} ano",
       "years_other": "{{count}} anos",

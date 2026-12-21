@@ -9,8 +9,8 @@ export type DebtStrategyBar = Readonly<{
 }>
 
 export type DebtStrategyPlan = Readonly<{
-  months: number
-  totalInterest: number
+  months: number | null
+  totalInterest: number | null
   bars: readonly DebtStrategyBar[]
 }>
 
@@ -26,6 +26,9 @@ export type DebtStrategyViewModel =
   }>
 
 function mapPlan(strategy: DebtStrategyResultDto, names: Map<number, string>): DebtStrategyPlan {
+  if (strategy.perDebt.some((debt) => debt.months === null)) {
+    return { months: null, totalInterest: null, bars: [] }
+  }
   const bars = strategy.order.map((id) => {
     const perDebt = strategy.perDebt.find((debt) => debt.id === id)
     return { id, name: names.get(id) ?? `#${id}`, interest: perDebt?.totalInterest ?? 0 }
@@ -47,7 +50,9 @@ export function mapDebtStrategy(data: DebtStrategyResponseDto): DebtStrategyView
   const names = new Map(data.debts.map((debt) => [debt.id, debt.name] as const))
   const avalanche = mapPlan(data.avalanche, names)
   const snowball = mapPlan(data.snowball, names)
-  const interestSaved = snowball.totalInterest - avalanche.totalInterest
+  const interestSaved = snowball.totalInterest === null || avalanche.totalInterest === null
+    ? 0
+    : snowball.totalInterest - avalanche.totalInterest
   const cheaper = interestSaved === 0 ? null : interestSaved > 0 ? 'avalanche' as const : 'snowball' as const
   return { eligible: true, avalanche, snowball, interestSaved, cheaper }
 }

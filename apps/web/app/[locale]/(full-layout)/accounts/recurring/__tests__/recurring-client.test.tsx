@@ -6,6 +6,9 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
+import type { GetRecurringOccurrencesResponse } from "@/lib/api/recurring/useRecurringOccurrences";
+
 import commonMessages from "../../../../../../messages/en/common.json";
 import RecurringClient from "../recurring-client";
 
@@ -21,6 +24,10 @@ const h = vi.hoisted(() => ({
   accounts: { accounts: [] } as Record<string, unknown>,
   previewCurrency: null as null | string | undefined,
   push: vi.fn(),
+  items: [] as RecurringItem[],
+  occurrences: undefined as GetRecurringOccurrencesResponse | undefined,
+  calendarError: null as Error | null,
+  retryCalendar: vi.fn(),
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -44,13 +51,19 @@ vi.mock("@/components/recurring/RecurringDetectionEmptyState", () => ({
   },
 }));
 vi.mock("@/lib/api/recurring/useRecurringItems", () => ({
-  default: () => ({ data: { items: [] } }),
+  default: () => ({ data: { items: h.items } }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringSummary", () => ({
   default: () => ({ data: undefined }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringOccurrences", () => ({
-  default: () => ({ data: undefined, isLoading: false }),
+  default: () => ({
+    data: h.occurrences,
+    isLoading: false,
+    isError: h.calendarError !== null,
+    error: h.calendarError,
+    refetch: h.retryCalendar,
+  }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringMutations", () => ({
   useConfirmRecurring: () => ({ mutateAsync: vi.fn() }),
@@ -99,8 +112,79 @@ afterEach(() => {
   cleanup();
   h.accounts = { accounts: [] };
   h.previewCurrency = null;
+  h.items = [];
+  h.occurrences = undefined;
+  h.calendarError = null;
+  h.retryCalendar.mockClear();
   h.push.mockReset();
   h.offline = null;
+});
+
+function renderCalendar() {
+  h.accounts = { accounts: [{ accountKey: 1 }] };
+  return render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={commonMessages}
+      timeZone="UTC"
+    >
+      <RecurringClient
+        serverRenderedAt={0}
+        initialAccountsData={h.accounts as never}
+        initialRecurringItemsData={{ items: h.items }}
+        initialRecurringSummaryData={{} as never}
+        referenceTime={new Date(2026, 0, 15, 12).getTime()}
+      />
+    </NextIntlClientProvider>,
+  );
+}
+
+test("shows scheduled card installments even without any recurring series", () => {
+  h.occurrences = {
+    items: [],
+    installments: [
+      {
+        amount: 40,
+        currency: "EUR",
+        date: "2026-01-15",
+        installmentCount: 6,
+        installmentNumber: 2,
+        installmentPlanKey: 9,
+        name: "Laptop plan",
+        status: "projected",
+      },
+    ],
+  };
+  renderCalendar();
+  assert.ok(screen.getAllByText("Laptop plan").length > 0);
+});
+
+test("offers retry when the calendar request fails instead of showing an empty day", async () => {
+  h.items = [
+    {
+      recurringSeriesKey: 7,
+      type: "bill",
+      status: "confirmed",
+      source: "detected",
+      confidenceScore: 100,
+      displayName: "Rent",
+      normalizedMerchantKey: "rent",
+      cadence: "monthly",
+      cadenceConfidence: 100,
+      amountType: "fixed",
+      occurrenceCount: 3,
+    },
+  ];
+  h.calendarError = new Error("Offline");
+  renderCalendar();
+  assert.equal(
+    screen.queryByText(commonMessages.recurring.calendarEmptyDay),
+    null,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: commonMessages["try-again"] }),
+  );
+  assert.equal(h.retryCalendar.mock.calls.length, 1);
 });
 
 async function addManualAccount() {
