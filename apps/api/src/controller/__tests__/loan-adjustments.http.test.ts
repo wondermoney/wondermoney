@@ -17,6 +17,20 @@ describe('loan adjustments and rate periods HTTP', () => {
   useRequestContextEm(db);
   const http = tenantHttp('/v1/loan', loanRoutes);
 
+  it('returns the persisted calendar day immediately when a rate or adjustment is saved', async () => {
+    const owner = await seedHousehold(db.em());
+    const loan = await addLoan(owner);
+    const api = http.as(owner.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const effectiveDate = '2026-03-01T23:30:00Z';
+    const savedDay = '2026-03-01T00:00:00.000Z';
+
+    const rate = await api.post(`${base}/rate-periods`).send({ annualInterestRateBps: 625, effectiveDate }).expect(201);
+    expect(rate.body.ratePeriod.effectiveDate).toBe(savedDay);
+    const adjustment = await api.post(`${base}/adjustments`).send({ amount: 25, effectiveDate, type: 'FEE' }).expect(201);
+    expect(adjustment.body.adjustment.effectiveDate).toBe(savedDay);
+  });
+
   async function addLoan(household: Awaited<ReturnType<typeof seedHousehold>>, rate = 500) {
     const em = db.em();
     const loan = em.create(Loan, {

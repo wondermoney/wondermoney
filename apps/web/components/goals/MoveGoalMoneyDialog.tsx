@@ -49,6 +49,7 @@ export default function MoveGoalMoneyDialog({
     z
       .number()
       .gt(0, { message: t("goals.amount-must-be-positive") })
+      .multipleOf(0.0001, t("invalid-amount"))
       .max(availableAmount, {
         message: t("goals.move-money-insufficient", {
           amount: formatGoalCurrency(availableAmount, currencyCode, locale),

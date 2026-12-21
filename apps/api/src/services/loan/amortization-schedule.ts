@@ -46,6 +46,8 @@ export interface AmortizationScheduleInput {
   /** The first instalment's due date; later rows advance by calendar month. */
   firstPaymentDate: Date;
   method: LoanAmortizationMethod;
+  /** The regular payment day, even when the first instalment falls in a short month. */
+  paymentDayOfMonth?: number;
   /** The amount the contract amortizes, normally `originalPrincipal`. */
   principal: number;
   /**
@@ -169,6 +171,10 @@ export function addMonthsClamped(date: Date, months: number, dayOfMonth: number)
   return new Date(Date.UTC(year, month, Math.min(dayOfMonth, lastDay)));
 }
 
+export function scheduledLoanPaymentDate(first: Date, monthOffset: number, dayOfMonth?: number): Date {
+  return monthOffset === 0 ? first : addMonthsClamped(first, monthOffset, dayOfMonth ?? first.getUTCDate());
+}
+
 /*
  * Kept separate from `projectPayoff` in `payoff-projection.ts` on purpose: that walk
  * pays a fixed amount until the balance reaches zero (a projection), while this
@@ -197,7 +203,7 @@ export function buildAmortizationSchedule(input: AmortizationScheduleInput): Amo
   // early on a tiny balance. Step it down a cent until every non-final row
   // still leaves a positive balance, so the last row is the only adjustment.
   const periods = input.ratePeriods ?? [];
-  const firstOpening = addMonthsClamped(input.firstPaymentDate, -1, input.firstPaymentDate.getUTCDate());
+  const firstOpening = scheduledLoanPaymentDate(input.firstPaymentDate, -1, input.paymentDayOfMonth);
   let levelPayment = resizedLevelPayment(
     input.principal,
     resolveLoanRate(periods, firstOpening, input.annualInterestRateBps),
@@ -217,14 +223,13 @@ export function buildAmortizationSchedule(input: AmortizationScheduleInput): Amo
 
 function walkConstantPrincipal(input: AmortizationScheduleInput): WalkResult {
   const rows: AmortizationScheduleRow[] = [];
-  const firstDay = input.firstPaymentDate.getUTCDate();
   const principalPerMonth = roundDisplay(big(input.principal).div(input.termMonths));
   let balance = big(input.principal);
   let totalInterest = big(0);
   let totalPaid = big(0);
 
   for (let number = 1; number <= input.termMonths; number += 1) {
-    const periodOpen = addMonthsClamped(input.firstPaymentDate, number - 2, firstDay);
+    const periodOpen = scheduledLoanPaymentDate(input.firstPaymentDate, number - 2, input.paymentDayOfMonth);
     const interest = monthlyLoanInterest(balance, resolveLoanRate(input.ratePeriods ?? [], periodOpen, input.annualInterestRateBps));
     const isLast = number === input.termMonths;
     // The last row takes the remaining balance, which is the residue of
@@ -234,7 +239,7 @@ function walkConstantPrincipal(input: AmortizationScheduleInput): WalkResult {
     const endingBalance = roundDisplay(balance.minus(principal));
 
     rows.push({
-      date: addMonthsClamped(input.firstPaymentDate, number - 1, firstDay),
+      date: scheduledLoanPaymentDate(input.firstPaymentDate, number - 1, input.paymentDayOfMonth),
       endingBalance,
       interest,
       number,
@@ -263,7 +268,6 @@ export function remainingAmortization(rows: readonly AmortizationScheduleRow[], 
 
 function walkFrench(input: AmortizationScheduleInput, firstLevelPayment: number): WalkResult {
   const rows: AmortizationScheduleRow[] = [];
-  const firstDay = input.firstPaymentDate.getUTCDate();
   const periods = input.ratePeriods ?? [];
   let balance = big(input.principal);
   let levelPayment = firstLevelPayment;
@@ -272,8 +276,8 @@ function walkFrench(input: AmortizationScheduleInput, firstLevelPayment: number)
   let totalPaid = big(0);
 
   for (let number = 1; number <= input.termMonths; number += 1) {
-    const date = addMonthsClamped(input.firstPaymentDate, number - 1, firstDay);
-    const periodOpen = addMonthsClamped(input.firstPaymentDate, number - 2, firstDay);
+    const date = scheduledLoanPaymentDate(input.firstPaymentDate, number - 1, input.paymentDayOfMonth);
+    const periodOpen = scheduledLoanPaymentDate(input.firstPaymentDate, number - 2, input.paymentDayOfMonth);
     const openingRate = resolveLoanRate(periods, periodOpen, input.annualInterestRateBps);
     const interest = monthlyLoanInterest(balance, openingRate);
     // The payment changes only when the rate in force on a due date actually changes: a

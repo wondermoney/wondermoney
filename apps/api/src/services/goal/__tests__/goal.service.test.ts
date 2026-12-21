@@ -329,6 +329,26 @@ describe('GoalService', () => {
     expect(result.summary.assignedThisMonth).toBe(75);
   });
 
+  it('counts assignments by UTC month on a host west of UTC', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    try {
+      const { GoalService } = await import('../goal.service');
+      const service = new GoalService(emManager);
+      const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
+      em.findOne.mockResolvedValue(goal);
+      em.find.mockResolvedValue([
+        { amount: 25, occurredAt: new Date('2026-02-01T00:01:00Z'), type: GoalActivityType.ASSIGNED },
+        { amount: 50, occurredAt: new Date('2026-01-31T23:59:00Z'), type: GoalActivityType.ASSIGNED },
+      ]);
+
+      const result = await service.getGoal({ appuserKey: 11, goalKey: 1, now: new Date('2026-02-01T12:00:00Z'), tenantKey: 22 });
+
+      expect(result.summary.assignedThisMonth).toBe(25);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('counts spentAmount historically across months and fundedHistorically reflects all-time spend', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);

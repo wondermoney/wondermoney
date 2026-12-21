@@ -11,11 +11,13 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { LoanAdjustment, LoanDetail } from "@/lib/api/loan/types";
 
+import commonMessages from "../../messages/en/common.json";
 import messages from "../../messages/en/loans.json";
 import LoanAdjustmentHistory from "./LoanAdjustmentHistory";
 
 const mock = vi.hoisted(() => ({
   remove: vi.fn(),
+  refetch: vi.fn(),
   state: {
     adjustments: [] as LoanAdjustment[],
     isError: false,
@@ -26,6 +28,7 @@ vi.mock("@/lib/api/loan/useLoanHistory", () => ({
     data: { adjustments: mock.state.adjustments },
     isLoading: false,
     isError: mock.state.isError,
+    refetch: mock.refetch,
   }),
   useLoanAdjustmentMutations: () => ({
     remove: { mutateAsync: mock.remove, isPending: false },
@@ -61,7 +64,10 @@ const fee: LoanAdjustment = {
 
 function renderHistory(handlers = { onAdd: vi.fn(), onEdit: vi.fn() }) {
   render(
-    <NextIntlClientProvider locale="en" messages={messages}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...commonMessages, ...messages }}
+    >
       <LoanAdjustmentHistory loan={loan} {...handlers} />
     </NextIntlClientProvider>,
   );
@@ -89,6 +95,19 @@ it("shows each adjustment with what it does to the balance", () => {
   expect(second?.textContent).toContain("Increases the balance by");
 });
 
+it("retries a failed adjustment history read", () => {
+  mock.state.isError = true;
+  renderHistory();
+
+  expect(
+    screen.getByText(messages.loans.detail.adjustment.loadError),
+  ).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: commonMessages["try-again"] }),
+  );
+  expect(mock.refetch).toHaveBeenCalledOnce();
+});
+
 it("opens an adjustment for editing and deletes one only after confirmation", async () => {
   mock.state.adjustments = [correction];
   const handlers = renderHistory();
@@ -104,15 +123,8 @@ it("opens an adjustment for editing and deletes one only after confirmation", as
   await waitFor(() => expect(mock.remove).toHaveBeenCalledWith(3));
 });
 
-it("invites the first adjustment when there is none, and says when loading failed", () => {
+it("invites the first adjustment when there is none", () => {
   const handlers = renderHistory();
   fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
   expect(handlers.onAdd).toHaveBeenCalled();
-
-  cleanup();
-  mock.state.isError = true;
-  renderHistory();
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Could not load adjustments.",
-  );
 });

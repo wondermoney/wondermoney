@@ -576,7 +576,7 @@ export class GoalService {
 
   private sumActivities(activities: GoalActivity[], types: GoalActivityType[], now: Date): number {
     return activities
-      .filter((activity) => types.includes(activity.type) && activity.occurredAt.getFullYear() === now.getFullYear() && activity.occurredAt.getMonth() === now.getMonth())
+      .filter((activity) => types.includes(activity.type) && activity.occurredAt.getUTCFullYear() === now.getUTCFullYear() && activity.occurredAt.getUTCMonth() === now.getUTCMonth())
       .reduce((sum, activity) => sum + (activity.amount ?? 0), 0);
   }
 

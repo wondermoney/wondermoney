@@ -65,6 +65,26 @@ describe('expandRecurringSchedule', () => {
     expect(dates.map(iso)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
   });
 
+  it('recovers the original payment day when the next occurrence is already clipped', () => {
+    const dates = expandRecurringSchedule(
+      { cadence: RecurringCadence.monthly, lastSeenAt: day('2026-01-31'), nextExpectedAt: day('2026-02-28') },
+      day('2026-02-01'),
+      day('2026-03-31'),
+    );
+
+    expect(dates.map(iso)).toEqual(['2026-02-28', '2026-03-31']);
+  });
+
+  it('does not project payments before the series was first seen', () => {
+    const dates = expandRecurringSchedule(
+      { cadence: RecurringCadence.monthly, firstSeenAt: day('2026-03-05'), nextExpectedAt: day('2026-04-05') },
+      day('2026-01-01'),
+      day('2026-04-30'),
+    );
+
+    expect(dates.map(iso)).toEqual(['2026-03-05', '2026-04-05']);
+  });
+
   it('steps a quarterly series three months at a time', () => {
     const dates = expandRecurringSchedule(
       { cadence: RecurringCadence.quarterly, nextExpectedAt: day('2026-02-15') },

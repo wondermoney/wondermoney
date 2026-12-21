@@ -1,8 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { buildGoalSummary } from '../goal-summary.service';
 
 describe('buildGoalSummary', () => {
+  it('counts deadline months in UTC when the host is west of UTC', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    try {
+      const summary = buildGoalSummary({
+        assignedThisMonth: 0,
+        availableAmount: 100,
+        now: new Date('2025-12-31T12:00:00Z'),
+        paused: false,
+        spentAmount: 0,
+        targetAmount: 1000,
+        targetDate: new Date('2026-03-01T00:00:00Z'),
+      });
+
+      expect(summary.requiredMonthlyContribution).toBe(300);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('derives required contribution from target date and marks behind when assigned is short', () => {
     const result = buildGoalSummary({
       assignedThisMonth: 100,

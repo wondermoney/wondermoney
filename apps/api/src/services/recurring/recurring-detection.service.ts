@@ -18,10 +18,10 @@ import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, 
 
 /**
  * How far back recurrence detection looks. Bounds what was an unbounded whole-tenant
- * scan; 18 months covers annual series plus a full repeat, which is the longest
- * cadence the detector recognises.
+ * scan. Annual detection needs three charges, with room for two 385-day
+ * intervals and the time since the most recent charge.
  */
-const RECURRING_DETECTION_LOOKBACK_MONTHS = 18;
+const RECURRING_DETECTION_LOOKBACK_MONTHS = 28;
 
 export interface RecurringCandidate {
   accountKey?: number;

@@ -430,6 +430,8 @@ function scheduleSeries(series: RecurringSeries): RecurringScheduleSeries {
     displayName: series.displayName,
     expectedAmount: series.expectedAmount,
     expectedAmountMax: series.expectedAmountMax,
+    firstSeenAt: series.firstSeenAt,
+    lastSeenAt: series.lastSeenAt,
     nextExpectedAt: series.nextExpectedAt,
     recurringSeriesKey: series.recurringSeriesKey,
   };

@@ -12,11 +12,21 @@ import { validateRepaymentAllocation } from '@service/loan/loan-calculation.serv
 import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { finiteAmount, positiveIntId, validDate } from '@validators/shared';
 
-const loanDateSchema = validDate.refine(isLoanDateInRange, {
+// Loan terms, rates and adjustments are stored as calendar days.
+const loanCalendarDate = validDate.transform((value) => {
+  const day = new Date(value);
+  day.setUTCHours(0, 0, 0, 0);
+  return day;
+});
+
+const loanDateSchema = loanCalendarDate.refine(isLoanDateInRange, {
   error: `Date must fall between ${MIN_LOAN_YEAR} and ${MAX_LOAN_HORIZON_YEAR}`,
 });
 
-const booleanLike = z.union([z.boolean(), z.string()]).transform((val) => (typeof val === 'string' ? val.toLowerCase() === 'true' : val));
+const booleanLike = z.union([
+  z.boolean(),
+  z.string().toLowerCase().pipe(z.enum(['true', 'false'])).describe('The text "true" or "false", case-insensitive.'),
+]).transform((value) => value === true || value === 'true');
 
 const annualInterestRateBps = finiteAmount.pipe(z.number().int().min(0).max(10_000));
 
@@ -109,7 +119,7 @@ export const loanIdParamSchema = z.object({
 const adjustmentTypeSchema = z.enum(LoanAdjustmentType);
 const adjustmentShape = z.object({
   amount: finiteAmount,
-  effectiveDate: validDate,
+  effectiveDate: loanCalendarDate,
   reason: z.string().max(1000).nullable().optional(),
   type: adjustmentTypeSchema,
 });
@@ -132,7 +142,7 @@ export const deleteLoanAdjustmentSchema = z.object({ params: z.object({ adjustme
 
 const ratePeriodFields = z.object({
   annualInterestRateBps,
-  effectiveDate: validDate,
+  effectiveDate: loanCalendarDate,
 });
 export const loanRatePeriodsSchema = loanIdParamSchema;
 export const createLoanRatePeriodSchema = z.object({ body: ratePeriodFields, params: loanIdParamSchema.shape.params });

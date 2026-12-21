@@ -30,6 +30,8 @@ export interface RecurringScheduleSeries {
   displayName: string;
   expectedAmount?: null | number;
   expectedAmountMax?: null | number;
+  firstSeenAt?: Date | null;
+  lastSeenAt?: Date | null;
   nextExpectedAt?: Date | null;
   recurringSeriesKey: number;
 }
@@ -76,18 +78,23 @@ export interface RecurringScheduleRange {
  * February and returns to the 31st in March.
  */
 export function expandRecurringSchedule(
-  series: Pick<RecurringScheduleSeries, 'cadence' | 'nextExpectedAt'>,
+  series: Pick<RecurringScheduleSeries, 'cadence' | 'firstSeenAt' | 'lastSeenAt' | 'nextExpectedAt'>,
   from: Date,
   to: Date,
 ): Date[] {
   const next = series.nextExpectedAt;
   if (!next || !Number.isFinite(next.getTime())) return [];
-  const start = startOfUtcDay(from);
+  const start = startOfUtcDay(series.firstSeenAt && series.firstSeenAt > from ? series.firstSeenAt : from);
   const end = endOfUtcDay(to);
   if (start.getTime() > end.getTime()) return [];
 
   const interval = CADENCE_INTERVAL[series.cadence];
-  const anchorDay = next.getUTCDate();
+  const observedDates = [next, series.firstSeenAt, series.lastSeenAt].filter((date): date is Date => date != null);
+  const largestDay = Math.max(...observedDates.map((date) => date.getUTCDate()));
+  // Recover a clipped day only when every known date agrees with that anchor.
+  const anchorDay = observedDates.every((date) => date.getUTCDate() === Math.min(largestDay, daysInMonth(date.getUTCFullYear(), date.getUTCMonth())))
+    ? largestDay
+    : next.getUTCDate();
   const elapsedMonths = (start.getUTCFullYear() - next.getUTCFullYear()) * 12 + start.getUTCMonth() - next.getUTCMonth();
   const cycleAtStart = 'days' in interval
     ? Math.floor((start.getTime() - next.getTime()) / (interval.days * DAY_MS))

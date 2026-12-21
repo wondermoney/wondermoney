@@ -51,6 +51,7 @@ export default function AssignMoneyDialog({
     z
       .number()
       .gt(0, { message: t("goals.amount-must-be-positive") })
+      .multipleOf(0.0001, t("invalid-amount"))
       .max(availableToAssign, {
         message: t("goals.assign-money-insufficient", {
           amount: formatGoalCurrency(availableToAssign, currencyCode, locale),
