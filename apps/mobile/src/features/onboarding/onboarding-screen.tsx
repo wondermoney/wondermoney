@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
-import { clearStoredGoals, GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
+import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
 import type { OnboardingJourneyView } from './onboarding-view-model'
 import type { CompleteOnboardingFailure } from './use-complete-onboarding'
@@ -44,9 +44,13 @@ export type OnboardingScreenProps = Readonly<{
   afterIntro?: boolean
   /** The goals step was left with Continue: save the chosen goals on the account. */
   onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void
+  /** The goals the account already holds, which the goals step starts from; undefined until known. */
+  accountGoals?: readonly string[]
+  /** The intro's answer this person may see, which the goals step falls back on without account goals. */
+  introGoals?: readonly OnboardingGoal[]
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen }: OnboardingScreenProps) {
+export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen, accountGoals, introGoals }: OnboardingScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -76,7 +80,7 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} />
+  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} accountGoals={accountGoals} introGoals={introGoals} />
 }
 
 /**
@@ -106,14 +110,14 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void }) {
+function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen, accountGoals, introGoals }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void; accountGoals?: readonly string[]; introGoals?: readonly OnboardingGoal[] }) {
   const { t } = useTranslation()
   const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
   const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : 'welcome')
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
   const [noBank, setNoBank] = useState(resumeAt === 'no-bank')
-  const [goals, toggleGoal] = useGoalsDraft()
+  const [goals, toggleGoal] = useGoalsDraft(accountGoals, introGoals)
   const index = STEPS.indexOf(step)
 
   const next = () => {
@@ -123,8 +127,10 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
   const finish = () => {
     if (pending) return
-    // Skipping drops the intro's answer kept on the phone, so it never reaches another account.
-    void clearStoredGoals()
+    // The intro's answer kept on the phone is left to `useOnboardingGoalsUpload`, which claimed it
+    // for this person and forgets it once the account holds goals (or on sign-out): skipping
+    // before that upload ran would otherwise lose it. The ticks made here were never written to
+    // the phone.
     void onSkip()
   }
   const accountStep = step === 'account'

@@ -1,14 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { OnboardingGoal } from "@wondermoney/shared/onboarding-goals";
+import {
+  normalizeOnboardingGoals,
+  type OnboardingGoal,
+} from "@wondermoney/shared/onboarding-goals";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
+import useUserPreferences from "@/lib/api/user-preferences/useUserPreferences";
 import { useUser } from "@/lib/auth/user-context";
 import {
   getFirstRunState,
@@ -25,18 +29,33 @@ export default function FirstRunGoalsStep() {
   const t = useTranslations("onboarding.firstRun");
   const user = useUser();
   const setFooter = useFirstRunOnboardingFooter();
-  // Load the saved goals for the signed-in user. The route shell only renders
-  // this step on the client, after it has initialised the first-run state, so
+  // Until the person ticks something, the step shows the goals their account
+  // holds (chosen on another device, or on an earlier pass), or else the ones
+  // this browser kept for them. Showing them saves nothing: Continue saves only
+  // goals the account does not already hold. The route shell only renders this
+  // step on the client, after it has initialised the first-run state, so
   // reading it here is safe; a change of user reloads it during render.
   const userId = user?.id;
-  const [selectedGoals, setSelectedGoals] = useState<OnboardingGoal[]>(() =>
+  const preferences = useUserPreferences({ enabled: Boolean(userId) });
+  const heldGoals = preferences.data?.onboardingGoals;
+  const accountGoals = useMemo(
+    () => normalizeOnboardingGoals(heldGoals),
+    [heldGoals],
+  );
+  const [browserGoals, setBrowserGoals] = useState<OnboardingGoal[]>(() =>
     userId ? getFirstRunState(userId).selectedGoals : [],
+  );
+  const [pickedGoals, setPickedGoals] = useState<OnboardingGoal[] | null>(
+    null,
   );
   const [goalsLoadedFor, setGoalsLoadedFor] = useState(userId);
   if (userId !== goalsLoadedFor) {
     setGoalsLoadedFor(userId);
-    if (userId) setSelectedGoals(getFirstRunState(userId).selectedGoals);
+    setPickedGoals(null);
+    setBrowserGoals(userId ? getFirstRunState(userId).selectedGoals : []);
   }
+  const selectedGoals =
+    pickedGoals ?? (accountGoals.length > 0 ? accountGoals : browserGoals);
 
   useEffect(() => {
     setFooter(<FirstRunGoalsFooter selectedGoals={selectedGoals} />);
@@ -58,7 +77,7 @@ export default function FirstRunGoalsStep() {
             getLabel={(goal) => t(`goals.options.${goal}`)}
             getHelper={(goal) => t(`goals.helpers.${goal}`)}
             onChange={(goals) => {
-              setSelectedGoals(goals);
+              setPickedGoals(goals);
               if (user?.id)
                 patchFirstRunState({ selectedGoals: goals }, user.id);
             }}

@@ -21,14 +21,19 @@ export interface OnboardingGoalsSaveDeps {
   capture?: (goals: OnboardingGoal[]) => void;
 }
 
+/**
+ * Whether the account already holds these goals, as the goals step showed them: a goal a newer
+ * release stored is not shown here, so leaving the shown goals unchanged is not a change.
+ */
 function sameGoals(
   held: readonly string[] | undefined,
-  goals: readonly string[],
+  goals: readonly OnboardingGoal[],
 ): boolean {
+  if (held === undefined) return false;
+  const shown = normalizeOnboardingGoals(held);
   return (
-    held !== undefined &&
-    held.length === goals.length &&
-    held.every((goal, index) => goal === goals[index])
+    shown.length === goals.length &&
+    shown.every((goal, index) => goal === goals[index])
   );
 }
 
