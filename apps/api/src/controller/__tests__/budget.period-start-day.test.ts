@@ -181,6 +181,29 @@ describe('budget month start day', () => {
   });
 
   describe('setting it', () => {
+    it('updates the budget name and description independently', async () => {
+      const { budget, em, household } = await setup(1);
+      budget.description = 'Monthly household bills';
+      await em.flush();
+      const path = `/v1/budget/${budget.budgetKey}`;
+      const as = http.as(household.appuser);
+
+      expect((await as.patch(path).send({ name: '  Shared plan  ' })).status).toBe(200);
+      expect((await as.get(path)).body).toMatchObject({ budget: { description: 'Monthly household bills', name: 'Shared plan' } });
+
+      expect((await as.patch(path).send({ description: '' })).status).toBe(200);
+      expect((await as.get(path)).body).toMatchObject({ budget: { description: '', name: 'Shared plan' } });
+    });
+
+    it('rejects a name made up entirely of whitespace', async () => {
+      const { budget, household } = await setup(1);
+      const path = `/v1/budget/${budget.budgetKey}`;
+      const as = http.as(household.appuser);
+
+      expect((await as.patch(path).send({ name: '  \t ' })).status).toBe(400);
+      expect((await as.get(path)).body).toMatchObject({ budget: { name: 'Home' } });
+    });
+
     it('reads and changes the start day of a budget', async () => {
       const { budget, household } = await setup(1);
 

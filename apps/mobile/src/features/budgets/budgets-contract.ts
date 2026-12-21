@@ -82,14 +82,16 @@ export const budgetPeriodSchema = z.object({
 
 export type BudgetPeriodDto = z.infer<typeof budgetPeriodSchema>
 
-// `name` (with `description`, which is replaced along with it), `periodStartDay` and
-// `rolloverCarriesOverspend` can each be sent alone; the API needs at least one of them.
+// The API updates only supplied fields and requires at least one.
 export const budgetMetadataWriteSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
   description: z.string().max(500).optional(),
   periodStartDay: budgetPeriodStartDaySchema.optional(),
   rolloverCarriesOverspend: z.boolean().optional(),
-}).strict().refine((value) => value.name !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined, { path: ['name'] })
+}).strict().refine(
+  (value) => value.name !== undefined || value.description !== undefined || value.periodStartDay !== undefined || value.rolloverCarriesOverspend !== undefined,
+  { path: ['name'] },
+)
 
 export type BudgetMetadataWrite = z.input<typeof budgetMetadataWriteSchema>
 

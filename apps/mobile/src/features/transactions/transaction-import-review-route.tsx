@@ -103,7 +103,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
 
   return (
     <TransactionImportReviewScreen
-      busy={actions.pending}
+      busy={actions.pending || query.isPlaceholderData || query.isError}
       canCommit={session?.canCommit ?? false}
       committing={actions.pendingAction === 'commit'}
       createdAt={session?.createdAt ?? null}
@@ -113,7 +113,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
       fileName={session?.fileName ?? null}
       filter={filter}
       filters={session ? filterOptions(session.counts, filter) : []}
-      loadFailed={query.isError && !query.isNotFound && !session}
+      loadFailed={query.isError && !query.isNotFound}
       locale={locale}
       locked={actions.demoLocked}
       mapping={session?.status === 'needs_mapping' && session.sourceAccounts.length > 0
@@ -134,7 +134,8 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
       onSaveMapping={(mapping) => { void saveMapping(mapping) }}
       page={page}
       pages={pages}
-      rows={rows ? rows.items.map(toReviewRow) : []}
+      rows={rows && !query.isPlaceholderData ? rows.items.map(toReviewRow) : []}
+      rowsLoading={query.isPlaceholderData}
       stage={gone ? null : stage}
       toImport={session?.decisions.import ?? 0}
     />

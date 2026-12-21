@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   categories: { current: [] as unknown[] },
   parse: vi.fn(async () => ({})),
   view: { current: undefined as TransactionImportView | undefined },
+  error: { current: false },
+  placeholder: { current: false },
+  refetch: vi.fn(),
   queries: [] as unknown[],
 }));
 
@@ -48,7 +51,12 @@ vi.mock("@/lib/api/transaction-import/useTransactionImport", () => {
     useParseTransactionImport: mutation(mocks.parse),
     useTransactionImport: (_id: string, query: unknown) => {
       mocks.queries.push(query);
-      return { data: mocks.view.current };
+      return {
+        data: mocks.view.current,
+        isError: mocks.error.current,
+        isPlaceholderData: mocks.placeholder.current,
+        refetch: mocks.refetch,
+      };
     },
   };
 });
@@ -71,9 +79,12 @@ beforeEach(() => {
     mocks.map,
     mocks.mapCategories,
     mocks.parse,
+    mocks.refetch,
   ])
     fn.mockClear();
   mocks.categories.current = [];
+  mocks.error.current = false;
+  mocks.placeholder.current = false;
   mocks.queries.length = 0;
 });
 afterEach(() => cleanup());
@@ -171,7 +182,7 @@ const rows: TransactionImportView["rows"] = {
 };
 
 function renderReview(
-  view: TransactionImportView,
+  view: TransactionImportView | undefined,
   onFinished = vi.fn(),
   accounts: Account[] = [],
 ) {
@@ -188,6 +199,27 @@ function renderReview(
   );
   return onFinished;
 }
+
+test("a failed review request gives the user a retry", async () => {
+  mocks.error.current = true;
+  renderReview(undefined);
+
+  assert.ok(screen.getByText(messages["error-loading-data"]));
+  assert.equal(screen.queryByText(messages["import-review-reading"]), null);
+  await userEvent.click(
+    screen.getByRole("button", { name: messages["try-again"] }),
+  );
+  assert.equal(mocks.refetch.mock.calls.length, 1);
+});
+
+test("rows from the previous filter cannot be changed while the next filter loads", () => {
+  mocks.placeholder.current = true;
+  renderReview({ rows, session: session() });
+
+  assert.ok(screen.getByText(messages["import-review-reading"]));
+  assert.equal(screen.queryByRole("checkbox"), null);
+  assert.equal(screen.queryByTestId("transaction-import-review"), null);
+});
 
 test("lists the rows with their status, and only readable rows can be included or skipped", async () => {
   renderReview({ rows, session: session() });

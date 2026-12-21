@@ -104,7 +104,7 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
     if (!dirty || pending) return
     // Only a changed setting is sent, so a rename stays a rename.
     const candidate = {
-      name,
+      name: name.trim(),
       description,
       ...(startDay !== null && startDay !== savedStartDay ? { periodStartDay: startDay } : {}),
       ...(carryOverspend !== null && carryOverspend !== savedCarryOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
@@ -113,7 +113,8 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
     setFailure(null)
     try {
       await onSaveMetadata(candidate)
-      setSavedName(name)
+      setName(candidate.name)
+      setSavedName(candidate.name)
       setSavedDescription(description)
       setSavedCarryOverspend(carryOverspend)
       setSavedStartDay(startDay)

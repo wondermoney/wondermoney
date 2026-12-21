@@ -23,17 +23,17 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   edit: vi.fn(),
   remove: vi.fn(),
+  toastError: vi.fn(),
 }));
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
+vi.mock("sonner", () => ({ toast: { error: h.toastError } }));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ refresh: h.refresh }),
+}));
 // Stand-ins that succeed and run the caller's callbacks, as react-query does.
 vi.mock("@/lib/api/budget/useEditBudget", () => ({
   default: () => ({
-    mutateAsync: async (variables: unknown, callbacks: Callbacks) => {
-      h.edit(variables);
-      await callbacks.onSuccess?.();
-      await callbacks.onSettled?.();
-    },
+    mutateAsync: h.edit,
   }),
 }));
 vi.mock("@/lib/api/budget/useDeleteBudget", () => ({
@@ -60,8 +60,9 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   h.refresh.mockClear();
-  h.edit.mockClear();
+  h.edit.mockReset();
   h.remove.mockClear();
+  h.toastError.mockClear();
 });
 
 function renderWithClient(node: React.ReactNode) {
@@ -100,6 +101,53 @@ test("renaming a budget refreshes the route-backed overview and closes the sheet
   assert.deepEqual(h.edit.mock.calls, [[{ budgetKey: 4, name: "House" }]]);
   assert.equal(h.refresh.mock.calls.length, 1);
   assert.ok(touchesBudgetList(invalidated));
+});
+
+test("a failed save keeps the draft open so the name can be retried", async () => {
+  const onOpenChange = vi.fn();
+  h.edit.mockRejectedValueOnce(new Error("network"));
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={onOpenChange}
+      budgetName="Home"
+      budgetKey={4}
+    />,
+  );
+  const name = screen.getByRole<HTMLInputElement>("textbox");
+  await userEvent.clear(name);
+  await userEvent.type(name, "House");
+  const save = screen.getByRole("button", { name: enMessages.save });
+  await userEvent.click(save);
+
+  await vi.waitFor(() =>
+    assert.deepEqual(h.toastError.mock.calls, [[enMessages["server-error"]]]),
+  );
+  assert.equal(name.value, "House");
+  assert.equal(onOpenChange.mock.calls.length, 0);
+  assert.equal(h.refresh.mock.calls.length, 0);
+
+  await userEvent.click(save);
+  await vi.waitFor(() => assert.deepEqual(onOpenChange.mock.calls, [[false]]));
+  assert.deepEqual(h.edit.mock.calls[1], [{ budgetKey: 4, name: "House" }]);
+});
+
+test("the budget name must have a non-whitespace character", async () => {
+  renderWithClient(
+    <BudgetEditModal
+      isOpen
+      onOpenChange={vi.fn()}
+      budgetName="Home"
+      budgetKey={4}
+    />,
+  );
+  const name = screen.getByRole("textbox");
+  await userEvent.clear(name);
+  await userEvent.type(name, "   ");
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+  assert.ok(await screen.findByText(enMessages["invalid-name"]));
+  assert.equal(h.edit.mock.calls.length, 0);
 });
 
 test("turning off carried overspending sends only that change with the name", async () => {

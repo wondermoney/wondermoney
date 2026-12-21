@@ -124,7 +124,7 @@ export function BudgetCategoryEditSheet({
   const {
     handleSubmit,
     reset,
-    formState: { isSubmitting },
+    formState: { defaultValues, isSubmitting },
   } = form;
 
   const recurrency = useWatch({ control: form.control, name: "recurrency" });
@@ -142,15 +142,34 @@ export function BudgetCategoryEditSheet({
   );
 
   const onSubmit: SubmitHandler<FormSchema> = async (values) => {
+    const amount =
+      values.budgeted !== defaultValues?.budgeted ? values.budgeted : undefined;
+    const recurrency =
+      values.recurrency !== defaultValues?.recurrency
+        ? values.recurrency
+        : undefined;
+    const rolloverEnabled =
+      values.rolloverEnabled !== defaultValues?.rolloverEnabled
+        ? values.rolloverEnabled
+        : undefined;
+    if (
+      amount === undefined &&
+      recurrency === undefined &&
+      rolloverEnabled === undefined
+    ) {
+      onOpenChange(false);
+      return;
+    }
+
     try {
       await editBudgetCategoryMutation.mutateAsync({
         categoryKey: category.key,
         budgetKey,
         year,
         month,
-        amount: values.budgeted,
-        recurrency: values.recurrency,
-        rolloverEnabled: values.rolloverEnabled,
+        amount,
+        recurrency,
+        rolloverEnabled,
         applyToFollowingMonths: values.applyToFollowingMonths,
       });
       await Promise.all([

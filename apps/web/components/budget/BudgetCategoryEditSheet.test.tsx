@@ -123,8 +123,8 @@ test("a comma-decimal amount is saved as the number the user meant, then the pag
     budgetKey: 3,
     categoryKey: 7,
     month: 5,
-    recurrency: "MONTHLY",
-    rolloverEnabled: false,
+    recurrency: undefined,
+    rolloverEnabled: undefined,
     year: 2026,
   });
 });
@@ -151,6 +151,8 @@ test("turning on rollover saves it for this and the following months", async () 
   const sent = mocks.mutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
   assert.equal(sent.rolloverEnabled, true);
   assert.equal(sent.applyToFollowingMonths, true);
+  assert.equal(sent.amount, undefined);
+  assert.equal(sent.recurrency, undefined);
 });
 
 test("a category with rollover on opens with the switch on, and turning it off for this month only says so", async () => {
