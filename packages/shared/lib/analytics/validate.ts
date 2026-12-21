@@ -19,6 +19,15 @@ function isValidPropertyValue(
   switch (property.type) {
     case 'enum':
       return typeof value === 'string' && property.values.includes(value);
+    case 'enum_list':
+      return (
+        Array.isArray(value) &&
+        value.length <= property.maxItems &&
+        new Set(value).size === value.length &&
+        value.every(
+          (item) => typeof item === 'string' && property.values.includes(item),
+        )
+      );
     case 'boolean':
       return typeof value === 'boolean';
     case 'count':
@@ -68,6 +77,33 @@ export function analyticsEventProblems(
       problems.push(`${event} is missing ${key}`);
   }
   return problems;
+}
+
+/**
+ * The person properties `event` sets, copied from its own `properties` under the names the
+ * catalogue declares (`personProperties`), or `null` when it sets none. A value the catalogue
+ * refuses is never copied. A surface applies them only to a person identified by their account:
+ * web's `before_send`, mobile's `createAnalytics`.
+ */
+export function analyticsPersonProperties(
+  catalogue: AnalyticsCatalogue,
+  event: string,
+  properties: Readonly<Record<string, unknown>> = {},
+): Record<string, AnalyticsPropertyValue> | null {
+  const spec = hasOwn(catalogue, event) ? catalogue[event] : undefined;
+  if (!spec?.personProperties) return null;
+  const person: Record<string, AnalyticsPropertyValue> = {};
+  for (const [personProperty, eventProperty] of Object.entries(
+    spec.personProperties,
+  )) {
+    const property = hasOwn(spec.properties, eventProperty)
+      ? spec.properties[eventProperty]
+      : undefined;
+    const value = properties[eventProperty];
+    if (!property || !isValidPropertyValue(property, value)) continue;
+    person[personProperty] = value as AnalyticsPropertyValue;
+  }
+  return Object.keys(person).length > 0 ? person : null;
 }
 
 export type CatalogueCaptureSink = (

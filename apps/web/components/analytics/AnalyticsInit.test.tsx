@@ -106,6 +106,21 @@ test("a first session starts usage analytics with no prompt, without replay or p
   assert.equal(sent.properties.$anon_distinct_id, "019d5d0b-d629-73b4-a00a-901f7c2392e9");
   assert.equal("$set" in sent, false);
   assert.equal("$set_once" in sent, false);
+  // The one person property: the onboarding goals, from the event's own checked list.
+  const goals = {
+    event: "onboarding_goals_selected",
+    properties: { goals: ["credit_card", "budget"] },
+    $set: { email: "person@example.com" },
+    $set_once: { $initial_current_url: "https://app.example.com/en/join?token=abc" },
+  };
+  const goalsSent = options.before_send(goals);
+  assert.deepEqual(goalsSent.$set, { onboarding_goals: ["credit_card", "budget"] });
+  assert.equal("$set_once" in goalsSent, false);
+  const forgedGoals = {
+    event: "onboarding_goals_selected",
+    properties: { goals: ["person@example.com"] },
+  };
+  assert.equal("$set" in options.before_send(forgedGoals), false);
 
   const importFailure = {
     event: "import_failed",

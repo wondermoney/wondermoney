@@ -31,6 +31,17 @@ export const dashboardLayoutSchema = z
   });
 
 /**
+ * What the person said they want to improve first, in onboarding: at most two goal ids, in the
+ * order they were chosen. Plain strings rather than this release's goal list
+ * (`@wondermoney/shared/onboarding-goals`), so a goal a newer client stores survives an older
+ * server; each client shows the ids it knows. A goal sent twice is stored once.
+ */
+export const onboardingGoalsSchema = z
+  .array(z.string().trim().min(1).max(64))
+  .max(2)
+  .transform((goals) => [...new Set(goals)]);
+
+/**
  * The per-user preferences document stored on `appuser.preferences`.
  *
  * A JSON document rather than one column per setting: a new preference is a
@@ -43,11 +54,13 @@ export const dashboardLayoutSchema = z
  * order and visibility, shared by web and mobile. An empty layout means the
  * default order, so sections added later reach everyone without a migration.
  * `aiHidden` turns every AI feature off for this person, whatever the instance
- * has configured; see `services/ai/ai-availability.ts`.
+ * has configured; see `services/ai/ai-availability.ts`. `onboardingGoals` is what
+ * the person chose to improve first; empty until they answer.
  */
 export const userPreferencesSchema = z.object({
   aiHidden: z.boolean().default(false),
   dashboardLayout: dashboardLayoutSchema.default([]),
+  onboardingGoals: onboardingGoalsSchema.default([]),
   previewFeatures: z.boolean().default(false),
 });
 
@@ -64,6 +77,7 @@ export const patchUserPreferencesSchema = z.object({
     .object({
       aiHidden: z.boolean().optional(),
       dashboardLayout: dashboardLayoutSchema.optional(),
+      onboardingGoals: onboardingGoalsSchema.optional(),
       previewFeatures: z.boolean().optional(),
     })
     .refine((value) => Object.keys(value).length > 0, 'At least one preference is required'),

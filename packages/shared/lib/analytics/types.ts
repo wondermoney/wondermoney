@@ -29,6 +29,9 @@ export type AnalyticsQuestion = (typeof ANALYTICS_QUESTIONS)[number];
  * A property is one of a fixed list of values, a boolean, or a count (a whole number of things,
  * never an amount). There is deliberately no free-form string, number or object.
  *
+ * `enum_list` is a short list of distinct values from a fixed list (at most `maxItems`), for a
+ * choice of several, such as the goals picked in onboarding.
+ *
  * `code` is the one exception, for a value from a closed list kept outside this package (a
  * public page's route id, kept by the website): a short code matching `pattern`. Only the
  * properties listed in `CODE_PROPERTIES` (`catalogue.test.ts`) may use it.
@@ -36,6 +39,11 @@ export type AnalyticsQuestion = (typeof ANALYTICS_QUESTIONS)[number];
 export type AnalyticsPropertySpec = Readonly<
   { description: string; optional?: true } & (
     | { type: 'enum'; values: readonly [string, ...string[]] }
+    | {
+        type: 'enum_list';
+        values: readonly [string, ...string[]];
+        maxItems: number;
+      }
     | { type: 'boolean' }
     | { type: 'count' }
     | { type: 'code'; pattern: RegExp }
@@ -50,20 +58,28 @@ export type AnalyticsEventSpec = Readonly<{
   /** `null` only for an event kept from before the catalogue (`catalogue.test.ts` lists them). */
   question: AnalyticsQuestion | null;
   properties: Readonly<Record<string, AnalyticsPropertySpec>>;
+  /**
+   * Person properties the event sets, each copied from one of its own properties
+   * (`{ person_property: 'event_property' }`), and only once the person is identified by their
+   * account. A client sets none other (`analyticsPersonProperties`).
+   */
+  personProperties?: Readonly<Record<string, string>>;
 }>;
 
 export type AnalyticsCatalogue = Readonly<Record<string, AnalyticsEventSpec>>;
 
 /** A property value a catalogue event can carry, at runtime. */
-export type AnalyticsPropertyValue = string | number | boolean;
+export type AnalyticsPropertyValue = string | number | boolean | readonly string[];
 
 type PropertyValue<P> = P extends { type: 'enum'; values: readonly (infer V)[] }
   ? V
-  : P extends { type: 'boolean' }
-    ? boolean
-    : P extends { type: 'code' }
-      ? string
-      : number;
+  : P extends { type: 'enum_list'; values: readonly (infer V)[] }
+    ? readonly V[]
+    : P extends { type: 'boolean' }
+      ? boolean
+      : P extends { type: 'code' }
+        ? string
+        : number;
 
 type RequiredKeys<Props> = {
   [K in keyof Props]: Props[K] extends { optional: true } ? never : K;

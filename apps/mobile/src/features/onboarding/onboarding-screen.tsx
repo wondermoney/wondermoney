@@ -1,3 +1,4 @@
+import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
@@ -41,9 +42,11 @@ export type OnboardingScreenProps = Readonly<{
   importAvailable?: boolean
   /** The signed-out intro was finished before sign-up: open on the account step, alone. */
   afterIntro?: boolean
+  /** The goals step was left with Continue: save the chosen goals on the account. */
+  onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false }: OnboardingScreenProps) {
+export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen }: OnboardingScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -73,7 +76,7 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} />
+  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} />
 }
 
 /**
@@ -103,7 +106,7 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean }) {
+function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void }) {
   const { t } = useTranslation()
   const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
   const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : 'welcome')
@@ -113,7 +116,10 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const [goals, toggleGoal] = useSavedGoals()
   const index = STEPS.indexOf(step)
 
-  const next = () => { if (index < STEPS.length - 1) setStep(STEPS[index + 1]) }
+  const next = () => {
+    if (step === 'goals') onGoalsChosen?.(goals)
+    if (index < STEPS.length - 1) setStep(STEPS[index + 1])
+  }
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
   const finish = () => { if (!pending) void onSkip() }
   const accountStep = step === 'account'

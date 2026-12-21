@@ -58,6 +58,7 @@ jest.mock('./use-complete-onboarding', () => ({
 }))
 
 let mockHasWritableAccount = false
+jest.mock('./use-onboarding-goals', () => ({ useSaveOnboardingGoals: () => () => undefined }))
 jest.mock('./use-has-writable-account', () => ({
   useHasWritableAccount: () => mockHasWritableAccount,
 }))

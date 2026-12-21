@@ -13,7 +13,7 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import { Appuser } from '@entity/Appuser';
 import userRoutes from '@route/user';
 
-const DEFAULT_PREFERENCES = { aiHidden: false, dashboardLayout: [], previewFeatures: false };
+const DEFAULT_PREFERENCES = { aiHidden: false, dashboardLayout: [], onboardingGoals: [], previewFeatures: false };
 
 /*
  * `/v1/user/me/preferences` is self-scoped: the handler reads the appuser from the
@@ -111,6 +111,56 @@ describe('/v1/user/me/preferences', () => {
 
     expect(cleared.status).toBe(200);
     expect(cleared.body.dashboardLayout).toEqual([]);
+  });
+
+  it('persists the onboarding goals and reads them back', async () => {
+    const owner = await seedHousehold(db.em());
+
+    const patched = await http
+      .as(owner.appuser)
+      .patch('/v1/user/me/preferences')
+      .send({ onboardingGoals: ['credit_card', 'budget'] });
+
+    expect(patched.status).toBe(200);
+    expect(patched.body).toEqual({ ...DEFAULT_PREFERENCES, onboardingGoals: ['credit_card', 'budget'] });
+    expect((await http.as(owner.appuser).get('/v1/user/me/preferences')).body.onboardingGoals).toEqual([
+      'credit_card',
+      'budget',
+    ]);
+  });
+
+  it('keeps the goals when another preference is patched', async () => {
+    const owner = await seedHousehold(db.em());
+    await http.as(owner.appuser).patch('/v1/user/me/preferences').send({ onboardingGoals: ['spending'] });
+
+    const patched = await http.as(owner.appuser).patch('/v1/user/me/preferences').send({ previewFeatures: true });
+
+    expect(patched.body.onboardingGoals).toEqual(['spending']);
+  });
+
+  it('rejects more than two goals, or goals that are not strings, without changing the stored document', async () => {
+    const owner = await seedHousehold(db.em());
+    await http.as(owner.appuser).patch('/v1/user/me/preferences').send({ onboardingGoals: ['spending'] });
+
+    const tooMany = await http
+      .as(owner.appuser)
+      .patch('/v1/user/me/preferences')
+      .send({ onboardingGoals: ['budget', 'spending', 'exploring'] });
+    const notStrings = await http.as(owner.appuser).patch('/v1/user/me/preferences').send({ onboardingGoals: [1, 2] });
+
+    expect(tooMany.status).toBe(400);
+    expect(notStrings.status).toBe(400);
+    expect((await http.as(owner.appuser).get('/v1/user/me/preferences')).body.onboardingGoals).toEqual(['spending']);
+  });
+
+  it('keeps one member\'s goals out of another member\'s document', async () => {
+    const owner = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), owner);
+
+    await http.as(partner).patch('/v1/user/me/preferences').send({ onboardingGoals: ['credit_card'] });
+
+    expect((await http.as(owner.appuser).get('/v1/user/me/preferences')).body.onboardingGoals).toEqual([]);
+    expect((await http.as(partner).get('/v1/user/me/preferences')).body.onboardingGoals).toEqual(['credit_card']);
   });
 
   it('rejects an invalid value without changing the stored document', async () => {

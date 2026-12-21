@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ANALYTICS_EVENTS,
   ANALYTICS_IMPORT_FORMATS,
+  ANALYTICS_ONBOARDING_GOALS,
   ANALYTICS_QUESTIONS,
   ANALYTICS_SURFACES,
   ANALYTICS_TIERS,
@@ -14,6 +15,7 @@ import {
   webFeatureScreens,
 } from '../../lib/analytics';
 import { IMPORT_FORMATS } from '../../lib/import/types';
+import { ONBOARDING_GOAL_IDS } from '../../lib/onboarding-goals';
 
 const catalogue: AnalyticsCatalogue = ANALYTICS_EVENTS;
 const entries = Object.entries(catalogue);
@@ -106,7 +108,15 @@ describe('the analytics event catalogue', () => {
           expect(CODE_PROPERTIES.has(property)).toBe(true);
           expect(propertySpec.pattern.flags).not.toContain('g');
         }
-        if (propertySpec.type !== 'enum') continue;
+        if (propertySpec.type === 'enum_list') {
+          expect(Number.isSafeInteger(propertySpec.maxItems)).toBe(true);
+          expect(propertySpec.maxItems).toBeGreaterThan(0);
+          expect(propertySpec.maxItems).toBeLessThanOrEqual(
+            propertySpec.values.length,
+          );
+        }
+        if (propertySpec.type !== 'enum' && propertySpec.type !== 'enum_list')
+          continue;
         expect(new Set(propertySpec.values).size).toBe(
           propertySpec.values.length,
         );
@@ -115,7 +125,20 @@ describe('the analytics event catalogue', () => {
     },
   );
 
-  it("sends from mobile its ADR's events, less the facts the server records, and the import, bank and key setup steps (#626, #737)", () => {
+  it.each(entries)(
+    '%s sets on the person only its own properties, under a name that holds no identifier, person or money',
+    (_name, spec) => {
+      for (const [personProperty, property] of Object.entries(
+        spec.personProperties ?? {},
+      )) {
+        expect(personProperty).toMatch(SNAKE_CASE);
+        expect(personProperty).not.toMatch(FORBIDDEN_PROPERTY_NAME);
+        expect(Object.keys(spec.properties)).toContain(property);
+      }
+    },
+  );
+
+  it("sends from mobile its ADR's events, less the facts the server records, the import, bank and key setup steps, and the onboarding goals (#626, #737, #1640)", () => {
     const mobile = entries.filter(([, spec]) =>
       spec.surfaces.includes('mobile'),
     );
@@ -135,10 +158,11 @@ describe('the analytics event catalogue', () => {
       import_reviewed: ['kind', 'format'],
       import_started: ['kind', 'format'],
       onboarding_completed: [],
+      onboarding_goals_selected: ['goals'],
     });
   });
 
-  it("sends from web only the steps the server can't see (#625)", () => {
+  it("sends from web only the steps the server can't see, and the onboarding goals (#625, #1640)", () => {
     const web = entries.filter(([, spec]) => spec.surfaces.includes('web'));
     expect(web.map(([name]) => name).sort()).toEqual([
       'bank_connection_started',
@@ -152,6 +176,7 @@ describe('the analytics event catalogue', () => {
       'import_reviewed',
       'import_started',
       'onboarding_completed',
+      'onboarding_goals_selected',
       'onboarding_started',
       'onboarding_step_skipped',
       'onboarding_step_viewed',
@@ -166,6 +191,10 @@ describe('the analytics event catalogue', () => {
     expect([...featureScreens].sort()).toEqual(
       [...new Set([...mobileFeatureScreens, ...webFeatureScreens])].sort(),
     );
+  });
+
+  it('lists every onboarding goal, in the order onboarding offers them', () => {
+    expect(ANALYTICS_ONBOARDING_GOALS).toEqual(ONBOARDING_GOAL_IDS);
   });
 
   it('lists every transaction import format, and the broker export', () => {

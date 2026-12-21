@@ -129,6 +129,20 @@ const onboardingStep = {
   description: 'The onboarding step.',
 } as const;
 
+/**
+ * The goals onboarding offers (`ONBOARDING_GOAL_IDS` in `lib/onboarding-goals`; this entry is
+ * dependency-free, so `catalogue.test.ts` keeps the two equal).
+ */
+export const ANALYTICS_ONBOARDING_GOALS = [
+  'all_in_one',
+  'spending',
+  'budget',
+  'credit_card',
+  'investments_net_worth',
+  'financial_freedom',
+  'exploring',
+] as const;
+
 const importProperties = {
   kind: {
     type: 'enum',
@@ -768,6 +782,22 @@ export const ANALYTICS_EVENTS = {
     tier: 'behavioural',
     question: 'activation',
     properties: {},
+  },
+  onboarding_goals_selected: {
+    description:
+      "The person's onboarding goals (\"What do you want to improve first?\") were saved to their account: chosen in onboarding, or the answer the browser or phone kept from before uploaded once, while the account held none. Sent by the clients rather than the server, so the answer joins the person's usage events.",
+    surfaces: ['web', 'mobile'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      goals: {
+        type: 'enum_list',
+        values: ANALYTICS_ONBOARDING_GOALS,
+        maxItems: 2,
+        description: 'The goals, in the order they were chosen.',
+      },
+    },
+    personProperties: { onboarding_goals: 'goals' },
   },
   bank_connection_started: {
     description:

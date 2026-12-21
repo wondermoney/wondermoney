@@ -1,5 +1,7 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import type { OnboardingGoal } from "@wondermoney/shared/onboarding-goals";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -9,11 +11,11 @@ import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics/track";
 import { useUser } from "@/lib/auth/user-context";
 import {
-  type FirstRunGoal,
   getFirstRunState,
   getFirstRunStepRoute,
   patchFirstRunState,
 } from "@/lib/onboarding/firstRunOnboarding";
+import { saveOnboardingGoals } from "@/lib/onboarding/onboarding-goals";
 
 import FirstRunGoalSelector from "./FirstRunGoalSelector";
 import { useFirstRunOnboardingFooter } from "./FirstRunOnboardingRouteShell";
@@ -27,7 +29,7 @@ export default function FirstRunGoalsStep() {
   // this step on the client, after it has initialised the first-run state, so
   // reading it here is safe; a change of user reloads it during render.
   const userId = user?.id;
-  const [selectedGoals, setSelectedGoals] = useState<FirstRunGoal[]>(() =>
+  const [selectedGoals, setSelectedGoals] = useState<OnboardingGoal[]>(() =>
     userId ? getFirstRunState(userId).selectedGoals : [],
   );
   const [goalsLoadedFor, setGoalsLoadedFor] = useState(userId);
@@ -74,11 +76,12 @@ export default function FirstRunGoalsStep() {
 function FirstRunGoalsFooter({
   selectedGoals,
 }: {
-  selectedGoals: FirstRunGoal[];
+  selectedGoals: OnboardingGoal[];
 }) {
   const t = useTranslations("onboarding.firstRun");
   const router = useRouter();
   const user = useUser();
+  const queryClient = useQueryClient();
 
   const handleSkip = () => {
     track("onboarding_step_skipped", { step: "goals" });
@@ -94,6 +97,11 @@ function FirstRunGoalsFooter({
   const handleContinue = () => {
     if (user?.id) {
       patchFirstRunState({ selectedGoals, currentStep: "privacy" }, user.id);
+      // Saved on the account without holding up the next step. A save that fails keeps the
+      // browser's copy, which OnboardingGoalsUpload sends later while the account holds none.
+      void saveOnboardingGoals(selectedGoals, { queryClient }).catch(
+        () => undefined,
+      );
     }
     router.push(getFirstRunStepRoute("privacy"));
   };

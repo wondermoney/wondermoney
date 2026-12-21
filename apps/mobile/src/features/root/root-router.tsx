@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useInviteDeepLink } from '@/features/auth/use-invite-deep-link'
 import { useRecoveryDeepLink } from '@/features/auth/use-recovery-deep-link'
 import { useFeatureScreenAnalytics } from '@/features/navigation/screen-analytics'
+import { useOnboardingGoalsUpload } from '@/features/onboarding/use-onboarding-goals'
 import { useTelemetryPreferences } from '@/features/preferences/use-telemetry-preferences'
 
 export function RootRouter() {
@@ -16,6 +17,9 @@ export function RootRouter() {
   useFeatureScreenAnalytics()
   // Above the guards too: the switches and the identity must apply before onboarding, which is outside `(app)`.
   useTelemetryPreferences()
+  // Above the guards for the same reason: the goals the signed-out intro asked for are uploaded
+  // once someone is signed in, before or during onboarding.
+  useOnboardingGoalsUpload()
   const { routeState } = useProductRuntime()
   const signedOut = routeState.status === 'signed-out'
   const financial = routeState.status === 'authenticated' || routeState.status === 'deactivating'

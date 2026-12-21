@@ -1,20 +1,9 @@
+import type { OnboardingGoal } from "@wondermoney/shared/onboarding-goals";
+
 export const FIRST_RUN_ONBOARDING_STORAGE_KEY =
   "wondermoney:first-run-onboarding:v1";
 export const FIRST_RUN_ONBOARDING_SUPPRESS_DRAWERS_KEY =
   "wondermoney:first-run-onboarding:suppress-existing-drawers-once";
-
-export const FIRST_RUN_MAX_GOALS = 2;
-
-export const FIRST_RUN_GOALS = [
-  "all_in_one",
-  "spending",
-  "budget",
-  "investments_net_worth",
-  "financial_freedom",
-  "exploring",
-] as const;
-
-export type FirstRunGoal = (typeof FIRST_RUN_GOALS)[number];
 
 export const FIRST_RUN_STEPS = [
   "welcome",
@@ -48,7 +37,12 @@ export type FirstRunHandoff = "account" | "budget" | "portfolio";
 export interface FirstRunOnboardingState {
   status: "not_started" | "in_progress" | "completed";
   currentStep: FirstRunStep;
-  selectedGoals: FirstRunGoal[];
+  /**
+   * The goals picked on the goals step (`@wondermoney/shared/onboarding-goals`). They are saved on
+   * the account too; this copy is uploaded once when the account holds none, for people who
+   * answered before goals were kept there (`components/onboarding/OnboardingGoalsUpload.tsx`).
+   */
+  selectedGoals: OnboardingGoal[];
   accountStep: FirstRunAccountStep;
   budgetStep: FirstRunBudgetStep;
   portfolioStep: FirstRunPortfolioStep;
