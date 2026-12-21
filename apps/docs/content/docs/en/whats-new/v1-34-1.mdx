@@ -1,0 +1,43 @@
+---
+title: WonderMoney 1.34.1
+description: Sign-ins keep no tokens from Google or Apple, the website says exactly what is encrypted, and some forty fixes across budgets, portfolios, reports and the app.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.1)
+
+## Upgrading
+
+Nothing to do: no migrations, no new settings and no commands to run. Household archives stay at format 1.17.
+
+Accounts that signed in with Google or Apple before this version still hold that sign-in's tokens, which have long expired. They are cleared the next time the person signs in. To clear them all now, run this in your database:
+
+```sql
+update better_auth.account set "accessToken" = null, "idToken" = null, "refreshToken" = null
+where "accessToken" is not null or "idToken" is not null or "refreshToken" is not null;
+```
+
+## Security and privacy
+
+- **No sign-in tokens kept:** when you sign in with Google or Apple, WonderMoney keeps only the provider's id for you, not the tokens the provider hands back. A copy of the database holds nothing that could act as you at Google or Apple.
+- **What is encrypted, exactly:** the website no longer says all data is encrypted at rest. It says what holds: everything travels over HTTPS, the key that connects to your bank is encrypted with AES-256-GCM, your bank password never reaches our servers, and the app and database run in Germany.
+- Dependency updates, with fixes for the published semver, ws, minimatch and glob advisories.
+
+## Fixes
+
+- **Budgets:** leaving an amount unchanged no longer rewrites the months after it. An amount opens with its saved precision and your decimal separator, and an edit refused for going too fast is undone before the message shows.
+- **Portfolios, assets and loans:** settings and valuation drafts survive a background refresh, and only the fields you changed are saved. A new asset starts on today's date, and renaming a loan keeps its recorded maturity date.
+- **Reports:** overspending is flagged from the recorded variance, and a shared report link with an impossible date is refused.
+- **Watchlists:** removing one ticker no longer brings back another.
+- **Rules:** the preview waits for the draft you are editing.
+- **Repayments:** a search by date includes the whole last day.
+- **Load failures:** transaction templates, loan rate history, the dividend calendar, purchase lots and assets offer a retry instead of a dead end.
+- **Validation:** installment counts, loan terms, exchange rates, date filters, recurring categories and template positions refuse malformed values instead of storing them.
+- **Profile** shows your latest email, and a data restore can't switch backups while one is running.
+
+## Mobile app (1.0.21)
+
+Portfolio activity uses your local days, a new Income category keeps its rule when you change its parent, the recurring editor checks the amount fields it shows, settlements need a real date, same-day report exports no longer overwrite each other, card-statement details stay through a failed refresh, and watchlist removals show when they fail. Reimbursements, attachments, assets, installment links and resetting Home offer a retry when they fail to load. Update the app from the App Store or Google Play.
+
+## Thanks to
+
+- @nip10
