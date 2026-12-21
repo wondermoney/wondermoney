@@ -1,3 +1,5 @@
+import { QueryOrder } from '@mikro-orm/core';
+
 import { DI } from '@app/database/di';
 import { ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE, type AccountAutoSyncRequisitionJobPayload, buildAccountAutoSyncRequisitionCorrelationId, enqueueAccountAutoSyncRequisitionJob } from '@app/jobs/account-auto-sync.queue';
 import type { Appuser } from '@entity/Appuser';
@@ -70,7 +72,14 @@ export default {
       deletedAt: undefined,
       provider: { $in: enabledBankProviderIds() },
       status: BankConnectionStatus.LINKED,
-    }, { limit, orderBy: { bankConnectionKey: 'ASC' }, populate: ['appuserKey'] });
+    }, {
+      limit,
+      // Longest-waiting first (never attempted, then the oldest attempt), so a scan that reads or
+      // sends fewer than are due only delays the rest. In key order, the same oldest connections
+      // filled every capped scan and a connection linked after them was never synced.
+      orderBy: [{ lastSyncAttemptAt: QueryOrder.ASC_NULLS_FIRST }, { bankConnectionKey: QueryOrder.ASC }],
+      populate: ['appuserKey'],
+    });
     const scheduleRunId = input.scheduleRunId ?? String(now.getTime());
     if (!scheduleRunId.trim()) throw new Error('scheduleRunId is required');
     const failures: { error: unknown; requisitionId: string }[] = [];
@@ -139,6 +148,7 @@ export default {
         failures.push({ error, requisitionId: target.requisitionId });
       }
     }
-    return { enqueued, failed: failures.length, failures, rateLimited, skipped: connections.length - eligible.size - preparationFailures + rateLimited, total: connections.length };
+    // `moreDue`: the read was full, so connections past it may be due too and wait for a later scan.
+    return { enqueued, failed: failures.length, failures, moreDue: connections.length === limit, rateLimited, skipped: connections.length - eligible.size - preparationFailures + rateLimited, total: connections.length };
   },
 };

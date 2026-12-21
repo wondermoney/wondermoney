@@ -278,6 +278,13 @@ export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ co
       });
       const result = await (deps.schedulerService ?? schedulerService).enqueueDueAccountSyncs({ boss: deps.boss, scheduleRunId: job.id });
       await bg.heartbeatJobLease(lease, { progress: result, stage: 'account.auto-sync.schedule:scan-complete' });
+      // Due connections this scan did not send wait for a later one. Said out loud, because a cap
+      // set too low for the instance otherwise looks like a successful scan while syncs fall behind.
+      if (result.rateLimited > 0 || result.moreDue) {
+        const deferred = { enqueued: result.enqueued, moreDue: result.moreDue, rateLimited: result.rateLimited, total: result.total };
+        (deps.logger ?? logger).warn(deferred, 'Account auto sync scan left due connections for a later scan; raise ACCOUNT_AUTO_SYNC_MAX_ENQUEUED if this persists');
+        Sentry.captureMessage('Account auto sync scan left due connections for a later scan', { extra: deferred, fingerprint: ['account.auto-sync.schedule', 'deferred'], level: 'warning', tags: { job: 'account.auto-sync.schedule' } });
+      }
       const status = result.failed > 0 && result.enqueued + result.skipped > 0 ? BackgroundOperationStatus.PARTIAL : result.failed > 0 ? BackgroundOperationStatus.FAILED : BackgroundOperationStatus.SUCCEEDED;
       const stage = `account.auto-sync.schedule:${status.toLowerCase()}`;
       if (status !== BackgroundOperationStatus.SUCCEEDED) {
