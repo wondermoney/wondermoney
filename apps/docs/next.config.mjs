@@ -1,9 +1,16 @@
 import { createMDX } from 'fumadocs-mdx/next';
+import { fileURLToPath } from 'node:url';
 
 const withMDX = createMDX();
 
 /** @type {import('next').NextConfig} */
 const config = {
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+        output: 'standalone',
+        outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
+      }
+    : {}),
   reactStrictMode: true,
   // Stop `next dev` writing its managed agent-rules block into AGENTS.md (Next 16.3+); the file
   // is hand-maintained and points at the bundled docs itself. See next-config-js/agentRules.
