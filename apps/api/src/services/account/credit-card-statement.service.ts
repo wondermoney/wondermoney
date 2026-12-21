@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { type FilterQuery, QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
@@ -211,32 +211,65 @@ export async function getCreditCardStatements(em: EntityManager, input: CreditCa
   return statementsFromRows(rows, { ...input, today });
 }
 
+/** One card whose statement history is read: its account, limit and cycle. */
+export interface CreditCardHistoryCard {
+  accountKey: number;
+  creditLimit: null | number | undefined;
+  cycle: CreditCardCycle;
+}
+
 /**
- * Every statement of the card from the first one any row is counted in through the one containing
- * `today`, oldest first: the whole history, for what is still owed across closed statements.
+ * Every statement of each card from the first one any row is counted in through the one containing
+ * `today`, oldest first: the whole history, for what is still owed across closed statements. Keyed
+ * by account; a card with no rows still has its current statement.
+ *
+ * Every card's rows come from one query, however many cards there are, and only from the cards
+ * named here within the tenant: the caller decides which cards the viewer may see, and a key of
+ * another household reads nothing.
  */
-export async function getCreditCardStatementHistory(em: EntityManager, input: Omit<CreditCardStatementsInput, 'from' | 'to'> & { today: Date }): Promise<CreditCardStatement[]> {
-  const rows = await loadStatementRows(em, input.accountKey, input.today);
-  return statementsFromRows(rows, { ...input, from: earliestStatementDate(rows) ?? input.today, to: input.today });
+export async function getCreditCardStatementHistories(
+  em: EntityManager,
+  input: { cards: readonly CreditCardHistoryCard[]; tenantKey: number; today: Date },
+): Promise<Map<number, CreditCardStatement[]>> {
+  const histories = new Map<number, CreditCardStatement[]>();
+  if (input.cards.length === 0) return histories;
+  const rowsByAccount = await loadStatementRowsByAccount(em, {
+    accountKey: { accountKey: { $in: input.cards.map((card) => card.accountKey) } },
+    tenantKey: { tenantKey: input.tenantKey },
+  }, input.today);
+  for (const card of input.cards) {
+    const rows = rowsByAccount.get(card.accountKey) ?? [];
+    histories.set(card.accountKey, statementsFromRows(rows, { ...card, from: earliestStatementDate(rows) ?? input.today, to: input.today, today: input.today }));
+  }
+  return histories;
 }
 
 /** The card's rows a statement can count, through the end of `upTo`'s day, with no lower bound. */
 async function loadStatementRows(em: EntityManager, accountKey: number, upTo: Date): Promise<StatementTransaction[]> {
+  return (await loadStatementRowsByAccount(em, { accountKey: { accountKey } }, upTo)).get(accountKey) ?? [];
+}
+
+/** The rows of the accounts `where` names, through the end of `upTo`'s day, grouped by account. */
+async function loadStatementRowsByAccount(em: EntityManager, where: FilterQuery<Transaction>, upTo: Date): Promise<Map<number, StatementTransaction[]>> {
   const upperBound = endOfUtcDay(upTo);
   const rows = await em.find(
     Transaction,
     excludeExpired({
+      $and: [where],
       $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, { transactionDate: { $lte: upperBound } }],
-      accountKey: { accountKey },
       deletedAt: undefined,
     }),
-    { fields: ['settlementAmount', 'statementDateOverride', 'transactionDate'] },
+    { fields: ['accountKey', 'settlementAmount', 'statementDateOverride', 'transactionDate'] },
   );
-  return rows.map((row) => ({
-    amount: row.settlementAmount,
-    statementDateOverride: row.statementDateOverride,
-    transactionDate: row.transactionDate,
-  }));
+  const byAccount = new Map<number, StatementTransaction[]>();
+  for (const row of rows) {
+    const accountKey = row.accountKey?.accountKey;
+    if (accountKey === undefined) continue;
+    const group = byAccount.get(accountKey) ?? [];
+    group.push({ amount: row.settlementAmount, statementDateOverride: row.statementDateOverride, transactionDate: row.transactionDate });
+    byAccount.set(accountKey, group);
+  }
+  return byAccount;
 }
 
 /** The statements overlapping `[from, to]`, their payments allocated over the whole history. */

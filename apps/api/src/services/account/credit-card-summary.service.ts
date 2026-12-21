@@ -11,7 +11,7 @@ import { accountNameOrNull } from '@utils/account-name';
 import { DISPLAY_SCALE, sumMoney, toNumber } from '@utils/money';
 
 import { type CreditCardCycle, isInStatement, statementForDate, toCalendarDate, utcDayNumber } from './credit-card-cycle';
-import { type CreditCardStatement, getCreditCardStatementHistory } from './credit-card-statement.service';
+import { type CreditCardStatement, getCreditCardStatementHistories } from './credit-card-statement.service';
 
 /**
  * Every credit card the viewer can see, each with the figures Home shows for it: the statement
@@ -25,8 +25,10 @@ import { type CreditCardStatement, getCreditCardStatementHistory } from './credi
  *   (`account-ownership.ts`: its ownership shares, else its owner, or Shared when joint), the same
  *   test net worth uses to decide whether an account counts for them. A statement is billed whole,
  *   so its figures are never split.
- * - The statement figures are the statements tab's (`getCreditCardStatementHistory`, payments
+ * - The statement figures are the statements tab's (`getCreditCardStatementHistories`, payments
  *   allocated to the oldest statement still owing), so Home agrees with the tab to the cent.
+ * - **Queries** are a fixed number however many cards there are: every card's transactions are read
+ *   in one query, limited to the cards that passed the rules above.
  */
 
 export interface CreditCardSummaryDto {
@@ -140,7 +142,7 @@ async function keepMembersCards<T extends { account: Account }>(em: EntityManage
   });
 }
 
-/** The installments of live plans on these cards scheduled between two days, by card. */
+/** Every card the viewer can see under the member filter, with Home's figures for each, in their account order. */
 export async function listCreditCardSummaries(em: EntityManager, input: CreditCardSummaryInput): Promise<CreditCardSummaryDto[]> {
   const cards = await keepMembersCards(em, await loadVisibleCards(em, input), input);
   if (cards.length === 0) return [];
@@ -152,12 +154,16 @@ export async function listCreditCardSummaries(em: EntityManager, input: CreditCa
   const earliest = new Date(Math.min(...withCycle.map(({ open }) => open.periodStart.getTime())));
   const latest = new Date(Math.max(...withCycle.map(({ open }) => open.periodEnd.getTime())));
   const installments = await loadInstallments(em, input.tenantKey, withCycle.map(({ account }) => account.accountKey), earliest, latest);
+  // The whole history: a payment pays the oldest statement still owing, and every closed one counts.
+  const histories = await getCreditCardStatementHistories(em, {
+    cards: withCycle.map(({ account, cycle, detail }) => ({ accountKey: account.accountKey, creditLimit: detail.creditLimit, cycle })),
+    tenantKey: input.tenantKey,
+    today: input.today,
+  });
 
   const summaries: CreditCardSummaryDto[] = [];
-  for (const { account, cycle, detail, open: period } of withCycle) {
-    // The whole history: a payment pays the oldest statement still owing, and every closed one counts.
-    const statements = await getCreditCardStatementHistory(em, { accountKey: account.accountKey, creditLimit: detail.creditLimit, cycle, today: input.today });
-    const { open, unpaid } = pickCardStatements(statements, input.today);
+  for (const { account, open: period } of withCycle) {
+    const { open, unpaid } = pickCardStatements(histories.get(account.accountKey) ?? [], input.today);
     if (!open) continue;
     const scheduled = (installments.get(account.accountKey) ?? []).filter((row) => isInStatement(period, row.scheduledDate));
     summaries.push({
@@ -179,6 +185,7 @@ export async function listCreditCardSummaries(em: EntityManager, input: CreditCa
   return summaries;
 }
 
+/** The installments of live plans on these cards scheduled between two days, by card. */
 async function loadInstallments(em: EntityManager, tenantKey: number, accountKeys: number[], from: Date, to: Date): Promise<Map<number, { amount: number; scheduledDate: Date }[]>> {
   const byAccount = new Map<number, { amount: number; scheduledDate: Date }[]>();
   if (accountKeys.length === 0) return byAccount;

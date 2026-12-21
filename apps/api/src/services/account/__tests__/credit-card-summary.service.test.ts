@@ -12,6 +12,7 @@ import type { Appuser } from '@entity/Appuser';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { Installment } from '@entity/Installment';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
+import { getCreditCardStatementHistories } from '@service/account/credit-card-statement.service';
 import { listCreditCardSummaries } from '@service/account/credit-card-summary.service';
 import { singleMemberFilter } from '@service/household/member-attribution';
 
@@ -174,5 +175,70 @@ describe('credit card summaries for Home', () => {
     expect(await names('shared')).toEqual(['Joint card']);
     expect((await summaries(owner.appuser, owner)).map((row) => row.accountKey).sort((a, b) => a - b))
       .toEqual([ownerCard, partnerCard, jointCard, splitCard].map((account) => account.accountKey).sort((a, b) => a - b));
+  });
+
+  it('reads every card in a fixed number of queries, however many cards there are', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const queriesFor = async () => {
+      const spy = vi.spyOn(db.orm.em.getConnection(), 'execute');
+      try {
+        const rows = await summaries(owner.appuser, owner);
+        return { cards: rows.length, queries: spy.mock.calls.length };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const first = await card(em, owner, { name: 'Card 1' });
+    await addTransaction(em, owner, { account: first, amount: -10, date: at('2026-03-01'), status: 'BOOKED' });
+    const one = await queriesFor();
+    for (const name of ['Card 2', 'Card 3', 'Card 4']) {
+      const account = await card(em, owner, { name });
+      await addTransaction(em, owner, { account, amount: -10, date: at('2026-03-01'), status: 'BOOKED' });
+    }
+
+    const four = await queriesFor();
+
+    expect([one.cards, four.cards]).toEqual([1, 4]);
+    expect(four.queries).toBe(one.queries);
+  });
+
+  it('keeps each card\'s rows to its own statements when they are read together', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const visa = await card(em, owner, { name: 'Visa' });
+    const amex = await card(em, owner, { name: 'Amex' });
+    await addTransaction(em, owner, { account: visa, amount: -100, date: at('2026-03-01'), status: 'BOOKED' });
+    await addTransaction(em, owner, { account: amex, amount: -7.5, date: at('2026-03-02'), status: 'BOOKED' });
+    // A payment on one card never pays the other's statement.
+    await addTransaction(em, owner, { account: amex, amount: 50, date: at('2026-03-03'), status: 'BOOKED' });
+
+    const rows = await summaries(owner.appuser, owner);
+
+    expect(rows.map((row) => [row.accountName, row.openStatement.charges, row.openStatement.payments, row.openStatement.balance])).toEqual([
+      ['Amex', 7.5, 50, 0],
+      ['Visa', 100, 0, 100],
+    ]);
+  });
+
+  it('reads no other household\'s rows when asked for statement histories, even given its card', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const neighbour = await seedHousehold(em);
+    const own = await card(em, owner, { name: 'Own card' });
+    const theirs = await card(em, neighbour, { name: 'Neighbour card' });
+    await addTransaction(em, owner, { account: own, amount: -20, date: at('2026-03-01'), status: 'BOOKED' });
+    await addTransaction(em, neighbour, { account: theirs, amount: -999, date: at('2026-03-01'), status: 'BOOKED' });
+    const cycle = { paymentDueDay: 10, statementCloseDay: 25 };
+
+    const histories = await getCreditCardStatementHistories(db.em(), {
+      cards: [own, theirs].map((account) => ({ accountKey: account.accountKey, creditLimit: null, cycle })),
+      tenantKey: owner.tenant.tenantKey,
+      today: TODAY,
+    });
+
+    expect(histories.get(own.accountKey)?.find((statement) => statement.isCurrent)?.charges).toBe(20);
+    expect(histories.get(theirs.accountKey)?.find((statement) => statement.isCurrent)?.charges).toBe(0);
+    expect(JSON.stringify([...histories.values()])).not.toContain('999');
   });
 });
