@@ -40,6 +40,17 @@ test("invalidateTransactions refreshes every list and account figure, once", asy
   );
 });
 
+test("adding a transaction on a card refreshes the card's statements and the one open in its tab", async () => {
+  // The add-transaction modal runs `invalidateAccounts`.
+  const { refetched, twice } = await screensRefetchedBy((qc) =>
+    invalidateAccounts(qc),
+  );
+  assert.deepEqual(twice, []);
+  for (const screen of ["cardStatements", "cardStatementDetail"] as const) {
+    assert.ok(refetched.includes(screen), `${screen} is not refetched`);
+  }
+});
+
 test("invalidateSpendingTotals adds the reports and the budgets", async () => {
   await assertRefreshesOnce(
     (qc) => invalidateSpendingTotals(qc),
