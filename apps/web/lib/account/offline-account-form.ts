@@ -9,7 +9,11 @@ export const createOfflineAccountFormSchema = (
   quickAdd = false,
 ) =>
   z.object({
-    name: z.string().min(1, t("invalid-account-name")),
+    name: z
+      .string()
+      .trim()
+      .min(1, t("invalid-account-name"))
+      .max(100, t("invalid-account-name")),
     currencyId: z.string().default("151"),
     currentBalance: z
       .union([z.string(), z.number()])

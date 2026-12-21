@@ -190,6 +190,7 @@ const AccountAddOfflineModal = ({
                 <FormControl>
                   <Input
                     placeholder={t("account-name-placeholder")}
+                    maxLength={100}
                     {...field}
                   />
                 </FormControl>

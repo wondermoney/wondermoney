@@ -16,8 +16,10 @@ jest.mock('victory-native', () => ({
 const mockReplace = jest.fn()
 const mockRefetch = jest.fn()
 
+const today = new Date()
+const currentMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1)).toISOString()
 const responseData = {
-  data: [{ month: '2026-07-01', income: 2000, expenses: 1500, net: 500 }],
+  data: [{ month: currentMonth, income: 2000, expenses: 1500, net: 500 }],
   completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 },
   generatedAt: '2026-08-11T00:00:00.000Z',
   filters: {},

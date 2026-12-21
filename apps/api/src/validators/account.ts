@@ -290,7 +290,7 @@ export const getCreditCardStatementsRequestSchema = z.object({
 });
 /** `GET /:accountId/statements/:statementDate`: one statement, named by its close day. */
 export const getCreditCardStatementDetailRequestSchema = z.object({
-  params: z.object({ accountId: positiveIntId, statementDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u) }),
+  params: z.object({ accountId: positiveIntId, statementDate: z.iso.date() }),
 });
 export const recalculateAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });
 export const deleteAccountRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }) });

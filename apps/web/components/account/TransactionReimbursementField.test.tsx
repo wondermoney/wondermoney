@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, test, vi } from "vitest";
@@ -107,12 +107,11 @@ beforeEach(() => {
 });
 
 function renderField(transaction = row()) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale="en"
         messages={{ ...enCommon, ...enTransactions }}
@@ -121,6 +120,7 @@ function renderField(transaction = row()) {
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const amountField = () =>
@@ -135,6 +135,58 @@ async function openPicker(user: ReturnType<typeof userEvent.setup>) {
   );
   await user.click(mark);
 }
+
+test("blocks linking after a failed balance refresh and offers retry", async () => {
+  const user = userEvent.setup();
+  const client = renderField();
+  await openPicker(user);
+  await user.click(await screen.findByRole("button", { name: /Shoe shop/ }));
+
+  apiMock.get.mockRejectedValueOnce(new Error("Offline"));
+  await act(() =>
+    client.invalidateQueries({ queryKey: ["transaction-reimbursements"] }),
+  );
+  const retry = await screen.findByRole("button", {
+    name: enCommon["try-again"],
+  });
+  const linkButton = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Link",
+  });
+  assert.equal(linkButton.disabled, true);
+  await user.click(linkButton);
+  assert.equal(apiMock.post.mock.calls.length, 0);
+
+  await user.click(retry);
+  await waitFor(() => assert.equal(linkButton.disabled, false));
+  assert.equal(amountField().value, "20");
+});
+
+test("uses a selected suggestion’s updated remaining amount", async () => {
+  const user = userEvent.setup();
+  const client = renderField();
+  await openPicker(user);
+  await user.click(await screen.findByRole("button", { name: /Shoe shop/ }));
+  suggestions = [suggestion({ remainingAmount: 5 })];
+  await act(() =>
+    client.invalidateQueries({
+      queryKey: ["transaction-reimbursement-suggestions"],
+    }),
+  );
+  assert.equal(amountField().value, "20");
+
+  await user.click(screen.getByRole("button", { name: "Link" }));
+  assert.equal(apiMock.post.mock.calls.length, 0);
+  await user.clear(amountField());
+  await user.type(amountField(), "5");
+  apiMock.post.mockResolvedValue({ data: { link: link({ amount: 5 }) } });
+  await user.click(screen.getByRole("button", { name: "Link" }));
+  await waitFor(() =>
+    assert.deepEqual(apiMock.post.mock.calls[0]?.[1], {
+      expenseTransactionId: 1,
+      amount: 5,
+    }),
+  );
+});
 
 test("marks money in as the reimbursement of a suggested expense", async () => {
   const user = userEvent.setup();
