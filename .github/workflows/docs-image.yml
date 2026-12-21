@@ -92,7 +92,7 @@ jobs:
           trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
           docker run -d --name "$name" -p 127.0.0.1::3000 \
             -e NEXT_PUBLIC_API_URL=https://api.example.com \
-            -e NEXT_PUBLIC_docs_URL=https://money.example.com \
+            -e NEXT_PUBLIC_APP_URL=https://money.example.com \
             "docs-smoke:$SOURCE_SHA"
           port=$(docker port "$name" 3000/tcp | cut -d: -f2)
           for _ in $(seq 1 60); do
