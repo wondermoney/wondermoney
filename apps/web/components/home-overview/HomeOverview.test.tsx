@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { dashboardLayoutForGoals } from "@wondermoney/shared/dashboard-layout";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -170,6 +171,20 @@ test("renders the saved order and skips hidden sections", () => {
     "insights",
     "credit-cards",
     "cashflow",
+  ]);
+});
+
+test("leads with the cards, then this month, for the layout a credit card goal sets", () => {
+  renderHome(dashboardLayoutForGoals(["credit_card"]));
+
+  assert.deepEqual(renderedSections(), [
+    "net-worth",
+    "credit-cards",
+    "this-month",
+    "latest-transactions",
+    "cashflow",
+    "insights",
+    "loans",
   ]);
 });
 

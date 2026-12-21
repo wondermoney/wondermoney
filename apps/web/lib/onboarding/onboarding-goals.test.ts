@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 
 import { QueryClient } from "@tanstack/react-query";
+import {
+  dashboardLayoutForGoals,
+  mergeDashboardLayout,
+} from "@wondermoney/shared/dashboard-layout";
 import { test, vi } from "vitest";
 
 import { userPreferencesQueryKeys } from "@/lib/api/user-preferences/queryKeys";
@@ -60,6 +64,33 @@ test("saves the chosen goals on the account, refreshes the cached preferences an
     ["credit_card", "budget"],
   );
   assert.deepEqual(captured, [["credit_card", "budget"]]);
+});
+
+test("keeps the home layout the account set from the goals, so the first Home already shows it", async () => {
+  const { queryClient, deps } = setup();
+  // The API answers with the layout it saved for a new person's first goals.
+  const apiClient = {
+    patch: async <T>(_url: string, input: UpdateUserPreferencesInput) =>
+      ({
+        data: {
+          previewFeatures: false,
+          dashboardLayout: dashboardLayoutForGoals(input.onboardingGoals ?? []),
+          onboardingGoals: input.onboardingGoals,
+        } as T,
+      }),
+  };
+
+  await saveOnboardingGoals(["credit_card"], { ...deps, apiClient });
+
+  const cached = queryClient.getQueryData<UserPreferences>(
+    userPreferencesQueryKeys.all,
+  );
+  assert.deepEqual(
+    mergeDashboardLayout(cached?.dashboardLayout)
+      .slice(0, 3)
+      .map((entry) => entry.id),
+    ["net-worth", "credit-cards", "this-month"],
+  );
 });
 
 test("saves and records nothing again when the account already holds these goals", async () => {
