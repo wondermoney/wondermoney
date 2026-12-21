@@ -1,0 +1,124 @@
+name: Web container image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.pnpmfile.cjs'
+      - '.github/workflows/web-image.yml'
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/shared/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.pnpmfile.cjs'
+      - '.github/workflows/web-image.yml'
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Optional full source commit for a production-preserving migration build
+        type: string
+        default: ''
+      container_patch:
+        description: Optional full commit containing only the reviewed container changes
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Validate source overrides
+        env:
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CONTAINER_PATCH: ${{ inputs.container_patch }}
+        run: |
+          for value in "$SOURCE_COMMIT" "$CONTAINER_PATCH"; do
+            [[ -z "$value" || "$value" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          done
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.source_commit || github.ref }}
+      - name: Apply the reviewed container patch
+        if: inputs.container_patch != ''
+        env:
+          CONTAINER_PATCH: ${{ inputs.container_patch }}
+        run: |
+          git fetch --depth=2 origin "$CONTAINER_PATCH"
+          git diff "${CONTAINER_PATCH}^" "$CONTAINER_PATCH" | git apply --index
+      - name: Identify the checked-out source
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4.4.1
+      - name: Build the candidate
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: web-smoke:${{ steps.source.outputs.sha }}
+          build-args: GIT_COMMIT_SHA=${{ steps.source.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
+            io.wondermoney.container-patch=${{ inputs.container_patch }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Verify the packaged runtime
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          name="web-smoke-${GITHUB_RUN_ID}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" -p 127.0.0.1::3000 \
+            -e NEXT_PUBLIC_API_URL=https://api.example.com \
+            -e NEXT_PUBLIC_APP_URL=https://money.example.com \
+            "web-smoke:$SOURCE_SHA"
+          port=$(docker port "$name" 3000/tcp | cut -d: -f2)
+          for _ in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:${port}/health" >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs "$name"
+          exit 1
+      - uses: docker/login-action@v4.8.0
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the verified image
+        if: github.event_name != 'pull_request'
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          REGISTRY_IMAGE: ghcr.io/${{ github.repository_owner }}/wondermoney-web
+          PUBLISH_MAIN: ${{ github.ref == 'refs/heads/main' && inputs.source_commit == '' && inputs.container_patch == '' }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY_IMAGE:build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker tag "web-smoke:$SOURCE_SHA" "$image"
+          docker push "$image"
+          if [ "$PUBLISH_MAIN" = "true" ]; then
+            docker tag "$image" "$REGISTRY_IMAGE:main"
+            docker push "$REGISTRY_IMAGE:main"
+          fi
