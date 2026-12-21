@@ -1,3 +1,5 @@
+import { QueryOrder } from '@mikro-orm/core';
+
 import { DI } from '@app/database/di';
 import { ACCOUNT_AUTO_SYNC_REQUISITION_OPERATION_TYPE, type AccountAutoSyncRequisitionJobPayload, buildAccountAutoSyncRequisitionCorrelationId, enqueueAccountAutoSyncRequisitionJob } from '@app/jobs/account-auto-sync.queue';
 import type { Appuser } from '@entity/Appuser';
@@ -56,7 +58,8 @@ export default {
     // provider, it only reads the generic `BankConnection`.
     // A provider whose access never expires (SimpleFIN) leaves `accessValidUntil` null.
     const nonExpiring = nonExpiringBankProviderIds();
-    const connections = await DI.em.find(BankConnection, {
+    // One row past the limit, only to tell whether more are due than this scan reads.
+    const read = await DI.em.find(BankConnection, {
       $and: [
         { $or: [{ lastSyncAttemptAt: null }, { lastSyncAttemptAt: { $lte: staleBefore } }] },
         { $or: [{ nextEligibleSyncAt: null }, { nextEligibleSyncAt: { $lte: now } }] },
@@ -70,7 +73,16 @@ export default {
       deletedAt: undefined,
       provider: { $in: enabledBankProviderIds() },
       status: BankConnectionStatus.LINKED,
-    }, { limit, orderBy: { bankConnectionKey: 'ASC' }, populate: ['appuserKey'] });
+    }, {
+      limit: limit + 1,
+      // Longest-waiting first (never attempted, then the oldest attempt), so a scan that reads or
+      // sends fewer than are due only delays the rest. In key order, the same oldest connections
+      // filled every capped scan and a connection linked after them was never synced.
+      orderBy: [{ lastSyncAttemptAt: QueryOrder.ASC_NULLS_FIRST }, { bankConnectionKey: QueryOrder.ASC }],
+      populate: ['appuserKey'],
+    });
+    const moreDue = read.length > limit;
+    const connections = moreDue ? read.slice(0, limit) : read;
     const scheduleRunId = input.scheduleRunId ?? String(now.getTime());
     if (!scheduleRunId.trim()) throw new Error('scheduleRunId is required');
     const failures: { error: unknown; requisitionId: string }[] = [];
@@ -139,6 +151,7 @@ export default {
         failures.push({ error, requisitionId: target.requisitionId });
       }
     }
-    return { enqueued, failed: failures.length, failures, rateLimited, skipped: connections.length - eligible.size - preparationFailures + rateLimited, total: connections.length };
+    // `moreDue`: more connections were due than this scan reads; the rest wait for a later scan.
+    return { enqueued, failed: failures.length, failures, moreDue, rateLimited, skipped: connections.length - eligible.size - preparationFailures + rateLimited, total: connections.length };
   },
 };

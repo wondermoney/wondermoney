@@ -69,9 +69,10 @@ describe('scheduled bank sync eligibility', () => {
     return bankConnection;
   }
 
-  async function scan() {
+  async function scan(cap: { limit?: number; maxEnqueued?: number } = {}) {
     const send = vi.fn().mockResolvedValue('job-id');
     const result = await service.enqueueDueAccountSyncs({
+      ...cap,
       backgroundOperationService: { attachQueueJob: vi.fn().mockResolvedValue(true), createQueuedOperation: vi.fn().mockResolvedValue({}) },
       bankSyncIncidentService: { allocateIncident: vi.fn().mockResolvedValue({ incidentId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' }) } as unknown as BankSyncIncidentService,
       now: NOW,
@@ -203,5 +204,40 @@ describe('scheduled bank sync eligibility', () => {
     const { result } = await scan();
 
     expect(result).toMatchObject({ enqueued: 0 });
+  });
+
+  it('sends the connections that have waited longest when a scan is capped, never-attempted ones first', async () => {
+    const household = await seedHousehold(db.em());
+    // Created first, so they hold the lowest keys: a scan in key order would send these two
+    // on every run and never reach the connection linked after them.
+    await connection(household, { lastSyncAttemptAt: hoursAgo(21), refreshedAt: hoursAgo(21) });
+    const waitedLonger = await connection(household, { lastSyncAttemptAt: hoursAgo(30), refreshedAt: hoursAgo(30) });
+    const neverAttempted = await connection(household, { refreshedAt: hoursAgo(48) });
+
+    const { enqueuedConnectionKeys, result } = await scan({ maxEnqueued: 2 });
+
+    expect(result).toMatchObject({ enqueued: 2, rateLimited: 1 });
+    expect(enqueuedConnectionKeys).toEqual([String(neverAttempted.bankConnectionKey), String(waitedLonger.bankConnectionKey)]);
+  });
+
+  it('reads the connections that have waited longest when more are due than one scan reads', async () => {
+    const household = await seedHousehold(db.em());
+    await connection(household, { lastSyncAttemptAt: hoursAgo(21), refreshedAt: hoursAgo(21) });
+    const neverAttempted = await connection(household, { refreshedAt: hoursAgo(48) });
+
+    const { enqueuedConnectionKeys, result } = await scan({ limit: 1 });
+
+    expect(enqueuedConnectionKeys).toEqual([String(neverAttempted.bankConnectionKey)]);
+    expect(result).toMatchObject({ moreDue: true, total: 1 });
+  });
+
+  it('reports nothing more due when exactly as many are due as one scan reads', async () => {
+    const household = await seedHousehold(db.em());
+    await connection(household, { lastSyncAttemptAt: hoursAgo(21), refreshedAt: hoursAgo(21) });
+    await connection(household, { refreshedAt: hoursAgo(48) });
+
+    const { result } = await scan({ limit: 2 });
+
+    expect(result).toMatchObject({ enqueued: 2, moreDue: false, total: 2 });
   });
 });
