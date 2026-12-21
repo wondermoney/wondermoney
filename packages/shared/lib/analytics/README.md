@@ -28,11 +28,16 @@ an insight across the change can combine the two.
   property name ending in `id`, `key` or `ids`, or naming an email, name, amount or balance,
   fails the tests. The one exception is a `code`: a short value matching a pattern, for a closed
   list kept outside this package (`landing_source`, the website's page ids). The tests list the
-  properties allowed one.
+  properties allowed one. A choice of several is an `enum_list`: distinct values from a fixed
+  list, at most `maxItems` of them (`goals` on `onboarding_goals_selected`).
+- **Person properties are declared, never set ad hoc.** An event may copy one of its own
+  properties onto the person (`personProperties`); `analyticsPersonProperties` is the only way a
+  surface reads them, and web and mobile set them only on a person identified by their account.
 - **Facts on the server, intent in the client.** Anything the API commits (an account, a
   budget, a goal, an import, a bank connection) is a `service` event sent from `server`. A
   client sends only what the server can't see: a screen viewed, a flow started, abandoned or
-  failed before it reached the API.
+  failed before it reached the API. `onboarding_goals_selected` is the exception, by the
+  maintainer's decision on #1640: the clients send it, so the answer joins their usage events.
 - **The tier follows the surface**: `server` events are `service`, `web` and `mobile` events
   are `behavioural`. One event is never both.
 - The same step on web and mobile is one event with both surfaces, so a question can be

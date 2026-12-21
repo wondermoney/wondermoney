@@ -20,12 +20,15 @@ export const dashboardLayoutEntrySchema = z.object({
  * sections' order and visibility, shared with web. An API that predates the
  * layout omits it, which means the default order. `aiHidden` turns every AI
  * feature off for this person; an API that predates it omits it, which reads as
- * not hidden.
+ * not hidden. `onboardingGoals` is what the person chose to improve first, shared
+ * with web: plain strings, since a newer client may store a goal this build does
+ * not know; empty until they answer, and absent from an API that predates it.
  */
 export const userPreferencesSchema = z.object({
   aiHidden: z.boolean().default(false),
   previewFeatures: z.boolean(),
   dashboardLayout: z.array(dashboardLayoutEntrySchema).default([]),
+  onboardingGoals: z.array(z.string()).default([]),
 })
 
 export type UserPreferencesDto = z.infer<typeof userPreferencesSchema>
@@ -35,6 +38,7 @@ export type UserPreferencesPatch = Readonly<{
   aiHidden?: boolean
   previewFeatures?: boolean
   dashboardLayout?: readonly DashboardLayoutEntry[]
+  onboardingGoals?: readonly string[]
 }>
 
 const PREFERENCES_PATH = '/v1/user/me/preferences'

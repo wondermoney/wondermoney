@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dashboardLayoutSchema,
+  onboardingGoalsSchema,
   patchUserPreferencesSchema,
   userPreferencesSchema,
 } from '../preferences';
@@ -11,6 +12,7 @@ describe('userPreferencesSchema', () => {
     expect(userPreferencesSchema.parse({})).toEqual({
       aiHidden: false,
       dashboardLayout: [],
+      onboardingGoals: [],
       previewFeatures: false,
     });
   });
@@ -19,6 +21,7 @@ describe('userPreferencesSchema', () => {
     expect(userPreferencesSchema.parse({ previewFeatures: true })).toEqual({
       aiHidden: false,
       dashboardLayout: [],
+      onboardingGoals: [],
       previewFeatures: true,
     });
   });
@@ -44,6 +47,7 @@ describe('userPreferencesSchema', () => {
     expect(userPreferencesSchema.parse({ futureToggle: 'on', previewFeatures: true })).toEqual({
       aiHidden: false,
       dashboardLayout: [],
+      onboardingGoals: [],
       previewFeatures: true,
     });
   });
@@ -108,6 +112,63 @@ describe('dashboardLayoutSchema', () => {
   });
 });
 
+describe('onboardingGoalsSchema', () => {
+  it('keeps up to two goals in the order they were chosen', () => {
+    expect(onboardingGoalsSchema.parse(['credit_card', 'budget'])).toEqual(['credit_card', 'budget']);
+    expect(onboardingGoalsSchema.parse([])).toEqual([]);
+  });
+
+  it('keeps a goal this release does not know, so a newer client survives', () => {
+    expect(onboardingGoalsSchema.parse(['a_goal_from_later'])).toEqual(['a_goal_from_later']);
+  });
+
+  it('rejects more than two goals', () => {
+    expect(onboardingGoalsSchema.safeParse(['budget', 'spending', 'exploring']).success).toBe(false);
+  });
+
+  it('rejects anything but a list of non-blank strings', () => {
+    expect(onboardingGoalsSchema.safeParse([1]).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse([{ id: 'budget' }]).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse([null]).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['  ']).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse('budget').success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['x'.repeat(65)]).success).toBe(false);
+  });
+
+  it('stores a goal chosen twice once', () => {
+    expect(onboardingGoalsSchema.parse(['budget', ' budget '])).toEqual(['budget']);
+  });
+
+  it('takes only lower-case ids of letters, digits and underscores', () => {
+    expect(onboardingGoalsSchema.safeParse(['Credit_Card']).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['credit-card']).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['budget <b>']).success).toBe(false);
+    expect(onboardingGoalsSchema.parse(['goal_2'])).toEqual(['goal_2']);
+  });
+
+  it('keeps stored goals when the document is read back', () => {
+    expect(userPreferencesSchema.parse({ onboardingGoals: ['credit_card'] }).onboardingGoals).toEqual([
+      'credit_card',
+    ]);
+  });
+
+  it('reads a damaged stored list as its first two valid goals instead of failing the document', () => {
+    expect(
+      userPreferencesSchema.parse({
+        onboardingGoals: ['Bad Id', 3, 'budget', 'budget', 'credit_card', 'spending'],
+        previewFeatures: true,
+      }),
+    ).toEqual({
+      aiHidden: false,
+      dashboardLayout: [],
+      onboardingGoals: ['budget', 'credit_card'],
+      previewFeatures: true,
+    });
+    expect(userPreferencesSchema.parse({ onboardingGoals: 'budget' }).onboardingGoals).toEqual([]);
+    expect(userPreferencesSchema.parse({ onboardingGoals: null }).onboardingGoals).toEqual([]);
+  });
+});
+
 describe('patchUserPreferencesSchema', () => {
   const parseBody = (body: Record<string, unknown>) => patchUserPreferencesSchema.safeParse({ body });
 
@@ -148,6 +209,20 @@ describe('patchUserPreferencesSchema', () => {
 
     expect(result.success).toBe(true);
     expect(result.data?.body).toEqual({ dashboardLayout: [] });
+  });
+
+  it('accepts an onboarding goals patch', () => {
+    const result = parseBody({ onboardingGoals: ['credit_card', 'budget'] });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.body).toEqual({ onboardingGoals: ['credit_card', 'budget'] });
+  });
+
+  it('rejects more than two onboarding goals, or goals that are not strings', () => {
+    expect(parseBody({ onboardingGoals: ['budget', 'spending', 'exploring'] }).success).toBe(false);
+    expect(parseBody({ onboardingGoals: [7] }).success).toBe(false);
+    expect(parseBody({ onboardingGoals: 'budget' }).success).toBe(false);
+    expect(parseBody({ onboardingGoals: ['Budget'] }).success).toBe(false);
   });
 
   it('drops unknown keys from a patch instead of storing them', () => {

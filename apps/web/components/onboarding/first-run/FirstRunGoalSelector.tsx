@@ -1,47 +1,51 @@
 "use client";
 
+import {
+  MAX_ONBOARDING_GOALS,
+  ONBOARDING_GOAL_IDS,
+  type OnboardingGoal,
+  toggleOnboardingGoal,
+} from "@wondermoney/shared/onboarding-goals";
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   Check,
   CircleDollarSign,
   Compass,
+  CreditCard,
   LineChart,
   PiggyBank,
   WalletCards,
 } from "lucide-react";
 
-import {
-  FIRST_RUN_GOALS,
-  FIRST_RUN_MAX_GOALS,
-  type FirstRunGoal,
-} from "@/lib/onboarding/firstRunOnboarding";
 import { cn } from "@/lib/utils";
 
 import FirstRunIconTile, { type FirstRunIconTone } from "./FirstRunIconTile";
 
 type FirstRunGoalSelectorProps = {
-  selectedGoals: FirstRunGoal[];
-  getLabel: (goal: FirstRunGoal) => string;
-  getHelper?: (goal: FirstRunGoal) => string;
+  selectedGoals: OnboardingGoal[];
+  getLabel: (goal: OnboardingGoal) => string;
+  getHelper?: (goal: OnboardingGoal) => string;
   ariaLabel: string;
   ariaDescribedBy?: string;
-  onChange: (goals: FirstRunGoal[]) => void;
+  onChange: (goals: OnboardingGoal[]) => void;
 };
 
-const goalIcons: Record<FirstRunGoal, LucideIcon> = {
+const goalIcons: Record<OnboardingGoal, LucideIcon> = {
   all_in_one: WalletCards,
   spending: BarChart3,
   budget: PiggyBank,
+  credit_card: CreditCard,
   investments_net_worth: LineChart,
   financial_freedom: CircleDollarSign,
   exploring: Compass,
 };
 
-const goalTones: Record<FirstRunGoal, FirstRunIconTone> = {
+const goalTones: Record<OnboardingGoal, FirstRunIconTone> = {
   all_in_one: "violet",
   spending: "sky",
   budget: "sky",
+  credit_card: "sky",
   investments_net_worth: "violet",
   financial_freedom: "green",
   exploring: "slate",
@@ -55,11 +59,8 @@ export default function FirstRunGoalSelector({
   ariaDescribedBy,
   onChange,
 }: FirstRunGoalSelectorProps) {
-  const toggleGoal = (goal: FirstRunGoal) => {
-    const next = selectedGoals.includes(goal)
-      ? selectedGoals.filter((item) => item !== goal)
-      : [...selectedGoals, goal];
-    onChange(next.slice(0, FIRST_RUN_MAX_GOALS));
+  const toggleGoal = (goal: OnboardingGoal) => {
+    onChange(toggleOnboardingGoal(selectedGoals, goal));
   };
 
   return (
@@ -69,10 +70,10 @@ export default function FirstRunGoalSelector({
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
     >
-      {FIRST_RUN_GOALS.map((goal) => {
+      {ONBOARDING_GOAL_IDS.map((goal) => {
         const selected = selectedGoals.includes(goal);
         const disabled =
-          !selected && selectedGoals.length >= FIRST_RUN_MAX_GOALS;
+          !selected && selectedGoals.length >= MAX_ONBOARDING_GOALS;
         const helper = getHelper?.(goal);
 
         return (

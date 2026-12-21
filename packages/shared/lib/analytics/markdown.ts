@@ -27,6 +27,10 @@ function describeProperty(
       property.values.length > INLINE_VALUE_LIMIT
         ? `one of ${property.values.length} values, [listed below](#${event}-${name})`
         : property.values.map(code).join(', ');
+  } else if (property.type === 'enum_list') {
+    kind = `a list of up to ${property.maxItems} of ${property.values
+      .map(code)
+      .join(', ')}`;
   } else if (property.type === 'boolean') {
     kind = 'true or false';
   } else if (property.type === 'code') {
@@ -85,10 +89,16 @@ export function renderAnalyticsEventsMarkdown(
         : properties
             .map(([key, property]) => describeProperty(name, key, property))
             .join('<br>');
+    const personCell = Object.entries(spec.personProperties ?? {})
+      .map(
+        ([personProperty, property]) =>
+          `<br>Sets the person property ${code(personProperty)} to ${code(property)}, once the person is identified.`,
+      )
+      .join('');
     lines.push(
       `| ${code(name)} | ${spec.surfaces.join(', ')} | ${spec.tier} | ${
         spec.question ? QUESTION_LABEL[spec.question] : 'none'
-      } | ${spec.description}<br>${propertyCell} |`,
+      } | ${spec.description}<br>${propertyCell}${personCell} |`,
     );
     for (const [key, property] of properties) {
       if (

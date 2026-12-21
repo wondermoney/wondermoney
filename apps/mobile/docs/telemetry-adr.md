@@ -107,6 +107,19 @@ raw messages/codes and identifiers never enter these properties. Existing cancel
 error/retry behavior and the Usage analytics gate stay in place. Older installed versions and
 other import producers omit the optional fields; absence is not evidence of a particular cause.
 
+**Record (2026-12-21, #1640), maintainer decision in the issue:** the app sends
+`onboarding_goals_selected`, shared with web, when the person's onboarding goals ("What do you
+want to improve first?") are saved on their account: chosen on the signed-in goals step, or the
+answer the signed-out intro kept on the phone, uploaded once after sign-in while the account holds
+none. Its one property, `goals`, is a list of at most two goal ids from the shared list
+(`@wondermoney/shared/onboarding-goals`), never anything else. The same list is set as the person
+property `onboarding_goals`, the first person property this app sets: the catalogue declares it on
+that event (`personProperties`), `analytics.ts` copies it from the event's checked properties and
+sets it only on a person identified by their account distinct id at that moment; one captured
+while anonymous sets nothing and is never kept for a later identity, which could be another
+person's. The upload after sign-in waits for the account's analytics answer, so it is identified
+by then. Nothing else is set on the person, and nothing is sent while analytics is off.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

@@ -136,8 +136,10 @@ view to activation:
   before the server answers (`apps/web/lib/analytics/consent.ts`,
   `apps/mobile/src/lib/telemetry/telemetry-preference.ts`); off, the apps send no usage events at
   all, not only none linked to the account. Neither keeps the identity across launches
-  (memory persistence), so each launch is anonymous until the server answers, and neither sets
-  person properties (web's `before_send` drops `$set` and `$set_once`). An email signup also
+  (memory persistence), so each launch is anonymous until the server answers. Neither sets
+  person properties except the one the event catalogue declares: `onboarding_goals`, copied from
+  `onboarding_goals_selected` and set only on an identified person (web's `before_send` drops
+  every other `$set` and `$set_once`). An email signup also
   identifies just before its page navigates, so the signup page's own events join the person; the
   server's alias of the page's id does the same for a Google or single sign-on signup, which leaves
   the page before the account exists.

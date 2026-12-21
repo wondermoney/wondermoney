@@ -20,7 +20,8 @@ import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
  *   app identifies the signed-in person with their account's distinct id
  *   (`analytics.ts`, `setIdentity`), never with person properties, so the ADR's
  *   "no `identify()` carrying PII" holds (record of 2026-11-29). Everyone else
- *   stays anonymous.
+ *   stays anonymous. `setPersonProperties` is called only after that, with the
+ *   catalogue's declared person properties (record of 2026-12-21).
  * - `persistence: 'memory'`: nothing about the identity outlives the process, so
  *   a launch is anonymous until the server confirms the person has not objected.
  *   The queue is in memory too, so it is sent every 10 seconds (the SDK's default
@@ -33,6 +34,13 @@ import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
  * The host is a constant, not configuration: there is one approved ingest
  * endpoint and no reason for a build to point somewhere else.
  */
+/** The SDK's property values are mutable JSON; a catalogue list is read-only. */
+function toJson(properties: Readonly<Record<string, AnalyticsPropertyValue>>) {
+  return Object.fromEntries(
+    Object.entries(properties).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]),
+  ) as Record<string, string | number | boolean | string[]>
+}
+
 export function createPostHogAnalyticsClient(
   input: Readonly<{ apiKey: string; superProperties?: Readonly<Record<string, AnalyticsPropertyValue>> }>,
 ): AnalyticsClientPort {
@@ -52,16 +60,19 @@ export function createPostHogAnalyticsClient(
   // its own `$identify` included, which the capture path never sees. `reset()` clears registered
   // properties, so they are registered again after it.
   const registerSuperProperties = () => {
-    if (input.superProperties) void posthog.register({ ...input.superProperties })
+    if (input.superProperties) void posthog.register(toJson(input.superProperties))
   }
   registerSuperProperties()
 
   return Object.freeze({
     capture: (event, properties) => {
-      posthog.capture(event, properties)
+      posthog.capture(event, properties && toJson(properties))
     },
     identify: (distinctId) => {
       posthog.identify(distinctId)
+    },
+    setPersonProperties: (properties) => {
+      posthog.setPersonProperties(toJson(properties))
     },
     reset: () => {
       posthog.reset()

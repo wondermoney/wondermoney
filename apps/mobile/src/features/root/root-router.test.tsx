@@ -30,6 +30,7 @@ jest.mock('expo-router', () => {
 const mockPathname = jest.fn(() => '/sign-in')
 // The analytics and crash report switches have their own test (`use-telemetry-preferences.test.tsx`).
 jest.mock('@/features/preferences/use-telemetry-preferences', () => ({ useTelemetryPreferences: () => undefined }))
+jest.mock('@/features/onboarding/use-onboarding-goals', () => ({ useOnboardingGoalsUpload: () => undefined }))
 jest.mock('@/lib/telemetry/analytics', () => ({
   ...jest.requireActual<typeof import('@/lib/telemetry/analytics')>('@/lib/telemetry/analytics'),
   captureAnalyticsEvent: jest.fn(),

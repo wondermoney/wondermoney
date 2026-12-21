@@ -1,5 +1,12 @@
+import {
+  MAX_ONBOARDING_GOALS,
+  normalizeOnboardingGoals,
+  ONBOARDING_GOAL_IDS,
+  type OnboardingGoal,
+  toggleOnboardingGoal,
+} from '@wondermoney/shared/onboarding-goals'
 import * as SecureStore from 'expo-secure-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -10,20 +17,41 @@ import { usePalette } from '@/theme/use-palette'
 
 /**
  * "What do you want to improve first?": the goals step of the first-run journey, which the
- * signed-out intro (#799) asks before sign-up. The answers stay on the phone, under one key both
- * read, so a goal picked before the account exists is still ticked after it.
+ * signed-out intro (#799) asks before sign-up. The goal list is shared with web
+ * (`@wondermoney/shared/onboarding-goals`). Only the signed-out intro keeps its answer on the
+ * phone (`useSavedGoals`), since no account exists yet; once someone signs in it is saved on the
+ * account and the phone's copy is forgotten, as it is on sign-out (`use-onboarding-goals.ts`). The
+ * signed-in journey's ticks stay in the screen (`useGoalsDraft`), so they can never reach whoever
+ * signs in next on this phone.
  */
 
-export const GOAL_OPTIONS = ['all_in_one', 'spending', 'budget', 'investments_net_worth', 'financial_freedom', 'exploring'] as const
-export type Goal = (typeof GOAL_OPTIONS)[number]
-export const MAX_GOALS = 2
 const GOALS_KEY = 'wondermoney.onboarding.goals'
 
+/** The goals kept on this phone, known ids only; none when nothing is stored or it is unreadable. */
+export async function readStoredGoals(): Promise<OnboardingGoal[]> {
+  try {
+    const value = await SecureStore.getItemAsync(GOALS_KEY)
+    return value ? normalizeOnboardingGoals(JSON.parse(value)) : []
+  } catch {
+    return []
+  }
+}
+
+/** Forgets the phone's copy once the account holds the answer. */
+export async function clearStoredGoals(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(GOALS_KEY)
+  } catch {
+    // Nothing kept, or no storage: nothing to forget.
+  }
+}
+
 export type Tone = 'violet' | 'sky' | 'green' | 'slate'
-const GOAL_ICONS: Record<Goal, { icon: IconName; tone: Tone }> = {
+const GOAL_ICONS: Record<OnboardingGoal, { icon: IconName; tone: Tone }> = {
   all_in_one: { icon: 'wallet-cards', tone: 'violet' },
   spending: { icon: 'bar-chart', tone: 'sky' },
   budget: { icon: 'piggy-bank', tone: 'sky' },
+  credit_card: { icon: 'credit-card', tone: 'sky' },
   investments_net_worth: { icon: 'line-chart', tone: 'violet' },
   financial_freedom: { icon: 'circle-dollar-sign', tone: 'green' },
   exploring: { icon: 'compass', tone: 'slate' },
@@ -33,20 +61,34 @@ export function toneColor(palette: Palette, tone: Tone): string {
   return { violet: palette.primary, sky: palette.chart5, green: palette.chart3, slate: palette.mutedForeground }[tone]
 }
 
-/** The saved goals and a toggle that keeps at most `MAX_GOALS`, saving each change. */
-export function useSavedGoals(): readonly [string[], (goal: string) => void] {
-  const [goals, setGoals] = useState<string[]>([])
+/**
+ * The signed-in goals step: ticks kept in the screen only, never written to the phone, starting
+ * from what the signed-out intro kept (if anything) until the person ticks something.
+ */
+export function useGoalsDraft(): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
+  const [goals, setGoals] = useState<OnboardingGoal[]>([])
+  const touched = useRef(false)
   useEffect(() => {
     if (process.env.NODE_ENV === 'test') return
-    void SecureStore.getItemAsync(GOALS_KEY)
-      .then((value) => { if (value) setGoals(JSON.parse(value) as string[]) })
-      .catch(() => undefined)
+    void readStoredGoals().then((stored) => { if (!touched.current && stored.length > 0) setGoals(stored) })
   }, [])
-  const toggle = (goal: string) => {
+  const toggle = (goal: OnboardingGoal) => {
+    touched.current = true
+    setGoals((current) => toggleOnboardingGoal(current, goal))
+  }
+  return [goals, toggle] as const
+}
+
+/** The signed-out intro: the goals kept on the phone and a toggle that saves each change there. */
+export function useSavedGoals(): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
+  const [goals, setGoals] = useState<OnboardingGoal[]>([])
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'test') return
+    void readStoredGoals().then((stored) => { if (stored.length > 0) setGoals(stored) })
+  }, [])
+  const toggle = (goal: OnboardingGoal) => {
     setGoals((current) => {
-      const next = current.includes(goal)
-        ? current.filter((item) => item !== goal)
-        : current.length < MAX_GOALS ? [...current, goal] : current
+      const next = toggleOnboardingGoal(current, goal)
       void SecureStore.setItemAsync(GOALS_KEY, JSON.stringify(next)).catch(() => undefined)
       return next
     })
@@ -54,15 +96,15 @@ export function useSavedGoals(): readonly [string[], (goal: string) => void] {
   return [goals, toggle] as const
 }
 
-export function GoalOptions({ goals, onToggle }: { goals: readonly string[]; onToggle: (goal: string) => void }) {
+export function GoalOptions({ goals, onToggle }: { goals: readonly OnboardingGoal[]; onToggle: (goal: OnboardingGoal) => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
   return (
     <View style={styles.goals}>
       <View style={styles.options}>
-        {GOAL_OPTIONS.map((goal) => {
+        {ONBOARDING_GOAL_IDS.map((goal) => {
           const selected = goals.includes(goal)
-          const disabled = !selected && goals.length >= MAX_GOALS
+          const disabled = !selected && goals.length >= MAX_ONBOARDING_GOALS
           const label = t(`onboarding.firstRun.goals.options.${goal}`)
           return (
             <Pressable
