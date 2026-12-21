@@ -44,6 +44,7 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/posthog-proxy:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/posthog-proxy:build-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
             ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}:main', format('{0}/posthog-proxy', github.repository_owner)) || '' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=posthog-proxy
