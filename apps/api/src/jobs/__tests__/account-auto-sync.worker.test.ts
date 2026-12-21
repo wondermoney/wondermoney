@@ -122,6 +122,14 @@ describe('scheduled bank sync producer contract worker', () => {
     expect(log.warn.mock.calls.filter(([, message]) => String(message).includes('for a later scan'))).toHaveLength(warned ? 1 : 0);
   });
 
+  it('warns once per run, not on an attempt pg-boss will retry', async () => {
+    const h = harness();
+    sentry.captureMessage.mockClear();
+    const scheduler = { enqueueDueAccountSyncs: vi.fn().mockResolvedValue({ enqueued: 10, failed: 1, moreDue: false, rateLimited: 3, skipped: 3, total: 14 }) };
+    await expect(handleAccountAutoSyncScheduleJob(pgBossJob({}, { id: 'schedule-deferred-retry', retryCount: 0, retryLimit: 3 }) as Parameters<typeof handleAccountAutoSyncScheduleJob>[0], { backgroundOperationService: h.backgroundOperationService, schedulerService: scheduler })).rejects.toThrow();
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
   it.each([
     [{ enqueued: 0, failed: 1, skipped: 0 }, 'failed'],
     [{ enqueued: 1, failed: 1, skipped: 0 }, 'partial'],

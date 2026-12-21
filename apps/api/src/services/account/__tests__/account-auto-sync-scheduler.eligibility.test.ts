@@ -225,8 +225,19 @@ describe('scheduled bank sync eligibility', () => {
     await connection(household, { lastSyncAttemptAt: hoursAgo(21), refreshedAt: hoursAgo(21) });
     const neverAttempted = await connection(household, { refreshedAt: hoursAgo(48) });
 
-    const { enqueuedConnectionKeys } = await scan({ limit: 1 });
+    const { enqueuedConnectionKeys, result } = await scan({ limit: 1 });
 
     expect(enqueuedConnectionKeys).toEqual([String(neverAttempted.bankConnectionKey)]);
+    expect(result).toMatchObject({ moreDue: true, total: 1 });
+  });
+
+  it('reports nothing more due when exactly as many are due as one scan reads', async () => {
+    const household = await seedHousehold(db.em());
+    await connection(household, { lastSyncAttemptAt: hoursAgo(21), refreshedAt: hoursAgo(21) });
+    await connection(household, { refreshedAt: hoursAgo(48) });
+
+    const { result } = await scan({ limit: 2 });
+
+    expect(result).toMatchObject({ enqueued: 2, moreDue: false, total: 2 });
   });
 });

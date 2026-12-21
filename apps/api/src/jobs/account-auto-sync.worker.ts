@@ -278,20 +278,17 @@ export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ co
       });
       const result = await (deps.schedulerService ?? schedulerService).enqueueDueAccountSyncs({ boss: deps.boss, scheduleRunId: job.id });
       await bg.heartbeatJobLease(lease, { progress: result, stage: 'account.auto-sync.schedule:scan-complete' });
-      // Due connections this scan did not send wait for a later one. Said out loud, because a cap
-      // set too low for the instance otherwise looks like a successful scan while syncs fall behind.
-      if (result.rateLimited > 0 || result.moreDue) {
-        const deferred = { enqueued: result.enqueued, moreDue: result.moreDue, rateLimited: result.rateLimited, total: result.total };
-        (deps.logger ?? logger).warn(deferred, 'Account auto sync scan left due connections for a later scan; raise ACCOUNT_AUTO_SYNC_MAX_ENQUEUED if this persists');
-        Sentry.captureMessage('Account auto sync scan left due connections for a later scan', { extra: deferred, fingerprint: ['account.auto-sync.schedule', 'deferred'], level: 'warning', tags: { job: 'account.auto-sync.schedule' } });
-      }
       const status = result.failed > 0 && result.enqueued + result.skipped > 0 ? BackgroundOperationStatus.PARTIAL : result.failed > 0 ? BackgroundOperationStatus.FAILED : BackgroundOperationStatus.SUCCEEDED;
       const stage = `account.auto-sync.schedule:${status.toLowerCase()}`;
       if (status !== BackgroundOperationStatus.SUCCEEDED) {
-        if (await persistFailure(status, stage)) return false;
+        if (await persistFailure(status, stage)) {
+          warnDeferredConnections(result, deps.logger ?? logger);
+          return false;
+        }
         throw new AccountAutoSyncOutcomeError(stage);
       }
       await finishLeasedJob(bg, lease, { retryable: false, stage, status });
+      warnDeferredConnections(result, deps.logger ?? logger);
       return true;
     } catch (error) {
       if (error instanceof AccountAutoSyncOutcomeError || error instanceof JobLeaseError) throw error;
@@ -305,6 +302,11 @@ export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ co
   });
 };
 
+/**
+ * Due connections a finished scan did not send wait for a later one. Said out loud, once per run
+ * (not per retry), because a cap set too low for the instance otherwise looks like a successful
+ * scan while syncs fall behind. The message names what held the scan back.
+ */
 function isDuplicate(error: unknown) { return /unique|duplicate|constraint/i.test(String(error instanceof Error ? error.message : error)); }
 
 function scheduleRunIdFromCorrelation(correlationId: string | undefined, requisitionKey: string): string | undefined {
@@ -312,4 +314,12 @@ function scheduleRunIdFromCorrelation(correlationId: string | undefined, requisi
   const prefix = 'account.auto-sync.requisition:';
   const suffix = `:${requisitionKey}`;
   return correlationId.startsWith(prefix) && correlationId.endsWith(suffix) ? correlationId.slice(prefix.length, -suffix.length) : undefined;
+}
+
+function warnDeferredConnections(result: { enqueued: number; moreDue?: boolean; rateLimited: number; total: number }, log: Pick<Logger, 'warn'>) {
+  if (result.rateLimited <= 0 && !result.moreDue) return;
+  const deferred = { enqueued: result.enqueued, moreDue: Boolean(result.moreDue), rateLimited: result.rateLimited, total: result.total };
+  const cause = result.rateLimited > 0 ? 'ACCOUNT_AUTO_SYNC_MAX_ENQUEUED is lower than the connections due' : 'more connections were due than one scan reads';
+  log.warn(deferred, `Account auto sync scan left due connections for a later scan: ${cause}`);
+  Sentry.captureMessage('Account auto sync scan left due connections for a later scan', { extra: { ...deferred, cause }, fingerprint: ['account.auto-sync.schedule', 'deferred'], level: 'warning', tags: { job: 'account.auto-sync.schedule' } });
 }
