@@ -22,7 +22,11 @@ ENV ASTRO_ADAPTER=node \
     LANDING_EPHEMERAL_BUILD=1 \
     LANDING_DAILY_SNAPSHOTS=$LANDING_DAILY_SNAPSHOTS
 RUN --mount=type=cache,id=pnpm-landing,target=/root/.local/share/pnpm/store \
-    pnpm --filter @wondermoney/landing build \
+    # Atomic snapshot directory swaps need an upper-layer directory on overlayfs.
+    cp -a apps/landing/src/lib/calculators/data/fuelStations /tmp/landing-fuel-stations \
+    && rm -rf apps/landing/src/lib/calculators/data/fuelStations \
+    && mv /tmp/landing-fuel-stations apps/landing/src/lib/calculators/data/fuelStations \
+    && pnpm --filter @wondermoney/landing build \
     && node apps/landing/scripts/package-server.mjs /out
 RUN nginx -t -c /repo/apps/landing/dist/server/nginx.conf
 
