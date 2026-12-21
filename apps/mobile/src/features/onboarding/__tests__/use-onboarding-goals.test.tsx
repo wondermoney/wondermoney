@@ -42,7 +42,7 @@ type Preferences = { aiHidden: boolean; previewFeatures: boolean; dashboardLayou
 let server: Preferences
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
-type Product = { routeState: { status: string }; runtime: null | { epochId: number; apiClient: { read: jest.Mock; write: jest.Mock } } }
+type Product = { routeState: { status: string }; runtime: null | { epochId: number; principalId: string; apiClient: { read: jest.Mock; write: jest.Mock } } }
 let mockProduct: Product
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => mockProduct,
@@ -50,7 +50,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 
 const signedIn = (epochId = 3): Product => ({
   routeState: { status: 'authenticated' },
-  runtime: { epochId, apiClient: { read: mockRead, write: mockWrite } },
+  runtime: { epochId, principalId: `person-${epochId}`, apiClient: { read: mockRead, write: mockWrite } },
 })
 
 const wrap = (client: QueryClient) => {
@@ -165,7 +165,7 @@ describe('useOnboardingGoalsUpload', () => {
     const hook = await renderHook(() => useOnboardingGoalsUpload(), { wrapper: wrap(client) })
     await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
     await settle()
-    expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify(['budget']))
+    expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify({ goals: ['budget'], principalId: 'person-3' }))
 
     mockProduct = { routeState: { status: 'signed-out' }, runtime: null }
     await hook.rerender({})
@@ -189,7 +189,7 @@ describe('useOnboardingGoalsUpload', () => {
     await waitFor(() => expect(mockWrite).toHaveBeenCalled())
     await settle()
     expect(mockCapture).not.toHaveBeenCalled()
-    expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify(['budget']))
+    expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify({ goals: ['budget'], principalId: 'person-3' }))
     await hook.unmount()
   })
 })
