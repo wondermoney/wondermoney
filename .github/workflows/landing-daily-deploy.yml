@@ -28,7 +28,7 @@ concurrency:
 jobs:
   deploy:
     name: Trigger the production landing build
-    if: github.repository == 'wondermoney/wondermoney'
+    if: github.repository == 'wondermoney/wondermoney' && vars.LANDING_DEPLOY_PROVIDER != 'coolify'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

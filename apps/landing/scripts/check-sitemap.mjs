@@ -71,7 +71,8 @@ for (const file of readdirSync(outDir, { recursive: true, encoding: "utf8" })) {
 }
 
 const htmlRedirects = [...pages].filter(([, page]) => page.redirectTo);
-const config = JSON.parse(readFileSync(new URL("../.vercel/output/config.json", import.meta.url), "utf8"));
+const portable = process.env.ASTRO_ADAPTER === "node";
+const config = JSON.parse(readFileSync(new URL(portable ? "../dist/server/coolify-routes.json" : "../.vercel/output/config.json", import.meta.url), "utf8"));
 const filesystemIndex = config.routes.findIndex(({ handle }) => handle === "filesystem");
 assert.ok(filesystemIndex >= 0, "Vercel output is missing the filesystem route");
 const edgeRedirects = config.routes.slice(0, filesystemIndex).flatMap(({ src, status, headers }) => {
@@ -107,10 +108,11 @@ for (const [path, { redirectTo }] of htmlRedirects) checkDestination(path, redir
 // The Markdown copy of every sitemap page, in dist/client and in the Vercel output the deploy
 // serves (the adapter copied dist/client there before the copies were written).
 const vercelStatic = fileURLToPath(new URL("../.vercel/output/static", import.meta.url));
+const outputDirs = portable ? [outDir] : [outDir, vercelStatic];
 for (const path of sitemapPaths) {
   // `/` is the edge redirect to the default locale, not a built page.
   if (!pages.has(path) || pages.get(path).redirectTo) continue;
-  for (const dir of [outDir, vercelStatic]) {
+  for (const dir of outputDirs) {
     if (!existsSync(join(dir, `${path}.md`))) failures.push(`${path} has no Markdown copy ${path}.md in ${dir}`);
   }
 }
@@ -121,7 +123,7 @@ const locales = ["pt", "en", "es", "fr", "de", "it"];
 const llmsFiles = ["llms.txt", ...locales.map((locale) => `${locale}/llms.txt`)];
 const llmsFullFiles = llmsFiles.map((file) => file.replace(/llms\.txt$/, "llms-full.txt"));
 for (const file of llmsFullFiles) {
-  for (const dir of [outDir, vercelStatic]) if (!existsSync(join(dir, file))) failures.push(`/${file} was not built in ${dir}`);
+  for (const dir of outputDirs) if (!existsSync(join(dir, file))) failures.push(`/${file} was not built in ${dir}`);
 }
 let llmsLinks = 0;
 for (const file of llmsFiles) {
