@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	header X-Robots-Tag "noindex, nofollow"
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	handle /robots.txt {
+		respond "User-agent: *\nDisallow: /\n" 200
+	}
+
+	@assets path /static/* /array/*
+	handle @assets {
+		reverse_proxy https://eu-assets.i.posthog.com {
+			header_up Host eu-assets.i.posthog.com
+		}
+	}
+
+	handle {
+		reverse_proxy https://eu.i.posthog.com {
+			header_up Host eu.i.posthog.com
+		}
+	}
+}
