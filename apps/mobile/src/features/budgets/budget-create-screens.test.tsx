@@ -172,6 +172,25 @@ describe('existing category add screen', () => {
     expect(submit).toHaveBeenCalledWith({ categoryKey: 12, amountBudgeted: 80, recurrency: 'MONTHLY' })
   })
 
+  it('blocks adding a category that stopped being offered during review', async () => {
+    const submit = jest.fn()
+    const i18n = await initMobileI18n('en')
+    const form = (categories: { id: number; name: string }[]) => (
+      <I18nextProvider i18n={i18n}><BudgetAddCategoryScreen status="ready" categories={categories} currency="EUR" year={2026} pending={false} failure={null} reconciliation={null} onBack={jest.fn()} onRefresh={jest.fn()} onSubmit={submit} onNewAttempt={jest.fn()} /></I18nextProvider>
+    )
+    const view = await render(form([{ id: 12, name: 'Power' }]))
+    await fireEvent.press(view.getByRole('button', { name: 'Category, Choose' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Power' }))
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '80')
+    await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
+
+    await view.rerender(form([{ id: 14, name: 'Water' }]))
+    const add = view.getByRole('button', { name: 'Add category' })
+    expect(add).toBeDisabled()
+    await fireEvent.press(add)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
   it('keeps duplicate-unknown locked with retained review values and outcome-neutral accessible copy', async () => {
     const next = jest.fn()
     const Harness = () => {

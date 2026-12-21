@@ -82,11 +82,14 @@ function getDefaultDateRange(): { from: Date; to: Date } {
 
 const reportCalendarDate = z.iso.date();
 
-function parseDateParam(value: string | null): Date | undefined {
+function parseDateParam(value: string | null, edge: "start" | "end"): Date | undefined {
   if (!value) return undefined;
-  const day = /^\d{4}-\d{2}-\d{2}(?=$|[T ])/i.exec(value.trim())?.[0];
+  const text = value.trim();
+  const day = /^\d{4}-\d{2}-\d{2}(?=$|[T ])/i.exec(text)?.[0];
   if (day && !reportCalendarDate.safeParse(day).success) return undefined;
-  const parsed = new Date(value);
+  const parsed = new Date(day === text
+    ? `${day}T${edge === "start" ? "00:00:00.000" : "23:59:59.999"}`
+    : text);
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
@@ -143,8 +146,8 @@ export function buildReportFilters(
   // (`MAX_REPORT_RANGE_DAYS`); it starts at the earliest day allowed instead,
   // which the picker then shows, rather than every report failing.
   const { from, to } = clampReportRange({
-    from: parseDateParam(searchParams.get(PARAM_FROM)) ?? defaultRange.from,
-    to: parseDateParam(searchParams.get(PARAM_TO)) ?? defaultRange.to,
+    from: parseDateParam(searchParams.get(PARAM_FROM), "start") ?? defaultRange.from,
+    to: parseDateParam(searchParams.get(PARAM_TO), "end") ?? defaultRange.to,
   });
 
   return {

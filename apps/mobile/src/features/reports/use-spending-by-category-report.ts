@@ -40,5 +40,9 @@ export function useSpendingByCategoryReport(filters: ReportFilters) {
     isAccessTransition: isAccessError(current.error),
     isInvalidResponse: isInvalidResponse(current.error),
     priorData: prior.isSuccess ? prior.data : undefined,
+    refetch: async () => {
+      const [result] = await Promise.all([current.refetch(), prior.refetch()])
+      return result
+    },
   }
 }

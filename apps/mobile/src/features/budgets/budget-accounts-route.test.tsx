@@ -20,12 +20,13 @@ jest.mock('./use-budget-accounts-mutation', () => {
   return { ...actual, useBudgetAccountsMutation: () => mockMutation }
 })
 jest.mock('./budget-accounts-screen', () => ({
-  BudgetAccountsScreen: ({ status, accounts, linkedIds, privateAccountsHidden, onSubmit }: { status: string; accounts: readonly { id: number; name: string | null }[]; linkedIds: readonly number[]; privateAccountsHidden?: boolean; onSubmit: (keys: readonly number[]) => Promise<void> }) => {
+  BudgetAccountsScreen: ({ status, accounts, linkedIds, privateAccountsHidden, onSubmit, onRefresh }: { status: string; accounts: readonly { id: number; name: string | null }[]; linkedIds: readonly number[]; privateAccountsHidden?: boolean; onSubmit: (keys: readonly number[]) => Promise<void>; onRefresh: () => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${status}:${accounts.length}:${linkedIds.join(',')}`}</Native.Text>
       <Native.Text>{`offered:${accounts.map((account) => account.id).join(',')}:hidden:${String(Boolean(privateAccountsHidden))}`}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Submit route" onPress={() => void onSubmit([9, 11])} />
+      <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry route" onPress={() => void onRefresh()} />
     </>
   },
 }))
@@ -74,6 +75,16 @@ describe('BudgetAccountsRoute', () => {
     mockUseBudgetDetail.mockReturnValue({ data: undefined, isAccessTransition: false, isLoading: false, isError: true, refetch: jest.fn() })
     const view = await render(<BudgetAccountsRoute />)
     expect(view.getByText(/^error:/)).toBeOnTheScreen()
+  })
+
+  it('retries the budget settings after the settings request fails', async () => {
+    const refetch = jest.fn()
+    mockUseBudgetDetail.mockReturnValue({ data: undefined, isAccessTransition: false, isLoading: false, isError: true, refetch })
+    const view = await render(<BudgetAccountsRoute />)
+
+    await fireEvent.press(view.getByRole('button', { name: 'Retry route' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('maps loaded linked and available accounts by validated budget id', async () => {

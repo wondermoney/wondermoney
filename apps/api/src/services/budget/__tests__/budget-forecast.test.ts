@@ -168,6 +168,11 @@ describe('projecting a recurring item', () => {
     expect(iso(projectOccurrences({ cadence: RecurringCadence.monthly, nextExpectedAt: day('2026-11-30') }, window))).toEqual(['2026-11-30', '2026-12-30', '2027-01-30', '2027-02-28']);
   });
 
+  it('recovers the end-of-month anchor when February clipped the next payment', () => {
+    const series = { cadence: RecurringCadence.monthly, lastSeenAt: day('2027-01-31'), nextExpectedAt: day('2027-02-28') };
+    expect(iso(projectOccurrences(series, { from: day('2027-02-12'), to: day('2027-04-30') }))).toEqual(['2027-02-28', '2027-03-31', '2027-04-30']);
+  });
+
   it('steps weekly and every two weeks', () => {
     expect(projectOccurrences({ cadence: RecurringCadence.weekly, nextExpectedAt: day('2026-11-10') }, window)).toHaveLength(16);
     expect(iso(projectOccurrences({ cadence: RecurringCadence.biweekly, nextExpectedAt: day('2026-12-01') }, { from: window.from, to: day('2026-12-31') }))).toEqual(['2026-12-01', '2026-12-15', '2026-12-29']);

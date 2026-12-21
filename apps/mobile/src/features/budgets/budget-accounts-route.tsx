@@ -50,7 +50,7 @@ export function BudgetAccountsRoute() {
     pending={mutation.isPending}
     failure={failure}
     onBack={() => router.replace('/budgets')}
-    onRefresh={async () => { await Promise.all([linked.refetch(), accounts.refetch()]) }}
+    onRefresh={async () => { await Promise.all([linked.refetch(), detail.refetch(), accounts.refetch()]) }}
     onSubmit={submit}
   />
 }

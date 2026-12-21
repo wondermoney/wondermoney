@@ -79,8 +79,8 @@ export interface BudgetDayRate {
   rate: number;
 }
 
-/** The rows to measure, each in its own year and month, without the shape of a budget view. */
-export type BudgetRowsInput = Omit<BudgetSpendingInput, 'period'>;
+/** The rows to measure. An annual view restricts each row to its own month's account links. */
+export type BudgetRowsInput = Omit<BudgetSpendingInput, 'period'> & { period?: BudgetSpendingInput['period'] };
 
 /** One budget row's spending ({@link getBudgetRowSpending}). */
 export interface BudgetRowSpending {
@@ -109,7 +109,10 @@ export interface BudgetSpending {
 export function buildBudgetSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetSpendingInput, rates: BudgetDayRate[]) {
   const { tenantKey } = input;
   const monthlyChildData = buildRowSpendingQuery(db, input, rates, input.period === 'annual');
+  const mixedRecurrence = sql`COUNT(DISTINCT COALESCE(category_recurrency, 'ANNUALLY')) > 1`;
 
+  // Keep the stored amount and cadence when they share one recurrence. If it changed during the
+  // year, sum the monthly equivalents into one row that consumers can display without rescaling.
   const childCategoryAmounts = input.period === 'annual'
     ? db
         .selectFrom('monthly_child_category_data')
@@ -117,19 +120,19 @@ export function buildBudgetSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetS
           'child_category_key', 'child_category_name', 'child_category_icon', 'child_category_text_color',
           'child_category_bg_color', 'child_category_is_system_category', 'parent_category_key', 'parent_category_name',
           sql<number>`SUM(category_amount)`.as('category_amount'),
-          sql<number>`SUM(category_budgeted_amount)`.as('category_budgeted_amount'),
-          'category_recurrency',
+          sql<number>`CASE WHEN ${mixedRecurrence}
+            THEN SUM(${monthlyBudgetAmount('category_budgeted_amount', 'category_recurrency')})
+            ELSE SUM(category_budgeted_amount) END`.as('category_budgeted_amount'),
+          sql<string>`CASE WHEN ${mixedRecurrence} THEN 'MONTHLY' ELSE MAX(category_recurrency) END`.as('category_recurrency'),
         ])
         .groupBy([
           'child_category_key', 'child_category_name', 'child_category_icon', 'child_category_text_color',
-          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_key', 'parent_category_name', 'category_recurrency',
+          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_key', 'parent_category_name',
         ])
     : monthlyChildData;
 
   const parentBudgetAmount = input.period === 'annual'
-    ? sql<number>`SUM(COALESCE(child_category_amounts.category_budgeted_amount * CASE child_category_amounts.category_recurrency
-        WHEN 'MONTHLY_14' THEN 14 WHEN 'MONTHLY' THEN 12 WHEN 'QUARTERLY' THEN 4
-        WHEN 'BI_ANNUALLY' THEN 2 WHEN 'ANNUALLY' THEN 1 ELSE 1 END / 12, 0))`
+    ? sql<number>`SUM(COALESCE(${monthlyBudgetAmount('child_category_amounts.category_budgeted_amount', 'child_category_amounts.category_recurrency')}, 0))`
     : sql<number>`SUM(COALESCE(child_category_amounts.category_budgeted_amount, 0))`;
 
   // A parent row adds up its subcategories' rows of this budget only (`child_category_amounts`,
@@ -306,6 +309,15 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
   return sql<SqlBool>`"category_line"."transaction_key" = "transaction"."transaction_key"
     and "category_line"."counts_as_spending"
     and ${anyOf('transaction.account_key', input.accountKeys)}
+    ${input.period === 'annual' ? sql`and exists (
+      select 1 from "budget_template_category" linked_row
+      join "budget_template_category_accounts" link
+        on link.budget_template_category_budget_template_category_key = linked_row.budget_template_category_key
+      where linked_row.budget_key = "budget_template_category"."budget_key"
+        and linked_row.year = "budget_template_category"."year"
+        and linked_row.month = "budget_template_category"."month"
+        and link.account_account_key = "transaction"."account_key"
+    )` : sql``}
     and ${budgetDate} >= ${sql.raw(range.start)}
     and ${budgetDate} < ${sql.raw(range.end)}
     ${input.before ? sql`and ${budgetDate} < ${input.before}` : sql``}
@@ -313,6 +325,12 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
     ${tagKeys?.length ? sql`and exists (select 1 from "transaction_tag" budget_tag where budget_tag."transaction_key" = "transaction"."transaction_key"
       and budget_tag."tenant_key" = ${input.tenantKey} and ${anyOf('budget_tag.tag_key', tagKeys)})` : sql``}
     and ${transactionScopeExpression('transaction', budgetScope(input))}`;
+}
+
+function monthlyBudgetAmount(amount: string, recurrence: string) {
+  return sql<number>`${sql.ref(amount)} * CASE ${sql.ref(recurrence)}
+    WHEN 'MONTHLY_14' THEN 14 WHEN 'MONTHLY' THEN 12 WHEN 'QUARTERLY' THEN 4
+    WHEN 'BI_ANNUALLY' THEN 2 ELSE 1 END / 12`;
 }
 
 /** An integer as an SQL literal, refusing anything else, so it can be inlined. */

@@ -64,16 +64,18 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
   const resolving = props.failure === 'unknown' || props.failure === 'duplicate'
   const money = Number.isFinite(parsedAmount) ? formatMoney(parsedAmount, { locale, currency: props.currency }) : amount
   const recurrenceLabel = (value: BudgetRecurrence) => t(`budgetMonth.recurrence.${value}`)
-  const save = locked ? undefined : review
-    ? () => void props.onSubmit({ categoryKey: categoryId!, amountBudgeted: parsedAmount, recurrency: recurrence })
-    : () => setReview(true)
+  const save = locked ? undefined : () => {
+    if (!category || !amountValid || props.pending || resolving) return
+    if (review) void props.onSubmit({ categoryKey: category.id, amountBudgeted: parsedAmount, recurrency: recurrence })
+    else setReview(true)
+  }
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
     <FormBar
       closeDisabled={props.pending}
       closeLabel={t('common.close')}
       onClose={props.onBack}
       onSave={save}
-      saveDisabled={review ? props.pending || resolving : !valid || props.pending}
+      saveDisabled={!valid || props.pending || resolving}
       saveLabel={review ? (props.pending ? t('budgetAddCategory.adding') : t('budgetAddCategory.add')) : t('budgetAddCategory.review')}
       saving={review && props.pending}
       title={t('budgetAddCategory.title')}
