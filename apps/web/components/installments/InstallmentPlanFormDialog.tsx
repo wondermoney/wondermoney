@@ -80,8 +80,6 @@ interface FormValues {
   categoryKey: string;
 }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
 const todayDay = () => {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -143,39 +141,59 @@ export default function InstallmentPlanFormDialog({
   const isEdit = mode.kind === "edit";
   const currency = mode.kind === "edit" ? mode.plan.currency : mode.currency;
   const links = mode.kind === "create" ? (mode.draft?.links ?? []) : [];
+  const highestLinkedNumber = links.reduce(
+    (highest, link) => Math.max(highest, link.installmentNumber),
+    0,
+  );
 
-  const schema = z.object({
-    description: z
-      .string()
-      .trim()
-      .min(1, { message: t("installments.description-required") })
-      .max(255),
-    purchaseDate: z
-      .string()
-      .regex(DATE_PATTERN, {
-        message: t("installments.purchase-date-required"),
-      }),
-    totalAmount: zLocaleNumber(locale, t("installments.amount-positive"), {
-      expressions: true,
-    }).pipe(z.number().gt(0, { message: t("installments.amount-positive") })),
-    installmentCount: z
-      .string()
-      .trim()
-      .regex(/^\d+$/, { message: t("installments.installment-count-range") })
-      .transform(Number)
-      .pipe(
-        z
-          .number()
-          .int()
-          .min(MIN_INSTALLMENTS, {
-            message: t("installments.installment-count-range"),
-          })
-          .max(MAX_INSTALLMENTS, {
-            message: t("installments.installment-count-range"),
+  const schema = z
+    .object({
+      description: z
+        .string()
+        .trim()
+        .min(1, { message: t("installments.description-required") })
+        .max(255),
+      purchaseDate: z.iso.date(t("installments.purchase-date-required")),
+      totalAmount: zLocaleNumber(locale, t("installments.amount-positive"), {
+        expressions: true,
+      }).pipe(z.number().gt(0, { message: t("installments.amount-positive") })),
+      installmentCount: z
+        .string()
+        .trim()
+        .regex(/^\d+$/, { message: t("installments.installment-count-range") })
+        .transform(Number)
+        .pipe(
+          z
+            .number()
+            .int()
+            .min(MIN_INSTALLMENTS, {
+              message: t("installments.installment-count-range"),
+            })
+            .max(MAX_INSTALLMENTS, {
+              message: t("installments.installment-count-range"),
+            }),
+        ),
+      categoryKey: z.string(),
+    })
+    .superRefine((values, ctx) => {
+      if (isEdit) return;
+      if (!installmentPreview(values.totalAmount, values.installmentCount)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["totalAmount"],
+          message: t("installments.minimum-per-installment"),
+        });
+      }
+      if (values.installmentCount < highestLinkedNumber) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["installmentCount"],
+          message: t("installments.count-links", {
+            number: highestLinkedNumber,
           }),
-      ),
-    categoryKey: z.string(),
-  });
+        });
+      }
+    });
   type Parsed = z.output<typeof schema>;
 
   const form = useForm<FormValues, undefined, Parsed>({
@@ -206,26 +224,40 @@ export default function InstallmentPlanFormDialog({
   );
 
   const pending = createPlan.isPending || updatePlan.isPending;
+  const initial = form.formState.defaultValues;
 
   const onSubmit = async (values: Parsed) => {
     const categoryKey = values.categoryKey ? Number(values.categoryKey) : null;
     try {
-      const plan =
-        mode.kind === "edit"
-          ? await updatePlan.mutateAsync({
-              installmentPlanKey: mode.plan.installmentPlanKey,
-              description: values.description,
-              categoryKey,
-            })
-          : await createPlan.mutateAsync({
-              accountKey: mode.accountKey,
-              description: values.description,
-              purchaseDate: values.purchaseDate,
-              totalAmount: values.totalAmount,
-              installmentCount: values.installmentCount,
-              categoryKey,
-              ...(links.length > 0 ? { links } : {}),
-            });
+      let plan: InstallmentPlanDetail;
+      if (mode.kind === "edit") {
+        const changes = {
+          ...(values.description !== initial?.description?.trim()
+            ? { description: values.description }
+            : {}),
+          ...(values.categoryKey !== initial?.categoryKey
+            ? { categoryKey }
+            : {}),
+        };
+        if (Object.keys(changes).length === 0) {
+          onOpenChange(false);
+          return;
+        }
+        plan = await updatePlan.mutateAsync({
+          installmentPlanKey: mode.plan.installmentPlanKey,
+          ...changes,
+        });
+      } else {
+        plan = await createPlan.mutateAsync({
+          accountKey: mode.accountKey,
+          description: values.description,
+          purchaseDate: values.purchaseDate,
+          totalAmount: values.totalAmount,
+          installmentCount: values.installmentCount,
+          categoryKey,
+          ...(links.length > 0 ? { links } : {}),
+        });
+      }
       toast.success(
         t(isEdit ? "installments.updated" : "installments.created"),
       );

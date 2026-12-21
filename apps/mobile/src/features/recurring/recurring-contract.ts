@@ -108,9 +108,24 @@ export const recurringOccurrenceSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).nullish(),
 })
 
-export const recurringOccurrencesResponseSchema = z.object({ items: z.array(recurringOccurrenceSchema) })
+const installmentOccurrenceSchema = z.object({
+  amount: finiteMoney,
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  date: z.iso.date(),
+  installmentCount: positiveId,
+  installmentNumber: positiveId,
+  installmentPlanKey: positiveId,
+  name: z.string().min(1).max(255),
+  status: recurringOccurrenceStatusSchema,
+})
+
+export const recurringOccurrencesResponseSchema = z.object({
+  items: z.array(recurringOccurrenceSchema),
+  installments: z.array(installmentOccurrenceSchema).optional(),
+})
 
 export type RecurringOccurrenceDto = z.infer<typeof recurringOccurrenceSchema>
+export type InstallmentOccurrenceDto = z.infer<typeof installmentOccurrenceSchema>
 export type RecurringOccurrenceStatusDto = RecurringOccurrenceDto['status']
 
 export const recurringMetadataSchema = z.object({

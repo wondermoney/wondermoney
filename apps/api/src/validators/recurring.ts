@@ -5,7 +5,6 @@ import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus, Recurring
 import { finiteAmount, positiveIntId } from '@validators/shared';
 
 const DAY_MS = 86_400_000;
-const positiveInt = z.coerce.number().int().positive();
 const nullableNonNegativeNumber = finiteAmount
   .refine((value) => value >= 0, 'Must be a non-negative number')
   .nullable();
@@ -20,7 +19,10 @@ export const recurringListSchema = z.object({
     status: z.enum(RecurringSeriesStatus).optional(),
     toDate: z.iso.datetime().optional(),
     type: z.enum(RecurringSeriesType).optional(),
-  }),
+  }).refine(
+    ({ fromDate, toDate }) => fromDate === undefined || toDate === undefined || Date.parse(fromDate) <= Date.parse(toDate),
+    { message: 'fromDate must not be after toDate', path: ['fromDate'] },
+  ),
 });
 
 export const recurringOccurrencesQuerySchema = z
@@ -41,7 +43,7 @@ export const recurringOccurrencesQuerySchema = z
 
 export const recurringIdParamSchema = z.object({
   params: z.object({
-    recurringSeriesId: positiveInt,
+    recurringSeriesId: positiveIntId,
   }),
 });
 
@@ -61,6 +63,6 @@ export const updateRecurringSchema = z.object({
     path: ['expectedAmountMin'],
   }),
   params: z.object({
-    recurringSeriesId: positiveInt,
+    recurringSeriesId: positiveIntId,
   }),
 });

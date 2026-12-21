@@ -408,6 +408,7 @@ export const transactionSchema = open('Transaction', {
   description: nullableString,
   descriptionDirty: nullableString.openapi({ description: 'The description as the bank sent it.' }),
   editedSettlementAmount: nullableNumber.optional().openapi({ description: 'The person\u2019s edit of the amount, null when unedited.' }),
+  uneditedSettlementAmount: nullableNumber.optional().openapi({ description: 'The settlement amount before the edit, when recorded.' }),
   fxRateDate: nullableString.openapi({ description: 'For a `provisional` conversion, the day (`YYYY-MM-DD`) of the old rate it used; null otherwise.' }),
   fxStatus: fxStatusSchema.nullable().openapi({ description: 'How `appuserSettlementAmount` was converted: `missing` has no converted amount (show the original), `provisional` used an old rate. Null for a legacy row.' }),
   hidden: z.boolean(),

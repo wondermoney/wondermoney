@@ -7780,6 +7780,13 @@
             ],
             "description": "The person’s edit of the amount, null when unedited."
           },
+          "uneditedSettlementAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The settlement amount before the edit, when recorded."
+          },
           "fxRateDate": {
             "type": [
               "string",

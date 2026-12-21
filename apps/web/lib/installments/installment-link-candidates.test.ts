@@ -41,6 +41,23 @@ const installment = (fields: Partial<Installment> = {}): Installment => ({
 });
 
 describe("linkCandidates", () => {
+  test("ranks the effective payment after an amount edit", () => {
+    const edited = {
+      ...row(1, "2026-10-05", -140),
+      editedSettlementAmount: -100,
+    };
+    const staleMatch = {
+      ...row(2, "2026-10-05", -100),
+      editedSettlementAmount: -80,
+    };
+    assert.deepEqual(
+      linkCandidates([edited, staleMatch], installment()).map(
+        ({ row, amount }) => [row.transactionKey, amount],
+      ),
+      [[1, 100]],
+    );
+  });
+
   test("keeps a late local charge on the last day of the search", () => {
     vi.stubEnv("TZ", "America/New_York");
     try {

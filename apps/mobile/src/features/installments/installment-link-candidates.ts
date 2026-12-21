@@ -42,6 +42,7 @@ export type LinkableRow = Readonly<{
   transactionKey: number
   transactionDate: string
   settlementAmount?: number | null
+  editedSettlementAmount?: number | null
   hidden?: boolean
   installment?: unknown
   description?: string | null
@@ -49,9 +50,10 @@ export type LinkableRow = Readonly<{
 }>
 
 /** A real, visible nonzero transaction that pays no installment yet. */
-export const isLinkableRow = (row: LinkableRow): boolean => (
-  row.transactionKey > 0 && Number.isFinite(row.settlementAmount) && (row.settlementAmount ?? 0) !== 0 && row.hidden !== true && !row.installment
-)
+export const isLinkableRow = (row: LinkableRow): boolean => {
+  const amount = row.editedSettlementAmount ?? row.settlementAmount
+  return row.transactionKey > 0 && Number.isFinite(amount) && amount !== 0 && row.hidden !== true && !row.installment
+}
 
 export type LinkCandidate = Readonly<{
   transactionKey: number
@@ -80,16 +82,18 @@ export function linkCandidates(
   const tolerance = amountTolerance(installment.amount)
   return rows
     .filter(isLinkableRow)
-    .filter((row) => includePositivePayments || (row.settlementAmount ?? 0) < 0)
+    .filter((row) => includePositivePayments || (row.editedSettlementAmount ?? row.settlementAmount ?? 0) < 0)
     .map((row) => {
-      const amountDifference = (cents(row.settlementAmount ?? 0) - cents(installment.amount)) / 100
+      const amount = row.editedSettlementAmount ?? row.settlementAmount ?? 0
+      const amountInCents = cents(amount)
+      const amountDifference = (amountInCents - cents(installment.amount)) / 100
       const day = localCalendarDay(row.transactionDate)
       return {
         transactionKey: row.transactionKey,
         title: row.transactionMerchantKey?.name?.trim() || row.description?.trim() || '—',
         day,
-        amount: cents(row.settlementAmount ?? 0) / 100,
-        isPositive: (row.settlementAmount ?? 0) > 0,
+        amount: amountInCents / 100,
+        isPositive: amount > 0,
         amountDifference,
         dayDistance: Math.abs(dayNumber(day) - scheduled),
       }

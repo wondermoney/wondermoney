@@ -1,6 +1,6 @@
 import { localCalendarDay } from '@/lib/dates/transaction-date'
 
-import type { RecurringItemDto, RecurringOccurrenceDto, RecurringSummaryDto } from './recurring-contract'
+import type { InstallmentOccurrenceDto, RecurringItemDto, RecurringOccurrenceDto, RecurringSummaryDto } from './recurring-contract'
 
 export type RecurringRowViewModel = Readonly<{
   id: number
@@ -84,7 +84,7 @@ export function mapRecurringItems(
 }
 
 export type RecurringAgendaEntry = Readonly<{
-  seriesKey: number
+  key: string
   name: string
   date: string
   /** The calendar day (`YYYY-MM-DD`) the entry is listed under. */
@@ -92,18 +92,31 @@ export type RecurringAgendaEntry = Readonly<{
   amount: number | null
   currency: string | null
   status: RecurringOccurrenceDto['status']
+  installment?: Readonly<{ number: number; count: number }>
 }>
 
-export function mapRecurringOccurrences(input: { items: readonly RecurringOccurrenceDto[] }): RecurringAgendaEntry[] {
-  return input.items.map((item) => ({
-    seriesKey: item.seriesKey,
-    name: item.name,
-    date: item.date,
-    day: localCalendarDay(item.date),
-    amount: item.expectedAmount ?? null,
-    currency: item.currency ?? null,
-    status: item.status,
-  })).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.seriesKey - b.seriesKey)
+export function mapRecurringOccurrences(input: { items: readonly RecurringOccurrenceDto[]; installments?: readonly InstallmentOccurrenceDto[] }): RecurringAgendaEntry[] {
+  return [
+    ...input.items.map((item) => ({
+      key: `series-${item.seriesKey}-${item.date}`,
+      name: item.name,
+      date: item.date,
+      day: localCalendarDay(item.date),
+      amount: item.expectedAmount ?? null,
+      currency: item.currency ?? null,
+      status: item.status,
+    })),
+    ...(input.installments ?? []).map((item) => ({
+      key: `installment-${item.installmentPlanKey}-${item.installmentNumber}`,
+      name: item.name,
+      date: `${item.date}T00:00:00.000Z`,
+      day: item.date,
+      amount: item.amount,
+      currency: item.currency,
+      status: item.status,
+      installment: { number: item.installmentNumber, count: item.installmentCount },
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key))
 }
 
 export function mapRecurringSummary(summary: RecurringSummaryDto): RecurringSummaryViewModel {

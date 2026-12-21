@@ -3379,6 +3379,8 @@
     "purchase-date-required": "Enter the purchase date.",
     "total-amount": "Total amount",
     "amount-positive": "Enter an amount greater than zero.",
+    "minimum-per-installment": "The total must allow at least one cent per installment.",
+    "count-links": "A detected transaction is installment {number}, so the plan needs at least that many.",
     "installment-count": "Number of installments",
     "installment-count-range": "Enter a whole number from 2 to 120.",
     "category": "Category",

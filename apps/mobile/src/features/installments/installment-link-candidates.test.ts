@@ -48,6 +48,12 @@ describe('installment link candidates', () => {
     expect(candidates[2]).toMatchObject({ amountDifference: 1 })
   })
 
+  it('ranks the effective payment after an amount edit', () => {
+    const edited = { ...row(1, '2026-11-05', -100), editedSettlementAmount: -25 }
+    const staleMatch = { ...row(2, '2026-11-05', -25), editedSettlementAmount: -10 }
+    expect(linkCandidates([edited, staleMatch], installment).map(({ transactionKey, amount }) => [transactionKey, amount])).toEqual([[1, 25]])
+  })
+
   it('shows every charge in the window with other amounts on', () => {
     const rows = [row(4, '2026-11-05', -60), row(2, '2026-11-06', -25)]
     expect(linkCandidates(rows, installment, { showAllAmounts: true }).map((candidate) => [candidate.transactionKey, candidate.amountDifference])).toEqual([[2, 0], [4, 35]])
