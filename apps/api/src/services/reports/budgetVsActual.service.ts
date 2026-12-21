@@ -98,7 +98,10 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   if (shown.length === 0) return nothingToReport();
 
   const selectedCategories = filters.categoryKeys ? new Set(filters.categoryKeys.map(Number)) : null;
-  const rows = selectedCategories ? shown.filter((template) => selectedCategories.has(template.categoryKey.categoryKey)) : shown;
+  const rows = selectedCategories ? shown.filter(({ categoryKey }) =>
+    selectedCategories.has(categoryKey.categoryKey)
+    || (categoryKey.parentCategory != null && selectedCategories.has(categoryKey.parentCategory.categoryKey)),
+  ) : shown;
 
   // A month's accounts, within those the report selects; a month that links none counts nothing.
   const selectedAccounts = filters.accountKeys?.length ? new Set(filters.accountKeys.map(Number)) : null;
