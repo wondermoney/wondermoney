@@ -17,3 +17,20 @@ describe('recurring amount updates', () => {
     expect(parse(null).data?.body[field]).toBeNull();
   });
 });
+
+describe('recurring metadata updates', () => {
+  const parse = (body: Record<string, unknown>) => updateRecurringSchema.safeParse({ body, params: { recurringSeriesId: '4' } });
+
+  it('rejects category values that do not identify a category', () => {
+    for (const categoryKey of [true, [2], '0x10', '2.5']) {
+      expect(parse({ categoryKey }).error?.issues[0]?.path).toEqual(['body', 'categoryKey']);
+    }
+    expect(parse({ categoryKey: '2' }).data?.body.categoryKey).toBe(2);
+    expect(parse({ categoryKey: null }).data?.body.categoryKey).toBeNull();
+  });
+
+  it('rejects whitespace-only names and trims nonempty names', () => {
+    expect(parse({ displayName: '   ' }).error?.issues[0]?.path).toEqual(['body', 'displayName']);
+    expect(parse({ displayName: '  Electricity  ' }).data?.body.displayName).toBe('Electricity');
+  });
+});

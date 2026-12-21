@@ -5,7 +5,7 @@ vi.mock('../../app.js', () => ({ DI: { em: {} } }));
 import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstanding, buildLoanUpdatePatch, validateMergedLoanUpdate } from '@controller/loan';
 import type { Loan } from '@entity/Loan';
 
-import { createLoanRatePeriodSchema, createLoanSchema, linkLoanRepaymentSchema, updateLoanSchema } from '../loan';
+import { createLoanRatePeriodSchema, createLoanSchema, linkLoanRepaymentSchema, repaymentCandidatesSchema, updateLoanSchema } from '../loan';
 
 describe('loan validators', () => {
   it('creates valid data', () => {
@@ -269,5 +269,42 @@ describe('loan rate changes', () => {
     }
     expect(parse('250').data?.body.annualInterestRateBps).toBe(250);
     expect(parse(0).data?.body.annualInterestRateBps).toBe(0);
+  });
+});
+
+describe('loan repayment candidate date filter', () => {
+  const parse = (query: unknown) => repaymentCandidatesSchema.safeParse({ params: { loanId: 7 }, query });
+
+  it('rejects nonexistent days and inverted ranges before searching', () => {
+    expect(parse({ startDate: '2026-02-31' }).error?.issues[0]?.path).toEqual(['query', 'startDate']);
+    expect(parse({ endDate: '2026-02-14', startDate: '2026-02-15' }).error?.issues[0]?.path).toEqual(['query', 'endDate']);
+    expect(parse({ endDate: '2024-02-29T23:59:59Z', startDate: '2024-02-29' }).data?.query.startDate).toEqual(new Date('2024-02-29'));
+  });
+
+  it('includes the whole end day when given a date, and preserves a precise end time', () => {
+    expect(parse({ endDate: '2026-03-04', startDate: '2026-03-04' }).data?.query.endDate)
+      .toEqual(new Date('2026-03-04T23:59:59.999Z'));
+    expect(parse({ endDate: '2026-03-04T14:00:00+02:00' }).data?.query.endDate)
+      .toEqual(new Date('2026-03-04T12:00:00.000Z'));
+  });
+
+  it('does not turn a malformed account or amount filter into a different search', () => {
+    for (const field of ['accountKey', 'amount'] as const) {
+      for (const value of [true, ['2'], '0x10', '1e3']) {
+        expect(parse({ [field]: value }).error?.issues[0]?.path).toEqual(['query', field]);
+      }
+    }
+    expect(parse({ accountKey: '2', amount: '12.50' }).data?.query).toMatchObject({ accountKey: 2, amount: 12.5 });
+  });
+});
+
+describe('loan schedules', () => {
+  it('rejects payment days and terms coerced from non-decimal inputs', () => {
+    const body = { currencyKey: 1, name: 'Mortgage', openingBalanceDate: '2026-01-01', openingPrincipalBalance: 100000, type: 'MORTGAGE' };
+    for (const patch of [{ paymentDayOfMonth: true }, { paymentDayOfMonth: '0x10' }, { termMonths: [12] }, { termMonths: '0x0C' }]) {
+      expect(createLoanSchema.safeParse({ body: { ...body, ...patch } }).success).toBe(false);
+      expect(updateLoanSchema.safeParse({ body: patch, params: { loanId: 7 } }).success).toBe(false);
+    }
+    expect(createLoanSchema.parse({ body: { ...body, paymentDayOfMonth: '25', termMonths: '12' } }).body).toMatchObject({ paymentDayOfMonth: 25, termMonths: 12 });
   });
 });

@@ -4,6 +4,7 @@ import { DollarSign } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useMemo } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import usePortfolioCalendar from "@/lib/api/portfolio/usePortfolioCalendar";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
@@ -27,7 +28,10 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
   memberKeys,
 }) => {
   const t = useTranslations();
-  const { data, isLoading } = usePortfolioCalendar(undefined, memberKeys);
+  const { data, isError, isFetching, isLoading, refetch } = usePortfolioCalendar(
+    undefined,
+    memberKeys,
+  );
   const dividends = data?.dividends;
 
   const logoMap = useMemo(() => {
@@ -55,6 +59,19 @@ const PortfolioCalendar: React.FC<PortfolioCalendarProps> = ({
       {isLoading ? (
         <div className="flex h-50 items-center justify-center">
           <Spinner />
+        </div>
+      ) : isError && !data ? (
+        <div role="alert" className="flex h-50 flex-col items-center justify-center gap-2">
+          <p className={calendarEmptyStateClass}>{t("error-loading-data")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={isFetching}
+            onClick={() => void refetch()}
+          >
+            {t("retry")}
+          </Button>
         </div>
       ) : !hasData ? (
         <div className="flex h-50 items-center justify-center">

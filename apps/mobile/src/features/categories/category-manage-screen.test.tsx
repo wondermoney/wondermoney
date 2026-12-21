@@ -52,6 +52,20 @@ describe('CategoryManageScreen', () => {
     expect(submit).toHaveBeenCalledWith({ name: 'Broker', color: '#2563EB', icon: 'folder', countsAsSpending: false })
   })
 
+  it('uses the income default when the spending switch was off before selecting Income', async () => {
+    const submit = jest.fn(async () => undefined)
+    const view = await localized('en', <CategoryManageScreen {...base} parents={[{ id: 8, name: 'Income', income: true }]} mode="create" onSubmit={submit} />)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Contract work')
+    await fireEvent(view.getByRole('switch', { name: 'Counts as spending' }), 'valueChange', false)
+    await fireEvent.press(view.getByRole('button', { name: 'Main category, No main category' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Income' }))
+    expect(view.queryByRole('switch', { name: 'Counts as spending' })).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Review category' }))
+    expect(view.getByLabelText('Counts as spending: Yes')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm category' }))
+    expect(submit).toHaveBeenCalledWith({ name: 'Contract work', color: '#2563EB', icon: 'folder', parentCategoryKey: '8' })
+  })
+
   it('locks the switch off under a main category that does not count as spending', async () => {
     const submit = jest.fn(async () => undefined)
     const view = await localized('en', <CategoryManageScreen {...base} parents={[{ id: 9, name: 'Investments and savings', countsAsSpending: false }]} mode="create" onSubmit={submit} />)

@@ -140,12 +140,26 @@ describe('WatchlistScreen', () => {
     expect(props.onSelectSymbol).not.toHaveBeenCalled()
   })
 
-  it('shows a busy, disabled remove action only for the symbol currently being removed', async () => {
+  it('disables other remove actions until the current removal finishes', async () => {
     const { view } = await setup({ removingSymbol: 'AAPL' })
     const appleRow = view.getByTestId('watchlist-row-AAPL')
     const zzzzRow = view.getByTestId('watchlist-row-ZZZZ')
     expect(within(appleRow).getByRole('button', { name: 'Remove AAPL from watchlist' })).toBeDisabled()
-    expect(within(zzzzRow).getByRole('button', { name: 'Remove ZZZZ from watchlist' })).toBeEnabled()
+    expect(within(zzzzRow).getByRole('button', { name: 'Remove ZZZZ from watchlist' })).toBeDisabled()
+  })
+
+  it('shows a daily percentage even when price and amount change are unavailable', async () => {
+    const { view } = await setup({
+      state: { status: 'loaded', rows: [{ ...rows[0]!, quote: { ...loadedQuote, price: null, change: null } }] },
+    })
+    expect(view.getByText('+0.45%')).toBeOnTheScreen()
+  })
+
+  it('shows a failed removal alongside the ticker and allows retrying it', async () => {
+    const { view, props } = await setup({ failedRemoval: 'AAPL' })
+    expect(view.getByText(/Could not remove AAPL/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Remove AAPL from watchlist' }))
+    expect(props.onRemove).toHaveBeenCalledWith('AAPL')
   })
 
   it('has no back link of its own: Watchlist is a section tab', async () => {

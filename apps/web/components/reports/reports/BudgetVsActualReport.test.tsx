@@ -115,3 +115,19 @@ test("a complete report shows no note", () => {
 
   assert.equal(screen.queryByRole("note"), null);
 });
+
+test("flags spending against zero and overspending rounded to 100 percent", () => {
+  state.response = {
+    ...respond(0),
+    data: [
+      { ...food, name: "Unbudgeted", actual: 10, budgeted: 0, variance: -10, percentUsed: 0 },
+      { ...food, categoryKey: "11", name: "Rounded", actual: 500.01, variance: -0.01, percentUsed: 100 },
+    ],
+  };
+  renderReport();
+  const first = within(screen.getByRole("row", { name: /Unbudgeted/ }));
+  const second = within(screen.getByRole("row", { name: /Rounded/ }));
+  assert.ok(first.getByText("Over budget"));
+  assert.ok(second.getByText("Over budget"));
+  assert.equal(first.queryByText("0%"), null);
+});

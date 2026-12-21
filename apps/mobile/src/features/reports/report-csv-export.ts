@@ -1,4 +1,5 @@
-import { File, Paths } from 'expo-file-system'
+import { randomUUID } from 'expo-crypto'
+import { Directory, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 
 /**
@@ -10,10 +11,15 @@ export async function shareReportCsv(csv: string, filename: string): Promise<voi
   const available = await Sharing.isAvailableAsync()
   if (!available) throw new Error('Sharing is not available on this device.')
 
-  const file = new File(Paths.cache, filename)
-  if (file.exists) file.delete()
-  file.create()
-  await file.write(csv)
-
-  await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' })
+  // Exports of different periods can have the same visible name. Give each share its own file.
+  const directory = new Directory(Paths.cache, `report-${randomUUID()}`)
+  directory.create()
+  try {
+    const file = directory.createFile(filename, 'text/csv')
+    file.write(csv)
+    await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' })
+  } catch (error) {
+    try { directory.delete() } catch { /* Preserve the original export failure. */ }
+    throw error
+  }
 }

@@ -1052,6 +1052,7 @@
       "suggested": "Gastos sugeridos",
       "results": "Gastos que coinciden",
       "loading": "Cargando gastos",
+      "linkLoadError": "No se pudieron cargar los detalles del reembolso.",
       "loadError": "No se pudieron cargar los gastos.",
       "empty": "No hay gastos que sugerir. Busca por comercio o descripción.",
       "emptySearch": "Ningún gasto coincide con «{{search}}».",
@@ -1129,6 +1130,7 @@
       "type": "Ese tipo de archivo no es compatible.",
       "access": "Verifica tu sesión e inténtalo de nuevo.",
       "network": "Comprueba la conexión e inténtalo de nuevo.",
+      "listError": "No se pudieron cargar los archivos adjuntos.",
       "general": "No se pudo completar. Inténtalo de nuevo."
     },
     "bulk": {
@@ -2344,6 +2346,7 @@
       "currency": "Divisa",
       "currencyHint": "En {{currency}}.",
       "date": "Fecha",
+      "invalidDate": "Introduce una fecha válida.",
       "notes": "Notas",
       "notesPlaceholder": "Opcional",
       "amountErrors": {
@@ -4839,6 +4842,7 @@
     },
     "quoteUnavailable": "Cotización no disponible",
     "remove": "Quitar {{symbol}} de la lista de seguimiento",
+    "removeFailed": "No se pudo quitar {{symbol}} de tu lista de seguimiento. Inténtalo de nuevo.",
     "removeAction": "Quitar",
     "removing": "Quitando…",
     "toggle": {

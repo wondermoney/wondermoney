@@ -245,7 +245,10 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
             <Text tone="muted" variant="meta">{t('installments.link.searching')}</Text>
           </View>
         ) : linking.candidates.status === 'error' ? (
-          <Notice message={t('installments.link.loadFailed')} tone="destructive" />
+          <View style={styles.empty}>
+            <Notice message={t('installments.link.loadFailed')} tone="destructive" />
+            <Button label={t('common.retry')} onPress={linking.retryCandidates} size="sm" variant="secondary" />
+          </View>
         ) : rows.length === 0 ? (
           <View style={styles.empty} testID="installment-link-empty">
             <Text variant="meta">{t(linking.includePositivePayments ? 'installments.link.emptyPayments' : 'installments.link.empty')}</Text>

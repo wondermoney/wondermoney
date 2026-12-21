@@ -58,7 +58,7 @@ jest.mock('./asset-detail-screen', () => ({ AssetDetailScreen: ({ state, onBack,
 jest.mock('./asset-edit-screen', () => ({ AssetEditScreen: ({ state, outcome, onSave, onBack }: { state: { status: string; asset?: { name: string } }; outcome: string | null; onSave: (value: unknown) => Promise<void>; onBack: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`${state.status}:${state.asset?.name ?? ''}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Save', () => void onSave({ name: 'Beach house' }))}{pressable('Close', onBack)}</> } }))
 jest.mock('./crypto-wallet-create-screen', () => ({ CryptoWalletCreateScreen: ({ chains, onCreate }: { chains: string[]; onCreate: (value: unknown) => Promise<unknown> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); const [result, setResult] = jest.requireActual<typeof import('react')>('react').useState('none'); return <><Native.Text>{`chains:${chains.join(',')}`}</Native.Text><Native.Text>{`result:${result}`}</Native.Text>{pressable('Create wallet', () => void onCreate({ name: 'Cold storage' }).then((outcome) => setResult(JSON.stringify(outcome))))}</> } }))
 jest.mock('./asset-create-screen', () => ({ AssetCreateScreen: ({ userCurrency, outcome, onCreate }: { userCurrency: string | null; outcome: string | null; onCreate: (value: unknown) => Promise<void> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`currency:${userCurrency}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Create', () => void onCreate({ name: 'Car' }))}</> } }))
-jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, outcome, onSave }: { assetName: string | null; outcome: string | null; onSave: (value: unknown) => Promise<void> }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
+jest.mock('./valuation-screen', () => ({ ValuationScreen: ({ assetName, outcome, onSave, onRetryLoad }: { assetName: string | null; outcome: string | null; onSave: (value: unknown) => Promise<void>; onRetryLoad?: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`asset:${assetName}`}</Native.Text><Native.Text>{`outcome:${outcome}`}</Native.Text>{onRetryLoad ? pressable('Retry loading asset', onRetryLoad) : null}{pressable('Save', () => void onSave({ value: 1, date: '2026-11-10' }))}</> } }))
 
 const loaded = (data: unknown) => ({ isInvalidId: false, isAccessTransition: false, isLoading: false, isNotFound: false, data, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
 
@@ -119,6 +119,16 @@ describe('asset routes', () => {
     mockRecord.mockRejectedValueOnce(new ApiError('demo-forbidden'))
     await fireEvent.press(view.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(view.getByText('outcome:demo')).toBeOnTheScreen())
+  })
+
+  it('lets the valuation screen reload the asset after its initial request fails', async () => {
+    mockParams = { assetId: '7' }
+    const refetch = jest.fn(async () => undefined)
+    mockUseAsset.mockReturnValue({ ...loaded(undefined), error: new ApiError('network'), refetch })
+    const view = await render(<ValuationRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry loading asset' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(mockRecord).not.toHaveBeenCalled()
   })
 
   it('offers Add crypto wallet only when the server reads a chain, and opens its form', async () => {

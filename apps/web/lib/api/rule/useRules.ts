@@ -195,8 +195,8 @@ export async function previewRule(
 
 /**
  * The preview of an unsaved rule. `draft` is null while the editor's rule is
- * incomplete; pass an already debounced value. The previous answer stays on
- * screen while the next one loads.
+ * incomplete; pass an already debounced value. A placeholder belongs to the
+ * previous draft, so callers must check its status before showing the counts.
  */
 export function useRulePreview(draft: RuleDraft | null) {
   return useQuery({

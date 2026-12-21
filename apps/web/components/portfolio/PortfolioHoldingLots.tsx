@@ -5,6 +5,7 @@ import { useMemo } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
@@ -68,11 +69,12 @@ export function PortfolioHoldingLots({
           <Spinner />
         </div>
       ) : query.isError || !data ? (
-        <div className="flex items-center justify-center rounded-lg border border-dashed p-6 text-center">
-          <Text variant="smallText" className="text-muted-foreground">
-            {t("lots-unavailable")}
-          </Text>
-        </div>
+        <DataLoadError
+          title={t("lots-unavailable")}
+          description={t("server-error")}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">

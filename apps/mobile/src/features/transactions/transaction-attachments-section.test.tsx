@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import * as WebBrowser from 'expo-web-browser'
 import { I18nextProvider } from 'react-i18next'
 
@@ -9,6 +9,8 @@ import { TransactionAttachmentsSection } from './transaction-attachments-section
 const mockState = {
   attachments: [] as { transactionAttachmentKey: number; fileName: string; contentType: string; sizeBytes: number; createdAt: string; url: string }[],
   deleteAsync: jest.fn(),
+  listFailed: false,
+  refetch: jest.fn(),
   pickCamera: jest.fn(),
   pickFiles: jest.fn(),
   storage: true,
@@ -29,7 +31,11 @@ jest.mock('./attachment-picker', () => ({
 jest.mock('./use-transaction-attachments', () => ({
   classifyAttachmentFailure: () => 'general',
   useDeleteTransactionAttachment: () => ({ mutateAsync: mockState.deleteAsync }),
-  useTransactionAttachments: () => ({ data: { attachments: mockState.attachments } }),
+  useTransactionAttachments: () => ({
+    data: mockState.listFailed ? undefined : { attachments: mockState.attachments },
+    isError: mockState.listFailed,
+    refetch: mockState.refetch,
+  }),
   useUploadTransactionAttachment: () => ({ mutateAsync: mockState.uploadAsync }),
 }))
 
@@ -45,6 +51,8 @@ async function renderSection(readOnly = false) {
 describe('TransactionAttachmentsSection', () => {
   beforeEach(() => {
     mockState.attachments = []
+    mockState.listFailed = false
+    mockState.refetch.mockClear()
     mockState.deleteAsync.mockReset().mockResolvedValue(undefined)
     mockState.pickCamera.mockReset().mockResolvedValue(null)
     mockState.pickFiles.mockReset().mockResolvedValue([])
@@ -100,6 +108,40 @@ describe('TransactionAttachmentsSection', () => {
 
     expect(mockState.pickCamera).toHaveBeenCalledTimes(1)
     expect(mockState.uploadAsync).toHaveBeenCalledWith({ uri: 'file:///tmp/photo.jpg', name: 'photo.jpg', mimeType: 'image/jpeg', sizeBytes: 1024 })
+  })
+
+  it('keeps the other picker closed until the document picker completes', async () => {
+    let finish!: (value: []) => void
+    mockState.pickFiles.mockImplementation(() => new Promise<[]>((resolve) => { finish = resolve }))
+    const view = await renderSection()
+
+    await fireEvent.press(view.getByRole('button', { name: 'Choose files' }))
+
+    expect(view.getByRole('button', { name: 'Choose files' })).toBeDisabled()
+    finish([])
+    await waitFor(() => expect(view.getByRole('button', { name: 'Add photo' })).toBeEnabled())
+    expect(mockState.uploadAsync).not.toHaveBeenCalled()
+  })
+
+  it('reports a picker failure and lets the person choose again', async () => {
+    mockState.pickFiles.mockRejectedValueOnce(new Error('Picker unavailable'))
+    const view = await renderSection()
+
+    await fireEvent.press(view.getByRole('button', { name: 'Choose files' }))
+
+    expect(await view.findByText('Could not finish that. Try again.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Choose files' })).toBeEnabled()
+    expect(mockState.uploadAsync).not.toHaveBeenCalled()
+  })
+
+  it('offers to retry the attachment list after a failed lookup', async () => {
+    mockState.listFailed = true
+    const view = await renderSection(true)
+
+    expect(view.queryByText('No files yet.')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+
+    expect(mockState.refetch).toHaveBeenCalledTimes(1)
   })
 
   it('chooses files and uploads each one', async () => {

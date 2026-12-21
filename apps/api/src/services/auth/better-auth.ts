@@ -38,6 +38,7 @@ import { syncInstanceAdmin } from '@service/auth/instance-admin.service';
 import { mcpOAuthPlugins, mcpOAuthRevocationPlugin } from '@service/auth/mcp-oauth';
 import { OIDC_PROVIDER_ID, oidcPlugins } from '@service/auth/oidc';
 import { androidCertFingerprints, passkeyPlugins, type PasskeyStepUpSession } from '@service/auth/passkey';
+import { providerTokenFreeAccountHooks } from '@service/auth/provider-tokens';
 import { securityAlertHandlers } from '@service/auth/security-alert-handlers';
 import { securityAlerts } from '@service/auth/security-alerts';
 import { signUpLocale } from '@service/auth/sign-up-locale';
@@ -295,6 +296,8 @@ const auth = betterAuth({
   baseURL: authConfig.betterAuthUrl ?? BACKEND_URL,
   database: { db: betterAuthKysely, transaction: true, type: 'postgres' },
   databaseHooks: {
+    // Sign-in providers' tokens are never stored (services/auth/provider-tokens.ts).
+    account: providerTokenFreeAccountHooks,
     session: {
       // A session that ends (sign-out, revoke, password change, account deletion) takes its push
       // devices with it, so that phone gets no more notifications (services/push/push-device.service.ts).
@@ -454,6 +457,9 @@ const auth = betterAuth({
 
 /** Express handler for all `/api/auth/*` routes (mounted in app.ts). */
 export const authHandler = toNodeHandler(auth);
+
+/** The account-row hooks the live config runs, so a test can show sign-in tokens are never stored. */
+export const authAccountHooks = auth.options.databaseHooks.account;
 
 /**
  * Re-verify the signed-in user's TOTP code.

@@ -32,13 +32,13 @@ export function useTransactionReimbursements(transactionId: number) {
 }
 
 /** Candidates for the other side; `search` (already trimmed and settled) narrows them by text. */
-export function useReimbursementSuggestions(transactionId: number, search: string) {
+export function useReimbursementSuggestions(transactionId: number, search: string, enabled = true) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useReimbursementSuggestions requires an authenticated runtime')
   return useQuery({
     queryKey: reimbursementSuggestionsKey(runtime.epochId, transactionId, search),
     queryFn: () => runtime.apiClient.read(createReimbursementSuggestionsEndpoint(transactionId, { search })),
-    enabled: validId(transactionId),
+    enabled: enabled && validId(transactionId),
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

@@ -14,7 +14,7 @@ import { isMerchantUsable, usableMerchantKeys } from '@service/transaction/merch
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, NotFoundError } from '@utils/errors';
-import { MAX_TEMPLATE_DESCRIPTION_LENGTH, MAX_TEMPLATE_NAME_LENGTH, MAX_TEMPLATE_NOTES_LENGTH } from '@validators/transaction-template';
+import { MAX_TEMPLATE_DESCRIPTION_LENGTH, MAX_TEMPLATE_NAME_LENGTH, MAX_TEMPLATE_NOTES_LENGTH, MAX_TEMPLATE_POSITION } from '@validators/transaction-template';
 
 /**
  * Saved manual entries ("templates") for frequent cash or offline transactions.
@@ -243,7 +243,9 @@ async function nextPosition(em: EntityManager, actor: TransactionTemplateActor):
     ownedWhere(em, actor, { deletedAt: null }),
     { orderBy: { position: 'DESC' } },
   );
-  return last ? last.position + 1 : 0;
+  // Equal positions are ordered by the template ID, so a new template still
+  // goes last when the previous position is already at the column's limit.
+  return last ? Math.min(last.position + 1, MAX_TEMPLATE_POSITION) : 0;
 }
 
 function ownedWhere(em: EntityManager, actor: TransactionTemplateActor, extra: Record<string, unknown>) {

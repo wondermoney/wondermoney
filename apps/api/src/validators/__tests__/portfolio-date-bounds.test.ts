@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   confirmPortfolioImportColumnMappingRequestSchema,
   createPortfolioTransactionRequestSchema,
+  getPortfoliosMetricsRequestSchema,
   putAssetPriceOverrideRequestSchema,
   updatePortfolioTransactionRequestSchema,
 } from '../portfolio';
@@ -53,5 +54,12 @@ describe('portfolio date bounds', () => {
     const confirm = (asOfDate: string) => confirmPortfolioImportColumnMappingRequestSchema.safeParse({ body: { asOfDate, columnMapping: {} }, params: { importSessionId: 1 } });
     expect(confirm('1900-01-01').success).toBe(true);
     expect(confirm('1899-12-31').success).toBe(false);
+  });
+});
+
+describe('portfolio metrics date', () => {
+  it('rejects a nonexistent from day before computing portfolio metrics', () => {
+    expect(getPortfoliosMetricsRequestSchema.safeParse({ query: { fromDate: '2026-02-31' } }).error?.issues[0]?.path).toEqual(['query', 'fromDate']);
+    expect(getPortfoliosMetricsRequestSchema.parse({ query: { fromDate: '2024-02-29T10:00:00+01:00' } }).query.fromDate).toEqual(new Date('2024-02-29T09:00:00Z'));
   });
 });

@@ -11,7 +11,7 @@ import {
   isReportRangeAllowed,
   MAX_REPORT_RANGE_DAYS,
 } from "@wondermoney/shared/report-range";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   allTimeDateRange,
@@ -29,8 +29,18 @@ describe.each(["Europe/Lisbon", "America/New_York", "Australia/Sydney"])(
       process.env.TZ = zone;
     });
     afterEach(() => {
+      vi.useRealTimers();
       if (originalZone === undefined) delete process.env.TZ;
       else process.env.TZ = originalZone;
+    });
+
+    it("falls back for an impossible date embedded in a report link", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 3, 5, 12));
+      const to = new Date(2026, 3, 5, 23, 59, 59, 999).toISOString();
+      const params = new URLSearchParams({ from: "2026-02-30T00:00:00.000Z", to });
+      const defaults = buildReportFilters(new URLSearchParams({ to }), zone);
+      expect(buildReportFilters(params, zone).fromDate).toBe(defaults.fromDate);
     });
 
     it("sends an All time range the API accepts, whatever day it is", () => {

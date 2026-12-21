@@ -129,11 +129,25 @@ export function MerchantDetailsForm({
   const serverError = form.formState.errors.root?.server?.message;
 
   const onSubmit = async (values: MerchantDetailsValues) => {
+    const patch = merchantDetailsPatch(values);
+    const initial = merchantDetailsPatch({
+      website: form.formState.defaultValues?.website ?? "",
+      logoUrl: form.formState.defaultValues?.logoUrl ?? "",
+    });
+    const changes = {
+      ...(patch.website === initial.website ? {} : { website: patch.website }),
+      ...(patch.logoUrl === initial.logoUrl ? {} : { logoUrl: patch.logoUrl }),
+    };
+
+    if (changes.website === undefined && changes.logoUrl === undefined) {
+      onCancel();
+      return;
+    }
     form.clearErrors("root.server");
     try {
       const { transactionMerchant } = await editMerchant.mutateAsync({
         transactionMerchantKey: merchant.transactionMerchantKey,
-        ...merchantDetailsPatch(values),
+        ...changes,
       });
       toast.success(t("saved"));
       onSaved(transactionMerchant);

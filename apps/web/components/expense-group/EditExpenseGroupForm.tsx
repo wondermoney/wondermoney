@@ -41,8 +41,9 @@ export function EditExpenseGroupForm({
   const update = useUpdateExpenseGroup(group.expenseGroupKey);
   const currencies = useCurrencies();
 
-  const [name, setName] = useState(group.name);
-  const [currency, setCurrency] = useState(group.currencyCode);
+  const [initial] = useState(group);
+  const [name, setName] = useState(initial.name);
+  const [currency, setCurrency] = useState(initial.currencyCode);
   const [submitted, setSubmitted] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -50,6 +51,7 @@ export function EditExpenseGroupForm({
   const currencyCodes = Array.from(
     new Set([
       group.currencyCode,
+      currency,
       ...(currencies.data?.currencies ?? []).map((c) => c.code),
     ]),
   );
@@ -58,7 +60,7 @@ export function EditExpenseGroupForm({
   const submit = async () => {
     setSubmitted(true);
     if (nameMissing) return;
-    const changes = groupEditChanges(group, { name, currencyCode: currency });
+    const changes = groupEditChanges(initial, { name, currencyCode: currency });
     if (!changes) {
       onDone();
       return;

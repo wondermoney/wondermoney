@@ -454,6 +454,18 @@ describe('credit card statement', () => {
     expect(view.getByRole('button', { name: 'Retry' })).toBeOnTheScreen()
   })
 
+  it('keeps already-loaded statement transactions visible if their refresh fails', async () => {
+    mockStatementDetail.mockReturnValue({
+      isLoading: false,
+      error: new Error('offline'),
+      data: { statement: { ...statement, transactions: [{ transactionKey: 1, amount: 42, description: 'Cafe', merchantName: 'North Cafe', transactionDate: '2026-01-12' }] } },
+      refetch: jest.fn(),
+    })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...openBanking, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: null } } })
+    expect(view.getByText('North Cafe')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Retry' })).toBeOnTheScreen()
+  })
+
   it('omits the section for an account that is not a card', async () => {
     const { view } = await renderScreen({ status: 'loaded', data: openBanking })
     expect(view.queryByTestId('credit-card-statement')).not.toBeOnTheScreen()

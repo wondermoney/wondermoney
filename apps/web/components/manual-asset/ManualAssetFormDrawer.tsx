@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -36,6 +36,7 @@ import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import {
   MANUAL_ASSET_KINDS,
   type ManualAsset,
+  type UpdateManualAssetRequest,
 } from "@/lib/api/manual-asset/types";
 import {
   useCreateManualAsset,
@@ -138,7 +139,7 @@ export default function ManualAssetFormDrawer({
       // (the effect below); never a guessed one in the meantime.
       currencyKey: asset?.currencyKey ?? "",
       value: asset?.lastValuation?.value ?? "",
-      valuationDate: asset?.lastValuation?.date ?? dayString(new Date()),
+      valuationDate: asset?.lastValuation?.date ?? "",
       purchasePrice: asset?.purchasePrice ?? undefined,
       purchaseDate: asset?.purchaseDate ?? "",
       growthRatePercent: asset?.growthRule?.annualRatePercent ?? undefined,
@@ -156,9 +157,18 @@ export default function ManualAssetFormDrawer({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  const assetKey = asset?.manualAssetKey;
+  const original = useRef(asset);
+  const resetDraft = useEffectEvent(() => {
+    original.current = asset;
+    form.reset({
+      ...defaultValues,
+      valuationDate: defaultValues.valuationDate || dayString(new Date()),
+    });
+  });
   useEffect(() => {
-    if (open) form.reset(defaultValues);
-  }, [open, defaultValues, form]);
+    if (open) resetDraft();
+  }, [open, assetKey]);
   useEffect(() => {
     if (
       open &&
@@ -194,20 +204,35 @@ export default function ManualAssetFormDrawer({
       ...(canChangePrivacy ? { isPrivate: values.isPrivate } : {}),
     };
     try {
-      if (asset && wallet) {
-        await updateMutation.mutateAsync({
-          manualAssetId: asset.manualAssetKey,
-          payload: {
-            name: shared.name,
-            notes: shared.notes,
-            ...(canChangePrivacy ? { isPrivate: values.isPrivate } : {}),
-          },
-        });
-      } else if (asset) {
-        await updateMutation.mutateAsync({
-          manualAssetId: asset.manualAssetKey,
-          payload: shared,
-        });
+      if (asset) {
+        const initial = original.current ?? asset;
+        const changes: UpdateManualAssetRequest = {};
+        if (shared.name !== initial.name) changes.name = shared.name;
+        if (shared.notes !== initial.notes) changes.notes = shared.notes;
+        if (canChangePrivacy && values.isPrivate !== initial.isPrivate) {
+          changes.isPrivate = values.isPrivate;
+        }
+        if (!wallet) {
+          if (shared.kind !== initial.kind) changes.kind = shared.kind;
+          if (shared.purchasePrice !== initial.purchasePrice) {
+            changes.purchasePrice = shared.purchasePrice;
+          }
+          if (shared.purchaseDate !== initial.purchaseDate) {
+            changes.purchaseDate = shared.purchaseDate;
+          }
+          if (
+            shared.growthRule?.annualRatePercent !== initial.growthRule?.annualRatePercent ||
+            shared.growthRule?.startDate !== initial.growthRule?.startDate
+          ) {
+            changes.growthRule = shared.growthRule;
+          }
+        }
+        if (Object.keys(changes).length > 0) {
+          await updateMutation.mutateAsync({
+            manualAssetId: asset.manualAssetKey,
+            payload: changes,
+          });
+        }
       } else {
         const created = await createMutation.mutateAsync({
           ...shared,
@@ -246,7 +271,10 @@ export default function ManualAssetFormDrawer({
       }
     >
       <Form {...form}>
-        <FormContent id={FORM_ID} onSubmit={form.handleSubmit(submit)}>
+        <FormContent
+          id={FORM_ID}
+          onSubmit={(event) => void form.handleSubmit(submit)(event)}
+        >
           <FormField
             control={form.control}
             name="name"

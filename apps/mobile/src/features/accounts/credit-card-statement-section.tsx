@@ -126,24 +126,32 @@ export function CreditCardStatementSection({ state, currency, locale, accountId 
 function StatementTransactions({ currency, detail, locale }: { currency: string; detail: ReturnType<typeof useCreditCardStatementDetail>; locale: string }) {
   const { t } = useTranslation()
   if (detail.isLoading) return <Text accessibilityRole="alert" tone="muted" variant="meta">{t('creditCardStatement.transactionsLoading')}</Text>
-  if (detail.error) return <Notice action={<Button label={t('common.retry')} onPress={() => { void detail.refetch() }} size="sm" variant="outline" />} message={t(detail.error instanceof Error && 'code' in detail.error && detail.error.code === 'invalid-response' ? 'creditCardStatement.transactionsInvalid' : 'creditCardStatement.transactionsError')} />
+  const failure = detail.error ? (
+    <Notice action={<Button label={t('common.retry')} onPress={() => { void detail.refetch() }} size="sm" variant="outline" />} message={t(detail.error instanceof Error && 'code' in detail.error && detail.error.code === 'invalid-response' ? 'creditCardStatement.transactionsInvalid' : 'creditCardStatement.transactionsError')} />
+  ) : null
   const transactions = detail.data?.statement.transactions
-  if (!transactions) return null
-  if (transactions.length === 0) return <Text tone="muted" variant="meta">{t('creditCardStatement.transactionsEmpty')}</Text>
+  if (!transactions) return failure
   return (
     <View style={{ paddingTop: themeTokens.spacing[3] }} testID="credit-card-statement-transactions">
-      <Text accessibilityRole="header" variant="metaStrong">{t('creditCardStatement.transactionsTitle')}</Text>
-      <List>
-        {transactions.map((transaction, index) => (
-          <ListRow
-            key={transaction.transactionKey}
-            figure={<Amount currency={currency} locale={locale} value={transaction.amount} />}
-            meta={[transaction.transactionDate ? formatStatementDate(transaction.transactionDate, locale) : null]}
-            separated={index > 0}
-            title={transaction.merchantName ?? transaction.description ?? t('creditCardStatement.transactionUnavailable')}
-          />
-        ))}
-      </List>
+      {failure}
+      {transactions.length === 0 ? (
+        <Text tone="muted" variant="meta">{t('creditCardStatement.transactionsEmpty')}</Text>
+      ) : (
+        <>
+          <Text accessibilityRole="header" variant="metaStrong">{t('creditCardStatement.transactionsTitle')}</Text>
+          <List>
+            {transactions.map((transaction, index) => (
+              <ListRow
+                key={transaction.transactionKey}
+                figure={<Amount currency={currency} locale={locale} value={transaction.amount} />}
+                meta={[transaction.transactionDate ? formatStatementDate(transaction.transactionDate, locale) : null]}
+                separated={index > 0}
+                title={transaction.merchantName ?? transaction.description ?? t('creditCardStatement.transactionUnavailable')}
+              />
+            ))}
+          </List>
+        </>
+      )}
     </View>
   )
 }

@@ -7,7 +7,7 @@ export type BudgetVsActualRowViewModel = Readonly<{
   budgeted: number
   actual: number
   variance: number
-  percentUsed: number
+  percentUsed: number | null
   overBudget: boolean
 }>
 
@@ -18,7 +18,8 @@ export type BudgetVsActualReportViewModel = Readonly<{
 
 const mapRow = (row: BudgetVsActualRow): BudgetVsActualRowViewModel => ({
   ...row,
-  overBudget: row.percentUsed > 100,
+  percentUsed: row.budgeted > 0 ? row.percentUsed : null,
+  overBudget: row.variance < 0,
 })
 
 /** Mirrors web's sortByPercentUsedDesc (BudgetVsActualReport.tsx) — most-overspent categories

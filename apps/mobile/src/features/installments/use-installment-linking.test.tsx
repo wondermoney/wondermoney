@@ -33,6 +33,19 @@ describe('useInstallmentLinking', () => {
 
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset() })
 
+  it('refetches the same candidates after a failed search', async () => {
+    mockRead.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ transactions: [charge(904, '2026-11-06', -25)] })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useInstallmentLinking(planDetailFixture), { wrapper })
+    await act(async () => { hook.result.current.open(3) })
+    await waitFor(() => expect(hook.result.current.candidates.status).toBe('error'))
+    await act(async () => { hook.result.current.retryCandidates() })
+    await waitFor(() => expect(hook.result.current.candidates).toMatchObject({ status: 'loaded', rows: [{ transactionKey: 904 }] }))
+    expect(mockRead.mock.calls[0][0].path).toBe(mockRead.mock.calls[1][0].path)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('searches and links positive statement payments only after opting in', async () => {
     mockRead.mockResolvedValue({ transactions: [charge(904, '2026-11-06', 25), charge(905, '2026-11-07', 80)] })
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit({ installmentPlan: planDetailFixture }); return { installmentPlan: planDetailFixture } })

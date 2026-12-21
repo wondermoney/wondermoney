@@ -30,7 +30,7 @@ const loaded: ExpenseGroupDetailState = {
 async function renderScreen(canWrite: boolean, state = loaded) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
-  const view = await render(
+  const screen = (current: ExpenseGroupDetailState) => (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <ExpenseGroupDetailScreen
@@ -40,12 +40,13 @@ async function renderScreen(canWrite: boolean, state = loaded) {
           onBack={jest.fn()}
           onDeleted={jest.fn()}
           onRefresh={jest.fn()}
-          state={state}
+          state={current}
         />
       </I18nextProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
-  return { view, client }
+  const view = await render(screen(state))
+  return { view, client, refresh: (current: ExpenseGroupDetailState) => view.rerender(screen(current)) }
 }
 
 const written = () => mockWrite.mock.calls.map(([endpoint, options]) => ({ method: endpoint.method, path: endpoint.path, body: options.body }))
@@ -65,6 +66,16 @@ it('shows how much of a reduced settlement counted on the group balance', async 
 })
 
 describe('Edit group', () => {
+  it('keeps a currency update made elsewhere out of the name edit', async () => {
+    const { view, refresh } = await renderScreen(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Edit group' }))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Porto trip')
+    await refresh({ ...loaded, group: { ...groupFixture, currencyCode: 'USD' } })
+    await fireEvent.press(view.getByTestId('expense-group-edit-save'))
+
+    await waitFor(() => expect(written()).toEqual([{ method: 'PATCH', path: '/v1/expense-groups/4', body: { name: 'Porto trip' } }]))
+  })
+
   it('renames the group and changes its currency, sending only what changed, then refreshes the group', async () => {
     const { view, client } = await renderScreen(true)
     const invalidate = jest.spyOn(client, 'invalidateQueries')

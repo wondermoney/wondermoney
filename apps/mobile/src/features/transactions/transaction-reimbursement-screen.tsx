@@ -68,26 +68,26 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
     const timer = setTimeout(() => setSettledSearch(next), SUGGESTION_SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [search, settledSearch])
-  const suggestions = useReimbursementSuggestions(transaction.id, settledSearch)
   const link = useLinkReimbursement()
   const unlink = useUnlinkReimbursement()
   const [chosen, setChosen] = useState<ReimbursementSuggestionDto | null>(null)
   const [amount, setAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
 
+  const linksReady = links.isSuccess && !links.isFetching
   const currency = links.data?.currencyCode ?? transaction.settlementCurrency
-  const existing: readonly ReimbursementLinkDto[] = links.data?.links ?? transaction.reimbursements
+  const existing: readonly ReimbursementLinkDto[] = linksReady ? links.data.links : []
   const hasExpiredLink = existing.some((item) => item.expired)
   const hasReducedLink = existing.some(isReducedReimbursementLink)
-  // What is left of this refund to link: the server's figure once it is in, else the row's own.
-  const remaining = links.data?.remainingAmount
-    ?? Math.max(0, (transaction.settlementAmount ?? 0) - existing.reduce((sum, item) => sum + item.amount, 0))
+  const remaining = links.data?.remainingAmount ?? 0
   const net = links.data?.netAmount ?? remaining
   const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
   const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
-  const fullyLinked = links.data !== undefined && amountToUnits(remaining) === 0n
+  const fullyLinked = linksReady && amountToUnits(remaining) === 0n
+  const suggestions = useReimbursementSuggestions(transaction.id, settledSearch, linksReady && !fullyLinked)
+
   const pending = link.isPending || unlink.isPending
-  const canSave = chosen !== null && read.units !== null && read.error === null && !pending && !fullyLinked
+  const canSave = linksReady && chosen !== null && read.units !== null && read.error === null && !pending && !fullyLinked
 
   const money = (value: number) => (currency ? formatMoneyForDisplay(value, { locale, currency }, amountsHidden) : String(value))
   const failureMessage = (caught: unknown) => t(`transactions.reimbursement.errors.${classifyReimbursementFailure(caught)}`)
@@ -161,15 +161,19 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
               <Text tone="muted" variant="meta">{t('transactions.reimbursement.amountIn')}</Text>
               <Amount currency={currency} locale={locale} size="amountLarge" value={transaction.settlementAmount} />
             </View>
-            <View style={styles.figureRow} testID="transaction-reimbursement-remaining">
-              <Text tone="muted" variant="meta">{t('transactions.reimbursement.left')}</Text>
-              <Amount currency={currency} locale={locale} size="amount" value={remaining} />
-            </View>
-            {net !== remaining ? (
-              <View style={styles.figureRow}>
-                <Text tone="muted" variant="meta">{t('transactions.reimbursement.stillIncome')}</Text>
-                <Amount currency={currency} locale={locale} size="amount" value={net} />
-              </View>
+            {linksReady ? (
+              <>
+                <View style={styles.figureRow} testID="transaction-reimbursement-remaining">
+                  <Text tone="muted" variant="meta">{t('transactions.reimbursement.left')}</Text>
+                  <Amount currency={currency} locale={locale} size="amount" value={remaining} />
+                </View>
+                {net !== remaining ? (
+                  <View style={styles.figureRow}>
+                    <Text tone="muted" variant="meta">{t('transactions.reimbursement.stillIncome')}</Text>
+                    <Amount currency={currency} locale={locale} size="amount" value={net} />
+                  </View>
+                ) : null}
+              </>
             ) : null}
             {currency ? <Text tone="muted" variant="label">{t('transactions.reimbursement.currencyHint', { currency })}</Text> : null}
           </View>
@@ -195,7 +199,16 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
             </View>
           ) : null}
 
-          {fullyLinked ? (
+          {!linksReady ? (
+            links.isError && !links.isFetching ? (
+              <View accessibilityRole="alert" style={styles.inline}>
+                <Text tone="muted" variant="meta">{t('transactions.reimbursement.linkLoadError')}</Text>
+                <Button label={t('common.retry')} onPress={() => void links.refetch()} size="sm" variant="outline" />
+              </View>
+            ) : (
+              <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
+            )
+          ) : fullyLinked ? (
             hasExpiredLink || hasReducedLink ? null : <Text tone="muted" variant="meta">{t('transactions.reimbursement.fullyLinked')}</Text>
           ) : (
             <View style={styles.section}>
