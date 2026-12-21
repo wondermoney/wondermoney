@@ -150,7 +150,6 @@ function buildBaseSchema(
       z.number().min(0).max(100).optional(),
     ),
     rateType: z.enum(["FIXED", "VARIABLE", "UNKNOWN"]),
-    paymentDayOfMonth: z.coerce.number<number>().min(1).max(31).optional(),
     termMonths: z.coerce.number<number>().int().positive().optional(),
     includeInNetWorth: z.boolean(),
     // An asset's key, or NO_SECURED_ASSET.
@@ -212,7 +211,6 @@ export default function LoanFormDrawer({
       // would rewrite the rate before every change.
       interestRatePercent: initialRate != null ? initialRate / 100 : undefined,
       rateType: (loan as LoanDetail | undefined)?.rateType ?? "FIXED",
-      paymentDayOfMonth: loan?.paymentDayOfMonth ?? 1,
       termMonths: loan?.termMonths ?? undefined,
       includeInNetWorth: loan?.includeInNetWorth ?? true,
       securedAssetKey: loan?.securedAsset
@@ -285,7 +283,6 @@ export default function LoanFormDrawer({
           ? Math.round(values.interestRatePercent * 100)
           : undefined,
       rateType: values.rateType,
-      paymentDayOfMonth: values.paymentDayOfMonth ?? undefined,
       termMonths: values.termMonths ?? undefined,
       // No maturityDate input exists in this form yet; derive it from the
       // term when possible instead of ever sending "" (see

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, test, vi } from "vitest";
 
+import type { Goal } from "@/lib/api/goals/types";
+
 import commonMessages from "../../messages/en/common.json";
 import GoalEditDialog from "./GoalEditDialog";
 
@@ -20,32 +22,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const goal: Goal = {
+  goalKey: 3,
+  name: "Old name",
+  status: "active",
+  targetAmount: 100,
+  targetDate: "2020-04-14T00:00:00.000Z",
+};
+
 function renderGoalEditor() {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
-  render(
+  const editor = (current: Goal) => (
     <NextIntlClientProvider
       locale="en"
       messages={commonMessages}
       timeZone="UTC"
     >
-      <GoalEditDialog
-        goal={{
-          goalKey: 3,
-          name: "Old name",
-          status: "active",
-          targetAmount: 100,
-          targetDate: "2020-04-14T00:00:00.000Z",
-        }}
-        isOpen
-        onOpenChange={vi.fn()}
-      />
-    </NextIntlClientProvider>,
+      <GoalEditDialog goal={current} isOpen onOpenChange={vi.fn()} />
+    </NextIntlClientProvider>
   );
+  const view = render(editor(goal));
+  return (current: Goal) => view.rerender(editor(current));
 }
+
+test("keeps a draft on refresh and saves only the fields edited", async () => {
+  const user = userEvent.setup();
+  const refresh = renderGoalEditor();
+  const name = screen.getByDisplayValue("Old name");
+  await user.clear(name);
+  await user.type(name, "My draft");
+  refresh({
+    ...goal,
+    name: "Remote name",
+    targetAmount: 200,
+    targetDate: "2021-08-15",
+  });
+
+  expect(screen.getByDisplayValue("My draft")).toBe(name);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith({ name: "My draft" }),
+  );
+});
 
 test("renames a goal while keeping a deadline that has passed", async () => {
   const user = userEvent.setup();

@@ -2339,6 +2339,7 @@
     "debt-payoff-date": "Data di estinzione",
     "debt-never": "Mai",
     "debt-time-to-payoff": "Tempo per l'estinzione",
+    "debt-no-payoff": "Nessuna estinzione nel periodo previsto",
     "debt-total-interest": "Interessi totali",
     "debt-monthly-payment": "Pagamento mensile",
     "debt-balance": "Saldo",

@@ -2339,6 +2339,7 @@
     "debt-payoff-date": "Data de quitação",
     "debt-never": "Nunca",
     "debt-time-to-payoff": "Tempo até quitar",
+    "debt-no-payoff": "Sem liquidação no período projetado",
     "debt-total-interest": "Juros totais",
     "debt-monthly-payment": "Pagamento mensal",
     "debt-balance": "Saldo",

@@ -46,7 +46,10 @@ function StrategyChart({
   });
 
   const config: ChartConfig = {
-    interest: { color: "var(--chart-1)", label: t("goals.debt-total-interest") },
+    interest: {
+      color: "var(--chart-1)",
+      label: t("goals.debt-total-interest"),
+    },
   };
 
   return (
@@ -80,7 +83,9 @@ export default function DebtStrategySection() {
     return (
       <Card className="p-4">
         <p className="text-muted-foreground text-sm">
-          {t("fx.missing-rates", { currencies: data.unconvertedCurrencies.join(", ") })}
+          {t("fx.missing-rates", {
+            currencies: data.unconvertedCurrencies.join(", "),
+          })}
         </p>
       </Card>
     );
@@ -88,12 +93,17 @@ export default function DebtStrategySection() {
   if (!data?.avalanche || !data.snowball || data.debts.length < 2) return null;
 
   const { avalanche, snowball } = data;
-  const interestSaved = snowball.totalInterest - avalanche.totalInterest;
-
   const cards = [
     { key: "avalanche" as const, strategy: avalanche },
     { key: "snowball" as const, strategy: snowball },
-  ];
+  ].map((card) => ({
+    ...card,
+    reachesPayoff: card.strategy.perDebt.every((debt) => debt.months !== null),
+  }));
+  const bothReachPayoff = cards.every((card) => card.reachesPayoff);
+  const interestSaved = bothReachPayoff
+    ? snowball.totalInterest - avalanche.totalInterest
+    : 0;
 
   return (
     <Card className="space-y-5 p-5">
@@ -107,18 +117,16 @@ export default function DebtStrategySection() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {cards.map(({ key, strategy }) => {
-          const isCheaper = strategy.totalInterest <= Math.min(avalanche.totalInterest, snowball.totalInterest);
+        {cards.map(({ key, strategy, reachesPayoff }) => {
+          const isCheaper =
+            key === "avalanche" ? interestSaved > 0 : interestSaved < 0;
           return (
-            <div
-              key={key}
-              className="bg-muted/40 space-y-2 rounded-lg p-4"
-            >
+            <div key={key} className="bg-muted/40 space-y-2 rounded-lg p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-foreground text-sm font-medium">
                   {t(`goals.debt-strategy-${key}`)}
                 </h3>
-                {isCheaper && interestSaved !== 0 && (
+                {isCheaper && (
                   <Badge variant="success" className="gap-1">
                     <TrendingDown className="size-3" aria-hidden="true" />
                     {t("goals.debt-strategy-recommended")}
@@ -134,7 +142,9 @@ export default function DebtStrategySection() {
                     {t("goals.debt-time-to-payoff")}
                   </dt>
                   <dd className="text-foreground font-mono text-sm font-semibold">
-                    {formatMonths(strategy.months, t)}
+                    {reachesPayoff
+                      ? formatMonths(strategy.months, t)
+                      : t("goals.debt-no-payoff")}
                   </dd>
                 </div>
                 <div>
@@ -142,11 +152,13 @@ export default function DebtStrategySection() {
                     {t("goals.debt-total-interest")}
                   </dt>
                   <dd className="text-foreground font-mono text-sm font-semibold">
-                    {formatGoalCurrency(
-                      strategy.totalInterest,
-                      currencyCode,
-                      locale,
-                    )}
+                    {reachesPayoff
+                      ? formatGoalCurrency(
+                          strategy.totalInterest,
+                          currencyCode,
+                          locale,
+                        )
+                      : "—"}
                   </dd>
                 </div>
               </dl>
@@ -163,34 +175,36 @@ export default function DebtStrategySection() {
         </p>
       )}
 
-      <Tabs defaultValue="avalanche">
-        <TabsList>
-          <TabsTrigger value="avalanche">
-            {t("goals.debt-strategy-avalanche")}
-          </TabsTrigger>
-          <TabsTrigger value="snowball">
-            {t("goals.debt-strategy-snowball")}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="avalanche" className="pt-3">
-          <StrategyChart
-            currencyCode={currencyCode}
-            locale={locale}
-            names={names}
-            strategy={avalanche}
-            t={t}
-          />
-        </TabsContent>
-        <TabsContent value="snowball" className="pt-3">
-          <StrategyChart
-            currencyCode={currencyCode}
-            locale={locale}
-            names={names}
-            strategy={snowball}
-            t={t}
-          />
-        </TabsContent>
-      </Tabs>
+      {bothReachPayoff && (
+        <Tabs defaultValue="avalanche">
+          <TabsList>
+            <TabsTrigger value="avalanche">
+              {t("goals.debt-strategy-avalanche")}
+            </TabsTrigger>
+            <TabsTrigger value="snowball">
+              {t("goals.debt-strategy-snowball")}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="avalanche" className="pt-3">
+            <StrategyChart
+              currencyCode={currencyCode}
+              locale={locale}
+              names={names}
+              strategy={avalanche}
+              t={t}
+            />
+          </TabsContent>
+          <TabsContent value="snowball" className="pt-3">
+            <StrategyChart
+              currencyCode={currencyCode}
+              locale={locale}
+              names={names}
+              strategy={snowball}
+              t={t}
+            />
+          </TabsContent>
+        </Tabs>
+      )}
     </Card>
   );
 }

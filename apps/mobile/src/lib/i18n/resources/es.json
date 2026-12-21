@@ -3169,6 +3169,7 @@
       "recommended": "Menos intereses",
       "savings": "La avalancha ahorra {{amount}} en intereses frente a la bola de nieve.",
       "timeToPayoff": "Tiempo hasta liquidar",
+      "noPayoff": "Sin liquidación en el periodo previsto",
       "totalInterest": "Intereses totales",
       "years_one": "{{count}} año",
       "years_other": "{{count}} años",

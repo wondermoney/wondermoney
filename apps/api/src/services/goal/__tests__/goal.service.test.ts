@@ -562,7 +562,7 @@ describe('GoalService', () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
     const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
-    const transaction = Object.assign(new Transaction(), { appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
+    const transaction = Object.assign(new Transaction(), { appuserCurrencyKey: { currencyKey: 33 }, appuserSettlementAmount: -50, settlementAmount: -50, transactionKey: 7 });
     em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
     em.find.mockImplementation((Entity) => {
       if (Entity === GoalTransactionFunding) return [];
@@ -581,6 +581,23 @@ describe('GoalService', () => {
     expect(em.transactional).toHaveBeenCalled();
     const transactionLookup = em.findOne.mock.calls.find(([Entity]) => Entity === Transaction);
     expect(transactionLookup?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+  });
+
+  it('rejects funding a transaction whose booked currency differs from the goal currency', async () => {
+    const { GoalService } = await import('../goal.service');
+    const service = new GoalService(emManager);
+    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE });
+    const transaction = Object.assign(new Transaction(), {
+      appuserCurrencyKey: { currencyKey: 44 },
+      appuserSettlementAmount: -50,
+      settlementCurrencyKey: goal.currencyKey,
+      transactionKey: 7,
+    });
+    em.findOne.mockImplementation((Entity) => (Entity === Goal ? goal : transaction));
+    em.find.mockImplementation((Entity) => (Entity === GoalActivity ? [{ amount: 100, type: GoalActivityType.ASSIGNED }] : []));
+
+    await expect(service.fundTransactionFromGoal({ amount: 50, appuserKey: 11, goalKey: 1, tenantKey: 22, transactionKey: 7 })).rejects.toThrow('Currency must match goal currency');
+    expect(em.persist).not.toHaveBeenCalled();
   });
 
   it('funds a transaction partially and enforces remaining amount', async () => {
@@ -831,14 +848,32 @@ describe('GoalService', () => {
   it('applies currencyKey when provided during update', async () => {
     const { GoalService } = await import('../goal.service');
     const service = new GoalService(emManager);
-    const goal = Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, status: GoalStatus.ACTIVE, targetAmount: 1000 });
     em.findOne.mockResolvedValue(goal);
+    em.find.mockResolvedValue([{ type: GoalActivityType.GOAL_UPDATED }]);
     em.flush.mockResolvedValue(undefined);
     em.flush.mockResolvedValue(undefined);
 
     await service.updateGoal({ appuserKey: 11, currencyKey: 44, goalKey: 1, tenantKey: 22 });
 
     expect(goal.currencyKey).toEqual({ currencyKey: 44 });
+  });
+
+  it('preserves the original currency after monetary activity even at a zero balance', async () => {
+    const { GoalService } = await import('../goal.service');
+    const service = new GoalService(emManager);
+    const goal = Object.assign(new Goal(), { currencyKey: { currencyKey: 33 }, goalKey: 1, name: 'Trip', status: GoalStatus.ACTIVE, targetAmount: 1000 });
+    em.findOne.mockResolvedValue(goal);
+    em.find.mockResolvedValue([
+      { amount: 100, type: GoalActivityType.ASSIGNED },
+      { amount: 100, type: GoalActivityType.MOVED_OUT },
+    ]);
+
+    const input = { appuserKey: 11, currencyKey: 44, goalKey: 1, name: 'Renamed', tenantKey: 22 };
+    await expect(service.updateGoal(input)).rejects.toBeInstanceOf(BadRequestError);
+    expect(goal).toMatchObject({ currencyKey: { currencyKey: 33 }, name: 'Trip' });
+    expect(em.persist).not.toHaveBeenCalled();
+    await expect(service.updateGoal({ ...input, currencyKey: 33 })).resolves.toMatchObject({ name: 'Renamed' });
   });
 
   it('rejects archiving when balance is non-zero', async () => {

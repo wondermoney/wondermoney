@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { acceptTransactionOCRImportRequestSchema, createOfflineAccountRequestSchema, createTransactionRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+import { acceptTransactionOCRImportRequestSchema, createOfflineAccountRequestSchema, createTransactionRequestSchema, getAccountsForecastRequestSchema, getTransactionMerchantsRequestSchema, transactionOCRModelOutputSchema, updateAccountRequestSchema } from '../account';
+
+describe('getAccountsForecastRequestSchema', () => {
+  it('accepts a single decimal day count and defaults to 30 days when omitted', () => {
+    expect(getAccountsForecastRequestSchema.parse({ query: {} }).query.days).toBe(30);
+    expect(getAccountsForecastRequestSchema.parse({ query: { days: '90' } }).query.days).toBe(90);
+    for (const days of ['3e1', '0x1e', ['30'], '29', '91']) {
+      expect(getAccountsForecastRequestSchema.safeParse({ query: { days } }).success).toBe(false);
+    }
+  });
+});
 
 describe('createOfflineAccountRequestSchema', () => {
   const baseBody = { currencyId: 1, currentBalance: 100, name: 'Cash' };

@@ -138,7 +138,7 @@ export default function ManualAssetFormDrawer({
       // A new asset starts in the viewer's currency once the list has loaded
       // (the effect below); never a guessed one in the meantime.
       currencyKey: asset?.currencyKey ?? "",
-      value: asset?.lastValuation?.value ?? "",
+      value: asset ? (asset.lastValuation?.value ?? 0) : "",
       valuationDate: asset?.lastValuation?.date ?? "",
       purchasePrice: asset?.purchasePrice ?? undefined,
       purchaseDate: asset?.purchaseDate ?? "",

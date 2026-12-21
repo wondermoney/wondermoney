@@ -3169,6 +3169,7 @@
       "recommended": "Meno interessi",
       "savings": "Il metodo valanga fa risparmiare {{amount}} di interessi rispetto alla palla di neve.",
       "timeToPayoff": "Tempo per l'estinzione",
+      "noPayoff": "Nessuna estinzione nel periodo previsto",
       "totalInterest": "Interessi totali",
       "years_one": "{{count}} anno",
       "years_other": "{{count}} anni",
