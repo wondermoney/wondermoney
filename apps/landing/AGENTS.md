@@ -421,13 +421,17 @@ fetches it:
 - Preview, CI and local builds use the committed snapshots and call nothing.
   `LANDING_DAILY_SNAPSHOTS=1` fetches in any build, `=0` never; `LANDING_SNAPSHOT_FETCH_FAIL=1`
   makes every fetch fail, to see the fallback.
-- `.github/workflows/landing-daily-deploy.yml` calls a Vercel deploy hook at 05:23 UTC every day,
-  which rebuilds production from the commit `main` already has. `vercel.json` passes
+- `.github/workflows/landing-daily-deploy.yml` calls a Vercel deploy hook at 05:23 UTC every day
+  until `LANDING_DEPLOY_PROVIDER=coolify` is set in repository variables. The container workflow
+  then builds the same daily refresh instead; wire the production image deployment before
+  switching that variable. See `COOLIFY.md`. The Vercel hook
+  rebuilds production from the commit `main` already has. `vercel.json` passes
   `--always-build-production` to the ignored-build-step script so that rebuild is not skipped.
 - The committed snapshots are the fallback; the monthly data refresh keeps them recent.
 - Committed station snapshots hold no station names and no street addresses (`redacted: true`):
   many stations are sole traders named after their owner, and many streets are named after people.
-  Only a Vercel build (`VERCEL=1`), whose files are never committed, writes them; the page shows
+  Only throwaway deployment builds (Vercel with `VERCEL=1`, or the container builder with
+  `LANDING_EPHEMERAL_BUILD=1`), whose files are never committed, write them; the page shows
   the brand and locality ("GALP · Colmeias") when the name is missing. `fuelStations.test.ts` fails
   if a committed file carries either.
 - A locality can carry a surname too. With `LEAK_PATTERNS` set (the private leak patterns; the data

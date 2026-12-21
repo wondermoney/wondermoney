@@ -17,8 +17,8 @@
 //   LANDING_DAILY_SNAPSHOTS=1   fetch in any build          LANDING_DAILY_SNAPSHOTS=0   never fetch
 //   LANDING_SNAPSHOT_FETCH_FAIL=1   make every fetch fail, to check the fallback
 //
-// Station names and streets are written only inside a Vercel build (VERCEL=1), never into files
-// that could be committed (scripts/build-fuel-stations.mjs explains why).
+// Station names and streets are written only in disposable deployment builders,
+// never into local refresh files that could be committed.
 //
 //   node scripts/build-daily-snapshots.mjs [--force]   (--force fetches whatever the environment)
 
@@ -27,11 +27,11 @@ import * as fuelStations from "./build-fuel-stations.mjs";
 import * as goldPrice from "./build-gold-price.mjs";
 
 /**
- * Whether station names and streets may be written: only inside a Vercel build (VERCEL=1), whose
- * checkout is thrown away. Anywhere else the files may be committed, so they are redacted.
+ * Station names and streets may be written only in a throwaway deployment build:
+ * Vercel, or the container builder. Local refreshes remain redacted.
  */
 export function keepStationNames(env) {
-  return env.VERCEL === "1";
+  return env.VERCEL === "1" || env.LANDING_EPHEMERAL_BUILD === "1";
 }
 
 export const JOBS = [

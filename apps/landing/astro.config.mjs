@@ -4,6 +4,7 @@ import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
+import node from "@astrojs/node";
 import tailwindcss from "@tailwindcss/vite";
 import { getLegacyRedirects } from "./src/lib/legacySlugs.ts";
 import { createSitemapSerializer, isSitemapPage } from "./src/lib/sitemap.ts";
@@ -16,7 +17,9 @@ const locales = ["en", "pt", "es", "fr", "de", "it"];
 export default defineConfig({
   output: "server",
   // The function also serves /api/solar-production, which can wait up to 45 s for PVGIS.
-  adapter: vercel({ maxDuration: 60 }),
+  adapter: process.env.ASTRO_ADAPTER === "node"
+    ? node({ mode: "standalone", staticHeaders: true, bodySizeLimit: 1024 * 1024 })
+    : vercel({ maxDuration: 60 }),
   site: "https://wonder.money",
   trailingSlash: "never",
   redirects: Object.fromEntries(
