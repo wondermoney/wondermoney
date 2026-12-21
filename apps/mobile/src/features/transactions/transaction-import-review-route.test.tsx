@@ -166,6 +166,46 @@ describe('TransactionImportReviewRoute', () => {
     client.clear()
   })
 
+  it('hides old rows and disables commit while loading another filter', async () => {
+    fakeServer()
+    const { view, client } = await renderReview()
+    await view.findByText('Cafe')
+    const read = mockRead.getMockImplementation()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    mockRead.mockImplementationOnce(async (...args) => {
+      await promise
+      return read?.(...args)
+    })
+
+    await fireEvent.press(view.getByRole('tab', { name: 'Already in the account (1)' }))
+    expect(view.queryByText('Cafe')).not.toBeOnTheScreen()
+    expect(view.getByRole('progressbar')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Import 2 transactions' })).toBeDisabled()
+    expect(mockWrite).not.toHaveBeenCalled()
+
+    await act(async () => { resolve() })
+    expect(await view.findByText('Rent')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Import 2 transactions' })).toBeEnabled()
+    client.clear()
+  })
+
+  it('restores a refused row decision even if the following read fails', async () => {
+    fakeServer()
+    const { view, client } = await renderReview()
+    const row = await view.findByRole('checkbox', { name: 'Import row 2' })
+    const { promise, reject } = Promise.withResolvers<never>()
+    mockWrite.mockReturnValueOnce(promise)
+    mockRead.mockRejectedValueOnce(new ApiError('http', 503))
+
+    await fireEvent.press(row)
+    await waitFor(() => expect(view.getByRole('checkbox', { name: 'Import row 2' })).not.toBeChecked())
+    await act(async () => { reject(new ApiError('http', 503)) })
+    expect(await view.findByTestId('transaction-import-review-failure')).toBeOnTheScreen()
+    expect(view.getByRole('checkbox', { name: 'Import row 2' })).toBeChecked()
+    expect(view.getByRole('button', { name: 'Import 2 transactions' })).toBeDisabled()
+    client.clear()
+  })
+
   it('never commits an Actual Budget export, which needs its categories mapped on the web', async () => {
     const server = fakeServer({ format: 'actual' })
     const { view, client } = await renderReview()
@@ -179,7 +219,9 @@ describe('TransactionImportReviewRoute', () => {
     const server = fakeServer()
     const { view, client } = await renderReview()
     await fireEvent.press(await view.findByRole('tab', { name: 'Already in the account (1)' }))
-    await fireEvent.press(await view.findByRole('button', { name: 'Include all' }))
+    const includeAll = await view.findByRole('button', { name: 'Include all' })
+    await waitFor(() => expect(includeAll).toBeEnabled())
+    await fireEvent.press(includeAll)
     await waitFor(() => expect(mockWrite.mock.calls.at(-1)?.[1].body).toEqual({ decision: 'import', status: 'duplicate' }))
     expect(await view.findByRole('button', { name: 'Import 3 transactions' })).toBeOnTheScreen()
     expect(server.writes()).not.toContain('POST commit')

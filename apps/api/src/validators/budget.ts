@@ -19,12 +19,14 @@ const budgetYear = z.coerce.number().int().positive();
 export const updateBudgetRequestSchema = z.object({
   body: z.object({
     description: z.string().max(500).optional(),
-    // Optional so a settings toggle can be saved alone; with a name, the description is replaced too.
-    name: z.string().min(1).max(100).optional(),
+    name: z.string().trim().min(1).max(100).optional(),
     /** The day of the month a budget month starts on: 1 (the calendar month) to 28, a day every month has. */
     periodStartDay: z.number().int().min(BUDGET_PERIOD_START_DAY_MIN).max(BUDGET_PERIOD_START_DAY_MAX).optional(),
     rolloverCarriesOverspend: z.boolean().optional(),
-  }).refine((body) => body.name !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined, { message: 'Nothing to update' }),
+  }).refine(
+    (body) => body.name !== undefined || body.description !== undefined || body.periodStartDay !== undefined || body.rolloverCarriesOverspend !== undefined,
+    { error: 'Nothing to update' },
+  ),
   params: z.object({
     budgetKey: z.coerce.number().positive(),
   }),

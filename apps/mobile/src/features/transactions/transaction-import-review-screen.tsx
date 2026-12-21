@@ -45,6 +45,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   stage: TransactionImportStage | null
   loadFailed: boolean
   rows: readonly ReviewRowModel[]
+  rowsLoading?: boolean
   filter: ReviewFilter
   filters: readonly ReviewFilterOption[]
   page: number
@@ -52,7 +53,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   /** Rows the commit will write. */
   toImport: number
   canCommit: boolean
-  /** A write is in flight; the review takes no other. */
+  /** The current rows are loading or a write is in flight. */
   busy: boolean
   committing: boolean
   duplicateReviewChanged?: boolean
@@ -118,7 +119,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
           ) : null}
 
           {stage === null && !props.loadFailed ? <Working label={t('transactionImport.review.reading')} /> : null}
-          {stage === null && props.loadFailed ? (
+          {props.loadFailed ? (
             <View style={styles.block}>
               <FormNotice tone="destructive">{t('transactionImport.review.loadFailed')}</FormNotice>
               <Button block label={t('transactionImport.tryAgain')} onPress={props.onRetryLoad} />
@@ -199,7 +200,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
                 </View>
               ) : null}
 
-              {props.rows.length === 0 ? <Text tone="muted" variant="meta">{t('transactionImport.review.empty')}</Text> : (
+              {props.rowsLoading ? <Working label={t('transactionImport.review.reading')} /> : props.rows.length === 0 ? <Text tone="muted" variant="meta">{t('transactionImport.review.empty')}</Text> : (
                 <List divided>
                   {props.rows.map((row) => <ReviewRow disabled={writesOff} key={row.id} locale={locale} onDecide={props.onDecideRow} row={row} />)}
                 </List>

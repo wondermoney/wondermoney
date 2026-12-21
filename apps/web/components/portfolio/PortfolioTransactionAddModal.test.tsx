@@ -139,6 +139,42 @@ test("saving without a transaction type is refused with a field error", async ()
   assert.equal(mutateAsync.mock.calls.length, 0);
 });
 
+test("requires a currency for an original price before recording the transaction", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["financial-transaction-type-DIVIDEND"],
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Select ABC" }));
+  await user.type(screen.getByLabelText(/Quantity/), "10");
+  await user.type(screen.getByLabelText(/Dividend per share/), "0.25");
+  const originalPrice = screen.getByRole("switch", {
+    name: messages["add-original-currency-and-amount"],
+  });
+  await user.click(originalPrice);
+  await user.type(screen.getByLabelText(/Original price/i), "0.20");
+  const submit = screen.getByRole("button", {
+    name: messages["add-transaction"],
+  });
+  await user.click(submit);
+
+  assert.ok(await screen.findByText(messages["invalid-currency"]));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+
+  await user.click(originalPrice);
+  await user.click(submit);
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  assert.ok(
+    !Object.hasOwn(
+      mutateAsync.mock.calls[0]?.[0] as object,
+      "originalUnitPrice",
+    ),
+  );
+});
+
 test("records a dividend using the share count and dividend per share", async () => {
   const user = userEvent.setup();
   renderModal();

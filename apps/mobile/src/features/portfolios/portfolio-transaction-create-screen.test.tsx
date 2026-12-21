@@ -84,6 +84,15 @@ describe('PortfolioTransactionCreateScreen', () => {
     expect(onCreate).not.toHaveBeenCalled()
   })
 
+  it.each(['2024-02-30', '2999-01-01'])('keeps Add transaction disabled for date %s', async (date) => {
+    const { view } = await renderScreen()
+    await fillRequiredFields(view)
+    await fireEvent.changeText(view.getByLabelText('Transaction date'), date)
+
+    expect(view.getByText('Enter a valid date (YYYY-MM-DD).')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Add transaction' })).toBeDisabled()
+  })
+
   it('keeps Buy | Sell as the segments and puts every other type behind a Type row', async () => {
     const onCreate = jest.fn().mockResolvedValue(undefined)
     const fiveTypes = [...transactionTypes, { financialTransactionTypeKey: 3, name: 'DEPOSIT' }, { financialTransactionTypeKey: 4, name: 'WITHDRAWAL' }, { financialTransactionTypeKey: 5, name: 'OFFER' }]
@@ -176,5 +185,19 @@ describe('PortfolioTransactionCreateScreen', () => {
   it('preselects the portfolio-native currency when one is given', async () => {
     const { view } = await renderScreen({ defaultCurrencyId: 2 })
     expect(view.getByRole('button', { name: 'Settlement currency, USD · US Dollar' })).toBeOnTheScreen()
+  })
+
+  it('uses the late portfolio currency until the user picks a currency', async () => {
+    const { view, props } = await renderScreen({ loading: true, currencies: [] })
+    const i18n = await initMobileI18n('en')
+    const rerender = (defaultCurrencyId: number) => view.rerender(
+      <I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} currencies={currencies} defaultCurrencyId={defaultCurrencyId} loading={false} /></I18nextProvider>,
+    )
+
+    await rerender(2)
+    expect(view.getByRole('button', { name: 'Settlement currency, USD · US Dollar' })).toBeOnTheScreen()
+    await choose(view, 'Settlement currency', 'EUR · Euro')
+    await rerender(2)
+    expect(view.getByRole('button', { name: 'Settlement currency, EUR · Euro' })).toBeOnTheScreen()
   })
 })

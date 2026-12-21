@@ -9,6 +9,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import DataLoadError from "@/components/ui/DataLoadError";
 import {
   Select,
   SelectContent,
@@ -163,7 +164,13 @@ export default function TransactionImportReview({
     onFinished(session);
   }, [onFinished, session]);
 
-  if (!session || !rows) {
+  if (query.isError) {
+    return (
+      <DataLoadError error={query.error} onRetry={() => void query.refetch()} />
+    );
+  }
+
+  if (!session || !rows || query.isPlaceholderData) {
     return (
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {t("import-review-reading")}

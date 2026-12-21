@@ -59,28 +59,46 @@ interface PortfolioTransactionAddModalProps {
 }
 
 const createFormSchema = (t: (key: string) => string, locale: string) =>
-  z.object({
-    portfolioId: z.string().min(1, t("invalid-portfolio")),
-    transactionDate: z.date(),
-    financialTransactionTypeId: z.string().min(1, t("invalid-type")),
-    brokerId: z.string().optional(),
-    assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
-    assetSymbol: z.string(),
-    taxExempt: z.boolean().optional(),
-    quantity: zLocaleNumber(locale, t("invalid-amount")),
-    unitPrice: zLocaleNumber(locale, t("invalid-amount")),
-    settlementCurrencyId: z.string(),
-    feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")).optional(),
-    feeCurrencyId: z.string().optional(),
-    originalUnitPrice: zOptionalLocaleNumber(
-      locale,
-      t("invalid-amount"),
-    ).optional(),
-    originalCurrencyId: z.string().optional(),
-    notes: z.string().optional(),
-    hasFees: z.boolean().default(false),
-    addOriginalCurrency: z.boolean().default(false),
-  });
+  z
+    .object({
+      portfolioId: z.string().min(1, t("invalid-portfolio")),
+      transactionDate: z.date(),
+      financialTransactionTypeId: z.string().min(1, t("invalid-type")),
+      brokerId: z.string().optional(),
+      assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
+      assetSymbol: z.string(),
+      taxExempt: z.boolean().optional(),
+      quantity: zLocaleNumber(locale, t("invalid-amount")),
+      unitPrice: zLocaleNumber(locale, t("invalid-amount")),
+      settlementCurrencyId: z.string(),
+      feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")).optional(),
+      feeCurrencyId: z.string().optional(),
+      originalUnitPrice: zOptionalLocaleNumber(
+        locale,
+        t("invalid-amount"),
+      ).optional(),
+      originalCurrencyId: z.string().optional(),
+      notes: z.string().optional(),
+      hasFees: z.boolean().default(false),
+      addOriginalCurrency: z.boolean().default(false),
+    })
+    .superRefine((data, ctx) => {
+      if (!data.addOriginalCurrency) return;
+      // Both values are needed to record an original trade price.
+      if (data.originalUnitPrice == null || data.originalUnitPrice <= 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["originalUnitPrice"],
+          message: t("invalid-amount"),
+        });
+      } else if (!data.originalCurrencyId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["originalUnitPrice"],
+          message: t("invalid-currency"),
+        });
+      }
+    });
 
 type FormSchema = ReturnType<typeof createFormSchema>;
 type FormProps = z.infer<FormSchema>;
@@ -195,7 +213,10 @@ const PortfolioTransactionAddModal: React.FC<
   ]);
 
   const [enableFees, setEnableFees] = useState(false);
-  const [enableOriginalCurrency, setEnableOriginalCurrency] = useState(false);
+  const enableOriginalCurrency = useWatch({
+    control,
+    name: "addOriginalCurrency",
+  });
 
   const assetKind = useWatch({ control, name: "assetKind" });
   const transactionTypeId = useWatch({
@@ -235,7 +256,6 @@ const PortfolioTransactionAddModal: React.FC<
   const cleanupModalState = () => {
     reset(getDefaultValues());
     setEnableFees(false);
-    setEnableOriginalCurrency(false);
   };
 
   const closeModal = () => {
@@ -256,7 +276,7 @@ const PortfolioTransactionAddModal: React.FC<
     const {
       assetKind: submittedAssetKind,
       hasFees: _hasFees,
-      addOriginalCurrency: _addOriginalCurrency,
+      addOriginalCurrency,
       ...postData
     } = {
       ...data,
@@ -267,7 +287,7 @@ const PortfolioTransactionAddModal: React.FC<
       delete postData.feeAmount;
       delete postData.feeCurrencyId;
     }
-    if (!enableOriginalCurrency) {
+    if (!addOriginalCurrency) {
       delete postData.originalUnitPrice;
       delete postData.originalCurrencyId;
     }
@@ -697,10 +717,7 @@ const PortfolioTransactionAddModal: React.FC<
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableOriginalCurrency(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

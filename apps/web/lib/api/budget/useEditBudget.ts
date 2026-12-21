@@ -3,8 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import api from "../api";
 
 /**
- * Send at least one of `name`, `periodStartDay` and `rolloverCarriesOverspend`.
- * When `name` is sent the API replaces `description` too (absent clears it).
+ * Send at least one editable field. Omitted fields keep their stored values.
  */
 export interface BudgetEditRequest {
   budgetKey: string | number;

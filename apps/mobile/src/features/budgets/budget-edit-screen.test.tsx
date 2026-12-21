@@ -26,7 +26,8 @@ describe('budget metadata editor', () => {
     expect(view.getByLabelText('Description').props.maxLength).toBe(500)
     await fireEvent.changeText(view.getByLabelText('Name'), ' Home plan ')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: ' Home plan ', description: 'Shared spending' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Home plan', description: 'Shared spending' }))
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Home plan')
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
   })
 
