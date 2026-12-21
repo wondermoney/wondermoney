@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, renderHook, waitFor } from '@testing-library/react-native'
+import { dashboardLayoutForGoals, mergeDashboardLayout } from '@wondermoney/shared/dashboard-layout'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
@@ -270,6 +271,34 @@ describe('saveOnboardingGoals', () => {
     expect(mockWrite).not.toHaveBeenCalled()
     expect(mockCapture).not.toHaveBeenCalled()
     expect(mockStore.has(GOALS_KEY)).toBe(false)
+  })
+
+  it('keeps the home layout the account set from the goals, so the first Home already shows it', async () => {
+    const runtime = signedIn().runtime!
+    const queryClient = new QueryClient()
+    const key = userPreferencesQueryKey(runtime.epochId)
+    queryClient.setQueryData(key, { aiHidden: false, previewFeatures: false, dashboardLayout: [], onboardingGoals: [] })
+    mockStore.set(GOALS_KEY, JSON.stringify(['credit_card']))
+    // The API answers with the layout it saved for a new person's first goals.
+    mockWrite.mockReset().mockImplementation(async (_endpoint, { body, commit }: { body: { onboardingGoals: string[] }; commit: (state: unknown) => void }) => {
+      const state = {
+        aiHidden: false,
+        previewFeatures: false,
+        dashboardLayout: dashboardLayoutForGoals(body.onboardingGoals),
+        onboardingGoals: body.onboardingGoals,
+      }
+      commit(state)
+      return state
+    })
+
+    await expect(saveOnboardingGoals(runtime as never, queryClient, ['credit_card'])).resolves.toBe(true)
+
+    const cached = queryClient.getQueryData<{ dashboardLayout: { id: string; hidden: boolean }[] }>(key)
+    expect(mergeDashboardLayout(cached?.dashboardLayout).slice(0, 3).map((entry) => entry.id)).toEqual([
+      'net-worth',
+      'credit-cards',
+      'this-month',
+    ])
   })
 
   it('saves and records nothing without a goal this build knows', async () => {
