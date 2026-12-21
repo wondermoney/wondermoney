@@ -1,24 +1,45 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import messages from "../../messages/en/common.json";
 import AssignMoneyDialog from "./AssignMoneyDialog";
+import MoveGoalMoneyDialog from "./MoveGoalMoneyDialog";
 
-const state = vi.hoisted(() => ({ refetch: vi.fn(), save: vi.fn() }));
+const state = vi.hoisted(() => ({
+  refetch: vi.fn(),
+  save: vi.fn(),
+  available: null as null | number,
+}));
 vi.mock("@/lib/api/goals/useAvailableToAssign", () => ({
-  default: () => ({ error: new Error("Offline"), isError: true, refetch: state.refetch }),
+  default: () =>
+    state.available === null
+      ? { error: new Error("Offline"), isError: true, refetch: state.refetch }
+      : { data: { availableToAssign: state.available } },
 }));
 vi.mock("@/lib/api/goals/useAssignGoalMoney", () => ({
+  default: () => ({ mutateAsync: state.save }),
+}));
+vi.mock("@/lib/api/goals/useMoveGoalMoneyOut", () => ({
   default: () => ({ mutateAsync: state.save }),
 }));
 vi.mock("@/components/ui/dialog-responsive", () => ({
   DrawerDialog: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  state.available = null;
+  vi.clearAllMocks();
+});
 
 it("shows a retry and prevents assigning money when the available amount failed to load", () => {
   render(
@@ -32,3 +53,41 @@ it("shows a retry and prevents assigning money when the available amount failed 
   expect(state.refetch).toHaveBeenCalledOnce();
   expect(state.save).not.toHaveBeenCalled();
 });
+
+it.each(["assign", "move out"])(
+  "validates the stored precision before submitting a goal %s",
+  async (action) => {
+    state.available = 100;
+    const props = {
+      goalKey: 2,
+      isOpen: true,
+      onOpenChange: vi.fn(),
+      currencyCode: "EUR",
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        {action === "assign" ? (
+          <AssignMoneyDialog {...props} />
+        ) : (
+          <MoveGoalMoneyDialog {...props} availableAmount={100} />
+        )}
+      </NextIntlClientProvider>,
+    );
+    const amount = screen.getByRole("textbox", { name: messages.goals.amount });
+    const submit = screen.getByRole("button", { name: messages.submit });
+    fireEvent.change(amount, { target: { value: "12.34567" } });
+    fireEvent.click(submit);
+
+    expect(await screen.findByText(messages["invalid-amount"])).toBeTruthy();
+    expect(state.save).not.toHaveBeenCalled();
+
+    fireEvent.change(amount, { target: { value: "12.3456" } });
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(state.save).toHaveBeenCalledWith(
+        { amount: 12.3456 },
+        expect.any(Object),
+      ),
+    );
+  },
+);

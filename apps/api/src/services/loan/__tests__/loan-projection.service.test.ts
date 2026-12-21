@@ -37,6 +37,21 @@ function terms(overrides: Partial<LoanProjectionInput> = {}): LoanProjectionInpu
 }
 
 describe('buildLoanProjection', () => {
+  it('uses the regular due day for a projection beginning in a short month', () => {
+    const projection = buildLoanProjection(terms({
+      annualInterestRateBps: 0,
+      extraPayment: 25,
+      firstPaymentDate: day('2026-02-28'),
+      paymentDayOfMonth: 31,
+      termMonths: 3,
+    }));
+
+    expect(projection.payoffDate).toBe('2026-04-30');
+    expect(projection.series.map(({ date }) => date.slice(0, 10))).toEqual([
+      '2026-01-01', '2026-02-28', '2026-03-31', '2026-04-30',
+    ]);
+  });
+
   it('with no extra matches the shared goal projection for the same balance, rate and payment', () => {
     const input = terms();
     const contractPayment = contractPaymentFor(input);

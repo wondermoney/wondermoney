@@ -24,6 +24,20 @@ describe('loan validators', () => {
     expect(result.body.includeInNetWorth).toBe(true);
   });
 
+  it.each(['yes', '0', ''])('rejects ambiguous includeInNetWorth text %j', (includeInNetWorth) => {
+    expect(updateLoanSchema.safeParse({ body: { includeInNetWorth }, params: { loanId: 1 } }).success).toBe(false);
+    expect(updateLoanSchema.parse({ body: { includeInNetWorth: 'FALSE' }, params: { loanId: 1 } }).body.includeInNetWorth).toBe(false);
+  });
+
+  it('compares opening and maturity dates as stored calendar days', () => {
+    const result = updateLoanSchema.safeParse({
+      body: { maturityDate: '2026-01-01T23:00:00Z', openingBalanceDate: '2026-01-01T01:00:00Z' },
+      params: { loanId: 1 },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects originalPrincipal lower than openingPrincipalBalance', () => {
     expect(() =>
       createLoanSchema.parse({

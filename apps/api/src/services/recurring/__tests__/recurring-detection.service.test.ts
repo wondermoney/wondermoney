@@ -259,7 +259,7 @@ describe('recurring detection service', () => {
     await detectRecurringCandidatesForTenant(1, { referenceDate: new Date('2027-08-31T12:00:00Z') });
 
     expect(mocks.find.mock.calls[0]?.[1]).toMatchObject({
-      transactionDate: { $gte: new Date('2026-02-28T12:00:00Z') },
+      transactionDate: { $gte: new Date('2025-04-30T12:00:00Z') },
     });
   });
 

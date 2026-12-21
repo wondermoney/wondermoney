@@ -1,6 +1,6 @@
 import { addMoney, big, DISPLAY_SCALE, roundDisplay, subtractMoney } from '@utils/money';
 
-import { addMonthsClamped, MAX_LOAN_TERM_MONTHS, monthlyLoanInterest } from './amortization-schedule';
+import { MAX_LOAN_TERM_MONTHS, monthlyLoanInterest, scheduledLoanPaymentDate } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
 
 /**
@@ -83,9 +83,9 @@ export function projectPayoff(input: {
     let rate = input.annualInterestRateBps;
     let monthlyPayment = input.monthlyPayment;
     if (calendar) {
-      const opened = addMonthsClamped(calendar.firstPaymentDate, month - 2, dayOfMonth);
+      const opened = scheduledLoanPaymentDate(calendar.firstPaymentDate, month - 2, dayOfMonth);
       rate = resolveLoanRate(calendar.ratePeriods ?? [], opened, input.annualInterestRateBps);
-      const due = addMonthsClamped(calendar.firstPaymentDate, month - 1, dayOfMonth);
+      const due = scheduledLoanPaymentDate(calendar.firstPaymentDate, month - 1, dayOfMonth);
       monthlyPayment = calendar.paymentOn?.(due, startingBalance) ?? input.monthlyPayment;
     }
     const interest = monthlyLoanInterest(big(startingBalance), rate);

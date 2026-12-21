@@ -117,5 +117,5 @@ function buildDebtProjection(input: GoalSummaryInput): DebtProjection {
 
 function getMonthsRemaining(now: Date, targetDate?: Date | null): null | number {
   if (!targetDate) return null;
-  return (targetDate.getFullYear() - now.getFullYear()) * 12 + (targetDate.getMonth() - now.getMonth());
+  return (targetDate.getUTCFullYear() - now.getUTCFullYear()) * 12 + (targetDate.getUTCMonth() - now.getUTCMonth());
 }

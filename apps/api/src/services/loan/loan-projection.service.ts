@@ -1,7 +1,7 @@
 import { calculateNextPaymentDate } from '@service/loan/loan-calculation.service';
 import { roundDisplay } from '@utils/money';
 
-import { addMonthsClamped, type AmortizationScheduleRow, buildAmortizationSchedule, remainingAmortization, resizedLevelPayment } from './amortization-schedule';
+import { addMonthsClamped, type AmortizationScheduleRow, buildAmortizationSchedule, remainingAmortization, resizedLevelPayment, scheduledLoanPaymentDate } from './amortization-schedule';
 import { LoanAmortizationMethod } from './loan-types';
 import { projectPayoff } from './payoff-projection';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
@@ -58,6 +58,7 @@ export interface LoanProjectionInput {
   /** The amount the contract amortizes, normally `originalPrincipal`. */
   originalPrincipal: number;
   outstandingPrincipal: number;
+  paymentDayOfMonth?: number;
   /** Dated rate changes, as the amortization schedule reads them. */
   ratePeriods?: readonly LoanRatePeriodInput[];
   /** When the extra starts; already-past dates apply from the first projected month. */
@@ -82,7 +83,7 @@ function startOfUtcDay(date: Date): Date {
 /** Whole months from `from` to `to`; positive when `to` is later. */
 function monthsBetween(from: Date, to: Date): number {
   let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
-  if (to.getUTCDate() < from.getUTCDate()) months -= 1;
+  if (addMonthsClamped(from, months, from.getUTCDate()) > to) months -= 1;
   return months;
 }
 
@@ -92,13 +93,14 @@ export function buildLoanProjection(input: LoanProjectionInput): LoanProjection 
     annualInterestRateBps: input.annualInterestRateBps,
     firstPaymentDate: input.firstPaymentDate,
     method: input.amortizationMethod,
+    paymentDayOfMonth: input.paymentDayOfMonth,
     principal: input.originalPrincipal,
     ratePeriods: input.ratePeriods,
     termMonths: input.termMonths,
   });
 
   const today = startOfUtcDay(input.now);
-  const dayOfMonth = input.firstPaymentDate.getUTCDate();
+  const dayOfMonth = input.paymentDayOfMonth ?? input.firstPaymentDate.getUTCDate();
   const lastRow = schedule.rows.at(-1);
   const contractMaturityDate = lastRow?.date ?? input.firstPaymentDate;
   const { contractInterest, contractMonths, nextRow } = remainingAmortization(schedule.rows, today);
@@ -106,7 +108,7 @@ export function buildLoanProjection(input: LoanProjectionInput): LoanProjection 
   // The projection starts at the next instalment. A loan already past its contract
   // maturity still projects from today's balance, on the next monthly payment date.
   const firstProjectedPaymentDate = nextRow?.date ?? calculateNextPaymentDate(today, dayOfMonth);
-  const paymentDate = (month: number) => addMonthsClamped(firstProjectedPaymentDate, month - 1, dayOfMonth);
+  const paymentDate = (month: number) => scheduledLoanPaymentDate(firstProjectedPaymentDate, month - 1, dayOfMonth);
   const plan = { input, rows: schedule.rows, today };
   const calendar = (firstPaymentDate: Date, extra: number) => ({
     dayOfMonth,
@@ -233,7 +235,8 @@ function instalments(
     const rate = rateOn(date);
     if (resizes && rate !== previousRate && startingBalance > 0) {
       const monthsLeft = rows.filter((row) => row.date.getTime() >= date.getTime()).length;
-      const openingRate = rateOn(addMonthsClamped(date, -1, input.firstPaymentDate.getUTCDate()));
+      const month = (date.getUTCFullYear() - input.firstPaymentDate.getUTCFullYear()) * 12 + date.getUTCMonth() - input.firstPaymentDate.getUTCMonth();
+      const openingRate = rateOn(scheduledLoanPaymentDate(input.firstPaymentDate, month - 1, input.paymentDayOfMonth));
       if (monthsLeft > 0) {
         payment = resizedLevelPayment(startingBalance, openingRate, rate, monthsLeft);
         resized = true;

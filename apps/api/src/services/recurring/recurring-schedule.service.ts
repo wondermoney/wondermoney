@@ -50,6 +50,8 @@ export async function loadRecurringSchedule(input: LoadRecurringScheduleInput): 
       displayName: item.displayName,
       expectedAmount: item.expectedAmount,
       expectedAmountMax: item.expectedAmountMax,
+      firstSeenAt: item.firstSeenAt,
+      lastSeenAt: item.lastSeenAt,
       nextExpectedAt: item.nextExpectedAt,
       recurringSeriesKey: item.recurringSeriesKey,
     })),
