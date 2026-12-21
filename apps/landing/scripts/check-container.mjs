@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { getLegacyRedirects } from "../src/lib/legacySlugs.ts";
@@ -38,13 +39,31 @@ async function start(suffix, args = []) {
 }
 
 async function request(base, path, host, method = "GET") {
-  const response = await fetch(base + path, {
-    redirect: "manual", method, headers: host ? { Host: host } : {},
-    signal: AbortSignal.timeout(15_000),
+  // Host is part of the routing contract. Fetch may discard a custom Host;
+  // use the HTTP client so these assertions exercise the intended virtual host.
+  const result = await new Promise((resolve, reject) => {
+    const request = httpRequest(new URL(path, base), {
+      method, headers: host ? { Host: host } : {},
+      signal: AbortSignal.timeout(15_000),
+    }, (response) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.once("error", reject);
+      response.once("end", () => resolve({
+        response: {
+          status: response.statusCode,
+          headers: new Headers(Object.entries(response.headers)
+            .filter(([, value]) => value !== undefined)
+            .map(([name, value]) => [name, String(value)])),
+        },
+        text: Buffer.concat(chunks).toString("utf8"),
+      }));
+    });
+    request.once("error", reject);
+    request.end();
   });
-  const text = await response.text();
   checks++;
-  return { response, text };
+  return result;
 }
 
 try {
