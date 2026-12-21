@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Section } from "@/components/ui/RuledSection";
 import {
   SimpleTable,
@@ -26,12 +27,16 @@ export default function LoanRepaymentsTable({
   loan,
   repayments,
   loading,
+  error,
+  onRetry,
   onEditRepayment,
   onRemoveRepayment,
 }: {
   loan: LoanDetail;
   repayments: LoanRepayment[];
   loading?: boolean;
+  error?: Error | null;
+  onRetry: () => void;
   onEditRepayment: (repayment: LoanRepayment) => void;
   onRemoveRepayment: (repayment: LoanRepayment) => void;
 }) {
@@ -40,6 +45,14 @@ export default function LoanRepaymentsTable({
   const money = (value: number) => (
     <Amount value={value} currency={loan.currency.code} className="font-mono" />
   );
+
+  if (error && repayments.length === 0) {
+    return (
+      <Section id="loan-repayments-heading" title={t("detail.repayments.title")}>
+        <DataLoadError error={error} onRetry={onRetry} />
+      </Section>
+    );
+  }
 
   return (
     // Linking a repayment lives in the page header; this section is the record.

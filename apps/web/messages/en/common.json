@@ -2339,6 +2339,7 @@
     "debt-payoff-date": "Payoff date",
     "debt-never": "Never",
     "debt-time-to-payoff": "Time to payoff",
+    "debt-no-payoff": "No payoff within projection",
     "debt-total-interest": "Total interest",
     "debt-monthly-payment": "Monthly payment",
     "debt-balance": "Balance",

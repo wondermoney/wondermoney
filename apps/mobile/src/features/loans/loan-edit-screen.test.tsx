@@ -31,6 +31,14 @@ const renderEditor = async (overrides: Partial<React.ComponentProps<typeof LoanE
 describe('loan metadata editor', () => {
   afterEach(() => jest.restoreAllMocks())
 
+  it('explains why an impossible opening date cannot be saved', async () => {
+    const { props, view } = await renderEditor()
+    await fireEvent.changeText(view.getByLabelText('Start date'), '2026-02-29')
+    expect(view.getByText('Enter a valid start date (YYYY-MM-DD).')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    expect(props.onSaveLoan).not.toHaveBeenCalled()
+  })
+
   it('preserves nullable originals and builds only semantically dirty keys', () => {
     expect(createLoanMetadataChanges(model, currentFromModel)).toBeNull()
     expect(createLoanMetadataChanges(model, { ...currentFromModel, name: 'Renamed', notes: '' })).toEqual({ name: 'Renamed', notes: '' })

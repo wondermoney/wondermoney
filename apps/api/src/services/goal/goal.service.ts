@@ -127,6 +127,8 @@ export class GoalService {
       if (isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new BadRequestError('Transaction has expired and cannot be funded from a goal', ERROR_CODE.TRANSACTION_EXPIRED);
       const transactionAmount = new Big(getEffectiveAppuserAmount(transaction));
       if (transactionAmount.gte(0)) throw new BadRequestError('Transaction must be an expense');
+      const transactionCurrency = transaction.appuserCurrencyKey ?? transaction.settlementCurrencyKey;
+      if (transactionCurrency) this.assertMatchingCurrency(goal, transactionCurrency.currencyKey);
 
       const [fundings, goalActivities] = await Promise.all([this.getTransactionFundings(transaction, input, em), this.getGoalActivities(goal, input, em)]);
       const rawAmount = new Big(input.amount);
@@ -394,12 +396,18 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.findGoal(input.goalKey, input, [], em, LockMode.PESSIMISTIC_WRITE);
       this.assertGoalIsMutable(goal);
+      if (input.currencyKey !== undefined && input.currencyKey !== goal.currencyKey.currencyKey) {
+        const activities = await this.getGoalActivities(goal, input, em);
+        if (activities.some((activity) => !this.activityDelta(activity).eq(0))) {
+          throw new BadRequestError('Goal currency cannot change after recording monetary activity');
+        }
+        goal.currencyKey = getRef(em, Currency, input.currencyKey);
+      }
       if (input.name !== undefined) goal.name = input.name;
       if (input.priority !== undefined) goal.priority = input.priority;
       if (input.targetAmount !== undefined) goal.targetAmount = input.targetAmount;
       if (input.description !== undefined) goal.description = input.description ?? undefined;
       if (input.monthlyContributionTarget !== undefined) goal.monthlyContributionTarget = input.monthlyContributionTarget ?? undefined;
-      if (input.currencyKey !== undefined) goal.currencyKey = getRef(em, Currency, input.currencyKey);
       if (input.targetDate !== undefined) goal.targetDate = input.targetDate ?? undefined;
       if (input.currentBalance !== undefined) goal.currentBalance = input.currentBalance ?? undefined;
       if (input.annualInterestRateBps !== undefined) goal.annualInterestRateBps = input.annualInterestRateBps ?? undefined;

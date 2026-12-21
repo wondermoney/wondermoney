@@ -42,4 +42,21 @@ describe('mapDebtStrategy', () => {
     const tied = { ...debtStrategyFixture, snowball: { ...debtStrategyFixture.snowball!, totalInterest: debtStrategyFixture.avalanche!.totalInterest } }
     expect(mapDebtStrategy(tied)).toMatchObject({ interestSaved: 0, cheaper: null })
   })
+
+  it('does not present a projection limit as a payoff or compare incomplete interest totals', () => {
+    const result = mapDebtStrategy({
+      ...debtStrategyFixture,
+      avalanche: {
+        ...debtStrategyFixture.avalanche!,
+        months: 1200,
+        perDebt: [{ id: 1, months: null, totalInterest: 450 }],
+      },
+    })
+    expect(result).toMatchObject({
+      avalanche: { months: null },
+      snowball: { months: debtStrategyFixture.snowball!.months },
+      interestSaved: 0,
+      cheaper: null,
+    })
+  })
 })

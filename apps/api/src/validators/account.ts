@@ -338,6 +338,9 @@ export const getAccountsCashflowRequestSchema = z.object({ query: z.object({ fro
 export const getAccountsForecastRequestSchema = z.object({
   query: z.object({
     accountKeys: csvIntList,
-    days: z.coerce.number().int().min(30).max(90).optional().default(30),
+    days: z.preprocess(
+      (value) => typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value,
+      z.number().int().min(30).max(90),
+    ).default(30),
   }),
 });

@@ -90,7 +90,7 @@ export function DebtStrategyScreen({ state, currencyCode, onBack, onRefresh }: P
 
             {data.interestSaved > 0 ? <Text tone="muted" variant="meta">{t('goals.debtStrategy.savings', { amount: money(data.interestSaved) })}</Text> : null}
 
-            <Section title={t('goals.debtStrategy.chartTitle')} variant="open">
+            {data.avalanche.months !== null && data.snowball.months !== null ? <Section title={t('goals.debtStrategy.chartTitle')} variant="open">
               <SegmentedControl
                 accessibilityLabel={t('goals.debtStrategy.title')}
                 options={[{ value: 'avalanche', label: t('goals.debtStrategy.avalanche') }, { value: 'snowball', label: t('goals.debtStrategy.snowball') }]}
@@ -108,7 +108,7 @@ export function DebtStrategyScreen({ state, currencyCode, onBack, onRefresh }: P
                   </View>
                 ))}
               </View>
-            </Section>
+            </Section> : null}
           </>
         )}
       </View>
@@ -136,8 +136,8 @@ function StrategyCard({ kind, plan, recommended, money }: { kind: Strategy; plan
     </View>
     <Text tone="muted" variant="meta">{t(`goals.debtStrategy.${kind}Hint`)}</Text>
     <View style={styles.cardStats}>
-      <View style={styles.cardStat}><Text tone="muted" variant="label">{t('goals.debtStrategy.timeToPayoff')}</Text><Text style={styles.strong} variant="amount">{formatMonths(plan.months, t)}</Text></View>
-      <View style={styles.cardStat}><Text tone="muted" variant="label">{t('goals.debtStrategy.totalInterest')}</Text><Text style={styles.strong} variant="amount">{money(plan.totalInterest)}</Text></View>
+      <View style={styles.cardStat}><Text tone="muted" variant="label">{t('goals.debtStrategy.timeToPayoff')}</Text><Text style={styles.strong} variant="amount">{plan.months === null ? t('goals.debtStrategy.noPayoff') : formatMonths(plan.months, t)}</Text></View>
+      <View style={styles.cardStat}><Text tone="muted" variant="label">{t('goals.debtStrategy.totalInterest')}</Text><Text style={styles.strong} variant="amount">{plan.totalInterest === null ? '—' : money(plan.totalInterest)}</Text></View>
     </View>
   </View>
 }
