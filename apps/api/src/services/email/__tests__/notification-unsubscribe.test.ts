@@ -41,7 +41,7 @@ import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
 /** What a recipient's mail client sees: the headers and the HTML. */
 type RecoveryClaim = Awaited<ReturnType<BankRecoveryService['claim']>>;
 
-interface SentEmail { headers: Record<string, string>; html: string }
+interface SentEmail { headers: Readonly<Partial<Record<'List-Unsubscribe' | 'List-Unsubscribe-Post', string>>>; html: string }
 type Toggle = Exclude<keyof EmailNotificationPreferenceState, 'marketingOptOut'>;
 
 const rendering = new FinancialEmailRenderingService();
