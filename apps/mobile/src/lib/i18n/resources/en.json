@@ -500,10 +500,10 @@
       "unnamed": "Credit card",
       "view": "View the statements of {{name}}",
       "open": "Open statement, closes {{close}}, due {{due}}",
-      "installments_one": "{{count}} installment this month: {{amount}}",
-      "installments_other": "{{count}} installments this month: {{amount}}",
-      "lastUnpaid": "Last statement: {{amount}} to pay by {{due}}",
-      "lastOverdue": "Overdue: {{amount}} from the last statement, due {{due}}"
+      "installments_one": "{{count}} installment in this statement: {{amount}}",
+      "installments_other": "{{count}} installments in this statement: {{amount}}",
+      "unpaid": "Still to pay from closed statements: {{amount}} by {{due}}",
+      "overdue": "Overdue: {{amount}} from closed statements, due {{due}}"
     },
     "latest": {
       "title": "Latest transactions",

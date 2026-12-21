@@ -37,7 +37,7 @@ function CardRow({
   const t = useTranslations("homeOverview.creditCards");
   const formatShortDate = useFormatShortDate();
   const name = card.accountName ?? t("unnamed");
-  const { openStatement, installments, unpaidStatement } = card;
+  const { openStatement, installments, unpaid } = card;
   const date = (iso: string) => formatShortDate(calendarDay(iso));
 
   return (
@@ -80,15 +80,15 @@ function CardRow({
           })}
         </span>
       ) : null}
-      {unpaidStatement ? (
+      {unpaid ? (
         <span
           className={
-            unpaidStatement.status === "overdue"
+            unpaid.status === "overdue"
               ? "text-destructive-text col-start-2 col-end-4 flex items-baseline gap-1 text-sm"
               : "text-muted-foreground col-start-2 col-end-4 text-sm"
           }
         >
-          {unpaidStatement.status === "overdue" ? (
+          {unpaid.status === "overdue" ? (
             <CircleAlert
               className="size-3.5 shrink-0 self-center"
               aria-hidden="true"
@@ -96,14 +96,12 @@ function CardRow({
           ) : null}
           <span>
             {t.rich(
-              unpaidStatement.status === "overdue"
-                ? "last-overdue"
-                : "last-unpaid",
+              unpaid.status === "overdue" ? "overdue" : "unpaid",
               {
-                due: date(unpaidStatement.dueDate),
+                due: date(unpaid.dueDate),
                 amount: () => (
                   <Amount
-                    value={unpaidStatement.balance}
+                    value={unpaid.balance}
                     currency={card.currency}
                     className="font-mono"
                   />
@@ -119,8 +117,8 @@ function CardRow({
 
 /**
  * Each credit card's month at a glance: what its open statement owes so far, when it closes and
- * is due, the installments in it, and the last statement while it is unpaid (overdue once past
- * its due date). Every card links to its statements tab.
+ * is due, the installments in it, and what its closed statements still owe (overdue once the
+ * oldest of them is past its due date). Every card links to its statements tab.
  *
  * Renders nothing for a household with no card the viewer can see, so there is no empty section
  * to dismiss. `member` narrows it to the cards that member holds a part of, as the balance sheet

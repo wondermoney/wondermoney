@@ -176,7 +176,7 @@ export const creditCardStatementsResponseSchema = z.object({
 
 /**
  * One card on Home (`GET /v1/account/credit-cards`): its open statement, the installments
- * scheduled in it and the last closed statement while it is unpaid.
+ * scheduled in it and what its closed statements still owe.
  */
 export const creditCardSummarySchema = z.object({
   accountKey: z.number().int().positive(),
@@ -191,11 +191,11 @@ export const creditCardSummarySchema = z.object({
     payments: z.number().finite(),
     balance: z.number().finite(),
   }),
-  unpaidStatement: z.object({
-    periodStart: statementDateSchema,
-    periodEnd: statementDateSchema,
-    dueDate: statementDateSchema,
+  // What the closed statements still owe, summed, due from the oldest; null when all are paid.
+  unpaid: z.object({
     balance: z.number().finite(),
+    dueDate: statementDateSchema,
+    statementCount: z.number().int().positive(),
     status: z.enum(['closed', 'overdue']),
   }).nullable(),
 })

@@ -500,10 +500,10 @@
       "unnamed": "Cartão de crédito",
       "view": "Ver os extratos de {{name}}",
       "open": "Extrato aberto, fecha a {{close}}, vence a {{due}}",
-      "installments_one": "{{count}} prestação este mês: {{amount}}",
-      "installments_other": "{{count}} prestações este mês: {{amount}}",
-      "lastUnpaid": "Último extrato: {{amount}} a pagar até {{due}}",
-      "lastOverdue": "Em atraso: {{amount}} do último extrato, vencido a {{due}}"
+      "installments_one": "{{count}} prestação neste extrato: {{amount}}",
+      "installments_other": "{{count}} prestações neste extrato: {{amount}}",
+      "unpaid": "Por pagar dos extratos fechados: {{amount}} até {{due}}",
+      "overdue": "Em atraso: {{amount}} dos extratos fechados, vencido a {{due}}"
     },
     "latest": {
       "title": "Últimas transações",

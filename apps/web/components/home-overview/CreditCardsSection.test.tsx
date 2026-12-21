@@ -60,7 +60,7 @@ function card(overrides: Partial<CreditCardSummary> = {}): CreditCardSummary {
       periodEnd: "2026-03-25",
       periodStart: "2026-02-26",
     },
-    unpaidStatement: null,
+    unpaid: null,
     ...overrides,
   };
 }
@@ -109,18 +109,17 @@ test("shows each card's open statement and links it to the card's statements tab
   const row = link.closest("li");
   assert.ok(row?.textContent?.includes("60.15"));
   assert.match(row?.textContent ?? "", /Open statement, closes .+, due .+/);
-  assert.match(row?.textContent ?? "", /2 installments this month: .*37\.50/);
+  assert.match(row?.textContent ?? "", /2 installments in this statement: .*37\.50/);
 });
 
-test("marks the last statement overdue in words, not by color alone", () => {
+test("marks what closed statements still owe as overdue in words, not by color alone", () => {
   state.accounts = [{ accountKey: 7, creditCard: {} }];
   state.cards = [
     card({
-      unpaidStatement: {
-        balance: 70,
-        dueDate: "2026-03-10",
-        periodEnd: "2026-02-25",
-        periodStart: "2026-01-26",
+      unpaid: {
+        balance: 170,
+        dueDate: "2026-02-10",
+        statementCount: 2,
         status: "overdue",
       },
     }),
@@ -129,19 +128,18 @@ test("marks the last statement overdue in words, not by color alone", () => {
 
   assert.match(
     screen.getByRole("listitem").textContent ?? "",
-    /Overdue: .*70\.00 from the last statement/,
+    /Overdue: .*170\.00 from closed statements/,
   );
 });
 
-test("a closed statement not yet due reads as one to pay", () => {
+test("closed statements not yet due read as still to pay", () => {
   state.accounts = [{ accountKey: 7, creditCard: {} }];
   state.cards = [
     card({
-      unpaidStatement: {
+      unpaid: {
         balance: 80,
         dueDate: "2026-03-10",
-        periodEnd: "2026-02-25",
-        periodStart: "2026-01-26",
+        statementCount: 1,
         status: "closed",
       },
     }),
@@ -149,7 +147,7 @@ test("a closed statement not yet due reads as one to pay", () => {
   renderSection();
 
   const text = screen.getByRole("listitem").textContent ?? "";
-  assert.match(text, /Last statement: .*80\.00 to pay by/);
+  assert.match(text, /Still to pay from closed statements: .*80\.00 by/);
   assert.doesNotMatch(text, /Overdue/);
 });
 

@@ -500,10 +500,10 @@
       "unnamed": "Tarjeta de crédito",
       "view": "Ver los extractos de {{name}}",
       "open": "Extracto abierto, cierra el {{close}}, vence el {{due}}",
-      "installments_one": "{{count}} cuota este mes: {{amount}}",
-      "installments_other": "{{count}} cuotas este mes: {{amount}}",
-      "lastUnpaid": "Último extracto: {{amount}} a pagar hasta el {{due}}",
-      "lastOverdue": "Vencido: {{amount}} del último extracto, vencía el {{due}}"
+      "installments_one": "{{count}} cuota en este extracto: {{amount}}",
+      "installments_other": "{{count}} cuotas en este extracto: {{amount}}",
+      "unpaid": "Pendiente de los extractos cerrados: {{amount}} hasta el {{due}}",
+      "overdue": "Vencido: {{amount}} de los extractos cerrados, vencía el {{due}}"
     },
     "latest": {
       "title": "Últimas transacciones",

@@ -35,11 +35,11 @@ describe('accounts contract', () => {
     const card = {
       accountKey: 7, accountName: null, currency: 'EUR', installments: { amount: 37.5, count: 2 },
       openStatement: { periodStart: '2026-02-26', periodEnd: '2026-03-25', dueDate: '2026-04-10', charges: 60, payments: 0, balance: 60 },
-      unpaidStatement: { periodStart: '2026-01-26', periodEnd: '2026-02-25', dueDate: '2026-03-10', balance: 70, status: 'overdue' },
+      unpaid: { balance: 70, dueDate: '2026-03-10', statementCount: 1, status: 'overdue' },
     }
     const { schema } = createCreditCardSummariesEndpoint()
     expect(schema.parse({ creditCards: [card] })).toEqual({ creditCards: [card] })
-    expect(schema.safeParse({ creditCards: [{ ...card, unpaidStatement: { ...card.unpaidStatement, status: 'paid' } }] }).success).toBe(false)
+    expect(schema.safeParse({ creditCards: [{ ...card, unpaid: { ...card.unpaid, status: 'paid' } }] }).success).toBe(false)
   })
 
   it('builds statement history and selected-detail requests and verifies transaction fields', () => {

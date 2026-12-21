@@ -582,7 +582,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
 
 /**
  * Each credit card's month at a glance: what its open statement owes so far, when it closes and is
- * due, the installments in it, and the last statement while it is unpaid (overdue in words, not by
+ * due, the installments in it, and what its closed statements still owe (overdue in words, not by
  * colour alone). A row opens the card, whose page carries its statements. The route passes no
  * state (and nothing renders) while the viewer sees no card.
  */
@@ -608,13 +608,13 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
         {state.data.map((card) => {
           const name = card.accountName ?? t('home.creditCards.unnamed')
           const money = (value: number) => formatMoney(value, { locale, currency: card.currency })
-          const { openStatement, installments, unpaidStatement } = card
+          const { openStatement, installments, unpaid } = card
           const open = t('home.creditCards.open', { close: date(openStatement.periodEnd), due: date(openStatement.dueDate) })
           const installmentLine = installments.count > 0
             ? t('home.creditCards.installments', { count: installments.count, amount: money(installments.amount) })
             : null
-          const unpaidLine = unpaidStatement
-            ? t(unpaidStatement.status === 'overdue' ? 'home.creditCards.lastOverdue' : 'home.creditCards.lastUnpaid', { amount: money(unpaidStatement.balance), due: date(unpaidStatement.dueDate) })
+          const unpaidLine = unpaid
+            ? t(unpaid.status === 'overdue' ? 'home.creditCards.overdue' : 'home.creditCards.unpaid', { amount: money(unpaid.balance), due: date(unpaid.dueDate) })
             : null
           const mark = accountMarks?.get(card.accountKey) ?? { glyph: 'credit-card' as const }
           return (
@@ -636,7 +636,7 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
                 <Text tone="muted" variant="meta">{open}</Text>
                 {installmentLine ? <Text tone="muted" variant="meta">{installmentLine}</Text> : null}
                 {unpaidLine ? (
-                  unpaidStatement?.status === 'overdue' ? (
+                  unpaid?.status === 'overdue' ? (
                     <View style={styles.overdueLine}>
                       <Icon color={palette.destructiveText} name="alert-circle" size={14} />
                       <Text style={styles.flex} tone="destructive" variant="meta">{unpaidLine}</Text>

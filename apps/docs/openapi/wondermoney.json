@@ -2158,7 +2158,7 @@
         "properties": {
           "balance": {
             "type": "number",
-            "description": "What the statement owes so far: its charges less the payments counted against it."
+            "description": "What the statement owes so far: its charges less the payments allocated to it, each payment going to the oldest statement still owing."
           },
           "charges": {
             "type": "number"
@@ -2167,7 +2167,8 @@
             "type": "string"
           },
           "payments": {
-            "type": "number"
+            "type": "number",
+            "description": "Payments and refunds dated in the statement’s period, wherever the allocation puts them."
           },
           "periodEnd": {
             "type": "string"
@@ -2387,8 +2388,8 @@
           "openStatement": {
             "$ref": "#/components/schemas/CreditCardOpenStatement"
           },
-          "unpaidStatement": {
-            "$ref": "#/components/schemas/CreditCardUnpaidStatement"
+          "unpaid": {
+            "$ref": "#/components/schemas/CreditCardUnpaid"
           }
         },
         "required": [
@@ -2397,7 +2398,7 @@
           "currency",
           "installments",
           "openStatement",
-          "unpaidStatement"
+          "unpaid"
         ],
         "additionalProperties": {}
       },
@@ -2433,7 +2434,7 @@
         ],
         "additionalProperties": {}
       },
-      "CreditCardUnpaidStatement": {
+      "CreditCardUnpaid": {
         "type": [
           "object",
           "null"
@@ -2441,34 +2442,33 @@
         "properties": {
           "balance": {
             "type": "number",
-            "description": "What is still to pay on it."
+            "description": "What every closed statement still owes, summed, after payments are allocated oldest statement first."
           },
           "dueDate": {
-            "type": "string"
+            "type": "string",
+            "description": "The earliest due date among the closed statements still owing."
           },
-          "periodEnd": {
-            "type": "string"
-          },
-          "periodStart": {
-            "type": "string"
+          "statementCount": {
+            "type": "integer",
+            "description": "How many closed statements still owe something."
           },
           "status": {
             "type": "string",
             "enum": [
               "closed",
               "overdue"
-            ]
+            ],
+            "description": "`overdue` once `dueDate` has passed."
           }
         },
         "required": [
           "balance",
           "dueDate",
-          "periodEnd",
-          "periodStart",
+          "statementCount",
           "status"
         ],
         "additionalProperties": {},
-        "description": "The last closed statement while something on it is still to pay; null once it is paid."
+        "description": "What the card’s closed statements still owe; null when every one is paid."
       },
       "CryptoWallet": {
         "type": [
@@ -9351,7 +9351,7 @@
     },
     "/v1/account/credit-cards": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.\n\nEvery credit card account the caller can see that is not closed, each with the statement counting charges today, the installments scheduled in it, and the last closed statement while it is unpaid (`overdue` once its due date has passed). The figures are those of `GET /v1/account/{accountId}/statements`. With `member`, only the cards that member (or `shared`) holds a part of, as net worth counts them; the figures stay whole. Home’s Credit cards section reads it in one request.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nEvery credit card account the caller can see that is not closed, each with the statement counting charges today, the installments scheduled in it, and what its closed statements still owe: their balances summed and the earliest due date among them (`overdue` once that date has passed). The figures are those of `GET /v1/account/{accountId}/statements`. With `member`, only the cards that member (or `shared`) holds a part of, as net worth counts them; the figures stay whole. Home’s Credit cards section reads it in one request.",
         "security": [
           {
             "bearerAuth": []

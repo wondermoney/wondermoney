@@ -11,12 +11,12 @@ import { accountNameOrNull } from '@utils/account-name';
 import { DISPLAY_SCALE, sumMoney, toNumber } from '@utils/money';
 
 import { type CreditCardCycle, isInStatement, statementForDate, toCalendarDate, utcDayNumber } from './credit-card-cycle';
-import { type CreditCardStatement, getCreditCardStatements } from './credit-card-statement.service';
+import { type CreditCardStatement, getCreditCardStatementHistory } from './credit-card-statement.service';
 
 /**
  * Every credit card the viewer can see, each with the figures Home shows for it: the statement
- * counting charges today, the installments scheduled in it, and the last closed statement while it
- * is still unpaid. One call for every card, so Home costs one request however many cards there are.
+ * counting charges today, the installments scheduled in it, and what is still owed on its closed
+ * statements. One call for every card, so Home costs one request however many cards there are.
  *
  * - **Visibility** is the account's: a shared card is everyone's, a private one its owner's and the
  *   members it is shared with. The rule is in the query itself (`visibleAccountCond`), not only in
@@ -25,22 +25,10 @@ import { type CreditCardStatement, getCreditCardStatements } from './credit-card
  *   (`account-ownership.ts`: its ownership shares, else its owner, or Shared when joint), the same
  *   test net worth uses to decide whether an account counts for them. A statement is billed whole,
  *   so its figures are never split.
- * - The statement figures are `getCreditCardStatements`', so Home agrees with the card's
- *   statements tab to the cent.
+ * - The statement figures are the statements tab's (`getCreditCardStatementHistory`, payments
+ *   allocated to the oldest statement still owing), so Home agrees with the tab to the cent.
  */
 
-/** The statement counting charges today. */
-export interface OpenStatementSummary {
-  /** What the statement owes so far: its charges less the payments counted against it. */
-  balance: number;
-  charges: number;
-  dueDate: string;
-  payments: number;
-  periodEnd: string;
-  periodStart: string;
-}
-
-/** The last closed statement, while something on it is still to pay. */
 export interface CreditCardSummaryDto {
   accountKey: number;
   /** Null when the account has no name (none stored, or only spaces). */
@@ -49,8 +37,8 @@ export interface CreditCardSummaryDto {
   /** The installments scheduled in the open statement, paid or not: their sum and how many. */
   installments: { amount: number; count: number };
   openStatement: OpenStatementSummary;
-  /** The last closed statement while it is unpaid; null once it is paid, or before the card had one. */
-  unpaidStatement: null | UnpaidStatementSummary;
+  /** What is still owed on the card's closed statements; null when every one is paid. */
+  unpaid: null | UnpaidSummary;
 }
 
 export interface CreditCardSummaryInput {
@@ -62,36 +50,53 @@ export interface CreditCardSummaryInput {
   today: Date;
 }
 
-export interface UnpaidStatementSummary {
-  /** What is still to pay on it. */
+/** The statement counting charges today. */
+export interface OpenStatementSummary {
+  /** What the statement owes so far: its charges less the payments allocated to it, oldest statement first. */
   balance: number;
+  charges: number;
   dueDate: string;
+  /** Payments and refunds dated in the statement's period. */
+  payments: number;
   periodEnd: string;
   periodStart: string;
-  /** `overdue` once its due date has passed; `closed` until then (the due day itself included). */
+}
+
+/** What is still owed across every closed statement, while anything is. */
+export interface UnpaidSummary {
+  /** The closed statements' balances still to pay, summed. */
+  balance: number;
+  /** The earliest due date among the closed statements still owing. */
+  dueDate: string;
+  /** How many closed statements still owe something. */
+  statementCount: number;
+  /** `overdue` once `dueDate` has passed; `closed` until then (the due day itself included). */
   status: 'closed' | 'overdue';
 }
 
-const DAY_MS = 86_400_000;
-
-/** The statement before the one `today` is in. */
-function previousPeriodEnd(cycle: CreditCardCycle, today: Date): Date {
-  const open = statementForDate(cycle, today);
-  return statementForDate(cycle, new Date(open.periodStart.getTime() - DAY_MS)).periodEnd;
-}
-
 /**
- * The open statement and the last closed one from a card's statements. The open one is the
- * statement containing `today`; the last closed one is reported only while it is unpaid.
+ * The open statement, and what the closed ones still owe, from a card's whole statement history.
+ * A statement is closed once its period has ended; it still owes while its status is `closed` or
+ * `overdue`. The oldest such statement decides the due date, so a January statement left unpaid
+ * reads as overdue even when February charged nothing.
  */
-export function pickCardStatements(statements: readonly CreditCardStatement[], today: Date): { open: CreditCardStatement | undefined; unpaid: null | UnpaidStatementSummary } {
+export function pickCardStatements(statements: readonly CreditCardStatement[], today: Date): { open: CreditCardStatement | undefined; unpaid: null | UnpaidSummary } {
   const todayDay = utcDayNumber(today);
   const open = statements.find((statement) => statement.isCurrent);
-  const closed = statements.filter((statement) => utcDayNumber(new Date(`${statement.periodEnd}T00:00:00.000Z`)) < todayDay).at(-1);
-  const unpaid = closed && (closed.status === 'closed' || closed.status === 'overdue')
-    ? { balance: closed.balance, dueDate: closed.dueDate, periodEnd: closed.periodEnd, periodStart: closed.periodStart, status: closed.status }
-    : null;
-  return { open, unpaid };
+  const owing = statements.filter(
+    (statement) => utcDayNumber(new Date(`${statement.periodEnd}T00:00:00.000Z`)) < todayDay && (statement.status === 'closed' || statement.status === 'overdue') && statement.balance > 0,
+  );
+  const [oldest] = owing;
+  if (!oldest) return { open, unpaid: null };
+  return {
+    open,
+    unpaid: {
+      balance: sumMoney(owing.map((statement) => statement.balance), DISPLAY_SCALE),
+      dueDate: oldest.dueDate,
+      statementCount: owing.length,
+      status: utcDayNumber(new Date(`${oldest.dueDate}T00:00:00.000Z`)) < todayDay ? 'overdue' : 'closed',
+    },
+  };
 }
 
 /** The visible, open card accounts of the tenant, with their cycle, in the viewer's account order. */
@@ -150,15 +155,8 @@ export async function listCreditCardSummaries(em: EntityManager, input: CreditCa
 
   const summaries: CreditCardSummaryDto[] = [];
   for (const { account, cycle, detail, open: period } of withCycle) {
-    // The last closed statement and the open one: from the close of the one before, through today.
-    const statements = await getCreditCardStatements(em, {
-      accountKey: account.accountKey,
-      creditLimit: detail.creditLimit,
-      cycle,
-      from: previousPeriodEnd(cycle, input.today),
-      to: input.today,
-      today: input.today,
-    });
+    // The whole history: a payment pays the oldest statement still owing, and every closed one counts.
+    const statements = await getCreditCardStatementHistory(em, { accountKey: account.accountKey, creditLimit: detail.creditLimit, cycle, today: input.today });
     const { open, unpaid } = pickCardStatements(statements, input.today);
     if (!open) continue;
     const scheduled = (installments.get(account.accountKey) ?? []).filter((row) => isInStatement(period, row.scheduledDate));
@@ -175,7 +173,7 @@ export async function listCreditCardSummaries(em: EntityManager, input: CreditCa
         periodEnd: open.periodEnd,
         periodStart: open.periodStart,
       },
-      unpaidStatement: unpaid,
+      unpaid,
     });
   }
   return summaries;

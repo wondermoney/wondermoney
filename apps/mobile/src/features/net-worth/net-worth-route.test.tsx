@@ -192,7 +192,7 @@ describe('NetWorthRoute', () => {
     mocks.creditCards = loaded({ creditCards: [{
       accountKey: 7, accountName: 'Visa', currency: 'EUR', installments: { amount: 0, count: 0 },
       openStatement: { balance: 12, charges: 12, dueDate: '2026-12-10', payments: 0, periodEnd: '2026-11-25', periodStart: '2026-10-26' },
-      unpaidStatement: null,
+      unpaid: null,
     }] })
     const view = await renderRoute()
     expect(mockCreditCardArgs.enabled).toBe(true)

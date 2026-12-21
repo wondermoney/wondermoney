@@ -66,8 +66,34 @@ describe('credit card summaries for Home', () => {
       installments: { amount: 37.5, count: 2 },
       openStatement: { balance: 60.15, charges: 60.15, dueDate: '2026-04-10', payments: 30, periodEnd: '2026-03-25', periodStart: '2026-02-26' },
       // The payment after the close went to the older statement first: 70 of its 100 is still due.
-      unpaidStatement: { balance: 70, dueDate: '2026-03-10', periodEnd: '2026-02-25', periodStart: '2026-01-26', status: 'overdue' },
+      unpaid: { balance: 70, dueDate: '2026-03-10', statementCount: 1, status: 'overdue' },
     });
+  });
+
+  it('reports what an older statement still owes when the last closed one charged nothing', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const card1 = await card(em, owner, { name: 'January debt' });
+    // The statement closing 25 January (due 10 February) charged 100; the one closing 25 February nothing.
+    await addTransaction(em, owner, { account: card1, amount: -100, date: at('2026-01-10'), status: 'BOOKED' });
+
+    const [summary] = await summaries(owner.appuser, owner);
+
+    expect(summary?.unpaid).toEqual({ balance: 100, dueDate: '2026-02-10', statementCount: 1, status: 'overdue' });
+  });
+
+  it('adds up every closed statement still owing, due from the oldest', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const card1 = await card(em, owner, { name: 'Two months behind' });
+    await addTransaction(em, owner, { account: card1, amount: -100, date: at('2026-01-10'), status: 'BOOKED' });
+    await addTransaction(em, owner, { account: card1, amount: -50.25, date: at('2026-02-10'), status: 'BOOKED' });
+    // Paid after both closes: it goes to January's statement first.
+    await addTransaction(em, owner, { account: card1, amount: 40, date: at('2026-03-01'), status: 'BOOKED' });
+
+    const [summary] = await summaries(owner.appuser, owner);
+
+    expect(summary?.unpaid).toEqual({ balance: 110.25, dueDate: '2026-02-10', statementCount: 2, status: 'overdue' });
   });
 
   it('reports the closed statement as closed until its due day, and not at all once paid', async () => {
@@ -80,7 +106,7 @@ describe('credit card summaries for Home', () => {
 
     const onDueDay = await summaries(owner.appuser, owner, { today: new Date('2026-03-10T22:00:00.000Z') });
 
-    expect(onDueDay.map((row) => [row.accountName, row.unpaidStatement?.status ?? null, row.unpaidStatement?.balance ?? null])).toEqual([
+    expect(onDueDay.map((row) => [row.accountName, row.unpaid?.status ?? null, row.unpaid?.balance ?? null])).toEqual([
       ['A unpaid', 'closed', 80],
       ['B paid', null, null],
     ]);
@@ -102,7 +128,7 @@ describe('credit card summaries for Home', () => {
       currency: 'EUR',
       installments: { amount: 0, count: 0 },
       openStatement: { balance: 0, charges: 0, dueDate: '2026-04-10', payments: 0, periodEnd: '2026-03-25', periodStart: '2026-02-26' },
-      unpaidStatement: null,
+      unpaid: null,
     }]);
   });
 

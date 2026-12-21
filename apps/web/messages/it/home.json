@@ -146,9 +146,9 @@
       "unnamed": "Carta di credito",
       "view": "Vedi gli estratti conto di {name}",
       "open": "Estratto conto aperto, chiude il {close}, scade il {due}",
-      "installments": "{count, plural, one {# rata} other {# rate}} questo mese: <amount></amount>",
-      "last-unpaid": "Ultimo estratto conto: <amount></amount> da pagare entro il {due}",
-      "last-overdue": "Scaduto: <amount></amount> dell'ultimo estratto conto, scadenza il {due}"
+      "installments": "{count, plural, one {# rata} other {# rate}} in questo estratto conto: <amount></amount>",
+      "unpaid": "Da pagare sugli estratti conto chiusi: <amount></amount> entro il {due}",
+      "overdue": "Scaduto: <amount></amount> degli estratti conto chiusi, scadenza il {due}"
     },
     "loans": {
       "title": "Prossime rate dei prestiti",

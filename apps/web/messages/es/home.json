@@ -146,9 +146,9 @@
       "unnamed": "Tarjeta de crédito",
       "view": "Ver los extractos de {name}",
       "open": "Extracto abierto, cierra el {close}, vence el {due}",
-      "installments": "{count, plural, one {# cuota} other {# cuotas}} este mes: <amount></amount>",
-      "last-unpaid": "Último extracto: <amount></amount> a pagar hasta el {due}",
-      "last-overdue": "Vencido: <amount></amount> del último extracto, vencía el {due}"
+      "installments": "{count, plural, one {# cuota} other {# cuotas}} en este extracto: <amount></amount>",
+      "unpaid": "Pendiente de los extractos cerrados: <amount></amount> hasta el {due}",
+      "overdue": "Vencido: <amount></amount> de los extractos cerrados, vencía el {due}"
     },
     "loans": {
       "title": "Próximos pagos de préstamos",

@@ -207,28 +207,47 @@ function endOfUtcDay(date: Date): Date {
  */
 export async function getCreditCardStatements(em: EntityManager, input: CreditCardStatementsInput): Promise<CreditCardStatement[]> {
   const today = input.today ?? new Date();
-  const upperBound = endOfUtcDay(input.to.getTime() > today.getTime() ? input.to : today);
+  const rows = await loadStatementRows(em, input.accountKey, input.to.getTime() > today.getTime() ? input.to : today);
+  return statementsFromRows(rows, { ...input, today });
+}
+
+/**
+ * Every statement of the card from the first one any row is counted in through the one containing
+ * `today`, oldest first: the whole history, for what is still owed across closed statements.
+ */
+export async function getCreditCardStatementHistory(em: EntityManager, input: Omit<CreditCardStatementsInput, 'from' | 'to'> & { today: Date }): Promise<CreditCardStatement[]> {
+  const rows = await loadStatementRows(em, input.accountKey, input.today);
+  return statementsFromRows(rows, { ...input, from: earliestStatementDate(rows) ?? input.today, to: input.today });
+}
+
+/** The card's rows a statement can count, through the end of `upTo`'s day, with no lower bound. */
+async function loadStatementRows(em: EntityManager, accountKey: number, upTo: Date): Promise<StatementTransaction[]> {
+  const upperBound = endOfUtcDay(upTo);
   const rows = await em.find(
     Transaction,
     excludeExpired({
       $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, { transactionDate: { $lte: upperBound } }],
-      accountKey: { accountKey: input.accountKey },
+      accountKey: { accountKey },
       deletedAt: undefined,
     }),
     { fields: ['settlementAmount', 'statementDateOverride', 'transactionDate'] },
   );
-  const mapped: StatementTransaction[] = rows.map((row) => ({
+  return rows.map((row) => ({
     amount: row.settlementAmount,
     statementDateOverride: row.statementDateOverride,
     transactionDate: row.transactionDate,
   }));
-  const earliest = earliestStatementDate(mapped);
+}
+
+/** The statements overlapping `[from, to]`, their payments allocated over the whole history. */
+function statementsFromRows(rows: readonly StatementTransaction[], input: Omit<CreditCardStatementsInput, 'accountKey'> & { today: Date }): CreditCardStatement[] {
+  const earliest = earliestStatementDate(rows);
   const periods = statementsBetween(input.cycle, earliest && earliest.getTime() < input.from.getTime() ? earliest : input.from, input.to);
-  const allocated = allocateStatementPayments(periods, mapped, today);
+  const allocated = allocateStatementPayments(periods, rows, input.today);
   return periods
     .map((period, index) => ({ index, period }))
     .filter(({ period }) => utcDayNumber(period.periodEnd) >= utcDayNumber(input.from) && utcDayNumber(period.periodStart) <= utcDayNumber(input.to))
-    .map(({ index, period }) => toStatement(period, mapped, input.creditLimit, today, allocated[index] ?? 0));
+    .map(({ index, period }) => toStatement(period, rows, input.creditLimit, input.today, allocated[index] ?? 0));
 }
 
 /** The wire shape of a card's settings, shared by the PUT response and the account DTO. */

@@ -70,14 +70,14 @@ test("deleting an account refreshes cash flow, net worth, spending, budgets, rep
   assert.deepEqual(refetched, inScreenOrder(ACCOUNT_SCREENS));
 });
 
-test("reordering accounts refetches the accounts list only", async () => {
+test("reordering accounts refetches the accounts list and Home's cards only", async () => {
   apiMock.put.mockResolvedValue({ data: undefined });
 
   const { refetched } = await screensRefetchedBy((client) =>
     runMutation(client, useReorderAccounts, [3, 1, 2]),
   );
 
-  assert.deepEqual(refetched, ["accounts"]);
+  assert.deepEqual(refetched, ["accounts", "cardSummaries"]);
 });
 
 test("an inline category change refreshes the paged ledgers, the review count and every spending total", async () => {

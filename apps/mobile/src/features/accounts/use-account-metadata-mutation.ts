@@ -5,7 +5,7 @@ import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-tr
 import { ApiError } from '@/lib/api/errors'
 
 import { accountUpdateWriteSchema, createUpdateAccountEndpoint, type AccountUpdateWrite } from './accounts-contract'
-import { accountKey, accountsKey } from './query-keys'
+import { accountKey, accountsKey, creditCardSummariesRootKey } from './query-keys'
 
 export type AccountWriteFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'general'
 
@@ -39,9 +39,10 @@ export function useAccountMetadataMutation() {
             queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
             queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true }),
             // A joint account's money is Shared: every member-filtered list, total and report moves.
-            ...(body.isJoint !== undefined
-              ? [queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })]
-              : []),
+            // That covers Home's credit cards too; otherwise refresh them alone, since they carry the name.
+            body.isJoint !== undefined
+              ? queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })
+              : queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
           ])
         },
       })

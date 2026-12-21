@@ -8,21 +8,24 @@ import { creditCardSummariesRootKey } from "./creditCardSummariesKeys";
 
 /** The statement counting charges today. */
 export interface OpenStatementSummary {
-  /** What the statement owes so far: its charges less the payments counted against it. */
+  /** What the statement owes so far: its charges less the payments allocated to it, oldest first. */
   balance: number;
   charges: number;
   dueDate: string;
+  /** Payments and refunds dated in the statement's period. */
   payments: number;
   periodEnd: string;
   periodStart: string;
 }
 
-/** The last closed statement, while something on it is still to pay. */
-export interface UnpaidStatementSummary {
+/** What the card's closed statements still owe, while anything is. */
+export interface UnpaidSummary {
+  /** Every closed statement's balance still to pay, summed. */
   balance: number;
+  /** The earliest due date among them. */
   dueDate: string;
-  periodEnd: string;
-  periodStart: string;
+  statementCount: number;
+  /** `overdue` once `dueDate` has passed. */
   status: "closed" | "overdue";
 }
 
@@ -34,27 +37,35 @@ export interface CreditCardSummary {
   /** The installments scheduled in the open statement, paid or not. */
   installments: { amount: number; count: number };
   openStatement: OpenStatementSummary;
-  unpaidStatement: UnpaidStatementSummary | null;
+  unpaid: UnpaidSummary | null;
 }
 
 export interface GetCreditCardSummariesResponse {
   creditCards: CreditCardSummary[];
 }
 
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const isStatement = (value: unknown) =>
+const isOpenStatement = (value: unknown) =>
   isObject(value) &&
   typeof value.balance === "number" &&
+  typeof value.charges === "number" &&
+  typeof value.payments === "number" &&
   typeof value.dueDate === "string" &&
   typeof value.periodEnd === "string" &&
   typeof value.periodStart === "string";
 
+const isUnpaid = (value: unknown) =>
+  isObject(value) &&
+  typeof value.balance === "number" &&
+  typeof value.dueDate === "string" &&
+  typeof value.statementCount === "number" &&
+  (value.status === "closed" || value.status === "overdue");
+
 function isSummary(value: unknown): value is CreditCardSummary {
   if (!isObject(value)) return false;
-  const { installments, openStatement, unpaidStatement } = value;
+  const { installments, openStatement, unpaid } = value;
   return (
     typeof value.accountKey === "number" &&
     (value.accountName === null || typeof value.accountName === "string") &&
@@ -62,12 +73,8 @@ function isSummary(value: unknown): value is CreditCardSummary {
     isObject(installments) &&
     typeof installments.amount === "number" &&
     typeof installments.count === "number" &&
-    isStatement(openStatement) &&
-    typeof (openStatement as Record<string, unknown>).charges === "number" &&
-    (unpaidStatement === null ||
-      (isStatement(unpaidStatement) &&
-        ((unpaidStatement as Record<string, unknown>).status === "closed" ||
-          (unpaidStatement as Record<string, unknown>).status === "overdue")))
+    isOpenStatement(openStatement) &&
+    (unpaid === null || isUnpaid(unpaid))
   );
 }
 

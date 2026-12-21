@@ -146,9 +146,9 @@
       "unnamed": "Cartão de crédito",
       "view": "Ver os extratos de {name}",
       "open": "Extrato aberto, fecha a {close}, vence a {due}",
-      "installments": "{count, plural, one {# prestação} other {# prestações}} este mês: <amount></amount>",
-      "last-unpaid": "Último extrato: <amount></amount> a pagar até {due}",
-      "last-overdue": "Em atraso: <amount></amount> do último extrato, vencido a {due}"
+      "installments": "{count, plural, one {# prestação} other {# prestações}} neste extrato: <amount></amount>",
+      "unpaid": "Por pagar dos extratos fechados: <amount></amount> até {due}",
+      "overdue": "Em atraso: <amount></amount> dos extratos fechados, vencido a {due}"
     },
     "loans": {
       "title": "Próximos pagamentos de empréstimos",

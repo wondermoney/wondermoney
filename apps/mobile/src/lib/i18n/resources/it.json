@@ -500,10 +500,10 @@
       "unnamed": "Carta di credito",
       "view": "Vedi gli estratti conto di {{name}}",
       "open": "Estratto conto aperto, chiude il {{close}}, scade il {{due}}",
-      "installments_one": "{{count}} rata questo mese: {{amount}}",
-      "installments_other": "{{count}} rate questo mese: {{amount}}",
-      "lastUnpaid": "Ultimo estratto conto: {{amount}} da pagare entro il {{due}}",
-      "lastOverdue": "Scaduto: {{amount}} dell'ultimo estratto conto, scadenza il {{due}}"
+      "installments_one": "{{count}} rata in questo estratto conto: {{amount}}",
+      "installments_other": "{{count}} rate in questo estratto conto: {{amount}}",
+      "unpaid": "Da pagare sugli estratti conto chiusi: {{amount}} entro il {{due}}",
+      "overdue": "Scaduto: {{amount}} degli estratti conto chiusi, scadenza il {{due}}"
     },
     "latest": {
       "title": "Ultime transazioni",

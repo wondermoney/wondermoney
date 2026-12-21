@@ -42,7 +42,7 @@ export async function putCreditCardSettings(req: Request, res: Response) {
 
 /**
  * `GET /v1/account/credit-cards?member=`: every credit card the caller can see, each with its open
- * statement, the installments in it and the last closed statement while it is unpaid. Home's
+ * statement, the installments in it and what its closed statements still owe. Home's
  * Credit cards section reads it in one request instead of one statements call per card.
  */
 export async function getCreditCardSummariesHandler(req: Request, res: Response) {

@@ -146,9 +146,9 @@
       "unnamed": "Credit card",
       "view": "View the statements of {name}",
       "open": "Open statement, closes {close}, due {due}",
-      "installments": "{count, plural, one {# installment} other {# installments}} this month: <amount></amount>",
-      "last-unpaid": "Last statement: <amount></amount> to pay by {due}",
-      "last-overdue": "Overdue: <amount></amount> from the last statement, due {due}"
+      "installments": "{count, plural, one {# installment} other {# installments}} in this statement: <amount></amount>",
+      "unpaid": "Still to pay from closed statements: <amount></amount> by {due}",
+      "overdue": "Overdue: <amount></amount> from closed statements, due {due}"
     },
     "loans": {
       "title": "Next loan payments",

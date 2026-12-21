@@ -360,7 +360,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account/credit-cards': {
     tag: 'Accounts',
     summary: 'List the credit cards with their open statement',
-    description: 'Every credit card account the caller can see that is not closed, each with the statement counting charges today, the installments scheduled in it, and the last closed statement while it is unpaid (`overdue` once its due date has passed). The figures are those of `GET /v1/account/{accountId}/statements`. With `member`, only the cards that member (or `shared`) holds a part of, as net worth counts them; the figures stay whole. Home\u2019s Credit cards section reads it in one request.',
+    description: 'Every credit card account the caller can see that is not closed, each with the statement counting charges today, the installments scheduled in it, and what its closed statements still owe: their balances summed and the earliest due date among them (`overdue` once that date has passed). The figures are those of `GET /v1/account/{accountId}/statements`. With `member`, only the cards that member (or `shared`) holds a part of, as net worth counts them; the figures stay whole. Home\u2019s Credit cards section reads it in one request.',
     request: getCreditCardSummariesRequestSchema,
     response: listResponse('CreditCardSummaryList', 'creditCards', creditCardSummarySchema),
   },

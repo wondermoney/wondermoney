@@ -552,7 +552,7 @@ describe('NetWorthScreen (Home)', () => {
       currency: 'EUR',
       installments: { amount: 37.5, count: 2 },
       openStatement: { balance: 60.15, charges: 60.15, dueDate: '2026-12-10', payments: 0, periodEnd: '2026-11-25', periodStart: '2026-10-26' },
-      unpaidStatement: null,
+      unpaid: null,
     }
 
     it('shows nothing while the viewer sees no card', async () => {
@@ -571,18 +571,18 @@ describe('NetWorthScreen (Home)', () => {
       expect(view.getByRole('header', { name: 'Credit cards' })).toBeOnTheScreen()
       expect(view.getByText('Visa')).toBeOnTheScreen()
       expect(view.getByText(/^Open statement, closes .+, due .+$/)).toBeOnTheScreen()
-      expect(view.getByText(/^2 installments this month: €37\.50$/)).toBeOnTheScreen()
+      expect(view.getByText(/^2 installments in this statement: €37\.50$/)).toBeOnTheScreen()
       await fireEvent.press(view.getByTestId('home-credit-card-7'))
       expect(props.onNavigate).toHaveBeenCalledWith('/accounts/7')
     })
 
-    it('says an unpaid last statement is overdue in words, and one not yet due is to pay', async () => {
-      const overdue = { ...visa, accountKey: 8, accountName: 'Late card', unpaidStatement: { balance: 70, dueDate: '2026-11-10', periodEnd: '2026-10-25', periodStart: '2026-09-26', status: 'overdue' as const } }
-      const closed = { ...visa, accountKey: 9, accountName: 'Closed card', unpaidStatement: { balance: 80, dueDate: '2026-11-10', periodEnd: '2026-10-25', periodStart: '2026-09-26', status: 'closed' as const } }
+    it('says what closed statements still owe is overdue in words, and what is not yet due is to pay', async () => {
+      const overdue = { ...visa, accountKey: 8, accountName: 'Late card', unpaid: { balance: 170, dueDate: '2026-10-10', statementCount: 2, status: 'overdue' as const } }
+      const closed = { ...visa, accountKey: 9, accountName: 'Closed card', unpaid: { balance: 80, dueDate: '2026-11-10', statementCount: 1, status: 'closed' as const } }
       const { view } = await renderScreen({}, { creditCards: { status: 'loaded', data: [overdue, closed] } })
 
-      expect(view.getByText(/^Overdue: €70\.00 from the last statement, due .+$/)).toBeOnTheScreen()
-      expect(view.getByText(/^Last statement: €80\.00 to pay by .+$/)).toBeOnTheScreen()
+      expect(view.getByText(/^Overdue: €170\.00 from closed statements, due .+$/)).toBeOnTheScreen()
+      expect(view.getByText(/^Still to pay from closed statements: €80\.00 by .+$/)).toBeOnTheScreen()
     })
 
     it('keeps the section with a retry when it fails to load', async () => {
