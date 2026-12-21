@@ -109,7 +109,7 @@ export async function previewRule(em: EntityManager, actor: Actor, draft: RuleDr
       matchCount++;
       const changes = toPreviewChanges(evaluation.changes, merchantName, Math.max(MAX_TAGS_PER_TRANSACTION - facts.tagKeys.length, 0));
       if (Object.keys(changes).length > 0) changeCount++;
-      sample.push(toRow(transaction, changes));
+      sample.push(toRow(transaction, facts.amount, changes));
     }
     sample = newestFirst(sample).slice(0, limit);
     const last = batch.at(-1);
@@ -145,10 +145,10 @@ function toPreviewChanges(changes: PlannedChanges, merchantName: null | string, 
   return preview;
 }
 
-function toRow(transaction: Transaction, changes: RulePreviewChanges): RulePreviewRow {
+function toRow(transaction: Transaction, amount: null | number, changes: RulePreviewChanges): RulePreviewRow {
   return {
     accountName: accountNameOrNull(transaction.accountKey?.accountName),
-    amount: transaction.settlementAmount ?? null,
+    amount,
     categoryKey: transaction.appuserTransactionCategories.getItems()[0]?.categoryKey.categoryKey ?? null,
     changes,
     currency: transaction.settlementCurrencyKey?.code ?? null,

@@ -36,6 +36,7 @@ import {
 import { canLinkSettlement } from "@/lib/expense-group/expense-group";
 import { formatDateInputValue } from "@/lib/loans/calendar-day";
 import { cn } from "@/lib/utils";
+import { parseAmountInput } from "@/lib/utils/number";
 
 import { keepEnterInside, useGroupErrorMessage } from "./shared";
 
@@ -123,7 +124,10 @@ export function RecordSettlementForm({
     { enabled: linkable },
   );
 
-  const parsed = parseSplitLineAmount(amount, 1n, locale);
+  const parsed =
+    amount.trim().endsWith("%") || (parseAmountInput(amount, locale) ?? 0) < 0
+      ? { units: null, error: "invalid" as const }
+      : parseSplitLineAmount(amount, 1n, locale);
   const samePerson = fromKey === toKey;
   const exceedsLinkedAmount =
     linkable &&
@@ -337,7 +341,7 @@ export function RecordSettlementForm({
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => keepEnterInside(event)}
           />
-          {suggestions.isPending ? (
+          {suggestions.isPending || suggestions.isPlaceholderData ? (
             <p className="text-muted-foreground text-xs" aria-live="polite">
               {t("loading")}
             </p>

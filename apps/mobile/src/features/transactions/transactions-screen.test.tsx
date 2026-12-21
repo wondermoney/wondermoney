@@ -434,7 +434,7 @@ describe('TransactionsScreen', () => {
       await fireEvent.changeText(date, '2026-08-01')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
 
-      expect(editAmount).toHaveBeenCalledWith(41, undefined, 'Card purchase', '2026-08-01')
+      expect(editAmount).toHaveBeenCalledWith(41, undefined, undefined, '2026-08-01')
     })
 
     it('does not offer amount editing when the handler is not provided', async () => {
@@ -454,10 +454,20 @@ describe('TransactionsScreen', () => {
       expect(descriptionInput.props.value).toBe('Card purchase')
       await fireEvent.changeText(input, '9.99')
       await fireEvent.changeText(descriptionInput, 'Corner shop groceries')
-      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
       expect(editAmount).toHaveBeenCalledWith(41, '9.99', 'Corner shop groceries')
       expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
       expect(view.getByRole('button', { name: 'Edit amount' })).toBeOnTheScreen()
+    })
+
+    it('saves a corrected description without resubmitting the amount', async () => {
+      const { view, editAmount } = await renderLoaded()
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction description'), 'Weekly shop')
+      await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+
+      expect(editAmount).toHaveBeenCalledWith(41, undefined, 'Weekly shop')
     })
 
     it('pre-fills and reads the amount in the app language', async () => {
@@ -468,7 +478,7 @@ describe('TransactionsScreen', () => {
       expect(input.props.value).toBe('12,5')
       await fireEvent.changeText(input, '-1.234,56')
       await fireEvent.press(view.getByRole('button', { name: i18n.t('transactions.saveAmount') }))
-      expect(editAmount).toHaveBeenCalledWith(41, '-1234.56', 'Card purchase')
+      expect(editAmount).toHaveBeenCalledWith(41, '-1234.56', undefined)
     })
 
     it('evaluates an expression typed into the amount editor', async () => {
@@ -481,7 +491,7 @@ describe('TransactionsScreen', () => {
       await fireEvent(input, 'blur')
       expect(view.getByLabelText('Transaction amount').props.value).toBe('15.55')
       await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
-      expect(editAmount).toHaveBeenCalledWith(41, '15.55', 'Card purchase')
+      expect(editAmount).toHaveBeenCalledWith(41, '15.55', undefined)
     })
 
     it('shows an error and does not submit an amount it cannot read', async () => {

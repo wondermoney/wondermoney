@@ -7,6 +7,7 @@ import { addCategory, addPartner, addTransaction, seedHousehold } from '@app/__t
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { Transaction } from '@entity/Transaction';
 import accountRoutes from '@route/account';
 
 /*
@@ -49,6 +50,20 @@ describe('a transaction update answers the category as the list shows it', () =>
     expect((updated.body as { transaction: { appuserTransactionCategories: { categoryKey: number; name: string }[] } }).transaction.appuserTransactionCategories).toEqual([
       expect.objectContaining({ categoryKey: groceries.categoryKey, name: 'Groceries' }),
     ]);
+  });
+
+  it('saves a description alone without touching the bank text or amount', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const spent = await addTransaction(em, household, { amount: -40, date: new Date(), status: 'BOOKED' });
+    spent.description = 'BANK PURCHASE';
+    spent.descriptionDirty = 'BANK PURCHASE';
+    await em.flush();
+
+    const updated = await accounts.as(household.appuser).patch(`/v1/account/transaction/${spent.transactionKey}`).send({ description: '  Weekly shop  ' }).expect(200);
+    expect(updated.body.transaction).toMatchObject({ description: 'Weekly shop', descriptionDirty: 'BANK PURCHASE', settlementAmount: -40 });
+    const stored = await db.em().findOneOrFail(Transaction, { transactionKey: spent.transactionKey });
+    expect(stored).toMatchObject({ description: 'Weekly shop', descriptionDirty: 'BANK PURCHASE', descriptionEditedByUser: true, settlementAmount: -40 });
   });
 
   it('keeps the original settlement amount available in the transaction list after an edit', async () => {

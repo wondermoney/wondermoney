@@ -157,6 +157,7 @@ function inList<T>(operator: 'in' | 'not_in', values: readonly T[], actual: T | 
 function textMatches(operator: Extract<RuleCondition, { field: 'merchant' }>['operator'], actual: null | string | undefined, expected: string): boolean {
   const text = normalizeText(actual);
   const needle = normalizeText(expected);
+  if (!needle) return false;
   switch (operator) {
     case 'contains':
       return text.includes(needle);

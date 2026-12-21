@@ -13,7 +13,9 @@ import { ApplyRulesDialog } from "./ApplyRulesDialog";
 
 const state = vi.hoisted(() => ({
   count: 0,
+  countError: false,
   apply: vi.fn(),
+  operationError: false,
   operation: null as null | {
     status: string;
     progress: Record<string, unknown> | null;
@@ -27,7 +29,13 @@ vi.mock("@/lib/api/rule/useRules", async (importOriginal) => {
   return {
     ...actual,
     useRuleApplicationCount: () =>
-      useQuery({ queryKey: ["count"], queryFn: () => state.count }),
+      useQuery({
+        queryKey: ["count"],
+        queryFn: () => {
+          if (state.countError) throw new Error("Count unavailable");
+          return state.count;
+        },
+      }),
     useApplyRules: () => ({ mutateAsync: state.apply, isPending: false }),
   };
 });
@@ -39,7 +47,10 @@ vi.mock("@/lib/api/background-operation/useBackgroundOperation", async () => {
     useBackgroundOperation: (id?: string) =>
       useQuery({
         queryKey: ["operation", id],
-        queryFn: () => state.operation,
+        queryFn: () => {
+          if (state.operationError) throw new Error("Status unavailable");
+          return state.operation;
+        },
         enabled: !!id,
         refetchInterval: 20,
       }),
@@ -55,13 +66,17 @@ afterEach(() => {
   state.apply.mockReset();
   state.toastSuccess.mockReset();
   state.operation = null;
+  state.countError = false;
+  state.operationError = false;
 });
 
-function renderDialog(offer: boolean) {
+function renderDialog(offer: boolean, cachedCount?: number) {
   const onClose = vi.fn();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (cachedCount !== undefined)
+    queryClient.setQueryData(["count"], cachedCount);
   render(
     <QueryClientProvider client={queryClient}>
       <NextIntlClientProvider
@@ -87,6 +102,49 @@ test("after saving, offers nothing when no existing transaction would change", a
 
   await waitFor(() => assert.equal(onClose.mock.calls.length, 1));
   assert.equal(screen.queryByRole("alertdialog"), null);
+});
+
+test("requires a fresh count and lets the user retry a failed count", async () => {
+  state.count = 2;
+  state.countError = true;
+  renderDialog(false, 99);
+
+  await screen.findByText("Your transactions could not be checked right now.");
+  assert.equal(
+    screen.queryByRole("button", { name: "Apply to 99 transactions" }),
+    null,
+  );
+  assert.equal(state.apply.mock.calls.length, 0);
+
+  state.countError = false;
+  await userEvent.click(
+    screen.getByRole("button", { name: enCommon["try-again"] }),
+  );
+  assert.ok(
+    await screen.findByRole("button", { name: "Apply to 2 transactions" }),
+  );
+});
+
+test("retries reading the same rule run when its status request fails", async () => {
+  state.count = 3;
+  state.operationError = true;
+  state.apply.mockResolvedValue("rule.apply:1");
+  renderDialog(false);
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Apply to 3 transactions" }),
+  );
+  assert.ok(await screen.findByText(enCommon["error-loading-data"]));
+  const retry = screen.getByRole("button", { name: enCommon["try-again"] });
+  state.operationError = false;
+  state.operation = {
+    status: "running",
+    progress: { changed: 1, processed: 1, total: 3 },
+  };
+  await userEvent.click(retry);
+
+  assert.ok(await screen.findByText("1 of 3 transactions checked"));
+  assert.equal(state.apply.mock.calls.length, 1);
 });
 
 test("shows the count, applies on confirmation, follows the run and reports how many changed", async () => {

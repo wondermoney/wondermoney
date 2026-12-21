@@ -2356,6 +2356,7 @@
         "over": "At most {{amount}} is left on the linked transaction."
       },
       "linkTitle": "Linked transaction",
+      "unlink": "Unlink transaction",
       "linkHint": "Optional: the money that moved. It then stops counting as income or spending.",
       "searchLabel": "Search transactions",
       "searchPlaceholder": "Description or merchant",

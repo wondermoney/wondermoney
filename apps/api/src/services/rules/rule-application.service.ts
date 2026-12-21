@@ -104,7 +104,7 @@ export function toTransactionFacts(transaction: Transaction, tenantKey: number):
   const account = transaction.accountKey;
   return {
     account: account ? { accountKey: account.accountKey, isPrivate: account.isPrivate, ownerAppuserKey: account.accountOwnerAppuserKey?.appuserKey ?? null, writerAppuserKeys: writeSharesOf(account) } : null,
-    amount: transaction.settlementAmount ?? null,
+    amount: transaction.editedSettlementAmount ?? transaction.settlementAmount ?? null,
     categoryKey: currentCategory(transaction)?.categoryKey ?? null,
     currency: transaction.settlementCurrencyKey?.code ?? null,
     description: transaction.description ?? null,

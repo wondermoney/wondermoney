@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-import { parseNumberInput } from '@/lib/formatters/decimal-input'
+import { parseDecimalInput } from '@/lib/formatters/decimal-input'
 
 import {
   MAX_RULE_CONDITIONS,
@@ -279,11 +279,15 @@ const MAX_AMOUNT = 1_000_000_000_000
 
 /** A non-negative amount with at most four decimals, or null. */
 function parseAmount(value: string, locale: string): number | null {
-  const parsed = parseNumberInput(value.trim(), locale)
-  if (parsed === null || !Number.isFinite(parsed) || parsed < 0 || parsed > MAX_AMOUNT) return null
-  const scaled = parsed * 10 ** AMOUNT_DECIMALS
-  if (Math.abs(scaled - Math.round(scaled)) > 1e-6) return null
-  return parsed
+  const decimal = parseDecimalInput(value, locale)
+  if (decimal === null) return null
+  const [whole, fraction = ''] = decimal.split('.')
+  const digits = fraction.replace(/0+$/, '')
+  const canonical = digits ? `${whole}.${digits}` : whole
+  const amount = Number(canonical)
+  return amount >= 0 && amount <= MAX_AMOUNT && digits.length <= AMOUNT_DECIMALS && String(amount) === canonical
+    ? amount
+    : null
 }
 
 function toText(value: string): string | 'valueRequired' | 'valueTooLong' {
@@ -336,7 +340,7 @@ const isProblem = (value: unknown): value is RuleRowProblem => typeof value === 
  * The form as a rule body, or what stops it. Only the subset the editor shows is ever produced;
  * an unsupported row cannot reach here because such a rule never opens the editor.
  */
-export function formToRuleInput(form: RuleEditorForm, locale: string): RuleFormConversion {
+export function formToRuleInput(form: RuleEditorForm, locale: string, { requireName = true } = {}): RuleFormConversion {
   const problems: { conditions: Record<string, RuleRowProblem>; actions: Record<string, RuleRowProblem>; duplicateActions: boolean; name?: 'nameRequired' } = {
     conditions: {},
     actions: {},
@@ -357,7 +361,7 @@ export function formToRuleInput(form: RuleEditorForm, locale: string): RuleFormC
   const types = form.actions.map((row) => row.type)
   problems.duplicateActions = new Set(types).size !== types.length
   const name = form.name.trim().slice(0, RULE_NAME_MAX_LENGTH)
-  if (name.length === 0) problems.name = 'nameRequired'
+  if (requireName && name.length === 0) problems.name = 'nameRequired'
 
   const failed = problems.name !== undefined
     || problems.duplicateActions
@@ -375,18 +379,8 @@ export function formToRuleInput(form: RuleEditorForm, locale: string): RuleFormC
  * unnamed rule still shows its count.
  */
 export function ruleEditorDraft(form: RuleEditorForm, locale: string): RuleDraft | null {
-  if (form.conditions.length === 0 || form.actions.length === 0) return null
-  const conditions: RuleConditionDto[] = []
-  for (const row of form.conditions) {
-    const condition = toCondition(row, locale)
-    if (isProblem(condition)) return null
-    conditions.push(condition)
-  }
-  const actions: RuleActionDto[] = []
-  for (const row of form.actions) {
-    const action = toAction(row)
-    if (isProblem(action)) return null
-    actions.push(action)
-  }
-  return { match: form.match, conditions, actions }
+  const conversion = formToRuleInput(form, locale, { requireName: false })
+  if (!conversion.ok) return null
+  const { match, conditions, actions } = conversion.input
+  return { match, conditions, actions }
 }
