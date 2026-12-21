@@ -1,0 +1,43 @@
+---
+title: WonderMoney 1.34.1
+description: Los inicios de sesión ya no guardan tokens de Google ni de Apple, la web dice exactamente qué se cifra, y unas cuarenta correcciones en presupuestos, carteras, informes y la aplicación.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.34.1)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones, ajustes nuevos ni comandos que ejecutar. Los archivos del hogar siguen en el formato 1.17.
+
+Las cuentas que iniciaron sesión con Google o Apple antes de esta versión aún guardan los tokens de ese inicio de sesión, que caducaron hace tiempo. Se borran la próxima vez que la persona inicie sesión. Para borrarlos todos ya, ejecuta esto en tu base de datos:
+
+```sql
+update better_auth.account set "accessToken" = null, "idToken" = null, "refreshToken" = null
+where "accessToken" is not null or "idToken" is not null or "refreshToken" is not null;
+```
+
+## Seguridad y privacidad
+
+- **Ningún token de inicio de sesión guardado:** cuando inicias sesión con Google o Apple, WonderMoney guarda solo el identificador que el proveedor te asigna, no los tokens que devuelve. Una copia de la base de datos no contiene nada que pueda actuar en tu nombre en Google o Apple.
+- **Qué se cifra, exactamente:** la web ya no dice que todos los datos se cifran en reposo. Dice lo que es cierto: todo viaja por HTTPS, la clave que conecta con tu banco se cifra con AES-256-GCM, la contraseña del banco nunca llega a nuestros servidores, y la aplicación y la base de datos están en Alemania.
+- Actualizaciones de dependencias, con las correcciones de los avisos publicados para semver, ws, minimatch y glob.
+
+## Correcciones
+
+- **Presupuestos:** dejar un importe igual ya no reescribe los meses siguientes. Un importe se abre con su precisión guardada y tu separador decimal, y una edición rechazada por ir demasiado rápido se deshace antes de que aparezca el mensaje.
+- **Carteras, bienes y préstamos:** los borradores de ajustes y de valoraciones sobreviven a una actualización en segundo plano, y solo se guardan los campos que cambiaste. Un bien nuevo empieza en la fecha de hoy, y cambiar el nombre de un préstamo mantiene su fecha de vencimiento registrada.
+- **Informes:** el exceso de gasto se señala a partir de la diferencia registrada, y un enlace compartido a un informe con una fecha imposible se rechaza.
+- **Listas de seguimiento:** quitar un ticker ya no hace volver otro.
+- **Reglas:** la vista previa espera al borrador que estás editando.
+- **Reembolsos:** una búsqueda por fecha incluye el último día entero.
+- **Fallos de carga:** las plantillas de transacción, el historial de tipos de un préstamo, el calendario de dividendos, los lotes de compra y los bienes ofrecen reintentar en lugar de un callejón sin salida.
+- **Validación:** el número de cuotas, los plazos de préstamos, los tipos de cambio, los filtros de fechas, las categorías recurrentes y las posiciones de plantillas rechazan valores mal formados en lugar de guardarlos.
+- **El perfil** muestra tu correo más reciente, y una restauración de datos no permite cambiar de copia de seguridad a mitad.
+
+## Aplicación móvil (1.0.21)
+
+La actividad de la cartera usa tus días locales, una categoría de Ingresos nueva mantiene su regla al cambiar su categoría superior, el editor de recurrentes comprueba los campos de importe que muestra, las liquidaciones necesitan una fecha real, las exportaciones de informes del mismo día ya no se sobrescriben, los detalles del extracto de la tarjeta se mantienen cuando falla una actualización, y las eliminaciones de la lista de seguimiento muestran cuándo fallan. Los reembolsos, los adjuntos, los bienes, los enlaces de cuotas y el restablecimiento de Inicio ofrecen reintentar cuando no cargan. Actualiza la aplicación en la App Store o en Google Play.
+
+## Agradecimientos
+
+- @nip10
