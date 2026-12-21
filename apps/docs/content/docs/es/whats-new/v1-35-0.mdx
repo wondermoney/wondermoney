@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.35.0
+description: Tus tarjetas de crédito en Inicio, un Inicio adaptado a lo que quieres mejorar primero, y tu diseño en la exportación de datos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.35.0)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones ni ajustes nuevos. El formato de la exportación de datos pasa a 1.18; las exportaciones de versiones anteriores se siguen restaurando.
+
+## Nuevo
+
+- **Tarjetas de crédito en Inicio.** Cada tarjeta muestra su extracto abierto (saldo hasta ahora, fechas de cierre y de pago), las cuotas de ese extracto y lo que los extractos anteriores aún deben, marcado como vencido después de la fecha de pago. Solo aparece cuando tienes una cuenta de tarjeta de crédito. Consulta [Tarjetas de crédito](/es/docs/accounts-transactions/credit-cards).
+- **La configuración inicial adapta tu Inicio.** Tu respuesta a "¿Qué quieres mejorar primero?" se guarda ahora con tu cuenta, y hay un objetivo nuevo, "Tener mi tarjeta de crédito bajo control". Durante la configuración inicial define el primer diseño de tu Inicio, que puedes cambiar cuando quieras en Personalizar inicio.
+- **El diseño de Inicio y las respuestas de la configuración inicial están en la exportación de datos** y vuelven al restaurar.
+- El paso de objetivos empieza por los objetivos que tu cuenta ya tiene, en cualquier dispositivo.
+
+## Correcciones
+
+- **Cuentas e informes:** guardar un cambio no relacionado en una cuenta ya no toca los ajustes de facturación de la tarjeta, las actualizaciones de tarjeta rechazadas se muestran con opción de reintentar, los filtros de los informes se validan y los gráficos de flujo de caja en el móvil se quedan dentro de los meses elegidos.
+- **Presupuestos, cartera y revisión de importaciones:** las ediciones de presupuestos sobreviven a un guardado fallido, cambiar el nombre mantiene la descripción, se comprueban las fechas y precios de las operaciones y la revisión de importaciones permite reintentar.
+- **Pagos recurrentes, préstamos y objetivos:** se detectan los pagos anuales, los días de pago se mantienen en meses cortos, las fechas de los préstamos y las proyecciones de amortización son correctas y las ediciones de objetivos sobreviven a las actualizaciones.
+- **Reglas, grupos de gastos y movimientos:** las condiciones solo con acentos ya no coinciden con todas las filas, las reglas usan los importes editados, se ocultan las sugerencias de liquidación desactualizadas y en el móvil puedes guardar solo la descripción.
+- La pestaña de extractos de una tarjeta en la web se actualiza después de añadir, editar o borrar una transacción.
+
+## Seguridad y privacidad
+
+- La [política de privacidad](/es/about/privacy-policy) indica ahora el único dato asociado a tu identificador de analítica: tu respuesta a "¿Qué quieres mejorar primero?".
+- En un móvil compartido, una respuesta de la configuración inicial solo llega a la cuenta de quien la dio.
+- Una restauración aplica los ajustes de moneda, idioma y correo solo a partir de los datos de quien exportó, nunca de otro miembro.
+
+## Aplicación móvil
+
+Todo esto llega a la aplicación 1.0.22 para iOS y Android como actualización automática.
+
+## Agradecimientos
+
+- @nip10
