@@ -5,8 +5,9 @@ import { AccountType } from '@entity/AccountType';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { authedContext } from '@middleware/authed-context';
 import { findTenantCardAccount, getCreditCardStatementDetail, getCreditCardStatements, mapCreditCardDetail } from '@service/account/credit-card-statement.service';
+import { listCreditCardSummaries } from '@service/account/credit-card-summary.service';
 import { BadRequestError } from '@utils/errors';
-import { getCreditCardStatementDetailRequestSchema, getCreditCardStatementsRequestSchema, updateCreditCardRequestSchema } from '@validators/account';
+import { getCreditCardStatementDetailRequestSchema, getCreditCardStatementsRequestSchema, getCreditCardSummariesRequestSchema, updateCreditCardRequestSchema } from '@validators/account';
 import { zParse } from '@validators/parser';
 
 /**
@@ -37,6 +38,18 @@ export async function putCreditCardSettings(req: Request, res: Response) {
 
   await DI.em.persist(detail).flush();
   return res.json({ creditCard: mapCreditCardDetail(detail) });
+}
+
+/**
+ * `GET /v1/account/credit-cards?member=`: every credit card the caller can see, each with its open
+ * statement, the installments in it and what its closed statements still owe. Home's
+ * Credit cards section reads it in one request instead of one statements call per card.
+ */
+export async function getCreditCardSummariesHandler(req: Request, res: Response) {
+  const { appuserKey, tenantKey } = authedContext(req);
+  const { query } = await zParse(getCreditCardSummariesRequestSchema, req);
+  const creditCards = await listCreditCardSummaries(DI.em, { appuserKey, members: query.member, tenantKey, today: new Date() });
+  return res.json({ creditCards });
 }
 
 /**

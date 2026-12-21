@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { creditCardSummariesRootKey } from "@/lib/api/account/creditCardSummariesKeys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
 /**
@@ -119,6 +120,8 @@ export const invalidateTransactions = async (qc: QueryClient) => {
       ["accounts-cashflow"],
       ["transactions-category-spending"],
       ["net-worth"],
+      // Home's credit cards: each card's open statement is totalled from its rows.
+      creditCardSummariesRootKey,
     ].map((queryKey) => qc.invalidateQueries({ queryKey })),
   );
 };

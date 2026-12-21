@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
+import { creditCardSummariesRootKey } from '@/features/accounts/query-keys'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
 
 import {
@@ -58,7 +59,8 @@ export function classifyInstallmentLinkFailure(error: unknown): InstallmentLinkF
 
 /**
  * A plan changes what its card shows: the plans, the commitment, the suggestions (a linked row is
- * no longer one), the "n/N" badges in transaction lists and the card's forecast.
+ * no longer one), the "n/N" badges in transaction lists, the card's forecast and Home's credit
+ * cards (the installments in each open statement).
  */
 function refreshAfterWrite(queryClient: QueryClient, epochId: number, accountId: number, deletedPlanId?: number) {
   void Promise.all([
@@ -71,6 +73,7 @@ function refreshAfterWrite(queryClient: QueryClient, epochId: number, accountId:
     }),
     queryClient.invalidateQueries({ queryKey: transactionsRootKey(epochId) }),
     queryClient.invalidateQueries({ queryKey: ['account', epochId, accountId, 'forecast'] }),
+    queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(epochId) }),
   ])
 }
 

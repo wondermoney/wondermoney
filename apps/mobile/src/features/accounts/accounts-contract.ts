@@ -174,6 +174,38 @@ export const creditCardStatementsResponseSchema = z.object({
   statements: z.array(creditCardStatementSchema),
 })
 
+/**
+ * One card on Home (`GET /v1/account/credit-cards`): its open statement, the installments
+ * scheduled in it and what its closed statements still owe.
+ */
+export const creditCardSummarySchema = z.object({
+  accountKey: z.number().int().positive(),
+  accountName: z.string().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  installments: z.object({ amount: z.number().finite(), count: z.number().int().nonnegative() }),
+  openStatement: z.object({
+    periodStart: statementDateSchema,
+    periodEnd: statementDateSchema,
+    dueDate: statementDateSchema,
+    charges: z.number().finite(),
+    payments: z.number().finite(),
+    balance: z.number().finite(),
+  }),
+  // What the closed statements still owe, summed, due from the oldest; null when all are paid.
+  unpaid: z.object({
+    balance: z.number().finite(),
+    dueDate: statementDateSchema,
+    statementCount: z.number().int().positive(),
+    status: z.enum(['closed', 'overdue']),
+  }).nullable(),
+})
+
+export type CreditCardSummaryDto = z.infer<typeof creditCardSummarySchema>
+
+export const creditCardSummariesResponseSchema = z.object({
+  creditCards: z.array(creditCardSummarySchema),
+})
+
 const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/)
 
 export const accountsCompletenessSchema = z.object({
@@ -266,6 +298,15 @@ export function createCreditCardStatementsEndpoint(accountId: number, range: { f
     method: 'GET',
     path: `/v1/account/${accountId}/statements${query ? `?${query}` : ''}`,
     schema: creditCardStatementsResponseSchema,
+  })
+}
+
+/** Every card the viewer sees, for Home; `member` (a key or `shared`) narrows it as net worth does. */
+export function createCreditCardSummariesEndpoint(member?: string) {
+  return readEndpoint({
+    method: 'GET',
+    path: `/v1/account/credit-cards${member ? `?member=${encodeURIComponent(member)}` : ''}`,
+    schema: creditCardSummariesResponseSchema,
   })
 }
 

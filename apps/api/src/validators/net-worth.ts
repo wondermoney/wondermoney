@@ -5,8 +5,9 @@ import { MEMBER_FILTER_VALUE, SHARED_MEMBER, singleMemberFilter } from '@service
 /**
  * `member`: one member's net worth (their appuser key), or `shared` for the joint accounts and
  * whatever someone who left the household owned (`member-attribution.ts`). Absent: the household's.
+ * Home's credit cards read the same parameter (`GET /v1/account/credit-cards`).
  */
-const memberQuery = z
+export const memberQuery = z
   .string()
   .regex(MEMBER_FILTER_VALUE, 'member must be a member key or "shared"')
   .optional()

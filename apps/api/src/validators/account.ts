@@ -8,6 +8,7 @@ import { MEMBER_FILTER_VALUE, parseMemberFilter, SHARED_MEMBER } from '@service/
 import { isSupportedTimeZone } from '@service/reports/report-months';
 import { TRANSFER_DESTINATION_TYPES, USER_SETTABLE_TYPES } from '@service/transaction/transaction-transfer.service';
 import { bytesMatchContentType } from '@utils/file-signature';
+import { memberQuery } from '@validators/net-worth';
 import { boundedLimit, finiteAmount, importFileNameInput, positiveIntId, validDate } from '@validators/shared';
 import { tagIdList } from '@validators/tag';
 
@@ -287,6 +288,10 @@ export const updateCreditCardRequestSchema = z.object({
 export const getCreditCardStatementsRequestSchema = z.object({
   params: z.object({ accountId: positiveIntId }),
   query: z.object({ from: validDate.optional(), to: validDate.optional() }),
+});
+/** `GET /credit-cards`: every visible card's open statement, for Home; `member` narrows it like net worth's. */
+export const getCreditCardSummariesRequestSchema = z.object({
+  query: z.object({ member: memberQuery }),
 });
 /** `GET /:accountId/statements/:statementDate`: one statement, named by its close day. */
 export const getCreditCardStatementDetailRequestSchema = z.object({

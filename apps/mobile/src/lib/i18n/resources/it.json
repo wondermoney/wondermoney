@@ -385,7 +385,9 @@
       "back": "Torna alla Home",
       "sections": {
         "net-worth": "Patrimonio netto",
+        "insights": "Approfondimenti",
         "this-month": "Questo mese",
+        "credit-cards": "Carte di credito",
         "balance-sheet": "Stato patrimoniale",
         "cashflow": "Flusso di cassa netto",
         "loans": "Prestiti",
@@ -492,6 +494,16 @@
       "noneDueTitle": "Nessuna rata in scadenza",
       "noneDueBody": "Qui compaiono i prestiti attivi con una data per la prossima rata.",
       "action": "Vai ai prestiti"
+    },
+    "creditCards": {
+      "title": "Carte di credito",
+      "unnamed": "Carta di credito",
+      "view": "Vedi gli estratti conto di {{name}}",
+      "open": "Estratto conto aperto, chiude il {{close}}, scade il {{due}}",
+      "installments_one": "{{count}} rata in questo estratto conto: {{amount}}",
+      "installments_other": "{{count}} rate in questo estratto conto: {{amount}}",
+      "unpaid": "Da pagare sugli estratti conto chiusi: {{amount}} entro il {{due}}",
+      "overdue": "Scaduto: {{amount}} degli estratti conto chiusi, scadenza il {{due}}"
     },
     "latest": {
       "title": "Ultime transazioni",

@@ -385,7 +385,9 @@
       "back": "Back to Home",
       "sections": {
         "net-worth": "Net worth",
+        "insights": "Insights",
         "this-month": "This month",
+        "credit-cards": "Credit cards",
         "balance-sheet": "Balance sheet",
         "cashflow": "Net cash flow",
         "loans": "Loans",
@@ -492,6 +494,16 @@
       "noneDueTitle": "No loan payments due",
       "noneDueBody": "Active loans with a next payment date appear here.",
       "action": "Go to loans"
+    },
+    "creditCards": {
+      "title": "Credit cards",
+      "unnamed": "Credit card",
+      "view": "View the statements of {{name}}",
+      "open": "Open statement, closes {{close}}, due {{due}}",
+      "installments_one": "{{count}} installment in this statement: {{amount}}",
+      "installments_other": "{{count}} installments in this statement: {{amount}}",
+      "unpaid": "Still to pay from closed statements: {{amount}} by {{due}}",
+      "overdue": "Overdue: {{amount}} from closed statements, due {{due}}"
     },
     "latest": {
       "title": "Latest transactions",

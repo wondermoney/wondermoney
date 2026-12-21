@@ -12,6 +12,15 @@ export const offlineAccountCreateGuardKey = (epochId: number) => ['account-creat
 export const accountCreditCardStatementsKey = (epochId: number, accountId: number) => (
   ['account', epochId, accountId, 'credit-card-statements'] as const
 )
+/**
+ * Home's credit cards, for everyone or one member (or Shared). Under the account family, so what
+ * refreshes the accounts after a transaction changes refreshes these too.
+ */
+export const creditCardSummariesKey = (epochId: number, member?: string) => (
+  ['account', epochId, 'credit-card-summaries', member ?? 'all'] as const
+)
+/** Every member's credit cards on Home, for invalidation. */
+export const creditCardSummariesRootKey = (epochId: number) => ['account', epochId, 'credit-card-summaries'] as const
 export const accountCreditCardStatementDetailKey = (epochId: number, accountId: number, statementDate: string) => (
   ['account', epochId, accountId, 'credit-card-statement', statementDate] as const
 )

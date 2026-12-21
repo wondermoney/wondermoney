@@ -7,6 +7,7 @@ import {
   accountCreditCardStatementsKey,
   accountKey,
   accountsKey,
+  creditCardSummariesRootKey,
 } from './query-keys'
 import {
   createUpdateCreditCardEndpoint,
@@ -32,6 +33,8 @@ export function useCreditCardMutation() {
             queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
             queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true }),
             queryClient.invalidateQueries({ queryKey: accountCreditCardStatementsKey(runtime.epochId, accountId) }),
+            // Home lists the card with its cycle's dates.
+            queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
           ])
         },
       })

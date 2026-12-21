@@ -385,7 +385,9 @@
       "back": "Voltar ao início",
       "sections": {
         "net-worth": "Património",
+        "insights": "Estatísticas",
         "this-month": "Este mês",
+        "credit-cards": "Cartões de crédito",
         "balance-sheet": "Balanço",
         "cashflow": "Fluxo de caixa líquido",
         "loans": "Empréstimos",
@@ -492,6 +494,16 @@
       "noneDueTitle": "Sem pagamentos de empréstimos previstos",
       "noneDueBody": "Os empréstimos ativos com uma próxima data de pagamento aparecem aqui.",
       "action": "Ver empréstimos"
+    },
+    "creditCards": {
+      "title": "Cartões de crédito",
+      "unnamed": "Cartão de crédito",
+      "view": "Ver os extratos de {{name}}",
+      "open": "Extrato aberto, fecha a {{close}}, vence a {{due}}",
+      "installments_one": "{{count}} prestação neste extrato: {{amount}}",
+      "installments_other": "{{count}} prestações neste extrato: {{amount}}",
+      "unpaid": "Por pagar dos extratos fechados: {{amount}} até {{due}}",
+      "overdue": "Em atraso: {{amount}} dos extratos fechados, vencido a {{due}}"
     },
     "latest": {
       "title": "Últimas transações",

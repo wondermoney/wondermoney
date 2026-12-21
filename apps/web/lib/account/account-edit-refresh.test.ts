@@ -30,9 +30,9 @@ async function assertRefreshesOnce(saved: AccountEditSaved, screens: Screen[]) {
   assert.deepEqual(refetched, inScreenOrder(screens));
 }
 
-const ROW: Screen[] = ["accounts", "account", "cardStatements"];
+const ROW: Screen[] = ["accounts", "account", "cardStatements", "cardSummaries"];
 
-test("a rename refreshes the accounts list, the account and its statements", async () => {
+test("a rename refreshes the accounts list, the account, its statements and Home's cards", async () => {
   await assertRefreshesOnce({ ...nothing, account: true }, ROW);
 });
 

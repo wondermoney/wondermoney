@@ -2153,6 +2153,40 @@
         ],
         "additionalProperties": {}
       },
+      "CreditCardOpenStatement": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "number",
+            "description": "What the statement owes so far: its charges less the payments allocated to it, each payment going to the oldest statement still owing."
+          },
+          "charges": {
+            "type": "number"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "number",
+            "description": "Payments and refunds dated in the statement’s period, wherever the allocation puts them."
+          },
+          "periodEnd": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "balance",
+          "charges",
+          "dueDate",
+          "payments",
+          "periodEnd",
+          "periodStart"
+        ],
+        "additionalProperties": {}
+      },
       "CreditCardStatement": {
         "type": "object",
         "properties": {
@@ -2332,6 +2366,109 @@
           "transactionKey"
         ],
         "additionalProperties": {}
+      },
+      "CreditCardSummary": {
+        "type": "object",
+        "properties": {
+          "accountKey": {
+            "type": "integer"
+          },
+          "accountName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "installments": {
+            "$ref": "#/components/schemas/CreditCardSummaryInstallments"
+          },
+          "openStatement": {
+            "$ref": "#/components/schemas/CreditCardOpenStatement"
+          },
+          "unpaid": {
+            "$ref": "#/components/schemas/CreditCardUnpaid"
+          }
+        },
+        "required": [
+          "accountKey",
+          "accountName",
+          "currency",
+          "installments",
+          "openStatement",
+          "unpaid"
+        ],
+        "additionalProperties": {}
+      },
+      "CreditCardSummaryInstallments": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "The installments scheduled in the open statement, paid or not, as a positive figure."
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "count"
+        ],
+        "additionalProperties": {}
+      },
+      "CreditCardSummaryList": {
+        "type": "object",
+        "properties": {
+          "creditCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreditCardSummary"
+            }
+          }
+        },
+        "required": [
+          "creditCards"
+        ],
+        "additionalProperties": {}
+      },
+      "CreditCardUnpaid": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "balance": {
+            "type": "number",
+            "description": "What every closed statement still owes, summed, after payments are allocated oldest statement first."
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "The earliest due date among the closed statements still owing."
+          },
+          "statementCount": {
+            "type": "integer",
+            "description": "How many closed statements still owe something."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "overdue"
+            ],
+            "description": "`overdue` once `dueDate` has passed."
+          }
+        },
+        "required": [
+          "balance",
+          "dueDate",
+          "statementCount",
+          "status"
+        ],
+        "additionalProperties": {},
+        "description": "What the card’s closed statements still owe; null when every one is paid."
       },
       "CryptoWallet": {
         "type": [
@@ -9165,6 +9302,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Cashflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/credit-cards": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nEvery credit card account the caller can see that is not closed, each with the statement counting charges today, the installments scheduled in it, and what its closed statements still owe: their balances summed and the earliest due date among them (`overdue` once that date has passed). The figures are those of `GET /v1/account/{accountId}/statements`. With `member`, only the cards that member (or `shared`) holds a part of, as net worth counts them; the figures stay whole. Home’s Credit cards section reads it in one request.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the credit cards with their open statement",
+        "tags": [
+          "Accounts"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d*|shared)$/u"
+            },
+            "required": false,
+            "name": "member",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditCardSummaryList"
                 }
               }
             }

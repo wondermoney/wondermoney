@@ -38,8 +38,9 @@ describe('mergeDashboardLayout', () => {
       'balance-sheet',
       'cashflow',
       'insights',
+      'credit-cards',
     ]);
-    expect(visible(merged)).toEqual(['net-worth', 'loans', 'latest-transactions', 'cashflow', 'insights']);
+    expect(visible(merged)).toEqual(['net-worth', 'loans', 'latest-transactions', 'cashflow', 'insights', 'credit-cards']);
   });
 
   it('drops ids this release cannot render', () => {
@@ -55,6 +56,7 @@ describe('mergeDashboardLayout', () => {
       'insights',
       'cashflow',
       'this-month',
+      'credit-cards',
       'balance-sheet',
       'loans',
       'latest-transactions',
@@ -72,11 +74,31 @@ describe('mergeDashboardLayout', () => {
       'cashflow',
       'insights',
       'this-month',
+      'credit-cards',
       'balance-sheet',
       'loans',
       'latest-transactions',
     ]);
     expect(merged.find((entry) => entry.id === 'this-month')?.hidden).toBe(false);
+  });
+
+  it('adds the credit cards section, visible, to a layout saved before it existed', () => {
+    // Every section the previous release shipped, rearranged and partly hidden.
+    const saved: DashboardLayoutEntry[] = [
+      { id: 'net-worth', hidden: false },
+      { id: 'latest-transactions', hidden: false },
+      { id: 'insights', hidden: true },
+      { id: 'this-month', hidden: false },
+      { id: 'balance-sheet', hidden: false },
+      { id: 'cashflow', hidden: true },
+      { id: 'loans', hidden: false },
+    ];
+
+    const merged = mergeDashboardLayout(saved);
+
+    expect(merged.slice(0, saved.length)).toEqual(saved);
+    expect(merged[merged.length - 1]).toEqual({ id: 'credit-cards', hidden: false });
+    expect(merged).toHaveLength(saved.length + 1);
   });
 
   it('keeps the first of a duplicated id', () => {
@@ -93,6 +115,7 @@ describe('mergeDashboardLayout', () => {
       'cashflow',
       'insights',
       'this-month',
+      'credit-cards',
       'balance-sheet',
       'latest-transactions',
     ]);
@@ -130,6 +153,7 @@ describe('moveDashboardSection', () => {
       'net-worth',
       'insights',
       'this-month',
+      'credit-cards',
       'cashflow',
       'balance-sheet',
       'loans',
@@ -138,8 +162,9 @@ describe('moveDashboardSection', () => {
     expect(ids(moveDashboardSection(layout, 'this-month', 'down'))).toEqual([
       'net-worth',
       'insights',
-      'balance-sheet',
+      'credit-cards',
       'this-month',
+      'balance-sheet',
       'cashflow',
       'loans',
       'latest-transactions',
