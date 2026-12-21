@@ -26,6 +26,11 @@ Configure the deployment's health check as `GET http://127.0.0.1:8080/healthz`. 
 path is forwarded to PostHog and is not the container health check. `X-Robots-Tag` excludes
 the service from indexing; request access logging is not enabled.
 
+The PostHog proxy image workflow builds pull requests and publishes a GHCR image on
+`main` or manual dispatch, tagged with the full source commit SHA. Image publication
+does not deploy the service; configure registry access and select the verified image
+tag in the deployment platform.
+
 Before moving an existing analytics hostname, check an SDK asset request and an invalid
 feature-flag request through a separate preview hostname. The latter must reach PostHog
 without an HTTP redirect. Preserve the existing hostname at cutover so web and mobile
