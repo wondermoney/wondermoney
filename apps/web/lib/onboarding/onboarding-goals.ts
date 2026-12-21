@@ -14,10 +14,22 @@ import {
 
 export interface OnboardingGoalsSaveDeps {
   queryClient: {
+    getQueryData: (key: readonly unknown[]) => UserPreferences | undefined;
     setQueryData: (key: readonly unknown[], data: UserPreferences) => unknown;
   };
   apiClient?: UserPreferencesPatchClient;
   capture?: (goals: OnboardingGoal[]) => void;
+}
+
+function sameGoals(
+  held: readonly string[] | undefined,
+  goals: readonly string[],
+): boolean {
+  return (
+    held !== undefined &&
+    held.length === goals.length &&
+    held.every((goal, index) => goal === goals[index])
+  );
 }
 
 function captureGoalsSelected(goals: OnboardingGoal[]) {
@@ -28,7 +40,8 @@ function captureGoalsSelected(goals: OnboardingGoal[]) {
  * Saves the person's onboarding goals on their account (`onboardingGoals` in the preferences
  * document), then sends `onboarding_goals_selected`, which also sets the `onboarding_goals` person
  * property (AnalyticsInit's `before_send`). Nothing is saved or sent without a goal this release
- * knows. Resolves to whether the goals were saved.
+ * knows, or when the account already holds exactly these goals (Back, then Continue again).
+ * Resolves to whether the goals were saved.
  */
 export async function saveOnboardingGoals(
   goals: readonly string[],
@@ -40,6 +53,9 @@ export async function saveOnboardingGoals(
 ): Promise<boolean> {
   const known = normalizeOnboardingGoals(goals);
   if (known.length === 0) return false;
+  const held = queryClient.getQueryData(userPreferencesQueryKeys.all)
+    ?.onboardingGoals;
+  if (sameGoals(held, known)) return false;
   const preferences = await updateUserPreferences(
     { onboardingGoals: known },
     apiClient,

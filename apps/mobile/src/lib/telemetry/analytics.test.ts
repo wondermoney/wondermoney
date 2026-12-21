@@ -249,27 +249,11 @@ describe('the onboarding goals person property', () => {
     })
   })
 
-  it('waits for the account identity before setting anything on a person', () => {
-    const { port, identify, setPersonProperties } = fakeClient()
-    const analytics = createAnalytics({ environment: 'production', client: port })
-
-    analytics.capture('onboarding_goals_selected', { goals: ['spending'] })
-    expect(setPersonProperties).not.toHaveBeenCalled()
-
-    analytics.setIdentity(ACCOUNT_ID)
-    analytics.setIdentity(ACCOUNT_ID)
-
-    expect(identify.mock.calls).toEqual([[ACCOUNT_ID]])
-    expect(setPersonProperties.mock.calls).toEqual([[{ onboarding_goals: ['spending'] }]])
-    expect(identify.mock.invocationCallOrder[0]).toBeLessThan(setPersonProperties.mock.invocationCallOrder[0]!)
-  })
-
-  it('drops what waited when the person goes anonymous first', () => {
+  it('sets nothing on an anonymous person, and keeps nothing for whoever is identified next', () => {
     const { port, setPersonProperties } = fakeClient()
     const analytics = createAnalytics({ environment: 'production', client: port })
 
     analytics.capture('onboarding_goals_selected', { goals: ['spending'] })
-    analytics.setIdentity(null)
     analytics.setIdentity(ACCOUNT_ID)
 
     expect(setPersonProperties).not.toHaveBeenCalled()

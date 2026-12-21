@@ -116,6 +116,23 @@ test("offers the credit card goal, and saves and records the chosen goals on Con
   assert.deepEqual(h.push.mock.calls, [["/onboarding/privacy"]]);
 });
 
+test("going back and continuing with the same goals saves and records them once", async () => {
+  const user = userEvent.setup();
+  const view = renderWithProviders(<FirstRunGoalsStep />);
+  await user.click(
+    view.getByRole("checkbox", { name: new RegExp(copy.options.credit_card) }),
+  );
+
+  const footer = renderWithProviders(<>{h.footer}</>);
+  await user.click(footer.getByRole("button", { name: copy.cta }));
+  await waitFor(() => assert.equal(h.track.mock.calls.length, 1));
+  await user.click(footer.getByRole("button", { name: copy.cta }));
+  await act(async () => {});
+
+  assert.equal(h.patch.mock.calls.length, 1);
+  assert.equal(h.track.mock.calls.length, 1);
+});
+
 test("skipping the goals saves and records nothing", async () => {
   const user = userEvent.setup();
   renderWithProviders(<FirstRunGoalsStep />);

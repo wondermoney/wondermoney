@@ -139,10 +139,33 @@ describe('onboardingGoalsSchema', () => {
     expect(onboardingGoalsSchema.parse(['budget', ' budget '])).toEqual(['budget']);
   });
 
+  it('takes only lower-case ids of letters, digits and underscores', () => {
+    expect(onboardingGoalsSchema.safeParse(['Credit_Card']).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['credit-card']).success).toBe(false);
+    expect(onboardingGoalsSchema.safeParse(['budget <b>']).success).toBe(false);
+    expect(onboardingGoalsSchema.parse(['goal_2'])).toEqual(['goal_2']);
+  });
+
   it('keeps stored goals when the document is read back', () => {
     expect(userPreferencesSchema.parse({ onboardingGoals: ['credit_card'] }).onboardingGoals).toEqual([
       'credit_card',
     ]);
+  });
+
+  it('reads a damaged stored list as its first two valid goals instead of failing the document', () => {
+    expect(
+      userPreferencesSchema.parse({
+        onboardingGoals: ['Bad Id', 3, 'budget', 'budget', 'credit_card', 'spending'],
+        previewFeatures: true,
+      }),
+    ).toEqual({
+      aiHidden: false,
+      dashboardLayout: [],
+      onboardingGoals: ['budget', 'credit_card'],
+      previewFeatures: true,
+    });
+    expect(userPreferencesSchema.parse({ onboardingGoals: 'budget' }).onboardingGoals).toEqual([]);
+    expect(userPreferencesSchema.parse({ onboardingGoals: null }).onboardingGoals).toEqual([]);
   });
 });
 
@@ -199,6 +222,7 @@ describe('patchUserPreferencesSchema', () => {
     expect(parseBody({ onboardingGoals: ['budget', 'spending', 'exploring'] }).success).toBe(false);
     expect(parseBody({ onboardingGoals: [7] }).success).toBe(false);
     expect(parseBody({ onboardingGoals: 'budget' }).success).toBe(false);
+    expect(parseBody({ onboardingGoals: ['Budget'] }).success).toBe(false);
   });
 
   it('drops unknown keys from a patch instead of storing them', () => {

@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
-import { GoalOptions, IconTile, toneColor, useSavedGoals, type Tone } from './goal-options'
+import { clearStoredGoals, GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
 import type { OnboardingJourneyView } from './onboarding-view-model'
 import type { CompleteOnboardingFailure } from './use-complete-onboarding'
@@ -113,7 +113,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
   const [noBank, setNoBank] = useState(resumeAt === 'no-bank')
-  const [goals, toggleGoal] = useSavedGoals()
+  const [goals, toggleGoal] = useGoalsDraft()
   const index = STEPS.indexOf(step)
 
   const next = () => {
@@ -121,7 +121,12 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
     if (index < STEPS.length - 1) setStep(STEPS[index + 1])
   }
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
-  const finish = () => { if (!pending) void onSkip() }
+  const finish = () => {
+    if (pending) return
+    // Skipping drops the intro's answer kept on the phone, so it never reaches another account.
+    void clearStoredGoals()
+    void onSkip()
+  }
   const accountStep = step === 'account'
   const skip = () => { if (accountStep && view.createAccountActionAvailable) setNoBank(true); else finish() }
   const copyKey = noBank ? 'noBank' : step

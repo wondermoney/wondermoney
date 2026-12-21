@@ -30,16 +30,42 @@ export const dashboardLayoutSchema = z
     });
   });
 
+const MAX_ONBOARDING_GOALS = 2;
+
+/** A goal id: lower-case letters, digits and underscores (`credit_card`). */
+const onboardingGoalIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9_]+$/);
+
 /**
- * What the person said they want to improve first, in onboarding: at most two goal ids, in the
- * order they were chosen. Plain strings rather than this release's goal list
+ * What the person said they want to improve first, in onboarding, as a client sends it: at most
+ * two goal ids, in the order they were chosen. Ids rather than this release's goal list
  * (`@wondermoney/shared/onboarding-goals`), so a goal a newer client stores survives an older
  * server; each client shows the ids it knows. A goal sent twice is stored once.
  */
 export const onboardingGoalsSchema = z
-  .array(z.string().trim().min(1).max(64))
-  .max(2)
+  .array(onboardingGoalIdSchema)
+  .max(MAX_ONBOARDING_GOALS)
   .transform((goals) => [...new Set(goals)]);
+
+/**
+ * The stored goals as they are read back: lenient, so a damaged value (a hand-edited row) never
+ * fails the whole preferences document. It keeps the first two valid ids, each once, and reads
+ * anything that is not a list as no goals.
+ */
+const storedOnboardingGoalsSchema = z.unknown().optional().transform((value): string[] => {
+  if (!Array.isArray(value)) return [];
+  const goals: string[] = [];
+  for (const item of value) {
+    const goal = onboardingGoalIdSchema.safeParse(item);
+    if (goal.success && !goals.includes(goal.data)) goals.push(goal.data);
+    if (goals.length === MAX_ONBOARDING_GOALS) break;
+  }
+  return goals;
+});
 
 /**
  * The per-user preferences document stored on `appuser.preferences`.
@@ -60,7 +86,7 @@ export const onboardingGoalsSchema = z
 export const userPreferencesSchema = z.object({
   aiHidden: z.boolean().default(false),
   dashboardLayout: dashboardLayoutSchema.default([]),
-  onboardingGoals: onboardingGoalsSchema.default([]),
+  onboardingGoals: storedOnboardingGoalsSchema,
   previewFeatures: z.boolean().default(false),
 });
 

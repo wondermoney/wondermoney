@@ -153,6 +153,20 @@ describe('/v1/user/me/preferences', () => {
     expect((await http.as(owner.appuser).get('/v1/user/me/preferences')).body.onboardingGoals).toEqual(['spending']);
   });
 
+  it('still answers when the stored goals are damaged, with the valid ones', async () => {
+    const owner = await seedHousehold(db.em());
+    await db.em().nativeUpdate(
+      Appuser,
+      { appuserKey: owner.appuser.appuserKey },
+      { preferences: { onboardingGoals: ['NOT VALID', 'credit_card', 7, 'budget', 'spending'] } },
+    );
+
+    const read = await http.as(owner.appuser).get('/v1/user/me/preferences');
+
+    expect(read.status).toBe(200);
+    expect(read.body.onboardingGoals).toEqual(['credit_card', 'budget']);
+  });
+
   it('keeps one member\'s goals out of another member\'s document', async () => {
     const owner = await seedHousehold(db.em());
     const partner = await addPartner(db.em(), owner);

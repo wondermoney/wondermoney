@@ -115,9 +115,10 @@ none. Its one property, `goals`, is a list of at most two goal ids from the shar
 (`@wondermoney/shared/onboarding-goals`), never anything else. The same list is set as the person
 property `onboarding_goals`, the first person property this app sets: the catalogue declares it on
 that event (`personProperties`), `analytics.ts` copies it from the event's checked properties and
-sets it only on a person identified by their account distinct id (one captured before that waits
-for the identity, and is dropped when the person goes anonymous first). Nothing else is set on the
-person, and nothing is sent while analytics is off.
+sets it only on a person identified by their account distinct id at that moment; one captured
+while anonymous sets nothing and is never kept for a later identity, which could be another
+person's. The upload after sign-in waits for the account's analytics answer, so it is identified
+by then. Nothing else is set on the person, and nothing is sent while analytics is off.
 
 ## Why this exists
 

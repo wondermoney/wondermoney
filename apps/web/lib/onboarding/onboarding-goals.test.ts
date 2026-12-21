@@ -62,6 +62,20 @@ test("saves the chosen goals on the account, refreshes the cached preferences an
   assert.deepEqual(captured, [["credit_card", "budget"]]);
 });
 
+test("saves and records nothing again when the account already holds these goals", async () => {
+  const { api, captured, deps } = setup();
+
+  await saveOnboardingGoals(["credit_card", "budget"], deps);
+  assert.equal(await saveOnboardingGoals(["credit_card", "budget"], deps), false);
+  assert.equal(await saveOnboardingGoals(["budget", "credit_card"], deps), true);
+
+  assert.deepEqual(api.sent, [
+    { onboardingGoals: ["credit_card", "budget"] },
+    { onboardingGoals: ["budget", "credit_card"] },
+  ]);
+  assert.equal(captured.length, 2);
+});
+
 test("saves and records nothing without a goal this release knows", async () => {
   const { api, captured, deps } = setup();
 

@@ -1,9 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
 
 import { userPreferencesQueryKey } from '@/features/preferences/use-user-preferences'
+import { initMobileI18n } from '@/lib/i18n'
 
+import { OnboardingScreen } from '../onboarding-screen'
+import type { OnboardingJourneyView } from '../onboarding-view-model'
 import { saveOnboardingGoals, useOnboardingGoalsUpload } from '../use-onboarding-goals'
 
 /*
@@ -13,6 +17,7 @@ import { saveOnboardingGoals, useOnboardingGoalsUpload } from '../use-onboarding
  */
 
 const GOALS_KEY = 'wondermoney.onboarding.goals'
+const ANALYTICS_PATH = '/v1/user/me/service-analytics'
 const mockStore = new Map<string, string>()
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => mockStore.get(key) ?? null,
@@ -63,7 +68,9 @@ describe('useOnboardingGoalsUpload', () => {
     mockCapture.mockReset()
     mockDemo.value = false
     server = { aiHidden: false, previewFeatures: false, dashboardLayout: [], onboardingGoals: [] }
-    mockRead.mockReset().mockImplementation(async () => ({ ...server }))
+    mockRead.mockReset().mockImplementation(async (endpoint: { path: string }) => (
+      endpoint.path === ANALYTICS_PATH ? { available: true, crashReportsEnabled: true, distinctId: null, enabled: true } : { ...server }
+    ))
     mockWrite.mockReset().mockImplementation(async (_endpoint, { body, commit }: { body: Partial<Preferences>; commit: (state: Preferences) => void }) => {
       Object.assign(server, body)
       commit({ ...server })
@@ -134,6 +141,44 @@ describe('useOnboardingGoalsUpload', () => {
     expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify(['budget']))
   })
 
+  it('waits for the account\'s analytics answer, so the person is identified before the goals are recorded', async () => {
+    mockStore.set(GOALS_KEY, JSON.stringify(['budget']))
+    let answer: (value: unknown) => void = () => undefined
+    mockRead.mockImplementation((endpoint: { path: string }) => (
+      endpoint.path === ANALYTICS_PATH ? new Promise((resolve) => { answer = resolve }) : Promise.resolve({ ...server })
+    ))
+
+    const hook = await renderHook(() => useOnboardingGoalsUpload(), { wrapper: wrap(client) })
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2))
+    await settle()
+    expect(mockWrite).not.toHaveBeenCalled()
+
+    answer({ available: true, crashReportsEnabled: true, distinctId: null, enabled: true })
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await hook.unmount()
+  })
+
+  it('forgets an answer it could not upload when the person signs out, so the next account gets nothing', async () => {
+    mockStore.set(GOALS_KEY, JSON.stringify(['budget']))
+    mockWrite.mockRejectedValueOnce(new Error('network'))
+    const hook = await renderHook(() => useOnboardingGoalsUpload(), { wrapper: wrap(client) })
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await settle()
+    expect(mockStore.get(GOALS_KEY)).toBe(JSON.stringify(['budget']))
+
+    mockProduct = { routeState: { status: 'signed-out' }, runtime: null }
+    await hook.rerender({})
+    await waitFor(() => expect(mockStore.has(GOALS_KEY)).toBe(false))
+
+    mockProduct = signedIn(4)
+    await hook.rerender({})
+    await waitFor(() => expect(mockRead.mock.calls.length).toBeGreaterThanOrEqual(4))
+    await settle()
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(mockCapture).not.toHaveBeenCalled()
+    await hook.unmount()
+  })
+
   it('keeps the phone\'s copy, and records nothing, when the account refuses the goals', async () => {
     mockStore.set(GOALS_KEY, JSON.stringify(['budget']))
     mockWrite.mockReset().mockRejectedValue(new Error('network'))
@@ -148,7 +193,85 @@ describe('useOnboardingGoalsUpload', () => {
   })
 })
 
+describe('the signed-in goals step and the next account on this phone', () => {
+  const view: OnboardingJourneyView = {
+    cards: [],
+    completed: false,
+    completedVersion: null,
+    createAccountActionAvailable: true,
+    primaryActionAvailable: true,
+    required: true,
+    skippable: true,
+    skipActionAvailable: true,
+    supportedActions: ['connect_bank', 'skip'],
+    version: 1,
+  }
+
+  beforeEach(() => {
+    mockStore.clear()
+    mockCapture.mockReset()
+    mockDemo.value = false
+    server = { aiHidden: false, previewFeatures: false, dashboardLayout: [], onboardingGoals: [] }
+    mockRead.mockReset().mockImplementation(async (endpoint: { path: string }) => (
+      endpoint.path === ANALYTICS_PATH ? { available: true, crashReportsEnabled: true, distinctId: null, enabled: true } : { ...server }
+    ))
+    mockWrite.mockReset()
+  })
+
+  it('uploads nothing for B after A ticks goals and skips setup', async () => {
+    // A, signed in, ticks two goals and skips setup without continuing.
+    const i18n = await initMobileI18n('en')
+    const screen = await render(
+      <I18nextProvider i18n={i18n}>
+        <OnboardingScreen
+          state={{ status: 'loaded', view }}
+          pending={false}
+          outcome="idle"
+          onSkip={jest.fn()}
+          onConnectBank={jest.fn()}
+          onCreateAccount={jest.fn()}
+          onImportStatement={jest.fn()}
+          onRetry={jest.fn()}
+          onGoalsChosen={jest.fn()}
+        />
+      </I18nextProvider>,
+    )
+    await fireEvent.press(screen.getByLabelText('Start setup'))
+    await fireEvent.press(screen.getByLabelText('Keep my credit card under control'))
+    await fireEvent.press(screen.getByLabelText('Build a better budget'))
+    await fireEvent.press(screen.getByLabelText('Skip setup'))
+    await settle()
+    await screen.unmount()
+    expect(mockStore.has(GOALS_KEY)).toBe(false)
+
+    // A signs out; B signs in on the same phone.
+    mockProduct = signedIn(9)
+    const b = await renderHook(() => useOnboardingGoalsUpload(), { wrapper: wrap(new QueryClient()) })
+    await waitFor(() => expect(mockRead).toHaveBeenCalledTimes(2))
+    await settle()
+
+    expect(mockWrite).not.toHaveBeenCalled()
+    expect(mockCapture).not.toHaveBeenCalled()
+    await b.unmount()
+  })
+})
+
 describe('saveOnboardingGoals', () => {
+  it('saves and records nothing again when the account already holds these goals', async () => {
+    const runtime = signedIn().runtime!
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(userPreferencesQueryKey(runtime.epochId), { ...server, onboardingGoals: ['credit_card'] })
+    mockWrite.mockReset()
+    mockCapture.mockReset()
+    mockStore.set(GOALS_KEY, JSON.stringify(['credit_card']))
+
+    await expect(saveOnboardingGoals(runtime as never, queryClient, ['credit_card'])).resolves.toBe(false)
+
+    expect(mockWrite).not.toHaveBeenCalled()
+    expect(mockCapture).not.toHaveBeenCalled()
+    expect(mockStore.has(GOALS_KEY)).toBe(false)
+  })
+
   it('saves and records nothing without a goal this build knows', async () => {
     const runtime = signedIn().runtime!
     mockWrite.mockReset()

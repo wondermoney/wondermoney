@@ -6,7 +6,7 @@ import {
   toggleOnboardingGoal,
 } from '@wondermoney/shared/onboarding-goals'
 import * as SecureStore from 'expo-secure-store'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -18,9 +18,11 @@ import { usePalette } from '@/theme/use-palette'
 /**
  * "What do you want to improve first?": the goals step of the first-run journey, which the
  * signed-out intro (#799) asks before sign-up. The goal list is shared with web
- * (`@wondermoney/shared/onboarding-goals`). The answers are kept on the phone, under one key both
- * screens read, so a goal picked before the account exists is still ticked after it; once signed
- * in they are saved on the account and the phone's copy is cleared (`use-onboarding-goals.ts`).
+ * (`@wondermoney/shared/onboarding-goals`). Only the signed-out intro keeps its answer on the
+ * phone (`useSavedGoals`), since no account exists yet; once someone signs in it is saved on the
+ * account and the phone's copy is forgotten, as it is on sign-out (`use-onboarding-goals.ts`). The
+ * signed-in journey's ticks stay in the screen (`useGoalsDraft`), so they can never reach whoever
+ * signs in next on this phone.
  */
 
 const GOALS_KEY = 'wondermoney.onboarding.goals'
@@ -37,7 +39,11 @@ export async function readStoredGoals(): Promise<OnboardingGoal[]> {
 
 /** Forgets the phone's copy once the account holds the answer. */
 export async function clearStoredGoals(): Promise<void> {
-  await SecureStore.deleteItemAsync(GOALS_KEY).catch(() => undefined)
+  try {
+    await SecureStore.deleteItemAsync(GOALS_KEY)
+  } catch {
+    // Nothing kept, or no storage: nothing to forget.
+  }
 }
 
 export type Tone = 'violet' | 'sky' | 'green' | 'slate'
@@ -55,7 +61,25 @@ export function toneColor(palette: Palette, tone: Tone): string {
   return { violet: palette.primary, sky: palette.chart5, green: palette.chart3, slate: palette.mutedForeground }[tone]
 }
 
-/** The saved goals and a toggle that keeps at most `MAX_ONBOARDING_GOALS`, saving each change. */
+/**
+ * The signed-in goals step: ticks kept in the screen only, never written to the phone, starting
+ * from what the signed-out intro kept (if anything) until the person ticks something.
+ */
+export function useGoalsDraft(): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
+  const [goals, setGoals] = useState<OnboardingGoal[]>([])
+  const touched = useRef(false)
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'test') return
+    void readStoredGoals().then((stored) => { if (!touched.current && stored.length > 0) setGoals(stored) })
+  }, [])
+  const toggle = (goal: OnboardingGoal) => {
+    touched.current = true
+    setGoals((current) => toggleOnboardingGoal(current, goal))
+  }
+  return [goals, toggle] as const
+}
+
+/** The signed-out intro: the goals kept on the phone and a toggle that saves each change there. */
 export function useSavedGoals(): readonly [OnboardingGoal[], (goal: OnboardingGoal) => void] {
   const [goals, setGoals] = useState<OnboardingGoal[]>([])
   useEffect(() => {

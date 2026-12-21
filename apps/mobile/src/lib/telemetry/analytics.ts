@@ -15,8 +15,8 @@
  * The only person properties are the ones the catalogue declares an event sets,
  * copied from that event's own checked properties (`analyticsPersonProperties`,
  * today the onboarding goals, ADR record of 2026-12-21), and only on an
- * identified person: one captured while anonymous waits for `setIdentity` and is
- * dropped if the person goes anonymous first. Deliberately absent: `alias`,
+ * identified person: an event captured while anonymous sets nothing, and nothing
+ * is kept for a later identity, which could be someone else's. Deliberately absent: `alias`,
  * `group`, `register`, traits, and any free-form `properties` escape hatch, so
  * there is no surface here that could carry an email, a name, a resource ID, an
  * amount, or user-authored text.
@@ -150,20 +150,17 @@ export function createAnalytics(
 
   const superProperties = mobileAnalyticsSuperProperties(input.environment)
   let identifiedAs: string | null = null
-  // Person properties captured while anonymous, for the person identified next.
-  let pendingPerson: Record<string, AnalyticsPropertyValue> | null = null
   return Object.freeze({
     capture: (...args: AnalyticsCaptureArgs): void => {
       const [event, properties] = args
       client.capture(event, { ...properties, ...superProperties })
+      // Only on the person identified now: never queued for whoever is identified next.
+      if (identifiedAs === null) return
       const person = analyticsPersonProperties(ANALYTICS_EVENTS, event, properties)
-      if (!person) return
-      if (identifiedAs === null) pendingPerson = { ...pendingPerson, ...person }
-      else client.setPersonProperties(person)
+      if (person) client.setPersonProperties(person)
     },
     setIdentity: (distinctId: string | null): void => {
       if (distinctId === null) {
-        pendingPerson = null
         if (identifiedAs === null) return
         identifiedAs = null
         client.reset()
@@ -172,8 +169,6 @@ export function createAnalytics(
       if (!ACCOUNT_DISTINCT_ID.test(distinctId) || distinctId === identifiedAs) return
       identifiedAs = distinctId
       client.identify(distinctId)
-      if (pendingPerson) client.setPersonProperties(pendingPerson)
-      pendingPerson = null
     },
   })
 }
