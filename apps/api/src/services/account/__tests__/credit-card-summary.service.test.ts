@@ -200,6 +200,8 @@ describe('credit card summaries for Home', () => {
     const four = await queriesFor();
 
     expect([one.cards, four.cards]).toEqual([1, 4]);
+    // The spy sees the queries at all, so the equality below is not 0 === 0.
+    expect(one.queries).toBeGreaterThan(0);
     expect(four.queries).toBe(one.queries);
   });
 

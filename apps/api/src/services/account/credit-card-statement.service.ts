@@ -225,7 +225,8 @@ export interface CreditCardHistoryCard {
  *
  * Every card's rows come from one query, however many cards there are, and only from the cards
  * named here within the tenant: the caller decides which cards the viewer may see, and a key of
- * another household reads nothing.
+ * another household reads nothing. Every card named gets an entry, even one with no rows (or one
+ * of another household), so an entry is no proof the card belongs to the tenant.
  */
 export async function getCreditCardStatementHistories(
   em: EntityManager,
