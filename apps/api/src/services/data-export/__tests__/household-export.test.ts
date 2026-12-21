@@ -312,6 +312,53 @@ describe('household export', () => {
     expect(archive.data['transaction-templates']).toEqual([]);
   });
 
+  describe('app preferences', () => {
+    const ownerPreferences = { aiHidden: true, dashboardLayout: [{ hidden: true, id: 'OWNER-SECTION' }, { hidden: false, id: 'networth' }], onboardingGoals: ['credit_card'], previewFeatures: true };
+
+    async function withPreferences() {
+      const household = await households();
+      const em = db.em();
+      await em.nativeUpdate(Appuser, { appuserKey: household.owner.appuser.appuserKey }, { preferences: ownerPreferences });
+      await em.nativeUpdate(Appuser, { appuserKey: household.partner.appuserKey }, { preferences: { aiHidden: false, dashboardLayout: [{ hidden: false, id: 'SECRET-PARTNER-SECTION' }], onboardingGoals: ['secret_goal'], previewFeatures: false } });
+      await em.nativeUpdate(Appuser, { appuserKey: household.neighbour.appuser.appuserKey }, { preferences: { dashboardLayout: [{ hidden: true, id: 'NEIGHBOUR-SECTION' }] } });
+      return household;
+    }
+
+    it("carries the member's own home layout, goals and switches, and never another member's", async () => {
+      const { owner, partner } = await withPreferences();
+
+      const mine = await exportFor(scopeOf(owner));
+      const theirs = await exportFor(scopeOf(owner, partner));
+
+      expect(mine.data['preferences']).toEqual([expect.objectContaining({ appPreferences: ownerPreferences, memberId: mine.manifest.exportedBy.memberId })]);
+      expect(mine.text).not.toContain('SECRET-PARTNER-SECTION');
+      expect(mine.text).not.toContain('secret_goal');
+      expect(mine.text).not.toContain('NEIGHBOUR-SECTION');
+      expect(theirs.data['preferences']).toEqual([expect.objectContaining({ appPreferences: { aiHidden: false, dashboardLayout: [{ hidden: false, id: 'SECRET-PARTNER-SECTION' }], onboardingGoals: ['secret_goal'], previewFeatures: false } })]);
+      expect(theirs.text).not.toContain('OWNER-SECTION');
+    });
+
+    it('writes the document as the app reads it: defaults filled in and unknown keys left out', async () => {
+      const { owner } = await households();
+      await db.em().nativeUpdate(Appuser, { appuserKey: owner.appuser.appuserKey }, { preferences: { onboardingGoals: ['budget', 'budget', 'NOT A GOAL'], retiredSetting: 'SECRET-RETIRED' } });
+
+      const archive = await exportFor(scopeOf(owner));
+
+      expect(archive.data['preferences']![0]!['appPreferences']).toEqual({ aiHidden: false, dashboardLayout: [], onboardingGoals: ['budget'], previewFeatures: false });
+      expect(archive.text).not.toContain('SECRET-RETIRED');
+    });
+
+    it('writes null for a document the app cannot read', async () => {
+      const { owner } = await households();
+      await db.em().nativeUpdate(Appuser, { appuserKey: owner.appuser.appuserKey }, { preferences: { dashboardLayout: 'SECRET-DAMAGED' } });
+
+      const archive = await exportFor(scopeOf(owner));
+
+      expect(archive.data['preferences']![0]!['appPreferences']).toBeNull();
+      expect(archive.text).not.toContain('SECRET-DAMAGED');
+    });
+  });
+
   it("holds the household's own exchange rates and the member's own templates, never a neighbour's", async () => {
     const { owner, partner } = await households();
 

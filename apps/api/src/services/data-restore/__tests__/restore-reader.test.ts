@@ -198,6 +198,37 @@ describe('restore reader', () => {
     );
   });
 
+  describe('preferences', () => {
+    const preferences = { currency: 'EUR', emailNotifications: { accountRecovery: true, budgetAlerts: true, growthEmails: false, monthlyStory: true, weeklyInsights: true }, language: 'EN', memberId: 1 };
+    const appPreferences = { aiHidden: true, dashboardLayout: [{ hidden: true, id: 'networth' }], onboardingGoals: ['credit_card'], previewFeatures: false };
+
+    it('reads the app preferences document', async () => {
+      const parsed = await readRestoreArchive(await archive({ files: sources({ preferences: [{ ...preferences, appPreferences }] }) }));
+
+      expect(parsed.rows.preferences[0]?.appPreferences).toEqual(appPreferences);
+    });
+
+    it('reads an export from before the document as having none', async () => {
+      const parsed = await readRestoreArchive(await archive({ files: sources({ preferences: [preferences] }), manifest: { formatVersion: '1.17' } as unknown as Partial<ExportManifest> }));
+
+      expect(parsed.rows.preferences[0]?.appPreferences ?? null).toBeNull();
+    });
+
+    it('reads it as the app does, leaving out keys it does not know and filling in the ones it misses', async () => {
+      const files = sources({ preferences: [{ ...preferences, appPreferences: { dashboardLayout: [{ hidden: false, id: 'budgets' }, { hidden: true, id: 'budgets' }], futureSetting: 'on' } }] });
+
+      const parsed = await readRestoreArchive(await archive({ files }));
+
+      expect(parsed.rows.preferences[0]?.appPreferences).toEqual({ aiHidden: false, dashboardLayout: [{ hidden: false, id: 'budgets' }], onboardingGoals: [], previewFeatures: false });
+    });
+
+    it('refuses a document the app would refuse, saying where', async () => {
+      const files = sources({ preferences: [{ ...preferences, appPreferences: { ...appPreferences, aiHidden: 'yes' } }] });
+
+      await expect(readRestoreArchive(await archive({ files }))).rejects.toMatchObject({ code: 'invalid_data', detail: { file: 'data/preferences.json', row: 1 } });
+    });
+  });
+
   describe('merchants', () => {
     const merchant = { global: false, id: 1, name: 'Corner Shop' };
 
