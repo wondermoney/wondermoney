@@ -3,7 +3,7 @@ import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
 
-import { recurringItemsResponseSchema } from './recurring-contract'
+import { recurringItemsResponseSchema, recurringOccurrencesResponseSchema } from './recurring-contract'
 import { RecurringScreen } from './recurring-screen'
 import { groupAgenda } from './recurring-calendar'
 import { mapRecurringItems, mapRecurringOccurrences, mapRecurringSummary } from './recurring-view-model'
@@ -219,6 +219,20 @@ describe('RecurringScreen with values this build does not know', () => {
 })
 
 describe('RecurringScreen month agenda', () => {
+  it('shows scheduled card installments even before any recurring series are detected', async () => {
+    const i18n = await initMobileI18n('en')
+    const response = recurringOccurrencesResponseSchema.parse({
+      items: [],
+      installments: [{ amount: 40, currency: 'EUR', date: '2026-03-05', installmentCount: 6, installmentNumber: 2, installmentPlanKey: 9, name: 'Laptop plan', status: 'projected' }],
+    })
+    const agenda = groupAgenda(mapRecurringOccurrences(response))
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: [], summary: null, refreshing: false, agenda, agendaMonth: '2026-03' }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+
+    expect(view.getByText('Laptop plan')).toBeOnTheScreen()
+    expect(view.getByText('Installment 2 of 6')).toBeOnTheScreen()
+    expect(view.getByText('€40.00')).toBeOnTheScreen()
+  })
+
   it('lists the month grouped by day with each payment state', async () => {
     const i18n = await initMobileI18n('en')
     const agenda = groupAgenda(mapRecurringOccurrences({ items: [

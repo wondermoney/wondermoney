@@ -17,6 +17,7 @@ import type { RecurringStatusBadgeLabels } from "@/components/recurring/Recurrin
 import { RecurringSummaryCards } from "@/components/recurring/RecurringSummaryCards";
 import { RecurringUpcomingTimeline } from "@/components/recurring/RecurringUpcomingTimeline";
 import { Card, CardContent } from "@/components/ui/card";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Heading, Text } from "@/components/ui/Typography";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
@@ -122,8 +123,10 @@ export default function RecurringClient({
     const days = calendarDays(visibleMonth);
     return { from: days[0]!, to: days[days.length - 1]! };
   }, [visibleMonth]);
-  const { data: occurrencesData, isLoading: occurrencesLoading } =
-    useRecurringOccurrences(calendarRange.from, calendarRange.to);
+  const occurrences = useRecurringOccurrences(
+    calendarRange.from,
+    calendarRange.to,
+  );
 
   useEffect(() => {
     const updateCurrentTime = () => setCurrentTime(Date.now());
@@ -327,6 +330,57 @@ export default function RecurringClient({
     [pendingActions],
   );
 
+  const calendar = (
+    <section className="space-y-3">
+      <div className="space-y-1">
+        <Heading variant="h2" className="text-xl">
+          {t("calendar")}
+        </Heading>
+        <Text variant="mutedText" className="text-muted-foreground">
+          {t("calendarDescription")}
+        </Text>
+      </div>
+      {occurrences.isError && !occurrences.data ? (
+        <DataLoadError
+          error={occurrences.error}
+          onRetry={() => void occurrences.refetch()}
+        />
+      ) : (
+        <RecurringMonthCalendar
+          month={visibleMonth}
+          selectedDay={selectedDay}
+          today={todayDay}
+          items={occurrences.data?.items ?? []}
+          installments={occurrences.data?.installments ?? []}
+          isLoading={occurrences.isLoading}
+          locale={financialLocale}
+          onSelectDay={setSelectedDay}
+          onMonthChange={setVisibleMonth}
+          onToday={() => {
+            setVisibleMonth(monthKey(new Date(currentTime)));
+            setSelectedDay(todayDay);
+          }}
+          labels={{
+            previousMonth: t("calendarPreviousMonth"),
+            nextMonth: t("calendarNextMonth"),
+            today: t("calendarToday"),
+            emptyDay: t("calendarEmptyDay"),
+            loading: t("calendarLoading"),
+            paymentCount: (count) => t("paymentCount", { count }),
+            installment: (number, count) =>
+              tCommon("installments.badge-label", { number, count }),
+            status: {
+              due: t("calendarStatusDue"),
+              overdue: t("calendarStatusOverdue"),
+              paid: t("calendarStatusPaid"),
+              projected: t("calendarStatusProjected"),
+            },
+          }}
+        />
+      )}
+    </section>
+  );
+
   return (
     <div className="flex flex-col gap-8">
       <AccountAddModal
@@ -376,12 +430,15 @@ export default function RecurringClient({
           referenceTime={referenceTime}
         />
       ) : recurringItems.length === 0 ? (
-        <RecurringDetectionEmptyState
-          // The sample payments are in the viewer's own currency, as the accounts list names it.
-          currencyCode={accountsData?.currencyCode}
-          hasScanned={Boolean(recurringSummary?.lastDetectedAt)}
-          referenceTime={currentTime}
-        />
+        <>
+          {calendar}
+          <RecurringDetectionEmptyState
+            // The sample payments are in the viewer's own currency, as the accounts list names it.
+            currencyCode={accountsData?.currencyCode}
+            hasScanned={Boolean(recurringSummary?.lastDetectedAt)}
+            referenceTime={currentTime}
+          />
+        </>
       ) : (
         <>
           <RecurringSummaryCards
@@ -405,49 +462,7 @@ export default function RecurringClient({
             </p>
           ) : null}
 
-          {recurringItems.some((item) => item.status === "confirmed") ? (
-            <section className="space-y-3">
-              <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
-                  {t("calendar")}
-                </Heading>
-                <Text variant="mutedText" className="text-muted-foreground">
-                  {t("calendarDescription")}
-                </Text>
-              </div>
-              <RecurringMonthCalendar
-                month={visibleMonth}
-                selectedDay={selectedDay}
-                today={todayDay}
-                items={occurrencesData?.items ?? []}
-                installments={occurrencesData?.installments ?? []}
-                isLoading={occurrencesLoading}
-                locale={financialLocale}
-                onSelectDay={setSelectedDay}
-                onMonthChange={setVisibleMonth}
-                onToday={() => {
-                  setVisibleMonth(monthKey(new Date(currentTime)));
-                  setSelectedDay(todayDay);
-                }}
-                labels={{
-                  previousMonth: t("calendarPreviousMonth"),
-                  nextMonth: t("calendarNextMonth"),
-                  today: t("calendarToday"),
-                  emptyDay: t("calendarEmptyDay"),
-                  loading: t("calendarLoading"),
-                  paymentCount: (count) => t("paymentCount", { count }),
-                  installment: (number, count) =>
-                    tCommon("installments.badge-label", { number, count }),
-                  status: {
-                    due: t("calendarStatusDue"),
-                    overdue: t("calendarStatusOverdue"),
-                    paid: t("calendarStatusPaid"),
-                    projected: t("calendarStatusProjected"),
-                  },
-                }}
-              />
-            </section>
-          ) : null}
+          {calendar}
 
           {reviewItems.length > 0 ? (
             <section id="recurring-review" className="scroll-mt-6 space-y-3">

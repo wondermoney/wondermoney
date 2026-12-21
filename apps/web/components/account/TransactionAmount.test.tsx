@@ -35,6 +35,13 @@ test("an exact row shows its converted amount, unmarked", () => {
   assert.equal(screen.queryByRole("button"), null);
 });
 
+test("shows the converted amount of an edited foreign transaction in the right currency", () => {
+  const { container } = renderAmount(
+    foreignRow({ fxStatus: "exact", editedSettlementAmount: -8000, appuserSettlementAmount: -48 }),
+  );
+  assert.match(container.textContent ?? "", /€48\.00/);
+});
+
 test("a row with no rate shows its original amount and says it was not converted", () => {
   const { container } = renderAmount(
     foreignRow({ fxStatus: "missing", appuserSettlementAmount: null }),

@@ -51,6 +51,18 @@ describe('a transaction update answers the category as the list shows it', () =>
     ]);
   });
 
+  it('keeps the original settlement amount available in the transaction list after an edit', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const spent = await addTransaction(em, household, { amount: -50, date: new Date(), status: 'BOOKED' });
+    const api = accounts.as(household.appuser);
+    await api.patch(`/v1/account/transaction/${spent.transactionKey}`).send({ updatedAmount: -35 }).expect(200);
+    const list = (await api.get('/v1/account/transaction').expect(200)).body as { transactions: { transactionKey: number }[] };
+    expect(list.transactions.find((row) => row.transactionKey === spent.transactionKey)).toMatchObject({
+      editedSettlementAmount: -35, settlementAmount: -35, uneditedSettlementAmount: -50,
+    });
+  });
+
   it('answers only transaction fields at any depth', async () => {
     const { household, partner, spent } = await setUp();
     const bodies = [

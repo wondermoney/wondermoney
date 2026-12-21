@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, test, vi } from "vitest";
 
 import commonMessages from "../../messages/en/common.json";
-import InstallmentPlanFormDialog from "./InstallmentPlanFormDialog";
+import InstallmentPlanFormDialog, {
+  type InstallmentPlanFormMode,
+} from "./InstallmentPlanFormDialog";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
@@ -39,8 +41,11 @@ afterEach(() => {
   state.toastSuccess.mockReset();
 });
 
-function renderForm(onOpenChange = vi.fn()) {
-  render(
+const createMode = { kind: "create", accountKey: 3, currency: "EUR" } as const;
+
+function renderForm(mode: InstallmentPlanFormMode = createMode) {
+  const onOpenChange = vi.fn();
+  const dialog = (current: InstallmentPlanFormMode) => (
     <NextIntlClientProvider
       locale="en"
       messages={commonMessages}
@@ -49,18 +54,93 @@ function renderForm(onOpenChange = vi.fn()) {
       <InstallmentPlanFormDialog
         open
         onOpenChange={onOpenChange}
-        mode={{ kind: "create", accountKey: 3, currency: "EUR" }}
+        mode={current}
         categories={[]}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
-  return { onOpenChange };
+  const view = render(dialog(mode));
+  return {
+    onOpenChange,
+    refresh: (current: InstallmentPlanFormMode) =>
+      view.rerender(dialog(current)),
+  };
 }
 
 const cents = (text: string) =>
   Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
 
 describe("InstallmentPlanFormDialog", () => {
+  test("requires a cent per installment before creating a plan", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      ...createMode,
+      draft: { description: "Phone", totalAmount: 0.02, installmentCount: 3 },
+    });
+    await user.click(screen.getByRole("button", { name: "Create plan" }));
+    assert.ok(
+      screen.getByText(
+        "The total must allow at least one cent per installment.",
+      ),
+    );
+    assert.equal(state.create.mock.calls.length, 0);
+  });
+
+  test("keeps all linked suggestion rows inside the schedule", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      ...createMode,
+      draft: {
+        description: "Phone",
+        totalAmount: 100,
+        installmentCount: 3,
+        links: [{ transactionKey: 5, installmentNumber: 4 }],
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "Create plan" }));
+    assert.ok(
+      screen.getByText(
+        "A detected transaction is installment 4, so the plan needs at least that many.",
+      ),
+    );
+    assert.equal(state.create.mock.calls.length, 0);
+  });
+
+  test("renames a plan without overwriting a category changed elsewhere", async () => {
+    const mode: InstallmentPlanFormMode = {
+      kind: "edit",
+      plan: {
+        accountKey: 3,
+        accountName: "Card",
+        categoryKey: 4,
+        currency: "EUR",
+        description: "Phone",
+        installmentCount: 3,
+        installmentPlanKey: 9,
+        nextInstallment: null,
+        paidAmount: 0,
+        paidCount: 0,
+        purchaseDate: "2026-03-01",
+        remainingAmount: 90,
+        remainingCount: 3,
+        totalAmount: 90,
+        unmatchedCount: 0,
+      },
+    };
+    const { refresh } = renderForm(mode);
+    const user = userEvent.setup();
+    const description = screen.getByLabelText(/Description/);
+    await user.clear(description);
+    await user.type(description, "Work phone");
+    refresh({ ...mode, plan: { ...mode.plan, categoryKey: 7 } });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      assert.deepEqual(state.update.mock.calls, [
+        [{ installmentPlanKey: 9, description: "Work phone" }],
+      ]),
+    );
+  });
+
   test("previews each installment so the installments sum exactly to the total", async () => {
     const user = userEvent.setup();
     renderForm();

@@ -1,3 +1,4 @@
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import type {
   Installment,
   InstallmentPlanDetail,
@@ -55,6 +56,7 @@ export interface LinkableRow {
   transactionKey: number;
   transactionDate: string;
   settlementAmount: number;
+  editedSettlementAmount?: number | null;
   hidden?: boolean;
   installment?: unknown;
 }
@@ -64,10 +66,11 @@ export interface LinkableRow {
  * and not already paying one.
  */
 export function isLinkableRow(row: LinkableRow): boolean {
+  const amount = effectiveAmount(row);
   return (
     row.transactionKey > 0 &&
-    Number.isFinite(row.settlementAmount) &&
-    row.settlementAmount !== 0 &&
+    Number.isFinite(amount) &&
+    amount !== 0 &&
     row.hidden !== true &&
     !row.installment
   );
@@ -85,14 +88,16 @@ export interface Closeness {
 }
 
 export function closeness(
-  row: Pick<LinkableRow, "transactionDate" | "settlementAmount">,
+  row: Pick<
+    LinkableRow,
+    "transactionDate" | "settlementAmount" | "editedSettlementAmount"
+  >,
   installment: Pick<Installment, "amount" | "scheduledDate">,
 ): Closeness {
-  const amount = cents(row.settlementAmount) / 100;
-  const amountDifference =
-    (cents(row.settlementAmount) - cents(installment.amount)) / 100;
+  const amountCents = cents(effectiveAmount(row));
+  const amountDifference = (amountCents - cents(installment.amount)) / 100;
   return {
-    amount,
+    amount: amountCents / 100,
     amountDifference,
     dayDistance: Math.abs(
       dayNumber(localCalendarDay(row.transactionDate)) -
@@ -121,7 +126,7 @@ export function linkCandidates<Row extends LinkableRow>(
 ): (Closeness & { row: Row })[] {
   return rows
     .filter(isLinkableRow)
-    .filter((row) => includePositivePayments || row.settlementAmount < 0)
+    .filter((row) => includePositivePayments || effectiveAmount(row) < 0)
     .map((row) => ({ row, ...closeness(row, installment) }))
     .filter(
       (candidate) =>
@@ -148,7 +153,10 @@ export interface InstallmentTarget extends Closeness {
  */
 export function installmentTargets(
   plans: readonly InstallmentPlanDetail[],
-  row: Pick<LinkableRow, "transactionDate" | "settlementAmount">,
+  row: Pick<
+    LinkableRow,
+    "transactionDate" | "settlementAmount" | "editedSettlementAmount"
+  >,
   { showAllAmounts = false }: { showAllAmounts?: boolean } = {},
 ): InstallmentTarget[] {
   return plans

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/Spinner";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import useTransactions from "@/lib/api/account/useTransactions";
 import type {
   Installment,
@@ -239,9 +240,9 @@ function LinkDialogBody({
                 { alwaysShowYear: true },
               ),
               amount: candidate.amount,
-              signed: candidate.row.settlementAmount > 0,
+              signed: effectiveAmount(candidate.row) > 0,
               note: [
-                candidate.row.settlementAmount > 0
+                effectiveAmount(candidate.row) > 0
                   ? t("installments.link-positive-payment")
                   : null,
                 differenceNote(candidate.amountDifference),

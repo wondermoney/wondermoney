@@ -3379,6 +3379,8 @@
     "purchase-date-required": "Introduz a data da compra.",
     "total-amount": "Valor total",
     "amount-positive": "Introduz um valor superior a zero.",
+    "minimum-per-installment": "O total tem de permitir pelo menos um cêntimo por prestação.",
+    "count-links": "Uma transação detetada corresponde à prestação {number}. O plano precisa de incluir pelo menos esse número de prestações.",
     "installment-count": "Número de prestações",
     "installment-count-range": "Introduz um número inteiro de 2 a 120.",
     "category": "Categoria",

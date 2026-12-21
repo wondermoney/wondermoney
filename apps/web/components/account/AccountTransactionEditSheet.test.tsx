@@ -71,6 +71,22 @@ test("saves the transaction note independently of the bank description", async (
   await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
 });
 
+test("opens at the edited amount and can restore the original amount", async () => {
+  renderEditor({ ...transaction, editedSettlementAmount: -75 });
+  const user = userEvent.setup();
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  expect(amount).toHaveProperty("value", "-75");
+  await user.clear(amount);
+  await user.type(amount, "-100");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({
+      transactionKey: 3,
+      updatedAmount: -100,
+    }),
+  );
+});
+
 test("offers goal funding for the saved amount in the viewer's currency", async () => {
   renderEditor();
   await userEvent.click(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] }));

@@ -25,8 +25,10 @@ const state = vi.hoisted(() => ({
   toastError: vi.fn(),
   plansFailed: false,
   commitmentsFailed: false,
+  suggestionsFailed: false,
   retryPlans: vi.fn(),
   retryCommitments: vi.fn(),
+  retrySuggestions: vi.fn(),
 }));
 
 vi.mock("@/lib/api/installment-plans/useInstallmentPlans", () => ({
@@ -43,7 +45,11 @@ vi.mock("@/lib/api/installment-plans/useInstallmentPlans", () => ({
     refetch: state.retryCommitments,
   }),
   useInstallmentSuggestions: () => ({
-    data: { suggestions: state.suggestions },
+    data: state.suggestionsFailed
+      ? undefined
+      : { suggestions: state.suggestions },
+    isError: state.suggestionsFailed,
+    refetch: state.retrySuggestions,
     isLoading: false,
   }),
 }));
@@ -83,8 +89,10 @@ afterEach(() => {
   state.toastError.mockReset();
   state.plansFailed = false;
   state.commitmentsFailed = false;
+  state.suggestionsFailed = false;
   state.retryPlans.mockClear();
   state.retryCommitments.mockClear();
+  state.retrySuggestions.mockClear();
   state.toastSuccess.mockReset();
 });
 
@@ -177,6 +185,15 @@ function renderSection({ readOnly = false }: { readOnly?: boolean } = {}) {
     </NextIntlClientProvider>,
   );
 }
+
+test("offers a retry when detected installment suggestions fail to load", async () => {
+  state.suggestionsFailed = true;
+  renderSection();
+  await userEvent.click(
+    screen.getByRole("button", { name: commonMessages["try-again"] }),
+  );
+  assert.equal(state.retrySuggestions.mock.calls.length, 1);
+});
 
 describe("CardInstallments", () => {
   test("retries a failed plan list without displaying an empty card", async () => {

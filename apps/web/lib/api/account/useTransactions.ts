@@ -49,7 +49,8 @@ export interface Transaction extends FxFields {
   };
   notes?: string | null;
   settlementAmount: number;
-  editedSettlementAmount?: number;
+  editedSettlementAmount?: number | null;
+  uneditedSettlementAmount?: number | null;
   settlementCurrencyKey: { code: SupportedCurrencyCodes };
   /** Null when no exchange rate converts the amount (`fxStatus` `missing`). */
   appuserSettlementAmount: number | null;
