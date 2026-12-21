@@ -38,7 +38,7 @@
     "test": "tsx scripts/render-handoff.ts --check && pnpm check:copy && pnpm check:lib"
   },
   "dependencies": {
-    "@react-email/render": "2.3.1",
+    "@react-email/render": "2.3.2",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
