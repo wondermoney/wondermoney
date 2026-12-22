@@ -167,6 +167,7 @@ export function ManualTransactionScreen({
    */
   const applyTemplate = (template: TransactionTemplateDto) => {
     if (template.account && accounts.some((item) => item.accountId === template.account?.accountKey)) {
+      if (accountId !== template.account.accountKey) setCurrencyId(null)
       setAccountId(template.account.accountKey)
     }
     setDate(localToday())

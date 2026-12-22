@@ -221,6 +221,10 @@ describe('budgetPaceInsights', () => {
     expect(budgetPaceInsights(input({ allocations: [allocation({ amountBudgeted: '400' })] }))).toEqual([]);
   });
 
+  it('does not report an overrun when spending is exactly on pace', () => {
+    expect(budgetPaceInsights(input({ allocations: [allocation({ amountBudgeted: '300' })] }))).toEqual([]);
+  });
+
   it('does not fire before day 7', () => {
     expect(budgetPaceInsights(input({ daysElapsed: 6 }))).toEqual([]);
   });

@@ -297,4 +297,19 @@ describe('manual transaction screen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Save' }))
     expect(onUpdateTemplate).toHaveBeenCalledWith(4, { name: 'Local market' })
   })
+
+  it('uses the account currency when a template switches accounts', async () => {
+    const dollars = { ...account, accountId: 8, accountName: 'US account', originalCurrencyCode: 'USD' }
+    const template = { transactionTemplateKey: 4, name: 'US groceries', direction: 'out' as const, amount: 12.5, description: null, notes: null, position: 0, account: { accountKey: 8, accountName: 'US account' }, category: null, transactionMerchant: null }
+    const { view, i18n } = await renderScreen({
+      accounts: [account, dollars],
+      currencies: [...baseProps.currencies, { currencyKey: 152, code: 'USD', description: 'US Dollar' }],
+      templates: [template],
+      templatesStatus: 'loaded',
+    })
+    await choose(view, 'Settlement currency', /EUR/)
+    await fireEvent.press(view.getByRole('button', { name: i18n.t('transactionTemplates.use', { name: template.name }) }))
+
+    expect(view.getByRole('button', { name: 'Settlement currency, USD · US Dollar' })).toBeOnTheScreen()
+  })
 })

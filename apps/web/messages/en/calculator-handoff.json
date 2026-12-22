@@ -36,6 +36,7 @@
     "saveGoal": "Save goal",
     "discard": "Discard",
     "budgetSaved": "Budget updated with the selected calculator items.",
+    "partialBudgetSave": "Some changes were saved. Try saving again to finish the remaining changes.",
     "emptyTitle": "No calculator result waiting",
     "emptyDescription": "This calculator handoff has already been saved, discarded, or expired. Open a calculator on wonder.money and send a fresh result whenever you are ready.",
     "goToBudgets": "Go to budgets",

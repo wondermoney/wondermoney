@@ -36,6 +36,7 @@
     "saveGoal": "Salva obiettivo",
     "discard": "Scarta",
     "budgetSaved": "Budget aggiornato con le voci selezionate dal calcolatore.",
+    "partialBudgetSave": "Alcune modifiche sono state salvate. Salva di nuovo per applicare le modifiche rimanenti.",
     "emptyTitle": "Nessun risultato in attesa",
     "emptyDescription": "Questo trasferimento è già stato salvato, scartato o è scaduto. Apri un calcolatore su wonder.money e invia un nuovo risultato quando vuoi.",
     "goToBudgets": "Vai ai budget",

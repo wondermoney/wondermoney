@@ -2,15 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Label } from "@/components/ui/Label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { SegmentedRadioGroup } from "@/components/ui/radio";
@@ -22,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { useRouter } from "@/i18n/navigation";
+import useAccounts from "@/lib/api/account/useAccounts";
 import useAddBudgetCategory from "@/lib/api/budget/useAddBudgetCategory";
 import useAddBudgetIncomes, {
   type BudgetIncomeInput,
@@ -52,6 +54,7 @@ import {
   type CalculatorHandoffItemKey,
   calculatorHandoffMonthlyEquivalent,
   type CalculatorHandoffRecurrency,
+  positiveHandoffAmount,
   resolveSuggestedCategoryKey,
 } from "@/lib/calculator-handoff/schema";
 import {
@@ -70,12 +73,26 @@ const MAX_BUDGET_AMOUNT = 999_999_999;
 /** A typed amount rounded to cents, or null unless it is positive and within the budget's cap. */
 function parseBudgetAmount(text: string, locale: string): null | number {
   const parsed = parseLocaleNumber(text, locale);
-  return parsed !== null &&
-    Number.isFinite(parsed) &&
-    parsed > 0 &&
-    parsed <= MAX_BUDGET_AMOUNT
-    ? Math.round(parsed * 100) / 100
+  return parsed !== null && parsed <= MAX_BUDGET_AMOUNT
+    ? positiveHandoffAmount(parsed)
     : null;
+}
+
+interface BudgetHandoffItemToSave {
+  amount: number;
+  categoryKey: number;
+  recurrency: CalculatorHandoffRecurrency;
+}
+
+interface BudgetHandoffSave {
+  budgetKey: number | null;
+  year: number;
+  month: number;
+  items: BudgetHandoffItemToSave[];
+  incomes: BudgetIncomeInput[];
+  incomesSaved: boolean;
+  existingKeys?: ReadonlySet<number>;
+  savedCategoryKeys: Set<number>;
 }
 
 interface EditableBudgetHandoffRow {
@@ -109,6 +126,7 @@ export function CalculatorBudgetHandoffReview({
   const router = useRouter();
   const queryClient = useQueryClient();
   const formatCurrency = useFormatCurrency();
+  const accounts = useAccounts();
 
   const { data: categoriesData, isLoading: isLoadingCategories } =
     useCategories();
@@ -170,6 +188,10 @@ export function CalculatorBudgetHandoffReview({
     hasIncomes ? "personal" : "household",
   );
   const [isSaving, setIsSaving] = useState(false);
+  const saving = useRef(false);
+  const [partialSave, setPartialSave] = useState<BudgetHandoffSave | null>(
+    null,
+  );
   const [isDiscarding, setIsDiscarding] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
 
@@ -183,7 +205,14 @@ export function CalculatorBudgetHandoffReview({
     [budgets, targetBudgetValue],
   );
 
-  const currencyCode = selectedBudget?.currencyCode ?? handoff.currency;
+  const currencyCode =
+    selectedBudget?.currencyCode ??
+    accounts.data?.currencyCode ??
+    handoff.currency;
+  const needsBudgetCurrency =
+    selectedBudget === null && partialSave === null && !accounts.data;
+  const cannotConfirmCurrency =
+    needsBudgetCurrency && (accounts.isPending || accounts.isError);
 
   const resolvedRows = useMemo(
     () =>
@@ -290,9 +319,14 @@ export function CalculatorBudgetHandoffReview({
 
   const incomeAmounts = useMemo(
     () =>
-      incomeRows.map((row) =>
-        row.selected ? parseBudgetAmount(row.amountText, locale) : null,
-      ),
+      incomeRows.map((row) => {
+        if (!row.selected) return null;
+        const amount = parseBudgetAmount(row.amountText, locale);
+        return amount !== null &&
+          calculatorHandoffMonthlyEquivalent(amount, row.recurrency) > 0
+          ? amount
+          : null;
+      }),
     [incomeRows, locale],
   );
 
@@ -399,79 +433,89 @@ export function CalculatorBudgetHandoffReview({
 
   const handleSave = async () => {
     setShowValidation(true);
-    if (selectedCount === 0 || hasErrors || isSaving) return;
+    if (
+      saving.current ||
+      cannotConfirmCurrency ||
+      (!partialSave && (selectedCount === 0 || hasErrors))
+    )
+      return;
 
+    saving.current = true;
     setIsSaving(true);
     const now = new Date();
-    const year = selectedBudget?.year ?? now.getFullYear();
-    const month = selectedBudget?.month ?? now.getMonth() + 1;
+    const progress: BudgetHandoffSave = partialSave
+      ? {
+          ...partialSave,
+          savedCategoryKeys: new Set(partialSave.savedCategoryKeys),
+        }
+      : {
+          budgetKey: selectedBudget?.budgetKey ?? null,
+          year: selectedBudget?.year ?? now.getFullYear(),
+          month: selectedBudget?.month ?? now.getMonth() + 1,
+          incomes: incomesToSave,
+          incomesSaved: false,
+          items: resolvedRows.flatMap((row, index) => {
+            const amount = rowValidations[index]?.amount;
+            const categoryKey = Number(row.categoryKey);
+            return row.selected &&
+              typeof amount === "number" &&
+              Number.isSafeInteger(categoryKey) &&
+              categoryKey > 0
+              ? [{ amount, categoryKey, recurrency: row.recurrency }]
+              : [];
+          }),
+          existingKeys: selectedBudget
+            ? new Set(
+                selectedBudget.categories.map(
+                  (category) => category.category_key,
+                ),
+              )
+            : undefined,
+          savedCategoryKeys: new Set(),
+        };
+    let wroteChanges = partialSave !== null;
+    let finished = false;
 
     try {
-      let targetBudgetKey: number;
-      let existingKeys: Set<number>;
-
-      if (selectedBudget) {
-        targetBudgetKey = selectedBudget.budgetKey;
-        existingKeys = new Set(
-          selectedBudget.categories.map((category) => category.category_key),
-        );
-        if (incomesToSave.length > 0) {
-          await addBudgetIncomes.mutateAsync({
-            budgetKey: targetBudgetKey,
-            incomes: incomesToSave,
-          });
-        }
-      } else {
+      if (progress.budgetKey === null) {
         const created = await createBudget.mutateAsync({
           dependentsNum: 0,
           houseHoldSize: 1,
-          incomes: incomesToSave,
+          incomes: progress.incomes,
           visibility,
         });
-        targetBudgetKey = created.data.budgetKey;
-        try {
-          const template = await getBudgetTemplateByYearAndMonth({
-            budgetKey: targetBudgetKey,
-            month,
-            year,
-          });
-          existingKeys = new Set(
-            template.budget.categories.map((category) => category.category_key),
-          );
-        } catch {
-          // no-excuse-ok: catch -- fall back to empty set so missing categories are added
-          existingKeys = new Set();
-        }
+        progress.budgetKey = created.data.budgetKey;
+        progress.incomesSaved = true;
+        wroteChanges = true;
       }
 
-      const itemsToSave = resolvedRows
-        .map((row, index) => ({
-          amount: rowValidations[index]?.amount,
-          categoryKey: Number(row.categoryKey),
-          recurrency: row.recurrency,
-          selected: row.selected,
-        }))
-        .filter(
-          (
-            item,
-          ): item is {
-            amount: number;
-            categoryKey: number;
-            recurrency: CalculatorHandoffRecurrency;
-            selected: true;
-          } =>
-            item.selected &&
-            typeof item.amount === "number" &&
-            Number.isFinite(item.categoryKey) &&
-            item.categoryKey > 0,
-        );
+      const { budgetKey, month, year } = progress;
+      if (!progress.incomesSaved && progress.incomes.length > 0) {
+        await addBudgetIncomes.mutateAsync({
+          budgetKey,
+          incomes: progress.incomes,
+        });
+        progress.incomesSaved = true;
+        wroteChanges = true;
+      }
 
-      for (const item of itemsToSave) {
-        if (existingKeys.has(item.categoryKey)) {
+      if (!progress.existingKeys && progress.items.length > 0) {
+        const template = await getBudgetTemplateByYearAndMonth({
+          budgetKey,
+          month,
+          year,
+        });
+        progress.existingKeys = new Set(
+          template.budget.categories.map((category) => category.category_key),
+        );
+      }
+      for (const item of progress.items) {
+        if (progress.savedCategoryKeys.has(item.categoryKey)) continue;
+        if (progress.existingKeys?.has(item.categoryKey)) {
           await editBudgetCategory.mutateAsync({
             amount: item.amount,
             applyToFollowingMonths: true,
-            budgetKey: targetBudgetKey,
+            budgetKey,
             categoryKey: item.categoryKey,
             month,
             recurrency: item.recurrency,
@@ -480,20 +524,21 @@ export function CalculatorBudgetHandoffReview({
         } else {
           await addBudgetCategory.mutateAsync({
             amountBudgeted: item.amount,
-            budgetKey: targetBudgetKey,
+            budgetKey,
             categoryKey: item.categoryKey,
             recurrency: item.recurrency,
           });
-          existingKeys.add(item.categoryKey);
         }
+        progress.savedCategoryKeys.add(item.categoryKey);
+        wroteChanges = true;
       }
-
-      void invalidateBudgets(queryClient).catch(() => undefined);
 
       await clearCalculatorHandoffCookie();
       toast.success(t("calculatorHandoff.budgetSaved"));
-      router.replace(`/budgets/${targetBudgetKey}/${year}/${month}`);
+      router.replace(`/budgets/${budgetKey}/${year}/${month}`);
+      finished = true;
     } catch (error) {
+      if (wroteChanges) setPartialSave(progress);
       if (isDemoReadOnlyError(error)) {
         toast.error(t("demo-read-only-title"), {
           description: t("demo-read-only-description"),
@@ -503,7 +548,12 @@ export function CalculatorBudgetHandoffReview({
       }
       toast.error(t("server-error"));
     } finally {
-      setIsSaving(false);
+      if (wroteChanges)
+        void invalidateBudgets(queryClient).catch(() => undefined);
+      if (!finished) {
+        saving.current = false;
+        setIsSaving(false);
+      }
     }
   };
 
@@ -520,7 +570,10 @@ export function CalculatorBudgetHandoffReview({
 
       <div className="max-w-3xl space-y-6">
         <Card>
-          <CardContent className="divide-border divide-y p-0">
+          <fieldset
+            disabled={isSaving || partialSave !== null}
+            className="divide-border min-w-0 divide-y"
+          >
             <div className="space-y-3 p-6">
               {budgets.length > 0 ? (
                 <div className="space-y-2">
@@ -585,11 +638,10 @@ export function CalculatorBudgetHandoffReview({
                   </p>
                 </div>
               ) : null}
-              {selectedBudget &&
-              selectedBudget.currencyCode !== handoff.currency ? (
+              {currencyCode !== handoff.currency ? (
                 <p role="status" className="text-warning-text text-sm">
                   {t("calculatorHandoff.currencyMismatch", {
-                    budgetCurrency: selectedBudget.currencyCode,
+                    budgetCurrency: currencyCode,
                     handoffCurrency: handoff.currency,
                   })}
                 </p>
@@ -633,9 +685,7 @@ export function CalculatorBudgetHandoffReview({
                         <Select
                           disabled={!row.selected}
                           value={incomeChoiceOf(row.id)}
-                          onValueChange={(value) =>
-                            chooseIncome(row.id, value)
-                          }
+                          onValueChange={(value) => chooseIncome(row.id, value)}
                         >
                           <SelectTrigger
                             id={`handoff-income-target-${row.id}`}
@@ -951,9 +1001,20 @@ export function CalculatorBudgetHandoffReview({
                 ) : null}
               </span>
             </div>
-          </CardContent>
+          </fieldset>
         </Card>
 
+        {partialSave ? (
+          <p role="status" className="text-warning-text text-sm">
+            {t("calculatorHandoff.partialBudgetSave")}
+          </p>
+        ) : null}
+        {needsBudgetCurrency && accounts.isError ? (
+          <DataLoadError
+            error={accounts.error}
+            onRetry={() => void accounts.refetch()}
+          />
+        ) : null}
         {showValidation && selectedCount === 0 ? (
           <p role="alert" className="text-destructive-text text-sm">
             {t("calculatorHandoff.selectAtLeastOne")}
@@ -977,8 +1038,8 @@ export function CalculatorBudgetHandoffReview({
             disabled={
               isSaving ||
               isDiscarding ||
-              selectedCount === 0 ||
-              isLoadingCategories
+              cannotConfirmCurrency ||
+              (!partialSave && (selectedCount === 0 || isLoadingCategories))
             }
             loading={isSaving}
           >

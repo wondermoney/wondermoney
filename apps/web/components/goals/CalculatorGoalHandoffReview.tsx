@@ -19,7 +19,10 @@ import useAccounts from "@/lib/api/account/useAccounts";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useCreateGoal from "@/lib/api/goals/useCreateGoal";
 import { clearCalculatorHandoffCookie } from "@/lib/calculator-handoff/client";
-import type { CalculatorGoalHandoffPayload } from "@/lib/calculator-handoff/schema";
+import {
+  type CalculatorGoalHandoffPayload,
+  positiveHandoffAmount,
+} from "@/lib/calculator-handoff/schema";
 import {
   formatGoalDateInput,
   GOAL_PRIORITY_OPTIONS,
@@ -86,20 +89,18 @@ export function CalculatorGoalHandoffReview({
   const [showValidation, setShowValidation] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
 
-  const parsedTargetAmount = parseGoalMoney(targetAmountText, locale);
-  const parsedMonthlyContribution = monthlyContributionText.trim()
-    ? parseGoalMoney(monthlyContributionText, locale)
-    : null;
+  const parsedTargetAmount = positiveHandoffAmount(
+    parseGoalMoney(targetAmountText, locale),
+  );
+  const parsedMonthlyContribution = positiveHandoffAmount(
+    parseGoalMoney(monthlyContributionText, locale),
+  );
 
   const nameError = name.trim().length > 0 ? null : t("goals.name-required");
   const targetAmountError =
-    Number.isFinite(parsedTargetAmount) && parsedTargetAmount > 0
-      ? null
-      : t("goals.amount-must-be-positive");
+    parsedTargetAmount !== null ? null : t("goals.amount-must-be-positive");
   const monthlyError =
-    parsedMonthlyContribution === null ||
-    (Number.isFinite(parsedMonthlyContribution) &&
-      parsedMonthlyContribution > 0)
+    !monthlyContributionText.trim() || parsedMonthlyContribution !== null
       ? null
       : t("goals.amount-must-be-positive");
   const targetDateError =
@@ -118,18 +119,16 @@ export function CalculatorGoalHandoffReview({
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     setShowValidation(true);
-    if (hasErrors || createGoal.isPending) return;
+    if (hasErrors || createGoal.isPending || parsedTargetAmount === null)
+      return;
 
     try {
       const response = await createGoal.mutateAsync({
         description: description.trim() || undefined,
-        monthlyContributionTarget:
-          parsedMonthlyContribution !== null
-            ? Math.round(parsedMonthlyContribution * 100) / 100
-            : undefined,
+        monthlyContributionTarget: parsedMonthlyContribution ?? undefined,
         name: name.trim(),
         priority,
-        targetAmount: Math.round(parsedTargetAmount * 100) / 100,
+        targetAmount: parsedTargetAmount,
         targetDate: targetDate || undefined,
         type: "save_up",
       });
@@ -160,11 +159,7 @@ export function CalculatorGoalHandoffReview({
         })}
       />
 
-      <form
-        noValidate
-        onSubmit={handleSave}
-        className="max-w-2xl space-y-6"
-      >
+      <form noValidate onSubmit={handleSave} className="max-w-2xl space-y-6">
         <Card>
           <CardContent className="space-y-6 p-6">
             <p className="text-muted-foreground text-xs">
