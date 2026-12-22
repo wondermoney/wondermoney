@@ -21,9 +21,10 @@
  *   scopes the authorization server knows.
  *
  * With `--urls` it also fetches every listing URL (each must answer 200 itself, not redirect) and
- * checks that the MCP endpoint asks for OAuth, serves its protected resource metadata, and that the
- * OAuth endpoints in `mcp.json` are the ones its authorization server publishes. That needs the
- * network, so CI leaves it out.
+ * checks that the MCP endpoint asks for OAuth, serves its protected resource metadata, that the
+ * OAuth endpoints in `mcp.json` are the ones its authorization server publishes, and that the
+ * server's origin still serves OpenAI's domain token. That needs the network, so CI leaves it out
+ * and `.github/workflows/chatgpt-plugin-links.yml` runs it every week.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -320,7 +321,15 @@ if (checkUrls) {
   for (const [serverName, value] of servers) {
     const where = `mcp.json mcpServers.${serverName}`;
     const url = objectAt(value)['url'];
-    if (typeof url !== 'string') continue;
+    if (typeof url !== 'string' || !URL.canParse(url)) continue;
+    // OpenAI's proof that we control the domain (OPENAI_APPS_CHALLENGE). The token is not in this
+    // repository, so this checks that there is one, not which.
+    const challengeUrl = `${new URL(url).origin}/.well-known/openai-apps-challenge`;
+    const challenge = await tryFetch(challengeUrl, { redirect: 'manual' });
+    if (challenge instanceof Error) fail(where, `${challengeUrl}: ${challenge.message}`);
+    else if (challenge.status !== 200) fail(where, `${challengeUrl} answered ${challenge.status}; is OPENAI_APPS_CHALLENGE set?`);
+    else if (!challenge.headers.get('content-type')?.startsWith('text/plain') || !(await challenge.text().catch(() => '')).trim()) fail(where, `${challengeUrl} must answer the token as text/plain`);
+    else console.log(`200 ${challengeUrl}`);
     const response = await tryFetch(url, {
       body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'tools/list' }),
       headers: { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' },
