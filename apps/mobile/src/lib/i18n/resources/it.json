@@ -2387,6 +2387,7 @@
       "choose": "Scegli",
       "noGroups": "Nessun gruppo con cui condividere. Creane prima uno in Gruppi.",
       "groupsError": "Impossibile caricare i gruppi.",
+      "shareLoadError": "Impossibile caricare la suddivisione salvata.",
       "paidBy": "Pagato da",
       "method": "Divisione",
       "methods": {
