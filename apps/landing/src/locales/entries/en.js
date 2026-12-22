@@ -375,6 +375,8 @@ self.__WM_TRANSLATIONS__.en = {
     "intro": "WonderMoney is free, with no ads. If it helps you, you can chip in with any amount.",
     "cta": "Contribute",
     "ctaNote": "One-off payment by card or MB WAY, on Stripe’s secure page. No account needed.",
+    "privacyNotice": "New: our privacy policy now covers contributions. Stripe processes your payment, and we see your name, email address and the amount, never your full card number.",
+    "privacyLink": "Read the privacy policy",
     "costsTitle": "Where the money goes",
     "costsBody": "Contributions help pay for the servers, AI and market data behind the hosted service.",
     "fairTitle": "What you get in return",

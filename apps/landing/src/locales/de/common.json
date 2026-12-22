@@ -373,6 +373,8 @@
     "intro": "WonderMoney ist kostenlos und werbefrei. Wenn es Ihnen hilft, können Sie einen Betrag Ihrer Wahl beitragen.",
     "cta": "Beitragen",
     "ctaNote": "Einmalige Zahlung per Karte oder MB WAY auf der sicheren Seite von Stripe. Kein Konto nötig.",
+    "privacyNotice": "Neu: Unsere Datenschutzerklärung umfasst jetzt auch Beiträge. Stripe verarbeitet die Zahlung; wir sehen Ihren Namen, Ihre E-Mail-Adresse und den Betrag, aber nie Ihre vollständige Kartennummer.",
+    "privacyLink": "Datenschutzerklärung lesen (auf Englisch)",
     "costsTitle": "Wofür das Geld verwendet wird",
     "costsBody": "Beiträge helfen, die Server, die KI und die Marktdaten des gehosteten Dienstes zu bezahlen.",
     "fairTitle": "Was Sie dafür bekommen",
