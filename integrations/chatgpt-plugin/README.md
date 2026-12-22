@@ -30,7 +30,11 @@ five positive and three negative review cases, and none of the fields the upload
 Every tool a review case names must be one of the read tools in `AI_TOOL_DEFINITIONS`
 (`apps/api/src/services/ai-tools/ai-tools.service.ts`), so renaming a tool fails the check until
 the case is updated. With `--urls`, each listing URL must answer 200 without a redirect, and the
-MCP server must answer 401 with an OAuth challenge whose metadata loads.
+MCP server must answer 401 with an OAuth challenge whose metadata loads and names the same OAuth
+endpoints as `mcp.json`.
+
+The upload requires `authorizationUrl`, `tokenUrl` and (for dynamic client registration)
+`registrationUrl` in `mcp.json`, even though the server publishes them in its metadata.
 
 `baseScopes` asks for `offline_access` beside `mcp:read`. ChatGPT sends the base scopes on every
 OAuth request, and the authorization server issues a refresh token only for `offline_access`.
@@ -76,8 +80,10 @@ Don't commit the ZIP. Bump `version` (and `publication.release_notes`) for every
    read-only there; edit them here and upload again. Enter the reviewer credentials there, never
    in the package: an account on wonder.money with sample data (accounts, a budget, recurring
    payments, a portfolio) and without two-factor authentication, which the consent step would
-   otherwise ask for. Add the walkthrough video's URL (`review.demo_recording_url`, required for
-   review) there or in `plugin.json`.
+   otherwise ask for. The walkthrough video (required for review) is
+   `review.demo_recording_url` in `plugin.json`: the landing site serves it from
+   `apps/landing/public/downloads/`, so release the landing site before uploading a ZIP that names
+   a new video. Record it with the review account only.
 5. **Submit for review**. Once it is approved, **Publish plugin**.
 
 After publication OpenAI rescans the MCP server daily, so tool changes on the server need no new
