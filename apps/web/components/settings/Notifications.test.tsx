@@ -159,6 +159,19 @@ test("the unsubscribe-from-everything switch sends only the opt-out flag", async
   assert.deepEqual(state.mutate.mock.calls, [[{ marketingOptOut: false }]]);
 });
 
+test("the master switch waits for an individual preference save", async () => {
+  renderPanel({
+    data: preferences,
+    mutation: { variables: { budgetAlertsEnabled: false }, isPending: true },
+  });
+  const master = screen.getByRole<HTMLButtonElement>("switch", {
+    name: t("marketingOptOut.toggleOffLabel"),
+  });
+  assert.equal(master.disabled, true);
+  await userEvent.click(master);
+  assert.equal(state.mutate.mock.calls.length, 0);
+});
+
 test("a failed refresh keeps the saved controls on screen with a warning", () => {
   renderPanel({ data: preferences, isError: true });
 

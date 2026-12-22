@@ -2571,6 +2571,7 @@
     "fieldErrors": {
       "value": "Enter zero or more",
       "amount": "Enter zero or more",
+      "amountLimit": "Enter an amount up to {{max}}.",
       "growthRate": "Enter a percentage above -100 and up to 1000",
       "date": "Enter a valid date (YYYY-MM-DD)."
     }
@@ -4255,6 +4256,7 @@
       "denied": "Notifications are turned off for WonderMoney in your phone's settings. Turn them on there, then try again.",
       "unavailable": "This phone can't receive push notifications from this version of the app.",
       "saveError": "This change could not be saved. Try again.",
+      "loadError": "Push notification settings could not be loaded.",
       "sendTest": "Send test notification",
       "sendingTest": "Sending…",
       "testSent": "Test notification sent. It should arrive in a few seconds.",

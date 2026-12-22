@@ -2571,6 +2571,7 @@
     "fieldErrors": {
       "value": "Inserisci zero o più",
       "amount": "Inserisci zero o più",
+      "amountLimit": "Inserisci un importo fino a {{max}}.",
       "growthRate": "Inserisci una percentuale maggiore di -100 e fino a 1000",
       "date": "Inserisci una data valida (AAAA-MM-GG)."
     }
@@ -4255,6 +4256,7 @@
       "denied": "Le notifiche di WonderMoney sono disattivate nelle impostazioni del telefono. Attivale lì, poi riprova.",
       "unavailable": "Questo telefono non può ricevere notifiche push da questa versione dell'app.",
       "saveError": "Non è stato possibile salvare questa modifica. Riprova.",
+      "loadError": "Impossibile caricare le impostazioni delle notifiche push.",
       "sendTest": "Invia una notifica di prova",
       "sendingTest": "Invio in corso…",
       "testSent": "Notifica di prova inviata. Dovrebbe arrivare tra pochi secondi.",

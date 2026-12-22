@@ -17,7 +17,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { buildValuationPayload } from './asset-forms-model'
-import type { ManualAssetValuationWrite } from './manual-assets-contract'
+import { MAX_MANUAL_ASSET_VALUE, type ManualAssetValuationWrite } from './manual-assets-contract'
 import { localToday } from './manual-assets-view-model'
 import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
 
@@ -42,8 +42,13 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
   const [date, setDate] = useState(localToday)
   const [note, setNote] = useState('')
   const today = localToday()
-  const result = buildValuationPayload({ value: toWireDecimalInput(value, locale), date, note })
-  const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value') ? t('manualAssetCreate.fieldErrors.value') : null
+  const wireValue = toWireDecimalInput(value, locale)
+  const result = buildValuationPayload({ value: wireValue, date, note })
+  const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value')
+    ? Number(wireValue) > MAX_MANUAL_ASSET_VALUE
+      ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+      : t('manualAssetCreate.fieldErrors.value')
+    : null
   const submit = () => {
     if (!result.success || pending || assetName === null) return
     void onSave(result.payload)
