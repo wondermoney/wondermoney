@@ -11283,7 +11283,7 @@ self.__WM_TRANSLATIONS__.es = {
       "correctionLink": "Dínoslo en GitHub.",
       "correctionNote": "Las correcciones del equipo de {{name}} también son bienvenidas.",
       "howFreeTitle": "¿Cómo puede ser gratis?",
-      "howFree": "Quien mantiene el proyecto paga los servidores. No hay anuncios ni plan de pago, y WonderMoney no vende tus datos. Si eso cambia algún día, usarlo en tu propio servidor seguirá siendo gratis.",
+      "howFree": "Quien mantiene el proyecto paga los servidores, y quien quiera puede contribuir. No hay anuncios ni plan de pago, y WonderMoney no vende tus datos. Si eso cambia algún día, usarlo en tu propio servidor seguirá siendo gratis.",
       "moreTitle": "Más comparativas",
       "roundup": "Todas las apps que hemos comparado, agrupadas por lo que cada una hace mejor:",
       "trademark": "{{name}} es una marca de su titular. WonderMoney no está afiliado a {{name}} ni cuenta con su respaldo.",
