@@ -26,6 +26,17 @@
   ],
   "redirects": [
     {
+      "source": "/support",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/support-us",
+      "statusCode": 301
+    },
+    {
       "source": "/:locale/net-worth-app",
       "has": [
         {

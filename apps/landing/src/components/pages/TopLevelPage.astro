@@ -10,6 +10,7 @@ import BottomCTA from "@/components/about/BottomCTA";
 import Vision from "@/components/about/Vision";
 import Mission from "@/components/about/Mission";
 import Story from "@/components/about/Story";
+import SupportUs from "@/components/landing/SupportUs.astro";
 import EtfTracker from "@/components/landing/EtfTracker";
 import PortfolioTracker from "@/components/landing/PortfolioTracker";
 import NetWorthTracker from "@/components/landing/NetWorthTracker";
@@ -71,6 +72,10 @@ const pageMeta: Record<TopLevelRouteId, { title: string; description: string }> 
     title: t("lp.about.metaTitle"),
     description: t("lp.about.metaDescription"),
   },
+  pageSupportUs: {
+    title: t("supportUs.metaTitle"),
+    description: t("supportUs.metaDescription"),
+  },
   pageEtfTracker: {
     title: t("lp.etfTracker.metaTitle"),
     description: t("lp.etfTracker.metaDescription"),
@@ -115,6 +120,7 @@ const ARTICLE_ROUTE_IDS = new Set<TopLevelRouteId>([
   "pageFireCalculator",
   "pageHowToCalculateNetWorth",
   "pageGuidedStart",
+  "pageSupportUs",
 ]);
 const isArticle = ARTICLE_ROUTE_IDS.has(routeId);
 const FINANCIAL_DISCLAIMER_ROUTE_IDS = new Set<TopLevelRouteId>([
@@ -169,6 +175,7 @@ const structuredData = isSoftwarePageRouteId(routeId)
     {routeId === "pagePersonalFinanceApp" && <PersonalFinanceApp locale={locale} client:idle />}
     {routeId === "pageOpenBankingApp" && <OpenBankingApp locale={locale} client:idle />}
     {routeId === "pageBudgetApp" && <BudgetApp locale={locale} client:idle />}
+    {routeId === "pageSupportUs" && <SupportUs locale={locale} />}
     {routeId === "pageGuidedStart" && <GuidedStart locale={locale} />}
     {showFinancialDisclaimer && (
       <div class="mx-auto max-w-7xl px-6 py-16 lg:px-8">

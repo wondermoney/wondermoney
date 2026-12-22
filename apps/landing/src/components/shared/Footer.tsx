@@ -15,7 +15,7 @@ import {
 import { FEATURE_MENU } from "@/lib/featureMenu";
 import { buildFooterToolGroups } from "@/lib/toolsCatalog";
 import { getTranslations } from "@/lib/translations";
-import { GITHUB_URL, selfHostingDocsUrl } from "@/lib/openSource";
+import { DISCORD_URL, GITHUB_URL, selfHostingDocsUrl } from "@/lib/openSource";
 import type { Lang } from "@/lib/i18nLocale";
 import { appFaqUrl } from "@/lib/appLinks";
 import { Select } from "@/components/ui/select";
@@ -72,6 +72,7 @@ export default function Footer({ className, locale }: Props) {
     ],
     company: [
       { name: t("footer.about"), href: toLocalizedPath("pageAbout", locale) },
+      { name: t("footer.supportUs"), href: toLocalizedPath("pageSupportUs", locale) },
       // { name: "Blog", href: "#" },
       // { name: "Jobs", href: "#" },
       // { name: "Press", href: "#" },
@@ -109,7 +110,7 @@ export default function Footer({ className, locale }: Props) {
     social: [
       {
         name: "Discord",
-        href: "https://discord.gg/9qKZ7gEaAP",
+        href: DISCORD_URL,
         icon: (props: React.SVGProps<SVGSVGElement>) => (
           <svg
             aria-hidden="true"
