@@ -267,7 +267,7 @@ function ConnectionRow({ row, palette, separated, onDisconnect, disconnecting, f
   const consentNotice = isSimplefin
     ? (row.status === 'revoked' || row.status === 'expired' ? t('banking.connections.simplefin.accessEnded') : null)
     : row.status === 'expiring'
-      ? t('banking.connections.consent.expiring', { count: row.daysUntilExpiry ?? 0 })
+      ? (row.daysUntilExpiry === null ? null : t('banking.connections.consent.expiring', { count: row.daysUntilExpiry }))
       : row.status === 'revoked'
         ? t('banking.connections.consent.revoked')
         : row.status === 'expired'

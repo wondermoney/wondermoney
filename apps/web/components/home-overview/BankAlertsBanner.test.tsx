@@ -13,7 +13,7 @@ import { BANK_ALERTS_DISMISSED_KEY } from "./bank-alerts";
 import { BankAlertsBanner } from "./BankAlertsBanner";
 
 const state = vi.hoisted(() => ({
-  query: { data: undefined } as { data?: { alerts: BankingAlert[] } },
+  query: { data: undefined } as { data?: { alerts: BankingAlert[] }; isError?: boolean },
 }));
 
 vi.mock("@/lib/api/banking/useBankingAlerts", () => ({
@@ -74,6 +74,19 @@ test("renders nothing while loading or with no alerts", () => {
   state.query = { data: { alerts: [] } };
   renderBanner();
   assert.equal(screen.queryByRole("status"), null);
+});
+
+test("hides stale alerts after a failed refresh", () => {
+  state.query = { isError: true, data: { alerts: [alert({ id: "rev", kind: "consent_revoked" })] } };
+  renderBanner();
+  assert.ok(!screen.queryByRole("status"));
+});
+
+test("a missing countdown does not imply access ends within a day", () => {
+  state.query = { data: { alerts: [alert({ id: "exp", kind: "consent_expiring" })] } };
+  renderBanner();
+  const banner = screen.getByRole("status", { name: "Bank connection alerts" });
+  assert.match(banner.textContent ?? "", /Access to Millennium BCP ends soon\./);
 });
 
 test("names the bank and the days left, counts the rest, and links to connections", () => {

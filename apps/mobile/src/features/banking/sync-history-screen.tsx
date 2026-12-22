@@ -85,7 +85,9 @@ function SyncRun({ row, separated }: { row: BankSyncHistoryRow; separated: boole
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
-  const result = row.result ? t(`bank-sync.history.result.${row.result}`) : t('bank-sync.history.inProgress')
+  const result = row.result
+    ? t(`bank-sync.history.result.${row.result}`)
+    : row.finishedAt ? t('banking.connections.status.unknown') : t('bank-sync.history.inProgress')
   const flow = row.flow ? t(`bank-sync.history.flow.${row.flow}`) : null
 
   return (

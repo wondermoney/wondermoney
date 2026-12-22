@@ -43,6 +43,11 @@ describe('filterBankInstitutions', () => {
     expect(filterBankInstitutions(rows, 'N26').map((row) => row.id)).toEqual(['2'])
   })
 
+  it('finds an accented institution with unaccented words and extra spaces', () => {
+    const banks = mapBankInstitutions([dto({ id: 'credit', name: 'Crédito Agrícola' })])
+    expect(filterBankInstitutions(banks, 'credito  agricola').map((row) => row.id)).toEqual(['credit'])
+  })
+
   it('returns an empty list when nothing matches', () => {
     expect(filterBankInstitutions(rows, 'nonexistent-bank')).toEqual([])
   })

@@ -203,6 +203,18 @@ describe('ConnectionsRoute', () => {
       expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled()
     })
 
+    it('shows a failure on the same row when the consent browser cannot open', async () => {
+      mockOpenAuthSessionAsync.mockRejectedValue(new Error('Browser unavailable'))
+      mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
+        options.onSuccess({ redirectUrl: 'https://bank.example/consent' })
+      })
+      const view = await render(<ConnectionsRoute />)
+
+      await fireEvent.press(view.getByRole('button', { name: 'Reconnect' }))
+      await waitFor(() => expect(view.getByTestId('reconnectFailure')).toHaveTextContent('42:unavailable'))
+      expect(mockReplace).not.toHaveBeenCalled()
+    })
+
     it('passes through the connection being reconnected while it starts', async () => {
       mockStartPending = true
       mockStartVariables = { bankId: 'UFQ6OlJldm9sdXQ', reconnectConnectionId: 42 }

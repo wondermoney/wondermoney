@@ -18,6 +18,7 @@ import { big, sumMoney, toNumber } from '@utils/money';
 import { fundedSettlementAmount, fundedSettlementAmountSql } from './funded-settlement';
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { TransactionAuditService } from './transaction-audit.service';
+import { isDateOnlyTransactionDate, transactionDateRangeWhere } from './transaction-date-range';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-type-sql';
 
@@ -414,7 +415,11 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   } else if (anchor.transactionDate) {
     const window = SUGGESTION_WINDOW_DAYS * DAY_MS;
     const date = anchor.transactionDate.getTime();
-    conditions.push({ transactionDate: wantedRole === 'expense' ? { $gte: new Date(date - window), $lte: anchor.transactionDate } : { $gte: anchor.transactionDate, $lte: new Date(date + window) } });
+    const from = wantedRole === 'expense' ? new Date(date - window) : anchor.transactionDate;
+    const lastInstant = wantedRole === 'expense' ? date : date + window;
+    // A bank booking has a day but no time. A timed entry on that day can still be its counterpart.
+    const endOfDay = isDateOnlyTransactionDate(anchor.transactionDate) ? DAY_MS - 1 : 0;
+    conditions.push(transactionDateRangeWhere({ from, timeZone: 'UTC', to: new Date(lastInstant + endOfDay) }));
     const amountRule = { [raw((alias: string) => `(abs(${fundedSettlementAmountSql(alias)}) ${wantedRole === 'expense' ? '>=' : '<='} ${anchorAmount.toFixed(AMOUNT_SCALE)})`)]: true };
     conditions.push(anchor.transactionMerchantKey ? { $or: [{ transactionMerchantKey: anchor.transactionMerchantKey }, amountRule] } : amountRule);
   } else {

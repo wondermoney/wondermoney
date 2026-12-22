@@ -404,6 +404,18 @@ describe('reimbursement links', () => {
   });
 
   describe('suggestions', () => {
+    it('suggests a timed expense and a date-only refund booked on the same day from both sides', async () => {
+      const { household } = await setup();
+      const refund = await addTransaction(db.em(), household, { amount: 25, date: new Date('2026-07-15T00:00:00Z'), status: 'BOOKED' });
+      const expense = await addTransaction(db.em(), household, { amount: -50, date: new Date('2026-07-15T15:00:00Z'), status: 'BOOKED' });
+      await addTransaction(db.em(), household, { amount: -50, date: new Date('2026-07-16T00:00:00Z'), status: 'BOOKED' });
+      await addTransaction(db.em(), household, { amount: 25, date: new Date('2026-07-15T13:00:00Z'), status: 'BOOKED' });
+      const suggest = (key: number) => suggestReimbursementCounterparts(db.em(), actorOf(household), key, { limit: 10 });
+
+      expect((await suggest(refund.transactionKey)).map((row) => row.transactionKey)).toEqual([expense.transactionKey]);
+      expect((await suggest(expense.transactionKey)).map((row) => row.transactionKey)).toEqual([refund.transactionKey]);
+    });
+
     it('offers only accounts on which the member can save the reimbursement link', async () => {
       const { household } = await setup();
       const em = db.em();

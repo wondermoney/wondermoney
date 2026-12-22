@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -61,8 +61,12 @@ export function TagPicker({
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { data, isLoading, isError } = useTags();
+  const { data, isLoading, isError, isFetching, refetch } = useTags();
   const createTag = useCreateTag();
+  const latestSelection = useRef({ value, onChange, disabled });
+  useLayoutEffect(() => {
+    latestSelection.current = { value, onChange, disabled };
+  }, [value, onChange, disabled]);
 
   const tags = data?.tags ?? [];
   const selected = value
@@ -81,8 +85,14 @@ export function TagPicker({
   };
 
   const select = (tag: Tag) => {
-    if (!value.includes(tag.tagKey) && !atLimit)
-      onChange([...value, tag.tagKey]);
+    const selection = latestSelection.current;
+    if (
+      !selection.disabled &&
+      !selection.value.includes(tag.tagKey) &&
+      selection.value.length < MAX_TAGS_PER_TRANSACTION
+    ) {
+      selection.onChange([...selection.value, tag.tagKey]);
+    }
   };
 
   const create = async () => {
@@ -94,7 +104,7 @@ export function TagPicker({
       }));
       void queryClient.invalidateQueries({ queryKey: tagsKey });
       select(tag);
-      setQuery("");
+      setQuery((current) => current.trim() === trimmed ? "" : current);
     } catch (error) {
       if (getApiErrorCode(error) === "tag_name_taken") {
         const fresh = await queryClient.fetchQuery({
@@ -107,7 +117,7 @@ export function TagPicker({
         );
         if (existing) {
           select(existing);
-          setQuery("");
+          setQuery((current) => current.trim() === trimmed ? "" : current);
           return;
         }
       }
@@ -162,15 +172,18 @@ export function TagPicker({
             onValueChange={setQuery}
             maxLength={64}
           />
+          {isError ? (
+            <div className="flex items-center justify-between gap-2 p-3 text-sm">
+              <p role="alert" className="text-muted-foreground">{t("load-error")}</p>
+              <Button type="button" size="sm" variant="outline" loading={isFetching} onClick={() => void refetch()}>
+                {tRoot("try-again")}
+              </Button>
+            </div>
+          ) : null}
           <CommandList>
             {isLoading ? (
               <p className="text-muted-foreground p-3 text-sm">
                 {t("loading")}
-              </p>
-            ) : null}
-            {isError ? (
-              <p role="alert" className="text-muted-foreground p-3 text-sm">
-                {t("load-error")}
               </p>
             ) : null}
             {!isLoading && !isError ? (

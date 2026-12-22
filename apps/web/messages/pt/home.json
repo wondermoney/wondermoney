@@ -65,6 +65,7 @@
     },
     "bank-alerts": {
       "label": "Alertas de ligações bancárias",
+      "consent-expiring-no-days": "O acesso a {bank} termina em breve. Volta a ligar para manter as transações atualizadas.",
       "consent-expiring": "{days, plural, =0 {O acesso a {bank} termina em menos de um dia.} one {O acesso a {bank} termina daqui a # dia.} other {O acesso a {bank} termina daqui a # dias.}} Volta a ligar para manter as transações atualizadas.",
       "consent-revoked": "{bank} terminou o acesso às tuas contas. Volta a ligar para manter as transações atualizadas.",
       "sync-failing": "{bank} não atualiza desde {date}. Voltar a ligar costuma resolver.",
