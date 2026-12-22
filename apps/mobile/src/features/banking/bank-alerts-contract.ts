@@ -26,10 +26,13 @@ export const BANK_ALERT_ACTIONS = ['fix-provider-application', 'reconnect'] as c
 
 export type BankAlertAction = typeof BANK_ALERT_ACTIONS[number]
 
+const BANK_ALERT_REASONS = ['bank-not-responding'] as const
+
 const bankAlertSchema = z.object({
   id: z.string().min(1),
   kind: tolerantEnum(BANK_ALERT_KINDS, null),
   action: tolerantEnum(BANK_ALERT_ACTIONS, 'reconnect').optional(),
+  reason: tolerantEnum(BANK_ALERT_REASONS, null).optional(),
   institutionName: z.string().nullable().optional(),
   bankId: z.string().nullable().optional(),
   expiresAt: z.string().nullable().optional(),
@@ -46,6 +49,7 @@ export type BankAlertDto = Readonly<{
   daysUntilExpiry: number | null
   failingSince: string | null
   action: BankAlertAction
+  reason?: typeof BANK_ALERT_REASONS[number]
 }>
 
 export const bankAlertsResponseSchema = z.object({
@@ -60,6 +64,7 @@ export const bankAlertsResponseSchema = z.object({
     daysUntilExpiry: alert.daysUntilExpiry ?? null,
     failingSince: alert.failingSince ?? null,
     action: alert.action ?? 'reconnect',
+    reason: alert.reason ?? undefined,
   }])),
 }))
 

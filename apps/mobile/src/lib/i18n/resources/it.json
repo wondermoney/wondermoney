@@ -531,6 +531,7 @@
         "consent_expiring": "Ricollegala per continuare a sincronizzare i tuoi dati.",
         "consent_revoked": "Ricollegala per riprendere la sincronizzazione.",
         "sync_failing": "Di solito basta ricollegare la banca.",
+        "bank_not_responding": "La banca non risponde. Se il problema persiste, prova a ricollegarla.",
         "sync_failing_at_provider": "Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave dal web, in Impostazioni → Provider bancario, e ricollega ogni banca."
       },
       "more_one": "E {{count}} altro avviso bancario.",

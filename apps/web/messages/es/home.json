@@ -69,6 +69,8 @@
       "consent-revoked": "{bank} ha terminado el acceso a tus cuentas. Vuelve a conectar para mantener tus transacciones al día.",
       "sync-failing": "{bank} no se actualiza desde el {date}. Volver a conectar suele solucionarlo.",
       "sync-failing-no-date": "{bank} lleva más de 2 días sin actualizarse. Volver a conectar suele solucionarlo.",
+      "bank-not-responding": "{bank} no responde. Tus datos no se actualizan desde el {date}. Si el problema continúa, prueba a volver a conectarlo.",
+      "bank-not-responding-no-date": "{bank} no responde. Si el problema continúa, prueba a volver a conectarlo.",
       "sync-failing-at-provider": "{bank} no se actualiza desde el {date}: Enable Banking dice que tu aplicación ya no está activa. Reactívala allí. O registra una nueva, añade su clave y vuelve a conectar cada banco.",
       "sync-failing-at-provider-no-date": "{bank} lleva más de 2 días sin actualizarse: Enable Banking dice que tu aplicación ya no está activa. Reactívala allí. O registra una nueva, añade su clave y vuelve a conectar cada banco.",
       "unknown-bank": "Tu banco",

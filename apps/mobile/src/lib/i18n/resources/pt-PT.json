@@ -531,6 +531,7 @@
         "consent_expiring": "Volta a ligar para manter os dados sincronizados.",
         "consent_revoked": "Volta a ligar para retomar a sincronização.",
         "sync_failing": "Voltar a ligar o banco costuma resolver.",
+        "bank_not_responding": "O banco não está a responder. Se o problema continuar, tenta voltar a ligar.",
         "sync_failing_at_provider": "A Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela na web, em Definições → Fornecedor bancário, e volta a ligar cada banco."
       },
       "more_one": "E mais {{count}} alerta bancário.",
