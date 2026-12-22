@@ -114,10 +114,11 @@ describe('home model', () => {
     expect(lastDay.to).toEqual(new Date(2026, 9, 31, 23, 59, 59, 999))
   })
 
-  it('clamps a same-point comparison to a shorter previous month', () => {
+  it('labels a comparison that had to use the whole shorter month', () => {
     const range = monthComparisonRange(new Date(2026, 2, 30, 12))
-    expect(range.samePoint).toBe(true)
+    expect(range.samePoint).toBe(false)
     expect(range.to).toEqual(new Date(2026, 1, 28, 23, 59, 59, 999))
+    expect(monthComparisonRange(new Date(2026, 2, 28, 12)).samePoint).toBe(true)
   })
 
   it('states this month beside the comparison period, with no delta without data', () => {

@@ -71,6 +71,7 @@ interface PortfolioTransactionsTableProps {
   transactionDateRange?: DateRange;
   setTransactionDateRange?: (dateRange?: DateRange) => void;
   footerActions?: React.ReactNode;
+  bodyPlaceholder?: React.ReactNode;
   sticky?: boolean;
   withPagination?: boolean;
   pageParamName?: string;
@@ -99,6 +100,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
       transactionDateRange,
       setTransactionDateRange,
       footerActions,
+      bodyPlaceholder,
       sticky = true,
       withPagination = true,
       pageParamName = "page",
@@ -679,20 +681,22 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
               {renderActiveFilterTags("md:hidden")}
             </>
           )}
-          <Table
-            columns={columns}
-            data={transactions}
-            withPagination={withPagination}
-            pageParamName={pageParamName}
-            pageSizeParamName={pageSizeParamName}
-            paginationResetKey={paginationResetKey}
-            paginationBoundsKnown={paginationBoundsKnown}
-            serverTotal={serverTotal}
-            withScrollAffordance
-            sticky={sticky}
-            footerActions={footerActions}
-            variant="ledger"
-          />
+          {bodyPlaceholder ?? (
+            <Table
+              columns={columns}
+              data={transactions}
+              withPagination={withPagination}
+              pageParamName={pageParamName}
+              pageSizeParamName={pageSizeParamName}
+              paginationResetKey={paginationResetKey}
+              paginationBoundsKnown={paginationBoundsKnown}
+              serverTotal={serverTotal}
+              withScrollAffordance
+              sticky={sticky}
+              footerActions={footerActions}
+              variant="ledger"
+            />
+          )}
           {editingTransaction && (
             <PortfolioTransactionEditModal
               isOpen={!!editingTransaction}

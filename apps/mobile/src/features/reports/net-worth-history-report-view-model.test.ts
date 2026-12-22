@@ -16,6 +16,18 @@ describe('net-worth history report view model', () => {
     expect(result.trend).toEqual({ delta: 200, percent: 20 })
   })
 
+  it('uses the last point in each month for the chart and the month-over-month change', () => {
+    const result = mapNetWorthHistoryReport({ data: [
+      point('2026-06-01', 900),
+      point('2026-06-01', 1000),
+      point('2026-07-01', 1250),
+      point('2026-07-01', 1200, 1500, 300),
+    ] })
+    expect(result.points).toEqual([{ x: 0, value: 1000 }, { x: 1, value: 1200 }])
+    expect(result.trend).toEqual({ delta: 200, percent: 20 })
+    expect(result.latestBreakdown).toEqual({ assets: 1500, liabilities: 300 })
+  })
+
   it('treats fewer than two points as no trend', () => {
     expect(mapNetWorthHistoryReport({ data: [] }).trend).toEqual({ delta: 0, percent: null })
     expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toEqual({ delta: 0, percent: null })

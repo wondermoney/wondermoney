@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -32,8 +32,6 @@ export function usePortfolios(period: PortfolioPerformancePeriod = 'YTD', member
       () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member)),
       () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member, LEGACY_DASHBOARD_INCLUDE)),
     ),
-    // Switching period or member keeps the previous figures on screen until the new ones land.
-    placeholderData: keepPreviousData,
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [portfolios.error, dashboard.error], [dashboard.error, portfolios.error])

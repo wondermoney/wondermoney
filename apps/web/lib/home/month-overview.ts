@@ -354,7 +354,7 @@ export interface MonthComparisonRange {
   to: Date;
   /** The previous month's first day, for the label. */
   month: Date;
-  /** True when the range ends on the same day of the month, not the month's end. */
+  /** True when both months can be compared on the same day before the current month ends. */
   samePoint: boolean;
 }
 
@@ -376,15 +376,16 @@ export function monthComparisonRange(today: Date): MonthComparisonRange {
     today.getMonth() + 1,
     0,
   ).getDate();
-  const samePoint = today.getDate() < daysInCurrentMonth;
-  const day = samePoint
-    ? Math.min(today.getDate(), daysInPreviousMonth)
+  const dayOfMonth = today.getDate();
+  const monthInProgress = dayOfMonth < daysInCurrentMonth;
+  const day = monthInProgress
+    ? Math.min(dayOfMonth, daysInPreviousMonth)
     : daysInPreviousMonth;
 
   return {
     from: month,
     month,
-    samePoint,
+    samePoint: monthInProgress && day === dayOfMonth,
     to: new Date(
       today.getFullYear(),
       today.getMonth() - 1,

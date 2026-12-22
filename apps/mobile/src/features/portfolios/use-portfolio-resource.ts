@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -20,8 +20,6 @@ export function usePortfolioResource<T>(
   queryKey: (epochId: number) => readonly unknown[],
   endpoint: () => ReadEndpoint<T>,
   enabled = true,
-  /** Keep the last figures while a new key (another period) loads. Never across portfolios. */
-  keepPrevious = false,
 ): { state: PortfolioResourceState<T>; isAccessTransition: boolean; refetch: () => Promise<unknown> } {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('usePortfolioResource requires an authenticated runtime')
@@ -29,7 +27,6 @@ export function usePortfolioResource<T>(
     queryKey: queryKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(endpoint()),
     enabled,
-    placeholderData: keepPrevious ? keepPreviousData : undefined,
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [query.error], [query.error])

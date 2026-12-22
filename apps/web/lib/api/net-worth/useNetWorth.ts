@@ -125,7 +125,8 @@ export async function getNetWorth(
         count:
           (data.unsupportedCurrencies.accounts ?? 0) +
           data.unsupportedCurrencies.loans +
-          data.unsupportedCurrencies.portfolios,
+          data.unsupportedCurrencies.portfolios +
+          (data.unsupportedCurrencies.manualAssets ?? 0),
         currencies: data.unconvertedCurrencies ?? [],
       },
     },

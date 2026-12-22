@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  type QueryKey,
-  useInfiniteQuery,
-} from "@tanstack/react-query";
+import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
 
 import { dateRangeParams } from "../date-range";
 import type { PortfolioTransaction } from "./portfolioTransactionTypes";
@@ -94,7 +90,6 @@ export function usePortfolioTransactionPages(
     getNextPageParam: (lastPage: PortfolioTransactionsPage) =>
       lastPage.nextCursor ?? undefined,
     enabled: options?.enabled,
-    placeholderData: keepPreviousData,
     initialData: options?.initialData
       ? { pageParams: [undefined], pages: [options.initialData] }
       : undefined,

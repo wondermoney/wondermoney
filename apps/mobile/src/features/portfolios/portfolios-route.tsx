@@ -43,9 +43,9 @@ export function PortfoliosRoute() {
 
   // The sections web loads alongside the summary. Each loads, fails and retries on its own.
   const metrics = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'metrics', member), () => createPortfolioMetricsEndpoint(member), hasPortfolios)
-  const performance = usePortfolioResource((epoch) => portfolioPerformanceKey(epoch, 'aggregate', period, member), () => createPortfolioPerformanceEndpoint(null, period, member), hasPortfolios, true)
+  const performance = usePortfolioResource((epoch) => portfolioPerformanceKey(epoch, 'aggregate', period, member), () => createPortfolioPerformanceEndpoint(null, period, member), hasPortfolios)
   const allocation = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'allocation', member), () => createPortfolioAllocationAggregateEndpoint(member), hasPortfolios)
-  const topMovers = usePortfolioResource((epoch) => portfolioTopMoversKey(epoch, 'aggregate', period, member), () => createPortfolioTopMoversEndpoint(null, period, member), hasPortfolios, true)
+  const topMovers = usePortfolioResource((epoch) => portfolioTopMoversKey(epoch, 'aggregate', period, member), () => createPortfolioTopMoversEndpoint(null, period, member), hasPortfolios)
   const dividends = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'dividends', member), () => createAggregateDividendIncomeEndpoint(member), hasPortfolios)
   const holdings = usePortfolioResource((epoch) => aggregatePortfolioHoldingsKey(epoch, member), () => createAggregatePortfolioHoldingsEndpoint(member), hasPortfolios)
 

@@ -3151,7 +3151,7 @@
     "estimated-hint": "Converted at the rate from {date}, the latest one available. It is converted again when a newer rate arrives.",
     "estimated-hint-no-date": "Converted at an older rate, the latest one available. It is converted again when a newer rate arrives.",
     "incomplete-label": "Not every amount could be converted",
-    "total-leaves-out": "This total leaves out {count, plural, one {# account, loan or portfolio} other {# accounts, loans or portfolios}} that could not be valued in {currency}.",
+    "total-leaves-out": "This total leaves out {count, plural, one {# item} other {# items}} that could not be valued in {currency}.",
     "missing-rates": "No exchange rate yet for {currencies}.",
     "add-rate": "Add an exchange rate",
     "automatic-rates": "Exchange rates update automatically on working days. Some currencies or dates may not be covered."

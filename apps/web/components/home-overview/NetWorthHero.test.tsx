@@ -188,17 +188,16 @@ test("a net worth that leaves out unconverted items carries a warning naming the
     ...state.netWorth,
     unconverted: { count: 1, currencies: ["JPY"] },
   };
-  renderHero();
+  const { container } = renderHero();
+  assert.doesNotMatch(container.textContent ?? "", /since the end of/);
+  assert.ok(screen.getByTestId("net-worth-chart"));
 
   fireEvent.click(
     screen.getByRole("button", { name: "Not every amount could be converted" }),
   );
 
   const note = screen.getByRole("note");
-  assert.match(
-    note.textContent ?? "",
-    /leaves out 1 account, loan or portfolio/,
-  );
+  assert.match(note.textContent ?? "", /leaves out 1 item/);
   assert.match(note.textContent ?? "", /No exchange rate yet for JPY\./);
   assert.equal(
     screen.queryByRole("link", { name: "Add an exchange rate" }),

@@ -161,6 +161,24 @@ describe('NetWorthRoute', () => {
     expect(mockMemberArgs.netWorth).toBeUndefined()
   })
 
+  it('labels partial cash flow and withholds changes based on incomplete amounts', async () => {
+    const today = new Date()
+    const thisMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth(), 1)).toISOString()
+    const previousMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 1, 1)).toISOString()
+    mocks.cashflow = loaded({
+      cashflow: [{ date: thisMonth, amount: 100, income: 500, expenses: 400, savingsRate: 0.2 }],
+      completeness: { currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 },
+    })
+    mocks.cashflowComparison = loaded({
+      cashflow: [{ date: previousMonth, amount: 20, income: 200, expenses: 180, savingsRate: 0.1 }],
+    })
+    const view = await renderRoute()
+    const section = within(view.getByTestId('home-cashflow'))
+    expect(section.getByTestId('home-cashflow-unconverted')).toBeOnTheScreen()
+    expect(section.getByText('This month')).toBeOnTheScreen()
+    expect(section.queryAllByText(/^(vs|versus) /i)).toHaveLength(0)
+  })
+
   it('narrows net worth, cash flow, spending and the latest transactions to the chosen member', async () => {
     const { householdMembersModel } = jest.requireActual<typeof import('@/features/household/member-attribution')>('@/features/household/member-attribution')
     mockHouseholdMembers = householdMembersModel({
