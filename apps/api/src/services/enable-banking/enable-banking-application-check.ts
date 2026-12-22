@@ -1,7 +1,7 @@
 import { isEnableBankingSandboxAllowed } from '@config/enable-banking-instance';
 import { BadRequestError, ERROR_CODE } from '@utils/errors';
 
-import { createEnableBankingClient, type EnableBankingClient } from './enable-banking-client.service';
+import { createEnableBankingClient, type EnableBankingApplication, type EnableBankingClient } from './enable-banking-client.service';
 import type { DecryptedEnableBankingCredential } from './enable-banking-credential.service';
 import { enableBankingErrorOf } from './enable-banking-error';
 import { signEnableBankingJwt } from './enable-banking-jwt.service';
@@ -63,7 +63,8 @@ export class EnableBankingCredentialRefusedError extends BadRequestError {
  *    absent field decides nothing, and a 404 or 405 (the endpoint not offered to this application)
  *    skips this step. Its `active` field is not trusted: a Restricted Production application
  *    activated by linking its owner's accounts may not report it.
- * 3. `GET /aspsps`, the check this credential always had to pass.
+ * 3. `GET /aspsps`, scoped to one country reported by the application when available. Only
+ *    the outcome matters for activation, so there is no need to download the whole catalogue.
  *
  * From either call: `NO_ACCOUNTS_ADDED` is {@link EnableBankingApplicationNotActivatedError}; a 401,
  * 403 or 404 with a code saying the key is not accepted is
@@ -83,16 +84,16 @@ export async function checkEnableBankingCredential(credential: DecryptedEnableBa
   const client = (options.createClient ?? createEnableBankingClient)(credential);
   const allowSandbox = options.allowSandbox ?? isEnableBankingSandboxAllowed();
 
-  let environment: string | undefined;
+  let application: EnableBankingApplication = {};
   try {
-    ({ environment } = await client.getApplication());
+    application = await client.getApplication();
   } catch (error) {
     if (!APPLICATION_ENDPOINT_MISSING_STATUSES.has(providerStatusOf(error) ?? 0) || isUnknownApplication(error)) throw classifyCallError(error);
   }
-  if (environment !== undefined && environment !== 'PRODUCTION' && !allowSandbox) throw new EnableBankingApplicationSandboxError();
+  if (application.environment !== undefined && application.environment !== 'PRODUCTION' && !allowSandbox) throw new EnableBankingApplicationSandboxError();
 
   try {
-    await client.listInstitutions({});
+    await client.listInstitutions({ country: application.countries?.[0] });
   } catch (error) {
     throw classifyCallError(error);
   }
