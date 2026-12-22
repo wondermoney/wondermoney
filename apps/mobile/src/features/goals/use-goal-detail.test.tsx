@@ -87,6 +87,23 @@ describe('useGoalDetail', () => {
     client.clear()
   })
 
+  it('keeps the goal and earlier activities when a later history page is malformed', async () => {
+    mockRead.mockImplementation(({ path }: { path: string }) => {
+      if (path === '/v1/goals/3') return Promise.resolve(detail)
+      if (path.endsWith('offset=0')) return Promise.resolve({ activities: [item(1)], limit: 25, offset: 0, total: 2 })
+      return Promise.reject(new ApiError('invalid-response'))
+    })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useGoalDetail(3), { wrapper })
+    await waitFor(() => expect(hook.result.current.data?.activities).toHaveLength(1))
+    await act(async () => { await hook.result.current.loadMore() })
+    await waitFor(() => expect(hook.result.current.isLoadMoreError).toBe(true))
+    expect(hook.result.current.data).toMatchObject({ detail, activities: [item(1)] })
+    expect(hook.result.current.isInvalidResponse).toBe(false)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('does not report recovery when detail succeeds but activity refresh fails', async () => {
     let failActivity = false
     mockRead.mockImplementation(({ path }: { path: string }) => {

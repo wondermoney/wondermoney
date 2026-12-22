@@ -3396,7 +3396,7 @@
     "save-failed": "No se pudo guardar el plan de cuotas.",
     "already-linked": "Una de estas transacciones ya está vinculada a otra cuota.",
     "total": "Total",
-    "paid": "Pagado",
+    "paid": "Importe programado pagado",
     "remaining": "Pendiente",
     "count-of": "{count, plural, one {# cuota} other {# cuotas}}",
     "purchased-on": "Comprado el {date}",

@@ -3396,7 +3396,7 @@
     "save-failed": "Impossibile salvare il piano rateale.",
     "already-linked": "Una di queste transazioni è già collegata a un'altra rata.",
     "total": "Totale",
-    "paid": "Pagato",
+    "paid": "Importo programmato pagato",
     "remaining": "Da pagare",
     "count-of": "{count, plural, one {# rata} other {# rate}}",
     "purchased-on": "Acquistato il {date}",

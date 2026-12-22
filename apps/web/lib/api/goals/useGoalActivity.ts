@@ -55,7 +55,9 @@ export default function useGoalActivity(goalKey: number) {
     isError: query.isError,
     isLoading: query.isLoading,
     isLoadingMore: query.isFetchingNextPage,
+    isLoadMoreError: query.isFetchNextPageError,
     loadMore: () => void query.fetchNextPage(),
+    retry: () => void query.refetch(),
   };
 }
 

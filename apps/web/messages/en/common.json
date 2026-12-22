@@ -3396,7 +3396,7 @@
     "save-failed": "The installment plan could not be saved.",
     "already-linked": "One of these transactions is already linked to another installment.",
     "total": "Total",
-    "paid": "Paid",
+    "paid": "Scheduled amount paid",
     "remaining": "To come",
     "count-of": "{count, plural, one {# installment} other {# installments}}",
     "purchased-on": "Bought on {date}",

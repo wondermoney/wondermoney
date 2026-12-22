@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
 import { createAccountTransactionsEndpoint } from '@/features/transactions/transactions-contract'
+import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
 import { linkCandidates, linkSearchFilters, type LinkCandidate } from './installment-link-candidates'
 import type { InstallmentPlanDetailDto } from './installments-contract'
@@ -48,24 +49,27 @@ export type InstallmentLinking = Readonly<{
 export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): InstallmentLinking {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useInstallmentLinking requires an authenticated runtime')
-  const [target, setTarget] = useState<number | null>(null)
+  const [selection, setSelection] = useState<{ epochId: number; planId: number; installmentNumber: number } | null>(null)
   const [showAllAmounts, setShowAllAmounts] = useState(false)
   const [includePositivePayments, setIncludePositivePayments] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [writeFailure, setFailure] = useState<{ epochId: number; planId: number; message: string } | null>(null)
   const linkWrite = useLinkInstallment()
   const unlinkWrite = useUnlinkInstallment()
 
+  const target = selection && selection.planId === plan?.installmentPlanKey && selection.epochId === runtime.epochId
+    ? selection.installmentNumber
+    : null
   const installment = plan?.installments.find((row) => row.installmentNumber === target) ?? null
   const accountId = plan?.accountKey ?? 0
   const filters = installment ? linkSearchFilters(installment.scheduledDate, { includePositivePayments }) : null
-  const search = useQuery({
+  const search = useGuardedQuery(useQuery({
     queryKey: [...transactionsRootKey(runtime.epochId), 'installment-candidates', accountId, installment?.scheduledDate ?? null, includePositivePayments],
     queryFn: () => runtime.apiClient.read(createAccountTransactionsEndpoint(accountId, filters!)),
     enabled: installment !== null && accountId > 0,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
-  })
+  }))
 
   let candidates: InstallmentLinkCandidates = { status: 'loading' }
   if (search.data && installment) candidates = { status: 'loaded', rows: linkCandidates(search.data.transactions, installment, { showAllAmounts, includePositivePayments }) }
@@ -77,28 +81,29 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
     showAllAmounts,
     includePositivePayments,
     pending: linkWrite.isPending || unlinkWrite.isPending,
-    failure,
+    failure: writeFailure && writeFailure.planId === plan?.installmentPlanKey && writeFailure.epochId === runtime.epochId ? writeFailure.message : null,
     open: (installmentNumber) => {
+      if (!plan) return
       setFailure(null)
       setShowAllAmounts(false)
       setIncludePositivePayments(false)
-      setTarget(installmentNumber)
+      setSelection({ epochId: runtime.epochId, planId: plan.installmentPlanKey, installmentNumber })
     },
     close: () => {
       setFailure(null)
-      setTarget(null)
+      setSelection(null)
     },
     retryCandidates: () => { if (installment) void search.refetch() },
     toggleShowAllAmounts: () => setShowAllAmounts((value) => !value),
     toggleIncludePositivePayments: () => setIncludePositivePayments((value) => !value),
     link: async (transactionKey) => {
-      if (!plan || target === null) return
+      if (!plan || !installment || search.isAccessTransition || (search.isError && !search.data)) return
       setFailure(null)
       try {
-        await linkWrite.mutateAsync({ planId: plan.installmentPlanKey, accountId: plan.accountKey, installmentNumber: target, transactionKey })
-        setTarget(null)
+        await linkWrite.mutateAsync({ planId: plan.installmentPlanKey, accountId: plan.accountKey, installmentNumber: installment.installmentNumber, transactionKey })
+        setSelection((current) => current === selection ? null : current)
       } catch (error) {
-        setFailure(installmentLinkFailureMessage(classifyInstallmentLinkFailure(error), 'link'))
+        setFailure({ epochId: runtime.epochId, planId: plan.installmentPlanKey, message: installmentLinkFailureMessage(classifyInstallmentLinkFailure(error), 'link') })
       }
     },
     unlink: async (installmentNumber) => {
@@ -107,7 +112,7 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
       try {
         await unlinkWrite.mutateAsync({ planId: plan.installmentPlanKey, accountId: plan.accountKey, installmentNumber })
       } catch (error) {
-        setFailure(installmentLinkFailureMessage(classifyInstallmentLinkFailure(error), 'unlink'))
+        setFailure({ epochId: runtime.epochId, planId: plan.installmentPlanKey, message: installmentLinkFailureMessage(classifyInstallmentLinkFailure(error), 'unlink') })
       }
     },
   }

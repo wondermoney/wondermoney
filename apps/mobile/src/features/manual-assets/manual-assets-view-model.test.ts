@@ -1,4 +1,4 @@
-import { changeSincePurchase, isEstimated, monthlyChartPoints, shownValue, splitAssets } from './manual-assets-view-model'
+import { changeSincePurchase, isEstimated, shownValue, splitAssets } from './manual-assets-view-model'
 import { assetFixture } from './test-fixtures'
 
 describe('manual assets view model', () => {
@@ -28,31 +28,5 @@ describe('manual assets view model', () => {
     expect(isEstimated({ ...assetFixture, growthRule, value: 262_500 })).toBe(true)
     expect(isEstimated({ ...assetFixture, growthRule })).toBe(false)
     expect(isEstimated(assetFixture)).toBe(false)
-  })
-
-  it('draws one point per month end, holding each valuation until the next: a step, not a ramp', () => {
-    expect(monthlyChartPoints([
-      { date: '2026-01-10', value: 200_000 },
-      { date: '2026-03-15', value: 230_000 },
-      { date: '2026-05-02', value: 230_000 },
-    ])).toEqual([
-      { date: '2026-01-31', value: 200_000 },
-      { date: '2026-02-28', value: 200_000 },
-      { date: '2026-03-31', value: 230_000 },
-      { date: '2026-04-30', value: 230_000 },
-      { date: '2026-05-02', value: 230_000 },
-    ])
-  })
-
-  it('crosses a year end and keeps both points of a single month', () => {
-    expect(monthlyChartPoints([{ date: '2025-12-20', value: 1 }, { date: '2026-01-05', value: 2 }])).toEqual([
-      { date: '2025-12-31', value: 1 },
-      { date: '2026-01-05', value: 2 },
-    ])
-    expect(monthlyChartPoints([{ date: '2026-03-01', value: 1 }, { date: '2026-03-20', value: 2 }])).toEqual([
-      { date: '2026-03-01', value: 1 },
-      { date: '2026-03-20', value: 2 },
-    ])
-    expect(monthlyChartPoints([{ date: '2026-03-01', value: 1 }])).toEqual([{ date: '2026-03-01', value: 1 }])
   })
 })

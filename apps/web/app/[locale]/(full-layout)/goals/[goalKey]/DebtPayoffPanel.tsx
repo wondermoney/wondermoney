@@ -77,7 +77,9 @@ export default function DebtPayoffPanel({
     },
     {
       label: t("goals.debt-total-interest"),
-      value: formatGoalCurrency(projection.totalInterest, currencyCode, locale),
+      value: projection.paysOff
+        ? formatGoalCurrency(projection.totalInterest, currencyCode, locale)
+        : "—",
     },
     {
       label: t("goals.debt-monthly-payment"),

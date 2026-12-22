@@ -50,6 +50,8 @@ function renderActivities(
     isLoading: false,
     isLoadingMore: false,
     loadMore: () => {},
+    retry: () => {},
+    isLoadMoreError: false,
     ...overrides,
   };
   render(
@@ -78,9 +80,28 @@ test("offers no next page once every entry is loaded", () => {
   );
 });
 
-test("keeps the loaded entries when a later page fails", () => {
-  renderActivities([spent(1)], { hasMore: true, isError: true });
+test("keeps the loaded entries when a later page fails and retries that page", async () => {
+  const loadMore = vi.fn();
+  renderActivities([spent(1)], {
+    hasMore: true,
+    isError: true,
+    isLoadMoreError: true,
+    loadMore,
+  });
   assert.equal(screen.getAllByRole("listitem").length, 1);
+  await userEvent.click(
+    screen.getByRole("button", { name: enMessages["try-again"] }),
+  );
+  assert.equal(loadMore.mock.calls.length, 1);
+});
+
+test("offers retry when the first activity page fails", async () => {
+  const retry = vi.fn();
+  renderActivities([], { isError: true, retry });
+  await userEvent.click(
+    screen.getByRole("button", { name: enMessages["try-again"] }),
+  );
+  assert.equal(retry.mock.calls.length, 1);
 });
 
 test("warns, in words, on a funding whose transaction the bank has since dropped", () => {

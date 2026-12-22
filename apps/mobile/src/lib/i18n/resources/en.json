@@ -5633,7 +5633,7 @@
     "transactionDetail": "Installment",
     "viewPlan": "View installment plan",
     "total": "Total",
-    "paid": "Paid",
+    "paid": "Scheduled amount paid",
     "remaining": "Remaining",
     "paidCount": "{{paid}} of {{total}} paid",
     "remainingCount_one": "{{count}} installment to come",

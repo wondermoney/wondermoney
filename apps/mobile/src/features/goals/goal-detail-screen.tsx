@@ -313,7 +313,7 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
       <View style={styles.figureStats}>
         <FigureStat label={t('goalDetail.payoffDate')} value={projection.paysOff && projection.payoffDate ? formatGoalDate(projection.payoffDate, locale, 'UTC') : t('goalDetail.never')} />
         <FigureStat label={t('goals.debtStrategy.timeToPayoff')} value={projection.paysOff && projection.months !== null ? formatMonths(projection.months, t) : '—'} />
-        <FigureStat label={t('goals.debtStrategy.totalInterest')} value={money(projection.totalInterest)} />
+        <FigureStat label={t('goals.debtStrategy.totalInterest')} value={projection.paysOff ? money(projection.totalInterest) : '—'} />
         <FigureStat label={t('goalDetail.monthlyPayment')} value={money(projection.monthlyPayment)} />
       </View>
     </Section>

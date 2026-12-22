@@ -89,9 +89,11 @@ export function valueOn(asset: ValuedAsset, date: Date): null | number {
 
   const growsFrom = Math.max(utcDay(valuation.date), asset.growthRule.startDate ? utcDay(asset.growthRule.startDate) : -Infinity);
   const days = Math.round((day - growsFrom) / DAY_MS);
-  if (days <= 0) return roundMoney(valuation.value);
+  if (days <= 0 || valuation.value === 0) return roundMoney(valuation.value);
   const factor = (1 + asset.growthRule.annualRatePercent / 100) ** (days / DAYS_IN_YEAR);
-  return roundMoney(big(valuation.value).times(big(factor)));
+  if (!Number.isFinite(factor)) return null;
+  const value = roundMoney(big(valuation.value).times(big(factor)));
+  return Number.isFinite(value) ? value : null;
 }
 
 function endOfUtcMonth(time: number): number {

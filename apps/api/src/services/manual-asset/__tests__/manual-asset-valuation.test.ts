@@ -46,6 +46,12 @@ describe('the value of a manually valued asset on a date', () => {
   });
 
   describe('with a growth rule', () => {
+    it('preserves zero and does not emit a nonfinite valuation when growth exceeds the numeric range', () => {
+      const growthRule = { annualRatePercent: 1000 };
+      const date = day('2026-01-01');
+      expect(valueOn({ growthRule, valuations: [{ date: day('1600-01-01'), value: 0 }] }, date)).toBe(0);
+      expect(valueOn({ growthRule, valuations: [{ date: day('1600-01-01'), value: 1 }] }, date)).toBeNull();
+    });
     const base = [{ date: day('2025-01-01'), key: 1, value: 100_000 }];
 
     it('compounds yearly from the last valuation: 100 000 at 5% is 105 000 a year later', () => {

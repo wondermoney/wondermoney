@@ -5633,7 +5633,7 @@
     "transactionDetail": "Rata",
     "viewPlan": "Vedi il piano rateale",
     "total": "Totale",
-    "paid": "Pagato",
+    "paid": "Importo programmato pagato",
     "remaining": "Restante",
     "paidCount": "{{paid}} di {{total}} pagate",
     "remainingCount_one": "{{count}} rata ancora da pagare",

@@ -32,6 +32,13 @@ const omitNullishWireContext = () => {
 }
 
 describe('transactions endpoint contracts', () => {
+  it('retains the corrected bank amount alongside the edited settlement', () => {
+    const [row] = accountTransactionsResponseSchema.parse({
+      transactions: [{ ...transactionFixture, editedSettlementAmount: -25, uneditedSettlementAmount: -12 }],
+    }).transactions
+    expect(row).toMatchObject({ editedSettlementAmount: -25, uneditedSettlementAmount: -12 })
+  })
+
   it('accepts aggregate enrichment, optional wire context, and negative synthetic ids', () => {
     const result = aggregateTransactionsResponseSchema.parse({ transactions: [
       { ...transactionFixture, loanRepayment: { loanKey: 2, loanKeys: [2, 3], loanName: 'Card', principalAmount: 40, interestAmount: 2, feeAmount: 1, spendingAmount: 3 } },
