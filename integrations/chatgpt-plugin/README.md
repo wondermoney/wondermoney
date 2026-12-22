@@ -31,7 +31,8 @@ Every tool a review case names must be one of the read tools in `AI_TOOL_DEFINIT
 (`apps/api/src/services/ai-tools/ai-tools.service.ts`), so renaming a tool fails the check until
 the case is updated. With `--urls`, each listing URL must answer 200 without a redirect, and the
 MCP server must answer 401 with an OAuth challenge whose metadata loads and names the same OAuth
-endpoints as `mcp.json`.
+endpoints as `mcp.json`, and its domain must still serve OpenAI's verification token.
+`.github/workflows/chatgpt-plugin-links.yml` runs that every Monday.
 
 The upload requires `authorizationUrl`, `tokenUrl` and (for dynamic client registration)
 `registrationUrl` in `mcp.json`, even though the server publishes them in its metadata.

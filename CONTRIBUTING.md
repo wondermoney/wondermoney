@@ -287,11 +287,10 @@ writes them follows these steps.
    Set `version` in [`server.json`](server.json), the MCP Registry entry, to the same release:
    CI's "API extras" job fails while it differs from the tags in `render.yaml`
    (`pnpm --filter @wondermoney/api mcp-registry:check`).
-8. **Publish to the MCP Registry** once that pull request has merged, from a checkout of
-   `develop`: `mcp-publisher validate`, `mcp-publisher login http --domain wonder.money`, then
-   `mcp-publisher publish` ([docs/mcp-directories.md](docs/mcp-directories.md)). It needs the
-   maintainer's private key, so it is a manual step; the registry refuses to publish a version
-   twice.
+8. **Check the MCP Registry publish.** Merging that pull request starts
+   `.github/workflows/mcp-registry-publish.yml`, which publishes `server.json` and checks that the
+   registry lists the new version as the latest. If it fails, run it again from Actions, or
+   publish by hand ([docs/mcp-directories.md](docs/mcp-directories.md)).
 
 ## Leak check
 

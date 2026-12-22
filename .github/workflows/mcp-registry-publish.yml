@@ -1,0 +1,96 @@
+name: MCP Registry publish
+
+# Publishes server.json, the Official MCP Registry entry (money.wonder/wondermoney), when a new
+# version of it reaches develop: the release's follow-up pull request sets that version
+# (CONTRIBUTING.md, "Release notes", steps 7 and 8). CI's "API extras" job has already checked the
+# file by then. The registry refuses to publish a version twice, so a run whose version is already
+# listed publishes nothing and passes. Run it by hand from Actions > MCP Registry publish: that
+# also signs in when there is nothing to publish, which tests the key.
+#
+# The key: the registry lets the holder of wonder.money's private key publish under money.wonder.
+# It is the secret MCP_REGISTRY_PRIVATE_KEY of the environment `mcp-registry`, which only develop
+# may deploy to, so a pull request's run cannot read it. Keep it an environment secret, never a
+# repository one. Only the sign-in step sees it, and this job runs no third-party action and
+# installs no packages. Setting and replacing it: docs/mcp-directories.md.
+on:
+  push:
+    branches: [develop]
+    paths: [server.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish server.json
+    if: github.repository == 'wondermoney/wondermoney'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: mcp-registry
+    env:
+      REGISTRY: https://registry.modelcontextprotocol.io/v0/servers
+      # To move to a newer release, take the hash of mcp-publisher_linux_amd64.tar.gz from the
+      # release's registry_<version>_checksums.txt.
+      PUBLISHER_VERSION: 1.8.41
+      PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Look the version up in the registry
+        id: entry
+        run: |
+          version=$(jq -er .version server.json)
+          url="$REGISTRY/$(jq -er '.name | @uri' server.json)/versions/$version"
+          status=$(curl -sS --retry 3 --max-time 30 -o /dev/null -w '%{http_code}' "$url")
+          case "$status" in
+            200) echo "$version is already published."; publish=false ;;
+            404) echo "$version is not published yet."; publish=true ;;
+            *) echo "::error::The registry answered $status for $url"; exit 1 ;;
+          esac
+          { echo "version=$version"; echo "url=$url"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+      - name: Install mcp-publisher
+        if: steps.entry.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v${PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  publisher.tar.gz" | sha256sum --check
+          mkdir -p publisher
+          tar -xzf publisher.tar.gz -C publisher mcp-publisher
+          echo "$RUNNER_TEMP/publisher" >> "$GITHUB_PATH"
+      - name: Validate the entry
+        if: steps.entry.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        run: mcp-publisher validate
+      - name: Sign in as wonder.money
+        if: steps.entry.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+        run: |
+          if [ -z "$MCP_PRIVATE_KEY" ]; then
+            echo "::error::MCP_REGISTRY_PRIVATE_KEY is not set in the mcp-registry environment (docs/mcp-directories.md)."
+            exit 1
+          fi
+          mcp-publisher login http --domain wonder.money
+      - name: Publish
+        if: steps.entry.outputs.publish == 'true'
+        run: mcp-publisher publish
+      - name: Check the listing
+        if: steps.entry.outputs.publish == 'true'
+        env:
+          ENTRY_URL: ${{ steps.entry.outputs.url }}
+          VERSION: ${{ steps.entry.outputs.version }}
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 30 "$ENTRY_URL" | jq -e '._meta["io.modelcontextprotocol.registry/official"].isLatest' > /dev/null; then
+              echo "$VERSION is the latest version in the registry." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$VERSION was published, but the registry does not list it as the latest version."
+          exit 1

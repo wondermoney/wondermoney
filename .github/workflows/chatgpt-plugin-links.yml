@@ -1,0 +1,38 @@
+name: ChatGPT plugin links
+
+# Every Monday, checks what the ChatGPT plugin listing depends on in production: each URL it names
+# (the pages and the walkthrough video), the MCP server's OAuth endpoints, and the token that
+# proves the domain to OpenAI. CI checks the package itself on every pull request but leaves the
+# network out (integrations/chatgpt-plugin/README.md).
+#
+# A failure means production changed under the listing, or that develop names a URL that is not
+# released yet. GitHub emails a failed scheduled run to whoever last edited the schedule.
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+  # A change to this file runs it once, since a schedule only runs from develop.
+  pull_request:
+    paths: [.github/workflows/chatgpt-plugin-links.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatgpt-plugin-links-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check the live links
+    if: github.repository == 'wondermoney/wondermoney'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm build:lib
+      - name: Check the package and every URL it names
+        run: pnpm --filter @wondermoney/api chatgpt-plugin:check -- --urls
