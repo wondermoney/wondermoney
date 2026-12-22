@@ -80,8 +80,10 @@ Don't commit the ZIP. Bump `version` (and `publication.release_notes`) for every
    read-only there; edit them here and upload again. Enter the reviewer credentials there, never
    in the package: an account on wonder.money with sample data (accounts, a budget, recurring
    payments, a portfolio) and without two-factor authentication, which the consent step would
-   otherwise ask for. Add the walkthrough video's URL (`review.demo_recording_url`, required for
-   review) there or in `plugin.json`.
+   otherwise ask for. The walkthrough video (required for review) is
+   `review.demo_recording_url` in `plugin.json`: the landing site serves it from
+   `apps/landing/public/downloads/`, so release the landing site before uploading a ZIP that names
+   a new video. Record it with the review account only.
 5. **Submit for review**. Once it is approved, **Publish plugin**.
 
 After publication OpenAI rescans the MCP server daily, so tool changes on the server need no new

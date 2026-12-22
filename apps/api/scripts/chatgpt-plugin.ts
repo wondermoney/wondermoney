@@ -237,7 +237,9 @@ for (const field of ['logo', 'composerIcon', 'logoDark', 'composerIconDark']) {
 // -- Review cases -----------------------------------------------------------------------------
 
 const tools = new Set<string>(AI_TOOL_NAMES);
-const cases = objectAt(objectAt(openai['review'])['test_cases']);
+const review = objectAt(openai['review']);
+httpsUrl('plugin.json review.demo_recording_url', review['demo_recording_url'], 2048);
+const cases = objectAt(review['test_cases']);
 const positive = Array.isArray(cases['positive']) ? cases['positive'] : [];
 const negative = Array.isArray(cases['negative']) ? cases['negative'] : [];
 if (positive.length !== 5) fail('plugin.json review.test_cases.positive', `${positive.length} cases; initial review needs exactly 5`);
@@ -307,6 +309,7 @@ if (checkUrls) {
   const listingUrls = [
     author['url'], plugin['homepage'], plugin['repository'],
     ui['websiteURL'], ui['supportURL'], ui['privacyPolicyURL'], ui['termsOfServiceURL'],
+    review['demo_recording_url'],
   ].filter((url): url is string => typeof url === 'string');
   for (const url of new Set(listingUrls)) {
     const response = await tryFetch(url, { redirect: 'manual' });
