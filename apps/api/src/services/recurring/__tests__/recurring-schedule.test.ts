@@ -255,6 +255,15 @@ describe('buildRecurringSchedule', () => {
     expect(entries[0]).toMatchObject({ currency: 'USD', expectedAmount: 872.4 });
   });
 
+  it('keeps a recorded payment with unknown amount and currency instead of showing an estimate', () => {
+    const entries = buildRecurringSchedule(
+      [series({ nextExpectedAt: day('2026-03-05') })],
+      [occurrence('2026-03-05', { amount: null, currency: null })],
+      range,
+    );
+    expect(entries).toEqual([expect.objectContaining({ currency: null, expectedAmount: null, status: 'paid' })]);
+  });
+
   it('falls back to the series expected amount for an unpaid date and a variable series max', () => {
     const entries = buildRecurringSchedule(
       [

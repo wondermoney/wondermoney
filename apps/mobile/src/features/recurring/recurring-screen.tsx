@@ -131,9 +131,11 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
     .sort((a, b) => b.occurrenceCount - a.occurrenceCount || a.name.localeCompare(b.name))
   const includedRows = rows.filter((row) => row.includedInSummary)
   const historyRows = rows.filter((row) => !(row.status === 'candidate' && row.needsReview))
-  const summaryCurrencies = summary?.currencyTotals.map((total) => total.currency).filter(isCurrency) ?? []
+  const activeCurrencyTotals = summary?.currencyTotals.filter((total) => total.count > 0) ?? []
+  const summaryCurrencies = activeCurrencyTotals.map((total) => total.currency).filter(isCurrency)
+  const hasUnknownCurrency = activeCurrencyTotals.some((total) => !isCurrency(total.currency))
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
-  const sharedCurrency = summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
+  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
     <Section title={t('recurring.calendar')} variant="open">
@@ -370,8 +372,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 function SummaryStats({ summary, currency, locale, onReview, checkedLine }: { summary: RecurringSummaryViewModel; currency: string | null; locale: string; onReview?: () => void; checkedLine: string }) {
   const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
-  const currencies = summary.currencyTotals
-  if (currencies.length > 1) {
+  const currencies = summary.currencyTotals.filter((total) => total.count > 0)
+  if (currencies.length > 1 || currencies.some((total) => !isCurrency(total.currency))) {
     return (
       <View style={styles.summaryBlock}>
         <LeadLabel label={t('recurring.monthlyEstimate')} status={checkedLine} />
@@ -379,14 +381,14 @@ function SummaryStats({ summary, currency, locale, onReview, checkedLine }: { su
           {currencies.map((total, index) => (
             <ListRow
               density="comfortable"
-              figure={<SummaryFigure>{formatRange(total.monthlyMinTotal, total.monthlyMaxTotal, total.currency, locale, hidden)}</SummaryFigure>}
+              figure={<SummaryFigure>{isCurrency(total.currency) || total.count === 1 ? formatRange(total.monthlyMinTotal, total.monthlyMaxTotal, total.currency, locale, hidden) : '—'}</SummaryFigure>}
               key={total.currency}
               separated={index > 0}
-              title={t('recurring.currencyTotal', { currency: total.currency, count: total.count })}
+              title={t('recurring.currencyTotal', { currency: isCurrency(total.currency) ? total.currency : t('recurring.currencyUnavailable'), count: total.count })}
             />
           ))}
         </List>
-        <Text tone="muted" variant="meta">{t('recurring.mixedCurrencyNote')}</Text>
+        {currencies.length > 1 ? <Text tone="muted" variant="meta">{t('recurring.mixedCurrencyNote')}</Text> : null}
       </View>
     )
   }

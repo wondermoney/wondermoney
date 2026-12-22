@@ -2,6 +2,10 @@ import { createLoanEndpoint, createLoanProjectionEndpoint, createLoanRepaymentCa
 import { loanFixture, repaymentCandidateFixture, repaymentFixture } from './test-fixtures'
 
 describe('loan contracts', () => {
+  it('retains the original rate separately from the active rate', () => {
+    const loan = loanResponseSchema.parse({ loan: { ...loanFixture, annualInterestRateBps: 600, initialAnnualInterestRateBps: null } }).loan
+    expect(loan).toMatchObject({ annualInterestRateBps: 600, initialAnnualInterestRateBps: null })
+  })
   it('pins only the three read endpoints in scope', () => {
     expect(loansEndpoint).toMatchObject({ method: 'GET', path: '/v1/loan' })
     expect(createLoanEndpoint(7)).toMatchObject({ method: 'GET', path: '/v1/loan/7' })

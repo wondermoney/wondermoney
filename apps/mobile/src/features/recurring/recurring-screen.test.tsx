@@ -41,6 +41,16 @@ describe('RecurringScreen', () => {
     expect(view.getByText('USD · 1 included')).toBeOnTheScreen()
     expect(view.getByText('$20.00')).toBeOnTheScreen()
   })
+  it('labels the unknown-currency total without borrowing a currency from the list', async () => {
+    const i18n = await initMobileI18n('en')
+    const unknown = { ...recurringSummaryFixture.currencyTotals.EUR, count: 1, monthlyMinTotal: 50, monthlyMaxTotal: 50, monthlyTotal: 50 }
+    const summary = mapRecurringSummary({ ...recurringSummaryFixture, monthlyMinTotal: 50, monthlyMaxTotal: 50, monthlyTotal: 50, currencyTotals: { unknown } })
+    const rows = mapRecurringItems({ items: [recurringItemFixture] })
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+    expect(view.getByText('Currency unavailable · 1 included')).toBeOnTheScreen()
+    expect(view.queryByText('€50.00')).not.toBeOnTheScreen()
+  })
+
   it.each(['loading', 'invalid-response', 'error', 'no-account', 'access-transition'] as const)('handles %s', async (status) => {
     const i18n = await initMobileI18n('en')
     const props = { onBack: jest.fn(), onRefresh: jest.fn() }

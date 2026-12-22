@@ -3,10 +3,12 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { ApiError } from '@/lib/api/errors'
 
 import { LoanEditRoute } from './loan-edit-route'
+import { loanFixture } from './test-fixtures'
 
 let mockParams: { loanId?: string | string[] } = { loanId: '7' }
 const mockReplace = jest.fn()
 const mockUseLoan = jest.fn()
+const mockEditRate = jest.fn()
 const mockUseManualAssets = jest.fn()
 const mockMutation = { isPending: false, mutateAsync: jest.fn(), isLoanPending: jest.fn(() => false), requiresAuthoritativeRefresh: jest.fn(() => false), markAuthoritativeRefresh: jest.fn() }
 
@@ -15,7 +17,8 @@ jest.mock('./use-loan', () => ({ useLoan: (...args: unknown[]) => mockUseLoan(..
 jest.mock('@/features/manual-assets/use-manual-assets', () => ({ useManualAssets: () => mockUseManualAssets() }))
 jest.mock('./use-loan-metadata-mutation', () => ({ useLoanMetadataMutation: () => mockMutation }))
 jest.mock('./loan-edit-screen', () => ({
-  LoanEditScreen: ({ state, onSaveLoan, onRefreshAuthoritative, securedAssets }: { state: { status: string; model?: { name: string; providerName: string | null; includeInNetWorth: boolean; type?: string; openingPrincipalBalance?: number; openingBalanceDate?: string; currencyCode?: string | null; securedAssetKey?: number | null } }; onSaveLoan: (value: { notes?: string; includeInNetWorth?: boolean }) => Promise<void>; onRefreshAuthoritative: () => Promise<unknown>; securedAssets?: { key: number; name: string }[] }) => {
+  LoanEditScreen: ({ state, onSaveLoan, onRefreshAuthoritative, securedAssets }: { state: { status: string; model?: { name: string; providerName: string | null; includeInNetWorth: boolean; type?: string; openingPrincipalBalance?: number; openingBalanceDate?: string; currencyCode?: string | null; securedAssetKey?: number | null; annualInterestRateBps?: number | null } }; onSaveLoan: (value: { notes?: string; includeInNetWorth?: boolean }) => Promise<void>; onRefreshAuthoritative: () => Promise<unknown>; securedAssets?: { key: number; name: string }[] }) => {
+    mockEditRate(state.model?.annualInterestRateBps)
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <><Native.Text>{`${state.status}:${state.model?.name ?? '-'}:${String(state.model?.providerName)}:${String(state.model?.includeInNetWorth)}:${state.model?.type ?? '-'}:${state.model?.openingPrincipalBalance ?? '-'}`}</Native.Text><Native.Text>{`date:${state.model?.openingBalanceDate ?? '-'}:${state.model?.currencyCode ?? '-'}`}</Native.Text><Native.Text>{`secured:${String(state.model?.securedAssetKey)}:${(securedAssets ?? []).map((asset) => `${asset.key}=${asset.name}`).join(',')}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Save loan metadata route" onPress={() => void onSaveLoan({ notes: '' })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Save loan inclusion route" onPress={() => void onSaveLoan({ includeInNetWorth: false })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh authoritative loan route" onPress={() => void onRefreshAuthoritative()} /></>
   },
@@ -31,6 +34,15 @@ describe('loan edit route', () => {
     mockMutation.requiresAuthoritativeRefresh.mockReset().mockReturnValue(false)
     mockUseManualAssets.mockReset().mockReturnValue({ data: undefined })
     mockUseLoan.mockReset().mockReturnValue({ data: { loan: { loanKey: 7, name: 'Authoritative loan', providerName: null, notes: 'Note', includeInNetWorth: true, type: 'MORTGAGE', openingPrincipalBalance: 250_000, openingBalanceDate: '2026-01-01', currency: { code: 'EUR', currencyKey: 1 } } }, isInvalidId: false, isLoading: false, isAccessTransition: false, isRefreshFailure: false, refetch: jest.fn() })
+  })
+
+  it.each([[325, 325], [null, null], [undefined, 600]])('uses the original rate %s for editing and handles older responses', async (initialAnnualInterestRateBps, expected) => {
+    mockUseLoan.mockReturnValue({
+      data: { loan: { ...loanFixture, annualInterestRateBps: 600, initialAnnualInterestRateBps } },
+      refetch: jest.fn(),
+    })
+    await render(<LoanEditRoute />)
+    expect(mockEditRate).toHaveBeenLastCalledWith(expected)
   })
 
   it('clears the write barrier only after a successful strict authoritative detail refresh', async () => {

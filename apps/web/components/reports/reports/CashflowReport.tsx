@@ -121,23 +121,20 @@ export function CashflowReport() {
             filename={filename}
             format="blob"
           />
-          {/* The indicator names the figure; the figure itself sits beside
-              it. Before, the header read "Trailing 3-month net average" with
-              an arrow and no amount. */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <ReportTrendIndicator
-              value={trailingNetAverage}
-              direction="positive-is-up"
-              label={t("trailingNetAverage")}
-            />
-            {isPending || error ? null : (
+          {!isPending && !error && chartData.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <ReportTrendIndicator
+                value={trailingNetAverage}
+                direction="positive-is-up"
+                label={t("trailingNetAverage")}
+              />
               <ReportAmount
                 value={trailingNetAverage}
                 currencyKey={currencyKey}
                 className="text-sm font-medium"
               />
-            )}
-          </div>
+            </div>
+          ) : null}
         </>
       }
       data-testid="cashflow-report"
@@ -173,8 +170,7 @@ export function CashflowReport() {
           xFormatter={(value) => formatChartMonth(String(value))}
           tooltipLabelFormatter={(_label, payload) => {
             const point = payload?.[0]?.payload as
-              | CashflowSeriesPoint
-              | undefined;
+              CashflowSeriesPoint | undefined;
             if (!point) return null;
             const month = formatChartMonth(point.month);
             if (!point.isPartial) return month;

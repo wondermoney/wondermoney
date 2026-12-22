@@ -75,7 +75,7 @@ export function CashflowReportBody({ state, currencyCode, exportState, onExport,
     content = <ReportSectionFailure invalid={state.status === 'invalid-response'} onRetry={onRefresh} />
   } else {
     const { report } = state
-    actions = (
+    if (report.points.length > 0) actions = (
       <>
         {exportAction}
         <View

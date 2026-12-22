@@ -47,6 +47,7 @@ describe('CashflowReportScreen', () => {
   it('shows an honest empty state with no cashflow data', async () => {
     const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], months: [], trailingNetAverage: 0 } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByText('No cash flow yet')).toBeOnTheScreen()
+    expect(view.queryAllByLabelText(/trailing 3-month net average/i)).toHaveLength(0)
   })
 
   it('switches presets and renders loading/error states', async () => {
