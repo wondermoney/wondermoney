@@ -359,13 +359,16 @@ function buildSeries(input: {
     };
   }
 
-  const amountsByDay = new Map<number, number>();
+  const amountsByDay = new Map<number, ReturnType<typeof big>>();
+  const addAmount = (index: number, amount: number) => {
+    amountsByDay.set(index, (amountsByDay.get(index) ?? big(0)).plus(big(amount)));
+  };
   const projected: BalanceForecastOccurrence[] = [];
   for (const occurrence of input.occurrences) {
     const key = isoDay(occurrence.date);
     const index = input.dayIndex.get(key) ?? (occurrence.date.getTime() < input.windowStart ? 0 : -1);
     if (index < 0 || index >= input.dayKeys.length) continue;
-    amountsByDay.set(index, (amountsByDay.get(index) ?? 0) + occurrence.amount);
+    addAmount(index, occurrence.amount);
     projected.push({
       accountKey: occurrence.accountKey,
       amount: roundDisplay(occurrence.amount),
@@ -381,7 +384,7 @@ function buildSeries(input: {
     const key = isoDay(installment.date);
     const index = input.dayIndex.get(key);
     if (index === undefined) continue;
-    amountsByDay.set(index, (amountsByDay.get(index) ?? 0) + installment.amount);
+    addAmount(index, installment.amount);
     projectedInstallments.push({
       accountKey: installment.accountKey,
       amount: roundDisplay(installment.amount),
@@ -396,7 +399,7 @@ function buildSeries(input: {
 
   let balance = big(input.openingBalance);
   const points = input.dayKeys.map((date, index) => {
-    balance = balance.minus(big(amountsByDay.get(index) ?? 0));
+    balance = balance.minus(amountsByDay.get(index) ?? 0);
     return { balance: roundDisplay(balance), date };
   });
   const lowPoint = points.reduce<BalanceForecastPoint | null>(

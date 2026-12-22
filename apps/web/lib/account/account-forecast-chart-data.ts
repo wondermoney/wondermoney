@@ -55,21 +55,11 @@ export function mergeForecastIntoChartData(
 
   const last = merged.at(-1);
   const lastDay = last ? localCalendarDay(last.x) : null;
-  const anchorIndex = lastDay
-    ? forecast.points.findIndex((point) => point.date === lastDay)
-    : -1;
-  const anchor = anchorIndex >= 0 ? forecast.points[anchorIndex] : undefined;
-  if (last && anchor) {
-    last.projectedBalance = anchor.balance;
-  }
-
-  for (
-    let index = anchorIndex + 1;
-    index < forecast.points.length;
-    index += 1
-  ) {
-    const point = forecast.points[index];
-    if (!point) continue;
+  for (const point of forecast.points) {
+    if (last && lastDay && point.date <= lastDay) {
+      if (point.date === lastDay) last.projectedBalance = point.balance;
+      continue;
+    }
     merged.push({
       x: forecastPointDate(point.date),
       balance: null,

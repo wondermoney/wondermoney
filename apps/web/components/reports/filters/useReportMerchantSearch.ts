@@ -65,21 +65,22 @@ export function useReportMerchantSearch(
   const nameOf = (key: string) =>
     names.get(key) ?? merchants.find((merchant) => merchant.key === key)?.name;
 
-  // Picked merchants no answer has named yet are asked for by key, once: a key joins the request
-  // when it goes out, so an answer naming it first (the default page) asks nothing again. A key the
-  // API leaves out (deleted since, or not this viewer's to see), or one that is no merchant key at
-  // all (the API would refuse the whole request), stays unnamed: its chip shows the key.
+  // Look up selected merchants whose names are unknown. Remember keys in the active request so an
+  // omitted merchant stays unnamed instead of continually starting another lookup.
   const [askedKeys, setAskedKeys] = useState<readonly string[]>([]);
-  // One request names at most a page of merchants; picks past that keep their keys.
-  const toAsk = selectedKeys
+  // Keep the lookup bounded to the current selection. The names cache keeps previous answers.
+  const activeAskedKeys = askedKeys.filter((key) => selectedKeys.includes(key));
+  const toAsk = [...new Set(selectedKeys)]
     .filter(
       (key) =>
         MERCHANT_KEY.test(key) &&
         nameOf(key) === undefined &&
-        !askedKeys.includes(key),
+        !activeAskedKeys.includes(key),
     )
-    .slice(0, REPORT_MERCHANT_PAGE_SIZE - askedKeys.length);
-  if (toAsk.length > 0) setAskedKeys([...askedKeys, ...toAsk]);
+    .slice(0, REPORT_MERCHANT_PAGE_SIZE - activeAskedKeys.length);
+  if (toAsk.length > 0 || activeAskedKeys.length !== askedKeys.length) {
+    setAskedKeys([...activeAskedKeys, ...toAsk]);
+  }
   const lookup = useTransactionMerchants(
     { keys: askedKeys.join(","), limit: REPORT_MERCHANT_PAGE_SIZE },
     { enabled: askedKeys.length > 0 },
