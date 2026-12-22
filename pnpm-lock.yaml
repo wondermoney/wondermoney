@@ -9453,8 +9453,8 @@ packages:
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
 
-  cron-parser@5.5.0:
-    resolution: {integrity: sha512-oML4lKUXxizYswqmxuOCpgFS8BNUJpIu6k/2HVHyaL8Ynnf3wdf9tkns0yRdJLSIjkJ+b0DXHMZEHGpMwjnPww==}
+  cron-parser@5.11.0:
+    resolution: {integrity: sha512-xdyeE3iQWwgRPaS3DJfVD/ZJ5doAdR6xZ8nSXxwWhfupKAUJ32kJKSYGycYl7BWNWoZUXsXKnizs/GcR2DkHyA==}
     engines: {node: '>=18'}
 
   cross-fetch@3.2.0:
@@ -24551,7 +24551,7 @@ snapshots:
 
   crelt@1.0.7: {}
 
-  cron-parser@5.5.0:
+  cron-parser@5.11.0:
     dependencies:
       luxon: 3.7.2
 
@@ -29572,7 +29572,7 @@ snapshots:
 
   pg-boss@12.18.2:
     dependencies:
-      cron-parser: 5.5.0
+      cron-parser: 5.11.0
       pg: 8.23.1
       serialize-error: 13.0.1
     transitivePeerDependencies:
