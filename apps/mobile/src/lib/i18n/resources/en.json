@@ -2387,6 +2387,7 @@
       "choose": "Choose",
       "noGroups": "No groups to share with. Create one in Groups first.",
       "groupsError": "Groups could not be loaded.",
+      "shareLoadError": "The saved split could not be loaded.",
       "paidBy": "Paid by",
       "method": "Split",
       "methods": {

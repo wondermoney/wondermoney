@@ -1874,6 +1874,7 @@
   "toast-create-category-error": "No se ha podido crear la categoría",
   "toast-create-category-error-description": "Revisa los campos marcados e inténtalo de nuevo.",
   "category-name-required": "El nombre de la categoría es obligatorio",
+  "category-name-too-long": "Usa {max} caracteres o menos para el nombre de la categoría.",
   "invalid-color-format": "Formato de color no válido",
   "budget-amount-positive": "El importe del presupuesto debe ser positivo",
   "parent-category-required-with-budget": "La categoría principal es obligatoria al definir un importe de presupuesto",

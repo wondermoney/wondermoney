@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import type { ExpenseGroupDto, GroupExpenseDto } from './expense-groups-contract'
+import { expenseGroupsListKey } from './query-keys'
 import { SplitWithGroupScreen } from './split-with-group-screen'
 import { expenseFixture, groupFixture } from './test-fixtures'
 
@@ -77,6 +78,38 @@ beforeEach(() => {
 })
 
 describe('Split with group', () => {
+  it('stops using a selected group when a refresh shows it was archived', async () => {
+    const other = { ...groupFixture, expenseGroupKey: 9, name: 'Housemates' }
+    serve([groupFixture, other])
+    const { view, client } = await renderScreen()
+    await fireEvent.press(await view.findByRole('button', { name: 'Group, Choose' }))
+    await fireEvent.press(await view.findByText('Lisbon trip'))
+    expect(view.getByTestId('split-with-group-save')).not.toBeDisabled()
+    await act(async () => {
+      client.setQueryData(expenseGroupsListKey(3), { groups: [{ ...groupFixture, archived: true }, other] })
+    })
+    expect(await view.findByRole('button', { name: 'Group, Choose' })).toBeOnTheScreen()
+    expect(view.getByTestId('split-with-group-save')).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Group, Choose' }))
+    await fireEvent.press(await view.findByText('Housemates'))
+    expect(view.getByTestId('split-with-group-save')).not.toBeDisabled()
+    client.clear()
+  })
+
+  it('offers to retry loading an existing split without losing the visible shares', async () => {
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      if (endpoint.path === '/v1/expense-groups') return { groups: [groupFixture] }
+      throw new ApiError('network')
+    })
+    const { view, client } = await renderScreen(sharedDinner)
+    expect(view.getByText('Current shares')).toBeOnTheScreen()
+    const retry = await view.findByRole('button', { name: 'Retry' })
+    serve(undefined, expenseFixture({ splitMethod: 'amounts', paidByMemberKey: 2 }))
+    await fireEvent.press(retry)
+    expect(await view.findByLabelText('Amount for Sam')).toHaveDisplayValue('20')
+    client.clear()
+  })
+
   it('starts with the only group still in use, everyone equally, paid by the reader, and saves it', async () => {
     serve()
     const { view, onClose, client } = await renderScreen()

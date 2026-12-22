@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
+import { MAX_TEMPLATE_NAME_LENGTH } from "@/lib/account/transaction-template";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import {
@@ -28,7 +29,11 @@ const defaultName = (transaction: Transaction) =>
     transaction.transactionMerchantKey?.name ??
     transaction.description ??
     ""
-  ).trim();
+  )
+    .trim()
+    .slice(0, MAX_TEMPLATE_NAME_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/u, "")
+    .trimEnd();
 
 /**
  * "Save as template" from the transaction edit sheet: the API copies the row's account,
@@ -49,22 +54,25 @@ export function SaveTransactionAsTemplateDialog({
   const createTemplate = useCreateTransactionTemplate();
   const [name, setName] = useState(() => defaultName(transaction));
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
-  const close = (next: boolean) => {
-    if (!next) {
-      setName(defaultName(transaction));
-      setError(null);
-    }
-    onOpenChange(next);
+  const close = () => {
+    setName(defaultName(transaction));
+    setError(null);
+    onOpenChange(false);
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (inFlight.current) return;
     const trimmedName = name.trim();
     if (!trimmedName) {
       setError(t("transactionTemplates.name-required"));
       return;
     }
+    inFlight.current = true;
+    setSaving(true);
     setError(null);
     try {
       await createTemplate.mutateAsync({
@@ -73,7 +81,7 @@ export function SaveTransactionAsTemplateDialog({
       });
       await invalidateTransactionTemplates(queryClient);
       toast.success(t("transactionTemplates.created"), { duration: 9000 });
-      close(false);
+      close();
     } catch (caught) {
       toast.error(
         isDemoReadOnlyError(caught)
@@ -81,11 +89,17 @@ export function SaveTransactionAsTemplateDialog({
           : (getApiErrorMessage(caught) ?? t("transactionTemplates.save-failed")),
         { duration: 9000 },
       );
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={close}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) onOpenChange(true);
+      else if (!inFlight.current) close();
+    }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("transactionTemplates.save-as-template")}</DialogTitle>
@@ -100,7 +114,8 @@ export function SaveTransactionAsTemplateDialog({
             </Label>
             <Input
               id="save-template-name"
-              maxLength={120}
+              maxLength={MAX_TEMPLATE_NAME_LENGTH}
+              disabled={saving}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -112,14 +127,13 @@ export function SaveTransactionAsTemplateDialog({
           ) : null}
         </form>
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={() => close(false)}>
+          <Button type="button" variant="secondary" disabled={saving} onClick={close}>
             {t("cancel")}
           </Button>
           <Button
             type="submit"
             form="save-transaction-template-form"
-            loading={createTemplate.isPending}
-            disabled={createTemplate.isPending}
+            loading={saving}
           >
             {t("save")}
           </Button>

@@ -1855,6 +1855,7 @@
   "toast-create-category-error": "Failed to create category",
   "toast-create-category-error-description": "Check the highlighted fields and try again.",
   "category-name-required": "Category name is required",
+  "category-name-too-long": "Use {max} characters or fewer for the category name.",
   "invalid-color-format": "Invalid color format",
   "budget-amount-positive": "Budget amount must be positive",
   "parent-category-required-with-budget": "Parent category is required when setting a budget amount",
