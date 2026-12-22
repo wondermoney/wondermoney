@@ -110,6 +110,9 @@ function usePushSection(): PushSectionState | undefined {
 
   return {
     preferences: preferences.data ?? null,
+    loadFailed: preferences.isError,
+    refreshing: preferences.isFetching,
+    onRetry: () => { void preferences.refetch() },
     saving: toggle.isPending,
     failure,
     test,

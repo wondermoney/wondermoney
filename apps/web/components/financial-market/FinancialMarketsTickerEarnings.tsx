@@ -1,6 +1,6 @@
 "use client";
 
-import { getQuarter, subQuarters } from "date-fns";
+import { getQuarter, parseISO, subQuarters } from "date-fns";
 import { useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { useMemo } from "react";
@@ -32,7 +32,7 @@ const FinancialMarketsTickerEarnings: React.FC<
         .reverse()
         .slice(0, 6)
         .map((d) => {
-          const dateInPrevQuarter = subQuarters(new Date(d.date), 1);
+          const dateInPrevQuarter = subQuarters(parseISO(d.date), 1);
           const quarterStr = `Q${getQuarter(dateInPrevQuarter)}`;
           const yearStr = dateInPrevQuarter.getFullYear().toString().slice(2);
           return { ...d, date: `${quarterStr} ${yearStr}` };

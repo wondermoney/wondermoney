@@ -10,8 +10,11 @@ import type { PushPreferencesDto } from './push-contract'
 
 const mockToggle = jest.fn()
 const mockSendTest = jest.fn()
+const mockRefetchPush = jest.fn()
 let mockPushOn = true
 let mockPushPreferences: PushPreferencesDto | undefined
+let mockPushReadFailed = false
+let mockEmailReadFailed = false
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() }),
@@ -23,7 +26,7 @@ jest.mock('@/lib/server/use-instance', () => ({
   useConfirmedFeature: (select: (features: { push?: boolean }) => boolean | undefined) => select({ push: mockPushOn }) === true,
 }))
 jest.mock('./use-push-notifications', () => ({
-  usePushPreferences: () => ({ data: mockPushPreferences }),
+  usePushPreferences: () => ({ data: mockPushPreferences, isError: mockPushReadFailed, refetch: mockRefetchPush }),
   useSendTestPush: () => ({ isPending: false, mutate: mockSendTest }),
   useTogglePushCategory: () => ({ isPending: false, mutate: mockToggle }),
 }))
@@ -38,7 +41,7 @@ jest.mock('./use-notification-preferences', () => {
   }
   return {
     ...actual,
-    useNotificationPreferences: () => ({ data: preferences, isLoading: false, isAccessTransition: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() }),
+    useNotificationPreferences: () => ({ data: mockEmailReadFailed ? undefined : preferences, isLoading: false, isAccessTransition: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() }),
     useUpdateNotificationPreferences: () => ({ mutateAsync: jest.fn(), isPending: false }),
   }
 })
@@ -52,7 +55,27 @@ describe('NotificationsRoute push section', () => {
   beforeEach(() => {
     mockToggle.mockReset(); mockSendTest.mockReset()
     mockPushOn = true
+    mockEmailReadFailed = false
+    mockPushReadFailed = false
+    mockRefetchPush.mockClear()
     mockPushPreferences = { bankSyncAlerts: false, budgetAlerts: false, creditCardDueReminders: false }
+  })
+
+  it('offers to retry a failed push preference read', async () => {
+    mockPushPreferences = undefined
+    mockPushReadFailed = true
+    const view = await renderRoute()
+    const section = within(view.getByTestId('push-notifications'))
+    await fireEvent.press(section.getByRole('button', { name: 'Retry' }))
+    expect(mockRefetchPush).toHaveBeenCalledTimes(1)
+  })
+
+  it('can change push preferences when email preferences could not load', async () => {
+    mockEmailReadFailed = true
+    const view = await renderRoute()
+    const section = within(view.getByTestId('push-notifications'))
+    await fireEvent.press(section.getByRole('switch', { name: 'Turn on Budget alerts' }))
+    expect(mockToggle).toHaveBeenCalledWith({ category: 'budgetAlerts', next: true }, expect.anything())
   })
 
   it('is not shown on a server without push', async () => {

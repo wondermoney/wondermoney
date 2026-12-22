@@ -16,26 +16,31 @@ import {
   useState,
 } from "react";
 
-import { getTickerSearch } from "@/lib/api/financial-markets/useTickerSearch";
+import {
+  getTickerSearch,
+  type TickerSearchResponse,
+} from "@/lib/api/financial-markets/useTickerSearch";
 
-function debouncePromise(fn: (...args: unknown[]) => unknown, time: number) {
-  let timerId: ReturnType<typeof setTimeout> | undefined = undefined;
-  return function debounced(...args: unknown[]) {
-    if (timerId) {
-      clearTimeout(timerId);
-    }
-    return new Promise((resolve) => {
-      timerId = setTimeout(() => resolve(fn(...args)), time);
+/** Each picker has its own timer. Superseded calls settle with the last search in the burst. */
+function createDebouncedTickerSearch() {
+  let queued: {
+    timer: ReturnType<typeof setTimeout>;
+    resolve: (result: Promise<TickerSearchResponse>) => void;
+  } | undefined;
+  return (query: string) => {
+    const previous = queued;
+    if (previous) clearTimeout(previous.timer);
+    const request = new Promise<TickerSearchResponse>((resolve) => {
+      const timer = setTimeout(() => {
+        queued = undefined;
+        resolve(getTickerSearch(query));
+      }, 200);
+      queued = { timer, resolve };
     });
+    previous?.resolve(request);
+    return request;
   };
 }
-
-// Debounce the actual search request (not just the source list) so a burst of
-// keystrokes issues a single API call instead of one per character.
-const debouncedSearch = debouncePromise(
-  (query: unknown) => getTickerSearch(String(query)),
-  200,
-);
 
 export type TickerAutocompleteItem = {
   currency: string;
@@ -97,6 +102,7 @@ export function useTickerAutocomplete({
   // while the browser's starts at 0, so the input's id and aria attributes
   // never matched on hydration. React's useId is the same on both sides.
   const autocompleteId = useId();
+  const search = useMemo(() => createDebouncedTickerSearch(), []);
 
   const autocomplete = useMemo(
     () =>
@@ -126,7 +132,7 @@ export function useTickerAutocomplete({
                 if (!trimmedQuery) {
                   return Promise.resolve([]);
                 }
-                return debouncedSearch(trimmedQuery) as Promise<
+                return search(trimmedQuery) as Promise<
                   TickerAutocompleteHit[]
                 >;
               },
@@ -142,7 +148,7 @@ export function useTickerAutocomplete({
           ] as AutocompleteSource<TickerAutocompleteHit>[];
         },
       }),
-    [autocompleteId, t],
+    [autocompleteId, search, t],
   );
 
   const onItemClick = (ticker: string) => {

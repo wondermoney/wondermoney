@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native'
 
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { IconButton } from '@/components/ui/icon-button'
@@ -15,7 +16,7 @@ import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
-import { MarketsFailure, marketsStyles } from './markets-screen-parts'
+import { marketsStyles } from './markets-screen-parts'
 import type { SearchResultRow } from './markets-view-model'
 
 export type MarketsSearchScreenState =
@@ -31,6 +32,7 @@ export type MarketsSearchScreenProps = {
   state: MarketsSearchScreenState
   query: string
   onQueryChange: (value: string) => void
+  onRetry: () => void
   onSelectSymbol: (symbol: string) => void
   /** Kept for the failure screens' back link; the Explorer itself is a section tab with no back link. */
   onBack: () => void
@@ -48,7 +50,7 @@ const PREVIEW_BARS = [32, 56, 44, 68, 52, 76, 60, 84] as const
  * the sample-asset preview card. Picking a result opens the asset screen,
  * where web shows the same sections inline.
  */
-export function MarketsSearchScreen({ state, query, onQueryChange, onSelectSymbol, onBack, onOpenScreener }: MarketsSearchScreenProps) {
+export function MarketsSearchScreen({ state, query, onQueryChange, onRetry, onSelectSymbol, onBack, onOpenScreener }: MarketsSearchScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
@@ -56,21 +58,7 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onSelectSymbo
 
   if (state.status === 'access-transition') return null
 
-  if (state.status === 'error' || state.status === 'invalid-response') {
-    const invalid = state.status === 'invalid-response'
-    return (
-      <MarketsFailure
-        title={t(invalid ? 'marketsSearch.invalidResponse.title' : 'marketsSearch.error.title')}
-        message={t(invalid ? 'marketsSearch.invalidResponse.message' : 'marketsSearch.error.message')}
-        backLabel={t('marketsSearch.back')}
-        retryLabel={t('common.retry')}
-        onBack={onBack}
-        onRetry={onBack}
-        palette={palette}
-        retryable={false}
-      />
-    )
-  }
+  const failure = state.status === 'invalid-response' ? 'invalidResponse' : state.status === 'error' ? 'error' : null
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[marketsStyles.safeArea, { backgroundColor: palette.background }]}>
@@ -105,6 +93,17 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onSelectSymbo
           </View>
 
           {state.status === 'idle' ? <ExplorerPreview /> : null}
+
+          {failure ? (
+            <View style={styles.emptyGroup}>
+              <Text accessibilityRole="header" variant="bodyStrong">{t(`marketsSearch.${failure}.title`)}</Text>
+              <Text tone="muted" variant="meta">{t(`marketsSearch.${failure}.message`)}</Text>
+              <View style={styles.failureActions}>
+                <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />
+                <Button label={t('marketsSearch.back')} onPress={onBack} size="sm" variant="ghost" />
+              </View>
+            </View>
+          ) : null}
 
           {state.status === 'loading' ? (
             <View accessible accessibilityRole="progressbar" accessibilityLabel={t('marketsSearch.loading')} style={styles.loading}>
@@ -221,6 +220,7 @@ const styles = StyleSheet.create({
   loading: { gap: themeTokens.spacing[3] },
   skeleton: { width: '100%', height: 44, borderRadius: themeTokens.radius.md },
   emptyGroup: { gap: themeTokens.spacing[2] },
+  failureActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   preview: { gap: themeTokens.spacing[6] },
   previewHead: { gap: themeTokens.spacing[4] },
   previewBadge: { alignItems: 'flex-start' },
