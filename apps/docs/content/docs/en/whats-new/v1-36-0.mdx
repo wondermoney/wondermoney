@@ -1,0 +1,35 @@
+---
+title: WonderMoney 1.36.0
+description: A way to support the project, and more accurate figures in budgets, loans, portfolios and goals.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.36.0)
+
+## Upgrading
+
+Nothing to do: no migrations and no new settings.
+
+## New
+
+- **Support WonderMoney.** If it helps you, you can [contribute any amount](https://wonder.money/en/support-us), once, by card or MB WAY. Every feature stays free for everyone.
+
+## Fixes
+
+- **Budgets:** the annual view counts an account only in the months that link it, budget vs actual includes amounts set under a parent category, and a budget review that was only partly saved continues where it stopped.
+- **Portfolio and net worth:** one-year periods start on the right day across leap years, and totals missing an exchange rate are labelled instead of compared.
+- **Recurring payments and loans:** paid entries show the amount actually recorded, a loan schedule accepts a dated rate that covers its first period, and the time left on a loan counts to its end date.
+- **Goals, assets and installments:** a debt goal no longer shows total interest when the payments never clear the debt, asset charts follow the dates you recorded, and installment suggestions leave out reversed payments.
+- **Transactions:** lists keep their rows when loading more fails, and calculator amounts too small to store are refused instead of saved as zero.
+- **Bank connections:** checking an Enable Banking key is faster.
+
+## Security and privacy
+
+- The [privacy policy](/en/about/privacy-policy) now covers voluntary contributions, which Stripe processes on its own page.
+
+## Mobile app
+
+The fixes reach the iOS and Android app 1.0.22 as an automatic update.
+
+## Thanks to
+
+- @nip10
