@@ -46,7 +46,9 @@ function useSummaryMoney() {
     formatMoney: (value: number, currencyCode?: string) =>
       format(value, currencyCode ?? "", { minimumFractionDigits: 2 }),
     formatAccessibleMoney: (value: number, currencyCode?: string) =>
-      formatSpoken(value, isCurrencyCode(currencyCode) ? currencyCode : "EUR"),
+      isCurrencyCode(currencyCode)
+        ? formatSpoken(value, currencyCode)
+        : format(value, ""),
   };
 }
 
@@ -186,42 +188,54 @@ export function RecurringSummaryCards({
     SummaryCurrencyTotals | undefined;
   const currencySummaryEntries = currencyTotals
     ? Object.entries(currencyTotals).flatMap(([code, value]) => {
-        if (!isCurrencyCode(code)) return [];
+        if (!isCurrencyCode(code) && code !== "unknown") return [];
         if (typeof value === "number") {
           return [{ code, totals: { monthlyTotal: value } }];
         }
 
         if (value && typeof value === "object") {
-          return [{ code, totals: value as Record<string, unknown> }];
+          const totals = value as Record<string, unknown>;
+          return totals.count === 0 ? [] : [{ code, totals }];
         }
 
         return [];
       })
     : [];
+  const summaryCode = currencySummaryEntries[0]?.code ?? currencyCode;
 
-  if (currencySummaryEntries.length > 1) {
+  if (
+    currencySummaryEntries.length > 1 ||
+    currencySummaryEntries.some(({ code }) => code === "unknown")
+  ) {
     return (
       <div className={cn("grid grid-cols-2 gap-4 2xl:grid-cols-4", className)}>
-        {currencySummaryEntries.map(({ code, totals }) => (
-          <Card key={code}>
-            <CardContent className="flex flex-col gap-2 p-6">
-              <div className="text-muted-foreground text-sm">{code}</div>
-              <AmountRange
-                min={
-                  isFiniteNumber(totals.monthlyMinTotal)
-                    ? totals.monthlyMinTotal
-                    : null
-                }
-                max={
-                  isFiniteNumber(totals.monthlyMaxTotal)
-                    ? totals.monthlyMaxTotal
-                    : null
-                }
-                currencyCode={code}
-              />
-            </CardContent>
-          </Card>
-        ))}
+        {currencySummaryEntries.map(({ code, totals }) => {
+          const knownCurrency = isCurrencyCode(code);
+          const showAmount = knownCurrency || totals.count === 1;
+          const total = isFiniteNumber(totals.monthlyTotal)
+            ? totals.monthlyTotal
+            : null;
+          const min = isFiniteNumber(totals.monthlyMinTotal)
+            ? totals.monthlyMinTotal
+            : total;
+          const max = isFiniteNumber(totals.monthlyMaxTotal)
+            ? totals.monthlyMaxTotal
+            : total;
+          return (
+            <Card key={code}>
+              <CardContent className="flex flex-col gap-2 p-6">
+                <div className="text-muted-foreground text-sm">
+                  {knownCurrency ? code : t("recurring.currencyUnavailable")}
+                </div>
+                <AmountRange
+                  min={showAmount ? min : null}
+                  max={showAmount ? max : null}
+                  currencyCode={knownCurrency ? code : undefined}
+                />
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     );
   }
@@ -235,7 +249,7 @@ export function RecurringSummaryCards({
             <AmountRange
               min={monthlyMinTotal}
               max={monthlyMaxTotal}
-              currencyCode={currencyCode}
+              currencyCode={summaryCode}
             />
           }
           hint={
@@ -253,7 +267,7 @@ export function RecurringSummaryCards({
             <AmountRange
               min={subscriptionMinTotal}
               max={subscriptionMaxTotal}
-              currencyCode={currencyCode}
+              currencyCode={summaryCode}
             />
           }
         />
@@ -264,7 +278,7 @@ export function RecurringSummaryCards({
             <AmountRange
               min={billMinTotal}
               max={billMaxTotal}
-              currencyCode={currencyCode}
+              currencyCode={summaryCode}
             />
           }
         />

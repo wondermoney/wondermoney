@@ -2622,6 +2622,7 @@
     },
     "previewItemAriaLabel": "{merchant} (sample preview)",
     "previewItemDescription": "This is a sample. Once we scan your transactions, real bills and subscriptions will appear here with options to confirm or dismiss them.",
+    "currencyUnavailable": "Currency unavailable",
     "mixedCurrencyNote": "Multiple currencies detected. Amounts are shown per currency.",
     "confirmSuccess": "Recurring payment confirmed.",
     "dismissSuccess": "Recurring payment dismissed.",

@@ -2622,6 +2622,7 @@
     },
     "previewItemAriaLabel": "{merchant} (ejemplo de vista previa)",
     "previewItemDescription": "Esto es solo un ejemplo. En cuanto analicemos tus transacciones, aquí aparecerán tus facturas y suscripciones reales, con opciones para confirmarlas o descartarlas.",
+    "currencyUnavailable": "Moneda no disponible",
     "mixedCurrencyNote": "Se han detectado varias monedas. Los importes se muestran por moneda.",
     "confirmSuccess": "Pago recurrente confirmado.",
     "dismissSuccess": "Pago recurrente descartado.",

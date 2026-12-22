@@ -2622,6 +2622,7 @@
     },
     "previewItemAriaLabel": "{merchant} (anteprima di esempio)",
     "previewItemDescription": "Questo è un esempio. Dopo aver analizzato le tue transazioni, qui appariranno le bollette e gli abbonamenti reali, con le opzioni per confermarli o ignorarli.",
+    "currencyUnavailable": "Valuta non disponibile",
     "mixedCurrencyNote": "Rilevate più valute. Gli importi sono mostrati per valuta.",
     "confirmSuccess": "Pagamento ricorrente confermato.",
     "dismissSuccess": "Pagamento ricorrente ignorato.",

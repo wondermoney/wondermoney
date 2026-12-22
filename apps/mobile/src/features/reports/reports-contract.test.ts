@@ -1,3 +1,4 @@
+import { cashflowReportKey, monthComparisonReportKey } from './query-keys'
 import {
   budgetVsActualResponseSchema,
   createBudgetVsActualEndpoint,
@@ -56,6 +57,13 @@ describe('reports contract', () => {
   it('sends the viewer\'s time zone when the filters state one', () => {
     const query = new URLSearchParams(createCashflowEndpoint({ ...baseFilters, timezone: 'Asia/Tokyo' }).path.split('?')[1])
     expect(query.get('timezone')).toBe('Asia/Tokyo')
+  })
+
+  it('caches reports in different time zones separately even with the same date bounds', () => {
+    const utc = { ...baseFilters, timezone: 'UTC', base: '2026-07', compare: '2026-06' }
+    const tokyo = { ...utc, timezone: 'Asia/Tokyo' }
+    expect(cashflowReportKey(1, utc)).not.toEqual(cashflowReportKey(1, tokyo))
+    expect(monthComparisonReportKey(1, utc)).not.toEqual(monthComparisonReportKey(1, tokyo))
   })
 
   it.each([

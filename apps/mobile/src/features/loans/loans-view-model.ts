@@ -126,8 +126,8 @@ export const mapLoans = (response: { loans: LoanDto[] }): LoanViewModel[] => res
 export const mapLoanProjection = (dto: LoanProjectionDto): LoanProjectionViewModel => ({
   paysOff: dto.paysOff,
   payoffDate: dto.payoffDate,
-  monthsSaved: Math.max(0, dto.aheadOrBehindMonths ?? 0),
-  interestSaved: Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)),
+  monthsSaved: dto.paysOff ? Math.max(0, dto.aheadOrBehindMonths ?? 0) : 0,
+  interestSaved: dto.paysOff ? Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)) : 0,
 })
 
 export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): LoanRepaymentViewModel[] => (

@@ -53,6 +53,22 @@ describe('loan view models', () => {
     })).toEqual({ paysOff: true, payoffDate: '2027-11-15', monthsSaved: 0, interestSaved: 0 })
   })
 
+  it('does not report interest savings for a loan that never pays off', () => {
+    expect(mapLoanProjection({
+      aheadOrBehindMonths: null,
+      contractInterest: 500,
+      contractMonths: 12,
+      interestSaved: 0,
+      months: null,
+      monthsSaved: 0,
+      payoffDate: null,
+      paysOff: false,
+      reason: 'PAYMENT_BELOW_INTEREST',
+      series: [],
+      totalInterest: 0,
+    })).toEqual({ paysOff: false, payoffDate: null, monthsSaved: 0, interestSaved: 0 })
+  })
+
   describe('remaining term', () => {
     const now = new Date('2026-11-05T10:00:00.000Z')
     // The seeded mortgage: EUR 742.18 a month at 3.6% takes 382 months to clear

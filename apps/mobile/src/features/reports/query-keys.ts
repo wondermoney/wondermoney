@@ -10,6 +10,7 @@ const filtersTuple = (filters: ReportFilters) => [
   filters.includePending ?? false,
   filters.includeTransfers ?? false,
   filters.memberKeys?.join(',') ?? null,
+  filters.timezone ?? null,
 ] as const
 
 const budgetVsActualReportRootKey = (epochId: number) => ['reports', epochId, 'budget-vs-actual'] as const

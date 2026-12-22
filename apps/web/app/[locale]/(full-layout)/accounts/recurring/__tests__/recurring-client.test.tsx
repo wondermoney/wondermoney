@@ -8,6 +8,7 @@ import { afterEach, test, vi } from "vitest";
 
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import type { GetRecurringOccurrencesResponse } from "@/lib/api/recurring/useRecurringOccurrences";
+import type { RecurringSummary } from "@/lib/api/recurring/useRecurringSummary";
 
 import commonMessages from "../../../../../../messages/en/common.json";
 import RecurringClient from "../recurring-client";
@@ -25,6 +26,7 @@ const h = vi.hoisted(() => ({
   previewCurrency: null as null | string | undefined,
   push: vi.fn(),
   items: [] as RecurringItem[],
+  summary: undefined as Partial<RecurringSummary> | undefined,
   occurrences: undefined as GetRecurringOccurrencesResponse | undefined,
   calendarError: null as Error | null,
   retryCalendar: vi.fn(),
@@ -54,7 +56,7 @@ vi.mock("@/lib/api/recurring/useRecurringItems", () => ({
   default: () => ({ data: { items: h.items } }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringSummary", () => ({
-  default: () => ({ data: undefined }),
+  default: () => ({ data: h.summary }),
 }));
 vi.mock("@/lib/api/recurring/useRecurringOccurrences", () => ({
   default: () => ({
@@ -113,6 +115,7 @@ afterEach(() => {
   h.accounts = { accounts: [] };
   h.previewCurrency = null;
   h.items = [];
+  h.summary = undefined;
   h.occurrences = undefined;
   h.calendarError = null;
   h.retryCalendar.mockClear();
@@ -157,6 +160,40 @@ test("shows scheduled card installments even without any recurring series", () =
   };
   renderCalendar();
   assert.ok(screen.getAllByText("Laptop plan").length > 0);
+});
+
+test("keeps charges with no currency out of the known-currency monthly total", () => {
+  h.items = [
+    {
+      recurringSeriesKey: 7,
+      type: "bill",
+      status: "confirmed",
+      source: "detected",
+      confidenceScore: 100,
+      displayName: "Rent",
+      normalizedMerchantKey: "rent",
+      cadence: "monthly",
+      cadenceConfidence: 100,
+      amountType: "fixed",
+      occurrenceCount: 3,
+    },
+  ];
+  const amounts = (amount: number) => ({
+    count: 1,
+    monthlyMinTotal: amount,
+    monthlyMaxTotal: amount,
+    monthlyTotal: amount,
+  });
+  h.summary = {
+    monthlyMinTotal: 150,
+    monthlyMaxTotal: 150,
+    needsReviewCount: 0,
+    currencyTotals: { EUR: amounts(100), unknown: amounts(50) },
+  };
+  const view = renderCalendar();
+  assert.ok(screen.getByText("Currency unavailable"));
+  assert.match(view.container.textContent ?? "", /€100\.00/);
+  assert.doesNotMatch(view.container.textContent ?? "", /€150\.00/);
 });
 
 test("offers retry when the calendar request fails instead of showing an empty day", async () => {

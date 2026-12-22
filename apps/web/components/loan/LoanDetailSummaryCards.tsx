@@ -30,11 +30,13 @@ export default function LoanDetailSummaryCards({
         label={t("summary.regularPayment")}
         value={summary.payment}
         valueNode={
-          <Amount
-            value={summary.payment}
-            currency={loan.currency.code}
-            className={`font-mono ${figure}`}
-          />
+          summary.payment === null ? undefined : (
+            <Amount
+              value={summary.payment}
+              currency={loan.currency.code}
+              className={`font-mono ${figure}`}
+            />
+          )
         }
       />
       <StatCard
@@ -42,7 +44,7 @@ export default function LoanDetailSummaryCards({
         value={null}
         valueNode={
           <span className={`font-mono ${figure}`}>
-            {summary.rate
+            {summary.rate !== null
               ? formatPercentage(summary.rate / 10000, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,

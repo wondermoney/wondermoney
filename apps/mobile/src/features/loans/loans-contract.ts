@@ -37,6 +37,7 @@ export const loanSecuredAssetSchema = z.object({
 
 export const loanSchema = z.object({
   annualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
+  initialAnnualInterestRateBps: z.number().int().min(0).max(10_000).nullable().optional(),
   loanKey: positiveSafeId,
   currency: z.object({
     code: z.string().regex(/^[A-Z]{3}$/),

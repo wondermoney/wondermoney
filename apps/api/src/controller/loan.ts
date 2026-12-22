@@ -25,6 +25,7 @@ import {
   isValidLoanTerm,
   MAX_LOAN_HORIZON_YEAR,
   MIN_LOAN_YEAR,
+  scheduledLoanPaymentDate,
 } from '@service/loan/amortization-schedule';
 import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
 import {
@@ -287,7 +288,6 @@ export async function getLoanProjection(req: Request, res: Response) {
 
   // The contract terms the schedule and the projection both need.
   const principal = loan.originalPrincipal ?? loan.openingPrincipalBalance;
-  const annualInterestRateBps = loan.annualInterestRateBps;
   const termMonths = loan.termMonths;
   const missing = (reason: string) =>
     new UnprocessableEntityError(
@@ -295,15 +295,16 @@ export async function getLoanProjection(req: Request, res: Response) {
       ERROR_CODE.LOAN_PROJECTION_UNAVAILABLE,
       { reason },
     );
-  if (annualInterestRateBps == null) throw missing('MISSING_INTEREST_RATE');
-  if (termMonths == null) throw missing('MISSING_TERM');
-  if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
-  if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
-
   const paymentDayOfMonth = loan.paymentDayOfMonth ?? loan.firstPaymentDate?.getUTCDate() ?? loan.openingBalanceDate.getUTCDate();
   const firstPaymentDate =
     loan.firstPaymentDate ??
     addMonthsClamped(loan.openingBalanceDate, 1, paymentDayOfMonth);
+  const ratePeriods = await loadRatePeriods(loan);
+  const annualInterestRateBps = openingScheduleRate(loan, ratePeriods, firstPaymentDate, paymentDayOfMonth);
+  if (annualInterestRateBps == null) throw missing('MISSING_INTEREST_RATE');
+  if (termMonths == null) throw missing('MISSING_TERM');
+  if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
+  if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
   if (!isLoanTermWithinHorizon(firstPaymentDate, termMonths)) throw missing('TERM_OUT_OF_RANGE');
 
   const now = new Date();
@@ -318,7 +319,7 @@ export async function getLoanProjection(req: Request, res: Response) {
     originalPrincipal: principal,
     outstandingPrincipal: await currentOutstandingPrincipal(loan, now),
     paymentDayOfMonth,
-    ratePeriods: await loadRatePeriods(loan),
+    ratePeriods,
     startDate: query.startDate ?? now,
     termMonths,
   });
@@ -335,7 +336,6 @@ export async function getLoanSchedule(req: Request, res: Response) {
   // The contract schedule is for the amount originally borrowed; a loan added
   // part-way through its life still shows the whole contract.
   const principal = loan.originalPrincipal ?? loan.openingPrincipalBalance;
-  const annualInterestRateBps = loan.annualInterestRateBps;
   const termMonths = loan.termMonths;
   const missing = (reason: string) =>
     new UnprocessableEntityError(
@@ -343,15 +343,16 @@ export async function getLoanSchedule(req: Request, res: Response) {
       ERROR_CODE.LOAN_SCHEDULE_UNAVAILABLE,
       { reason },
     );
-  if (annualInterestRateBps == null) throw missing('MISSING_INTEREST_RATE');
-  if (termMonths == null) throw missing('MISSING_TERM');
-  if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
-  if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
-
   const paymentDayOfMonth = loan.paymentDayOfMonth ?? loan.firstPaymentDate?.getUTCDate() ?? loan.openingBalanceDate.getUTCDate();
   const firstPaymentDate =
     loan.firstPaymentDate ??
     addMonthsClamped(loan.openingBalanceDate, 1, paymentDayOfMonth);
+  const ratePeriods = await loadRatePeriods(loan);
+  const annualInterestRateBps = openingScheduleRate(loan, ratePeriods, firstPaymentDate, paymentDayOfMonth);
+  if (annualInterestRateBps == null) throw missing('MISSING_INTEREST_RATE');
+  if (termMonths == null) throw missing('MISSING_TERM');
+  if (!isValidLoanTerm(termMonths)) throw missing('TERM_OUT_OF_RANGE');
+  if (!(principal > 0)) throw missing('MISSING_PRINCIPAL');
   if (!isLoanTermWithinHorizon(firstPaymentDate, termMonths)) throw missing('TERM_OUT_OF_RANGE');
   const schedule = buildAmortizationSchedule({
     annualInterestRateBps,
@@ -359,7 +360,7 @@ export async function getLoanSchedule(req: Request, res: Response) {
     method: loan.amortizationMethod,
     paymentDayOfMonth,
     principal,
-    ratePeriods: await loadRatePeriods(loan),
+    ratePeriods,
     termMonths,
   });
 
@@ -994,6 +995,12 @@ async function currentLoanRate(loan: Loan, date: Date, em: EntityManager = DI.em
 async function loadRatePeriods(loan: Loan): Promise<LoanRatePeriodInput[]> {
   const periods = await DI.em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: loan.tenantKey }, { orderBy: { effectiveDate: QueryOrder.ASC } });
   return periods.map(({ annualInterestRateBps, effectiveDate }) => ({ annualInterestRateBps, effectiveDate }));
+}
+
+/** A dated rate can supply the opening rate when it covers the first accrual period. */
+function openingScheduleRate(loan: Loan, periods: readonly LoanRatePeriodInput[], firstPayment: Date, paymentDay: number): number | undefined {
+  const firstOpening = scheduledLoanPaymentDate(firstPayment, -1, paymentDay);
+  return loan.annualInterestRateBps ?? periods.findLast((period) => period.effectiveDate <= firstOpening)?.annualInterestRateBps;
 }
 
 function serializeAdjustment(adjustment: LoanAdjustment) {
