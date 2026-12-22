@@ -377,8 +377,6 @@ self.__WM_TRANSLATIONS__.pt = {
     "intro": "O WonderMoney é gratuito e não tem anúncios. Se te ajuda, podes contribuir com o valor que quiseres.",
     "cta": "Contribuir",
     "ctaNote": "Pagamento único por cartão ou MB WAY, na página segura da Stripe. Não precisas de criar conta.",
-    "privacyNotice": "Novidade: a nossa política de privacidade passou a abranger as contribuições. A Stripe processa o pagamento e nós vemos o teu nome, o teu email e o valor, mas nunca o número completo do cartão.",
-    "privacyLink": "Ler a política de privacidade",
     "costsTitle": "Para onde vai o dinheiro",
     "costsBody": "As contribuições ajudam a pagar os servidores, a IA e os dados de mercado do serviço alojado.",
     "fairTitle": "O que recebes em troca",
