@@ -117,6 +117,22 @@ test("the cash flow says when rows with no exchange rate are left out", () => {
     within(section).getByRole("note").textContent ?? "",
     /1 transaction in USD is left out/,
   );
+  assert.doesNotMatch(section.textContent ?? "", /vs same point last month/);
+});
+
+test("withholds the change when last month's comparison is incomplete", () => {
+  state.comparison = {
+    cashflow: [octoberToDate],
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: false,
+      unconvertedCurrencies: ["USD"],
+      unconvertedTransactions: 1,
+    },
+  };
+  const { container } = renderSection();
+  assert.match(container.textContent ?? "", /Income\s*€2,000\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /vs same point last month/);
 });
 
 test("a complete cash flow shows no notice", () => {

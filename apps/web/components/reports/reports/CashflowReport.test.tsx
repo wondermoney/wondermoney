@@ -97,6 +97,12 @@ test("a complete cash flow report shows no note", () => {
   assert.equal(screen.queryByRole("note"), null);
 });
 
+test("an empty cash flow report does not advertise an average of zero", () => {
+  state.response = respond([], 0);
+  renderReport();
+  assert.ok(!screen.queryByText(/trailing 3-month net average/i));
+});
+
 test("amounts carry the currency the report names, not the household's first account's", () => {
   // A dollar viewer in a household whose first account belongs to a member who keeps euros.
   state.response = respond([july], 0, "USD");

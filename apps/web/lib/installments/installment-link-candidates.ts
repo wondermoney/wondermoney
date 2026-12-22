@@ -57,8 +57,25 @@ export interface LinkableRow {
   transactionDate: string;
   settlementAmount: number;
   editedSettlementAmount?: number | null;
+  uneditedSettlementAmount?: number | null;
   hidden?: boolean;
   installment?: unknown;
+}
+
+type Settlement = Pick<
+  LinkableRow,
+  "settlementAmount" | "editedSettlementAmount" | "uneditedSettlementAmount"
+>;
+
+/** Match the amount the API accepts after a bank correction. */
+export function installmentPaymentAmount(row: Settlement): number {
+  const amount = effectiveAmount(row);
+  const bank = row.uneditedSettlementAmount;
+  if (bank == null) return amount;
+  const direction = Math.sign(amount);
+  return direction === Math.sign(bank)
+    ? direction * Math.min(Math.abs(amount), Math.abs(bank))
+    : 0;
 }
 
 /**
@@ -66,7 +83,7 @@ export interface LinkableRow {
  * and not already paying one.
  */
 export function isLinkableRow(row: LinkableRow): boolean {
-  const amount = effectiveAmount(row);
+  const amount = installmentPaymentAmount(row);
   return (
     row.transactionKey > 0 &&
     Number.isFinite(amount) &&
@@ -88,13 +105,10 @@ export interface Closeness {
 }
 
 export function closeness(
-  row: Pick<
-    LinkableRow,
-    "transactionDate" | "settlementAmount" | "editedSettlementAmount"
-  >,
+  row: Settlement & Pick<LinkableRow, "transactionDate">,
   installment: Pick<Installment, "amount" | "scheduledDate">,
 ): Closeness {
-  const amountCents = cents(effectiveAmount(row));
+  const amountCents = cents(installmentPaymentAmount(row));
   const amountDifference = (amountCents - cents(installment.amount)) / 100;
   return {
     amount: amountCents / 100,
@@ -126,7 +140,9 @@ export function linkCandidates<Row extends LinkableRow>(
 ): (Closeness & { row: Row })[] {
   return rows
     .filter(isLinkableRow)
-    .filter((row) => includePositivePayments || effectiveAmount(row) < 0)
+    .filter(
+      (row) => includePositivePayments || installmentPaymentAmount(row) < 0,
+    )
     .map((row) => ({ row, ...closeness(row, installment) }))
     .filter(
       (candidate) =>
@@ -153,10 +169,7 @@ export interface InstallmentTarget extends Closeness {
  */
 export function installmentTargets(
   plans: readonly InstallmentPlanDetail[],
-  row: Pick<
-    LinkableRow,
-    "transactionDate" | "settlementAmount" | "editedSettlementAmount"
-  >,
+  row: Settlement & Pick<LinkableRow, "transactionDate">,
   { showAllAmounts = false }: { showAllAmounts?: boolean } = {},
 ): InstallmentTarget[] {
   return plans

@@ -197,7 +197,8 @@ export function NetWorthHero({
     );
   }
 
-  const changes = netWorthChanges(points, summary.netWorth, today);
+  const comparablePoints = (summary.unconverted?.count ?? 0) > 0 ? [] : points;
+  const changes = netWorthChanges(comparablePoints, summary.netWorth, today);
   const formatMoney = (value: number, digits: number) =>
     formatAmountText(value, currency, {
       maximumFractionDigits: digits,

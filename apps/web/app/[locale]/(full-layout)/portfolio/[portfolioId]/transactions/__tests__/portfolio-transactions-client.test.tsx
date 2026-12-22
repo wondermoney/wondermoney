@@ -25,6 +25,7 @@ const h = vi.hoisted(() => ({
     serverTotal?: number;
     setTransactionDateRange?: (range?: DateRange) => void;
     footerActions?: ReactNode;
+    bodyPlaceholder?: ReactNode;
     onTypeFilterChange?: (types: string[]) => void;
     onPortfolioFilterChange?: (ids: string[]) => void;
     onTickerFilterChange?: (ids: string[]) => void;
@@ -38,7 +39,9 @@ vi.mock("@/components/portfolio/PortfolioTransactionsTable", () => ({
     h.table = props;
     return (
       <div>
-        <p>{`${props.transactions.length} rows of ${props.serverTotal}`}</p>
+        {props.bodyPlaceholder ?? (
+          <p>{`${props.transactions.length} rows of ${props.serverTotal}`}</p>
+        )}
         <button
           type="button"
           onClick={() =>
@@ -164,6 +167,23 @@ test("loads the next page with the server's cursor", async () => {
     null,
   );
 });
+
+test.each([false, true])(
+  "keeps the filters usable while the selected range loads (aggregate: %s)",
+  async (aggregate) => {
+    h.get.mockImplementation(() => new Promise(() => {}));
+    renderPage(aggregate);
+    screen.getByText("2 rows of 3");
+    await userEvent.click(screen.getByRole("button", { name: "Pick 2025" }));
+    assert.equal(screen.queryByText("2 rows of 3"), null);
+    assert.ok(screen.getByRole("button", { name: "Pick 2025" }));
+    assert.ok(screen.getByText(commonMessages.loading));
+    assert.equal(
+      screen.queryByRole("button", { name: commonMessages["load-more"] }),
+      null,
+    );
+  },
+);
 
 test("fetches types and asset IDs instead of seeding a newly filtered query with server rows", async () => {
   h.get.mockResolvedValue({

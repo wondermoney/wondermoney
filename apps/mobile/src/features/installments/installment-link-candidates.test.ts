@@ -54,6 +54,17 @@ describe('installment link candidates', () => {
     expect(linkCandidates([edited, staleMatch], installment).map(({ transactionKey, amount }) => [transactionKey, amount])).toEqual([[1, 25]])
   })
 
+  it('uses the corrected bank amount and drops reversed payments', () => {
+    const rows = [
+      row(1, '2026-11-05', -25, { editedSettlementAmount: -25, uneditedSettlementAmount: -12 }),
+      row(2, '2026-11-05', -25, { editedSettlementAmount: -25, uneditedSettlementAmount: 25 }),
+    ]
+    expect(linkCandidates(rows, installment)).toEqual([])
+    expect(linkCandidates(rows, installment, { showAllAmounts: true })).toEqual([
+      expect.objectContaining({ transactionKey: 1, amount: 12, amountDifference: -13 }),
+    ])
+  })
+
   it('shows every charge in the window with other amounts on', () => {
     const rows = [row(4, '2026-11-05', -60), row(2, '2026-11-06', -25)]
     expect(linkCandidates(rows, installment, { showAllAmounts: true }).map((candidate) => [candidate.transactionKey, candidate.amountDifference])).toEqual([[2, 0], [4, 35]])

@@ -5633,7 +5633,7 @@
     "transactionDetail": "Cuota",
     "viewPlan": "Ver plan de cuotas",
     "total": "Total",
-    "paid": "Pagado",
+    "paid": "Importe programado pagado",
     "remaining": "Pendiente",
     "paidCount": "{{paid}} de {{total}} pagadas",
     "remainingCount_one": "{{count}} cuota por venir",

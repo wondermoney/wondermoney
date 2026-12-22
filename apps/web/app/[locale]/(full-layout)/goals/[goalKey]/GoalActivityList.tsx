@@ -43,7 +43,15 @@ export default function GoalActivityList({
   if (activityPages.isError && activityPages.activities.length === 0)
     return (
       <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
-        {t("server-error")}
+        <p role="alert">{t("server-error")}</p>
+        <Button
+          className="mt-2"
+          variant="outline"
+          size="sm"
+          onClick={activityPages.retry}
+        >
+          {t("try-again")}
+        </Button>
       </section>
     );
   const { activities } = activityPages;
@@ -102,7 +110,11 @@ export default function GoalActivityList({
           onClick={activityPages.loadMore}
           disabled={activityPages.isLoadingMore}
         >
-          {activityPages.isLoadingMore ? t("loading") : t("load-more")}
+          {activityPages.isLoadingMore
+            ? t("loading")
+            : activityPages.isLoadMoreError
+              ? t("try-again")
+              : t("load-more")}
         </Button>
       ) : null}
     </section>

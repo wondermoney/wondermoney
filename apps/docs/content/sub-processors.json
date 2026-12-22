@@ -166,8 +166,8 @@
     {
       "id": "stripe",
       "heading": { "en": "Stripe", "pt": "Stripe", "es": "Stripe" },
-      "purpose": "Historical subscription billing and payment processing for the former paid service.",
-      "evidence": "The Stripe billing integration has been removed. This disclosure covers records relating to earlier purchases, not collection of new payments by the free hosted service.",
+      "purpose": "Processing voluntary contributions made from the marketing site, and historical subscription billing for the former paid service.",
+      "evidence": "landing links to a Stripe Payment Link (CONTRIBUTE_URL in src/lib/openSource.ts). The billing integration has been removed from the api; records relating to earlier purchases remain.",
       "personalData": "Email address, billing address, tax id, payment card details (collected by Stripe directly).",
       "location": "United States / Ireland"
     }

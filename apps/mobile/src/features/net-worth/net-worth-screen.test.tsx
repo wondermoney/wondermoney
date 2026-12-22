@@ -102,6 +102,16 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByLabelText('Net worth at the close of each month, July 2026 to October 2026')).toBeOnTheScreen()
   })
 
+  it('withholds changes from complete history when today’s net worth is partial', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, completeness: 'partial', unsupportedLoanCount: 1 } },
+    })
+    expect(view.getByTestId('net-worth-total')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-chart')).toBeOnTheScreen()
+    expect(view.queryByText('since the end of October')).not.toBeOnTheScreen()
+    expect(view.queryByText('since the end of December 2025')).not.toBeOnTheScreen()
+  })
+
   it("marks a balance-sheet account with its institution's logo, matched by the row's id", async () => {
     const { view } = await renderScreen(
       { state: { status: 'loaded', data: { ...data, rows: [{ type: 'accounts', id: 41, name: 'Main account', balance: 1500 }] } } },

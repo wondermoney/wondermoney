@@ -5633,7 +5633,7 @@
     "transactionDetail": "Prestação",
     "viewPlan": "Ver plano de prestações",
     "total": "Total",
-    "paid": "Pago",
+    "paid": "Montante previsto pago",
     "remaining": "Em falta",
     "paidCount": "{{paid}} de {{total}} pagas",
     "remainingCount_one": "{{count}} prestação por vir",

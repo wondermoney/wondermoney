@@ -154,7 +154,7 @@ export function buildRecurringSchedule(
 
     paid.forEach((occurrence) => {
       if (occurrence.date.getTime() < start.getTime() || occurrence.date.getTime() > end.getTime()) return;
-      entries.push(entry(series, occurrence.date, 'paid', occurrence.amount ?? expectedAmount, occurrence.currency ?? series.currency));
+      entries.push(entry(series, occurrence.date, 'paid', occurrence.amount ?? null, occurrence.currency));
     });
   }
 

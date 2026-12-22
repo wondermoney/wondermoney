@@ -42,7 +42,7 @@ test("a total is only as fresh as its stalest synced account", () => {
   ]);
 
   assert.ok(freshness);
-  assert.equal(freshness.oldestSyncedAt.toISOString(), older);
+  assert.equal(freshness.oldestSyncedAt?.toISOString(), older);
   assert.equal(
     freshness.syncedCount,
     2,
@@ -56,7 +56,7 @@ test("refreshedAt counts as a sync time when there is no structured status", () 
   assert.equal(
     getAggregateFreshness([
       account({ refreshedAt: older }),
-    ])?.oldestSyncedAt.toISOString(),
+    ])?.oldestSyncedAt?.toISOString(),
     older,
   );
 });
@@ -66,4 +66,12 @@ test("a broken connection surfaces as an error on the aggregate", () => {
     account({ syncStatus: { lastSyncedAt: newer, staleness: "error" } }),
   ]);
   assert.equal(freshness?.hasError, true);
+});
+
+test("a first sync failure is visible even before an account has a timestamp", () => {
+  const freshness = getAggregateFreshness([
+    account({ source: "open_banking", syncStatus: { lastSyncedAt: null, staleness: "error" } }),
+  ]);
+  assert.equal(freshness?.hasError, true);
+  assert.equal(freshness?.oldestSyncedAt, null);
 });

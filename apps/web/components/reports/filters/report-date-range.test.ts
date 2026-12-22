@@ -43,6 +43,13 @@ describe.each(["Europe/Lisbon", "America/New_York", "Australia/Sydney"])(
       expect(buildReportFilters(params, zone).fromDate).toBe(defaults.fromDate);
     });
 
+    it("reads a date-only link as whole days in the viewer's calendar", () => {
+      const filters = buildReportFilters(new URLSearchParams({ from: "2026-03-08", to: "2026-03-08" }), zone);
+
+      expect(filters.fromDate).toBe(new Date(2026, 2, 8).toISOString());
+      expect(filters.toDate).toBe(new Date(2026, 2, 8, 23, 59, 59, 999).toISOString());
+    });
+
     it("sends an All time range the API accepts, whatever day it is", () => {
       for (let offset = 0; offset < 366; offset += 1) {
         const now = new Date(2026, 0, 1 + offset, 12);

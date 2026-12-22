@@ -50,14 +50,16 @@ test("progress stays between 0 and 100", () => {
   assert.equal(loanSummary(loan({ openingPrincipalBalance: 0 })).progress, 0);
 });
 
-test("the other figures pass through, and remaining term prefers the estimate", () => {
+test("uses the contract maturity when available and never substitutes the original term", () => {
+  const now = new Date("2026-11-05T10:00:00Z");
   const summary = loanSummary(
     loan({
       regularPaymentAmount: 600,
       annualInterestRateBps: 392,
-      remainingTermMonthsEstimated: 456,
-      termMonths: 340,
+      remainingTermMonthsEstimated: 382,
+      maturityDate: "2052-01-01",
     }),
+    now,
   );
 
   assert.deepEqual(
@@ -67,8 +69,23 @@ test("the other figures pass through, and remaining term prefers the estimate", 
       rate: summary.rate,
       remaining: summary.remaining,
     },
-    { outstanding: 142030, payment: 600, rate: 392, remaining: 456 },
+    { outstanding: 142030, payment: 600, rate: 392, remaining: 302 },
   );
-  assert.equal(loanSummary(loan({ termMonths: 340 })).remaining, 340);
+  assert.equal(loanSummary(loan({ termMonths: 340 })).remaining, null);
+  assert.equal(
+    loanSummary(loan({ remainingTermMonthsEstimated: 20 })).remaining,
+    20,
+  );
+  assert.equal(
+    loanSummary(loan({ status: "PAID_OFF", maturityDate: "2052-01-01" }), now)
+      .remaining,
+    0,
+  );
   assert.equal(loanSummary(loan({})).remaining, null);
+});
+
+test("distinguishes an interest-free loan from one with no recorded rate or payment", () => {
+  assert.equal(loanSummary(loan({ annualInterestRateBps: 0 })).rate, 0);
+  assert.equal(loanSummary(loan({})).rate, null);
+  assert.equal(loanSummary(loan({})).payment, null);
 });

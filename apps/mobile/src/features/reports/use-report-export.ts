@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { ApiError } from '@/lib/api/errors'
 
 import { shareReportCsv } from './report-csv-export'
 import { createReportCsvEndpoint, type ReportFilters, type ReportSlug } from './reports-contract'
@@ -8,7 +9,7 @@ import { createReportCsvEndpoint, type ReportFilters, type ReportSlug } from './
 export type ReportExportState = Readonly<{ status: 'idle' | 'exporting' | 'error' }>
 
 export function useReportExport(slug: ReportSlug, filters: ReportFilters) {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useReportExport requires an authenticated runtime')
   const [state, setState] = useState<ReportExportState>({ status: 'idle' })
   const exporting = useRef(false)
@@ -24,12 +25,15 @@ export function useReportExport(slug: ReportSlug, filters: ReportFilters) {
       const csv = await runtime.apiClient.readRaw(createReportCsvEndpoint(slug, filters))
       await shareReportCsv(csv, `${slug}-${now.getFullYear()}-${month}-${day}.csv`)
       setState({ status: 'idle' })
-    } catch {
-      setState({ status: 'error' })
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'mfa-required') {
+        blockAccess('mfa-required')
+        setState({ status: 'idle' })
+      } else setState({ status: 'error' })
     } finally {
       exporting.current = false
     }
-  }, [runtime, slug, filters])
+  }, [runtime, blockAccess, slug, filters])
 
   return { state, exportCsv }
 }

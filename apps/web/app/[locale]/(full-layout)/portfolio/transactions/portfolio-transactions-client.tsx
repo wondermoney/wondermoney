@@ -11,6 +11,7 @@ import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTra
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
 import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransactionsTable";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
 import type { GetPortfoliosResponse } from "@/lib/api/portfolio/usePortfolios";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
@@ -85,6 +86,8 @@ export default function PortfolioTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingPortfoliosTransactions,
+    error,
+    refetch,
   } = usePortfoliosTransactions(
     {
       fromDate: transactionDateRange?.from,
@@ -120,8 +123,6 @@ export default function PortfolioTransactionsClient({
     [portfoliosData],
   );
 
-  const isLoading = isLoadingPortfoliosData || isLoadingPortfoliosTransactions;
-
   const noPortfolios =
     !isLoadingPortfoliosData &&
     portfoliosData?.portfolios &&
@@ -139,7 +140,7 @@ export default function PortfolioTransactionsClient({
     portfolioFilter.length === 0 &&
     !hasAnyTransactions;
 
-  if (isLoading) {
+  if (isLoadingPortfoliosData) {
     return <Spinner />;
   }
 
@@ -234,7 +235,10 @@ export default function PortfolioTransactionsClient({
         paginationBoundsKnown={!hasNextPage}
         tickerFilter={tickerFilter}
         onTickerFilterChange={setTickerFilter}
-        tickerChoices={portfoliosTransactionsData?.assets}
+        tickerChoices={
+          portfoliosTransactionsData?.assets ??
+          initialPortfoliosTransactionsData.assets
+        }
         typeFilter={typeFilter}
         onTypeFilterChange={setTypeFilter}
         portfolioFilter={portfolioFilter}
@@ -242,6 +246,13 @@ export default function PortfolioTransactionsClient({
         portfolioChoices={portfolioChoices}
         transactionDateRange={transactionDateRange}
         setTransactionDateRange={handleDateRangeChange}
+        bodyPlaceholder={
+          isLoadingPortfoliosTransactions ? (
+            <Spinner>{t("loading")}</Spinner>
+          ) : !portfoliosTransactionsData && error ? (
+            <DataLoadError error={error} onRetry={() => void refetch()} />
+          ) : undefined
+        }
         footerActions={
           // Only when the API says there is another page.
           hasNextPage ? (

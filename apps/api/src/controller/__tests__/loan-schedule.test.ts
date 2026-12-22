@@ -79,6 +79,28 @@ describe('GET /v1/loan/:loanId/schedule', () => {
     expect(response.status).toBe(404);
   });
 
+  it('builds a schedule and payoff projection from a dated rate that covers the first accrual period', async () => {
+    const household = await seedHousehold(db.em());
+    const loan = await addLoan(household, { annualInterestRateBps: undefined, firstPaymentDate: day('2026-02-15') });
+    const client = http.as(household.appuser);
+    await client.post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 1200, effectiveDate: '2026-01-15' }).expect(201);
+    const schedule = await client.get(`/v1/loan/${loan.loanKey}/schedule`).expect(200);
+    expect(schedule.body.schedule.rows[0]).toMatchObject({ interest: 10 });
+    const projection = await client.get(`/v1/loan/${loan.loanKey}/projection`).expect(200);
+    expect(projection.body.projection.paysOff).toBe(true);
+  });
+
+  it('does not backdate a rate that starts after the first accrual period begins', async () => {
+    const household = await seedHousehold(db.em());
+    const loan = await addLoan(household, { annualInterestRateBps: undefined, firstPaymentDate: day('2026-02-15') });
+    const client = http.as(household.appuser);
+    await client.post(`/v1/loan/${loan.loanKey}/rate-periods`).send({ annualInterestRateBps: 1200, effectiveDate: '2026-01-16' }).expect(201);
+    for (const resource of ['schedule', 'projection']) {
+      const response = await client.get(`/v1/loan/${loan.loanKey}/${resource}`).expect(422);
+      expect(response.body.details).toMatchObject({ reason: 'MISSING_INTEREST_RATE' });
+    }
+  });
+
   it('returns the contract rows and totals for the household\'s own loan', async () => {
     const household = await seedHousehold(db.em());
     const loan = await addLoan(household);

@@ -1,6 +1,6 @@
 import type Big from 'big.js';
 
-import { RecurringCadence } from '@service/recurring/recurring-types';
+import { expandRecurringSchedule, type RecurringScheduleSeries } from '@service/recurring/recurring-schedule';
 import { big, toNumber } from '@utils/money';
 
 /** One budget category in one month of the forecast window. */
@@ -149,12 +149,7 @@ function maxOf(...values: Big[]): Big {
 }
 
 /** What projecting a recurring item needs to know about it. */
-export interface ProjectableSeries {
-  cadence: RecurringCadence;
-  /** The last time it was seen: a date on or before it has already happened. */
-  lastSeenAt?: Date | null;
-  nextExpectedAt?: Date | null;
-}
+export type ProjectableSeries = Pick<RecurringScheduleSeries, 'cadence' | 'firstSeenAt' | 'lastSeenAt' | 'nextExpectedAt'>;
 
 /**
  * The dates a recurring item is expected on inside `window` (UTC days, both ends included),
@@ -165,41 +160,12 @@ export interface ProjectableSeries {
  */
 export function projectOccurrences(series: ProjectableSeries, window: { from: Date; to: Date }): Date[] {
   if (!series.nextExpectedAt) return [];
-  const anchor = utcDay(series.nextExpectedAt);
-  const from = Math.max(utcDay(window.from).getTime(), series.lastSeenAt ? utcDay(series.lastSeenAt).getTime() + DAY_MS : Number.NEGATIVE_INFINITY);
-  const to = utcDay(window.to).getTime();
-  const dates: Date[] = [];
-  for (let step = 0; ; step += 1) {
-    const date = stepFrom(anchor, series.cadence, step);
-    if (date.getTime() > to) break;
-    if (date.getTime() >= from) dates.push(date);
-  }
-  return dates;
+  const afterLastSeen = series.lastSeenAt ? utcDay(series.lastSeenAt).getTime() + DAY_MS : -Infinity;
+  const from = Math.max(utcDay(window.from).getTime(), utcDay(series.nextExpectedAt).getTime(), afterLastSeen);
+  return expandRecurringSchedule(series, new Date(from), window.to);
 }
 
 const DAY_MS = 86_400_000;
-
-function addUtcMonths(anchor: Date, months: number): Date {
-  const year = anchor.getUTCFullYear();
-  const month = anchor.getUTCMonth() + months;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(anchor.getUTCDate(), lastDay)));
-}
-
-function stepFrom(anchor: Date, cadence: RecurringCadence, step: number): Date {
-  switch (cadence) {
-    case RecurringCadence.biweekly:
-      return new Date(anchor.getTime() + step * 14 * DAY_MS);
-    case RecurringCadence.monthly:
-      return addUtcMonths(anchor, step);
-    case RecurringCadence.quarterly:
-      return addUtcMonths(anchor, step * 3);
-    case RecurringCadence.weekly:
-      return new Date(anchor.getTime() + step * 7 * DAY_MS);
-    case RecurringCadence.yearly:
-      return addUtcMonths(anchor, step * 12);
-  }
-}
 
 function utcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));

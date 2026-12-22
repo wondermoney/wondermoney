@@ -328,7 +328,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
 
   const sheet = balanceSheet(data.rows)
   const points = sections.history.status === 'loaded' ? sections.history.data : []
-  const changes = netWorthChanges(points, data.total, today)
+  const changes = netWorthChanges(data.completeness === 'partial' ? [] : points, data.total, today)
   const sinceLabel = (change: NetWorthChange) => {
     const since = new Date(`${change.since.slice(0, 10)}T00:00:00.000Z`)
     return t('home.netWorth.since', {

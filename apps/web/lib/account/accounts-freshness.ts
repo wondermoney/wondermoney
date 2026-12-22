@@ -2,7 +2,7 @@ import type { Account } from "@/lib/api/account/useAccounts";
 
 export interface AggregateFreshness {
   /** The oldest sync among synced accounts — see below. */
-  oldestSyncedAt: Date;
+  oldestSyncedAt: Date | null;
   /** How many accounts contributed a sync time. */
   syncedCount: number;
   /** At least one connection is in an error state. */
@@ -23,7 +23,8 @@ export interface AggregateFreshness {
  * Manual accounts contribute no sync time and are excluded rather than counted
  * as infinitely stale — they are user-maintained, not broken. If nothing in
  * the set is synced this returns `null` and the caller says nothing, because
- * an all-manual total has no meaningful "as of".
+ * an all-manual total has no meaningful "as of". A sync error can still be shown
+ * before the first successful sync records a time.
  */
 export function getAggregateFreshness(
   accounts: Account[] | undefined,
@@ -36,16 +37,15 @@ export function getAggregateFreshness(
     .map((value) => new Date(value))
     .filter((date) => !Number.isNaN(date.getTime()));
 
-  if (!timestamps.length) return null;
+  const hasError = accounts.some((account) => account.syncStatus?.staleness === "error");
+  if (!timestamps.length && !hasError) return null;
 
   return {
-    oldestSyncedAt: new Date(
-      Math.min(...timestamps.map((date) => date.getTime())),
-    ),
+    oldestSyncedAt: timestamps.length > 0
+      ? new Date(Math.min(...timestamps.map((date) => date.getTime())))
+      : null,
     syncedCount: timestamps.length,
-    hasError: accounts.some(
-      (account) => account.syncStatus?.staleness === "error",
-    ),
+    hasError,
     isStale: accounts.some(
       (account) =>
         account.syncStatus?.staleness === "stale" ||

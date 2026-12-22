@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.35.0
+description: Os teus cartões de crédito no Início, um Início moldado pelo que queres melhorar primeiro, e a tua disposição na exportação de dados.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.35.0)
+
+## Atualizar
+
+Nada a fazer: não há migrações nem definições novas. O formato da exportação de dados passa a 1.18; as exportações de versões anteriores continuam a ser restauradas.
+
+## Novo
+
+- **Cartões de crédito no Início.** Cada cartão mostra o extrato em aberto (saldo até agora, datas de fecho e de pagamento), as prestações desse extrato e o que os extratos anteriores ainda devem, marcado como em atraso depois da data de pagamento. Só aparece quando tens uma conta de cartão de crédito. Vê [Cartões de crédito](/pt/docs/accounts-transactions/credit-cards).
+- **A configuração inicial molda o teu Início.** A tua resposta a "O que queres melhorar primeiro?" fica agora guardada com a tua conta, e há um objetivo novo, "Manter o meu cartão de crédito sob controlo". Durante a configuração inicial, define a primeira disposição do teu Início, que podes mudar quando quiseres em Personalizar início.
+- **A disposição do Início e as respostas da configuração inicial estão na exportação de dados** e voltam quando restauras.
+- O passo dos objetivos começa pelos objetivos que a tua conta já tem, em qualquer dispositivo.
+
+## Correções
+
+- **Contas e relatórios:** guardar uma alteração não relacionada numa conta já não mexe nas definições de faturação do cartão, as atualizações de cartão recusadas aparecem com uma opção para tentar de novo, os filtros dos relatórios são validados e os gráficos de fluxo de caixa no telemóvel ficam dentro dos meses escolhidos.
+- **Orçamentos, carteira e revisão de importações:** as edições de orçamentos sobrevivem a uma gravação falhada, mudar o nome mantém a descrição, as datas e preços das operações são verificados e a revisão de importações permite tentar de novo.
+- **Pagamentos recorrentes, empréstimos e objetivos:** os pagamentos anuais são detetados, os dias de pagamento mantêm-se em meses curtos, as datas dos empréstimos e as projeções de amortização estão corretas e as edições de objetivos sobrevivem às atualizações.
+- **Regras, grupos de despesas e movimentos:** condições só com acentos já não apanham todas as linhas, as regras usam os valores editados, as sugestões de acerto desatualizadas ficam escondidas e no telemóvel podes guardar só a descrição.
+- O separador de extratos de um cartão na web atualiza-se depois de adicionares, editares ou apagares uma transação.
+
+## Segurança e privacidade
+
+- A [política de privacidade](/pt/about/privacy-policy) diz agora qual é o único dado associado ao teu identificador de análise: a tua resposta a "O que queres melhorar primeiro?".
+- Num telemóvel partilhado, uma resposta da configuração inicial só chega à conta de quem a deu.
+- Um restauro aplica as definições de moeda, idioma e email só a partir dos dados de quem exportou, nunca de outro membro.
+
+## Aplicação móvel
+
+Tudo isto chega à aplicação 1.0.22 para iOS e Android como atualização automática.
+
+## Agradecimentos
+
+- @nip10

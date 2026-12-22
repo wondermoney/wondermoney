@@ -36,6 +36,7 @@
     "saveGoal": "Guardar objetivo",
     "discard": "Descartar",
     "budgetSaved": "Presupuesto actualizado con los elementos seleccionados de la calculadora.",
+    "partialBudgetSave": "Se han guardado algunos cambios. Vuelve a guardar para aplicar los cambios pendientes.",
     "emptyTitle": "No hay ningún resultado pendiente",
     "emptyDescription": "Esta transferencia ya se ha guardado, se ha descartado o ha caducado. Abre una calculadora en wonder.money y envía un nuevo resultado cuando quieras.",
     "goToBudgets": "Ir a presupuestos",

@@ -78,6 +78,16 @@ describe('portfolio dashboard service', () => {
       expect(Math.abs(result.getTime() - expected.getTime())).toBeLessThan(1000);
     });
 
+    it('uses the calendar anniversary for 1Y when the interval includes leap day', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(new Date(2024, 2, 1, 12));
+        expect(getPeriodStartDate('1Y')).toEqual(new Date(2023, 2, 1, 12));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('returns start of year for YTD', () => {
       const result = getPeriodStartDate('YTD');
       const expected = startOfYear(new Date());

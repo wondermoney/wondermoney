@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native'
 
+import { ApiError } from '@/lib/api/errors'
+
 import { useReportExport } from './use-report-export'
 
 const mockReadRaw = jest.fn()
+const mockBlockAccess = jest.fn()
 const mockUseProductRuntime = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => mockUseProductRuntime() }))
 
@@ -15,7 +18,8 @@ describe('useReportExport', () => {
   beforeEach(() => {
     mockReadRaw.mockReset().mockResolvedValue('month,net\n2026-08,500')
     mockShareReportCsv.mockReset().mockResolvedValue(undefined)
-    mockUseProductRuntime.mockReturnValue({ runtime: { apiClient: { readRaw: mockReadRaw } } })
+    mockBlockAccess.mockClear()
+    mockUseProductRuntime.mockReturnValue({ runtime: { apiClient: { readRaw: mockReadRaw } }, blockAccess: mockBlockAccess })
   })
 
   it('starts idle', async () => {
@@ -68,5 +72,13 @@ describe('useReportExport', () => {
     const hook = await renderHook(() => useReportExport('budget-vs-actual', filters))
     await act(async () => { await hook.result.current.exportCsv() })
     expect(hook.result.current.state).toEqual({ status: 'error' })
+  })
+
+  it('starts the account verification flow when the CSV request requires MFA', async () => {
+    mockReadRaw.mockRejectedValue(new ApiError('mfa-required', 401))
+    const hook = await renderHook(() => useReportExport('cashflow', filters))
+    await act(async () => { await hook.result.current.exportCsv() })
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
+    expect(mockShareReportCsv).not.toHaveBeenCalled()
   })
 })

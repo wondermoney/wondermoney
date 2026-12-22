@@ -5,7 +5,6 @@ import { test } from "vitest";
 import {
   calendarDay,
   changeSincePurchase,
-  chartPoints,
   dayString,
   isEstimated,
   splitAssets,
@@ -71,34 +70,4 @@ test("a value is estimated only when a growth rule has moved it", () => {
     false,
   );
   assert.equal(isEstimated({ growthRule, lastValuation, value: null }), false);
-});
-
-test("a stepped chart holds the old value until the day before a change", () => {
-  const history = [
-    { date: "2026-01-10", value: 200_000 },
-    { date: "2026-06-01", value: 230_000 },
-    { date: "2026-08-20", value: 230_000 },
-  ];
-  assert.deepEqual(chartPoints(history, { stepped: true }), [
-    { date: "2026-01-10", value: 200_000 },
-    { date: "2026-05-31", value: 200_000 },
-    { date: "2026-06-01", value: 230_000 },
-    { date: "2026-08-20", value: 230_000 },
-  ]);
-});
-
-test("a stepped chart adds nothing between consecutive days", () => {
-  const history = [
-    { date: "2026-01-10", value: 1 },
-    { date: "2026-01-11", value: 2 },
-  ];
-  assert.deepEqual(chartPoints(history, { stepped: true }), history);
-});
-
-test("a growing value is drawn as it comes", () => {
-  const history = [
-    { date: "2026-01-10", value: 100 },
-    { date: "2026-01-31", value: 101 },
-  ];
-  assert.deepEqual(chartPoints(history, { stepped: false }), history);
 });

@@ -16,6 +16,7 @@ import { Recurrency } from '@utils/budget';
 interface CategoryRow {
   category_amount: number | string;
   category_budgeted_amount: number | string;
+  category_recurrency: null | string;
   child_category_name: null | string;
   parent_category_name: string;
 }
@@ -115,6 +116,38 @@ describe('budget parent-category totals', () => {
     expect(childRow(rows, first)).toEqual({ budgeted: 3600, spent: 100 });
     expect(childRow(rows, second)).toEqual({ budgeted: 2400, spent: 50 });
     expect(parentRow(rows, parent)).toEqual({ budgeted: 6000, spent: 150 });
+  });
+
+  it('returns one annual category row when its recurrence changed during the year', async () => {
+    const { em, first, ours } = await setup();
+    const { budget } = await addBudget(em, ours, {
+      lines: [
+        { amount: 80, category: first, months: [1], recurrency: Recurrency.MONTHLY, year: 2026 },
+        { amount: 600, category: first, months: [2], recurrency: Recurrency.ANNUALLY, year: 2026 },
+      ],
+      name: 'Mixed recurrence',
+    });
+
+    const rows = (await yearRows(ours, budget)).filter((row) => row.child_category_name === first.name);
+
+    expect(rows.map((row) => ({ amount: Number(row.category_budgeted_amount), recurrence: row.category_recurrency }))).toEqual([
+      { amount: 130, recurrence: 'MONTHLY' },
+    ]);
+  });
+
+  it('keeps unlinked months out of the annual spending total', async () => {
+    const { em, first, ours } = await setup();
+    const { budget } = await addBudget(em, ours, {
+      lines: [
+        { accounts: [ours.account], amount: 200, category: first, months: [1], recurrency: Recurrency.MONTHLY, year: 2026 },
+        { accounts: [], amount: 200, category: first, months: [2], recurrency: Recurrency.MONTHLY, year: 2026 },
+      ],
+      name: 'Changing accounts',
+    });
+    await addTransaction(em, ours, { amount: -21, category: first, date: new Date('2026-01-10T00:00:00Z'), status: 'BOOKED' });
+    await addTransaction(em, ours, { amount: -99, category: first, date: new Date('2026-02-10T00:00:00Z'), status: 'BOOKED' });
+
+    expect(childRow(await yearRows(ours, budget), first)).toEqual({ budgeted: 400, spent: 21 });
   });
 
   it('keeps the year\'s parent row when another household budgets the shared parent category', async () => {

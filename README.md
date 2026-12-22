@@ -14,7 +14,7 @@ and Android.
   shows what we're working on now, next and later.
 - **Hack on it:** read on, then [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Help keep it running:** the hosted instance's servers, AI and market data cost money.
-  [Sponsor the project on GitHub](https://github.com/sponsors/wondermoney) if you'd like to chip in.
+  [Support the project](https://wonder.money/en/support-us) if you'd like to chip in.
 
 ## Install your own instance
 

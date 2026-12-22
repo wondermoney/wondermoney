@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import {
-  budgetIncomeTotals,
-  proposeReplacedIncomes,
-} from "./budget-incomes";
+import { budgetIncomeTotals, proposeReplacedIncomes } from "./budget-incomes";
 
 const income = (
   budgetTemplateIncomeKey: number,
@@ -56,6 +53,13 @@ test("the budget's only income is the net salary's match whatever its name, unle
 test("with several incomes and none naming a salary, the net salary is added", () => {
   assert.deepEqual(
     proposeReplacedIncomes(BOTH, [income(1, "Wages"), income(2, "Rent")]),
+    {},
+  );
+});
+
+test("adds a salary beside the only income when that income is holiday pay", () => {
+  assert.deepEqual(
+    proposeReplacedIncomes(["net_salary"], [income(4, "Christmas allowance")]),
     {},
   );
 });

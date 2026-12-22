@@ -37,7 +37,17 @@ export function HoldingDetailRoute() {
     if (!holding) state = { status: 'not-found' }
     else {
       const rows = activity.data ? mapPortfolioActivity(activity.data.transactions) : []
-      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore, activityLoadMoreError: activity.isLoadMoreError, totals: totals.data ?? null }
+      state = {
+        status: 'loaded',
+        holding,
+        activity: rows,
+        activityUnavailable: activity.data === undefined,
+        refreshing: detail.isRefreshing || activity.isRefreshing,
+        activityHasMore: activity.hasMore,
+        activityLoadingMore: activity.isLoadingMore,
+        activityLoadMoreError: activity.isLoadMoreError,
+        totals: totals.data ?? null,
+      }
     }
   } else if (detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }
@@ -46,7 +56,11 @@ export function HoldingDetailRoute() {
     <HoldingDetailScreen
       state={state}
       onBack={back}
-      onRefresh={async () => { await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()]) }}
+      onRefresh={async () => {
+        if (holding) await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()])
+        else await detail.refetch()
+      }}
+      onRetryActivity={activity.refetch}
       onLoadMoreActivity={activity.loadMore}
       onLogout={signOut}
     />

@@ -37,7 +37,7 @@ describe('InstallmentPlanDetailScreen', () => {
     expect(view.getByRole('header', { name: 'Laptop' })).toBeOnTheScreen()
     expect(view.getByText('Purchased Aug 20, 2026 · 4 installments')).toBeOnTheScreen()
     expect(view.getByLabelText(`Remaining, ${euro(25)}`)).toBeOnTheScreen()
-    expect(view.getByLabelText(`Paid, ${euro(50)}, 2 of 4 paid`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`Scheduled amount paid, ${euro(50)}, 2 of 4 paid`)).toBeOnTheScreen()
     expect(view.getByLabelText(`Remaining, ${euro(25)}, 1 installment to come`)).toBeOnTheScreen()
     expect(view.getByText('1 past installment not matched')).toBeOnTheScreen()
     expect(view.getByText('In 4 installments')).toBeOnTheScreen()

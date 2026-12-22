@@ -217,14 +217,19 @@ export function NetWorthRoute() {
     bankAlert: bankAlerts.banner,
     bankKeyWaiting: bankKeyWaitingCard({ credential: bankKey.data ?? undefined, keyRequired: bankLink.status === 'credential-required', readOnly: members.readOnly }),
     month: monthRows,
-    cashflow: sectionOf(cashflow, (data) => ({
-      ...cashflowScale(data.cashflow),
-      summary: savingsSummary(
-        monthTotalsOf(data.cashflow.find((row) => isCurrentCashflowMonth(row.date, today))),
-        monthTotalsOf(cashflowComparison.data?.cashflow[0]),
-        comparisonRange,
-      ),
-    })),
+    cashflow: sectionOf(cashflow, (data) => {
+      const previous = cashflowComparison.data
+      const comparable = data.completeness?.isComplete !== false && previous?.completeness?.isComplete !== false
+      return {
+        ...cashflowScale(data.cashflow),
+        completeness: data.completeness,
+        summary: savingsSummary(
+          monthTotalsOf(data.cashflow.find((row) => isCurrentCashflowMonth(row.date, today))),
+          comparable ? monthTotalsOf(previous?.cashflow[0]) : null,
+          comparisonRange,
+        ),
+      }
+    }),
     loans: loansState,
     creditCards: creditCardsState,
     latest: latestState,

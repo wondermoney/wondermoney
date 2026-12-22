@@ -5,13 +5,15 @@ import type { ReactNode } from 'react'
 import { ApiError } from '@/lib/api/errors'
 import { inTimeZone } from '@/test/time-zone'
 
+import type { InstallmentPlanDetailDto } from './installments-contract'
 import { planDetailFixture } from './test-fixtures'
 import { useInstallmentLinking } from './use-installment-linking'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
+const mockBlockAccess = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
+  useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
 const charge = (transactionKey: number, day: string, settlementAmount: number) => ({
@@ -31,7 +33,34 @@ const setup = () => {
 describe('useInstallmentLinking', () => {
   inTimeZone('America/New_York')
 
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockClear() })
+
+  it('starts verification and drops cached choices when a candidate refresh requires MFA', async () => {
+    mockRead.mockResolvedValueOnce({ transactions: [charge(904, '2026-11-06', -25)] }).mockRejectedValueOnce(new ApiError('mfa-required', 401))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useInstallmentLinking(planDetailFixture), { wrapper })
+    await act(async () => { hook.result.current.open(3) })
+    await waitFor(() => expect(hook.result.current.candidates.status).toBe('loaded'))
+    await act(async () => { hook.result.current.retryCandidates() })
+    await waitFor(() => expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required'))
+    expect(hook.result.current.candidates.status).toBe('error')
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('does not carry an open installment selection into a different plan', async () => {
+    mockRead.mockResolvedValue({ transactions: [charge(904, '2026-11-06', -25)] })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(({ plan }: { plan: InstallmentPlanDetailDto }) => useInstallmentLinking(plan), { wrapper, initialProps: { plan: planDetailFixture } })
+    await act(async () => { hook.result.current.open(3) })
+    await waitFor(() => expect(hook.result.current.candidates.status).toBe('loaded'))
+    await hook.rerender({ plan: { ...planDetailFixture, installmentPlanKey: 22 } })
+    expect(hook.result.current.target).toBeNull()
+    await act(async () => { await hook.result.current.link(904) })
+    expect(mockWrite).not.toHaveBeenCalled()
+    await hook.unmount()
+    client.clear()
+  })
 
   it('refetches the same candidates after a failed search', async () => {
     mockRead.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ transactions: [charge(904, '2026-11-06', -25)] })

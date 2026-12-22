@@ -89,6 +89,19 @@ describe('budget vs actual transaction scope', () => {
     expect((await report()).data).toMatchObject([{ actual: 19, budgeted: 200, categoryKey: String(category.categoryKey) }]);
   });
 
+  it('includes the subcategories of a selected budget group only once', async () => {
+    const { category, em, food, household, range } = await setUp();
+    await addTransaction(em, household, { amount: -19, category, date: range.start, status: 'BOOKED' });
+
+    const report = (keys: number[]) => getBudgetVsActualReport({
+      filters: { ...filters, categoryKeys: keys.map(String) }, tenant: household.tenant, user: household.appuser,
+    });
+
+    const expected = [{ actual: 19, budgeted: 200, categoryKey: String(category.categoryKey) }];
+    expect((await report([food.categoryKey])).data).toMatchObject(expected);
+    expect((await report([food.categoryKey, category.categoryKey])).data).toMatchObject(expected);
+  });
+
   it('intersects selected report accounts with the accounts tracked by the budget', async () => {
     const { category, em, household, range, template } = await setUp();
     const second = await addAccount(em, household, { name: 'Second tracked account' });

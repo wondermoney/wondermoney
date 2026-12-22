@@ -35,11 +35,13 @@ type Series = {
   connectNulls?: boolean;
   strokeWidth?: number;
   showDot?: boolean;
+  curve?: "monotone" | "stepAfter";
 };
 
 type Props = {
   data: object[];
   xKey: string;
+  xType?: "category" | "number";
   series: Series[];
   config: ChartConfig;
   className?: string;
@@ -75,6 +77,7 @@ const maskTick = () => AMOUNT_MASK;
 export function AreaLineChartBase({
   data,
   xKey,
+  xType = "category",
   series,
   config,
   className,
@@ -140,6 +143,8 @@ export function AreaLineChartBase({
           <XAxis
             {...chartXAxisProps}
             dataKey={xKey}
+            type={xType}
+            domain={xType === "number" ? ["dataMin", "dataMax"] : undefined}
             tickCount={xTickCount}
             ticks={xTicks as (string | number)[] | undefined}
             tickFormatter={(value) => xFormatter?.(value) ?? String(value)}
@@ -164,6 +169,7 @@ export function AreaLineChartBase({
               tooltipContent ?? (
                 <ChartTooltipContent
                   formatter={tooltipFormatter}
+                  labelFormatter={xType === "number" ? xFormatter : undefined}
                   valueFormatter={tooltipValueFormatter}
                   indicator="line"
                 />
@@ -177,7 +183,7 @@ export function AreaLineChartBase({
             <Area
               key={item.key}
               dataKey={item.key}
-              type="monotone"
+              type={item.curve ?? "monotone"}
               stroke={`var(--color-${item.key})`}
               fill={`url(#${getGradientId(item.key)})`}
               connectNulls={item.connectNulls}
@@ -188,7 +194,7 @@ export function AreaLineChartBase({
             <Line
               key={item.key}
               dataKey={item.key}
-              type="monotone"
+              type={item.curve ?? "monotone"}
               stroke={`var(--color-${item.key})`}
               connectNulls={item.connectNulls}
               strokeWidth={item.strokeWidth ?? 2}
