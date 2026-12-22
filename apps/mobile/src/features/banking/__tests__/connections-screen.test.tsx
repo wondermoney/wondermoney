@@ -164,6 +164,12 @@ describe('ConnectionsScreen reconnect', () => {
     expect(view.getByText('Ended by bank')).toBeOnTheScreen()
   })
 
+  it('does not claim an expiring consent ends today when no countdown is available', async () => {
+    const view = await renderScreen({ state: loadedState([reconnectable({ daysUntilExpiry: null, status: 'expiring' })]) })
+    expect(view.getByText('Expiring soon')).toBeOnTheScreen()
+    expect(view.queryByText(/Consent ends today/)).not.toBeOnTheScreen()
+  })
+
   it('disables Reconnect while a connection is starting and shows why one failed', async () => {
     const view = await renderScreen({
       state: loadedState([reconnectable({ status: 'expired' })]),

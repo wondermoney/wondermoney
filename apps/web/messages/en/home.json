@@ -65,6 +65,7 @@
     },
     "bank-alerts": {
       "label": "Bank connection alerts",
+      "consent-expiring-no-days": "Access to {bank} ends soon. Reconnect to keep your transactions updating.",
       "consent-expiring": "{days, plural, =0 {Access to {bank} ends within a day.} one {Access to {bank} ends in # day.} other {Access to {bank} ends in # days.}} Reconnect to keep your transactions updating.",
       "consent-revoked": "{bank} ended access to your accounts. Reconnect to keep your transactions updating.",
       "sync-failing": "{bank} hasn’t updated since {date}. Reconnecting usually fixes this.",

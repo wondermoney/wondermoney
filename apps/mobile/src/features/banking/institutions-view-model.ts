@@ -19,11 +19,13 @@ export function mapBankInstitutions(dtos: readonly BankInstitutionDto[]): readon
   return dtos.map(asRow)
 }
 
+const normalizeBankSearch = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/gu, ' ').toLowerCase()
+
 export function filterBankInstitutions(
   rows: readonly BankInstitutionRow[],
   query: string,
 ): readonly BankInstitutionRow[] {
-  const normalized = query.trim().toLowerCase()
+  const normalized = normalizeBankSearch(query)
   if (!normalized) return rows
-  return rows.filter((row) => row.name.toLowerCase().includes(normalized))
+  return rows.filter((row) => normalizeBankSearch(row.name).includes(normalized))
 }

@@ -75,6 +75,12 @@ describe('SyncHistoryScreen', () => {
     expect(view.getByText('No syncs yet.')).toBeOnTheScreen()
   })
 
+  it('distinguishes a finished run with an unknown result from work in progress', async () => {
+    const view = await renderScreen(loaded([row({ result: null })]))
+    expect(view.getByText('Status unavailable')).toBeOnTheScreen()
+    expect(view.queryByText('In progress')).not.toBeOnTheScreen()
+  })
+
   it('offers a retry when the history could not be loaded', async () => {
     const view = await renderScreen({ status: 'error' })
     expect(view.getByText('Could not load sync history.')).toBeOnTheScreen()

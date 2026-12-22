@@ -34,8 +34,12 @@ export function useBankConnections() {
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
-    refetchInterval: (activeQuery: { state: { data?: BankConnectionsResponseDto } }) => {
-      const rows = activeQuery.state.data?.connections
+    refetchInterval: (activeQuery: { state: { data?: BankConnectionsResponseDto; error: unknown } }) => {
+      const { data, error } = activeQuery.state
+      if (error instanceof ApiError && (
+        error.code === 'invalid-response' || error.code === 'mfa-required' || (error.code === 'http' && error.status === 404)
+      )) return false
+      const rows = data?.connections
       const now = Date.now()
       const previous = processing.current.epochId === runtime.epochId ? processing.current.since : new Map<string, number>()
       const since = new Map<string, number>()

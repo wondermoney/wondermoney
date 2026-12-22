@@ -28,9 +28,10 @@ function useAlertMessage() {
     const bank = alert.institutionName?.trim() || t("unknown-bank");
     switch (alert.kind) {
       case "consent_expiring":
+        if (alert.daysUntilExpiry == null) return t("consent-expiring-no-days", { bank });
         return t("consent-expiring", {
           bank,
-          days: Math.max(0, alert.daysUntilExpiry ?? 0),
+          days: Math.max(0, alert.daysUntilExpiry),
         });
       case "consent_revoked":
         return t("consent-revoked", { bank });
@@ -66,7 +67,7 @@ export function BankAlertsBanner() {
   const t = useTranslations("homeOverview.bank-alerts");
   const locale = useLocale();
   const message = useAlertMessage();
-  const { data } = useBankingAlerts();
+  const { data, isError } = useBankingAlerts();
   const storedRaw = useLocalStorageItem(BANK_ALERTS_DISMISSED_KEY);
   // Same-tab writes fire no `storage` event, and blocked storage keeps
   // nothing: this keeps a dismissal in effect for the rest of the visit.
@@ -76,7 +77,7 @@ export function BankAlertsBanner() {
     () => parseDismissedBankAlertIds(storedRaw),
     [storedRaw],
   );
-  const alerts = data?.alerts;
+  const alerts = isError ? undefined : data?.alerts;
   const visible = useMemo(
     () =>
       pickVisibleBankAlerts(

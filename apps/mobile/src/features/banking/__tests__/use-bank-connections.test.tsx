@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { ApiError } from '@/lib/api/errors'
+
 import { PROCESSING_POLL_INTERVAL_MS, PROCESSING_POLL_TIMEOUT_MS } from '../connection-poll-policy'
 import { useBankConnections } from '../use-bank-connections'
 
@@ -45,6 +47,21 @@ describe('useBankConnections polling', () => {
     await jest.advanceTimersByTimeAsync(PROCESSING_POLL_INTERVAL_MS * 2)
     expect(mockRead).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
+  })
+
+  it('stops polling when a subsequent read says the processing connection is unavailable', async () => {
+    mockRead.mockResolvedValueOnce({ connections: [{ connectionId: 7, provider: 'EnableBanking', status: 'processing' }] })
+      .mockRejectedValue(new ApiError('http', 404))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useBankConnections(), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toBeDefined())
+    await act(async () => { await jest.advanceTimersByTimeAsync(PROCESSING_POLL_INTERVAL_MS) })
+    await waitFor(() => expect(hook.result.current.isNotFound).toBe(true))
+    await act(async () => { await jest.advanceTimersByTimeAsync(PROCESSING_POLL_INTERVAL_MS * 2) })
+
+    expect(mockRead).toHaveBeenCalledTimes(2)
+    await hook.unmount()
+    client.clear()
   })
 
   it('polls a new connection even when a different provider has timed out with the same ID', async () => {
