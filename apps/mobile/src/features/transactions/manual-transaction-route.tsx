@@ -19,8 +19,8 @@ import { ManualTransactionScreen } from './manual-transaction-screen'
 import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, type ManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
 import { useManualTransactionMetadata } from './use-manual-transaction-metadata'
 
-export const resolveMerchantSearchStatus = ({ isError, isFetching }: { isError: boolean; isFetching: boolean }): 'loading' | 'error' | 'loaded' => (
-  isError ? 'error' : isFetching ? 'loading' : 'loaded'
+export const resolveMerchantSearchStatus = ({ isError, isFetching, isPending }: { isError: boolean; isFetching: boolean; isPending: boolean }): 'loading' | 'error' | 'loaded' => (
+  isError ? 'error' : isFetching || isPending ? 'loading' : 'loaded'
 )
 
 export function ManualTransactionRoute() {

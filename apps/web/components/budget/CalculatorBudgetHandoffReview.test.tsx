@@ -18,6 +18,7 @@ import commonMessages from "../../messages/en/common.json";
 import { CalculatorBudgetHandoffReview } from "./CalculatorBudgetHandoffReview";
 
 const mocks = vi.hoisted(() => ({
+  viewerCurrency: "EUR",
   addCategory: vi.fn(async (_variables: unknown) => ({})),
   addIncomes: vi.fn(async (_variables: unknown) => ({})),
   clearCookie: vi.fn(async () => undefined),
@@ -31,6 +32,10 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
+}));
+
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { currencyCode: mocks.viewerCurrency } }),
 }));
 
 const CATEGORIES: Category[] = [
@@ -103,6 +108,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  mocks.viewerCurrency = "EUR";
   mocks.addCategory.mockClear();
   mocks.addIncomes.mockClear();
   mocks.clearCookie.mockClear();
@@ -253,6 +259,34 @@ test("adds categories not yet on the budget and creates a new budget when none e
   assert.equal(mocks.clearCookie.mock.calls.length, 1);
 });
 
+test("resumes a partially saved handoff in the budget it already created", async () => {
+  mocks.addCategory.mockRejectedValueOnce(new Error("Temporary failure"));
+  const user = userEvent.setup();
+  renderReview([]);
+  const save = screen.getByRole("button", { name: "Save selected items" });
+
+  await user.click(save);
+  assert.equal(mocks.toastError.mock.calls.length, 1);
+  assert.equal(mocks.clearCookie.mock.calls.length, 0);
+  await user.click(save);
+
+  assert.equal(mocks.createBudget.mock.calls.length, 1);
+  assert.equal(mocks.editCategory.mock.calls.length, 1);
+  assert.equal(mocks.addCategory.mock.calls.length, 2);
+  assert.equal(mocks.clearCookie.mock.calls.length, 1);
+});
+
+test("rejects a typed item amount that would save as zero", async () => {
+  const user = userEvent.setup();
+  renderReview();
+  const amount = screen.getByDisplayValue("850");
+  await user.clear(amount);
+  await user.type(amount, "0.001");
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+  assert.equal(mocks.editCategory.mock.calls.length, 0);
+  assert.equal(mocks.addCategory.mock.calls.length, 0);
+});
+
 test("discarding clears the handoff cookie without saving anything", async () => {
   const user = userEvent.setup();
   renderReview();
@@ -278,6 +312,36 @@ const NET_SALARY_HANDOFF: CalculatorBudgetHandoffPayload = {
   target: "budget",
   version: 1,
 };
+
+test("retries a category failure without adding the same budget income twice", async () => {
+  mocks.addCategory.mockRejectedValueOnce(new Error("Temporary failure"));
+  const user = userEvent.setup();
+  renderReview([PERSONAL_BUDGET], {
+    ...NET_SALARY_HANDOFF,
+    items: HANDOFF.items.filter(({ id }) => id === "mortgage_fees"),
+  });
+  const save = screen.getByRole("button", { name: "Save selected items" });
+
+  await user.click(save);
+  screen.getByText(
+    calculatorHandoffMessages.calculatorHandoff.partialBudgetSave,
+  );
+  await user.click(save);
+
+  assert.equal(mocks.addIncomes.mock.calls.length, 1);
+  assert.equal(mocks.addCategory.mock.calls.length, 2);
+  assert.deepEqual(mocks.replace.mock.calls, [["/budgets/8/2026/5"]]);
+});
+
+test("rejects yearly income that would be stored as zero monthly income", async () => {
+  const user = userEvent.setup();
+  renderReview([PERSONAL_BUDGET], NET_SALARY_HANDOFF);
+  const amount = screen.getByDisplayValue("2200.02");
+  await user.clear(amount);
+  await user.type(amount, "0.01");
+  await user.click(screen.getByRole("button", { name: "Save selected items" }));
+  assert.equal(mocks.addIncomes.mock.calls.length, 0);
+});
 
 /** The choice an income's "In this budget" control shows. */
 const incomeChoice = (id: string) =>
@@ -387,7 +451,10 @@ test("proposes replacing a wizard-made budget's Salary with the net salary, and 
   const user = userEvent.setup();
   renderReview([WIZARD_BUDGET], NET_SALARY_HANDOFF);
 
-  assert.equal(incomeChoice("net_salary"), "Replace Salary (€1,750.00 a month)");
+  assert.equal(
+    incomeChoice("net_salary"),
+    "Replace Salary (€1,750.00 a month)",
+  );
   assert.equal(incomeChoice("salary_allowances"), "Add as a new income");
   // The 1750 a month already counted holiday and Christmas pay; the calculator's 1234.56 a month
   // and 2200.02 a year take its place.
@@ -625,6 +692,14 @@ test("stores the allowances as their monthly equivalent beside their frequency, 
 
 test("says so when the chosen budget is in another currency than the calculator's figures", () => {
   renderReview([{ ...EXISTING_BUDGET, currencyCode: "USD" }]);
+  screen.getByText(
+    "The calculator's figures are in EUR, and this budget is in USD. Check the amounts before saving.",
+  );
+});
+
+test("warns when a new budget will use a different currency from the calculator", () => {
+  mocks.viewerCurrency = "USD";
+  renderReview([]);
   screen.getByText(
     "The calculator's figures are in EUR, and this budget is in USD. Check the amounts before saving.",
   );
