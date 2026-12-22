@@ -29,18 +29,19 @@ export type HoldingDetailViewState =
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityUnavailable?: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
   onBack: () => void
   onRefresh: () => void | Promise<void>
+  onRetryActivity?: () => void | Promise<unknown>
   onLogout: () => void | Promise<void>
   /** Reads the asset's next page of activity while `activityHasMore`. */
   onLoadMoreActivity?: () => void | Promise<unknown>
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -125,7 +126,12 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
 
           <Section title={t('holdingDetail.activity')} variant="open">
             {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}
-            {activity.length === 0 ? (
+            {state.activityUnavailable ? (
+              <View>
+                <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.error.title')}</UiText>
+                {onRetryActivity ? <Button label={t('common.retry')} onPress={() => { void onRetryActivity() }} size="sm" variant="secondary" /> : null}
+              </View>
+            ) : activity.length === 0 ? (
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
               <List divided>
@@ -133,7 +139,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
               </List>
             )}
             {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
-            {state.activityHasMore && onLoadMoreActivity ? (
+            {!state.activityUnavailable && state.activityHasMore && onLoadMoreActivity ? (
               <Button disabled={state.activityLoadingMore} label={state.activityLoadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMoreActivity() }} size="sm" testID="holding-activity-load-more" variant="secondary" />
             ) : null}
           </Section>

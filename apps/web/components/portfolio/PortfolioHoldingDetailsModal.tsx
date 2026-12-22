@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
@@ -107,7 +108,8 @@ const PortfolioHoldingDetailsModal: React.FC<
     enabled: isOpen,
   });
   const portfoliosData = transactionsQuery.data;
-  const isTransactionsError = transactionsQuery.isError;
+  const isTransactionsError =
+    transactionsQuery.isError && !transactionsQuery.isFetchNextPageError;
   const isTransactionsLoading = transactionsQuery.isLoading;
   const positionSummary =
     holding && ticker ? buildHoldingPositionSummary(holding) : null;
@@ -169,43 +171,50 @@ const PortfolioHoldingDetailsModal: React.FC<
                   {t("holding-totals-unavailable")}
                 </Text>
               ) : null}
-              {isTransactionsLoading ? (
-                <div className="flex h-[240px] items-center justify-center">
-                  <Spinner />
-                </div>
-              ) : isTransactionsError ? (
-                <UnavailableState message={t("holding-activity-unavailable")} />
-              ) : portfoliosData ? (
-                <PortfolioTransactionsTable
-                  transactions={filteredTransactions}
-                  serverTotal={portfoliosData.total}
-                  paginationBoundsKnown={!transactionsQuery.hasNextPage}
-                  withTickerFilter={false}
-                  withPortfolioFilter={portfolioId === undefined}
-                  portfolioChoices={portfolioChoicesQuery.data?.portfolios}
-                  typeFilter={typeFilter}
-                  onTypeFilterChange={setTypeFilter}
-                  portfolioFilter={portfolioFilter}
-                  onPortfolioFilterChange={setPortfolioFilter}
-                  withPagination={isOpen}
-                  pageParamName="holdingTransactionsPage"
-                  pageSizeParamName="holdingTransactionsSize"
-                  footerActions={
-                    transactionsQuery.hasNextPage ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => transactionsQuery.fetchNextPage()}
-                        disabled={transactionsQuery.isFetchingNextPage}
-                      >
-                        {transactionsQuery.isFetchingNextPage
-                          ? t("loading")
+              <PortfolioTransactionsTable
+                transactions={filteredTransactions}
+                serverTotal={portfoliosData?.total}
+                paginationBoundsKnown={!transactionsQuery.hasNextPage}
+                withTickerFilter={false}
+                withPortfolioFilter={portfolioId === undefined}
+                portfolioChoices={portfolioChoicesQuery.data?.portfolios}
+                typeFilter={typeFilter}
+                onTypeFilterChange={setTypeFilter}
+                portfolioFilter={portfolioFilter}
+                onPortfolioFilterChange={setPortfolioFilter}
+                withPagination={isOpen}
+                pageParamName="holdingTransactionsPage"
+                pageSizeParamName="holdingTransactionsSize"
+                bodyPlaceholder={
+                  isTransactionsLoading ? (
+                    <div className="flex h-[240px] items-center justify-center">
+                      <Spinner>{t("loading")}</Spinner>
+                    </div>
+                  ) : isTransactionsError ? (
+                    <DataLoadError
+                      error={transactionsQuery.error}
+                      title={t("holding-activity-unavailable")}
+                      onRetry={() => void transactionsQuery.refetch()}
+                    />
+                  ) : undefined
+                }
+                footerActions={
+                  transactionsQuery.hasNextPage ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => transactionsQuery.fetchNextPage()}
+                      disabled={transactionsQuery.isFetchingNextPage}
+                    >
+                      {transactionsQuery.isFetchingNextPage
+                        ? t("loading")
+                        : transactionsQuery.isFetchNextPageError
+                          ? t("try-again")
                           : t("load-more")}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              ) : null}
+                    </Button>
+                  ) : undefined
+                }
+              />
             </section>
 
             {portfolioId && holding ? (

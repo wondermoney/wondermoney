@@ -4,7 +4,10 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { createPortfolioTopMoversEndpoint } from './portfolios-contract'
+import { portfolioTopMoversKey } from './query-keys'
 import { usePortfolioDetail } from './use-portfolio-detail'
+import { usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
 
 const mockRead = jest.fn()
@@ -41,6 +44,32 @@ describe('portfolio query hooks', () => {
     await hook.rerender({})
     expect(mockRead).toHaveBeenCalledTimes(2)
     expect(mockWrite).not.toHaveBeenCalled()
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('withholds the previous selection’s summary and movers during a member change', async () => {
+    mockRead.mockImplementation((endpoint) => {
+      if (endpoint.path.includes('memberKeys=')) return new Promise(() => {})
+      if (endpoint.path === '/v1/portfolio') return Promise.resolve(list)
+      return Promise.resolve(aggregate)
+    })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(({ member }: { member?: string }) => ({
+      summary: usePortfolios('YTD', member),
+      movers: usePortfolioResource(
+        (epoch) => portfolioTopMoversKey(epoch, 'aggregate', 'YTD', member),
+        () => createPortfolioTopMoversEndpoint(null, 'YTD', member),
+      ),
+    }), { wrapper, initialProps: {} })
+    await waitFor(() => {
+      expect(hook.result.current.summary.data).toBeDefined()
+      expect(hook.result.current.movers.state.status).toBe('loaded')
+    })
+    await hook.rerender({ member: '12' })
+    expect(hook.result.current.summary.data).toBeUndefined()
+    expect(hook.result.current.summary.isInitialLoading).toBe(true)
+    expect(hook.result.current.movers.state).toEqual({ status: 'loading' })
     await hook.unmount()
     client.clear()
   })

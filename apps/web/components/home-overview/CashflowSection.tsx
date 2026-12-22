@@ -22,7 +22,10 @@ import {
   type SavingsSummary,
   savingsSummary,
 } from "@/lib/home/month-overview";
-import { type MemberFilter, memberKeysFor } from "@/lib/household/member-attribution";
+import {
+  type MemberFilter,
+  memberKeysFor,
+} from "@/lib/household/member-attribution";
 import { cn } from "@/lib/utils";
 import { formatPercentageForLocale } from "@/lib/utils/formatPercentage";
 
@@ -262,7 +265,11 @@ export function CashflowSection({
   if (scale.bars.length === 0) {
     return (
       <Section id="cashflow-heading" title={t("title")}>
-        <SectionEmpty title={t("empty-title")} body={t("empty-body")} />
+        {data.completeness?.isComplete === false ? (
+          <UnconvertedAmountsNotice completeness={data.completeness} />
+        ) : (
+          <SectionEmpty title={t("empty-title")} body={t("empty-body")} />
+        )}
       </Section>
     );
   }
@@ -270,9 +277,12 @@ export function CashflowSection({
   const currentRow: AccountCashflow | undefined = data.cashflow.find((row) =>
     isSameUtcMonth(row.date, today),
   );
+  const comparable =
+    data.completeness?.isComplete !== false &&
+    comparison.data?.completeness?.isComplete !== false;
   const summary = savingsSummary(
     currentRow,
-    comparison.data?.cashflow[0],
+    comparable ? comparison.data?.cashflow[0] : undefined,
     comparisonRange,
   );
 

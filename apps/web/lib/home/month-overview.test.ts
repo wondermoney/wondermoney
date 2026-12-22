@@ -557,11 +557,15 @@ test("month-to-date compares against the same days of last month", () => {
   assert.equal(lastDay.to.getTime(), new Date(2026, 9, 31, 23, 59, 59, 999).getTime());
 });
 
-test("a short previous month clamps the same-point comparison to its last day", () => {
+test("a short previous month is labelled as a full month when the dates cannot line up", () => {
   // 30 March: February has 28 days, so the comparison ends on 28 February.
   const range = monthComparisonRange(new Date(2026, 2, 30, 12));
-  assert.equal(range.samePoint, true);
-  assert.equal(range.to.getTime(), new Date(2026, 1, 28, 23, 59, 59, 999).getTime());
+  assert.equal(range.samePoint, false);
+  assert.equal(
+    range.to.getTime(),
+    new Date(2026, 1, 28, 23, 59, 59, 999).getTime(),
+  );
+  assert.equal(monthComparisonRange(new Date(2026, 2, 28, 12)).samePoint, true);
 });
 
 test("the savings summary states this month beside the comparison period", () => {

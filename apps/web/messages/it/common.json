@@ -3151,7 +3151,7 @@
     "estimated-hint": "Convertito al tasso del {date}, l'ultimo disponibile. Verrà riconvertito quando arriverà un tasso più recente.",
     "estimated-hint-no-date": "Convertito a un tasso meno recente, l'ultimo disponibile. Verrà riconvertito quando arriverà un tasso più recente.",
     "incomplete-label": "Non è stato possibile convertire tutti gli importi",
-    "total-leaves-out": "Questo totale esclude {count, plural, one {# conto, prestito o portafoglio} other {# conti, prestiti o portafogli}} che non è stato possibile valorizzare in {currency}.",
+    "total-leaves-out": "Questo totale esclude {count, plural, one {# elemento} other {# elementi}} che non è stato possibile valorizzare in {currency}.",
     "missing-rates": "Non c'è ancora un tasso di cambio per {currencies}.",
     "add-rate": "Aggiungi un tasso di cambio",
     "automatic-rates": "I tassi di cambio si aggiornano automaticamente nei giorni lavorativi. Alcune valute o date potrebbero non essere coperte."

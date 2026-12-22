@@ -1,3 +1,5 @@
+import { monthlyHistoryPoints } from '@/features/net-worth/net-worth-history-view-model'
+
 import type { ReportNetWorthPoint } from './reports-contract'
 
 export type NetWorthHistoryChartPoint = Readonly<{ x: number; value: number }>
@@ -29,7 +31,7 @@ function computeTrend(points: readonly ReportNetWorthPoint[]): NetWorthHistoryRe
 }
 
 export function mapNetWorthHistoryReport(response: { data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {
-  const points = response.data
+  const points = monthlyHistoryPoints(response.data)
   return {
     points: points.map((point, index) => ({ x: index, value: point.netWorth })),
     dates: points.map((point) => point.date),

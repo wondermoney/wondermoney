@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
+import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
 import type { InsightDto, SpendingVsNormalFactsDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
@@ -470,9 +471,15 @@ export function CashflowSection({ state, currency, today, locale, onRetry }: {
   const title = t('home.cashflow.title')
   if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={title} rows={6} /></Section>
   if (state.status === 'error') return <Section title={title} variant="open"><SectionError onRetry={onRetry} /></Section>
-  const { bars, zero, summary } = state.data
+  const { bars, zero, summary, completeness } = state.data
+  const completenessNote = <UnconvertedAmountsNote completeness={completeness} testID="home-cashflow-unconverted" />
   if (bars.length === 0) {
-    return <Section title={title} variant="open"><SectionEmpty body={t('home.cashflow.emptyBody')} title={t('home.cashflow.emptyTitle')} /></Section>
+    return (
+      <Section title={title} variant="open">
+        {completenessNote}
+        {completeness?.isComplete !== false ? <SectionEmpty body={t('home.cashflow.emptyBody')} title={t('home.cashflow.emptyTitle')} /> : null}
+      </Section>
+    )
   }
   const label = (iso: string) => formatMonthName(new Date(iso), locale, { short: true, utc: true })
   const isCurrent = (iso: string) => {
@@ -481,6 +488,7 @@ export function CashflowSection({ state, currency, today, locale, onRetry }: {
   }
   return (
     <Section title={title} variant="open" testID="home-cashflow">
+      {completenessNote}
       {summary ? <CashflowSummary currency={currency} locale={locale} summary={summary} /> : null}
       <View accessibilityLabel={t('home.cashflow.listLabel', { from: label(bars[0].date), to: label(bars[bars.length - 1].date) })}>
         {bars.map((bar) => {

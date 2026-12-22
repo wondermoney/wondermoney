@@ -70,6 +70,26 @@ describe('HoldingDetailRoute', () => {
     expect(view.queryByLabelText(/Total bought/)).not.toBeOnTheScreen()
   })
 
+  it('keeps the holding visible and lets the user retry a failed activity read', async () => {
+    mockActivity.data = undefined
+    const view = await renderRoute()
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
+    expect(view.queryByText('No transactions for this holding yet')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockActivity.refetch).toHaveBeenCalledTimes(1)
+    expect(mockDetail.refetch).not.toHaveBeenCalled()
+  })
+
+  it('retries the portfolio without reading activity or totals before the holding is known', async () => {
+    mockDetail.data = undefined
+    mockActivity.data = undefined
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockDetail.refetch).toHaveBeenCalledTimes(1)
+    expect(mockActivity.refetch).not.toHaveBeenCalled()
+    expect(mockTotals.refetch).not.toHaveBeenCalled()
+  })
+
   it('holds the activity read until the holding is known', async () => {
     mockParams = { portfolioId: '3', assetId: '99' }
     await renderRoute()

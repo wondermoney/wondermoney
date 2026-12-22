@@ -7,6 +7,7 @@ import type { LoanDto } from '@/features/loans/loans-contract'
 import { isBankKeyWaiting } from '@/features/banking/bank-key-handoff'
 import type { EnableBankingCredential } from '@/features/banking/enable-banking-credential-contract'
 
+import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 
 import type { NetWorthRowDto } from './net-worth-contract'
@@ -216,7 +217,10 @@ export function daysLeftInMonth(today: Date): number {
 
 export type CashflowBar = Readonly<{ date: string; amount: number; width: number }>
 export type CashflowScale = Readonly<{ zero: number; bars: readonly CashflowBar[] }>
-export type CashflowView = CashflowScale & Readonly<{ summary?: SavingsSummary | null }>
+export type CashflowView = CashflowScale & Readonly<{
+  completeness?: AmountsCompleteness
+  summary?: SavingsSummary | null
+}>
 
 /** The API dates each row at the first of its UTC month; read it back in UTC. */
 export function isCurrentCashflowMonth(iso: string, today: Date): boolean {
@@ -273,7 +277,7 @@ export type MonthComparisonRange = Readonly<{
   to: Date
   /** The previous month's first day, for the label. */
   month: Date
-  /** True when the range ends on the same day of the month, not the month's end. */
+  /** True when both months can be compared on the same day before the current month ends. */
   samePoint: boolean
 }>
 
@@ -287,12 +291,13 @@ export function monthComparisonRange(today: Date): MonthComparisonRange {
   const month = new Date(today.getFullYear(), today.getMonth() - 1, 1)
   const daysInPreviousMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate()
   const daysInCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-  const samePoint = today.getDate() < daysInCurrentMonth
-  const day = samePoint ? Math.min(today.getDate(), daysInPreviousMonth) : daysInPreviousMonth
+  const dayOfMonth = today.getDate()
+  const monthInProgress = dayOfMonth < daysInCurrentMonth
+  const day = monthInProgress ? Math.min(dayOfMonth, daysInPreviousMonth) : daysInPreviousMonth
   return {
     from: month,
     month,
-    samePoint,
+    samePoint: monthInProgress && day === dayOfMonth,
     to: new Date(today.getFullYear(), today.getMonth() - 1, day, 23, 59, 59, 999),
   }
 }
