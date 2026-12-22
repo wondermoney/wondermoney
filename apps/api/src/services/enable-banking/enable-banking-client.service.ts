@@ -61,6 +61,7 @@ export interface EnableBankingClient {
  * is not known to report it.
  */
 export interface EnableBankingApplication {
+  countries?: string[];
   environment?: string;
 }
 
@@ -177,9 +178,12 @@ export function createEnableBankingClient({ applicationId, privateKeyPem }: Crea
 
     async getApplication() {
       const headers = await authHeaders();
-      const { data } = await request<null | { environment?: unknown }>('getApplication', () => httpClient.get('/application', { headers }));
+      const { data } = await request<null | { countries?: unknown; environment?: unknown; }>('getApplication', () => httpClient.get('/application', { headers }));
       const environment = data && typeof data === 'object' && typeof data.environment === 'string' ? data.environment : undefined;
-      return environment === undefined ? {} : { environment };
+      const countries = Array.isArray(data?.countries)
+        ? data.countries.filter((country: unknown): country is string => typeof country === 'string' && /^[A-Z]{2}$/.test(country))
+        : undefined;
+      return { countries, environment };
     },
 
     async getSession(sessionId) {
