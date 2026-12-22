@@ -3396,7 +3396,7 @@
     "save-failed": "Não foi possível guardar o plano de prestações.",
     "already-linked": "Uma destas transações já está ligada a outra prestação.",
     "total": "Total",
-    "paid": "Pago",
+    "paid": "Montante previsto pago",
     "remaining": "Por cobrar",
     "count-of": "{count, plural, one {# prestação} other {# prestações}}",
     "purchased-on": "Comprado a {date}",

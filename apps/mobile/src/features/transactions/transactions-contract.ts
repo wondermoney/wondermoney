@@ -98,6 +98,7 @@ const transactionBaseShape = {
   descriptionDirty: z.string().max(1000).nullable().optional(),
   settlementAmount: money.nullish(),
   editedSettlementAmount: money.nullable().optional(),
+  uneditedSettlementAmount: money.nullish(),
   settlementCurrencyKey: currency.nullish(),
   appuserSettlementAmount: money.nullish(),
   appuserCurrencyKey: currency.nullish(),

@@ -23,7 +23,7 @@ import { archiveOrBringBack, confirmAction } from './asset-archive'
 import { currencyList, kindGlyph } from './assets-screen'
 import { CryptoWalletManage, CryptoWalletSection, type CryptoWalletActions } from './crypto-wallet-section'
 import type { ManualAssetDto, ManualAssetResponse } from './manual-assets-contract'
-import { changeSincePurchase, formatDay, isEstimated, monthlyChartPoints, shownValue } from './manual-assets-view-model'
+import { changeSincePurchase, formatDay, isEstimated, shownValue } from './manual-assets-view-model'
 import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
 
 type Outcome = Promise<ManualAssetWriteFailure | null>
@@ -89,7 +89,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
   const noRate = !asset.archived && foreign && asset.value !== null && asset.valueInUserCurrency === null
   const change = changeSincePurchase(asset)
   const percent = (ratio: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(ratio)
-  const points = monthlyChartPoints(history)
+  const points = [...history].sort((a, b) => a.date.localeCompare(b.date))
   const status = asset.archivedAt
     ? { label: t('manualAssetDetail.archivedOn', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(asset.archivedAt)) }) }
     : isEstimated(asset) && asset.lastValuation
@@ -149,6 +149,7 @@ export function AssetDetailScreen({ state, onBack, onUpdateValue, onRefresh, wal
                 currency={asset.currency}
                 locale={locale}
                 points={points}
+                timeAxis={{ curve: asset.growthRule || isWallet ? 'monotoneX' : 'stepAfter', formatLabel: (date) => formatDay(date, locale) }}
               />
             </Section>
           ) : null}

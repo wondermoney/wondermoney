@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/Spinner";
-import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import type { TransactionInstallment } from "@/lib/api/installment-plans/types";
 import {
@@ -29,6 +28,7 @@ import useInstallmentPlans, {
   installmentPlanKeys,
 } from "@/lib/api/installment-plans/useInstallmentPlans";
 import {
+  installmentPaymentAmount,
   installmentTargets,
   isLinkableRow,
 } from "@/lib/installments/installment-link-candidates";
@@ -43,6 +43,7 @@ type LinkableTransaction = Pick<
   | "transactionDate"
   | "settlementAmount"
   | "editedSettlementAmount"
+  | "uneditedSettlementAmount"
   | "hidden"
   | "installment"
   | "accountKey"
@@ -187,7 +188,10 @@ function TransactionLinkBody({
       : "installments.link-installment-description",
     {
       account: transaction.accountKey.accountName ?? t("unknown"),
-      amount: formatCurrency(Math.abs(effectiveAmount(transaction)), currency),
+      amount: formatCurrency(
+        Math.abs(installmentPaymentAmount(transaction)),
+        currency,
+      ),
     },
   );
 
@@ -198,7 +202,7 @@ function TransactionLinkBody({
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
 
-      {effectiveAmount(transaction) > 0 ? (
+      {installmentPaymentAmount(transaction) > 0 ? (
         <p className="text-muted-foreground text-sm">
           {t("installments.link-positive-payment")} ·{" "}
           {t("installments.link-positive-help")}

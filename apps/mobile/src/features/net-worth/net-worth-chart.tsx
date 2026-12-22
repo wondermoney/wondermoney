@@ -21,11 +21,12 @@ const Y_AXIS_WIDTH = 56
  * months beneath. The tick and month labels are React Native text beside the
  * Skia canvas, so they use the app's type scale without loading a Skia font.
  */
-export function NetWorthChart({ points, currency, locale, accessibilityLabel }: {
+export function NetWorthChart({ points, currency, locale, accessibilityLabel, timeAxis }: {
   points: readonly ResolvedHistoryPoint[]
   currency: string
   locale: string
   accessibilityLabel: string
+  timeAxis?: Readonly<{ curve: 'monotoneX' | 'stepAfter'; formatLabel: (date: string) => string }>
 }) {
   const palette = usePalette()
   // Privacy mode keeps the line's shape and masks every tick value.
@@ -34,10 +35,10 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel }: 
   const span = scale.max - scale.min || 1
   const plotHeight = HEIGHT - INSET * 2
   const topFor = (value: number) => INSET + (1 - (value - scale.min) / span) * plotHeight
-  const data = points.map((point, index) => ({ x: index, value: point.value }))
+  const data = points.map((point, index) => ({ x: timeAxis ? Date.parse(point.date) : index, value: point.value }))
   const lastIndex = points.length - 1
   const middleIndex = Math.round(lastIndex / 2)
-  const xLabels = lastIndex >= 2 ? [0, middleIndex, lastIndex] : [0, lastIndex]
+  const xLabels = !timeAxis && lastIndex >= 2 ? [0, middleIndex, lastIndex] : [0, lastIndex]
 
   return (
     <View accessible accessibilityLabel={accessibilityLabel} accessibilityRole="image" testID="net-worth-chart">
@@ -73,12 +74,12 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel }: 
                 <>
                   <Area
                     color={palette.chart1}
-                    curveType="monotoneX"
+                    curveType={timeAxis?.curve ?? 'monotoneX'}
                     opacity={0.14}
                     points={plotted.value}
                     y0={chartBounds.bottom}
                   />
-                  <Line color={palette.chart1} curveType="monotoneX" points={plotted.value} strokeWidth={2} />
+                  <Line color={palette.chart1} curveType={timeAxis?.curve ?? 'monotoneX'} points={plotted.value} strokeWidth={2} />
                 </>
               )}
             </CartesianChart>
@@ -94,7 +95,7 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel }: 
             tone="muted"
             variant="label"
           >
-            {formatAxisMonth(points[index].date, locale)}
+            {timeAxis?.formatLabel(points[index].date) ?? formatAxisMonth(points[index].date, locale)}
           </Text>
         ))}
       </View>

@@ -55,28 +55,3 @@ export interface ValuePoint {
   date: string;
   value: number;
 }
-
-/**
- * The history as a chart draws it. A value holds until the next valuation, so
- * each change gets a point the day before at the old value: the line steps
- * instead of ramping. With a growth rule the value really does move between
- * points, so the series is drawn as it comes.
- */
-export function chartPoints(
-  history: ValuePoint[],
-  options: { stepped: boolean },
-): ValuePoint[] {
-  if (!options.stepped) return history;
-  const points: ValuePoint[] = [];
-  history.forEach((point, index) => {
-    const previous = history[index - 1];
-    if (previous && previous.value !== point.value) {
-      const dayBefore = calendarDay(point.date);
-      dayBefore.setDate(dayBefore.getDate() - 1);
-      const date = dayString(dayBefore);
-      if (date > previous.date) points.push({ date, value: previous.value });
-    }
-    points.push(point);
-  });
-  return points;
-}

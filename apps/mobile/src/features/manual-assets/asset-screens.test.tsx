@@ -13,7 +13,12 @@ import { assetDetailFixture, assetFixture, assetsFixture, walletDetailFixture } 
 import { ValuationScreen } from './valuation-screen'
 
 // The Skia canvas needs a native backend jest doesn't have.
-jest.mock('victory-native', () => ({ CartesianChart: () => null, Area: () => null, Line: () => null }))
+const mockChart = jest.fn()
+jest.mock('victory-native', () => ({
+  CartesianChart: (props: unknown) => { mockChart(props); return null },
+  Area: () => null,
+  Line: () => null,
+}))
 
 const renderScreen = async (node: React.ReactElement, language = 'en') => {
   const i18n = await initMobileI18n(language)
@@ -78,6 +83,19 @@ describe('Asset detail', () => {
     expect(view.getByLabelText('Visibility, Shared with your household')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Update value' }))
     expect(onUpdateValue).toHaveBeenCalled()
+  })
+
+  it('keeps intramonth valuations on the correct dates', async () => {
+    const history = [
+      { date: '2026-01-03', value: 100 },
+      { date: '2026-01-04', value: 50 },
+      { date: '2026-01-05', value: 100 },
+      { date: '2026-05-01', value: 150 },
+    ]
+    await renderScreen(detail({ ...assetDetailFixture(), history }))
+    expect(mockChart).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: history.map(({ date, value }) => ({ x: Date.parse(date), value })),
+    }))
   })
 
   it('shows the converted value for another currency, or says there is no rate', async () => {

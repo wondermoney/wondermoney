@@ -58,6 +58,26 @@ describe("linkCandidates", () => {
     );
   });
 
+  test("uses a corrected charge and excludes a reversal despite the old edit", () => {
+    const corrected = {
+      ...row(1, "2026-10-05", -100),
+      editedSettlementAmount: -100,
+      uneditedSettlementAmount: -60,
+    };
+    const reversed = {
+      ...row(2, "2026-10-05", -100),
+      editedSettlementAmount: -100,
+      uneditedSettlementAmount: 100,
+    };
+    assert.deepEqual(linkCandidates([corrected, reversed], installment()), []);
+    assert.deepEqual(
+      linkCandidates([corrected, reversed], installment(), {
+        showAllAmounts: true,
+      }).map(({ row, amount }) => [row.transactionKey, amount]),
+      [[1, 60]],
+    );
+  });
+
   test("keeps a late local charge on the last day of the search", () => {
     vi.stubEnv("TZ", "America/New_York");
     try {

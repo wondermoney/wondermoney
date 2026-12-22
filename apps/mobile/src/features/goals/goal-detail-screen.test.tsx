@@ -95,6 +95,15 @@ describe('GoalDetailScreen', () => {
     expect(view.queryByRole('header', { name: 'Monthly contribution' })).not.toBeOnTheScreen()
   })
 
+  it('leaves total interest unavailable when the debt cannot be paid off at its current payment', async () => {
+    const debtGoal = mapGoalDetail({
+      goal: { ...goal, type: 'debt_paydown', annualInterestRateBps: 2400 },
+      summary: { ...summary, debtProjection: { currentBalance: 900, monthlyPayment: 8, months: null, payoffDate: null, paysOff: false, progressPercentage: 10, totalInterest: 0 } },
+    })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: debtGoal }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByLabelText('Total interest, —')).toBeOnTheScreen()
+  })
+
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
