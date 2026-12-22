@@ -531,6 +531,7 @@
         "consent_expiring": "Reconnect to keep your data syncing.",
         "consent_revoked": "Reconnect to resume syncing.",
         "sync_failing": "Reconnecting the bank usually fixes this.",
+        "bank_not_responding": "The bank isn’t responding. If this continues, try reconnecting.",
         "sync_failing_at_provider": "Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key on the web in Settings → Bank Provider, then reconnect each bank."
       },
       "more_one": "And {{count}} more bank alert.",

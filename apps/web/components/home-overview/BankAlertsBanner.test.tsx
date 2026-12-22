@@ -131,6 +131,20 @@ test("points a sync Enable Banking refuses to the bank provider settings first, 
   );
 });
 
+test.each(["2026-11-01T12:00:00Z", null])("explains when a bank is not responding with a failure date of %s", (failingSince) => {
+  const failingAlert = {
+    ...alert({ id: "outage", kind: "sync_failing", failingSince }),
+    reason: "bank-not-responding" as const,
+  };
+  state.query = { data: { alerts: [failingAlert] } };
+  renderBanner();
+
+  const banner = screen.getByRole("status");
+  assert.match(banner.textContent ?? "", /Millennium BCP isn’t responding/);
+  assert.match(banner.textContent ?? "", /If this continues, try reconnecting/);
+  assert.ok(screen.getByRole("link", { name: "Reconnect" }));
+});
+
 test("dismissing hides the banner and stores the ids; a new episode id shows again", async () => {
   state.query = { data: { alerts: [alert({ id: "exp-7", kind: "consent_expiring", daysUntilExpiry: 7 })] } };
   renderBanner();

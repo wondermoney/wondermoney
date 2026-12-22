@@ -36,21 +36,24 @@ function useAlertMessage() {
       case "consent_revoked":
         return t("consent-revoked", { bank });
       case "sync_failing":
-      default:
+      default: {
+        const date = alert.failingSince
+          ? formatShortDateForLocale(alert.failingSince, locale)
+          : null;
         if (alert.action === "fix-provider-application") {
-          return alert.failingSince
-            ? t("sync-failing-at-provider", {
-                bank,
-                date: formatShortDateForLocale(alert.failingSince, locale),
-              })
+          return date !== null
+            ? t("sync-failing-at-provider", { bank, date })
             : t("sync-failing-at-provider-no-date", { bank });
         }
-        return alert.failingSince
-          ? t("sync-failing", {
-              bank,
-              date: formatShortDateForLocale(alert.failingSince, locale),
-            })
+        if (alert.reason === "bank-not-responding") {
+          return date !== null
+            ? t("bank-not-responding", { bank, date })
+            : t("bank-not-responding-no-date", { bank });
+        }
+        return date !== null
+          ? t("sync-failing", { bank, date })
           : t("sync-failing-no-date", { bank });
+      }
     }
   };
 }

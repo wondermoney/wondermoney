@@ -70,6 +70,8 @@
       "consent-revoked": "{bank} ended access to your accounts. Reconnect to keep your transactions updating.",
       "sync-failing": "{bank} hasn’t updated since {date}. Reconnecting usually fixes this.",
       "sync-failing-no-date": "{bank} hasn’t updated for more than 2 days. Reconnecting usually fixes this.",
+      "bank-not-responding": "{bank} isn’t responding. Your data hasn’t updated since {date}. If this continues, try reconnecting.",
+      "bank-not-responding-no-date": "{bank} isn’t responding. If this continues, try reconnecting.",
       "sync-failing-at-provider": "{bank} hasn't updated since {date}: Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key, then reconnect each bank.",
       "sync-failing-at-provider-no-date": "{bank} hasn't updated for more than 2 days: Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key, then reconnect each bank.",
       "unknown-bank": "Your bank",
