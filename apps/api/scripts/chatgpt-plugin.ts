@@ -21,8 +21,9 @@
  *   scopes the authorization server knows.
  *
  * With `--urls` it also fetches every listing URL (each must answer 200 itself, not redirect) and
- * checks that the MCP endpoint asks for OAuth and serves its protected resource metadata. That
- * needs the network, so CI leaves it out.
+ * checks that the MCP endpoint asks for OAuth, serves its protected resource metadata, and that the
+ * OAuth endpoints in `mcp.json` are the ones its authorization server publishes. That needs the
+ * network, so CI leaves it out.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -236,7 +237,9 @@ for (const field of ['logo', 'composerIcon', 'logoDark', 'composerIconDark']) {
 // -- Review cases -----------------------------------------------------------------------------
 
 const tools = new Set<string>(AI_TOOL_NAMES);
-const cases = objectAt(objectAt(openai['review'])['test_cases']);
+const review = objectAt(openai['review']);
+httpsUrl('plugin.json review.demo_recording_url', review['demo_recording_url'], 2048);
+const cases = objectAt(review['test_cases']);
 const positive = Array.isArray(cases['positive']) ? cases['positive'] : [];
 const negative = Array.isArray(cases['negative']) ? cases['negative'] : [];
 if (positive.length !== 5) fail('plugin.json review.test_cases.positive', `${positive.length} cases; initial review needs exactly 5`);
@@ -270,6 +273,12 @@ for (const [locale, translation] of Object.entries(translations)) {
 const servers = Object.entries(objectAt(mcp['mcpServers']));
 if (servers.length !== 1) fail('mcp.json mcpServers', `${servers.length} servers; plugin-level review cases need exactly one`);
 const knownScopes = new Set<string>(MCP_OAUTH_SCOPES);
+/** The endpoints the upload requires for a `dcr` client, and their names in the server's metadata. */
+const OAUTH_ENDPOINTS = {
+  authorizationUrl: 'authorization_endpoint',
+  registrationUrl: 'registration_endpoint',
+  tokenUrl: 'token_endpoint',
+} as const;
 for (const [serverName, value] of servers) {
   const where = `mcp.json mcpServers.${serverName}`;
   const server = objectAt(value);
@@ -278,6 +287,7 @@ for (const [serverName, value] of servers) {
   if (Object.keys(objectAt(server['headers'])).length > 0) fail(`${where}.headers`, 'public submission rejects non-empty server headers');
   const auth = objectAt(objectAt(objectAt(server['extensions'])['com.openai'])['auth']);
   if (auth['type'] !== 'oauth' && auth['type'] !== 'mixed') fail(`${where} auth.type`, 'the MCP server needs OAuth (`oauth`)');
+  for (const field of Object.keys(OAUTH_ENDPOINTS)) httpsUrl(`${where} auth.${field}`, auth[field], 2048);
   const client = objectAt(auth['client']);
   if (client['mode'] !== 'dcr') fail(`${where} auth.client.mode`, 'the server registers clients dynamically: use `dcr`');
   if ('clientId' in client) fail(`${where} auth.client.clientId`, 'a dcr client carries no client ID');
@@ -299,6 +309,7 @@ if (checkUrls) {
   const listingUrls = [
     author['url'], plugin['homepage'], plugin['repository'],
     ui['websiteURL'], ui['supportURL'], ui['privacyPolicyURL'], ui['termsOfServiceURL'],
+    review['demo_recording_url'],
   ].filter((url): url is string => typeof url === 'string');
   for (const url of new Set(listingUrls)) {
     const response = await tryFetch(url, { redirect: 'manual' });
@@ -327,7 +338,28 @@ if (checkUrls) {
     const metadata = await tryFetch(metadataUrl);
     if (metadata instanceof Error) fail(where, `${metadataUrl}: ${metadata.message}`);
     else if (metadata.status !== 200) fail(where, `${metadataUrl} answered ${metadata.status}`);
-    else console.log(`401 ${url}, OAuth metadata 200 at ${metadataUrl}`);
+    else {
+      console.log(`401 ${url}, OAuth metadata 200 at ${metadataUrl}`);
+      const issuers = objectAt(await metadata.json().catch(() => undefined))['authorization_servers'];
+      const issuer: unknown = Array.isArray(issuers) ? issuers[0] : undefined;
+      if (typeof issuer !== 'string' || !URL.canParse(issuer)) {
+        fail(where, `${metadataUrl} names no authorization server`);
+        continue;
+      }
+      // RFC 8414: the well-known segment goes between the issuer's host and its path.
+      const { origin, pathname } = new URL(issuer);
+      const issuerUrl = `${origin}/.well-known/oauth-authorization-server${pathname === '/' ? '' : pathname}`;
+      const issuerMetadata = await tryFetch(issuerUrl);
+      if (issuerMetadata instanceof Error || issuerMetadata.status !== 200) {
+        fail(where, `${issuerUrl}: ${issuerMetadata instanceof Error ? issuerMetadata.message : `answered ${issuerMetadata.status}`}`);
+        continue;
+      }
+      const published = objectAt(await issuerMetadata.json().catch(() => undefined));
+      const auth = objectAt(objectAt(objectAt(objectAt(value)['extensions'])['com.openai'])['auth']);
+      for (const [field, key] of Object.entries(OAUTH_ENDPOINTS)) {
+        if (auth[field] !== published[key]) fail(`${where} auth.${field}`, `${String(auth[field])} is not the server's ${key} (${String(published[key])})`);
+      }
+    }
   }
 }
 
