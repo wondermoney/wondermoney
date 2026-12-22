@@ -93,12 +93,11 @@ function parseDateParam(value: string | null, edge: "start" | "end"): Date | und
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-function parseArrayParam(value: string | null): string[] {
+function parseKeyArrayParam(value: string | null): string[] {
   if (!value) return [];
-  return value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
+  return [...new Set(value.split(",").map((key) => key.trim()).filter(
+    (key) => /^[1-9]\d*$/.test(key) && Number.isSafeInteger(Number(key)),
+  ))];
 }
 
 function parseBoolParam(value: string | null): boolean {
@@ -141,22 +140,23 @@ export function buildReportFilters(
   member: MemberFilter = parseMemberFilter(searchParams.get(MEMBER_FILTER_PARAM)),
 ): ReportFilters {
   const memberKeys = memberKeysFor(member);
-  const defaultRange = getDefaultDateRange();
+  const toDate = parseDateParam(searchParams.get(PARAM_TO), "end") ?? endOfDay(new Date());
+  const fromDate = parseDateParam(searchParams.get(PARAM_FROM), "start");
   // A link or a hand-picked range can reach back further than the API accepts
   // (`MAX_REPORT_RANGE_DAYS`); it starts at the earliest day allowed instead,
   // which the picker then shows, rather than every report failing.
   const { from, to } = clampReportRange({
-    from: parseDateParam(searchParams.get(PARAM_FROM), "start") ?? defaultRange.from,
-    to: parseDateParam(searchParams.get(PARAM_TO), "end") ?? defaultRange.to,
+    from: fromDate && fromDate <= toDate ? fromDate : startOfDay(subMonths(toDate, 3)),
+    to: toDate,
   });
 
   return {
     fromDate: serializeDate(from),
     toDate: serializeDate(to),
-    accountKeys: parseArrayParam(searchParams.get(PARAM_ACCOUNTS)),
-    categoryKeys: parseArrayParam(searchParams.get(PARAM_CATEGORIES)),
-    merchantKeys: parseArrayParam(searchParams.get(PARAM_MERCHANTS)),
-    tagKeys: parseArrayParam(searchParams.get(PARAM_TAGS)),
+    accountKeys: parseKeyArrayParam(searchParams.get(PARAM_ACCOUNTS)),
+    categoryKeys: parseKeyArrayParam(searchParams.get(PARAM_CATEGORIES)),
+    merchantKeys: parseKeyArrayParam(searchParams.get(PARAM_MERCHANTS)),
+    tagKeys: parseKeyArrayParam(searchParams.get(PARAM_TAGS)),
     // Absent for everyone, so an unfiltered report keeps its request and query key.
     ...(memberKeys ? { memberKeys } : {}),
     currencyKey: searchParams.get(PARAM_CURRENCY) ?? undefined,

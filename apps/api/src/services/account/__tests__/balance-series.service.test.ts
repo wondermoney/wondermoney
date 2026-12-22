@@ -531,6 +531,23 @@ describe('the daily balance series', () => {
       expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
     });
 
+    it('does not chart zero for a day with no convertible account balances', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const partner = await addPartner(em, owner, { currency: usd });
+      const checking = await account(em, owner, 1000, { currency: usd, owner: partner });
+      await row(em, owner, checking, -100, 1000, '2026-12-13T10:00:00.000Z', { appuser: partner, currency: usd });
+      await addRate(em, usd, owner.currency, 0.9, '2026-12-13T00:00:00.000Z');
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+      expect(result.points).toEqual([
+        { balance: 900, dailyAmount: 90, date: '2026-12-13' },
+        { balance: 900, dailyAmount: 0, date: '2026-12-14' },
+      ]);
+      expect(result.completeness).toMatchObject({ isComplete: false, partialDays: true });
+    });
+
     it('treats an ownerless account with rows as being in its own currency', async () => {
       const em = db.em();
       const owner = await household(em);

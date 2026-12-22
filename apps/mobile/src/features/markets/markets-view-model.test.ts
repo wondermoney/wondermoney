@@ -222,13 +222,18 @@ describe('mergeCompanyInfo', () => {
 })
 
 describe('mapHistoricalPrice', () => {
-  it('converts close prices to index-positioned chart points, dropping null closes', () => {
+  it('plots prices in calendar order with actual day intervals and skips null closes', () => {
     const points = mapHistoricalPrice([
+      { adjClose: null, close: 110, date: '2026-07-07', high: null, low: null, open: null, volume: null },
       { adjClose: null, close: 100, date: '2026-07-01', high: null, low: null, open: null, volume: null },
       { adjClose: null, close: null, date: '2026-07-02', high: null, low: null, open: null, volume: null },
       { adjClose: null, close: 110, date: '2026-07-03', high: null, low: null, open: null, volume: null },
     ])
-    expect(points).toEqual([{ x: 0, value: 100 }, { x: 1, value: 110 }])
+    expect(points).toEqual([
+      { x: Date.parse('2026-07-01'), value: 100 },
+      { x: Date.parse('2026-07-03'), value: 110 },
+      { x: Date.parse('2026-07-07'), value: 110 },
+    ])
   })
 
   it('maps an empty list to an empty list', () => {

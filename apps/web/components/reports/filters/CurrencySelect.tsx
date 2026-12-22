@@ -17,6 +17,8 @@ interface CurrencySelectProps {
   className?: string;
 }
 
+const ALL_CURRENCIES = "__all__";
+
 export function CurrencySelect({
   currencies,
   value,
@@ -28,12 +30,13 @@ export function CurrencySelect({
   return (
     <Select
       value={value ?? ""}
-      onValueChange={(next) => onChange(next || undefined)}
+      onValueChange={(next) => onChange(next === ALL_CURRENCIES ? undefined : next)}
     >
       <SelectTrigger className={className} aria-label={t("currency")}>
         <SelectValue placeholder={t("placeholder.allCurrencies")} />
       </SelectTrigger>
       <SelectContent>
+        <SelectItem value={ALL_CURRENCIES}>{t("placeholder.allCurrencies")}</SelectItem>
         {currencies.map((currency) => (
           <SelectItem key={currency.key} value={currency.key}>
             {currency.name}

@@ -32,6 +32,7 @@ import {
   useSaveHoldingPriceOverride,
 } from "@/lib/api/portfolio/useHoldingPriceOverrides";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
+import { formatLocaleNumberInput } from "@/lib/utils/number";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { getManualPriceDates, getMarketPriceProviderNames, isIsoCalendarDate, parsePositivePrice, toHoldingPriceChartRows } from "./holding-price-utils";
@@ -43,7 +44,11 @@ type Props = { holding: PortfolioHolding; enabled: boolean };
  * change or remove a manual price for a day. Prices are in the security's own currency, which
  * the price history reports (the holding's figures are in the viewer's currency).
  */
-export function HoldingPriceHistory({ holding, enabled }: Props) {
+export function HoldingPriceHistory(props: Props) {
+  return <HoldingPriceHistoryForAsset key={props.holding.financialAssetKey} {...props} />;
+}
+
+function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
   const t = useTranslations();
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
@@ -75,10 +80,10 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   const savedPrice = dayOverride === undefined
     ? manualPoints.find((point) => point.date === date)?.price
     : dayOverride?.price;
-  const price = priceDraft ?? (savedPrice === undefined ? "" : String(savedPrice));
+  const price = priceDraft ?? formatLocaleNumberInput(savedPrice, locale);
   // Until the member types a note, show the one saved for the day.
   const noteValue = note ?? dayOverride?.note ?? "";
-  const priceNumber = parsePositivePrice(price);
+  const priceNumber = parsePositivePrice(price, locale);
   const dayReady = day.data?.date === date && !day.isError && !day.isFetching;
   const canSave = validDate && dayReady && priceNumber !== null && currency !== null && !demoBlocked;
   // Prices are for calendar days, so they are formatted in UTC, never shifted by the viewer's zone.
@@ -233,10 +238,8 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
               <Input
                 id="holding-price-value"
                 className="font-mono"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
                 value={price}
                 onChange={(event) => setPriceDraft(event.target.value)}
                 aria-invalid={Boolean(price) && priceNumber === null}

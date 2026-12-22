@@ -9,6 +9,7 @@ import type { HoldingPriceHistory as History } from "@/lib/api/portfolio/useHold
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
 import messages from "../../messages/en/common.json";
+import portugueseMessages from "../../messages/pt/common.json";
 
 const state = vi.hoisted(() => ({
   history: {
@@ -174,4 +175,26 @@ test("can retry the price lookup without losing the price draft", () => {
 
   assert.equal(state.refetchDay.mock.calls.length, 1);
   assert.equal(price.value, "14.75");
+});
+
+test("saves a decimal-comma price in a Portuguese session", async () => {
+  state.save.mockResolvedValue({});
+  render(<NextIntlClientProvider locale="pt" messages={portugueseMessages} timeZone="UTC"><HoldingPriceHistory holding={holding} enabled /></NextIntlClientProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  fireEvent.change(screen.getByLabelText("Preço (USD)"), { target: { value: "12,3456" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar preço" }));
+
+  await waitFor(() => assert.equal(state.save.mock.calls.length, 1));
+  assert.equal(state.save.mock.calls[0]?.[0].price, 12.3456);
+});
+
+test("discards the previous asset's draft when the holding changes", () => {
+  const view = mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Price (USD)"), { target: { value: "81.25" } });
+  view.rerender(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><HoldingPriceHistory holding={{ ...holding, financialAssetKey: 8 }} enabled /></NextIntlClientProvider>);
+
+  assert.ok(!screen.queryByRole("dialog"), "the previous holding's dialog should be closed");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Price (USD)").value, "12");
 });

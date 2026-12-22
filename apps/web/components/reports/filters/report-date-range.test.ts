@@ -50,6 +50,24 @@ describe.each(["Europe/Lisbon", "America/New_York", "Australia/Sydney"])(
       expect(filters.toDate).toBe(new Date(2026, 2, 8, 23, 59, 59, 999).toISOString());
     });
 
+    it("anchors the fallback start to the linked end even for an old report", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 11, 22, 12));
+      const filters = buildReportFilters(new URLSearchParams({ to: "2025-03-31" }), zone);
+      expect(filters.fromDate).toBe(new Date(2024, 11, 31).toISOString());
+      expect(filters.toDate).toBe(new Date(2025, 2, 31, 23, 59, 59, 999).toISOString());
+      expect(isReportRangeAllowed(filters.fromDate, filters.toDate)).toBe(true);
+    });
+
+    it("recovers a link with a start after its end", () => {
+      const filters = buildReportFilters(
+        new URLSearchParams({ from: "2026-09-10", to: "2026-09-01" }),
+        zone,
+      );
+      expect(filters.fromDate).toBe(new Date(2026, 5, 1).toISOString());
+      expect(isReportRangeAllowed(filters.fromDate, filters.toDate)).toBe(true);
+    });
+
     it("sends an All time range the API accepts, whatever day it is", () => {
       for (let offset = 0; offset < 366; offset += 1) {
         const now = new Date(2026, 0, 1 + offset, 12);

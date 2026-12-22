@@ -53,7 +53,7 @@ function queryStringOf(call: CapturedRequest): string {
 }
 
 const PERIOD = new URLSearchParams({
-  accounts: "acc-1,acc-2",
+  accounts: "11,12",
   from: "2026-07-31T22:00:00.000Z",
   to: "2026-08-31T21:59:59.999Z",
 });
@@ -116,7 +116,7 @@ test("an unknown calendar is absent from the query string, never invalid", async
   assert.doesNotMatch(queryStringOf(calls[0]), /timezone/);
   // The rest of the envelope still travels, so the report is only missing its
   // calendar hint — the API then applies its documented default.
-  assert.match(queryStringOf(calls[0]), /accountKeys=acc-1&accountKeys=acc-2/);
+  assert.match(queryStringOf(calls[0]), /accountKeys=11&accountKeys=12/);
 });
 
 test("the spending-vs-normal request names its month and the viewer's calendar", async () => {

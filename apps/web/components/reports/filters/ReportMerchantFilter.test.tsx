@@ -385,3 +385,11 @@ test("names the first fifty of more linked merchants than one request may ask fo
   );
   assert.deepEqual(keyedRequests(), [linked.slice(0, 50).join(",")]);
 });
+
+test("fills a free lookup slot when an already named merchant is removed", async () => {
+  link.merchantKeys = Array.from({ length: 51 }, (_, index) => String(index + 201));
+  const user = renderClosedBar();
+  await screen.findByRole("button", { name: "Remove Shop 201 filter" });
+  await user.click(screen.getByRole("button", { name: "Remove Shop 201 filter" }));
+  await screen.findByRole("button", { name: "Remove Shop 251 filter" });
+});
