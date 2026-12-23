@@ -13,6 +13,7 @@ import DataExport from "./DataExport";
 
 const state = vi.hoisted(() => ({
   latest: null as DataExportItem | null,
+  status: "success",
   refetch: vi.fn(),
   start: vi.fn(),
   showError: vi.fn(),
@@ -23,7 +24,12 @@ vi.mock("sonner", () => ({ toast: { error: state.showError } }));
 vi.mock("@/lib/api/user/useDataExport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user/useDataExport")>()),
   downloadStreamedDataExport: vi.fn(),
-  useLatestDataExport: () => ({ data: state.latest, refetch: state.refetch }),
+  useLatestDataExport: () => ({
+    data: state.status === "success" ? state.latest : undefined,
+    isPending: state.status === "pending",
+    isError: state.status === "error",
+    refetch: state.refetch,
+  }),
   useRefreshDataExports: () => () => Promise.resolve(),
   useStartDataExport: () => ({ mutateAsync: state.start, isPending: false }),
 }));
@@ -33,6 +39,7 @@ afterEach(() => {
   state.start.mockReset();
   state.refetch.mockReset();
   state.latest = null;
+  state.status = "success";
   state.showError.mockClear();
 });
 
@@ -63,6 +70,21 @@ function renderExport() {
     </NextIntlClientProvider>,
   );
 }
+
+test("waits for the latest export before offering to start another", () => {
+  state.status = "pending";
+  renderExport();
+  assert.equal(Boolean(screen.queryByRole("button", { name: enCommon["privacy-data-export-cta"] })), false);
+  assert.equal(screen.getByRole("status").textContent, enCommon.loading);
+});
+
+test("offers to retry an unreadable export status", async () => {
+  state.status = "error";
+  renderExport();
+  assert.equal(Boolean(screen.queryByRole("button", { name: enCommon["privacy-data-export-cta"] })), false);
+  await userEvent.click(screen.getByRole("button", { name: enCommon.retry }));
+  assert.equal(state.refetch.mock.calls.length, 1);
+});
 
 async function protectWith(password: string, confirmation = password) {
   const user = userEvent.setup();

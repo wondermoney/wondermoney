@@ -1,6 +1,8 @@
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
+import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
+import { initMobileI18n } from '@/lib/i18n'
 
 import { InstallmentPlanCreateRoute } from './installment-plan-create-route'
 import type { InstallmentPlanCreateScreenProps } from './installment-plan-create-screen'
@@ -8,6 +10,7 @@ import { planDetailFixture, suggestionFixture } from './test-fixtures'
 
 const mockReplace = jest.fn()
 const mockCreate = jest.fn()
+const mockUseAccount = jest.fn()
 const mockUseSuggestions = jest.fn()
 let mockParams: { accountId?: string; suggestion?: string } = {}
 let captured: InstallmentPlanCreateScreenProps | null = null
@@ -18,7 +21,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
 }))
 jest.mock('@/features/accounts/use-account', () => ({
-  useAccount: () => ({ isLoading: false, data: { account: { currencyKey: { code: 'EUR' } } } }),
+  useAccount: () => mockUseAccount(),
 }))
 jest.mock('./use-installment-plans', () => ({ useInstallmentSuggestions: (...args: unknown[]) => mockUseSuggestions(...args) }))
 jest.mock('./use-installment-plan-mutations', () => ({
@@ -38,6 +41,7 @@ describe('InstallmentPlanCreateRoute', () => {
     mockParams = { accountId: '7' }
     mockReplace.mockReset()
     mockCreate.mockReset()
+    mockUseAccount.mockReset().mockReturnValue({ isLoading: false, data: { account: { currencyKey: { code: 'EUR' } } } })
     mockUseSuggestions.mockReset()
     mockUseSuggestions.mockReturnValue({ isLoading: false, data: { suggestions: [suggestionFixture] } })
     captured = null
@@ -68,6 +72,26 @@ describe('InstallmentPlanCreateRoute', () => {
     const view = await render(<InstallmentPlanCreateRoute />)
     expect(view.getByText('blank')).toBeOnTheScreen()
     expect(captured?.suggestionUnavailable).toBe(true)
+  })
+
+  it('retries a failed suggestion read before opening a plan editor', async () => {
+    mockParams = { accountId: '7', suggestion: suggestionFixture.key }
+    const refetch = jest.fn().mockResolvedValue(undefined)
+    mockUseSuggestions.mockReturnValue({ isLoading: false, isError: true, refetch })
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><InstallmentPlanCreateRoute /></I18nextProvider>)
+    expect(view.queryByText('blank')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open a plan editor for a missing account even if suggestions are cached', async () => {
+    mockParams = { accountId: '7', suggestion: suggestionFixture.key }
+    mockUseAccount.mockReturnValue({ isLoading: false, isNotFound: true })
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><InstallmentPlanCreateRoute /></I18nextProvider>)
+    expect(view.getByText('Account not found')).toBeOnTheScreen()
+    expect(captured).toBeNull()
   })
 
   it('stays on the form with the reason when the API refuses the plan', async () => {
