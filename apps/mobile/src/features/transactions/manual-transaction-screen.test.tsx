@@ -55,6 +55,13 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it('lets the user retry unavailable transaction details', async () => {
+    const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ metadataError: true, onRetryMetadata })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
   it('selects the default transaction type once its metadata loads', async () => {
     const { view, rerender } = await renderScreen({ types: [], loading: true })
     await rerender({ types: baseProps.types, loading: false })

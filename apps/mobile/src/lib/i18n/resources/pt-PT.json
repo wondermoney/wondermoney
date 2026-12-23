@@ -1236,7 +1236,7 @@
     "helper": "Regista manualmente uma transação. Nada é guardado antes da revisão e confirmação.",
     "back": "Voltar",
     "loading": "A carregar detalhes da transação",
-    "metadataError": "Não foi possível verificar as contas, tipos, moedas, comerciantes ou categorias. Volta atrás e tenta mais tarde.",
+    "metadataError": "Não foi possível carregar os detalhes necessários para adicionar uma transação.",
     "choose": "Escolher",
     "account": "Conta",
     "date": "Data",

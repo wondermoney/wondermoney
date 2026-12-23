@@ -148,6 +148,9 @@ export function AccountTransactionEditSheet({
     reset,
     formState: { isSubmitting },
   } = form;
+  const changeOpen = (open: boolean) => {
+    if (!isSubmitting) onOpenChange(open);
+  };
   const watchedAmount = useWatch({
     control: form.control,
     name: "updatedAmount",
@@ -310,7 +313,7 @@ export function AccountTransactionEditSheet({
   };
 
   return (
-    <EditSheet open={isOpen} onOpenChange={onOpenChange}>
+    <EditSheet open={isOpen} onOpenChange={changeOpen}>
       <EditContent
         className={
           isDesktop
@@ -409,14 +412,14 @@ export function AccountTransactionEditSheet({
                 categories={categories}
                 amountChanged={amountFieldChanged}
                 disabled={isSubmitting}
-                onRemoved={() => onOpenChange(false)}
+                onRemoved={() => changeOpen(false)}
               />
               {/* Shared with an expense group: who paid and each person's share. Saves at once. */}
               <TransactionExpenseGroupField
                 transaction={transaction}
                 categories={categories}
                 disabled={isSubmitting}
-                onChanged={() => onOpenChange(false)}
+                onChanged={() => changeOpen(false)}
               />
               {/* Money in paying back an expense, or what paid this expense back. Saves at once. */}
               <TransactionReimbursementField
@@ -564,7 +567,8 @@ export function AccountTransactionEditSheet({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            onClick={() => changeOpen(false)}
           >
             {t("cancel")}
           </Button>

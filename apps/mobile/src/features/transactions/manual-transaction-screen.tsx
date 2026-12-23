@@ -63,10 +63,12 @@ export type ManualTransactionScreenProps = Readonly<{
   initialAccountId: number | null
   loading: boolean
   metadataError: boolean
+  retryingMetadata?: boolean
   pending: boolean
   outcome: ManualTransactionFailure | null
   onMerchantSearch: (value: string) => void
   onBack: () => void
+  onRetryMetadata?: () => Promise<void>
   onEdit: () => void
   onSubmit: (value: FrozenManualTransaction) => Promise<void>
   onInspect: (value: FrozenManualTransaction) => void
@@ -122,10 +124,12 @@ export function ManualTransactionScreen({
   initialAccountId,
   loading,
   metadataError,
+  retryingMetadata,
   pending,
   outcome,
   onMerchantSearch,
   onBack,
+  onRetryMetadata,
   onEdit,
   onSubmit,
   onInspect,
@@ -252,7 +256,7 @@ export function ManualTransactionScreen({
   }
 
   if (loading) return <StatePage palette={palette} title={t('transactionCreate.loading')} onBack={onBack} progress />
-  if (metadataError) return <StatePage palette={palette} title={t('transactionCreate.metadataError')} onBack={onBack} />
+  if (metadataError) return <StatePage palette={palette} title={t('transactionCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} retrying={retryingMetadata} />
 
   const direction = selectedType ? transactionDirection(selectedType.name) : null
   const localizedType = selectedType ? formatManualTransactionType(t, selectedType.name) : ''
@@ -444,13 +448,14 @@ function ReviewRow({ label, value, data = false, first = false }: { label: strin
   )
 }
 
-function StatePage({ palette, title, onBack, progress = false }: { palette: Palette; title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ palette, title, onBack, progress = false, onRetry, retrying = false }: { palette: Palette; title: string; onBack: () => void; progress?: boolean; onRetry?: () => Promise<void>; retrying?: boolean }) {
   const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('transactionCreate.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} loading={retrying} onPress={onRetry} variant="outline" /> : null}
       </View>
     </SafeAreaView>
   )

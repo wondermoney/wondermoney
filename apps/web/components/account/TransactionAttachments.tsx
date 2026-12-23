@@ -3,10 +3,11 @@
 import { FileText, Paperclip, Upload, X } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Dropzone, { type FileRejection } from "react-dropzone";
 import { toast } from "sonner";
 
+import DataLoadError from "@/components/ui/DataLoadError";
 import {
   TRANSACTION_ATTACHMENT_MAX_FILES,
   TRANSACTION_ATTACHMENT_MAX_SIZE_BYTES,
@@ -88,13 +89,15 @@ export function TransactionAttachments({ disabled = false, transactionKey }: Pro
     setUploading(true);
     try {
       for (const file of accepted) {
-        await upload.mutateAsync(file);
+        try {
+          await upload.mutateAsync(file);
+        } catch (error) {
+          toast.error(
+            getApiErrorMessage(error) ?? t("transactionAttachments.upload-failed"),
+            { description: file.name, duration: 9000 },
+          );
+        }
       }
-    } catch (error) {
-      toast.error(
-        getApiErrorMessage(error) ?? t("transactionAttachments.upload-failed"),
-        { duration: 9000 },
-      );
     } finally {
       setUploading(false);
     }
@@ -125,43 +128,49 @@ export function TransactionAttachments({ disabled = false, transactionKey }: Pro
         {t("transactionAttachments.description")}
       </p>
 
-      <Dropzone
-        accept={ACCEPTED_ATTACHMENTS}
-        disabled={isDisabled}
-        maxFiles={remaining}
-        maxSize={TRANSACTION_ATTACHMENT_MAX_SIZE_BYTES}
-        multiple
-        noPaste
-        onDrop={onDrop}
-      >
-        {({ getInputProps, getRootProps, isDragActive }) => (
-          <div
-            {...getRootProps()}
-            className={cn(
-              "border-input-stroke/60 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition",
-              "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden",
-              isDragActive && "bg-muted",
-              isDisabled && "pointer-events-none opacity-60",
-            )}
-          >
-            <input {...getInputProps()} />
-            <Upload className="text-muted-foreground size-5" aria-hidden="true" />
-            <p className="text-sm font-medium">
-              {uploading
-                ? t("transactionAttachments.uploading")
-                : remaining === 0
-                  ? t("transactionAttachments.limit-reached")
-                  : t("transactionAttachments.drop-title")}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t("transactionAttachments.drop-hint", {
-                count: remaining,
-                maxSize: formatSize(TRANSACTION_ATTACHMENT_MAX_SIZE_BYTES),
-              })}
-            </p>
-          </div>
-        )}
-      </Dropzone>
+      {attachments.isError ? (
+        <DataLoadError error={attachments.error} onRetry={() => void attachments.refetch()} />
+      ) : attachments.isPending ? (
+        <p role="status" className="text-muted-foreground text-sm">{t("loading")}</p>
+      ) : attachments.data ? (
+        <Dropzone
+          accept={ACCEPTED_ATTACHMENTS}
+          disabled={isDisabled}
+          maxFiles={remaining}
+          maxSize={TRANSACTION_ATTACHMENT_MAX_SIZE_BYTES}
+          multiple
+          noPaste
+          onDrop={onDrop}
+        >
+          {({ getInputProps, getRootProps, isDragActive }) => (
+            <div
+              {...getRootProps()}
+              className={cn(
+                "border-input-stroke/60 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center transition",
+                "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden",
+                isDragActive && "bg-muted",
+                isDisabled && "pointer-events-none opacity-60",
+              )}
+            >
+              <input {...getInputProps()} />
+              <Upload className="text-muted-foreground size-5" aria-hidden="true" />
+              <p className="text-sm font-medium">
+                {uploading
+                  ? t("transactionAttachments.uploading")
+                  : remaining === 0
+                    ? t("transactionAttachments.limit-reached")
+                    : t("transactionAttachments.drop-title")}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {t("transactionAttachments.drop-hint", {
+                  count: remaining,
+                  maxSize: formatSize(TRANSACTION_ATTACHMENT_MAX_SIZE_BYTES),
+                })}
+              </p>
+            </div>
+          )}
+        </Dropzone>
+      ) : null}
 
       {attachments.data && attachments.data.length > 0 ? (
         <ul className="flex flex-wrap gap-3">
@@ -171,7 +180,7 @@ export function TransactionAttachments({ disabled = false, transactionKey }: Pro
                 attachment={attachment}
                 disabled={disabled}
                 formatSize={formatSize}
-                onDelete={() => void onDelete(attachment)}
+                onDelete={() => onDelete(attachment)}
               />
             </li>
           ))}
@@ -185,7 +194,7 @@ interface TileProps {
   attachment: TransactionAttachment;
   disabled: boolean;
   formatSize: (bytes: number) => string;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
 }
 
 function AttachmentTile({
@@ -196,6 +205,20 @@ function AttachmentTile({
 }: TileProps) {
   const t = useTranslations();
   const isImage = attachment.contentType.startsWith("image/");
+  const deleting = useRef(false);
+  const [pending, setPending] = useState(false);
+
+  const deleteAttachment = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
+    setPending(true);
+    try {
+      await onDelete();
+    } finally {
+      deleting.current = false;
+      setPending(false);
+    }
+  };
 
   return (
     <div className="group border-border relative w-24 rounded-md border">
@@ -235,7 +258,8 @@ function AttachmentTile({
         })}
         className="absolute -top-2 -right-2 size-6"
         disabled={disabled}
-        onClick={onDelete}
+        loading={pending}
+        onClick={() => void deleteAttachment()}
         size="icon"
         type="button"
         variant="secondary"

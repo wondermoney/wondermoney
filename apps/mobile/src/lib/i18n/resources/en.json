@@ -1236,7 +1236,7 @@
     "helper": "Record one transaction manually. Nothing is saved until you review and confirm it.",
     "back": "Back",
     "loading": "Loading transaction details",
-    "metadataError": "The accounts, transaction types, currencies, merchants, or categories could not be verified. Go back and try again later.",
+    "metadataError": "Could not load the details needed to add a transaction.",
     "choose": "Choose",
     "account": "Account",
     "date": "Date",
