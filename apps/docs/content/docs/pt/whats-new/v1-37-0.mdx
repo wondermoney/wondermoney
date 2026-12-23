@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.37.0
+description: Importações mais claras quando a IA precisa de um email verificado, e saldos certos enquanto uma importação decorre.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.0)
+
+## Atualizar
+
+Nada a fazer: não há migrações nem definições novas.
+
+## Novo
+
+- **As importações dizem porque é que a IA não associou as colunas.** Quando é preciso um email verificado, ou o limite do dia já foi usado, a importação avisa-te. Verifica o email e [volta a tentar a associação](/pt/docs/accounts-transactions/import-transactions-csv) sem carregar o ficheiro outra vez.
+
+## Correções
+
+- **Saldos das contas:** continuam certos quando adicionas uma transação enquanto uma importação está a terminar, quando são adicionadas duas ao mesmo tempo, e quando a conta tem transações ocultas.
+- **Importação de extratos:** as linhas que apagaste podem ser importadas de novo, as descrições longas são encurtadas em vez de falharem, e cancelar já não interrompe uma importação que está a guardar.
+- **Ficheiros CSV, YNAB e Actual Budget:** as datas impossíveis e os valores ilegíveis são assinalados para reveres, em vez de adivinhados.
+- **Assistente de orçamento:** já não falha quando o navegador está a traduzir a página.
+- **Empréstimos, operações, objetivos, orçamentos e planos de prestações:** as tuas alterações mantêm-se quando os dados são atualizados, e só é guardado o que mudaste.
+- **Relatórios e fluxo de caixa:** já não aparecem valores antigos enquanto um filtro novo carrega, e os meses incompletos são explicados.
+- **Configuração inicial, cópias de segurança, anexos e definições:** quando algo não carrega, podes tentar de novo no mesmo sítio.
+
+## Aplicação móvel
+
+As correções chegam à aplicação 1.0.22 para iOS e Android como atualização automática. Guardar uma transação à mão já não mostra um erro depois de ela ter sido guardada, e os mercados, bens, orçamentos, empréstimos e relatórios mantêm os últimos valores no ecrã quando uma atualização falha.
+
+## Agradecimentos
+
+- @nip10
