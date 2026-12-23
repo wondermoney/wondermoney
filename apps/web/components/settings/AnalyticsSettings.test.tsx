@@ -68,8 +68,8 @@ afterEach(() => {
   state.mutate.mockReset();
 });
 
-function renderPanel(data: Record<string, unknown> = { available: true, crashReportsEnabled: true, enabled: true }) {
-  state.query = { data, isPending: false, isError: false, refetch: () => {} };
+function renderPanel(data: Record<string, unknown> = { available: true, crashReportsEnabled: true, enabled: true }, query = {}) {
+  state.query = { data, isPending: false, isError: false, refetch: () => {}, ...query };
   render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <AnalyticsSettings />
@@ -192,4 +192,15 @@ test("a server that records service events still offers the analytics switch wit
 
   assert.ok(switchNamed("Usage analytics"));
   assert.equal(screen.queryByRole("switch", { name: "Crash reports" }), null);
+});
+
+test("offers to retry a failed availability check on a server-only analytics setup", async () => {
+  state.analytics = false;
+  state.sentryDsn = null;
+  const refetch = vi.fn();
+  renderPanel(undefined, { data: undefined, isError: true, refetch });
+
+  assert.equal(screen.getByRole("alert").textContent?.includes(enMessages.analyticsSettings.loadError), true);
+  await userEvent.click(screen.getByRole("button", { name: enMessages.analyticsSettings.retry }));
+  assert.equal(refetch.mock.calls.length, 1);
 });

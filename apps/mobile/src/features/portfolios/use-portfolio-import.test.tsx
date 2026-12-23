@@ -207,6 +207,59 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
+  const blocked = { aiNotUsedReason: 'email_verification_required', importSessionId: 1, mappingSource: 'disabled', status: 'needs_column_mapping' }
+
+  it('matches again on the same upload once the email is verified', async () => {
+    mockWrite
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce(blocked)
+      .mockResolvedValueOnce(blocked)
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce(suggestion)
+      .mockResolvedValueOnce(confirmMapping)
+    mockUpload.mockResolvedValue(undefined)
+    mockRead.mockResolvedValueOnce(needsMapping).mockResolvedValueOnce(readyPreview)
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required' })
+
+    // Still unverified, then offline: neither gives up the upload.
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required', matchRetried: true })
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(hook.result.current.state).toEqual({ phase: 'failed', reason: 'network', aiNotUsedReason: 'email_verification_required' })
+
+    await act(async () => { await hook.result.current.retryMatch() })
+    expect(hook.result.current.state).toEqual({ phase: 'review', preview: readyPreview })
+    expect(mockUpload).toHaveBeenCalledTimes(1)
+    expect(captured.mock.calls).toEqual([
+      ['import_started', broker],
+      ['import_failed', { ...broker, step: 'mapping' }],
+      ['import_mapped', broker],
+    ])
+    await hook.unmount(); client.clear()
+  })
+
+  it('has nothing to match again when AI was not what was missing', async () => {
+    mockWrite
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce(parseTrigger)
+      .mockResolvedValueOnce({ ...blocked, aiNotUsedReason: undefined })
+    mockUpload.mockResolvedValue(undefined)
+    mockRead.mockResolvedValueOnce(needsMapping)
+
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
+    await act(async () => { await hook.result.current.start(file) })
+    await act(async () => { await hook.result.current.retryMatch() })
+
+    expect(mockWrite).toHaveBeenCalledTimes(3)
+    await hook.unmount(); client.clear()
+  })
+
   it('still reaches review with a disabled confirm when rows need asset review', async () => {
     mockWrite
       .mockResolvedValueOnce(session)

@@ -115,6 +115,12 @@ describe('HoldingDetailScreen', () => {
     expect(view.getByText('Stock split')).toBeOnTheScreen()
   })
 
+  it('shows a trade with unknown settlement currency without borrowing the holding currency', async () => {
+    const activity = [{ amount: 25.125, cashCurrency: null, currency: null, id: 't1', itemType: 'TRANSACTION' as const, name: 'Apple Inc.', notes: null, portfolioId: 3, portfolioName: 'Broker', quantity: 1, split: null, ticker: 'AAPL', timestamp: '2026-07-20T09:00:00.000Z', transactionKey: 1, type: 'BUY', typeLabel: 'Buy', unitPrice: 25.125 }]
+    const { view } = await renderScreen({ status: 'loaded', holding, activity, refreshing: false })
+    expect(view.getByLabelText(/^Buy, .*25\.125$/)).toBeOnTheScreen()
+  })
+
   describe('privacy mode', () => {
     const position = { ...holding, quantity: 37.5 }
     const buy = { amount: 4125, cashCurrency: null, currency: 'EUR', id: 't1', itemType: 'TRANSACTION' as const, name: 'Apple Inc.', notes: null, portfolioId: 3, portfolioName: 'Broker', quantity: 37.5, split: null, ticker: 'AAPL', timestamp: '2026-07-20T00:00:00.000Z', transactionKey: 1, type: 'BUY', typeLabel: 'Buy', unitPrice: 110 }

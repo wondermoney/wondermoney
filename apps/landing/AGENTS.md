@@ -66,7 +66,7 @@ at build time, so a page's server render and its hydration see the same dictiona
 | Bing and IndexNow | `src/components/shared/SEO.astro`, `src/lib/indexNow.ts`, `src/pages/indexnow-key.txt.ts`, `scripts/indexnow-submit.mjs` | The `msvalidate.01` tag from `BING_SITE_VERIFICATION`; after a production build, the URLs the new sitemap adds, removes or re-dates are sent to IndexNow with `INDEXNOW_KEY`, never failing the deploy. The key route and the step are `packages/indexnow`, shared with the docs site. Both values live in Vercel; setup in `docs/ai-referral-measurement.md` at the repository root, step 4 |
 | Links to the app | `src/lib/appLinks.ts` | Sign-up, demo and FAQ on the hosted app in the page's language (`APP_LANGS`; English for `fr` and `de`, which the app lacks), the web app and the store listings; never write an `app.wonder.money` URL in a component |
 | Visual rules | `DESIGN.md` | Tokens shared with `apps/web/DESIGN.md` |
-| Redirects | `vercel.json` | Host-scoped 301s for retired pages |
+| Redirects | `redirects.json` | Host-scoped 301s for retired pages (compiled into container `nginx.conf`) |
 | Analytics and attribution | `src/lib/gtm.ts`, `posthog.ts`, `landingSource.ts`, `referrerClass.ts`, `curatedListTracking.ts` | PostHog is on by default with no banner, Google Tag Manager only with Advertising on; the visitor's switches are in `AnalyticsSettings.tsx` (footer link, `#analytics-settings`). How tool and list pages are tied to signups and activations, and how a visit's referrer becomes a coarse class (`ai_assistant`, `search`, `social`, `direct`, `other`), is in `docs/landing-attribution.md` at the repository root |
 
 ## CONVENTIONS
@@ -111,7 +111,7 @@ src/pages/index.astro         # Root redirect only
 - Preserve the `/` to `/pt` redirect unless the default-locale policy changes deliberately.
 - The standalone pages (`STANDALONE_PAGE_ROUTE_IDS` in `src/lib/routes.ts`) each have one route
   file per locale, named by that locale's slug. Their Portuguese-slug addresses in the other
-  locales are 301s in `vercel.json`; `src/lib/routes.test.ts` fails on a second copy or a missing
+  locales are 301s in `redirects.json`; `src/lib/routes.test.ts` fails on a second copy or a missing
   redirect.
 - Paid-traffic landing pages under `/{locale}/go/` are `noindex,follow` and kept out of the sitemap.
 - Older slugs of top-level, feature and tool pages live in `src/lib/legacySlugs.ts`. Astro config

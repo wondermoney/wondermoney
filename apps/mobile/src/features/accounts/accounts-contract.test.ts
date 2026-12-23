@@ -53,6 +53,14 @@ describe('accounts contract', () => {
     expect(createCreditCardStatementDetailEndpoint(12, '2026-03-31').schema.parse(detail)).toEqual(detail)
     expect(createCreditCardStatementDetailEndpoint(12, '2026-03-31').schema.safeParse({ statement: { ...statement, transactions: [{ ...detail.statement.transactions[0], transactionKey: 'private' }] } }).success).toBe(false)
   })
+  it('verifies statement calendar days including leap days', () => {
+    const statement = { periodStart: '2024-02-01', periodEnd: '2024-02-29', dueDate: '2024-03-10', charges: 42, payments: 0, balance: 42, availableCredit: 500, isCurrent: false, status: 'closed' }
+    const { schema } = createCreditCardStatementsEndpoint(12)
+    expect(schema.safeParse({ statements: [statement] }).success).toBe(true)
+    expect(schema.safeParse({ statements: [{ ...statement, dueDate: '2024-02-30' }] }).success).toBe(false)
+    expect(() => createCreditCardStatementDetailEndpoint(12, '2026-02-29')).toThrow(/statement date/i)
+  })
+
   it('pins the read endpoint, preserves server order, and accepts empty lists', () => {
     expect(accountsEndpoint).toMatchObject({ method: 'GET', path: '/v1/account' })
     expect(accountsResponseSchema.parse({ accounts: [{ ...account, accountKey: 2 }, account] }).accounts.map((row) => row.accountKey)).toEqual([2, 12])

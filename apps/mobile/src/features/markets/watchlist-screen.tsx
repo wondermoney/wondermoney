@@ -30,6 +30,8 @@ export type WatchlistScreenProps = {
   /** Web's empty state "Go to Explorer". Falls back to `onBack` when not supplied. */
   onOpenExplorer?: () => void
   onRetry: () => void | Promise<void>
+  refreshFailed?: boolean
+  onRetryQuotes?: () => void | Promise<void>
   onSelectSymbol: (symbol: string) => void
   onRemove: (symbol: string) => void
   /** The symbol whose remove mutation is currently in flight, or null if none is. */
@@ -42,7 +44,7 @@ export type WatchlistScreenProps = {
  * rows — the ticker's mark, symbol (16/500) and name (14 muted), the price with
  * its day change, and a filled star that removes the ticker.
  */
-export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSelectSymbol, onRemove, removingSymbol, failedRemoval }: WatchlistScreenProps) {
+export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, refreshFailed, onRetryQuotes, onSelectSymbol, onRemove, removingSymbol, failedRemoval }: WatchlistScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -72,6 +74,12 @@ export function WatchlistScreen({ state, onBack, onOpenExplorer, onRetry, onSele
       <ScrollView contentContainerStyle={marketsStyles.content}>
         <View style={marketsStyles.page}>
           <PageHeader description={t('watchlist.description')} title={t('navigation.watchlist')} />
+          {refreshFailed ? (
+            <Notice action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('watchlist.refreshFailed')} />
+          ) : null}
+          {onRetryQuotes ? (
+            <Notice action={<Button label={t('watchlist.retryQuotes')} onPress={onRetryQuotes} size="sm" variant="outline" />} message={t('watchlist.marketDataUnavailable')} />
+          ) : null}
           {failedRemoval ? <Notice message={t('watchlist.removeFailed', { symbol: failedRemoval })} tone="destructive" /> : null}
 
           {state.status === 'empty' ? (

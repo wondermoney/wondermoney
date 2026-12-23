@@ -62,7 +62,7 @@ export function reimbursementBadge(transaction: TransactionViewModel): Reimburse
   const role = reimbursementRoleOf(transaction)
   if (role === 'reimbursement') return 'reimbursement'
   if (role !== 'expense') return null
-  if (transaction.settlementAmount === null) return 'reimbursed'
+  if (transaction.settlementAmount === null) return 'review'
   const linked = active.reduce((sum, link) => sum + amountToUnits(reimbursementLinkAmount(link)), 0n)
   return linked >= amountToUnits(transaction.settlementAmount) ? 'reimbursed' : 'partly-reimbursed'
 }

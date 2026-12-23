@@ -22,6 +22,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useUpdatePortfolioTransaction from "@/lib/api/portfolio/useUpdatePortfolioTransaction";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import { requireOriginalTradePrice } from "@/lib/portfolio/transaction-original-price";
 import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
@@ -72,21 +73,23 @@ interface PortfolioTransactionEditModalProps {
 }
 
 const createFormSchema = (t: (key: string) => string, locale: string) =>
-  z.object({
-  transactionDate: z.date(),
-  financialTransactionTypeId: z.string(),
-  quantity: zLocaleNumber(locale, t("invalid-amount")),
-  unitPrice: zLocaleNumber(locale, t("invalid-amount")),
-  settlementCurrencyId: z.string(),
-  brokerId: z.string().optional(),
-  feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")),
-  feeCurrencyId: z.string().optional(),
-  originalUnitPrice: zOptionalLocaleNumber(locale, t("invalid-amount")),
-  originalCurrencyId: z.string().optional(),
-  notes: z.string().optional(),
-  hasFees: z.boolean().default(false),
-  addOriginalCurrency: z.boolean().default(false),
-});
+  z
+    .object({
+      transactionDate: z.date(),
+      financialTransactionTypeId: z.string(),
+      quantity: zLocaleNumber(locale, t("invalid-amount")),
+      unitPrice: zLocaleNumber(locale, t("invalid-amount")),
+      settlementCurrencyId: z.string(),
+      brokerId: z.string().optional(),
+      feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")),
+      feeCurrencyId: z.string().optional(),
+      originalUnitPrice: zOptionalLocaleNumber(locale, t("invalid-amount")),
+      originalCurrencyId: z.string().optional(),
+      notes: z.string().optional(),
+      hasFees: z.boolean().default(false),
+      addOriginalCurrency: z.boolean().default(false),
+    })
+    .superRefine(requireOriginalTradePrice(t));
 
 type FormProps = z.infer<ReturnType<typeof createFormSchema>>;
 
@@ -121,7 +124,8 @@ const PortfolioTransactionEditModal = (
   const { data: configsData, isLoading: isLoadingConfigs } = useConfigs();
   const updateMutation = useUpdatePortfolioTransaction();
 
-  const hasFees = data.feeAmount != null && Number(data.feeAmount) > 0;
+  const feeAmount = Number(data.feeAmount);
+  const hasFees = Number.isFinite(feeAmount) && feeAmount !== 0;
   const hasOriginalCurrency =
     data.originalUnitPrice != null && Number(data.originalUnitPrice) > 0;
   const selectableTransactionTypes = configsData
@@ -132,8 +136,6 @@ const PortfolioTransactionEditModal = (
     : undefined;
 
   const [enableFees, setEnableFees] = useState(hasFees);
-  const [enableOriginalCurrency, setEnableOriginalCurrency] =
-    useState(hasOriginalCurrency);
 
   const methods = useForm({
     resolver: zodResolver(formSchema),
@@ -169,6 +171,7 @@ const PortfolioTransactionEditModal = (
     control,
     name: ["settlementCurrencyId", "feeCurrencyId", "originalCurrencyId"],
   });
+  const enableOriginalCurrency = useWatch({ control, name: "addOriginalCurrency" });
 
   const onSubmit: SubmitHandler<FormProps> = async (formData: any) => {
     const body: Record<string, any> = {
@@ -191,7 +194,7 @@ const PortfolioTransactionEditModal = (
       body.feeCurrencyId = null;
     }
 
-    if (enableOriginalCurrency) {
+    if (formData.addOriginalCurrency) {
       body.originalUnitPrice = formData.originalUnitPrice;
       body.originalCurrencyId = formData.originalCurrencyId;
     } else {
@@ -514,10 +517,7 @@ const PortfolioTransactionEditModal = (
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableOriginalCurrency(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

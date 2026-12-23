@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateField, parseIsoDate } from '@/components/ui/date-field'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
@@ -67,10 +68,12 @@ export type PortfolioTransactionCreateScreenProps = Readonly<{
   defaultCurrencyId: number | null
   loading: boolean
   metadataError: boolean
+  retryingMetadata?: boolean
   pending: boolean
   outcome: CreatePortfolioTransactionFailure | null
   palette: PortfolioPalette
   onBack: () => void
+  onRetryMetadata?: () => Promise<void>
   onCreate: (draft: PortfolioTransactionCreateDraftState) => Promise<void>
 }>
 
@@ -81,7 +84,7 @@ const SEGMENT_TYPES = new Set(['BUY', 'SELL'])
  * share; they do not change the shares held. Mirrors web's fields except the
  * optional broker, fee and original currency.
  */
-export function PortfolioTransactionCreateScreen({ transactionTypes, currencies, defaultCurrencyId, loading, metadataError, pending, outcome, palette, onBack, onCreate }: PortfolioTransactionCreateScreenProps) {
+export function PortfolioTransactionCreateScreen({ transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [assetSymbol, setAssetSymbol] = useState('')
@@ -101,7 +104,7 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
   const locked = pending
 
   if (loading) return <StatePage palette={palette} title={t('portfolioTransactionCreate.loading')} onBack={onBack} progress />
-  if (metadataError) return <StatePage palette={palette} title={t('portfolioTransactionCreate.metadataError')} onBack={onBack} />
+  if (metadataError) return <StatePage palette={palette} title={t('portfolioTransactionCreate.metadataError')} onBack={onBack} retrying={retryingMetadata} onRetry={onRetryMetadata} />
 
   // Re-derived on every render. A field not filled yet only keeps the ✓
   // disabled; an error shows under a row for what was entered and is wrong.
@@ -260,13 +263,14 @@ function AssetResult({ result, onPress, disabled }: { result: TickerSearchResult
   )
 }
 
-function StatePage({ palette, title, onBack, progress = false }: { palette: PortfolioPalette; title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ palette, title, onBack, progress = false, retrying = false, onRetry }: { palette: PortfolioPalette; title: string; onBack: () => void; progress?: boolean; retrying?: boolean; onRetry?: () => Promise<void> }) {
   const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('portfolioTransactionCreate.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} loading={retrying} onPress={onRetry} variant="outline" /> : null}
       </View>
     </SafeAreaView>
   )
@@ -282,5 +286,5 @@ const styles = StyleSheet.create({
   // Focus draws inside the row so the group's hairlines don't move.
   focused: { borderWidth: 2, borderRadius: themeTokens.radius.xl },
   disabled: { opacity: 0.5 },
-  state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },
+  state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding },
 })

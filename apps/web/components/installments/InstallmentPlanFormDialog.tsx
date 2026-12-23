@@ -42,6 +42,7 @@ import {
 } from "@/lib/api/installment-plans/useInstallmentPlanMutations";
 import {
   installmentPreview,
+  MAX_INSTALLMENT_TOTAL,
   MAX_INSTALLMENTS,
   MIN_INSTALLMENTS,
 } from "@/lib/installments/installment-amounts";
@@ -156,7 +157,13 @@ export default function InstallmentPlanFormDialog({
       purchaseDate: z.iso.date(t("installments.purchase-date-required")),
       totalAmount: zLocaleNumber(locale, t("installments.amount-positive"), {
         expressions: true,
-      }).pipe(z.number().gt(0, { message: t("installments.amount-positive") })),
+      }).pipe(z.number()
+        .gt(0, { message: t("installments.amount-positive") })
+        .max(MAX_INSTALLMENT_TOTAL, {
+          message: t("installments.amount-limit", {
+            amount: formatCurrency(MAX_INSTALLMENT_TOTAL, currency),
+          }),
+        })),
       installmentCount: z
         .string()
         .trim()
@@ -177,7 +184,7 @@ export default function InstallmentPlanFormDialog({
     })
     .superRefine((values, ctx) => {
       if (isEdit) return;
-      if (!installmentPreview(values.totalAmount, values.installmentCount)) {
+      if (values.totalAmount <= MAX_INSTALLMENT_TOTAL && !installmentPreview(values.totalAmount, values.installmentCount)) {
         ctx.addIssue({
           code: "custom",
           path: ["totalAmount"],

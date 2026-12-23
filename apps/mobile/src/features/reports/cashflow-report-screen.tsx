@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { CartesianChart, Line, Scatter } from 'victory-native'
 
 import { Amount } from '@/components/ui/amount'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
@@ -31,7 +33,7 @@ export type CashflowReportViewState =
   | { status: 'error' }
   | { status: 'invalid-response' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; report: CashflowReportViewModel; refreshing?: boolean; completeness?: AmountsCompleteness }
+  | { status: 'loaded'; report: CashflowReportViewModel; stale?: boolean; refreshing?: boolean; completeness?: AmountsCompleteness }
 
 export type CashflowReportBodyProps = {
   state: CashflowReportViewState
@@ -119,6 +121,12 @@ export function CashflowReportBody({ state, currencyCode, exportState, onExport,
 
   return (
     <ReportSection actions={actions} description={t('reports.cashflow.subtitle')} testID="cashflow-report" title={title}>
+      {state.status === 'loaded' && state.stale ? (
+        <Notice
+          action={<Button label={t('common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" />}
+          message={t('reports.cashflow.stale')}
+        />
+      ) : null}
       {content}
       {state.status === 'loaded' ? <UnconvertedAmountsNote completeness={state.completeness} testID="cashflow-report-unconverted" /> : null}
     </ReportSection>

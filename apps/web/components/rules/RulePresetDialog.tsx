@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import {
   Dialog,
   DialogContent,
@@ -71,8 +72,10 @@ export function RulePresetDialog({
 
   const rules = preview.data?.rules ?? [];
   const toAdd = rules.filter((rule) => rule.status === "new").length;
+  const canInstall = preview.isSuccess && !preview.isFetching && toAdd > 0 && !install.isPending;
 
   const onConfirm = async () => {
+    if (!canInstall) return;
     try {
       const result = await install.mutateAsync(code);
       await invalidateRules(queryClient);
@@ -119,15 +122,18 @@ export function RulePresetDialog({
             </div>
           ) : null}
 
-          {preview.isLoading ? (
+          {preview.isFetching ? (
             <p className="flex items-center gap-2 text-sm">
               <Spinner />
               {t("dialog.loading")}
             </p>
           ) : preview.isError ? (
-            <Text role="alert" className="text-destructive-text text-sm">
-              {t("dialog.error")}
-            </Text>
+            <DataLoadError
+              title={t("dialog.error")}
+              description={tRoot("server-error")}
+              error={preview.error}
+              onRetry={() => void preview.refetch()}
+            />
           ) : (
             <ul
               aria-label={t("dialog.list-label", { name: presetName(code) })}
@@ -184,7 +190,7 @@ export function RulePresetDialog({
             </ul>
           )}
 
-          {preview.data && toAdd === 0 ? (
+          {preview.isSuccess && !preview.isFetching && toAdd === 0 ? (
             <Text variant="mutedText">{t("dialog.nothing")}</Text>
           ) : null}
         </div>
@@ -200,7 +206,7 @@ export function RulePresetDialog({
           <Button
             type="button"
             loading={install.isPending}
-            disabled={!preview.data || toAdd === 0 || install.isPending}
+            disabled={!canInstall}
             onClick={() => void onConfirm()}
           >
             {t("dialog.install", { count: toAdd })}

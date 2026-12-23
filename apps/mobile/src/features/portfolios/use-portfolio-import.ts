@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -16,6 +17,7 @@ import {
   createSuggestPortfolioImportColumnMappingEndpoint,
   createTriggerPortfolioImportParseEndpoint,
   type PortfolioImportAssetMappingDecision,
+  type PortfolioImportColumnMappingSuggestionDto,
   type PortfolioImportPreviewDto,
   portfolioImportAssetMappingsWriteSchema,
 } from './portfolio-import-contract'
@@ -34,7 +36,14 @@ export type PortfolioImportPhase =
   | { phase: 'review'; preview: PortfolioImportPreviewDto }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
-  | { phase: 'failed'; reason: PortfolioImportFailure }
+  | {
+      phase: 'failed'
+      reason: PortfolioImportFailure
+      /** AI would have matched the columns but was not asked; `retryMatch` asks again on the same upload. */
+      aiNotUsedReason?: AiNotUsedReason
+      /** This is the answer to a `retryMatch`. */
+      matchRetried?: boolean
+    }
 
 export type PortfolioImportFile = Readonly<{ uri: string; name: string }>
 
@@ -94,6 +103,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
   const [resolvingAssetGroups, setResolvingAssetGroups] = useState(false)
   const sessionIdRef = useRef<number | null>(null)
   const startedConfirmFor = useRef<number | null>(null)
+  const retryingMatch = useRef(false)
   const pollIntervalMs = options.pollIntervalMs ?? 2000
   const maxPollAttempts = options.maxPollAttempts ?? 60
   const wait = options.wait ?? defaultWait
@@ -123,12 +133,27 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [runtime])
 
-  const fail = useCallback((error: unknown) => {
+  const fail = useCallback((error: unknown, aiNotUsedReason?: AiNotUsedReason) => {
     if (error instanceof ApiError) {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     }
-    setState({ phase: 'failed', reason: classifyFailure(error) })
+    setState({ phase: 'failed', reason: classifyFailure(error), aiNotUsedReason })
   }, [blockAccess])
+
+  const acceptSuggestion = useCallback(async (importSessionId: number, columnMapping: PortfolioImportColumnMappingSuggestionDto) => {
+    await runtime.apiClient.write(createConfirmPortfolioImportColumnMappingEndpoint(importSessionId), {
+      body: columnMappingWriteFromSuggestion(columnMapping),
+      commit: () => undefined,
+    })
+    const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
+    if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
+      setState({ phase: 'failed', reason: 'processing-failed' })
+      recordImportFailed('mapping', 'processing-failed')
+      return
+    }
+    captureAnalyticsEvent('import_mapped', { kind: 'portfolio', format: 'broker_csv' })
+    setState({ phase: 'review', preview })
+  }, [runtime])
 
   const start = useCallback(async (file: PortfolioImportFile) => {
     let step: ImportStep = 'upload'
@@ -167,27 +192,47 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       setState({ phase: 'mapping' })
       const suggestion = await suggestColumnMapping(session.importSessionId)
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns' })
+        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason })
         recordImportFailed('mapping', 'unmapped-columns')
         return
       }
-      await runtime.apiClient.write(createConfirmPortfolioImportColumnMappingEndpoint(session.importSessionId), {
-        body: columnMappingWriteFromSuggestion(suggestion.columnMapping),
-        commit: () => undefined,
-      })
-      const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(session.importSessionId))
-      if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-        setState({ phase: 'failed', reason: 'processing-failed' })
-        recordImportFailed('mapping', 'processing-failed')
-        return
-      }
-      captureAnalyticsEvent('import_mapped', { kind: 'portfolio', format: 'broker_csv' })
-      setState({ phase: 'review', preview })
+      await acceptSuggestion(session.importSessionId, suggestion.columnMapping)
     } catch (error) {
       fail(error)
       recordImportFailed(step, classifyFailure(error))
     }
-  }, [fail, pollUntil, portfolioId, runtime, suggestColumnMapping])
+  }, [acceptSuggestion, fail, pollUntil, portfolioId, runtime, suggestColumnMapping])
+
+  /**
+   * Asks for the columns again on the file already uploaded, once what kept AI from it may be gone.
+   * A try that gets no answer can be repeated. Its failures are not recorded: the import's own
+   * `import_failed` already was.
+   */
+  const retryMatch = useCallback(async () => {
+    const importSessionId = sessionIdRef.current
+    if (importSessionId === null || state.phase !== 'failed' || !state.aiNotUsedReason || retryingMatch.current) return
+    retryingMatch.current = true
+    setState({ phase: 'mapping' })
+    try {
+      let suggestion: Awaited<ReturnType<typeof suggestColumnMapping>>
+      try {
+        suggestion = await suggestColumnMapping(importSessionId)
+      } catch (error) {
+        fail(error, state.aiNotUsedReason)
+        return
+      }
+      if (!suggestion?.columnMapping) {
+        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason, matchRetried: true })
+        return
+      }
+      await acceptSuggestion(importSessionId, suggestion.columnMapping)
+    } catch (error) {
+      fail(error)
+      recordImportFailed('mapping', classifyFailure(error))
+    } finally {
+      retryingMatch.current = false
+    }
+  }, [acceptSuggestion, fail, state, suggestColumnMapping])
 
   const confirm = useCallback(async () => {
     const importSessionId = sessionIdRef.current
@@ -250,7 +295,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     setState({ phase: 'idle' })
   }, [])
 
-  return { state, start, confirm, reset, resolveAssetGroups, resolvingAssetGroups }
+  return { state, start, retryMatch, confirm, reset, resolveAssetGroups, resolvingAssetGroups }
 }
 
 /**

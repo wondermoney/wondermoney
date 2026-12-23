@@ -27,7 +27,7 @@ const row = (categoryKey: string, totalAmount: number, name = categoryKey) => ({
 describe('SpendingByCategoryReportScreen', () => {
   it('shows the total, each bar, and a trend once the prior period is ready', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 150, 'Groceries')] }, { data: [row('a', 100)] }, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByLabelText('Total spent, €150.00')).toBeTruthy()
     expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
     expect(view.getByText('vs. prior period')).toBeOnTheScreen()
@@ -35,41 +35,41 @@ describe('SpendingByCategoryReportScreen', () => {
 
   it('signs a rise in spending and marks it destructive', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 150, 'Groceries')] }, { data: [row('a', 100)] }, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByLabelText('vs. prior period +50%')).toBeTruthy()
     expect(view.getByText('vs. prior period')).toHaveStyle({ color: themeTokens.colors.light.destructiveText })
   })
 
   it('signs a fall in spending and marks it as success', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 75, 'Groceries')] }, { data: [row('a', 100)] }, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByLabelText('vs. prior period \u221225%')).toBeTruthy()
     expect(view.getByText('vs. prior period')).toHaveStyle({ color: themeTokens.colors.light.successText })
   })
 
   it('hides the trend line until the prior period has actually loaded', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 150, 'Groceries')] }, undefined, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: false }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.queryByText(/vs\. prior period/)).toBeNull()
   })
 
   it('shows an honest empty state with no spending', async () => {
     const report = mapSpendingByCategoryReport({ data: [] }, undefined, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByText('No spending in this period')).toBeOnTheScreen()
   })
 
   it('says when spending in a currency with no exchange rate was left out, even of an empty period', async () => {
     const report = mapSpendingByCategoryReport({ data: [] }, undefined, 'Other')
     const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 1, unconvertedCurrencies: ['CHF'] }
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true, completeness }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report, completeness }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByTestId('spending-by-category-report-unconverted')).toHaveTextContent(/1 transaction in CHF is left out/)
   })
 
   it('switches presets and renders loading/error states', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 100)] }, undefined, 'Other')
     const onSelectPreset = jest.fn()
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset, onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset, onRefresh: jest.fn(), onBack: jest.fn() })
     await fireEvent.press(view.getByRole('button', { name: 'Date range, Last 3 months' }))
     await fireEvent.press(view.getByRole('radio', { name: 'This month' }))
     expect(onSelectPreset).toHaveBeenCalledWith('thisMonth')
@@ -80,7 +80,7 @@ describe('SpendingByCategoryReportScreen', () => {
 
   it('shows the export button', async () => {
     const report = mapSpendingByCategoryReport({ data: [row('a', 100)] }, undefined, 'Other')
-    const view = await renderWithI18n({ state: { status: 'loaded', report, trendReady: true }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByRole('button', { name: 'Export CSV' })).toBeTruthy()
   })
 })

@@ -633,6 +633,8 @@
     "namePlaceholder": "Por ejemplo, Ahorros en efectivo",
     "currency": "Moneda",
     "institution": "Entidad financiera",
+    "institutionsLoading": "Cargando las entidades financieras…",
+    "institutionsError": "No se pudieron cargar las entidades financieras. Puedes añadir la cuenta.",
     "institutionUnnamed": "Nombre de entidad no disponible",
     "none": "Ninguna",
     "balance": "Saldo inicial/actual",
@@ -1236,7 +1238,7 @@
     "helper": "Registra manualmente una transacción. No se guarda nada hasta que la revises y confirmes.",
     "back": "Volver",
     "loading": "Cargando datos de la transacción",
-    "metadataError": "No se pudieron verificar las cuentas, tipos, monedas, comercios o categorías. Vuelve atrás e inténtalo más tarde.",
+    "metadataError": "No se pudieron cargar los detalles necesarios para añadir una transacción.",
     "choose": "Elegir",
     "account": "Cuenta",
     "date": "Fecha",
@@ -1580,6 +1582,8 @@
     "lastChecked": "Última comprobación {{time}}",
     "neverChecked": "No hay ninguna comprobación recurrente completada",
     "stale": "No se pudo actualizar. Se muestra la actividad recurrente cargada anteriormente",
+    "itemsLoading": "Cargando los pagos recurrentes…",
+    "summaryLoading": "Cargando el resumen de pagos recurrentes…",
     "itemsUnavailable": "No se han podido cargar los elementos recurrentes. El resto de la información sigue disponible",
     "summaryUnavailable": "No se ha podido cargar el resumen recurrente. Se muestran los elementos disponibles",
     "monthlyTotal": "Total mensual",
@@ -2068,6 +2072,7 @@
     "interestSaved": "Intereses ahorrados",
     "never": "No se liquida",
     "payoffLoading": "Cargando la proyección de liquidación",
+    "payoffStale": "No se pudo actualizar. Se muestra la proyección de liquidación anterior.",
     "payoffUnavailable": "La proyección de liquidación no está disponible en este momento."
   },
   "loanRepayment": {
@@ -2597,6 +2602,7 @@
     "saving": "Guardando",
     "value": "Valor",
     "date": "Fecha",
+    "futureDate": "Elige hoy o una fecha anterior.",
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "p. ej. Estimación de la agencia",
@@ -3048,6 +3054,8 @@
     "expensesPlanned": "Total de gastos planificados",
     "yearlyResult": "Resultado anual planificado",
     "comparison": "Año hasta la fecha vs. año completo",
+    "toDateLoading": "Cargando las cifras del año hasta la fecha…",
+    "toDateError": "No se pudieron cargar las cifras del año hasta la fecha.",
     "yearToDate": "Año hasta la fecha",
     "fullYear": "Año completo",
     "categories": "Categorías",
@@ -4860,6 +4868,8 @@
       "title": "No se pudo verificar la lista de seguimiento",
       "message": "Los datos recibidos no se pudieron verificar. Inténtalo de nuevo para obtener una versión actualizada."
     },
+    "refreshFailed": "No se pudo actualizar la lista de seguimiento. Se muestran los valores guardados.",
+    "retryQuotes": "Reintentar cotizaciones no disponibles",
     "quoteUnavailable": "Cotización no disponible",
     "remove": "Quitar {{symbol}} de la lista de seguimiento",
     "removeFailed": "No se pudo quitar {{symbol}} de tu lista de seguimiento. Inténtalo de nuevo.",
@@ -4886,6 +4896,7 @@
     "priceLowerThanLabel": "Precio máximo",
     "marketCapMoreThanLabel": "Capitalización mínima",
     "marketCapLowerThanLabel": "Capitalización máxima",
+    "rangeInvalid": "El máximo debe ser igual o superior al mínimo.",
     "numberInvalid": "Introduce un número, como 1500 o 12,50.",
     "sectorLabel": "Sector",
     "industryLabel": "Industria",
@@ -4915,6 +4926,22 @@
       "message": "Los resultados recibidos no se pudieron verificar. Inténtalo de nuevo para obtener una versión actualizada."
     },
     "emptyTitle": "Aún no hay resultados"
+  },
+  "columnMatch": {
+    "allowance": {
+      "title": "Has agotado la identificación de columnas con IA de hoy",
+      "body": "Tu hogar ya ha usado el límite diario de identificación de columnas con IA. Se restablece a medianoche UTC."
+    },
+    "verifyEmail": {
+      "title": "Verifica tu correo para identificar estas columnas con IA",
+      "body": "La IA puede identificar las columnas de este archivo cuando tu correo esté verificado. Te enviamos un enlace de verificación a tu correo. Ábrelo y vuelve a identificar las columnas. No hace falta que subas el archivo otra vez.",
+      "notYet": "Tu correo aún no está verificado. Abre el enlace y vuelve a intentarlo.",
+      "sent": "Correo de verificación enviado. Revisa tu bandeja de entrada.",
+      "failed": "No se pudo enviar el correo de verificación. Inténtalo de nuevo en un momento.",
+      "retry": "Volver a identificar columnas",
+      "resend": "Reenviar correo de verificación",
+      "sending": "Enviando…"
+    }
   },
   "portfolioImport": {
     "back": "Volver a la cartera",
@@ -5081,6 +5108,8 @@
     "emptyActivity": "Todavía no hay transacciones para este activo",
     "stockSplit": "Desdoblamiento de acciones",
     "totalBought": "Total comprado",
+    "totalsStale": "No se pudieron actualizar los totales de la posición. Se muestran los últimos totales cargados.",
+    "totalsError": "No se pudieron cargar los totales de la posición.",
     "totalSold": "Total vendido",
     "netInvested": "Inversión neta",
     "dividendsReceived": "Dividendos recibidos",
@@ -5223,7 +5252,7 @@
       "liabilities": "Pasivos",
       "emptyTitle": "Todavía sin historial",
       "emptyMessage": "El patrimonio neto se completará a medida que las cuentas registren actividad",
-      "trendNoBasis": "{{delta}} sin mes anterior con el que comparar",
+      "trendNoBasis": "{{delta}} desde el mes pasado",
       "netWorth": "Patrimonio neto"
     },
     "spendingByCategory": {
@@ -5237,6 +5266,7 @@
       "trendNoBasis": "{{delta}} sin periodo anterior con el que comparar"
     },
     "cashflow": {
+      "stale": "No se pudo actualizar. Se muestran las cifras cargadas anteriormente.",
       "title": "Flujo de caja",
       "subtitle": "Ingresos vs gastos a lo largo del tiempo.",
       "loading": "Cargando el flujo de caja",
@@ -5604,6 +5634,7 @@
   },
   "creditCardStatement": {
     "title": "Extracto actual",
+    "stale": "No se pudo actualizar. Se muestran los extractos cargados anteriormente.",
     "loading": "Cargando el extracto…",
     "error": "No se pudo cargar este extracto. Actualiza para volver a intentarlo.",
     "invalidResponse": "El extracto no se pudo verificar, por lo que no se muestra.",
@@ -5660,6 +5691,7 @@
       "unmatched": "Sin coincidencia"
     },
     "detail": {
+      "accessUnavailable": "No se pudo verificar el acceso a esta tarjeta. La edición no está disponible.",
       "loading": "Cargando el plan de cuotas…",
       "descriptor": "Comprado el {{date}} · {{total}} cuotas",
       "totalMeta": "En {{total}} cuotas",

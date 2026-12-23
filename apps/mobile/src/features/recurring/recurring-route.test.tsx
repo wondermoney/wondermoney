@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/errors'
 import { inTimeZone } from '@/test/time-zone'
 
 import { RecurringRoute } from './recurring-route'
-import { recurringSummaryFixture } from './test-fixtures'
+import { recurringItemFixture, recurringSummaryFixture } from './test-fixtures'
 
 const mockAccounts = jest.fn()
 const mockItems = jest.fn()
@@ -51,6 +51,30 @@ describe('RecurringRoute', () => {
     mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
     const view = await render(<RecurringRoute />)
     expect(view.getByText('refresh-error')).toBeOnTheScreen()
+  })
+  it('renders payment rows while the independent summary is still loading', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, isLoading: true })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.state).toMatchObject({
+      status: 'loaded',
+      rows: [{ name: 'Music service' }],
+      summaryLoading: true,
+      summaryUnavailable: false,
+    })
+  })
+
+  it('keeps verified payments visible when the separate summary response is invalid', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, error: new ApiError('invalid-response') })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.state).toMatchObject({
+      status: 'loaded',
+      rows: [{ name: 'Music service' }],
+      summaryUnavailable: true,
+    })
   })
   it('shows when only the agenda failed to refresh while keeping its cached entries', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })

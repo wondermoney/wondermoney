@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { useState } from "react";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import enMessages from "../../messages/en/common.json";
@@ -24,6 +25,28 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 afterEach(cleanup);
+
+test("reopening a cancelled income dialog starts with a fresh form", async () => {
+  function Wizard() {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>Open income</button>
+        <IncomeNewEditDialog open={open} setOpen={setOpen} />
+      </>
+    );
+  }
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <Wizard />
+    </NextIntlClientProvider>,
+  );
+  const user = userEvent.setup();
+  await user.type(screen.getByPlaceholderText(enMessages.name), "Discarded draft");
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Open income" }));
+  assert.equal(screen.getByPlaceholderText<HTMLInputElement>(enMessages.name).value, "");
+});
 
 /*
  * The dialog is portalled out of the DOM, but React still bubbles its submit

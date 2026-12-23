@@ -105,3 +105,31 @@ test("dependents left above a lowered household size are clamped, not blocked", 
   await vi.waitFor(() => assert.deepEqual(navigation.push.mock.calls, [["/budgets/wizard/income"]]));
   assert.deepEqual(useBudgetWizardStore.getState().dependents, { dependentsNum: 2 });
 });
+
+test("Continue saves dependents after the browser translates the button label", async () => {
+  useBudgetWizardStore.getState().setHousehold({ householdSize: 2 });
+  renderStep(<DependentsPage />);
+
+  screen.getByRole("slider").focus();
+  await userEvent.keyboard("{ArrowRight}");
+
+  const button = screen.getByRole("button", { name: enMessages.continue });
+  const label = document
+    .createTreeWalker(button, NodeFilter.SHOW_TEXT)
+    .nextNode();
+  assert.ok(label?.parentNode);
+  // Chrome's page translation replaces the original text node with an element.
+  const translation = document.createElement("font");
+  translation.textContent = "Continuer";
+  label.parentNode.replaceChild(translation, label);
+
+  await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
+
+  await vi.waitFor(() =>
+    assert.deepEqual(navigation.push.mock.calls, [["/budgets/wizard/income"]]),
+  );
+  assert.deepEqual(useBudgetWizardStore.getState().dependents, {
+    dependentsNum: 1,
+  });
+  assert.equal(screen.getByRole("button", { name: "Continuer" }), button);
+});

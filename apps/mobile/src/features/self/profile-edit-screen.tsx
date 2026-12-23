@@ -34,8 +34,10 @@ export function ProfileEditScreen({
 }: ProfileEditScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const [firstName, setFirstName] = useState(initialFirstName)
-  const [lastName, setLastName] = useState(initialLastName)
+  const [firstNameDraft, setFirstName] = useState<string | null>(null)
+  const [lastNameDraft, setLastName] = useState<string | null>(null)
+  const firstName = firstNameDraft ?? initialFirstName
+  const lastName = lastNameDraft ?? initialLastName
 
   const trimmedFirst = firstName.trim()
   const trimmedLast = lastName.trim()
@@ -43,12 +45,13 @@ export function ProfileEditScreen({
   // under the rows.
   const blank = !trimmedFirst && !trimmedLast
 
+  const payload: ProfileNamePayload = {
+    ...(trimmedFirst && trimmedFirst !== initialFirstName.trim() ? { firstName: trimmedFirst } : {}),
+    ...(trimmedLast && trimmedLast !== initialLastName.trim() ? { lastName: trimmedLast } : {}),
+  }
+  const changed = payload.firstName !== undefined || payload.lastName !== undefined
   const submit = () => {
-    if (pending || blank) return
-    const payload: ProfileNamePayload = {
-      ...(trimmedFirst ? { firstName: trimmedFirst } : {}),
-      ...(trimmedLast ? { lastName: trimmedLast } : {}),
-    }
+    if (pending || !changed) return
     void onSubmit(payload)
   }
 
@@ -59,7 +62,7 @@ export function ProfileEditScreen({
         closeLabel={t('common.close')}
         onClose={onCancel}
         onSave={submit}
-        saveDisabled={blank || pending}
+        saveDisabled={!changed || pending}
         saveLabel={pending ? t('profileEdit.saving') : t('profileEdit.save')}
         saving={pending}
         title={t('profileEdit.title')}

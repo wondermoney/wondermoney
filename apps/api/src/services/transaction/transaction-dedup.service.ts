@@ -171,6 +171,32 @@ export async function findImportedTransactionIds(em: Pick<EntityManager, 'find'>
   return found;
 }
 
+/**
+ * For a file import: which of `ids` a deleted transaction of the account still holds as its unique
+ * `nordigenInternalTransactionId`. Deleted rows are no duplicates, so such a line may be imported
+ * again, once {@link releaseDeletedTransactionId} has freed the id. One query per call.
+ */
+export async function findDeletedTransactionIds(em: Pick<EntityManager, 'find'>, accountKey: number, ids: readonly string[]): Promise<Set<string>> {
+  const unique = [...new Set(ids.filter((id) => id.length > 0))];
+  if (unique.length === 0) return new Set();
+  const rows = await em.find(Transaction, deletedHolder(accountKey, { $in: unique }), { fields: ['nordigenInternalTransactionId'], filters: { [HIDDEN_FILTER]: false } });
+  return new Set(rows.flatMap((row) => (row.nordigenInternalTransactionId ? [row.nordigenInternalTransactionId] : [])));
+}
+
+/**
+ * Take a unique id from the deleted transaction holding it, for the live row about to be stored
+ * under it. The live row needs the id: transfer matching pairs only rows that carry one, and the
+ * unique index keeps two imports from storing the same line. A native update, because it must
+ * reach the database before that row's insert.
+ */
+export async function releaseDeletedTransactionId(em: Pick<EntityManager, 'nativeUpdate'>, accountKey: number, id: string): Promise<void> {
+  await em.nativeUpdate(Transaction, deletedHolder(accountKey, id), { nordigenInternalTransactionId: null }, { filters: { [HIDDEN_FILTER]: false } });
+}
+
+function deletedHolder(accountKey: number, id: string | { $in: string[] }): FilterQuery<Transaction> {
+  return { accountKey, deletedAt: { $ne: null }, nordigenInternalTransactionId: id } as FilterQuery<Transaction>;
+}
+
 /** Boolean convenience over {@link findManualDuplicate} for callers that only need the hint. */
 export async function isPossibleManualDuplicate(em: FindOneCapableEm, input: ManualDedupInput): Promise<boolean> {
   return (await findManualDuplicate(em, input)) !== null;

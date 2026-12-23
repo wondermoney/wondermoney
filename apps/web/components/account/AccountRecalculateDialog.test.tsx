@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
     status: string;
     progress: Record<string, unknown> | null;
   },
+  operationError: false,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -38,9 +39,12 @@ vi.mock("@/lib/api/background-operation/useBackgroundOperation", async () => {
     useBackgroundOperation: (id?: string) =>
       useQuery({
         queryKey: ["operation", id],
-        queryFn: () => state.operation,
+        queryFn: () => {
+          if (state.operationError) throw new Error("Status is temporarily unavailable");
+          return state.operation;
+        },
         enabled: !!id,
-        refetchInterval: 20,
+        refetchInterval: (query) => query.state.status === "error" ? false : 20,
       }),
   };
 });
@@ -59,6 +63,7 @@ afterEach(() => {
   state.toastSuccess.mockReset();
   state.toastError.mockReset();
   state.operation = null;
+  state.operationError = false;
 });
 
 function renderDialog() {
@@ -156,4 +161,39 @@ test("reports a failed run", async () => {
       "The balances could not be recalculated. Try again in a few minutes.",
     ]),
   );
+});
+
+test("keeps the confirmation open until starting the recalculation is acknowledged", async () => {
+  let finish = () => {};
+  state.start.mockReturnValue(new Promise<string>((resolve) => {
+    finish = () => resolve("account.recalculate:1");
+  }));
+  const { onClose } = renderDialog();
+  const user = userEvent.setup();
+  const confirm = screen.getByRole<HTMLButtonElement>("button", { name: "Recalculate" });
+  await user.click(confirm);
+  await user.keyboard("{Escape}");
+  assert.equal(onClose.mock.calls.length, 0);
+  assert.equal(confirm.disabled, true);
+  await user.click(confirm);
+  assert.equal(state.start.mock.calls.length, 1);
+
+  await act(async () => finish());
+  await user.click(await screen.findByRole("button", { name: enCommon.accountRecalculate.close }));
+  assert.equal(onClose.mock.calls.length, 1);
+});
+
+test("retries the status of the same background run after a read failure", async () => {
+  state.start.mockResolvedValue("account.recalculate:1");
+  state.operationError = true;
+  const { onClose } = renderDialog();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Recalculate" }));
+  const retry = await screen.findByRole("button", { name: enCommon.retry });
+
+  state.operationError = false;
+  state.operation = { status: "succeeded", progress: result(0) };
+  await user.click(retry);
+  await waitFor(() => assert.equal(onClose.mock.calls.length, 1));
+  assert.equal(state.start.mock.calls.length, 1);
 });

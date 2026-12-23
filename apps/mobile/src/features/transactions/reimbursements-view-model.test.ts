@@ -57,6 +57,11 @@ describe('which transactions take part in a reimbursement', () => {
 })
 
 describe('row badges', () => {
+  it('asks for review when a refund is linked but the original expense amount is unavailable', () => {
+    const row = expense({ reimbursements: [link()] })
+    expect(reimbursementBadge({ ...row, settlementAmount: null })).toBe('review')
+  })
+
   it('marks an expense reimbursed, fully or in part, and an incoming row as a reimbursement', () => {
     expect(reimbursementBadge(expense())).toBeNull()
     expect(reimbursementBadge(expense({ reimbursements: [link()] }))).toBe('partly-reimbursed')

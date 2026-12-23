@@ -21,8 +21,12 @@ export function BudgetAccountsRoute() {
   const router = useRouter()
   usePreventRemove(mutation.isPending)
 
-  const invalid = budgetId === null || linked.isInvalidRoute || linked.isAccessTransition || detail.isAccessTransition || accounts.isAccessTransition
-  const status = invalid || linked.isLoading || detail.isLoading || accounts.isLoading ? 'loading' : (!linked.data || !detail.data || !accounts.data || linked.isError || detail.isError || accounts.isError) ? 'error' : 'ready'
+  if (linked.isAccessTransition || detail.isAccessTransition || accounts.isAccessTransition) return null
+  const missing = budgetId === null || linked.isInvalidRoute || linked.isNotFound || detail.isNotFound
+  const status = missing ? 'not-found'
+    : linked.isLoading || detail.isLoading || accounts.isLoading ? 'loading'
+    : !linked.data || !detail.data || !accounts.data || linked.isError || detail.isError || accounts.isError ? 'error'
+    : 'ready'
 
   // A household budget can't link a private account (the API refuses it); a personal one can.
   const visible = accounts.data?.accounts ?? []
@@ -31,7 +35,7 @@ export function BudgetAccountsRoute() {
   const leftOut = new Set(visible.filter((account) => !offeredIds.has(account.accountKey)).map((account) => account.accountKey))
 
   const submit = async (accountKeys: readonly number[]) => {
-    if (budgetId === null) return
+    if (budgetId === null || status !== 'ready') return
     setFailure(null)
     try {
       await mutation.mutateAsync({ budgetId, value: { accountKeys: [...accountKeys] } })

@@ -21,6 +21,8 @@ export function usePreviewFeatures() {
     enabled: query.data?.previewFeatures ?? false,
     isLoading: query.isLoading,
     isLoadError: query.isError,
+    isRefreshing: query.isFetching,
+    retryLoad: () => { void query.refetch() },
     isSaving: mutation.isPending,
     saveError: mutation.isError,
     setEnabled: (next: boolean) => mutation.mutate({ previewFeatures: next }),

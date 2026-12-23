@@ -23,7 +23,7 @@ jest.mock('./use-loan-projection', () => ({ useLoanProjection: (id: number | nul
 jest.mock('./use-loan-repayment-candidates', () => ({ useLoanRepaymentCandidates: (id: number | null) => mockUseCandidates(id) }))
 jest.mock('./use-loan-repayment-mutation', () => ({ classifyRepaymentWriteFailure: () => 'general', useLoanRepaymentMutation: () => ({ mutateAsync: mockMutate, isLoanPending: () => false, requiresAuthoritativeRefresh: () => false, markAuthoritativeRefresh: mockMarkAuthoritative }) }))
 jest.mock('./loans-screen', () => ({ LoansScreen: ({ onOpenLoan, onCreateLoan }: { onOpenLoan: (id: number) => void; onCreateLoan: () => void }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Pressable accessibilityRole="button" accessibilityLabel="Loan row" onPress={() => onOpenLoan(7)}><Native.Text>Loan row</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={onCreateLoan}><Native.Text>Add</Native.Text></Native.Pressable></> } }))
-jest.mock('./loan-detail-screen', () => ({ LoanDetailScreen: ({ state, onBack, onEdit, repaymentWorkflow }: { state: { status: string; history?: { repayments?: { id: number }[] } }; onBack: () => void; onEdit: () => void; repaymentWorkflow?: { candidates: { status: string }; onResolveUnknown: () => Promise<boolean> } }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`${state.status}:${state.history?.repayments?.map((item) => item.id).join(',') ?? '-'}`}</Native.Text><Native.Text>{`candidates:${repaymentWorkflow?.candidates.status ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Edit" onPress={onEdit}><Native.Text>Edit</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Resolve repayment unknown" onPress={() => void repaymentWorkflow?.onResolveUnknown()} /></> } }))
+jest.mock('./loan-detail-screen', () => ({ LoanDetailScreen: ({ state, onBack, onEdit, repaymentWorkflow }: { state: { status: string; history?: { repayments?: { id: number }[] }; projection?: { status: string } }; onBack: () => void; onEdit: () => void; repaymentWorkflow?: { candidates: { status: string }; onResolveUnknown: () => Promise<boolean> } }) => { const Native = jest.requireActual<typeof import('react-native')>('react-native'); return <><Native.Text>{`${state.status}:${state.history?.repayments?.map((item) => item.id).join(',') ?? '-'}`}</Native.Text><Native.Text>{`projection:${state.projection?.status ?? '-'}`}</Native.Text><Native.Text>{`candidates:${repaymentWorkflow?.candidates.status ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack}><Native.Text>Back</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Edit" onPress={onEdit}><Native.Text>Edit</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Resolve repayment unknown" onPress={() => void repaymentWorkflow?.onResolveUnknown()} /></> } }))
 
 describe('loan routes', () => {
   beforeEach(() => { mockPush.mockReset(); mockReplace.mockReset(); mockUseLoans.mockReset(); mockUseLoan.mockReset(); mockUseRepayments.mockReset(); mockUseProjection.mockReset(); mockUseCandidates.mockReset(); mockMutate.mockReset(); mockMarkAuthoritative.mockReset(); mockUseProjection.mockReturnValue({ isAccessTransition: false, isLoading: false, data: undefined, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() }); mockUseCandidates.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { candidates: [] }, isRefreshFailure: false, refetch: jest.fn() }); mockParams = {} })
@@ -62,6 +62,16 @@ describe('loan routes', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/loans/[loanId]/edit', params: { loanId: '7' } })
     await fireEvent.press(view.getByRole('button', { name: 'Back' }))
     expect(mockReplace).toHaveBeenCalledWith('/loans')
+  })
+
+  it('marks a cached payoff projection as stale independently of the loan details', async () => {
+    mockParams = { loanId: '7' }
+    mockUseLoan.mockReturnValue({ data: { loan: loanFixture } })
+    mockUseRepayments.mockReturnValue({ data: { repayments: [] } })
+    mockUseProjection.mockReturnValue({ data: { projection: { paysOff: true } }, isRefreshFailure: true })
+    const view = await render(<LoanDetailRoute />)
+    expect(view.getByText('loaded:')).toBeOnTheScreen()
+    expect(view.getByText('projection:refresh-error')).toBeOnTheScreen()
   })
 
   it('clears the unknown repayment barrier only after both history and candidates refresh successfully', async () => {

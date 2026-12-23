@@ -1,7 +1,11 @@
+import type { AmountsCompleteness } from '@/lib/api/completeness'
+
 import type { SpendingByCategoryRow } from './reports-contract'
 
 const TOP_CATEGORY_COUNT = 12
 const OTHER_COLOR = '#8b8b8b'
+
+type SpendingPeriod = { data: readonly SpendingByCategoryRow[]; completeness?: AmountsCompleteness }
 
 export type SpendingByCategoryBar = Readonly<{
   key: string
@@ -15,15 +19,15 @@ export type SpendingByCategoryBar = Readonly<{
 export type SpendingByCategoryReportViewModel = Readonly<{
   bars: readonly SpendingByCategoryBar[]
   total: number
-  trend: Readonly<{ delta: number; percent: number | null }>
+  trend: Readonly<{ delta: number; percent: number | null }> | null
 }>
 
 /** Mirrors web's SpendingByCategoryReport.tsx: top-12 categories by amount, the rest folded into
  * a single "Other" bucket (only when it has a nonzero total), sorted descending. `otherLabel` is
  * passed in from the screen (translated) rather than hardcoded here. */
 export function mapSpendingByCategoryReport(
-  current: { data: readonly SpendingByCategoryRow[] },
-  prior: { data: readonly SpendingByCategoryRow[] } | undefined,
+  current: SpendingPeriod,
+  prior: SpendingPeriod | undefined,
   otherLabel: string,
 ): SpendingByCategoryReportViewModel {
   const sorted = [...current.data].sort((a, b) => b.totalAmount - a.totalAmount)
@@ -40,10 +44,14 @@ export function mapSpendingByCategoryReport(
   const bars = rows.map((row) => ({ ...row, widthPercent: maxAmount > 0 ? (row.amount / maxAmount) * 100 : 0 }))
 
   const total = current.data.reduce((sum, row) => sum + row.totalAmount, 0)
-  const priorTotal = prior?.data.reduce((sum, row) => sum + row.totalAmount, 0) ?? 0
+  const currentCurrency = current.completeness?.currencyCode
+  const priorCurrency = prior?.completeness?.currencyCode
+  if (!prior || current.completeness?.isComplete === false || prior.completeness?.isComplete === false ||
+    (currentCurrency && priorCurrency && currentCurrency !== priorCurrency)) {
+    return { bars, total, trend: null }
+  }
+  const priorTotal = prior.data.reduce((sum, row) => sum + row.totalAmount, 0)
   const delta = total - priorTotal
-  // `null` where there is no prior period to compare against: a 0% change is
-  // a measurement, and this is an absence.
   const percent = priorTotal !== 0 ? Number(((delta / Math.abs(priorTotal)) * 100).toFixed(1)) : null
 
   return { bars, total, trend: { delta, percent } }

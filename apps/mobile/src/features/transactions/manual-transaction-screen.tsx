@@ -63,10 +63,12 @@ export type ManualTransactionScreenProps = Readonly<{
   initialAccountId: number | null
   loading: boolean
   metadataError: boolean
+  retryingMetadata?: boolean
   pending: boolean
   outcome: ManualTransactionFailure | null
   onMerchantSearch: (value: string) => void
   onBack: () => void
+  onRetryMetadata?: () => Promise<void>
   onEdit: () => void
   onSubmit: (value: FrozenManualTransaction) => Promise<void>
   onInspect: (value: FrozenManualTransaction) => void
@@ -122,10 +124,12 @@ export function ManualTransactionScreen({
   initialAccountId,
   loading,
   metadataError,
+  retryingMetadata,
   pending,
   outcome,
   onMerchantSearch,
   onBack,
+  onRetryMetadata,
   onEdit,
   onSubmit,
   onInspect,
@@ -252,7 +256,7 @@ export function ManualTransactionScreen({
   }
 
   if (loading) return <StatePage palette={palette} title={t('transactionCreate.loading')} onBack={onBack} progress />
-  if (metadataError) return <StatePage palette={palette} title={t('transactionCreate.metadataError')} onBack={onBack} />
+  if (metadataError) return <StatePage palette={palette} title={t('transactionCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} retrying={retryingMetadata} />
 
   const direction = selectedType ? transactionDirection(selectedType.name) : null
   const localizedType = selectedType ? formatManualTransactionType(t, selectedType.name) : ''
@@ -347,14 +351,14 @@ export function ManualTransactionScreen({
                 <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
                 {/* 0 stands for "no category": category ids are positive. */}
                 <FormSelectRow key="category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
-                {tags.status === 'loaded' && onCreateTag ? (
+                {onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)) ? (
                   <FormRow
                     key="tags"
                     accessibilityLabel={t('tags.optional')}
                     disabled={pending}
                     label={t('tags.title')}
                     onPress={() => setTagsOpen(true)}
-                    placeholder={t('tags.none')}
+                    placeholder={t(tags.status === 'error' ? 'tags.unavailable' : 'tags.none')}
                     value={tagNames(tagIds)}
                   />
                 ) : null}
@@ -444,13 +448,14 @@ function ReviewRow({ label, value, data = false, first = false }: { label: strin
   )
 }
 
-function StatePage({ palette, title, onBack, progress = false }: { palette: Palette; title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ palette, title, onBack, progress = false, onRetry, retrying = false }: { palette: Palette; title: string; onBack: () => void; progress?: boolean; onRetry?: () => Promise<void>; retrying?: boolean }) {
   const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('transactionCreate.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} loading={retrying} onPress={onRetry} variant="outline" /> : null}
       </View>
     </SafeAreaView>
   )

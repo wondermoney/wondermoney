@@ -31,9 +31,10 @@ function creditCardStatementState(
   if (statements.data) {
     const list = statements.data.statements
     const current = list.find((statement) => statement.isCurrent) ?? list[list.length - 1]
+    const refresh = { stale: statements.isRefreshFailure, refreshing: statements.isRefreshing }
     return current
-      ? { status: 'loaded', statement: current, statements: list, creditLimit: creditCard.creditLimit ?? null }
-      : { status: 'empty' }
+      ? { status: 'loaded', statement: current, statements: list, creditLimit: creditCard.creditLimit ?? null, ...refresh }
+      : { status: 'empty', ...refresh }
   }
   if (statements.error && statements.error instanceof ApiError && statements.error.code === 'invalid-response') return { status: 'invalid-response' }
   if (statements.error) return { status: 'error' }
@@ -125,10 +126,11 @@ export function AccountDetailRoute() {
       onRetry={async () => {
         await Promise.all([
           query.refetch(), metrics.refetch(), balanceSeries.refetch(), forecast.refetch(),
-          ...(creditCard ? [installmentPlans.refetch(), installmentCommitments.refetch(), installmentSuggestions.refetch()] : []),
+          ...(creditCard ? [statements.refetch(), installmentPlans.refetch(), installmentCommitments.refetch(), installmentSuggestions.refetch()] : []),
         ])
       }}
       onRetryRecent={async () => { await recent.refetch() }}
+      onRetryStatements={async () => { await statements.refetch() }}
       onLogout={signOut}
       onViewTransactions={() => router.push({
         pathname: '/accounts/[accountId]/transactions',

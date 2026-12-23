@@ -167,6 +167,15 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByTestId('net-worth-unconverted-currencies')).toHaveTextContent('No exchange rate yet for JPY and THB.')
   })
 
+  it('shows the omitted sources even when every balance was left out', async () => {
+    const { view } = await renderScreen({
+      state: { status: 'loaded', data: { ...data, rows: [], total: 0, completeness: 'partial', unsupportedAccountCount: 1, unconvertedCurrencies: ['JPY'] } },
+    })
+    expect(view.getByText('Partial — some sources are unavailable')).toBeOnTheScreen()
+    expect(view.getByText('1 account balance is not included')).toBeOnTheScreen()
+    expect(view.getByTestId('net-worth-unconverted-currencies')).toHaveTextContent('No exchange rate yet for JPY.')
+  })
+
   it('names no currency when every balance was converted', async () => {
     const { view } = await renderScreen({ state: { status: 'loaded', data: { ...data, unsupportedAccountCount: 0, unconvertedCurrencies: [] } } })
     expect(view.queryByTestId('net-worth-unconverted-currencies')).not.toBeOnTheScreen()

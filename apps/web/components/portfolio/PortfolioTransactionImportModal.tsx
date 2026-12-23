@@ -10,12 +10,16 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import ColumnMatchNotice, {
+  type ColumnMatchProblem,
+} from "@/components/import/ColumnMatchNotice";
 import { ManualAssetImportFlow } from "@/components/manual-asset/ManualAssetImportFlow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Form } from "@/components/ui/Form";
 import { track } from "@/lib/analytics/track";
+import { knownAiNotUsedReason } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import type {
   PortfolioColumnMapping,
@@ -287,6 +291,10 @@ const PortfolioTransactionImportModal: React.FC<
         transformations?: PortfolioColumnMappingTransformations;
       }
     | undefined
+  >();
+  // Why the session's columns were left to the person: AI was not asked, or a new try failed.
+  const [unmatched, setUnmatched] = useState<
+    { importSessionId: number; problem: ColumnMatchProblem } | undefined
   >();
   const activeRunTokenRef = useRef(0);
   const lastSuggestedImportSessionIdRef = useRef<number | undefined>(undefined);
@@ -591,30 +599,40 @@ const PortfolioTransactionImportModal: React.FC<
     currentStep,
   );
 
-  const onRequestColumnMappingSuggestion = async () => {
-    if (!activeImportSessionId) return;
+  const onRequestColumnMappingSuggestion = async ({
+    isRetry = false,
+  } = {}): Promise<ColumnMatchProblem | undefined> => {
+    if (!activeImportSessionId) return undefined;
 
     setStepRecovery(undefined);
 
     try {
-      await suggestPortfolioImportColumnMapping({
+      const { data: suggestion } = await suggestPortfolioImportColumnMapping({
         importSessionId: activeImportSessionId,
       });
+      const problem =
+        knownAiNotUsedReason(suggestion.aiNotUsedReason) ??
+        (isRetry && !suggestion.columnMapping ? "match_failed" : undefined);
+      setUnmatched(
+        problem && { importSessionId: activeImportSessionId, problem },
+      );
 
       await refetchPreview().catch(() => undefined);
+      return problem;
     } catch (error) {
       if (isSuggestionRefusedWithoutAi(error)) {
-        return;
+        return undefined;
       }
       setStepRecovery({
         descriptionKey: "portfolio-import-column-mapping-error-description",
         onDiscard: clearTransientState,
-        onRetry: onRequestColumnMappingSuggestion,
+        onRetry: () => void onRequestColumnMappingSuggestion({ isRetry }),
         primaryActionKey: "portfolio-import-column-mapping-error-retry",
         secondaryActionKey: "portfolio-import-column-mapping-error-discard",
         step: "columnMapping",
         titleKey: "portfolio-import-column-mapping-error-title",
       });
+      return undefined;
     }
   };
   const requestColumnMappingSuggestion = useEffectEvent(
@@ -896,6 +914,15 @@ const PortfolioTransactionImportModal: React.FC<
         hasWarning={hasPortfolioImportColumnMappingWarning(
           previewColumnMapping?.warning,
         )}
+        matchNotice={
+          unmatched && unmatched.importSessionId === activeImportSessionId ? (
+            <ColumnMatchNotice
+              problem={unmatched.problem}
+              isRetrying={isSuggestingPortfolioImportColumnMapping}
+              onRetry={() => onRequestColumnMappingSuggestion({ isRetry: true })}
+            />
+          ) : undefined
+        }
         onSubmit={onSubmitColumnMapping}
       />
     );

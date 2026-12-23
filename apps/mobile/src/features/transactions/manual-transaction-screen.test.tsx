@@ -55,6 +55,13 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it('lets the user retry unavailable transaction details', async () => {
+    const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ metadataError: true, onRetryMetadata })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
   it('selects the default transaction type once its metadata loads', async () => {
     const { view, rerender } = await renderScreen({ types: [], loading: true })
     await rerender({ types: baseProps.types, loading: false })
@@ -134,6 +141,15 @@ describe('manual transaction screen', () => {
     const { view } = await renderScreen({ onCreateTag: jest.fn(), tags: { status: 'error' } })
     expect(view.queryByRole('button', { name: /^Tags \(optional\)/ })).toBeNull()
     view.unmount()
+  })
+
+  it('lets the user retry an unavailable tag list while entering a transaction', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderScreen({ onCreateTag: jest.fn(), tags: { status: 'error', onRetry } })
+    await fireEvent.press(view.getByRole('button', { name: /^Tags \(optional\)/ }))
+    expect(view.getByRole('alert')).toHaveTextContent(/tag/i)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('distinguishes search errors from no matches and requires an explicit create intent while search is unavailable', async () => {

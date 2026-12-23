@@ -24,7 +24,7 @@ export type Reconciliation = 'committed' | 'absent' | 'duplicate-present' | 'dup
 const recurrences: BudgetRecurrence[] = ['MONTHLY', 'MONTHLY_14', 'QUARTERLY', 'BI_ANNUALLY', 'ANNUALLY']
 
 export type BudgetAddCategoryScreenProps = Readonly<{
-  status: 'loading' | 'error' | 'ready'
+  status: 'loading' | 'error' | 'not-found' | 'ready'
   categories: readonly LeafCategoryOption[]
   currency: string
   year: number
@@ -51,6 +51,7 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
     return () => subscription.remove()
   }, [props.pending])
   if (props.status === 'loading') return <BudgetLoading label={t('budgetAddCategory.loading')} palette={palette} />
+  if (props.status === 'not-found') return <BudgetFailure title={t('budgetMonth.notFoundTitle')} message={t('budgetMonth.notFoundMessage')} onBack={props.onBack} palette={palette} />
   if (props.status === 'error') return <BudgetFailure title={t('budgetAddCategory.errorTitle')} message={t('budgetAddCategory.errorMessage')} onRetry={props.onRefresh} onBack={props.onBack} palette={palette} />
   const category = props.categories.find((option) => option.id === categoryId)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'

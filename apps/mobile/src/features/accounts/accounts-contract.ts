@@ -146,7 +146,7 @@ export const creditCardSettingsResponseSchema = z.object({
   creditCard: creditCardSettingsSchema,
 })
 
-const statementDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const statementDateSchema = z.iso.date()
 
 /** One statement's totals, as `GET /v1/account/:id/statements` reports them. */
 export const creditCardStatementSchema = z.object({
@@ -311,7 +311,7 @@ export function createCreditCardSummariesEndpoint(member?: string) {
 }
 
 export function createCreditCardStatementDetailEndpoint(accountId: number, date: string) {
-  if (!isValidAccountId(accountId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('A valid account and statement date are required.')
+  if (!isValidAccountId(accountId) || !statementDateSchema.safeParse(date).success) throw new Error('A valid account and statement date are required.')
   return readEndpoint({ method: 'GET', path: `/v1/account/${accountId}/statements/${date}`, schema: z.object({ statement: creditCardStatementDetailSchema }) })
 }
 

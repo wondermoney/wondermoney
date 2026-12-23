@@ -17,12 +17,13 @@ jest.mock('./use-create-loan', () => ({
   classifyLoanCreateFailure: (error: unknown) => (error as { code?: string } | undefined)?.code ?? 'general',
 }))
 jest.mock('./loan-create-screen', () => ({
-  LoanCreateScreen: ({ currencies, loading, metadataError, outcome, onCreate, securedAssets }: { currencies: { code: string }[]; loading: boolean; metadataError: boolean; outcome: string | null; onCreate: (value: unknown) => Promise<void>; securedAssets?: { key: number; name: string }[] }) => {
+  LoanCreateScreen: ({ currencies, loading, metadataError, outcome, onCreate, onRetryMetadata, securedAssets }: { currencies: { code: string }[]; loading: boolean; metadataError: boolean; outcome: string | null; onCreate: (value: unknown) => Promise<void>; onRetryMetadata?: () => Promise<void>; securedAssets?: { key: number; name: string }[] }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${loading}:${metadataError}:${currencies.map((c) => c.code).join(',')}:${outcome ?? '-'}`}</Native.Text>
       <Native.Text>{`assets:${(securedAssets ?? []).map((asset) => asset.name).join(',')}`}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Create route" onPress={() => void onCreate({ name: 'Home loan' })} />
+      {metadataError && onRetryMetadata ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry currencies" onPress={() => void onRetryMetadata()} /> : null}
     </>
   },
 }))
@@ -56,9 +57,12 @@ describe('loan create route', () => {
   })
 
   it('surfaces a metadata error once loading finishes with no data', async () => {
-    mockUseLoanCurrencies.mockReturnValue({ data: undefined, isLoading: false })
+    const refetch = jest.fn().mockResolvedValue({})
+    mockUseLoanCurrencies.mockReturnValue({ data: undefined, isLoading: false, refetch })
     const view = await render(<LoanCreateRoute />)
     expect(view.getByText('false:true::-')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry currencies' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('creates the loan then navigates back to the loans list', async () => {

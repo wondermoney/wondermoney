@@ -162,6 +162,11 @@ describe('amounts in the file\'s number format', () => {
     return result.rows.map((row) => row.normalized?.amount ?? row.error);
   };
 
+  it('reports a row without an amount while preserving an explicit zero', async () => {
+    expect(await amounts([{}, { inflow: '0.00' }, { outflow: '12.30' }]))
+      .toEqual(['Unreadable amount', 0, -12.3]);
+  });
+
   it('strips the currency symbol and the thousands separator, wherever the symbol sits', async () => {
     expect(await amounts([{ outflow: '$1,234.56' }, { inflow: '€2,000.10' }, { outflow: 'USD 15.00' }, { inflow: '1,000.00 kr' }])).toEqual([-1234.56, 2000.1, -15, 1000]);
   });

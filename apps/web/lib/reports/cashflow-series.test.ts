@@ -6,8 +6,8 @@ import type { CashflowPoint } from "@/lib/api/reports/types";
 
 import {
   buildCashflowSeries,
-  findPartialMonth,
   getTrailingNetAverage,
+  partialCashflowMonths,
 } from "./cashflow-series";
 
 /** A row exactly as the API emits it: UTC first-of-month. */
@@ -234,7 +234,7 @@ test("the trailing net average skips gaps instead of counting them as zero", () 
   assert.equal(getTrailingNetAverage([]), 0);
 });
 
-test("the partial month reported to the reader is the latest one carrying data", () => {
+test("reports each partial month carrying data", () => {
   const series = buildCashflowSeries(
     [apiPoint(2026, 5, 800, 300), apiPoint(2026, 8, 1400, 900)],
     {
@@ -244,9 +244,9 @@ test("the partial month reported to the reader is the latest one carrying data",
     NOW,
   );
 
-  assert.equal(findPartialMonth(series)?.monthKey, "2026-08");
-  assert.equal(
-    findPartialMonth(
+  assert.deepEqual(partialCashflowMonths(series).map((point) => point.monthKey), ["2026-05", "2026-08"]);
+  assert.deepEqual(
+    partialCashflowMonths(
       buildCashflowSeries(
         [apiPoint(2026, 6, 3000, 1000)],
         {
@@ -256,6 +256,6 @@ test("the partial month reported to the reader is the latest one carrying data",
         NOW,
       ),
     ),
-    undefined,
+    [],
   );
 });

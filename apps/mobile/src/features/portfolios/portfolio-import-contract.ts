@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { aiNotUsedReasonSchema } from '@/features/imports/ai-not-used-reason'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { isValidPortfolioId } from './portfolios-contract'
@@ -93,6 +94,7 @@ export const portfolioImportColumnMappingSuggestionSchema = z.object({
 export type PortfolioImportColumnMappingSuggestionDto = z.infer<typeof portfolioImportColumnMappingSuggestionSchema>
 
 const suggestColumnMappingResponseSchema = z.object({
+  aiNotUsedReason: aiNotUsedReasonSchema,
   // Absent (not merely empty) when the server could not suggest a mapping at all
   // (see AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING) — JSON drops the undefined key entirely.
   columnMapping: portfolioImportColumnMappingSuggestionSchema.optional(),

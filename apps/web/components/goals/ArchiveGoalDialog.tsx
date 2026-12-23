@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -13,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useDeleteGoal from "@/lib/api/goals/useDeleteGoal";
@@ -42,11 +43,17 @@ export default function ArchiveGoalDialog({
   const router = useRouter();
   const mutation = useDeleteGoal(goalKey);
   const hasBalance = availableAmount > 0;
+  const archiving = useRef(false);
+  const [pending, setPending] = useState(false);
 
   const archive = async () => {
+    if (archiving.current || hasBalance) return;
+    archiving.current = true;
+    setPending(true);
     try {
       await mutation.mutateAsync();
       toast.success(t("goals.archive-success"));
+      onOpenChange(false);
       router.push("/goals");
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
@@ -56,11 +63,16 @@ export default function ArchiveGoalDialog({
         return;
       }
       toast.error(t("goals.archive-error"));
+    } finally {
+      archiving.current = false;
+      setPending(false);
     }
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+    <AlertDialog open={isOpen} onOpenChange={(open) => {
+      if (!archiving.current) onOpenChange(open);
+    }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -79,19 +91,20 @@ export default function ArchiveGoalDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
           {hasBalance ? (
             <AlertDialogAction onClick={onMoveMoneyOut}>
               {t("goals.move-money-out")}
             </AlertDialogAction>
           ) : (
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              disabled={mutation.isPending}
-              onClick={archive}
+            <Button
+              type="button"
+              variant="destructive"
+              loading={pending}
+              onClick={() => void archive()}
             >
               {t("goals.archive")}
-            </AlertDialogAction>
+            </Button>
           )}
         </AlertDialogFooter>
       </AlertDialogContent>

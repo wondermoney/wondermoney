@@ -19,7 +19,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import { AVAILABLE_COUNTRIES, AVAILABLE_EXCHANGES, AVAILABLE_INDUSTRIES, AVAILABLE_SECTORS } from './screener-canonical-lists'
 import { CanonicalValuePicker } from './canonical-value-picker'
-import { MarketsFailure, marketsStyles } from './markets-screen-parts'
+import { marketsStyles } from './markets-screen-parts'
 import { formatScreenerMarketCap, formatScreenerPrice, type ScreenerRow } from './markets-view-model'
 
 export type ScreenerFilterFormValues = Readonly<{
@@ -87,8 +87,15 @@ export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onRe
   // "1.000" is a thousand in pt and es and one in en; anything unreadable blocks the search.
   const parsedBounds = Object.fromEntries(NUMBER_FIELDS.map((field) => [field, form[field].trim() === '' ? undefined : parseNumberInput(form[field], locale)])) as Record<(typeof NUMBER_FIELDS)[number], number | null | undefined>
   const invalidBound = (field: (typeof NUMBER_FIELDS)[number]) => parsedBounds[field] === null
-  const boundsValid = NUMBER_FIELDS.every((field) => !invalidBound(field))
-  const boundError = (field: (typeof NUMBER_FIELDS)[number]) => (invalidBound(field) ? t('screener.numberInvalid') : null)
+  const inverted = new Set<(typeof NUMBER_FIELDS)[number]>()
+  const { priceMoreThan, priceLowerThan, marketCapMoreThan, marketCapLowerThan } = parsedBounds
+  if (typeof priceMoreThan === 'number' && typeof priceLowerThan === 'number' && priceMoreThan > priceLowerThan) inverted.add('priceLowerThan')
+  if (typeof marketCapMoreThan === 'number' && typeof marketCapLowerThan === 'number' && marketCapMoreThan > marketCapLowerThan) inverted.add('marketCapLowerThan')
+  const boundsValid = inverted.size === 0 && NUMBER_FIELDS.every((field) => !invalidBound(field))
+  const boundError = (field: (typeof NUMBER_FIELDS)[number]) => {
+    if (invalidBound(field)) return t('screener.numberInvalid')
+    return inverted.has(field) ? t('screener.rangeInvalid') : null
+  }
   const apply = () => {
     if (!boundsValid) return
     onApplyFilters(Object.fromEntries(NUMBER_FIELDS.map((field) => [field, parsedBounds[field] ?? undefined])) as ScreenerNumberFilters)
@@ -96,20 +103,7 @@ export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onRe
 
   if (state.status === 'access-transition') return null
 
-  if (state.status === 'error' || state.status === 'invalid-response') {
-    const invalid = state.status === 'invalid-response'
-    return (
-      <MarketsFailure
-        title={t(invalid ? 'screener.invalidResponse.title' : 'screener.error.title')}
-        message={t(invalid ? 'screener.invalidResponse.message' : 'screener.error.message')}
-        backLabel={t('screener.back')}
-        retryLabel={t('common.retry')}
-        onBack={onBack}
-        onRetry={onRetry}
-        palette={palette}
-      />
-    )
-  }
+  const failure = state.status === 'error' ? 'error' : state.status === 'invalid-response' ? 'invalidResponse' : null
 
   const any = t('screener.canonicalPicker.any')
   const priceUnavailable = t('screener.priceUnavailable')
@@ -150,6 +144,14 @@ export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onRe
         </FormGroup>
         <Button block disabled={!boundsValid} label={t('screener.apply')} onPress={apply} variant="primary" />
       </View>
+
+      {failure ? (
+        <View style={headingStyles.emptyGroup}>
+          <Text accessibilityRole="header" variant="bodyStrong">{t(`screener.${failure}.title`)}</Text>
+          <Text accessibilityRole="alert" tone="muted" variant="meta">{t(`screener.${failure}.message`)}</Text>
+          <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />
+        </View>
+      ) : null}
 
       {state.status === 'loading' ? (
         <View accessible accessibilityRole="progressbar" accessibilityLabel={t('screener.loading')} style={headingStyles.loading}>

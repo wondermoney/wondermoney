@@ -136,7 +136,7 @@ export default function VisibilityPage() {
                 loading={methods.formState.isSubmitting}
                 disabled={methods.formState.isSubmitting}
               >
-                {t("continue")}
+                <span>{t("continue")}</span>
               </Button>
             </div>
           </FormContent>

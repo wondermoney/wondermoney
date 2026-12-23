@@ -41,6 +41,17 @@ describe('ProfileEditScreen', () => {
     expect(view.getByText('Enter a first or last name to save.')).toBeOnTheScreen()
   })
 
+  it('shows a newer untouched name while keeping the field being edited', async () => {
+    const { view, props } = await renderScreen()
+    await fireEvent.changeText(view.getByLabelText('First name'), 'Grace')
+    const i18n = await initMobileI18n('en')
+    await view.rerender(<I18nextProvider i18n={i18n}><ProfileEditScreen {...props} initialLastName="Hopper" /></I18nextProvider>)
+    expect(view.getByLabelText('First name')).toHaveDisplayValue('Grace')
+    expect(view.getByLabelText('Last name')).toHaveDisplayValue('Hopper')
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(props.onSubmit).toHaveBeenCalledWith({ firstName: 'Grace' })
+  })
+
   it('disables inputs and the save action while pending', async () => {
     const onSubmit = jest.fn()
     const { view } = await renderScreen({ pending: true, onSubmit })

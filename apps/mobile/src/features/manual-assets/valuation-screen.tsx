@@ -44,13 +44,16 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
   const today = localToday()
   const wireValue = toWireDecimalInput(value, locale)
   const result = buildValuationPayload({ value: wireValue, date, note })
+  const dateError = !result.success && result.invalidFields.has('date')
+    ? t('manualAssetCreate.fieldErrors.date')
+    : date > today ? t('manualAssetValuation.futureDate') : undefined
   const valueError = value.trim() !== '' && !result.success && result.invalidFields.has('value')
     ? Number(wireValue) > MAX_MANUAL_ASSET_VALUE
       ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
       : t('manualAssetCreate.fieldErrors.value')
     : null
   const submit = () => {
-    if (!result.success || pending || assetName === null) return
+    if (!result.success || dateError || pending || assetName === null) return
     void onSave(result.payload)
   }
   return (
@@ -60,7 +63,7 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
         closeLabel={t('common.close')}
         onClose={onBack}
         onSave={submit}
-        saveDisabled={!result.success || pending || assetName === null}
+        saveDisabled={!result.success || Boolean(dateError) || pending || assetName === null}
         saveLabel={pending ? t('manualAssetValuation.saving') : t('manualAssetValuation.save')}
         saving={pending}
         title={t('manualAssetValuation.title')}
@@ -85,7 +88,7 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
             value={value}
           />
           <FormGroup>
-            <DateField key="date" appearance="row" disabled={pending} label={t('manualAssetValuation.date')} maximumDate={today} onChange={(next) => setDate(next ?? today)} value={date} />
+            <DateField key="date" appearance="row" disabled={pending} error={dateError} label={t('manualAssetValuation.date')} maximumDate={today} onChange={(next) => setDate(next ?? today)} value={date} />
             <FormTextRow key="note" accessibilityLabel={t('manualAssetValuation.noteOptional')} editable={!pending} label={t('manualAssetValuation.note')} maxLength={2000} onChangeText={setNote} placeholder={t('manualAssetValuation.notePlaceholder')} value={note} />
           </FormGroup>
           <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>

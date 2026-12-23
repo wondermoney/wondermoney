@@ -633,6 +633,8 @@
     "namePlaceholder": "For example, Cash savings",
     "currency": "Currency",
     "institution": "Financial institution",
+    "institutionsLoading": "Loading financial institutions…",
+    "institutionsError": "Could not load financial institutions. You can still add the account.",
     "institutionUnnamed": "Institution name unavailable",
     "none": "None",
     "balance": "Opening/current balance",
@@ -1236,7 +1238,7 @@
     "helper": "Record one transaction manually. Nothing is saved until you review and confirm it.",
     "back": "Back",
     "loading": "Loading transaction details",
-    "metadataError": "The accounts, transaction types, currencies, merchants, or categories could not be verified. Go back and try again later.",
+    "metadataError": "Could not load the details needed to add a transaction.",
     "choose": "Choose",
     "account": "Account",
     "date": "Date",
@@ -1580,6 +1582,8 @@
     "lastChecked": "Last checked {{time}}",
     "neverChecked": "No completed recurring check is available",
     "stale": "Could not refresh. Showing previously loaded recurring activity",
+    "itemsLoading": "Loading recurring payments…",
+    "summaryLoading": "Loading the recurring summary…",
     "itemsUnavailable": "Recurring items could not be loaded. Other recurring information is still available",
     "summaryUnavailable": "The recurring summary could not be loaded. Available recurring items are still shown",
     "monthlyTotal": "Monthly total",
@@ -2068,6 +2072,7 @@
     "interestSaved": "Interest saved",
     "never": "Does not pay off",
     "payoffLoading": "Loading payoff projection",
+    "payoffStale": "Could not refresh. Showing the previous payoff projection.",
     "payoffUnavailable": "The payoff projection is unavailable right now."
   },
   "loanRepayment": {
@@ -2597,6 +2602,7 @@
     "saving": "Saving",
     "value": "Value",
     "date": "Date",
+    "futureDate": "Choose today or an earlier date.",
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
@@ -3048,6 +3054,8 @@
     "expensesPlanned": "Total expenses planned",
     "yearlyResult": "Yearly result planned",
     "comparison": "Year-to-date vs. full year",
+    "toDateLoading": "Loading year-to-date figures…",
+    "toDateError": "Could not load year-to-date figures.",
     "yearToDate": "Year to date",
     "fullYear": "Full year",
     "categories": "Categories",
@@ -4860,6 +4868,8 @@
       "title": "Could not verify watchlist data",
       "message": "The watchlist data received could not be verified. Try again to load a fresh copy."
     },
+    "refreshFailed": "Could not refresh the watchlist. Showing saved tickers.",
+    "retryQuotes": "Retry unavailable quotes",
     "quoteUnavailable": "Quote unavailable",
     "remove": "Remove {{symbol}} from watchlist",
     "removeFailed": "Could not remove {{symbol}} from your watchlist. Try again.",
@@ -4886,6 +4896,7 @@
     "priceLowerThanLabel": "Max price",
     "marketCapMoreThanLabel": "Min market cap",
     "marketCapLowerThanLabel": "Max market cap",
+    "rangeInvalid": "The maximum must be at least the minimum.",
     "numberInvalid": "Enter a number, like 1500 or 12.50.",
     "sectorLabel": "Sector",
     "industryLabel": "Industry",
@@ -4915,6 +4926,22 @@
       "message": "The results received could not be verified. Try again to load a fresh copy."
     },
     "emptyTitle": "No results yet"
+  },
+  "columnMatch": {
+    "allowance": {
+      "title": "Today's AI column matching is used up",
+      "body": "Your household has used today's allowance for matching columns with AI. It resets at midnight UTC."
+    },
+    "verifyEmail": {
+      "title": "Verify your email to match these columns with AI",
+      "body": "AI can match the columns in this file once your email is verified. We sent a verification link to your email address. Open it, then try matching again. You don't need to upload the file again.",
+      "notYet": "Your email isn't verified yet. Open the link, then try again.",
+      "sent": "Verification email sent. Check your inbox.",
+      "failed": "Could not send the verification email. Try again in a moment.",
+      "retry": "Try matching again",
+      "resend": "Resend verification email",
+      "sending": "Sending…"
+    }
   },
   "portfolioImport": {
     "back": "Back to portfolio",
@@ -5081,6 +5108,8 @@
     "emptyActivity": "No transactions for this holding yet",
     "stockSplit": "Stock split",
     "totalBought": "Total bought",
+    "totalsStale": "Could not refresh the holding totals. Showing the last loaded totals.",
+    "totalsError": "Could not load the holding totals.",
     "totalSold": "Total sold",
     "netInvested": "Net invested",
     "dividendsReceived": "Dividends received",
@@ -5223,7 +5252,7 @@
       "liabilities": "Liabilities",
       "emptyTitle": "No history yet",
       "emptyMessage": "Net worth will populate as accounts report activity",
-      "trendNoBasis": "{{delta}} with no earlier month to compare",
+      "trendNoBasis": "{{delta}} since last month",
       "netWorth": "Net worth"
     },
     "spendingByCategory": {
@@ -5237,6 +5266,7 @@
       "trendNoBasis": "{{delta}} with no prior period to compare"
     },
     "cashflow": {
+      "stale": "Could not refresh. Showing previously loaded figures.",
       "title": "Cash flow",
       "subtitle": "Income vs expenses over time.",
       "loading": "Loading cash flow",
@@ -5604,6 +5634,7 @@
   },
   "creditCardStatement": {
     "title": "Current statement",
+    "stale": "Could not refresh. Showing previously loaded statements.",
     "loading": "Loading statement…",
     "error": "Could not load this statement. Pull to refresh to try again.",
     "invalidResponse": "The statement could not be verified, so it is not shown.",
@@ -5660,6 +5691,7 @@
       "unmatched": "Not matched"
     },
     "detail": {
+      "accessUnavailable": "Could not verify access to this card. Editing is unavailable.",
       "loading": "Loading installment plan…",
       "descriptor": "Purchased {{date}} · {{total}} installments",
       "totalMeta": "In {{total}} installments",

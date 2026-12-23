@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -78,6 +78,29 @@ describe('loan screens', () => {
     expect(view.getByText(/Only principal reduces the loan balance/)).toBeOnTheScreen()
     expect(view.getByText(/transaction currency is not supplied/)).toBeOnTheScreen()
     expect(view.getByTestId('loan-progress').props.style[1].width).toBe('100%')
+  })
+
+  it('can retry a stale payoff projection with its previous savings visible', async () => {
+    const onRetryProjection = jest.fn()
+    const onRefresh = jest.fn()
+    const view = await renderScreen(
+      <LoanDetailScreen
+        state={{
+          status: 'loaded',
+          loan: mapLoan(loanFixture),
+          history: { status: 'loaded', repayments: [] },
+          projection: { status: 'refresh-error', projection: { paysOff: true, payoffDate: '2027-05-15', monthsSaved: 4, interestSaved: 40 } },
+        }}
+        onBack={jest.fn()}
+        onRefresh={onRefresh}
+        onRetryProjection={onRetryProjection}
+      />,
+    )
+    expect(view.getByText('Could not refresh. Showing the previous payoff projection.')).toBeOnTheScreen()
+    expect(view.getByText('4 months')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryProjection).toHaveBeenCalledTimes(1)
+    expect(onRefresh).not.toHaveBeenCalled()
   })
 
   it('keeps loan data visible when repayment history is invalid or stale', async () => {

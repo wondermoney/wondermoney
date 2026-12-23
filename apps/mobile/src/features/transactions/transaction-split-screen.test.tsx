@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
@@ -7,6 +8,16 @@ import { initMobileI18n } from '@/lib/i18n'
 import { TransactionSplitScreen, type TransactionSplitScreenProps } from './transaction-split-screen'
 import { mapTransactions } from './transactions-view-model'
 import { transactionFixture } from './test-fixtures'
+
+jest.mock('react-native', () => {
+  const native = jest.requireActual<typeof import('react-native')>('react-native')
+  return Object.create(native, {
+    Modal: {
+      value: ({ children, onRequestClose, visible = true }: { children: ReactNode; onRequestClose: () => void; visible?: boolean }) =>
+        visible ? <native.View {...{ testID: 'native-split-modal', onRequestClose }}>{children}</native.View> : null,
+    },
+  })
+})
 
 const categories = [
   { id: 3, name: 'Groceries', system: true, color: null, glyph: '□', countsAsSpending: true, children: [] },
@@ -106,6 +117,17 @@ describe('split editor', () => {
     buttons.find((button) => button.text === 'Remove split')?.onPress?.()
     expect(props.onRemove).toHaveBeenCalledTimes(1)
     alert.mockRestore()
+  })
+
+  it('keeps the editor mounted when the native close is requested while writing', async () => {
+    const { view, props } = await renderScreen({ pending: true })
+    await fireEvent(view.getByTestId('native-split-modal'), 'requestClose')
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    await view.unmount()
+    const idle = await renderScreen()
+    await fireEvent(idle.view.getByTestId('native-split-modal'), 'requestClose')
+    expect(idle.props.onClose).toHaveBeenCalledTimes(1)
   })
 
   it('shows a failed save and keeps the editor open', async () => {

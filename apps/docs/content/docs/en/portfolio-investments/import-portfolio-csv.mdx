@@ -94,7 +94,7 @@ The manual-assets template reads a CSV file of up to 500 assets.
 
 Nothing is added to a portfolio until you choose **Confirm import**. Before that:
 
-- **Column mapping.** WonderMoney suggests a mapping from the file's headers; check it and fill in what is missing.
+- **Column mapping.** WonderMoney suggests a mapping from the file's headers; check it and fill in what is missing. When the headers are not enough and AI needs a verified email, the import says so: verify your email and choose **Try matching again**, without uploading the file again.
 - **Asset review.** A row whose asset could not be matched with confidence goes to asset review. Pick the right security from the suggestions, search for another symbol, or skip the group.
 - **Summary.** Rows that are invalid (a missing quantity, a date that cannot be read) or duplicates of rows already imported are counted and left out.
 - **Rows that are not trades.** Money paid in or out, fees, interest, withheld tax, stock splits, transfers without shares, currency conversions and card spending, such as Trading 212's deposits and interest on cash, are left out without holding back the import. The summary lists how many of each kind.

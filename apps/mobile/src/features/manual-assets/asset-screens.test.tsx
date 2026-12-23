@@ -204,6 +204,32 @@ describe('Asset detail', () => {
 describe('Add asset', () => {
   const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }]
 
+  it('lets the user retry a failed currency lookup', async () => {
+    const onRetryMetadata = jest.fn()
+    const view = await renderScreen(<AssetCreateScreen currencies={[]} userCurrency={null} loading={false} metadataError pending={false} outcome={null} onBack={jest.fn()} onRetryMetadata={onRetryMetadata} onCreate={jest.fn()} />)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
+  it('requires a new currency if the selected one disappears during refresh', async () => {
+    const i18n = await initMobileI18n('en')
+    const onCreate = jest.fn()
+    const screen = (choices: typeof currencies) => <I18nextProvider i18n={i18n}><AssetCreateScreen currencies={choices} userCurrency="EUR" loading={false} metadataError={false} pending={false} outcome={null} onBack={jest.fn()} onCreate={onCreate} /></I18nextProvider>
+    const view = await render(screen(currencies))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Car')
+    await fireEvent.changeText(view.getByLabelText('Current value'), '18000')
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'USD · US Dollar' }))
+    await view.rerender(screen([currencies[0]!]))
+    expect(view.getByRole('button', { name: 'Add asset' })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Add asset' }))
+    expect(onCreate).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR · Euro' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Add asset' }))
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ currencyKey: 1, value: 18_000 }))
+  })
+
   it("starts in the viewer's currency and sends the asset once the required fields are valid", async () => {
     const onCreate = jest.fn().mockResolvedValue(undefined)
     const view = await renderScreen(<AssetCreateScreen currencies={currencies} userCurrency="USD" loading={false} metadataError={false} pending={false} outcome={null} onBack={jest.fn()} onCreate={onCreate} />)
@@ -253,6 +279,16 @@ describe('Add asset', () => {
 })
 
 describe('Update value', () => {
+  it('rejects a future valuation date typed into the date field', async () => {
+    const onSave = jest.fn()
+    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
+    await fireEvent.changeText(view.getByLabelText('Value'), '365000')
+    await fireEvent.changeText(view.getByLabelText('Date'), '2999-01-01')
+    expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
+    expect(view.getByText('Choose today or an earlier date.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Save value' }))
+    expect(onSave).not.toHaveBeenCalled()
+  })
   it('explains why an amount above the server limit cannot be saved', async () => {
     const onSave = jest.fn()
     const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)

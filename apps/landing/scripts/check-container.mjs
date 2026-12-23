@@ -100,7 +100,7 @@ try {
     "/api/solar-production?lat=38.70&lon=-9.15&angle=35&aspect=0&loss=14");
 
   const query = "?migration_check=%2B";
-  const rules = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")).redirects;
+  const rules = JSON.parse(readFileSync(new URL("../redirects.json", import.meta.url), "utf8")).redirects;
   for (const rule of rules) {
     for (const locale of rule.source.includes(":locale") ? locales : [""]) {
       const path = rule.source.replaceAll(":locale", locale);

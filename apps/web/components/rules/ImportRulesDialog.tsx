@@ -64,6 +64,7 @@ export function ImportRulesDialog({
   const tRoot = useTranslations();
   const commit = useImportRules();
   const fileRead = useRef(0);
+  const commitInFlight = useRef(false);
 
   const [file, setFile] = useState<{ name: string; value: unknown } | null>(
     null,
@@ -71,6 +72,7 @@ export function ImportRulesDialog({
   const [fileError, setFileError] = useState<string | null>(null);
   const [mode, setMode] = useState<RuleImportMode>("append");
   const [createCategories, setCreateCategories] = useState(false);
+  const [committing, setCommitting] = useState(false);
 
   // The dry run is a read: keyed on the file and the choices, it re-runs when
   // either changes, and nothing is written.
@@ -91,7 +93,7 @@ export function ImportRulesDialog({
         mode,
       });
     },
-    enabled: open && file !== null,
+    enabled: open && file !== null && !committing,
     gcTime: 0,
     retry: false,
   });
@@ -113,6 +115,7 @@ export function ImportRulesDialog({
   };
 
   const handleOpenChange = (next: boolean) => {
+    if (commitInFlight.current) return;
     if (!next) reset();
     onOpenChange(next);
   };
@@ -120,10 +123,12 @@ export function ImportRulesDialog({
   const onFile = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ): Promise<void> => {
+    if (commitInFlight.current) return;
     const selected = event.target.files?.[0];
     const read = ++fileRead.current;
     setFile(null);
     setFileError(null);
+    setCreateCategories(false);
     if (!selected) return;
 
     if (selected.size > MAX_RULES_FILE_BYTES) {
@@ -143,10 +148,12 @@ export function ImportRulesDialog({
     plan !== null &&
     !planning &&
     plan.creates.length > 0 &&
-    !commit.isPending;
+    !committing;
 
   const onConfirm = async (): Promise<void> => {
-    if (!file || !canConfirm) return;
+    if (!file || !canConfirm || commitInFlight.current) return;
+    commitInFlight.current = true;
+    setCommitting(true);
     try {
       const result = await commit.mutateAsync({
         confirm: mode === "replace",
@@ -157,7 +164,8 @@ export function ImportRulesDialog({
       });
       toast.success(t("done", { count: result.imported }));
       onImported();
-      handleOpenChange(false);
+      reset();
+      onOpenChange(false);
     } catch (cause) {
       if (isDemoReadOnlyError(cause)) {
         toast.error(tRoot("demo-read-only-title"), {
@@ -166,6 +174,9 @@ export function ImportRulesDialog({
         return;
       }
       toast.error(t("error"), { description: getApiErrorMessage(cause) });
+    } finally {
+      commitInFlight.current = false;
+      setCommitting(false);
     }
   };
 
@@ -184,6 +195,7 @@ export function ImportRulesDialog({
               id="rules-import-file"
               type="file"
               accept=".json,application/json"
+              disabled={committing}
               onChange={(event) => void onFile(event)}
             />
             <Text variant="mutedText" className="text-xs">
@@ -195,6 +207,7 @@ export function ImportRulesDialog({
             <Label htmlFor="rules-import-mode">{t("mode-label")}</Label>
             <Select
               value={mode}
+              disabled={committing}
               onValueChange={(value) => setMode(value as RuleImportMode)}
             >
               <SelectTrigger id="rules-import-mode">
@@ -262,6 +275,7 @@ export function ImportRulesDialog({
                   <Checkbox
                     id="rules-import-create-categories"
                     checked={createCategories}
+                  disabled={committing}
                     onCheckedChange={(checked) =>
                       setCreateCategories(checked === true)
                     }
@@ -291,13 +305,14 @@ export function ImportRulesDialog({
           <Button
             type="button"
             variant="secondary"
+            disabled={committing}
             onClick={() => handleOpenChange(false)}
           >
             {tRoot("cancel")}
           </Button>
           <Button
             type="button"
-            loading={commit.isPending}
+            loading={committing}
             disabled={!canConfirm}
             onClick={() => void onConfirm()}
           >

@@ -15,8 +15,16 @@ export function nextAllowanceReset(now: Date): Date {
 /**
  * Shown where an AI feature answered `ai_allowance_exhausted`: the household
  * used today's allowance. Says when it comes back, in the viewer's own time.
+ * With `columnMatch`, the feature is AI column matching in an import, which
+ * carries on with the columns picked by hand.
  */
-export default function AiAllowanceNotice({ now = new Date() }: { now?: Date }) {
+export default function AiAllowanceNotice({
+  columnMatch = false,
+  now = new Date(),
+}: {
+  columnMatch?: boolean;
+  now?: Date;
+}) {
   const t = useTranslations("aiAllowance");
   const format = useFormatter();
   const time = format.dateTime(nextAllowanceReset(now), {
@@ -27,7 +35,9 @@ export default function AiAllowanceNotice({ now = new Date() }: { now?: Date }) 
   return (
     <Alert variant="info" data-testid="ai-allowance-notice">
       <Clock className="size-4" />
-      <AlertDescription>{t("message", { time })}</AlertDescription>
+      <AlertDescription>
+        {t(columnMatch ? "columnsMessage" : "message", { time })}
+      </AlertDescription>
     </Alert>
   );
 }

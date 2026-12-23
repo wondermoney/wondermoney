@@ -8,15 +8,15 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 
 import { deriveAvailableCurrencies, mapAccountFilterOptions, mapCategoryFilterOptions, mapMerchantFilterOptions, type ReportFilterOption } from './report-filter-options'
 import { useReportMerchants } from './use-report-merchants'
-import type { ReportPickerSearch } from './report-multi-select-picker'
+import type { ReportPickerSearch, ReportPickerStatus } from './report-multi-select-picker'
 
-/** Bundles the four filter-option data sources the report filter panel needs. Each is
- * independently loaded (no blocking on one another) and simply renders empty until ready — the
- * panel itself is a supplementary refinement, not core report content. Merchants search on the
- * server so the picker can reach names beyond the first page. */
+/** Filter option lists load independently. Merchants search on the server so the picker
+ * can reach names beyond the first page. */
 export type ReportFilterOptions = Readonly<{
   accounts: readonly ReportFilterOption[]
   categories: readonly ReportFilterOption[]
+  accountsLoad?: ReportPickerStatus
+  categoriesLoad?: ReportPickerStatus
   merchants: readonly ReportFilterOption[]
   merchantSearch?: ReportPickerSearch
   currencies: readonly string[]
@@ -55,6 +55,16 @@ export function useReportFilterOptions(): ReportFilterOptions {
 
   return {
     accounts, categories, merchants, currencies, members,
+    accountsLoad: {
+      isLoading: !accountsQuery.data && (accountsQuery.isPending || accountsQuery.isFetching),
+      isError: !accountsQuery.data && accountsQuery.isError,
+      onRetry: () => { void accountsQuery.refetch() },
+    },
+    categoriesLoad: {
+      isLoading: !categoriesQuery.data && (categoriesQuery.isPending || categoriesQuery.isFetching),
+      isError: !categoriesQuery.data && categoriesQuery.isError,
+      onRetry: () => { void categoriesQuery.refetch() },
+    },
     merchantSearch: {
       value: merchantTerm,
       onChange: setMerchantTerm,

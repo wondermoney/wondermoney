@@ -112,6 +112,21 @@ describe('splits', () => {
     expect(rowsOf(result).map(({ amount, notes }) => ({ amount, notes }))).toEqual([{ amount: -25.25, notes: 'Groceries -20.00; Household -5.25' }]);
   });
 
+  it('does not infer a total from an incomplete or repeated split breakdown', async () => {
+    const result = await actualImportAdapter.parse(csv([
+      'Account,Date,Payee,Notes,Category,Amount',
+      'Checking,2026-03-02,Market,(SPLIT INTO 2) Shop,,0',
+      'Checking,2026-03-02,Market,(SPLIT 1 OF 2) ,Groceries,-20',
+      'Checking,2026-03-03,Hardware,(SPLIT INTO 2) ,,0',
+      'Checking,2026-03-03,Hardware,(SPLIT 1 OF 2) ,Home,-10',
+      'Checking,2026-03-03,Hardware,(SPLIT 1 OF 2) ,Home,-10',
+      'Checking,2026-03-04,Coffee,,, -3',
+    ]), {});
+    expect(result.rows.map((row) => row.normalized?.amount ?? row.error)).toEqual([
+      'Unreadable amount', 'Unreadable amount', -3,
+    ]);
+  });
+
   it('finds the parts whichever side of the parent they are, and keeps parts with no parent as rows', async () => {
     const result = await actualImportAdapter.parse(csv([
       HEADER,

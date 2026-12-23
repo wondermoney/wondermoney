@@ -64,7 +64,10 @@ export function BudgetMonthRoute() {
     onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch()]) }}
     onPrevious={() => navigate(-1)}
     onNext={() => navigate(1)}
-    onAddCategory={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/categories/add', params: { budgetId: String(budgetId) } }) }}
+    onAddCategory={() => {
+      if (budgetId === null || year === null || month === null) return
+      router.push({ pathname: '/budgets/[budgetId]/categories/add', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })
+    }}
     onEdit={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } }) }}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     onViewYear={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]', params: { budgetId: String(budgetId), year: String(year) } }) }}

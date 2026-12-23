@@ -14,6 +14,36 @@ export function normalizePortfolioImportColumnValue(value: string) {
   return value.trim();
 }
 
+/**
+ * The column pickers' values once a suggestion arrives (`next`), with every field the person set
+ * since the pickers last started from `initial` kept. A column they picked for one field is not
+ * offered for another.
+ */
+export function keepPickedPortfolioImportColumns<Field extends string>(
+  initial: Record<Field, string>,
+  current: Record<Field, string>,
+  next: Record<Field, string>,
+): Record<Field, string> {
+  const fields = Object.keys(next) as Field[];
+  const isPicked = (field: Field) =>
+    current[field] !== initial[field] &&
+    current[field] !== PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE;
+  const pickedColumns = new Set(
+    fields.filter(isPicked).map((field) => current[field]),
+  );
+  return Object.fromEntries(
+    fields.map((field) => {
+      if (isPicked(field)) return [field, current[field]];
+      return [
+        field,
+        pickedColumns.has(next[field])
+          ? PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE
+          : next[field],
+      ];
+    }),
+  ) as Record<Field, string>;
+}
+
 export const PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS = {
   fixedCurrency: (currency: string) => `__fixed_currency:${currency}__`,
   fixedTransactionType: (transactionType: string) =>

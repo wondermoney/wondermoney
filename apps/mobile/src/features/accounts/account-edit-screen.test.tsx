@@ -89,9 +89,14 @@ describe('account metadata editor', () => {
     expect(pending.view.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)
   })
 
-  it('shows stale authoritative details as an alert', async () => {
-    const { view } = await renderEditor({ state: { status: 'refresh-error', model: ownedModel } })
+  it('lets a failed refresh retry without discarding the account draft', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderEditor({ state: { status: 'refresh-error', model: ownedModel }, onRetry })
     expect(view.getByRole('alert')).toHaveTextContent(/previously loaded account details/i)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Draft name')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Draft name')
   })
 
   it.each([

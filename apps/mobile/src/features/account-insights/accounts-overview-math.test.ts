@@ -61,6 +61,11 @@ describe('accounts overview math', () => {
     expect(summarizeMetrics([])).toBeNull()
   })
 
+  it('leaves the savings rate undefined when money went out but did not come in', () => {
+    expect(summarizeMetrics([{ ...metricFixture, inflowCurrentPeriod: 0, outflowCurrentPeriod: 75 }]))
+      .toMatchObject({ netSavings: -75, savingsRate: null })
+  })
+
   it('puts each day of the API\'s balance line on that local day', () => {
     const points = toBalancePoints([
       { date: '2026-12-13', balance: 11_200, dailyAmount: 0 },

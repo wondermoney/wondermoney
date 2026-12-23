@@ -69,6 +69,16 @@ describe('RecurringScreen', () => {
     expect(stale.getByRole('alert')).toBeOnTheScreen()
     await stale.unmount()
   })
+  it('offers a retry instead of saying the recurring list is empty when it failed to load', async () => {
+    const i18n = await initMobileI18n('en')
+    const onRefresh = jest.fn()
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: [], summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false, itemsUnavailable: true }} onBack={jest.fn()} onRefresh={onRefresh} /></I18nextProvider>)
+    expect(view.queryByText('No recurring payments detected yet')).not.toBeOnTheScreen()
+    expect(view.getByText('Estimated monthly total')).toBeOnTheScreen()
+    expect(view.getByText('€1,250.99–€1,270.99')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+  })
   it('requires an accessible explanation before dismissing', async () => {
     const i18n = await initMobileI18n('en')
     const row = { ...recurringItemFixture, status: 'candidate' as const }
@@ -186,7 +196,12 @@ describe('RecurringScreen', () => {
   it('shows the unknown-status refresh gate without offering a blind resubmit', async () => {
     const i18n = await initMobileI18n('en')
     const rows = mapRecurringItems({ items: [{ ...recurringItemFixture, status: 'candidate' }] })
-    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} scanNeedsRefresh onBack={jest.fn()} onRefresh={jest.fn()} onScan={jest.fn()} /></I18nextProvider>)
+    const onRefresh = jest.fn()
+    const onScan = jest.fn()
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} scanNeedsRefresh onBack={jest.fn()} onRefresh={onRefresh} onScan={onScan} /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Refresh' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(onScan).not.toHaveBeenCalled()
     expect(view.getByRole('alert')).toHaveTextContent(/may have completed, but its result could not be confirmed/)
     expect(view.getByRole('button', { name: 'Scan again' })).toBeDisabled()
     expect(view.getByRole('button', { name: 'Confirm Music service' })).toBeDisabled()

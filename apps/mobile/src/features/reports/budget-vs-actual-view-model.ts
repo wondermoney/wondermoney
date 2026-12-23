@@ -22,9 +22,11 @@ const mapRow = (row: BudgetVsActualRow): BudgetVsActualRowViewModel => ({
   overBudget: row.variance < 0,
 })
 
-/** Mirrors web's sortByPercentUsedDesc (BudgetVsActualReport.tsx) — most-overspent categories
- * surface first, matching the same at-a-glance triage the desktop table provides. */
+/** Surface spending without a budget first, then rank categories by the percentage used. */
 export function mapBudgetVsActualReport(response: { data: readonly BudgetVsActualRow[]; generatedAt: string }): BudgetVsActualReportViewModel {
-  const rows = [...response.data].sort((a, b) => b.percentUsed - a.percentUsed).map(mapRow)
+  const unbudgetedSpend = (row: BudgetVsActualRow) => row.budgeted <= 0 && row.variance < 0 ? -row.variance : 0
+  const rows = [...response.data]
+    .sort((a, b) => unbudgetedSpend(b) - unbudgetedSpend(a) || b.percentUsed - a.percentUsed)
+    .map(mapRow)
   return { rows, generatedAt: response.generatedAt }
 }

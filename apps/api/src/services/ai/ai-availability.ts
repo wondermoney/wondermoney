@@ -1,6 +1,14 @@
+import { ERROR_CODE } from '@utils/errors';
 import { userPreferencesSchema } from '@validators/preferences';
 
 import { aiCapabilities, type AiFeature } from './ai-provider';
+
+/**
+ * Why a response was worked out without the model although it would have been asked: the codes the
+ * routes that need the model refuse with. Only set when AI is on for the person and the instance,
+ * and nothing cheaper answered.
+ */
+export type AiNotUsedReason = typeof ERROR_CODE.AI_ALLOWANCE_EXHAUSTED | typeof ERROR_CODE.EMAIL_VERIFICATION_REQUIRED;
 
 /** The shape this needs from an `Appuser`, so a partially loaded one (a reference) is accepted. */
 type PreferencesOwner = null | undefined | { preferences?: Record<string, unknown> };

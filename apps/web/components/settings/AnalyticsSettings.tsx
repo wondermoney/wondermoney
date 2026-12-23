@@ -62,6 +62,7 @@ export default function AnalyticsSettings() {
   const showsGoogleTags = isGtmEnabled();
   if (
     !preferences.isPending &&
+    !preferences.isError &&
     !showsAnalytics &&
     !showsCrashReports &&
     !showsGoogleTags

@@ -93,6 +93,25 @@ test("an ordinary visit to the transactions page carries no scope", () => {
   );
 });
 
+test("rejects inverted ranges and nonexistent calendar dates in report links", () => {
+  assert.equal(Boolean(parseTransactionReportScope({
+    fromDate: JULY.toDate, toDate: JULY.fromDate, statuses: "BOOKED",
+  })), false);
+  assert.equal(Boolean(parseTransactionReportScope({
+    fromDate: "2026-02-31T04:00:00.000Z", toDate: JULY.toDate, statuses: "BOOKED",
+  })), false);
+});
+
+test("retains safe unique keys when a report link contains out-of-range numbers", () => {
+  const scope = parseTransactionReportScope({
+    ...JULY, statuses: "BOOKED",
+    accountKeys: "7,9007199254740992,7,9",
+    merchantKeys: "5,5,1111111111111111111111111111111",
+  });
+  assert.deepEqual(scope?.accountKeys, ["7", "9"]);
+  assert.deepEqual(scope?.merchantKeys, ["5"]);
+});
+
 test("values the API would refuse are dropped from a hand-edited link", () => {
   const scope = parseTransactionReportScope({
     ...JULY,

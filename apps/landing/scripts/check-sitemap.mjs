@@ -71,10 +71,9 @@ for (const file of readdirSync(outDir, { recursive: true, encoding: "utf8" })) {
 }
 
 const htmlRedirects = [...pages].filter(([, page]) => page.redirectTo);
-const portable = process.env.ASTRO_ADAPTER === "node";
-const config = JSON.parse(readFileSync(new URL(portable ? "../dist/server/coolify-routes.json" : "../.vercel/output/config.json", import.meta.url), "utf8"));
+const config = JSON.parse(readFileSync(new URL("../dist/server/coolify-routes.json", import.meta.url), "utf8"));
 const filesystemIndex = config.routes.findIndex(({ handle }) => handle === "filesystem");
-assert.ok(filesystemIndex >= 0, "Vercel output is missing the filesystem route");
+assert.ok(filesystemIndex >= 0, "Portable route output is missing the filesystem route");
 const edgeRedirects = config.routes.slice(0, filesystemIndex).flatMap(({ src, status, headers }) => {
   const location = Object.entries(headers ?? {}).find(([name]) => name.toLowerCase() === "location")?.[1];
   return src && location ? [{ pattern: new RegExp(src), status, location }] : [];
@@ -99,16 +98,14 @@ for (const path of sitemapPaths) {
 for (const { source, destination } of legacyRedirects) {
   const rule = edgeRedirects.find(({ pattern }) => pattern.test(source));
   if (rule?.status !== 301 || rule.location !== destination) {
-    failures.push(`${source} must have a Vercel 301 to ${destination}, found ${rule?.status ?? "no rule"} ${rule?.location ?? ""}`);
+    failures.push(`${source} must have a 301 to ${destination}, found ${rule?.status ?? "no rule"} ${rule?.location ?? ""}`);
   }
   checkDestination(source, destination);
 }
 for (const [path, { redirectTo }] of htmlRedirects) checkDestination(path, redirectTo);
 
-// The Markdown copy of every sitemap page, in dist/client and in the Vercel output the deploy
-// serves (the adapter copied dist/client there before the copies were written).
-const vercelStatic = fileURLToPath(new URL("../.vercel/output/static", import.meta.url));
-const outputDirs = portable ? [outDir] : [outDir, vercelStatic];
+// The Markdown copy of every sitemap page, in dist/client.
+const outputDirs = [outDir];
 for (const path of sitemapPaths) {
   // `/` is the edge redirect to the default locale, not a built page.
   if (!pages.has(path) || pages.get(path).redirectTo) continue;

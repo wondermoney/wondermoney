@@ -35,6 +35,18 @@ describe('portfolio date filters in a non-UTC timezone', () => {
     })
   })
 
+  it('keeps date-only trades on their calendar day and groups timed trades by their displayed month', async () => {
+    const dated = { ...transaction, timestamp: '2026-07-01T00:00:00.000Z' }
+    const timed = { ...transaction, id: 'transaction:2', timestamp: '2026-07-01T02:00:00.000Z' }
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [timed, dated] }} aggregate filters={{}} {...callbacks} />)
+    const [datedRow, timedRow] = view.getAllByTestId('portfolio-activity-row')
+    expect(datedRow.props.accessibilityLabel).toContain('Jul 1, 2026')
+    expect(datedRow.props.accessibilityLabel).not.toContain('PM')
+    expect(timedRow.props.accessibilityLabel).toContain('Jun 30, 2026')
+    expect(view.getByText('June 2026')).toBeOnTheScreen()
+    expect(view.getByText('July 2026')).toBeOnTheScreen()
+  })
+
   it('opens the range editor on the applied dates and discards a canceled draft', async () => {
     const filters = { fromDate: '2026-06-01T04:00:00.000Z', toDate: '2026-06-03T03:59:59.999Z' }
     const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={filters} {...callbacks} />)

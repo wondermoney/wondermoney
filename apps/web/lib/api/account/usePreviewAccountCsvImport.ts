@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 
 import api from "../api";
+import type { AiNotUsedReason } from "../errors";
 
 /** Which column holds each field, by position, and how its dates and amounts are written. */
 export interface StatementColumns {
@@ -31,6 +32,8 @@ export interface StatementMapping {
 export type StatementSource = "bank" | "columns" | "model" | "person" | "none";
 
 export interface StatementPreview {
+  /** With `source` `none`: why AI was not asked for the columns, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
   ambiguousDateFormat: boolean;
   bankName?: string;
   firstDate?: string;
