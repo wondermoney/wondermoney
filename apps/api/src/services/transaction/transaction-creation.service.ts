@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { type EntityManager, LockMode, QueryOrder } from '@mikro-orm/core';
 import { generateInternalTransactionId } from '@wondermoney/shared';
 
 import { DI } from '@app/app';
@@ -116,11 +116,17 @@ class TransactionCreationService {
       // Phase 6: Set transaction status
       await this.setStatus(prepared.transaction);
 
-      // Phase 7: Calculate balance based on account state
-      await this.calculateAndSetBalance(prepared.transaction, prepared.account);
-
-      // Phase 8: Persist the transaction
-      await DI.em.persist(prepared.transaction).flush();
+      // Phases 7 and 8: place the row in the account's balances and store it, under the account's
+      // lock, as imports, edits and deletions do. Without it, two entries at once would each
+      // build on balances that miss the other.
+      await DI.em.transactional(async (em) => {
+        // Read again under the lock: another entry may have moved the balance, or closed the account.
+        const account = await em.refresh(prepared.account, { lockMode: LockMode.PESSIMISTIC_WRITE });
+        if (!account) throw new NotFoundError(`Account not found: ${data.accountId}`);
+        if (account.closed) throw new ConflictError('This account is closed');
+        await this.calculateAndSetBalance(em, prepared.transaction, account);
+        await em.persist(prepared.transaction).flush();
+      });
 
       // Phase 9: Link the resolved category and update the merchant→category signals
       if (category) {
@@ -353,12 +359,12 @@ class TransactionCreationService {
    * its own amount, and every later transaction is re-accumulated from there. Insertion
    * order is irrelevant: only the position in that total order matters.
    */
-  private async calculateAndSetBalance(transaction: Transaction, account: Account): Promise<void> {
+  private async calculateAndSetBalance(em: EntityManager, transaction: Transaction, account: Account): Promise<void> {
     // A bank account the bank has never given a balance for, whose rows hold none either, has no
     // chain to place the row in: it is stored without a running balance and the account keeps none,
     // as the bank sync and an edit leave it. 0 would be a balance nobody reported.
-    if (await this.hasNoKnownBalance(account)) return;
-    const preceding = await this.findPrecedingBalance(transaction, account);
+    if (await this.hasNoKnownBalance(em, account)) return;
+    const preceding = await this.findPrecedingBalance(em, transaction, account);
 
     transaction.balance = addMoney(preceding.balance, transaction.settlementAmount);
     // Unknown once either side has no user-currency amount; never carried on at face value.
@@ -366,13 +372,13 @@ class TransactionCreationService {
       ? null
       : addMoney(preceding.appuserCurrencyBalance, transaction.appuserSettlementAmount);
 
-    await this.recalculateFutureBalances(transaction, account);
+    await this.recalculateFutureBalances(em, transaction, account);
   }
 
   /** A bank-linked account with no balance of its own and none on any settled row. */
-  private async hasNoKnownBalance(account: Account): Promise<boolean> {
+  private async hasNoKnownBalance(em: EntityManager, account: Account): Promise<boolean> {
     if (!isBankLinkedAccount(account) || account.balance != null) return false;
-    const withBalance = await DI.em.count(
+    const withBalance = await em.count(
       Transaction,
       { accountKey: account, balance: { $ne: null }, deletedAt: null, transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } } },
       { filters: { [HIDDEN_FILTER]: false } },
@@ -387,17 +393,22 @@ class TransactionCreationService {
    *  - the closest preceding transaction's stored balance;
    *  - when the new transaction is the oldest, the balance the first later transaction started
    *    from (its stored balance minus its own amount);
-   *  - the account's opening balance, when it has no transactions at all.
+   *  - the account's own balance, when it has no transaction with a balance.
+   *
+   * A row an import has stored and not settled yet has no balance, and is passed over: read as 0,
+   * it would replace the account's balance with the sum of the rows after it.
    */
   private async findPrecedingBalance(
+    em: EntityManager,
     transaction: Transaction,
     account: Account,
   ): Promise<{ appuserCurrencyBalance: null | number; balance: number }> {
     // A new row always sorts last within its own date (serial key), so same-date rows precede it.
-    const mostRecentOlder = await DI.em.findOne(
+    const mostRecentOlder = await em.findOne(
       Transaction,
       {
         accountKey: account,
+        balance: { $ne: null },
         // Same membership as the rest of the chain — live, settled rows only, so neither a deleted
         // row nor a PENDING row with no stored balance can be picked as a predecessor.
         deletedAt: null,
@@ -422,10 +433,11 @@ class TransactionCreationService {
       };
     }
 
-    const firstNewer = await DI.em.findOne(
+    const firstNewer = await em.findOne(
       Transaction,
       {
         accountKey: account,
+        balance: { $ne: null },
         deletedAt: null,
         transactionDate: { $gt: transaction.transactionDate },
         transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
@@ -460,11 +472,11 @@ class TransactionCreationService {
   /**
    * Recalculate balances for all transactions after the new transaction
    */
-  private async recalculateFutureBalances(transaction: Transaction, account: Account): Promise<void> {
+  private async recalculateFutureBalances(em: EntityManager, transaction: Transaction, account: Account): Promise<void> {
     // Membership, order and the accumulation arithmetic all come from the shared chain service,
     // so this path and bank sync cannot drift apart. Manual accounts hold only
     // BOOKED rows, so restricting the chain to settled rows changes nothing here.
-    const futureTransactions = await loadChainRows(DI.em, account, {
+    const futureTransactions = await loadChainRows(em, account, {
       transactionDate: { $gt: transaction.transactionDate },
     });
 
