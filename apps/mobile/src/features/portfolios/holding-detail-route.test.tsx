@@ -80,6 +80,16 @@ describe('HoldingDetailRoute', () => {
     expect(mockDetail.refetch).not.toHaveBeenCalled()
   })
 
+  it('labels cached totals after a refresh fails and lets the user retry just the totals', async () => {
+    mockTotals = { data: totalsResponse, isError: true, refetch: jest.fn() }
+    const view = await renderRoute()
+    expect(view.getByLabelText('Total bought, $1,100.00')).toBeOnTheScreen()
+    expect(view.getByText('Could not refresh the holding totals. Showing the last loaded totals.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockTotals.refetch).toHaveBeenCalledTimes(1)
+    expect(mockDetail.refetch).not.toHaveBeenCalled()
+  })
+
   it('keeps the holding value visible while the trades are still loading', async () => {
     mockActivity = { ...mockActivity, data: undefined, isInitialLoading: true }
     const view = await renderRoute()

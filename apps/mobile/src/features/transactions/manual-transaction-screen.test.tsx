@@ -143,6 +143,15 @@ describe('manual transaction screen', () => {
     view.unmount()
   })
 
+  it('lets the user retry an unavailable tag list while entering a transaction', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderScreen({ onCreateTag: jest.fn(), tags: { status: 'error', onRetry } })
+    await fireEvent.press(view.getByRole('button', { name: /^Tags \(optional\)/ }))
+    expect(view.getByRole('alert')).toHaveTextContent(/tag/i)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
   it('distinguishes search errors from no matches and requires an explicit create intent while search is unavailable', async () => {
     const { view: unavailable } = await renderScreen({ merchants: [], merchantSearchStatus: 'error' })
     await fireEvent.changeText(unavailable.getByLabelText('Merchant name or search'), 'New shop')

@@ -14,7 +14,8 @@ import { TagDot } from './tag-chip'
 import { MAX_TAGS_PER_TRANSACTION, sameTagName, TAG_NAME_MAX_LENGTH, type TagDto } from './tags-contract'
 
 export type TagsState =
-  | Readonly<{ status: 'loading' | 'error' }>
+  | Readonly<{ status: 'loading' }>
+  | Readonly<{ status: 'error'; onRetry?: () => void }>
   | Readonly<{ status: 'loaded'; tags: readonly TagDto[] }>
 
 /** What creating a tag came to: the tag (new, or the one that already had the name) or a failure notice. */
@@ -96,7 +97,12 @@ export function TagPickerSheet({ title, tags, initial, pending = false, notice =
       visible
     >
       {tags.status === 'loading' ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('tags.loading')}</Text> : null}
-      {tags.status === 'error' ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('tags.unavailable')}</Text> : null}
+      {tags.status === 'error' ? (
+        <View style={styles.footer}>
+          <Text accessibilityRole="alert" tone="muted" variant="meta">{t('tags.unavailable')}</Text>
+          {tags.onRetry ? <Button label={t('common.retry')} onPress={tags.onRetry} size="sm" variant="secondary" /> : null}
+        </View>
+      ) : null}
       {tags.status === 'loaded' ? (
         <View>
           {loaded.length === 0 ? <Text tone="muted" variant="meta">{t('tags.empty')}</Text> : null}

@@ -17,6 +17,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
+import { formatTransactionDate, isDateOnlyTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -40,7 +41,9 @@ export { activityCalendarFilters } from './portfolio-activity-toolbar'
 
 export function formatPortfolioActivityTimestamp(value: string | null, locale: string, unavailable: string): string {
   if (value === null) return unavailable
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  return isDateOnlyTransactionDate(value)
+    ? formatTransactionDate(value, locale)
+    : formatTransactionDate(value, locale, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, rowFilters = NO_ROW_FILTERS, onRowFiltersChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
@@ -130,20 +133,22 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   )
 }
 
-/** Rows under their month ("November 2026"), newest first as the API sends them — web's ledger grouping. */
+/** Group by the same device calendar used for the row dates. */
 function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
-  const groups: { key: string; title: string; rows: PortfolioActivityRow[] }[] = []
+  const groups = new Map<number, { key: number; title: string; rows: PortfolioActivityRow[] }>()
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
   for (const row of rows) {
-    const key = row.timestamp ? row.timestamp.slice(0, 7) : 'unknown'
-    let group = groups.find((candidate) => candidate.key === key)
+    const date = row.timestamp ? transactionDisplayDate(row.timestamp) : null
+    const hasDate = date !== null && Number.isFinite(date.getTime())
+    const key = hasDate ? date.getFullYear() * 12 + date.getMonth() : -Infinity
+    let group = groups.get(key)
     if (!group) {
-      const title = row.timestamp ? new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(row.timestamp)) : '—'
-      group = { key, title, rows: [] }
-      groups.push(group)
+      group = { key, title: hasDate ? monthFormat.format(date) : '—', rows: [] }
+      groups.set(key, group)
     }
     group.rows.push(row)
   }
-  return groups
+  return [...groups.values()].sort((a, b) => b.key - a.key)
 }
 
 function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { row: PortfolioActivityRow; locale: string; palette: Palette; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
@@ -230,7 +235,7 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
       .finally(() => setSaving(false))
   }
 
-  const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.timestamp))
+  const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : formatTransactionDate(row.timestamp, locale)
   const title = row.cashCurrency ?? row.ticker ?? identity
   // Edit and delete sit behind the row's "…", as on the account ledger.
   const menu = [

@@ -66,6 +66,7 @@ export function GoalDetailRoute() {
       state={state}
       onBack={() => router.replace('/goals')}
       onRefresh={refresh}
+      onRetryActivity={async () => { await query.retryActivity() }}
       onLoadMore={query.loadMore}
       onLogout={signOut}
       accountContext={accountContext}

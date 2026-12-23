@@ -67,7 +67,8 @@ type RouteParams = { accountId?: string | string[]; categoryKeys?: string | stri
 
 /** The row a followed link opens on (`?focus=<id>`), or null. */
 function focusParam(params: RouteParams): number | null {
-  const value = Number(firstParam(params.focus))
+  if (typeof params.focus !== 'string' || !/^[1-9]\d*$/.test(params.focus)) return null
+  const value = Number(params.focus)
   return Number.isSafeInteger(value) && value > 0 ? value : null
 }
 

@@ -5092,6 +5092,7 @@
     "emptyActivity": "Ainda não há transações para este ativo",
     "stockSplit": "Desdobramento de ações",
     "totalBought": "Total comprado",
+    "totalsStale": "Não foi possível atualizar os totais da posição. São apresentados os últimos totais carregados.",
     "totalsError": "Não foi possível carregar os totais da posição.",
     "totalSold": "Total vendido",
     "netInvested": "Investimento líquido",
