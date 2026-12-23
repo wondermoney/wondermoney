@@ -332,6 +332,8 @@ describe('restore reader', () => {
       ['two settings for one card', { 'credit-cards': [card, card] }, { file: 'data/credit-cards.json', row: 2 }],
       ['a rate from a currency to itself', { 'exchange-rate-overrides': [{ ...rate, toCurrency: 'USD' }] }, { file: 'data/exchange-rate-overrides.json' }],
       ['a rate of zero', { 'exchange-rate-overrides': [{ ...rate, rate: '0' }] }, { field: 'rate', file: 'data/exchange-rate-overrides.json' }],
+      ['a rate with more decimals than any number has', { 'exchange-rate-overrides': [{ ...rate, rate: `0.${'0'.repeat(324)}1` }] }, { field: 'rate', file: 'data/exchange-rate-overrides.json' }],
+      ['a price with more whole digits than any price', { 'price-overrides': [{ ...price, price: '1'.repeat(19) }] }, { field: 'price', file: 'data/price-overrides.json' }],
       ['a rate for a day after tomorrow', { 'exchange-rate-overrides': [{ ...rate, date: tomorrowPlusOne }] }, { field: 'date', file: 'data/exchange-rate-overrides.json' }],
       ['two rates for one pair and day', { 'exchange-rate-overrides': [rate, rate] }, { file: 'data/exchange-rate-overrides.json', row: 2 }],
       ['a negative price', { 'price-overrides': [{ ...price, price: '-1' }] }, { field: 'price', file: 'data/price-overrides.json' }],

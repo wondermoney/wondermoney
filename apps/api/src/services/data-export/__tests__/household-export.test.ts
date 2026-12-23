@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { addAccount, addCategory, addMerchant, addOwnership, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
+import { linkToSimplefin } from '@app/__tests__/__helpers__/restore-fixtures';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import type { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
@@ -497,6 +498,51 @@ describe('household export', () => {
     // A formerly bank-linked account says so, without the connection.
     expect(archive.data['accounts']![0]).toEqual(expect.objectContaining({ bankLinked: true, name: 'Joint current account' }));
     expect(archive.data['transactions']!.find((row) => row['description'] === 'SHARED-DESCRIPTION')).toEqual(expect.objectContaining({ bankSynced: true }));
+  });
+
+  it('says a SimpleFIN account was linked to a bank', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    await addAccount(em, owner, { name: 'Cash' });
+    await linkToSimplefin(em, owner, owner.account.accountKey);
+
+    const { data } = await exportFor(scopeOf(owner));
+
+    expect(data['accounts']!.map((row) => [row['name'], row['bankLinked']])).toEqual([['Current account', true], ['Cash', false]]);
+  });
+
+  describe('a rule that names a deleted account', () => {
+    async function exportedRules(naming: (accounts: { gone: number; live: number; partnerGone: number; partnerLive: number }) => number[], operator: 'in' | 'not_in' = 'in') {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const partner = await addPartner(em, owner);
+      const gone = await addAccount(em, owner, { name: 'Closed card' });
+      const partnerGone = await addAccount(em, owner, { isPrivate: true, name: 'Partner old', owner: partner });
+      const partnerLive = await addAccount(em, owner, { isPrivate: true, name: 'Partner own', owner: partner });
+      const values = naming({ gone: gone.accountKey, live: owner.account.accountKey, partnerGone: partnerGone.accountKey, partnerLive: partnerLive.accountKey });
+      em.create(Rule, { actions: [{ type: 'mark_reviewed' }], conditions: [{ field: 'account', operator, values }, { field: 'description', operator: 'contains', source: 'cleaned', value: 'shop' }], name: 'Named', position: 0, tenantKey: owner.tenant }, { partial: true });
+      gone.deletedAt = new Date();
+      partnerGone.deletedAt = new Date();
+      await em.flush();
+      return (await exportFor(scopeOf(owner))).data['rules']!;
+    }
+
+    it.each(['in', 'not_in'] as const)('is exported for its live accounts (%s)', async (operator) => {
+      const rules = await exportedRules(({ gone, live }) => [live, gone], operator);
+
+      expect(rules).toEqual([expect.objectContaining({ conditions: [{ field: 'account', operator, values: [1] }, expect.objectContaining({ field: 'description' })], name: 'Named' })]);
+    });
+
+    it('keeps an account condition naming none when no account is left, never dropping it', async () => {
+      const rules = await exportedRules(({ gone }) => [gone]);
+
+      expect(rules).toEqual([expect.objectContaining({ conditions: [{ field: 'account', operator: 'in', values: [] }, expect.objectContaining({ field: 'description' })] })]);
+    });
+
+    it("stays out when it also names another member's private account, deleted or not", async () => {
+      expect(await exportedRules(({ gone, live, partnerLive }) => [live, gone, partnerLive])).toEqual([]);
+      expect(await exportedRules(({ gone, live, partnerGone }) => [live, gone, partnerGone])).toEqual([]);
+    });
   });
 
   it('shows the other member by first name and role only', async () => {

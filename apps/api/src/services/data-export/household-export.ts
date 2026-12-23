@@ -27,6 +27,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   that hangs off them: their transactions, and those transactions' categories, splits, tag links,
  *   recurring series and occurrences, goal fundings and loan repayments; budget lines, goal links
  *   and portfolio links to them; and rules that name them in a condition.
+ *   A rule naming a deleted account the member could see is exported without that account.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
  *   categories, templates or in a rule) and may use (`usableMerchantSql`), never the household's
  *   whole merchant table, whose names would describe the other member's private spending. Every
@@ -231,7 +232,7 @@ class HouseholdExport {
         a.balance::text as balance, a.opening_balance::text as opening_balance, ${sql.raw(tsx('a.opening_balance_date'))} as opening_balance_date,
         ${sql.raw(tsx('a.created_at'))} as created_at,
         c.code as currency, at.description as account_type, fi.name as institution,
-        (a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
+        (a.bank_connection_key is not null or a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
       from account a
       left join currency c on c.currency_key = a.currency_key
       left join account_type at on at.account_type_key = a.account_type_key
@@ -832,7 +833,9 @@ class HouseholdExport {
   }
 
   private ruleCondition(condition: Row): Row {
-    if (condition['field'] === 'account') return { ...condition, values: numberList(condition['values']).map((key) => this.accounts.get(key)) };
+    // Every account deleted leaves an empty list, never no condition: the rule must not come to act
+    // on every account. A restore leaves such a rule out and lists it (`rules_skipped`).
+    if (condition['field'] === 'account') return { ...condition, values: numberList(condition['values']).map((key) => this.accounts.get(key)).filter((value) => value !== null) };
     if (condition['field'] === 'category') {
       const values = Array.isArray(condition['values']) ? (condition['values']) : [];
       return { ...condition, values: values.map((value) => (typeof value === 'number' ? this.categories.get(value) : value)).filter((value) => value !== null) };
@@ -851,12 +854,16 @@ class HouseholdExport {
   }
 
   private async* rules() {
+    // Accounts since deleted that the member could see: a rule goes on without them, as in the app.
+    const deleted = new Set((await rowsOf(this.db, sql`
+      select a.account_key from account a
+      where a.tenant_key = ${this.scope.tenantKey} and a.deleted_at is not null and ${sql.raw(visibleAccountSql('a', this.scope.appuserKey))}`)).map((row) => Number(row['account_key'])));
     let id = 0;
     for (const row of await this.ruleRows()) {
       const conditions = jsonArray(row['conditions']);
       // A rule that names the other member's private account acts on their private transactions:
       // leave it out rather than widen it by dropping the condition.
-      const namesHiddenAccount = conditions.some((condition) => condition['field'] === 'account' && numberList(condition['values']).some((key) => !this.accounts.has(key)));
+      const namesHiddenAccount = conditions.some((condition) => condition['field'] === 'account' && numberList(condition['values']).some((key) => !this.accounts.has(key) && !deleted.has(key)));
       if (namesHiddenAccount) continue;
       id += 1;
       yield {

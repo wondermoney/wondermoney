@@ -110,7 +110,10 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
- * either.
+ * either. Nor did it when `bankLinked` in `data/accounts.json`, false until then for a SimpleFIN
+ * account, became true for one, and a rule naming a deleted account came to be exported without that
+ * account (an account condition may then have no `values`) instead of left out
+ * (wondermoney/wondermoney#1736).
  */
 export const EXPORT_FORMAT_VERSION = '1.18';
 
