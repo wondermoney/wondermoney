@@ -85,6 +85,15 @@ describe('OfflineAccountCreateScreen', () => {
     expect(view.getByLabelText('Financial institution: None')).toBeOnTheScreen()
   })
 
+  it('offers to retry the unavailable bank list while keeping a bankless account ready to review', async () => {
+    const onRetryInstitutions = jest.fn()
+    const { view } = await setup({ institutions: [], institutionStatus: 'error', onRetryInstitutions, quickAdd: true })
+    expect(view.getByText('Could not load financial institutions. You can still add the account.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Review account' })).not.toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryInstitutions).toHaveBeenCalledTimes(1)
+  })
+
   it('filters the institution list without changing the selected institution', async () => {
     const { view } = await setup({
       institutions: [

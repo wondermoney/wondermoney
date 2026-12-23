@@ -1,6 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-bank-connect'
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
@@ -61,6 +61,8 @@ export function ConnectBankRoute() {
   const credential = useBankLinkCredential()
   const institutions = useBankInstitutions({ enabled: credential.status === 'ready' })
   const start = useStartBankConnection()
+  const consentInFlight = useRef(false)
+  const [consentBankId, setConsentBankId] = useState<string | null>(null)
   const [startFailure, setStartFailure] = useState<StartBankConnectionFailure | null>(null)
   const [activated, setActivated] = useState(false)
   const [openFailed, setOpenFailed] = useState(false)
@@ -118,45 +120,45 @@ export function ConnectBankRoute() {
         setOpenFailed(false)
         void openControlPanel(ENABLE_BANKING_APPLICATIONS_URL).then((opened) => setOpenFailed(!opened))
       }}
-      pendingBankId={start.isPending ? (start.variables?.bankId ?? null) : null}
+      pendingBankId={consentBankId ?? (start.isPending ? start.variables?.bankId ?? null : null)}
       startFailure={startFailure}
       onBack={leave}
       onRetry={() => { void institutions.refetch() }}
       onSelectBank={(row) => {
+        if (consentInFlight.current || start.isPending) return
+        consentInFlight.current = true
+        setConsentBankId(row.id)
         setStartFailure(null)
+        const finish = () => {
+          consentInFlight.current = false
+          setConsentBankId(null)
+        }
         start.mutate({ bankId: row.id, reconnectConnectionId: null }, {
-          onSuccess: ({ redirectUrl }) => {
-            // An authorization exists and consent is about to open.
-            // The provider only: no institution name, and no redirect URL, which
-            // is a credential-bearing URL.
+          onSuccess: async ({ redirectUrl }) => {
             captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
-            WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL).then(
-              async (result) => {
-                if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
-                const connection = readBankConnectionResult(result)
-                if (onboardingVersion !== null) {
-                  // No account arriving is no more a finished connection than a failed one.
-                  if (connection !== 'error' && connection !== 'no_accounts' && await completeOnboarding(onboardingVersion)) {
-                    router.replace(bankConnectionsHref(connection) as Href)
-                  } else {
-                    backToOnboarding()
-                  }
-                  return
+            try {
+              const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
+              if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
+              const connection = readBankConnectionResult(result)
+              if (onboardingVersion !== null) {
+                if (connection !== 'error' && connection !== 'no_accounts' && await completeOnboarding(onboardingVersion)) {
+                  router.replace(bankConnectionsHref(connection) as Href)
+                } else {
+                  backToOnboarding()
                 }
+              } else {
                 router.replace(bankConnectionsHref(connection) as Href)
-              },
-              () => {
-                // The session never opened. Fall back to the connections
-                // screen's manual refresh rather than leaving the user stuck
-                // on the picker (or, from onboarding, to the journey).
-                if (onboardingVersion !== null) backToOnboarding()
-                else router.replace('/more/banking' as Href)
-              },
-            )
+              }
+            } catch {
+              if (onboardingVersion !== null) backToOnboarding()
+              else router.replace('/more/banking' as Href)
+            } finally {
+              finish()
+            }
           },
           onError: (error) => {
-            // The connection never got off the ground; the classified reason stays on screen.
             setStartFailure(classifyStartBankConnectionFailure(error))
+            finish()
           },
         })
       }}

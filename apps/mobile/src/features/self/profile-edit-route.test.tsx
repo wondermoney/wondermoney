@@ -61,7 +61,7 @@ describe('ProfileEditRoute', () => {
     const view = await renderRoute()
     await fireEvent.changeText(view.getByLabelText('First name'), 'Grace')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith({ firstName: 'Grace', lastName: 'Lovelace' }))
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith({ firstName: 'Grace' }))
     expect(mockBack).toHaveBeenCalledTimes(1)
   })
 
@@ -69,6 +69,7 @@ describe('ProfileEditRoute', () => {
     mockProfile.mockReturnValue(loaded)
     mockMutateAsync.mockRejectedValue(new ApiError('network'))
     const view = await renderRoute()
+    await fireEvent.changeText(view.getByLabelText('First name'), 'Grace')
     await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(view.getByRole('alert')).toBeOnTheScreen())
     expect(mockBack).not.toHaveBeenCalled()
