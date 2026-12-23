@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, test, vi } from "vitest";
@@ -97,4 +97,22 @@ test("offers goal funding for the saved amount in the viewer's currency", async 
 test("withholds goal funding when the transaction has no amount in the viewer's currency", () => {
   renderEditor({ ...transaction, appuserSettlementAmount: null });
   expect(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] })).toHaveProperty("disabled", true);
+});
+
+test("does not close the transaction editor while a save is in flight", async () => {
+  let finish = () => {};
+  state.edit.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+  renderEditor();
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Notes" }), " updated");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.edit).toHaveBeenCalledOnce());
+  await user.keyboard("{Escape}");
+  const cancel = screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" });
+  expect(cancel.disabled).toBe(true);
+  await user.click(cancel);
+  expect(state.close).not.toHaveBeenCalled();
+
+  await act(async () => finish());
+  expect(state.close.mock.calls).toEqual([[false]]);
 });

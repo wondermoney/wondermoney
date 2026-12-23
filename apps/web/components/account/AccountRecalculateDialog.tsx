@@ -52,6 +52,8 @@ export function AccountRecalculateDialog({
   const [operationId, setOperationId] = useState<string>();
   const operation = useBackgroundOperation(operationId);
   const finished = useRef(false);
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
 
   const status = operation.data?.status;
   const result = accountRecalculationResultOf(operation.data?.progress);
@@ -84,6 +86,9 @@ export function AccountRecalculateDialog({
   const running = operationId !== undefined;
 
   const onConfirm = async () => {
+    if (startingRef.current || running) return;
+    startingRef.current = true;
+    setStarting(true);
     try {
       setOperationId(await recalculate.mutateAsync(accountKey));
     } catch (error) {
@@ -99,10 +104,14 @@ export function AccountRecalculateDialog({
         toast.error(t("error"));
       }
       onClose();
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
   };
 
   const onDismiss = () => {
+    if (startingRef.current) return;
     if (running && !finished.current) toast.info(t("continues"));
     onClose();
   };
@@ -123,10 +132,19 @@ export function AccountRecalculateDialog({
             <div className="space-y-2">
               {running ? (
                 <>
-                  <p className="flex items-center gap-2" role="status">
-                    <Spinner />
-                    {t("running")}
-                  </p>
+                  {operation.isError ? (
+                    <div className="flex flex-wrap items-center gap-2" role="status">
+                      <p>{tRoot("error-loading-data")}</p>
+                      <Button type="button" variant="outline" loading={operation.isFetching} onClick={() => void operation.refetch()}>
+                        {tRoot("retry")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="flex items-center gap-2" role="status">
+                      <Spinner />
+                      {t("running")}
+                    </p>
+                  )}
                   <p className="text-xs">{t("background-hint")}</p>
                 </>
               ) : (
@@ -145,13 +163,12 @@ export function AccountRecalculateDialog({
             </Button>
           ) : (
             <>
-              <Button type="button" variant="secondary" onClick={onDismiss}>
+              <Button type="button" variant="secondary" disabled={starting} onClick={onDismiss}>
                 {tRoot("cancel")}
               </Button>
               <Button
                 type="button"
-                loading={recalculate.isPending}
-                disabled={recalculate.isPending}
+                loading={starting}
                 onClick={() => void onConfirm()}
               >
                 {t("confirm")}
