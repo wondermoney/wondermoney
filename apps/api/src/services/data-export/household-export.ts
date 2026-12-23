@@ -6,6 +6,7 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
+import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
 import { userPreferencesSchema } from '@validators/preferences';
 
@@ -621,9 +622,10 @@ class HouseholdExport {
         t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
         t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
-        (t.enable_banking_transaction_id is not null or t.nordigen_internal_transaction_id is not null) as bank_synced,
+        ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
         ${sql.raw(tsx('t.created_at'))} as created_at
       from "transaction" t
+      left join account a on a.account_key = t.account_key
       left join transaction_type tt on tt.transaction_type_key = t.transaction_type_key
       left join transaction_status st on st.transaction_status_key = t.transaction_status_key
       left join currency oc on oc.currency_key = t.original_currency_key

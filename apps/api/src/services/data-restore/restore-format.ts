@@ -34,7 +34,8 @@ import { userPreferencesSchema } from '@validators/preferences';
  * other. 1.15 adds recurring detection
  * scores and version, which use the entity defaults for older exports. 1.18 adds the member's app
  * preferences document to `data/preferences.json`; an older export has none, and the restoring member
- * keeps their own. Another major version is refused.
+ * keeps their own. 1.19 corrected `bankLinked` and `bankSynced`; how a restore reads an older export's
+ * is in `household-restore.ts` (`bankAccounts`). Another major version is refused.
  */
 export const RESTORE_MAJOR_VERSION = 1;
 
@@ -107,7 +108,7 @@ const preferences = z.object({
 const account = z.object({
   accountNumber: text(255),
   balance: optionalDecimal,
-  /** Before the fix of wondermoney/wondermoney#1736 this was false for a SimpleFIN account; its rows' `bankSynced` still tells. */
+  /** Before 1.19, false for a SimpleFIN account. */
   bankLinked: z.boolean(),
   closed: z.boolean(),
   createdAt: optionalTimestamp,
@@ -184,6 +185,7 @@ const transaction = z.object({
   balance: optionalDecimal,
   /** The bank's own merchant name (1.17), independent of a rule's or person's choice. */
   bankMerchantName: text(255).optional(),
+  /** Before 1.19, true for a row imported from a statement file too. */
   bankSynced: z.boolean(),
   createdAt: optionalTimestamp,
   date: optionalTimestamp,
@@ -567,8 +569,14 @@ export const DATA_FILES = {
 } as const;
 
 export type AssetRef = z.output<typeof assetSchema>;
+/** Whether two securities' ISINs are both known and differ: not the same security, whatever their symbols say. */
 export type DataFileName = keyof typeof DATA_FILES;
+
 export type DataRows = { [Name in DataFileName]: z.output<(typeof DATA_FILES)[Name]>[] };
+export function isinsDiffer(a: null | string | undefined, b: null | string | undefined): boolean {
+  const [first, second] = [a?.trim().toUpperCase(), b?.trim().toUpperCase()];
+  return Boolean(first && second && first !== second);
+}
 
 /**
  * The references between files: `field` of each row of `file` names a row `id` of `target` (an

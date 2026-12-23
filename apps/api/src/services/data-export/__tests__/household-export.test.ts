@@ -35,6 +35,7 @@ import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { ManualAsset } from '@entity/ManualAsset';
 import { ManualAssetValuation } from '@entity/ManualAssetValuation';
+import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { Portfolio, PortfolioAccountBalanceMode } from '@entity/Portfolio';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
@@ -47,6 +48,7 @@ import { TransactionTemplate, TransactionTemplateDirection } from '@entity/Trans
 import { Watchlist } from '@entity/Watchlist';
 import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
+import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 
 import { EXPORT_FORMAT_VERSION } from '../export-format';
 import { type ExportScope, writeHouseholdExport } from '../household-export';
@@ -509,6 +511,34 @@ describe('household export', () => {
     const { data } = await exportFor(scopeOf(owner));
 
     expect(data['accounts']!.map((row) => [row['name'], row['bankLinked']])).toEqual([['Current account', true], ['Cash', false]]);
+  });
+
+  it('says a transaction is bank-synced only when the bank sent it, as the app does', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const legacy = await addAccount(em, owner, { name: 'Legacy requisition' });
+    const moved = await addAccount(em, owner, { name: 'Moved to Enable Banking' });
+    moved.legacyBankHistoryThrough = '2026-02-10';
+    const requisition = em.create(NordigenRequisition, { appuserKey: owner.appuser, expiresAt: new Date('2026-12-01T00:00:00Z'), internalReference: 'reference', requisitionId: 'requisition', status: NordigenRequisitionStatus.LN, tenantKey: owner.tenant }, { partial: true });
+    legacy.nordigenRequisitionKey = requisition;
+    const cases: [string, boolean, Partial<Transaction>, Account?, string?][] = [
+      ['typed', false, {}],
+      ['imported', false, { nordigenInternalTransactionId: 'statement-1' }],
+      ['simplefin', true, { nordigenInternalTransactionId: 'simplefin:1' }],
+      ['enable banking', true, { enableBankingTransactionId: 'eb-1' }],
+      ['gocardless', true, { nordigenInternalTransactionId: 'gc-1' }, legacy],
+      ['gocardless before the move', true, { nordigenInternalTransactionId: 'gc-2' }, moved, '2026-02-10T23:30:00Z'],
+      ['imported after the move', false, { nordigenInternalTransactionId: 'statement-2' }, moved, '2026-02-11T00:30:00Z'],
+    ];
+    for (const [description, , ids, account, date] of cases) Object.assign(await addTransaction(em, owner, { account, amount: -1, date: new Date(date ?? '2026-02-01T00:00:00Z'), status: 'BOOKED' }), ids, { description });
+    await em.flush();
+
+    const { data } = await exportFor(scopeOf(owner));
+
+    const expected = cases.map(([description, synced]) => [description, synced]);
+    expect(data['transactions']!.map((row) => [row['description'], row['bankSynced']])).toEqual(expected);
+    const rows = await em.find(Transaction, { tenantKey: owner.tenant }, { filters: false, orderBy: { transactionKey: 'asc' }, populate: ['accountKey'] });
+    expect(rows.map((row) => [row.description, isBankSyncedTransaction(row)])).toEqual(expected);
   });
 
   describe('a rule that names a deleted account', () => {
