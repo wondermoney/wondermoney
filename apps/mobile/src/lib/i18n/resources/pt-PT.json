@@ -1580,6 +1580,8 @@
     "lastChecked": "Última verificação {{time}}",
     "neverChecked": "Não existe uma verificação recorrente concluída",
     "stale": "Não foi possível atualizar. A mostrar a atividade recorrente carregada anteriormente",
+    "itemsLoading": "A carregar os pagamentos recorrentes…",
+    "summaryLoading": "A carregar o resumo dos pagamentos recorrentes…",
     "itemsUnavailable": "Não foi possível carregar os elementos recorrentes. As restantes informações continuam disponíveis",
     "summaryUnavailable": "Não foi possível carregar o resumo recorrente. Os elementos disponíveis continuam visíveis",
     "monthlyTotal": "Total mensal",

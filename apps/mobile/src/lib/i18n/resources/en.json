@@ -1580,6 +1580,8 @@
     "lastChecked": "Last checked {{time}}",
     "neverChecked": "No completed recurring check is available",
     "stale": "Could not refresh. Showing previously loaded recurring activity",
+    "itemsLoading": "Loading recurring payments…",
+    "summaryLoading": "Loading the recurring summary…",
     "itemsUnavailable": "Recurring items could not be loaded. Other recurring information is still available",
     "summaryUnavailable": "The recurring summary could not be loaded. Available recurring items are still shown",
     "monthlyTotal": "Monthly total",

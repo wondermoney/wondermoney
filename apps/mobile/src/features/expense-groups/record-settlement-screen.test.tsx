@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { formatIsoDate } from '@/components/ui/date-field'
@@ -11,6 +12,16 @@ import { groupFixture, suggestionFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
+
+jest.mock('react-native', () => {
+  const native = jest.requireActual<typeof import('react-native')>('react-native')
+  return Object.create(native, {
+    Modal: {
+      value: ({ children, onRequestClose, visible = true }: { children: ReactNode; onRequestClose: () => void; visible?: boolean }) =>
+        visible ? <native.View {...{ testID: 'native-settlement-modal', onRequestClose }}>{children}</native.View> : null,
+    },
+  })
+})
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
@@ -49,6 +60,23 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('keeps the settlement open when the native close is requested during a save', async () => {
+    let finish!: (value: object) => void
+    mockWrite.mockImplementation(() => new Promise<object>((resolve) => { finish = resolve }))
+    serve()
+    const { view, onClose } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
+    await fireEvent(view.getByTestId('native-settlement-modal'), 'requestClose')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    onClose.mockClear()
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(view.getByTestId('record-settlement-save')).toBeDisabled())
+    await fireEvent(view.getByTestId('native-settlement-modal'), 'requestClose')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => { finish({}) })
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
   it('requires a new payer when the selected person has left the group', async () => {
     serve()
     const { view, client, refreshGroup } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })

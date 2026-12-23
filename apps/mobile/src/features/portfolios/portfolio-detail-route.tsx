@@ -44,7 +44,7 @@ export function PortfolioDetailRoute() {
       ? { status: 'loaded', data: mapPortfolioPerformance(performanceQuery.data) }
       : { status: 'error' }
 
-  const reportingCurrency = query.data ? query.data.metadata.portfolio.currencyKey.code : null
+  const reportingCurrency = query.data?.dashboard.summary.currency ?? null
   const dividendIncomeState: PortfolioDividendIncomeSectionState = dividendIncomeQuery.isAccessTransition
     ? { status: 'idle' }
     : dividendIncomeQuery.data

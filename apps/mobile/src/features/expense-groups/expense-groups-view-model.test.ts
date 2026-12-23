@@ -61,6 +61,12 @@ describe('sharing an amount', () => {
     expect(previewShares('percentages', units('-10'), people('50%', '50 %'), 'en').problem).toBeNull()
   })
 
+  it('rejects a negative percentage instead of silently turning it into a positive share', () => {
+    const preview = previewShares('percentages', units('-10'), people('-50%', '50%'), 'en')
+    expect(preview.problem).toBe('line-errors')
+    expect(preview.lines[0]).toMatchObject({ error: 'invalid', percent: null, units: null })
+  })
+
   it('needs an amount and someone to share it with', () => {
     expect(previewShares('equal', null, people(''), 'en').problem).toBe('no-amount')
     expect(previewShares('equal', units('-10'), [], 'en').problem).toBe('no-people')

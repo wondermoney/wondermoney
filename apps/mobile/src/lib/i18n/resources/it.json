@@ -1580,6 +1580,8 @@
     "lastChecked": "Ultimo controllo {{time}}",
     "neverChecked": "Non è disponibile alcun controllo delle attività ricorrenti completato",
     "stale": "Impossibile aggiornare. Vengono mostrate le attività ricorrenti caricate in precedenza",
+    "itemsLoading": "Caricamento dei pagamenti ricorrenti…",
+    "summaryLoading": "Caricamento del riepilogo dei pagamenti ricorrenti…",
     "itemsUnavailable": "Impossibile caricare le voci ricorrenti. Le altre informazioni sulle attività ricorrenti sono comunque disponibili",
     "summaryUnavailable": "Impossibile caricare il riepilogo delle attività ricorrenti. Le voci ricorrenti disponibili vengono comunque mostrate",
     "monthlyTotal": "Totale mensile",
