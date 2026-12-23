@@ -1,13 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 
-import { analyticsImportFormat, type AnalyticsEventProperties } from '@wondermoney/shared/analytics'
+import { type AnalyticsEventProperties, ImportFunnel } from '@wondermoney/shared/analytics'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
+import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { importFailureReason } from './import-failure-analytics'
 import { isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
 import {
   buildCreateTransactionImportSessionBody,
@@ -19,6 +19,7 @@ import {
   type TransactionImportSessionDto,
 } from './transaction-import-contract'
 import { checkImportFile, columnlessImportFormat, decideUpload, type TransactionImportFileFormat } from './transaction-import-file'
+import { keepTransactionImportFunnel } from './transaction-import-funnel'
 import { uploadTransactionImportFile } from './transaction-import-upload'
 
 export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'unsupported-type' | 'too-large' | 'unreadable' | 'general'
@@ -93,15 +94,18 @@ function classifyReadFailure(error: unknown): TransactionImportFailure {
  * their name says so or the preview finds it in their content. A file the app cannot import stops before any request, and an account whose format this build does not
  * know before any bytes are uploaded.
  *
- * Analytics: `import_started` once the file is chosen, `import_mapped` once it is staged for
- * review, `import_failed` with the step that stopped it. Columns the file does not name are not a
- * failure: the person picks them. Neither is a cancelled request, nor a new try at matching them.
+ * Analytics: `import_started` once the file is chosen, `import_failed` with the step that stopped it
+ * and why. The review sends the rest, `import_mapped` included: a staged file is not read yet.
+ * Columns the file does not name are not a failure: the person picks them. Neither is a cancelled
+ * request, nor a new try at matching them.
  */
 export function useTransactionImport() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useTransactionImport requires an authenticated runtime')
   const [state, setState] = useState<TransactionImportPhase>({ phase: 'idle' })
   const uploadedRef = useRef<UploadedFile | null>(null)
+  /** What analytics was told of the file chosen last. */
+  const funnelRef = useRef<ImportFunnel | null>(null)
   // Only the latest file, or read of it, may land: `reset` and a newer one leave the others behind.
   const sequenceRef = useRef(0)
 
@@ -121,7 +125,6 @@ export function useTransactionImport() {
       body: buildCreateTransactionImportSessionBody({ ...uploaded, mapping }),
       commit: () => undefined,
     })
-    captureAnalyticsEvent('import_mapped', { kind: 'transactions', format: analyticsImportFormat(session.format) ?? uploaded.format })
     return session
   }, [runtime])
 
@@ -131,27 +134,33 @@ export function useTransactionImport() {
     const current = () => sequence === sequenceRef.current
     const check = checkImportFile(file)
     const format = check.ok ? check.format : 'statement'
-    let at: Pick<AnalyticsEventProperties<'import_failed'>, 'phase' | 'step'> = { step: 'upload', phase: 'presign' }
-    const stop = (reason: TransactionImportFailure, error?: unknown) => {
+    const funnel = new ImportFunnel({ kind: 'transactions', format, send: captureAnalyticsEvent })
+    let phase: AnalyticsEventProperties<'import_failed'>['phase'] = 'presign'
+    /** The app refuses the file itself, so no request failed. */
+    const refuse = (reason: TransactionImportFailure) => {
+      if (!current()) return null
+      setState({ phase: 'error', reason })
+      funnel.failed({ step: 'upload', reason: reason === 'too-large' ? 'size_limit' : 'unsupported_file' })
+      return null
+    }
+    const stop = (reason: TransactionImportFailure, error: unknown) => {
       if (!current()) return null
       guardAccess(error)
       setState({ phase: 'error', reason })
-      if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'transactions', format, ...at, ...(at.phase ? { reason: importFailureReason(error, at.phase) } : {}) })
+      if (reason !== 'cancelled') funnel.failed({ phase, reason: importFailureReason(error, phase ?? 'read') })
       return null
     }
     uploadedRef.current = null
-    captureAnalyticsEvent('import_started', { kind: 'transactions', format })
-    if (!check.ok) {
-      at = { step: 'upload' }
-      return stop(check.reason)
-    }
+    funnelRef.current = funnel
+    funnel.started()
+    if (!check.ok) return refuse(check.reason)
     setState({ phase: 'uploading' })
     let uploaded: UploadedFile
     try {
       const upload = await runtime.apiClient.write(createTransactionImportUploadEndpoint(accountId), { commit: () => undefined })
       const decision = decideUpload(upload)
-      if (decision.action === 'stop') return stop(decision.reason)
-      at = { step: 'upload', phase: 'file_put' }
+      if (decision.action === 'stop') return refuse(decision.reason)
+      phase = 'file_put'
       try {
         await uploadTransactionImportFile(file.uri, upload.presignedUrl)
       } catch (error) {
@@ -165,7 +174,8 @@ export function useTransactionImport() {
 
     let staged = uploaded
     if (format === 'statement') {
-      at = { step: 'read' }
+      funnel.moveTo('read')
+      phase = undefined
       setState({ phase: 'reading' })
       try {
         const preview = await readPreview(uploaded)
@@ -173,21 +183,26 @@ export function useTransactionImport() {
         const ownFormat = columnlessImportFormat(preview.format)
         if (!ownFormat) {
           uploadedRef.current = uploaded
+          // Its columns are fixed, so none can be picked to get a row out of it.
+          if (preview.source === 'bank' && preview.totalRows === 0) funnel.failed({ reason: preview.invalidRows > 0 ? 'rows_rejected' : 'empty_file' })
           const { aiNotUsedReason: problem, mapping } = preview
           setState({ phase: 'columns', fileName: file.name, preview, mapping, busy: null, failure: null, unmatched: problem ? { problem, initial: mapping, retried: false } : null })
           return null
         }
         staged = { ...uploaded, format: ownFormat }
+        funnel.readAs(ownFormat)
       } catch (error) {
         return stop(classifyReadFailure(error), error)
       }
     }
 
-    at = { step: 'read', phase: 'import_start' }
+    funnel.moveTo('read')
+    phase = 'import_start'
     setState({ phase: 'starting' })
     try {
       const session = await stage(staged)
       if (!current()) return null
+      keepTransactionImportFunnel(session.id, funnel)
       setState({ phase: 'staged', session })
       return session
     } catch (error) {
@@ -209,13 +224,15 @@ export function useTransactionImport() {
     setState({ ...from, mapping, busy: 'reading', failure: null })
     try {
       const preview = await readPreview(uploaded, mapping)
-      if (sequence === sequenceRef.current) setState({ ...from, mapping, preview, busy: null, failure: null })
+      if (sequence !== sequenceRef.current) return
+      funnelRef.current?.progressed()
+      setState({ ...from, mapping, preview, busy: null, failure: null })
     } catch (error) {
       if (sequence !== sequenceRef.current) return
       guardAccess(error)
       const reason = classifyReadFailure(error)
       setState({ ...from, mapping, busy: null, failure: { step: 'read', reason } })
-      if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'transactions', format: uploaded.format, step: 'read' })
+      if (reason !== 'cancelled') funnelRef.current?.failed({ step: 'read', reason: importFailureReason(error, 'read') })
     }
   }, [guardAccess, readPreview])
 
@@ -275,6 +292,7 @@ export function useTransactionImport() {
       // The bank's own parser needs no columns; any other file reads as previewed.
       const session = await stage(uploaded, columns.preview.source === 'bank' ? undefined : columns.mapping)
       if (sequence !== sequenceRef.current) return null
+      if (funnelRef.current) keepTransactionImportFunnel(session.id, funnelRef.current)
       setState({ phase: 'staged', session })
       return session
     } catch (error) {
@@ -282,7 +300,7 @@ export function useTransactionImport() {
       guardAccess(error)
       const reason = classifyTransactionImportFailure(error)
       setState({ ...columns, busy: null, failure: { step: 'start', reason } })
-      if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'transactions', format: uploaded.format, step: 'read', phase: 'import_start', reason: importFailureReason(error, 'import_start') })
+      if (reason !== 'cancelled') funnelRef.current?.failed({ step: 'read', phase: 'import_start', reason: importFailureReason(error, 'import_start') })
       return null
     }
   }, [columns, guardAccess, stage])

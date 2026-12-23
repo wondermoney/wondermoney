@@ -10,7 +10,12 @@ import { useCallback, useEffect, useState } from 'react'
  */
 const KEY = 'wondermoney.transaction-import.pending'
 
-export type PendingTransactionImport = Readonly<{ sessionId: string; expiresAt: string | null }>
+export type PendingTransactionImport = Readonly<{
+  sessionId: string
+  expiresAt: string | null
+  /** Analytics has not been told yet that the file was read, which it is once per import. Absent once it has, and on an import an older build kept. */
+  unmapped?: true
+}>
 
 export type PendingTransactionImportStorage = Readonly<{
   /** The pending import of this person, or `null` (none, another person's, unreadable or storage failed). */
@@ -24,9 +29,9 @@ function parse(raw: string | null, principalId: string): PendingTransactionImpor
   try {
     const value: unknown = JSON.parse(raw)
     if (!value || typeof value !== 'object') return null
-    const { principalId: owner, sessionId, expiresAt } = value as Record<string, unknown>
+    const { principalId: owner, sessionId, expiresAt, unmapped } = value as Record<string, unknown>
     if (owner !== principalId || typeof sessionId !== 'string' || !sessionId) return null
-    return { sessionId, expiresAt: typeof expiresAt === 'string' ? expiresAt : null }
+    return { sessionId, expiresAt: typeof expiresAt === 'string' ? expiresAt : null, ...(unmapped === true ? { unmapped } : {}) }
   } catch {
     return null
   }
@@ -58,7 +63,7 @@ export const secureStorePendingTransactionImport: PendingTransactionImportStorag
 
 /**
  * Reads the pending import once for `principalId`; `checking` until it has. `remember` keeps a
- * staged session, `forget` drops it (an outcome seen, a cancel, a fresh start).
+ * staged session, `markMapped` notes that it was read, `forget` drops it (an outcome seen, a cancel, a fresh start).
  */
 export function useTransactionImportResume(principalId: string | null, storage: PendingTransactionImportStorage = secureStorePendingTransactionImport) {
   const [loaded, setLoaded] = useState<Readonly<{ principalId: string; pending: PendingTransactionImport | null }> | null>(null)
@@ -77,15 +82,23 @@ export function useTransactionImportResume(principalId: string | null, storage: 
 
   const remember = useCallback(async (session: Readonly<{ id: string; expiresAt: string }>) => {
     if (principalId === null) return
-    const next = { sessionId: session.id, expiresAt: session.expiresAt }
+    const next: PendingTransactionImport = { sessionId: session.id, expiresAt: session.expiresAt, unmapped: true }
     setLoaded({ principalId, pending: next })
     await storage.save(principalId, next)
   }, [principalId, storage])
+
+  /** The file was read and analytics told: an import resumed later does not tell it again. */
+  const markMapped = useCallback(async () => {
+    if (principalId === null || !pending?.unmapped) return
+    const next = { sessionId: pending.sessionId, expiresAt: pending.expiresAt }
+    setLoaded({ principalId, pending: next })
+    await storage.save(principalId, next)
+  }, [pending, principalId, storage])
 
   const forget = useCallback(async () => {
     setLoaded((current) => (current ? { ...current, pending: null } : current))
     await storage.clear()
   }, [storage])
 
-  return { checking, pending, remember, forget }
+  return { checking, pending, remember, markMapped, forget }
 }

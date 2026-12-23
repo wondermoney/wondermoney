@@ -202,7 +202,7 @@ describe('usePortfolioImport', () => {
     expect(mockWrite).toHaveBeenCalledTimes(3)
     expect(captured.mock.calls).toEqual([
       ['import_started', broker],
-      ['import_failed', { ...broker, step: 'mapping' }],
+      ['import_failed', { ...broker, step: 'mapping', reason: 'columns_not_found' }],
     ])
     await hook.unmount(); client.clear()
   })
@@ -237,10 +237,77 @@ describe('usePortfolioImport', () => {
     expect(mockUpload).toHaveBeenCalledTimes(1)
     expect(captured.mock.calls).toEqual([
       ['import_started', broker],
-      ['import_failed', { ...broker, step: 'mapping' }],
+      ['import_failed', { ...broker, step: 'mapping', reason: 'verification_required' }],
       ['import_mapped', broker],
     ])
     await hook.unmount(); client.clear()
+  })
+
+  describe('says why an import stopped, once, at its own step', () => {
+    const run = async (after?: (hook: { result: { current: ReturnType<typeof usePortfolioImport> } }) => Promise<void>) => {
+      const { client, wrapper } = setup()
+      const hook = await renderHook(() => usePortfolioImport(7, { ...noWait, maxPollAttempts: 2 }), { wrapper })
+      await act(async () => { await hook.result.current.start(file) })
+      if (after) await act(async () => { await after(hook) })
+      await hook.unmount(); client.clear()
+      return captured.mock.calls.filter(([event]) => event === 'import_failed').map(([, properties]) => properties)
+    }
+    const parsed = (preview: unknown) => {
+      mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger)
+      mockUpload.mockResolvedValue(undefined)
+      mockRead.mockResolvedValue(preview)
+    }
+
+    it('creating it, sending the file and starting the read', async () => {
+      mockWrite.mockRejectedValueOnce(new ApiError('household-read-only', 403))
+      expect(await run()).toEqual([{ ...broker, step: 'upload', phase: 'presign', reason: 'access_denied' }])
+      captured.mockReset()
+      mockWrite.mockResolvedValueOnce(session)
+      mockUpload.mockRejectedValueOnce(new ApiError('http', 403))
+      expect(await run()).toEqual([{ ...broker, step: 'upload', phase: 'file_put', reason: 'storage' }])
+      captured.mockReset()
+      mockWrite.mockResolvedValueOnce(session).mockRejectedValueOnce(new ApiError('http', 409))
+      mockUpload.mockResolvedValue(undefined)
+      expect(await run()).toEqual([{ ...broker, step: 'read', phase: 'import_start', reason: 'conflict' }])
+    })
+
+    it.each([
+      ['an unreadable file', { ...needsMapping, status: 'failed', summary: { ...needsMapping.summary, failureClass: 'too_many_rows', failureReason: 'private.csv' } }, 'too_many_rows'],
+      ['a read that never ends', { ...needsMapping, status: 'parsing' }, 'timeout'],
+      ['an import that expired', { ...needsMapping, status: 'expired' }, 'session_expired'],
+      ['a status of a newer API', { ...needsMapping, status: 'unknown' }, 'unknown'],
+    ])('%s', async (_case, preview, reason) => {
+      parsed(preview)
+      expect(await run()).toEqual([{ ...broker, step: 'read', reason }])
+      expect(captured.mock.calls.map(([event]) => event)).not.toContain('import_mapped')
+    })
+
+    it('columns that read no row, and a mapping the API refuses', async () => {
+      mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger).mockResolvedValueOnce(suggestion).mockResolvedValueOnce(confirmMapping)
+      mockUpload.mockResolvedValue(undefined)
+      mockRead.mockResolvedValueOnce(needsMapping).mockResolvedValueOnce({ ...readyPreview, status: 'partial', summary: { ...readyPreview.summary, canConfirm: false, readyRows: 0, invalidRows: 3 } })
+      expect(await run()).toEqual([{ ...broker, step: 'mapping', reason: 'rows_rejected' }])
+      expect(captured.mock.calls.map(([event]) => event)).not.toContain('import_mapped')
+      captured.mockReset()
+      mockWrite.mockResolvedValueOnce(session).mockResolvedValueOnce(parseTrigger).mockResolvedValueOnce(suggestion).mockRejectedValueOnce(new ApiError('http', 400))
+      mockRead.mockResolvedValueOnce(needsMapping)
+      expect(await run()).toEqual([{ ...broker, step: 'mapping', reason: 'invalid_mapping' }])
+    })
+
+    it('an import that wrote nothing', async () => {
+      parsed(readyPreview)
+      mockWrite.mockResolvedValueOnce(confirmImport)
+      const failures = await run(async (hook) => {
+        mockRead.mockResolvedValue({ ...readyPreview, status: 'failed', summary: { ...readyPreview.summary, terminalKind: 'duplicate_only', duplicateRows: 3 } })
+        await hook.result.current.confirm()
+      })
+      expect(failures).toEqual([{ ...broker, step: 'commit', reason: 'duplicates_only' }])
+    })
+
+    it('nothing when the person cancels', async () => {
+      mockWrite.mockRejectedValueOnce(new ApiError('cancelled'))
+      expect(await run()).toEqual([])
+    })
   })
 
   it('has nothing to match again when AI was not what was missing', async () => {
