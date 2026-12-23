@@ -16,6 +16,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |
 | Statement import failure diagnostics | Failed request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
+| Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
 
@@ -94,6 +95,18 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   The new fields reach production only with the web deployment and installed mobile version;
   no historical backfill or new server events are implied. These opt-out-aware client counts
   measure failed attempts, not distinct imports or people; no session identifier is sent.
+- **Why imports fail (#1698).** `import_committed` carries `failed_rows` (a range) and
+  `failure_class` when `result` is `partial`: the breakdown is
+  [`import-partial.sql`](import-partial.sql). Imports committed before the release that adds them
+  have neither, shown as `unavailable`. An import stopped part way because its starter lost access
+  to an account now counts as `partial` with `account_access`; before, it counted as `succeeded`
+  when no row had failed. `import_failed` also accepts more `reason` values, which a client sends
+  only once its own release uses them.
+- **Failures the apps never see** are in the API and worker logs, not PostHog, as fixed fields:
+  `Import file could not be read` (`format`, `failureClass`, one of the `import_failed` reasons),
+  `Import commit did not write every row` (`format`, `failureClass`, `failedRows`, `outcome`), and
+  `Uncommitted imports deleted`, one line per `format` and last `status` with a `count`, written
+  by the daily sweep of expired imports and, for portfolio imports, the daily retention purge.
 
 ## Changing it
 

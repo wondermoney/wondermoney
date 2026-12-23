@@ -120,6 +120,18 @@ while anonymous sets nothing and is never kept for a later identity, which could
 person's. The upload after sign-in waits for the account's analytics answer, so it is identified
 by then. Nothing else is set on the person, and nothing is sent while analytics is off.
 
+**Record (2026-12-23, #1698):** the `reason` list on `import_failed`, shared with web, grows so
+that a stopped import can say why: the file (`unsupported_file`, `unreadable`, `empty_file`,
+`columns_not_found`, `too_many_columns`, `too_many_rows`, `too_many_pages`,
+`mixed_number_formats`, `extraction_failed`), its content (`invalid_mapping`,
+`unsupported_assets`, `duplicates_only`, `rows_rejected`), and the person's session or the server
+(`access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`).
+The seven earlier values, `phase` and `step` are unchanged. Each is a fixed classification taken
+from an error's type or code: no file name, header, cell value, amount, description, raw message
+or identifier. This record covers the list; an installed version sends only the reasons it was
+built with. The server's own `import_committed` gains the failed rows as a range and one fixed
+failure class; the app does not send it.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same
