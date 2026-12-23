@@ -1,5 +1,7 @@
 import type { MonthComparisonMonths, ReportFilters } from "./types";
 
+const reportsRoot = ["reports"] as const;
+
 /**
  * Central query-key vocabulary for the reports domain.
  *
@@ -7,7 +9,8 @@ import type { MonthComparisonMonths, ReportFilters } from "./types";
  * endpoint segment and includes the filters that change the result.
  */
 export const reportsKeys = {
-  all: ["reports"] as const,
+  all: reportsRoot,
+  budgetVsActualRoot: [...reportsRoot, "budget-vs-actual"] as const,
   spendingByCategory: (params: ReportFilters) =>
     [...reportsKeys.all, "spending-by-category", params] as const,
   cashflow: (params: ReportFilters) =>
@@ -21,7 +24,7 @@ export const reportsKeys = {
   netWorthHistory: (params: ReportFilters) =>
     [...reportsKeys.all, "net-worth-history", params] as const,
   budgetVsActual: (params: ReportFilters) =>
-    [...reportsKeys.all, "budget-vs-actual", params] as const,
+    [...reportsKeys.budgetVsActualRoot, params] as const,
   portfolioPerformance: (params: ReportFilters) =>
     [...reportsKeys.all, "portfolio-performance", params] as const,
 } as const;

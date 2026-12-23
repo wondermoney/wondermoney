@@ -67,9 +67,12 @@ const category = {
   subRows: [],
 };
 
-function renderSheet(overrides: Partial<typeof category> & { rolloverEnabled?: boolean } = {}) {
+function renderSheet(
+  overrides: Partial<typeof category> & { rolloverEnabled?: boolean } = {},
+  client = new QueryClient(),
+) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <BudgetCategoryEditSheet
           budgetKey={3}
@@ -183,4 +186,21 @@ test("applying the spending suggestion fills the amount and saves it", async () 
 
   await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
   assert.equal((mocks.mutateAsync.mock.calls[0]?.[0] as { amount: number }).amount, 105);
+});
+
+test("applying a budget edit forward invalidates cached later months and years", async () => {
+  const client = new QueryClient();
+  const keys = [
+    ["budget-template-year-month", 3, 6, 2026],
+    ["budget-template-year-month", 3, 1, 2027],
+    ["budget-template-year", 3, 2027],
+  ];
+  for (const key of keys) client.setQueryData(key, {});
+  const input = renderSheet({}, client);
+  await userEvent.clear(input);
+  await userEvent.type(input, "250");
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+  await vi.waitFor(() => assert.equal(mocks.refresh.mock.calls.length, 1));
+  for (const key of keys)
+    assert.equal(client.getQueryState(key)?.isInvalidated, true, key.join("/"));
 });

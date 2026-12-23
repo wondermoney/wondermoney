@@ -104,19 +104,10 @@ export default function CreateGoalForm({
       loanKey: z.string().optional(),
       currentBalance: z.string().optional(),
       description: z.string().max(500, t("invalid-description")),
-      extraPayment: z
-        .string()
-        .optional()
-        .refine(
-          (value) => !value?.trim() || money(value) >= 0,
-          t("goals.amount-must-be-positive"),
-        ),
+      extraPayment: z.string().optional(),
       interestRate: z.string().optional(),
       minimumPayment: z.string().optional(),
-      monthlyContributionTarget: z
-        .string()
-        .optional()
-        .refine(positiveMoney, t("goals.amount-must-be-positive")),
+      monthlyContributionTarget: z.string().optional(),
       name: z.string().trim().min(1, t("goals.name-required")),
       priority: z.union([z.literal(0), z.literal(1), z.literal(2)]),
       targetAmount: z.string().optional(),
@@ -154,12 +145,25 @@ export default function CreateGoalForm({
             message: t("goals.amount-must-be-positive"),
             path: ["minimumPayment"],
           });
-      } else if (!values.targetAmount || !(money(values.targetAmount) > 0)) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("goals.amount-must-be-positive"),
-          path: ["targetAmount"],
-        });
+        if (values.extraPayment?.trim() && !(money(values.extraPayment) >= 0))
+          ctx.addIssue({
+            code: "custom",
+            message: t("goals.amount-must-be-positive"),
+            path: ["extraPayment"],
+          });
+      } else {
+        if (!values.targetAmount || !(money(values.targetAmount) > 0))
+          ctx.addIssue({
+            code: "custom",
+            message: t("goals.amount-must-be-positive"),
+            path: ["targetAmount"],
+          });
+        if (!positiveMoney(values.monthlyContributionTarget))
+          ctx.addIssue({
+            code: "custom",
+            message: t("goals.amount-must-be-positive"),
+            path: ["monthlyContributionTarget"],
+          });
       }
     });
 
@@ -203,15 +207,29 @@ export default function CreateGoalForm({
     form.setValue("loanKey", loanKey);
     const facility = loans.find((loan) => String(loan.loanKey) === loanKey);
     if (!facility) return;
-    if (!form.getValues("name")) form.setValue("name", facility.name);
-    // In the reader's number format, so the prefilled figure reads back as is.
+    if (!form.getFieldState("name").isDirty || !form.getValues("name"))
+      form.setValue("name", facility.name);
+
+    // Rates apply across currencies, but a loan balance or payment needs a
+    // conversion before it can be entered in the goal owner's currency.
+    const sameCurrency =
+      currencyCode && facility.currency.code === currencyCode;
     const show = (value: number | null | undefined) =>
       formatLocaleNumberInput(value, locale);
-    form.setValue("currentBalance", show(facility.outstandingPrincipal));
-    if (facility.annualInterestRateBps != null)
-      form.setValue("interestRate", show(facility.annualInterestRateBps / 100));
-    if (facility.regularPaymentAmount != null)
-      form.setValue("minimumPayment", show(facility.regularPaymentAmount));
+    form.setValue(
+      "currentBalance",
+      sameCurrency ? show(facility.outstandingPrincipal) : "",
+    );
+    form.setValue(
+      "interestRate",
+      facility.annualInterestRateBps == null
+        ? ""
+        : show(facility.annualInterestRateBps / 100),
+    );
+    form.setValue(
+      "minimumPayment",
+      sameCurrency ? show(facility.regularPaymentAmount) : "",
+    );
   };
 
   const onSubmit = async (values: FormValues) => {
@@ -351,6 +369,8 @@ export default function CreateGoalForm({
                         value={String(loan.loanKey)}
                       >
                         {loan.name}
+                        {loan.currency.code !== currencyCode &&
+                          ` (${loan.currency.code})`}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -18,6 +18,7 @@ import {
   SupportedCurrencyCodes,
 } from "@/lib/utils/currencySymbol";
 import { parseLocaleNumber, zLocaleNumber } from "@/lib/utils/number";
+import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import {
   convertMonthlyAmountToAnuallizedMonthlyAmount,
   convertRecurrencyIntoMonthsInYear,
@@ -172,20 +173,9 @@ export function BudgetCategoryEditSheet({
         rolloverEnabled,
         applyToFollowingMonths: values.applyToFollowingMonths,
       });
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year", budgetKey, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey, "forecast"],
-        }),
-      ]);
-      // The month page renders its rows from Server Component props, which
-      // invalidating the client cache never reaches.
-      router.refresh();
+      // Forward edits can affect later months and years. Refresh server-rendered
+      // rows as well as cached budget views and the budget versus actual report.
+      await invalidateBudgets(queryClient, { refresh: () => router.refresh() });
       reset();
       onOpenChange(false);
       toast.success(t("budget-category-updated"));

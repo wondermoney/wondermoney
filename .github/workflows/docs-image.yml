@@ -141,10 +141,21 @@ jobs:
     environment: production
     permissions:
       contents: read
+    env:
+      SITEMAP_URL: https://docs.wonder.money/sitemap.xml
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      # Search engines hear about the pages this deploy changes (packages/indexnow/deploy.ts).
+      # None of its steps can fail the deploy.
+      - uses: actions/setup-node@v7.2.0
+        continue-on-error: true
+        with:
+          node-version: 26.13.1
+      - name: Keep the live sitemap
+        continue-on-error: true
+        run: node packages/indexnow/deploy.ts save "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"
       - name: Deploy via Coolify
         env:
           DEPLOY_API_BASE: ${{ secrets.DEPLOY_API_BASE }}
@@ -152,3 +163,6 @@ jobs:
           APP_UUID: ${{ vars.COOLIFY_PRD_DOCS_UUID }}
           IMAGE_TAG: ${{ needs.image.outputs.tag }}
         run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" "docs site"
+      - name: Submit the changed pages to IndexNow
+        continue-on-error: true
+        run: node packages/indexnow/deploy.ts submit "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"

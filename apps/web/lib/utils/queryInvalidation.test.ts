@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import type { QueryClient } from "@tanstack/react-query";
 import { test } from "vitest";
 
+import {
+  availableToAssignQueryKey,
+  goalQueryKey,
+  goalsQueryKey,
+} from "@/lib/api/goals/keys";
 import { installmentPlanKeys } from "@/lib/api/installment-plans/keys";
+import { reportsKeys } from "@/lib/api/reports/keys";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
@@ -121,4 +127,24 @@ test("card activity refreshes installment matches, commitments and suggestions o
   );
   assert.deepEqual(notRefetched(fetched), []);
   assert.deepEqual(refetchedTwice(fetched), []);
+});
+
+test("account balance changes refresh goal funding, details and available cash once", async () => {
+  const fetched = await refetchesAfter(
+    [[...goalsQueryKey, {}], availableToAssignQueryKey, goalQueryKey(7)],
+    invalidateAccounts,
+  );
+  assert.deepEqual(notRefetched(fetched), []);
+  assert.deepEqual(refetchedTwice(fetched), []);
+});
+
+test("budget edits and spending changes each refresh budget versus actual once", async () => {
+  for (const action of [invalidateBudgets, invalidateSpendingTotals]) {
+    const fetched = await refetchesAfter(
+      [reportsKeys.budgetVsActual({})],
+      action,
+    );
+    assert.deepEqual(notRefetched(fetched), []);
+    assert.deepEqual(refetchedTwice(fetched), []);
+  }
 });

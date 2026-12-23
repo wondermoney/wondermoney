@@ -27,7 +27,10 @@
  *   - rows with a NULL `transactionDate` — they have no position in the order;
  *   - PENDING and EXPIRED rows — a pending authorisation has not settled and an expired one never
  *     will, so neither moved money. They carry `balance = null` and are not chain members, so
- *     their nulls never count as a link that "diverges".
+ *     their nulls never count as a link that "diverges";
+ *   - rows a statement import has stored but not settled yet. They have no balance until the import
+ *     settles, which places them in the chain under the account's lock. Counting them earlier puts
+ *     their amounts into the balance twice, or loses the change being made.
  * Manual and CSV accounts only ever hold BOOKED rows, so the settled restriction is a no-op there
  * and the three writers share one definition.
  *
@@ -50,7 +53,7 @@
  * the top of the transactions list are the two numbers a user actually compares.
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { QueryOrder, raw } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
@@ -62,6 +65,19 @@ import { big, moneyEquals, toNumber } from '@utils/money';
  * PENDING has not settled; EXPIRED never will.
  */
 export const SETTLED_TRANSACTION_STATUSES = ['BOOKED'] as const;
+
+/**
+ * No statement import still owes the row its balance. `settling` is the import now settling: its
+ * own rows count. Read under the account's lock, which an import holds while it settles.
+ */
+function notAwaitingSettlement(settling: null | number) {
+  return raw((alias: string) => `not exists (
+    select 1 from transaction_import_row import_row
+    join transaction_import_session import_session on import_session.transaction_import_session_key = import_row.transaction_import_session_key
+    where import_row.imported_transaction_key = "${alias}"."transaction_key" and import_row.status = 'imported' and import_session.status = 'importing'
+      and import_session.transaction_import_session_key is distinct from ?::int
+  )`, [settling]);
+}
 
 /** The chain's total order. The transactions list renders its exact reverse. */
 const CHAIN_ORDER_BY = {
@@ -208,12 +224,14 @@ export function openingFromTail(rows: ChainRow[], tail: ChainBalance): ChainBala
  * Load every chain row on an account, in chain order.
  *
  * `extraWhere` narrows the *set* (the callers that only need a suffix pass a `transactionDate`
- * predicate); it must never widen it, and it must never reintroduce the hidden filter.
+ * predicate); it must never widen it, and it must never reintroduce the hidden filter. `settling`
+ * is the key of the import session that is settling, whose rows are otherwise left out.
  */
 export async function loadChainRows(
   em: ChainEntityManager,
   account: Account,
   extraWhere: Record<string, unknown> = {},
+  { settling = null }: { settling?: null | number } = {},
 ): Promise<Transaction[]> {
   return em.find(
     Transaction,
@@ -222,6 +240,7 @@ export async function loadChainRows(
       deletedAt: null,
       transactionStatusKey: { name: { $in: [...SETTLED_TRANSACTION_STATUSES] } },
       ...extraWhere,
+      [notAwaitingSettlement(settling)]: true,
     },
     {
       // The chain is physical, so hidden rows count here too.
@@ -262,7 +281,8 @@ export async function loadChainRows(
  *
  * A bank account that has never had a balance (`account.balance` null) and whose rows hold none
  * either has nothing to anchor on: every balance stays null and `tail` is null, so a caller writes
- * no balance rather than one the rows merely add up to from 0.
+ * no balance rather than one the rows merely add up to from 0. The same goes for an `anchor` on an
+ * account with no chain rows.
  *
  * Returns the new tail balance plus the number of rows whose stored balance actually moved. The
  * tail is what an edit-transaction caller needs to assign to `account.balance` after the chain has
@@ -286,7 +306,8 @@ export async function recalculateChainFromAccountBalance(
   anchor?: ChainAnchor,
 ): Promise<RecalculateChainResult> {
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
-  if (rows.length === 0) return { changed: 0, tail: { appuserCurrencyBalance: 0, balance: 0 } };
+  // An edited row that is no chain member, on an account with none, moves no balance.
+  if (rows.length === 0) return { changed: 0, tail: anchor ? null : { appuserCurrencyBalance: 0, balance: 0 } };
   if (account.balance == null && isBankLinkedAccount(account) && rows.every((row) => row.balance == null)) return { changed: 0, tail: null };
 
   const anchorIndex = anchor === undefined ? -1 : rows.findIndex((row) => row.transactionKey === anchor.transactionKey);

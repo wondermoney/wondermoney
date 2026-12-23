@@ -7,7 +7,8 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
@@ -15,6 +16,8 @@ import commonMessages from "../../messages/en/common.json";
 import CreateGoalForm from "./CreateGoalForm";
 
 const mocks = vi.hoisted(() => ({
+  loans: [] as Record<string, unknown>[],
+  create: vi.fn(),
   accounts: { accounts: [] } as Record<string, unknown>,
 }));
 
@@ -25,13 +28,16 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: mocks.accounts }),
 }));
 vi.mock("@/lib/api/loan/useLoans", () => ({
-  default: () => ({ data: { loans: [] } }),
+  default: () => ({ data: { loans: mocks.loans } }),
 }));
 vi.mock("@/lib/api/goals/useCreateGoal", () => ({
-  default: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  default: () => ({ isPending: false, mutateAsync: mocks.create }),
 }));
 
 beforeAll(() => {
+  HTMLElement.prototype.hasPointerCapture ??= () => false;
+  HTMLElement.prototype.releasePointerCapture ??= () => {};
+  HTMLElement.prototype.scrollIntoView ??= () => {};
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -41,6 +47,8 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  mocks.loans = [];
+  mocks.create.mockReset();
   mocks.accounts = { accounts: [] };
 });
 
@@ -72,4 +80,119 @@ test("the target amount is in the viewer's own currency, not the first account's
   const field = target.closest("div")?.parentElement;
   assert.match(field?.textContent ?? "", /USD/);
   assert.doesNotMatch(document.body.textContent ?? "", /EUR/);
+});
+
+function input(name: string) {
+  const field = document.querySelector<HTMLInputElement>(
+    `input[name="${name}"]`,
+  );
+  assert.ok(field, name);
+  return field;
+}
+
+function renderWithLoans(currencyCode = "EUR") {
+  mocks.accounts = { accounts: [], currencyCode };
+  mocks.loans = [
+    {
+      loanKey: 1,
+      name: "Mortgage",
+      currency: { code: "EUR" },
+      outstandingPrincipal: 5000,
+      annualInterestRateBps: 325,
+      regularPaymentAmount: 220,
+    },
+    {
+      loanKey: 2,
+      name: "Car loan",
+      currency: { code: "EUR" },
+      outstandingPrincipal: 800,
+      annualInterestRateBps: null,
+      regularPaymentAmount: null,
+    },
+  ];
+  mocks.create.mockResolvedValue({ data: {} });
+  renderForm();
+}
+
+async function switchToDebt() {
+  await userEvent.click(
+    screen.getByRole("radio", {
+      name: new RegExp(commonMessages.goals["type-debt_paydown"]),
+    }),
+  );
+}
+
+async function selectLoan(name: RegExp) {
+  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(await screen.findByRole("option", { name }));
+}
+
+test("changing loans replaces the suggested name and clears unavailable loan terms", async () => {
+  renderWithLoans();
+  await switchToDebt();
+  await selectLoan(/Mortgage/);
+  assert.equal(input("interestRate").value, "3.25");
+  assert.equal(input("minimumPayment").value, "220");
+  await selectLoan(/Car loan/);
+  assert.equal(input("currentBalance").value, "800");
+  assert.equal(input("interestRate").value, "");
+  assert.equal(input("minimumPayment").value, "");
+  assert.equal(input("name").value, "Car loan");
+  fireEvent.change(input("name"), { target: { value: "My debt" } });
+  await selectLoan(/Mortgage/);
+  assert.equal(input("name").value, "My debt");
+});
+
+test("linking a foreign loan copies its rate without relabelling cash amounts", async () => {
+  renderWithLoans("USD");
+  await switchToDebt();
+  await selectLoan(/Mortgage/);
+  assert.equal(input("interestRate").value, "3.25");
+  assert.equal(input("currentBalance").value, "");
+  assert.equal(input("minimumPayment").value, "");
+});
+
+test("a hidden invalid extra payment cannot block creating a savings goal", async () => {
+  renderWithLoans();
+  await switchToDebt();
+  fireEvent.change(input("extraPayment"), { target: { value: "-5" } });
+  assert.equal(input("extraPayment").value, "-5");
+  await userEvent.click(
+    screen.getByRole("radio", {
+      name: new RegExp(commonMessages.goals["type-save_up"]),
+    }),
+  );
+  fireEvent.change(input("name"), { target: { value: "Bike" } });
+  fireEvent.change(input("targetAmount"), { target: { value: "500" } });
+  await userEvent.click(
+    screen.getByRole("button", { name: commonMessages.goals.create }),
+  );
+  await vi.waitFor(() => assert.equal(mocks.create.mock.calls.length, 1));
+  const body = mocks.create.mock.calls[0]?.[0];
+  assert.equal(body.type, "save_up");
+  assert.equal(body.targetAmount, 500);
+  assert.equal(body.extraPayment, undefined);
+});
+
+test("a hidden invalid savings contribution cannot block a debt goal", async () => {
+  renderWithLoans();
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: commonMessages.goals["advanced-options"],
+    }),
+  );
+  fireEvent.change(input("monthlyContributionTarget"), {
+    target: { value: "-5" },
+  });
+  await switchToDebt();
+  await selectLoan(/Mortgage/);
+  await userEvent.click(
+    screen.getByRole("button", { name: commonMessages.goals.create }),
+  );
+  await vi.waitFor(() => assert.equal(mocks.create.mock.calls.length, 1));
+  const body = mocks.create.mock.calls[0]?.[0];
+  assert.equal(body.type, "debt_paydown");
+  assert.equal(body.currentBalance, 5000);
+  assert.equal(body.minimumPayment, 220);
+  assert.equal(body.monthlyContributionTarget, undefined);
 });

@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { creditCardStatementsRootKey } from "@/lib/api/account/creditCardStatementsKeys";
 import { creditCardSummariesRootKey } from "@/lib/api/account/creditCardSummariesKeys";
+import { goalDetailsRootKey, goalsQueryKey } from "@/lib/api/goals/keys";
 import { installmentPlansRootKey } from "@/lib/api/installment-plans/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
@@ -45,6 +46,9 @@ export const invalidateAccounts = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["account"] }),
     qc.invalidateQueries({ queryKey: ["accounts"] }),
+    // Account balances fund linked goals and determine available cash.
+    qc.invalidateQueries({ queryKey: goalsQueryKey }),
+    qc.invalidateQueries({ queryKey: goalDetailsRootKey }),
     // New card rows can match installments and change the suggested plans.
     qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
     qc.invalidateQueries({ queryKey: ["categories"] }),
@@ -71,10 +75,7 @@ interface InvalidateBudgetsOptions {
   refresh?: () => void;
 }
 
-export const invalidateBudgets = async (
-  qc: QueryClient,
-  options?: InvalidateBudgetsOptions,
-) => {
+const invalidateBudgetQueries = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["budgets"] }),
     qc.invalidateQueries({ queryKey: ["budgets-full"] }),
@@ -86,6 +87,16 @@ export const invalidateBudgets = async (
     qc.invalidateQueries({ queryKey: ["budget-accounts"] }),
     qc.invalidateQueries({ queryKey: ["budgets-transactions"] }),
     qc.invalidateQueries({ queryKey: ["budgets-metrics"] }),
+  ]);
+};
+
+export const invalidateBudgets = async (
+  qc: QueryClient,
+  options?: InvalidateBudgetsOptions,
+) => {
+  await Promise.all([
+    invalidateBudgetQueries(qc),
+    qc.invalidateQueries({ queryKey: reportsKeys.budgetVsActualRoot }),
   ]);
   options?.refresh?.();
 };
@@ -109,8 +120,8 @@ export const invalidateCategories = async (qc: QueryClient) => {
 export const invalidateSpendingTotals = async (qc: QueryClient) => {
   await Promise.all([
     invalidateTransactions(qc),
-    qc.invalidateQueries({ queryKey: ["reports"] }),
-    invalidateBudgets(qc),
+    qc.invalidateQueries({ queryKey: reportsKeys.all }),
+    invalidateBudgetQueries(qc),
   ]);
 };
 
