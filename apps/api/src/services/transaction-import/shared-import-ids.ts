@@ -28,12 +28,18 @@ import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-dupl
  *
  * Any row left is not under that id on the account. It takes the shared id while that is free, so
  * the first of its kind is stored as it always was, else its own.
+ *
+ * The commit settles the rows again. What the review matched stays matched, whatever has been
+ * written since, and only a transaction stored after the review can match a row the review did not
+ * match, or be the very row the review only took for a possible duplicate.
  */
 
 export interface SharedIdOutcome {
   /** The id the row is stored under, or was. */
   externalId: string;
   matched: null | number;
+  /** The match is the same payment by description, or by date and amount (1 above). */
+  same: boolean;
   status: 'duplicate' | 'new' | 'possible_duplicate';
 }
 
@@ -42,6 +48,8 @@ export interface SharedIdRow {
   importedAs?: number;
   key: number;
   normalized: transactionImport.NormalizedImportRow;
+  /** What the review matched the row to, at the commit. The transaction answers for no other row. */
+  reviewed?: { matched: number; status: 'duplicate' | 'possible_duplicate' };
 }
 
 type IdentifiedRow = SharedIdRow & { identity: transactionImport.SharedImportIdentity };
@@ -85,17 +93,27 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[]): Map<num
   const written = new Set(group.flatMap((row) => row.importedAs ?? []));
   let open = holders.filter(({ transaction }) => !written.has(transaction.transactionKey));
   let left = group.filter((row) => row.importedAs === undefined);
-  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate') => {
-    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, status });
+  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate', same = false) => {
+    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, same, status });
     open = open.filter((other) => other !== holder);
     left = left.filter((other) => other !== row);
   };
 
+  const reviewed = group.flatMap((row) => {
+    const holder = row.reviewed && open.find(({ transaction }) => transaction.transactionKey === row.reviewed?.matched);
+    return holder && row.reviewed ? [{ holder, row, status: row.reviewed.status }] : [];
+  });
+  open = open.filter((holder) => !reviewed.some((match) => match.holder === holder));
+  const pairReviewed = (status: 'duplicate' | 'possible_duplicate') => {
+    for (const match of reviewed) if (match.status === status && left.includes(match.row)) pair(match.row, match.holder, status);
+  };
+  pairReviewed('duplicate');
   for (const holder of open) {
     const same = left.filter((row) => agreement(row, holder) === 'same');
     const row = same.find(({ identity }) => identity.ownId === holder.id) ?? same[0];
-    if (row) pair(row, holder, 'duplicate');
+    if (row) pair(row, holder, 'duplicate', true);
   }
+  pairReviewed('possible_duplicate');
   const undescribed = open.filter((holder) => left.some((row) => agreement(row, holder) === 'undescribed'));
   const accountForAll = left.length <= undescribed.length;
   for (const holder of undescribed) {
@@ -117,7 +135,7 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[]): Map<num
     const { id, ownId } = row.identity;
     const externalId = [id, ownId, ...group.filter((other) => textOf(other) === textOf(row)).map((other) => other.identity.ownId)].find((candidate) => !taken.has(candidate)) ?? ownId;
     taken.add(externalId);
-    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, status: outcome?.status ?? 'new' });
+    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, same: false, status: outcome?.status ?? 'new' });
   }
   return outcomes;
 }

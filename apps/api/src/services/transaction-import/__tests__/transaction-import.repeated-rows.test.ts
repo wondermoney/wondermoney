@@ -113,6 +113,12 @@ describe('rows of a bank statement with the same date and amount', () => {
     return stored;
   }
 
+  /** A payment of -1.20 on the same day that no file import described. */
+  async function unlike(ctx: ReturnType<typeof setup>, fields: { description?: string; descriptionDirty?: string; enableBankingTransactionId?: string }) {
+    const stored = await importedByOlderVersion(ctx, CAFE);
+    await db.em().nativeUpdate(Transaction, { transactionKey: stored.transactionKey }, { description: 'Mine', descriptionDirty: null, nordigenInternalTransactionId: null, transactionMerchantKey: null, ...fields });
+  }
+
   describe.each(Object.keys(LAYOUTS))('%s', (bank) => {
     beforeEach(() => useBank(bank));
 
@@ -237,6 +243,79 @@ describe('rows of a bank statement with the same date and amount', () => {
     await ctx.stage([CAFE, CAFE, BAKERY], { autoCommit: true });
     await ctx.stage([BAKERY, CAFE, CAFE], { autoCommit: true });
     expect(await texts()).toEqual(['CAFE CENTRAL', 'CAFE CENTRAL', 'PADARIA DO BAIRRO']);
+  });
+
+  it('in a one-step import, which no one reviews, skips a row the bank has since described otherwise', async () => {
+    const ctx = setup();
+    await ctx.stage([['COMPRA 4412 CAFE CENTRAL']], { autoCommit: true });
+    const again = await ctx.stage([['CAFE CENTRAL LISBOA PT']], { autoCommit: true });
+
+    expect(await texts()).toEqual(['COMPRA 4412 CAFE CENTRAL']);
+    expect((await again.view()).session.counts).toMatchObject({ imported: 0, skipped: 1 });
+  });
+
+  it.each([
+    ['typed by hand', {}],
+    ['stored by the bank sync', { descriptionDirty: 'POS 4412', enableBankingTransactionId: 'eb-1' }],
+  ])('in a one-step import, counts a payment %s for one row when nothing says which', async (_how, stored) => {
+    const ctx = setup();
+    await unlike(ctx, stored);
+
+    await ctx.stage([CAFE, KIOSK], { autoCommit: true });
+    expect(await live()).toHaveLength(2);
+  });
+
+  describe.each([['chunk by chunk', false], ['row by row, once the database refused the chunk', true]])('rows the person included, written %s', (_how, refuse) => {
+    /** Import every row, whatever its status, in chunks of one, or in one chunk the database refuses for another row in it. */
+    async function includeAll(ctx: ReturnType<typeof setup>, lines: Line[]) {
+      const session = await ctx.stage(refuse ? [...lines, ['REFUSED', -66.6]] : lines);
+      for (const status of ['duplicate', 'possible_duplicate'] as const) await ctx.service().decide(ownerScope(), session.id, { decision: 'import', status });
+      const connection = db.em().getConnection();
+      if (refuse) {
+        await connection.execute(`create or replace function wm_test_refuse_row() returns trigger language plpgsql as $$ begin
+          if new.settlement_amount = -66.6 then raise exception 'refused' using errcode = '23514'; end if;
+          return new; end $$`);
+        await connection.execute('create trigger wm_test_refuse_row before insert on "transaction" for each row execute function wm_test_refuse_row()');
+      }
+      try {
+        await ctx.commit(session.id);
+      } finally {
+        if (refuse) await connection.execute('drop trigger wm_test_refuse_row on "transaction"');
+      }
+      return (await session.view()).rows.items.slice(0, lines.length).map((row) => row.status);
+    }
+
+    it.each([
+      ['the first may be the hand-typed one', [CAFE, KIOSK]],
+      ['the second may be the hand-typed one', [KIOSK, ['MINE CAFE CENTRAL PORTO']]],
+    ] as [string, Line[]][])('imports both beside a hand-typed payment: %s', async (_which, lines) => {
+      const ctx = setup(refuse ? undefined : 1);
+      await unlike(ctx, { description: 'Mine own typed words' });
+      expect(await ctx.statuses(lines)).toContain('possible_duplicate');
+
+      expect(await includeAll(ctx, lines)).toEqual(['imported', 'imported']);
+      expect(await live()).toHaveLength(3);
+    });
+
+    it('imports both of two alike beside the one stored', async () => {
+      const ctx = setup(refuse ? undefined : 1);
+      await importedByOlderVersion(ctx, CAFE);
+
+      expect(await includeAll(ctx, [CAFE, CAFE])).toEqual(['imported', 'imported']);
+      expect(await texts()).toEqual(['CAFE CENTRAL', 'CAFE CENTRAL', 'CAFE CENTRAL']);
+    });
+  });
+
+  it('skips an included possible duplicate only once another import stored that very row', async () => {
+    const ctx = setup(1);
+    await importedByOlderVersion(ctx, CAFE);
+    const session = await ctx.stage([BAKERY]);
+    await ctx.service().decide(ownerScope(), session.id, { decision: 'import', status: 'possible_duplicate' });
+    await ctx.importAll([CAFE, BAKERY]);
+
+    await ctx.commit(session.id);
+    expect((await session.view()).session.counts).toMatchObject({ imported: 0, skipped: 1 });
+    expect(await texts()).toEqual(['CAFE CENTRAL', 'PADARIA DO BAIRRO']);
   });
 
   it('looks only at the account the file goes to', async () => {

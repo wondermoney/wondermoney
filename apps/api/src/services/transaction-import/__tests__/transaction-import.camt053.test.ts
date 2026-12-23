@@ -384,6 +384,16 @@ ${entry({ amount: '1.00', creditDebit: 'DBIT', date: '2026-01-15', details: deta
       expect(await statusesOf(ctx, statement(numbered('1', '2026-01-31', '12.00', 'Kiosk')))).toEqual(['possible_duplicate']);
     });
 
+    it('skips such an entry in a one-step import, which no one reviews', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+      const key = ctx.upload(household.account, statement(numbered('1', '2026-02-01', '1500.00', 'Landlord')));
+      await ctx.service().create(ownerScope(), { accountId: household.account.accountKey, autoCommit: true, format: 'camt053', key });
+      await ctx.runLastJob();
+
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500]);
+    });
+
     it('recognises an entry whose amount the person changed', async () => {
       const ctx = setup();
       await commitAndRun(ctx, (await staged(ctx, january())).session.id);

@@ -66,7 +66,8 @@ import { statementImportAdapter, StatementUnreadableError, toStatementLine } fro
  *            `possible_duplicate` (no id matched, but a transaction there has the same amount
  *            within a few days: `likely-duplicate-match.ts`) or `invalid`. New rows default to
  *            import, duplicates and possible duplicates to skip (in a one-step import, which no one
- *            reviews, possible duplicates import; duplicates are still skipped). A file with several accounts waits in
+ *            reviews, possible duplicates import unless they share the transaction's id
+ *            (`shared-import-ids.ts`); duplicates are still skipped). A file with several accounts waits in
  *            `needs_mapping` until each has an account.
  *   review   the person pages through the rows by status and includes or skips them, by row or
  *            in bulk (`decide`), and maps the file's accounts (`setAccountMapping`, which can also
@@ -250,6 +251,8 @@ export interface TransactionImportView {
 
 /** A row's status against its target account; `externalId` when that settles which id it is known by. */
 interface ClassifiedRow {
+  /** Matched to a transaction under the row's own id (`shared-import-ids.ts`), not by likeness alone. */
+  bySharedId?: boolean;
   externalId?: string;
   matched: null | number;
   status: transactionImport.ImportRowStatus;
@@ -626,7 +629,7 @@ export class TransactionImportService {
         const outcome = classified.get(row.sourceRow)!;
         return {
           createdAt: now,
-          decision: decisionOf(defaultDecision(session, outcome.status, outcome.matched !== null)),
+          decision: decisionOf(defaultDecision(session, outcome)),
           error: row.error?.slice(0, 500) ?? null,
           matchedTransactionKey: outcome.matched,
           normalized: row.error === undefined && row.normalized ? { ...row.normalized, externalId: outcome.externalId ?? row.normalized.externalId } : null,
@@ -869,7 +872,7 @@ export class TransactionImportService {
       }
       const shared = settled.get(row.sourceRow);
       if (shared) {
-        outcome.set(row.sourceRow, shared);
+        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null, externalId: shared.externalId, matched: shared.matched, status: shared.status });
         if (shared.matched !== null) claimed.set(row.target, (claimed.get(row.target) ?? new Set()).add(shared.matched));
         else unmatched.set(row.target, [...(unmatched.get(row.target) ?? []), { normalized, sourceRow: row.sourceRow }]);
         continue;
@@ -912,7 +915,7 @@ export class TransactionImportService {
       // The writer also skips an exact ID that arrived since review. An earlier Import choice
       // for a new or possible-duplicate row did not authorize importing an exact duplicate.
       if (!keepChoices || (row.status !== ROW_STATUS.DUPLICATE && next.status === 'duplicate')) {
-        row.decision = decisionOf(defaultDecision(session, next.status, next.matched !== null));
+        row.decision = decisionOf(defaultDecision(session, next));
       }
       if (row.normalized && next.externalId !== undefined) row.normalized = { ...row.normalized, externalId: next.externalId };
       row.status = ROW_STATUS_OF[next.status];
@@ -1057,7 +1060,7 @@ export class TransactionImportService {
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken';
       const rows = await tx.find(TransactionImportRow, { decision: TransactionImportRowDecision.IMPORT, status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { limit: chunkSize, orderBy: { sourceRow: 'asc' } });
       if (rows.length === 0) return 'done';
-      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
+      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit);
       await tx.flush();
       return 'more';
     });
@@ -1070,7 +1073,7 @@ export class TransactionImportService {
         const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
         if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken' as const;
         const row = await tx.findOne(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportRowKey });
-        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
+        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'), locked.autoCommit);
         return 'ok' as const;
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
@@ -1091,8 +1094,10 @@ export class TransactionImportService {
    * possible duplicate the person chose to import is written as a new row: no id matched it.
    * A row in a file category with a category to import as gets it ({@link categorizeFromFile}).
    * Rows whose ids other transactions may have too are settled again first ({@link resettleSharedIds}).
+   * One of those that a person reviewed is skipped only when the same payment was stored since,
+   * never for one that may be another; in a one-step import, for either.
    */
-  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number): Promise<void> {
+  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number, autoCommit: boolean): Promise<void> {
     const contexts = new Map<number, StatementWriteContext>();
     const categorized: FileCategorizedRow[] = [];
     const byAccount = new Map<number, TransactionImportRow[]>();
@@ -1121,7 +1126,8 @@ export class TransactionImportService {
       for (const row of accountRows) {
         const normalized = row.normalized!;
         const shared = resettled.get(row.transactionImportRowKey);
-        const nowStored = shared ? (shared.status === 'duplicate' ? shared.matched : null) : stored.get(normalized.externalId);
+        const storedSince = shared && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') && (shared.same || autoCommit) ? shared.matched : null;
+        const nowStored = shared ? storedSince : stored.get(normalized.externalId);
         const arrived = unmatched(row) ? (nowStored ?? undefined) : undefined;
         if (arrived !== undefined) {
           row.status = ROW_STATUS.SKIPPED;
@@ -1152,8 +1158,8 @@ export class TransactionImportService {
   /**
    * Settle again, as the account is now, the rows whose ids other transactions may have too:
    * another import may have stored some since the review. Every row of the session under the same
-   * ids takes part, those skipped or written by an earlier chunk too, since each accounts for one
-   * transaction. The account is locked first, so two imports settle and write one after the other.
+   * ids takes part, those skipped or written by an earlier chunk too, and keeps the transaction the
+   * review matched it to, since each accounts for one. The account is locked first, so two imports settle and write one after the other.
    * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`.
    */
   private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[]): Promise<Map<number, SharedIdOutcome>> {
@@ -1165,11 +1171,15 @@ export class TransactionImportService {
       targetAccountKey: accountKey,
       transactionImportSessionKey: rows[0]!.transactionImportSessionKey,
     } as FilterQuery<TransactionImportRow>, { orderBy: { sourceRow: 'asc' } });
-    const settled = await settleSharedIds(tx, accountKey, siblings.map((row) => ({
-      importedAs: keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined,
-      key: row.transactionImportRowKey,
-      normalized: row.normalized!,
-    })));
+    const settled = await settleSharedIds(tx, accountKey, siblings.map((row) => {
+      const matched = keyOf(row.matchedTransactionKey, 'transactionKey');
+      return {
+        importedAs: keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined,
+        key: row.transactionImportRowKey,
+        normalized: row.normalized!,
+        reviewed: matched === null ? undefined : { matched, status: row.status === ROW_STATUS.POSSIBLE_DUPLICATE ? 'possible_duplicate' as const : 'duplicate' as const },
+      };
+    }));
     for (const row of rows) {
       const outcome = settled.get(row.transactionImportRowKey);
       if (row.normalized && outcome) row.normalized = { ...row.normalized, externalId: outcome.externalId };
@@ -1558,11 +1568,12 @@ const LIKELY_MATCH_REASONS: ReadonlySet<transactionImport.ImportMatchReason> = n
  * review, so a row flagged only by the likely-duplicate match, which no one has looked at and
  * which would otherwise be new, imports there, as it did before that match existed. Every other
  * duplicate (its id on the account, or a repeat of an earlier row of the file) keeps its default
- * and is skipped.
+ * and is skipped, a possible one that has the id of the transaction it is matched to included: the
+ * same payment described otherwise would be stored twice.
  */
-function defaultDecision(session: TransactionImportSession, status: transactionImport.ImportRowStatus, matched: boolean): null | transactionImport.ImportDecision {
-  const reason = transactionImport.matchReason(status, matched);
-  return session.autoCommit && reason !== null && LIKELY_MATCH_REASONS.has(reason) ? 'import' : transactionImport.defaultDecision(status);
+function defaultDecision(session: TransactionImportSession, { bySharedId, matched, status }: ClassifiedRow): null | transactionImport.ImportDecision {
+  const reason = transactionImport.matchReason(status, matched !== null);
+  return session.autoCommit && !bySharedId && reason !== null && LIKELY_MATCH_REASONS.has(reason) ? 'import' : transactionImport.defaultDecision(status);
 }
 
 function rowView(row: TransactionImportRow): TransactionImportRowView {
