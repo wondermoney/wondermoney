@@ -161,7 +161,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   }
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}

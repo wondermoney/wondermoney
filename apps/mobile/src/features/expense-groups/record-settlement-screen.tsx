@@ -121,7 +121,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const list = suggestions.data?.suggestions ?? []
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => { if (!record.isPending) onClose() }} presentationStyle="fullScreen" visible>
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={record.isPending}

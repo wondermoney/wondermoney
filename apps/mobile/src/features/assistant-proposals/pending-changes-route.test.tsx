@@ -97,6 +97,21 @@ describe('PendingChangesRoute', () => {
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['transactions', 3] }))
   })
 
+  it('removes a confirmed decision even when refreshing the remaining proposals fails', async () => {
+    mockWrite.mockImplementation(async (_endpoint, options: { commit: (value: unknown) => void }) => {
+      mockRead.mockRejectedValue(new ApiError('network'))
+      const response = { proposal: { ...categorize, status: 'applied' } }
+      options.commit(response)
+      return response
+    })
+    const { view } = await renderRoute()
+    await fireEvent.press(await view.findByRole('button', { name: 'Apply: Categorize 2 transactions as Groceries' }))
+
+    expect(await view.findByRole('button', { name: 'Retry' })).toBeOnTheScreen()
+    expect(view.queryByText('Categorize 2 transactions as Groceries')).toBeNull()
+    expect(view.getByText('Update the note on a transaction')).toBeOnTheScreen()
+  })
+
   it('dismisses a proposal without touching the transaction lists', async () => {
     mockWrite.mockImplementation(async (_endpoint, options: { commit: (value: unknown) => void }) => {
       proposals = [categorize]

@@ -312,7 +312,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
   }
 
   const data = state.data
-  if ((data.rows?.length ?? 0) === 0 && data.total === 0) {
+  if (data.completeness !== 'partial' && (data.rows?.length ?? 0) === 0 && data.total === 0) {
     return (
       <View style={styles.hero}>
         {header}
