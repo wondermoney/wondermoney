@@ -78,7 +78,15 @@ vi.mock("@/lib/api/user/useStatementImportProvider", () => ({
   },
 }));
 vi.mock("@/components/auth/EmailVerificationNotice", () => ({
-  default: () => <div data-testid="email-verification-notice" />,
+  default: ({ columnMatch }: { columnMatch?: { onRetry: () => void } }) => (
+    <div data-testid="email-verification-notice">
+      {columnMatch ? (
+        <button type="button" onClick={columnMatch.onRetry}>
+          Match again
+        </button>
+      ) : null}
+    </div>
+  ),
 }));
 vi.mock("./TransactionImportReview", () => ({
   default: ({
@@ -538,6 +546,161 @@ test("a file whose columns could not be found cannot be imported until they are 
       .hasAttribute("disabled"),
     true,
   );
+});
+
+/** A file only AI could match, read for an account that may not use it. */
+const unmatchedPreview = (reason?: string) =>
+  previewOf({
+    aiNotUsedReason: reason,
+    mapping: { ...MAPPING, columns: {} },
+    sample: [],
+    source: "none",
+    totalRows: 0,
+  });
+
+async function pickColumn(
+  user: ReturnType<typeof userEvent.setup>,
+  field: "amount" | "date" | "description",
+  header: string,
+) {
+  await user.click(
+    screen.getByRole("combobox", {
+      name: messages[`import-statement-column-${field}`],
+    }),
+  );
+  await user.click(await screen.findByRole("option", { name: header }));
+}
+
+test("an unverified account is offered the match again, on the same upload and keeping the columns it picked", async () => {
+  presignAnswers(false);
+  const reason = "email_verification_required";
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview(reason))
+    .mockResolvedValueOnce(unmatchedPreview(reason))
+    .mockResolvedValueOnce(
+      previewOf({
+        mapping: { ...MAPPING, columns: { amount: 2, date: 1, description: 0 } },
+        source: "model",
+      }),
+    )
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  // Not verified yet: the notice and the picked column stay.
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await waitFor(() => assert.equal(mocks.preview.mock.calls.length, 2));
+  assert.ok(screen.getByTestId("email-verification-notice"));
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-description"],
+    }).textContent ?? "",
+    /Descrição/,
+  );
+
+  // Verified: the match gave the picked column to the date, which is then the person's to pick.
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await waitFor(() =>
+    assert.equal(screen.queryByTestId("email-verification-notice"), null),
+  );
+  await pickColumn(user, "date", "Data");
+  await waitFor(() => assert.equal(mocks.preview.mock.calls.length, 4));
+
+  assert.deepEqual(mocks.preview.mock.calls[2]?.[0], {
+    accountId: "3",
+    key: "account-3-upload.csv",
+  });
+  assert.deepEqual(mocks.preview.mock.calls[3]?.[0].mapping.columns, {
+    amount: 2,
+    date: 0,
+    description: 1,
+  });
+  assert.equal(mocks.put.mock.calls.length, 1);
+});
+
+test("a match that comes back complete is read with the person's own column in it", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(
+      previewOf({
+        headers: ["Data", "Descrição", "Montante", "Notas"],
+        source: "model",
+      }),
+    )
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "date", "Data");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+
+  await screen.findByText("PINGO DOCE");
+  assert.deepEqual(
+    mocks.preview.mock.calls.at(-1)?.[0].mapping.columns,
+    MAPPING.columns,
+  );
+});
+
+test("a failed new try leaves the pickers and what was picked", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockRejectedValueOnce(new Error("offline"));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+
+  await screen.findByText(messages["import-statement-retry-failed"]);
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-description"],
+    }).textContent ?? "",
+    /Descrição/,
+  );
+});
+
+test("the columns can be picked by hand without verifying the email", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValue(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "date", "Data");
+  await pickColumn(user, "description", "Descrição");
+  await pickColumn(user, "amount", "Montante");
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+  await screen.findByTestId("review");
+});
+
+test("a used-up allowance is explained, and no reason shows no notice", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("ai_allowance_exhausted"))
+    .mockResolvedValueOnce(unmatchedPreview());
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("ai-allowance-notice");
+  cleanup();
+
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("statement-preview");
+  assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
 });
 
 test("offers no closed account to import into, nor starts on one", async () => {

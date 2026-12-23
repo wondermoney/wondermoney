@@ -2945,11 +2945,16 @@
     "reconnectSignIn": "Volver al inicio de sesión",
     "message": "Verifica tu correo para usar esta función. Te enviamos un enlace a {email}.",
     "messageNoEmail": "Verifica tu correo para usar esta función. Te enviamos un enlace al registrarte.",
+    "columnsMessage": "Verifica tu correo y la IA podrá identificar estas columnas por ti. Te enviamos un enlace a {email}. También puedes elegirlas tú.",
+    "columnsMessageNoEmail": "Verifica tu correo y la IA podrá identificar estas columnas por ti. Te enviamos un enlace al registrarte. También puedes elegirlas tú.",
+    "retryColumns": "Volver a identificar columnas",
+    "notVerifiedYet": "Tu correo aún no está verificado. Abre el enlace que te enviamos y vuelve a intentarlo.",
     "resend": "Reenviar correo de verificación",
     "sent": "Enviado. Revisa tu bandeja de entrada, sigue el enlace y vuelve a intentarlo.",
     "failed": "No se pudo enviar el correo. Vuelve a intentarlo en un momento."
   },
   "aiAllowance": {
+    "columnsMessage": "Tu hogar ya ha usado el límite diario de identificación de columnas con IA. Se reinicia a las {time}. Puedes elegir las columnas tú.",
     "message": "Tu hogar ya ha usado el límite diario de esta función. Se reinicia a las {time}."
   },
   "import-statement-hint": "Exporta el extracto desde la web de tu banco, en CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Nosotros identificamos las columnas.",
@@ -2999,6 +3004,7 @@
   "import-statement-date-ymd": "Año primero (2026-01-31)",
   "import-statement-number-format": "Formato de números",
   "import-statement-invert": "Los gastos aparecen como importe positivo",
+  "import-statement-retry-failed": "No pudimos identificar las columnas ahora. Inténtalo de nuevo en un momento.",
   "import-statement-unreadable": "No pudimos abrir este archivo. Elige una exportación del extracto en CSV o Excel.",
   "import-statement-rows-failed": "No se pudieron importar {failed} de {total} filas.",
   "import-review-start": "Revisar transacciones",

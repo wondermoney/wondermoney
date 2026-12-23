@@ -2945,11 +2945,16 @@
     "reconnectSignIn": "Back to sign in",
     "message": "Verify your email to use this feature. We sent a link to {email}.",
     "messageNoEmail": "Verify your email to use this feature. We sent you a link when you signed up.",
+    "columnsMessage": "Verify your email and AI can match these columns for you. We sent a link to {email}. You can also pick them yourself.",
+    "columnsMessageNoEmail": "Verify your email and AI can match these columns for you. We sent you a link when you signed up. You can also pick them yourself.",
+    "retryColumns": "Try matching again",
+    "notVerifiedYet": "Your email isn't verified yet. Open the link we sent, then try again.",
     "resend": "Resend verification email",
     "sent": "Sent. Check your inbox and follow the link, then try again.",
     "failed": "The email could not be sent. Try again in a moment."
   },
   "aiAllowance": {
+    "columnsMessage": "Your household has used today's AI column matching. It resets at {time}. You can still pick the columns yourself.",
     "message": "Your household has used today's allowance for this feature. It resets at {time}."
   },
   "import-statement-hint": "Export the statement from your bank's website as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML. We'll work out the columns.",
@@ -2999,6 +3004,7 @@
   "import-statement-date-ymd": "Year first (2026-01-31)",
   "import-statement-number-format": "Number format",
   "import-statement-invert": "Spending is shown as a positive amount",
+  "import-statement-retry-failed": "We couldn't match the columns just now. Try again in a moment.",
   "import-statement-unreadable": "We couldn't open this file. Choose a CSV or Excel export of your statement.",
   "import-statement-rows-failed": "{failed} of {total} rows couldn't be imported.",
   "import-review-start": "Review transactions",

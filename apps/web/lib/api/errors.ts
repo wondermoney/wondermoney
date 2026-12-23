@@ -264,6 +264,14 @@ export function isAiAllowanceExhaustedError(error: unknown): boolean {
 }
 
 /**
+ * Why an import's columns were not matched by AI although it would have been
+ * asked. Sent as `aiNotUsedReason` on a successful answer, not as an error.
+ */
+export type AiNotUsedReason =
+  | typeof API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED
+  | typeof API_ERROR_CODE.EMAIL_VERIFICATION_REQUIRED;
+
+/**
  * The display name of the member who holds a portfolio's link to their private
  * account, when the error is that refusal; only that member can change the link.
  */

@@ -2945,11 +2945,16 @@
     "reconnectSignIn": "Voltar à página de início de sessão",
     "message": "Verifica o teu email para usar esta funcionalidade. Enviámos um link para {email}.",
     "messageNoEmail": "Verifica o teu email para usar esta funcionalidade. Enviámos-te um link quando te registaste.",
+    "columnsMessage": "Verifica o teu email e a IA pode identificar estas colunas por ti. Enviámos um link para {email}. Também as podes escolher tu.",
+    "columnsMessageNoEmail": "Verifica o teu email e a IA pode identificar estas colunas por ti. Enviámos-te um link quando te registaste. Também as podes escolher tu.",
+    "retryColumns": "Voltar a identificar colunas",
+    "notVerifiedYet": "O teu email ainda não está verificado. Abre o link que te enviámos e tenta novamente.",
     "resend": "Reenviar email de verificação",
     "sent": "Enviado. Abre a tua caixa de entrada, segue o link e tenta novamente.",
     "failed": "Não foi possível enviar o email. Tenta novamente daqui a pouco."
   },
   "aiAllowance": {
+    "columnsMessage": "O teu agregado já usou a quota diária de identificação de colunas com IA. É reposta às {time}. Podes escolher as colunas tu.",
     "message": "O teu agregado já usou a quota diária desta funcionalidade. É reposta às {time}."
   },
   "import-statement-hint": "Exporta o extrato no site do teu banco, em CSV, Excel, OFX, QFX, QIF ou CAMT.053 XML. Nós identificamos as colunas.",
@@ -2999,6 +3004,7 @@
   "import-statement-date-ymd": "Ano primeiro (2026-01-31)",
   "import-statement-number-format": "Formato dos números",
   "import-statement-invert": "As despesas aparecem com valor positivo",
+  "import-statement-retry-failed": "Não conseguimos identificar as colunas agora. Tenta novamente daqui a pouco.",
   "import-statement-unreadable": "Não conseguimos abrir este ficheiro. Escolhe uma exportação do extrato em CSV ou Excel.",
   "import-statement-rows-failed": "{failed} de {total} linhas não puderam ser importadas.",
   "import-review-start": "Rever transações",

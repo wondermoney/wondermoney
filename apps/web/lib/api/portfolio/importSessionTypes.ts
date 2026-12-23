@@ -1,3 +1,5 @@
+import type { AiNotUsedReason } from "../errors";
+
 export type PortfolioImportSessionStatus =
   | "waiting_for_upload"
   | "uploaded"
@@ -155,6 +157,8 @@ export interface PortfolioImportSessionParseResponse {
 }
 
 export interface PortfolioImportSessionSuggestColumnMappingResponse {
+  /** Without a suggestion: why AI was not asked, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
   importSessionId: number;
   status: PortfolioImportSessionStatus;

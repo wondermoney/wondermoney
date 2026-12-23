@@ -2945,11 +2945,16 @@
     "reconnectSignIn": "Torna alla pagina di accesso",
     "message": "Verifica la tua email per usare questa funzione. Abbiamo inviato un link a {email}.",
     "messageNoEmail": "Verifica la tua email per usare questa funzione. Ti abbiamo inviato un link al momento della registrazione.",
+    "columnsMessage": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Abbiamo inviato un link a {email}. Puoi anche sceglierle tu.",
+    "columnsMessageNoEmail": "Verifica la tua email e l'IA potrà individuare queste colonne per te. Ti abbiamo inviato un link al momento della registrazione. Puoi anche sceglierle tu.",
+    "retryColumns": "Individua di nuovo le colonne",
+    "notVerifiedYet": "La tua email non è ancora verificata. Apri il link che ti abbiamo inviato e riprova.",
     "resend": "Invia di nuovo l'email di verifica",
     "sent": "Inviata. Controlla la posta in arrivo, apri il link e riprova.",
     "failed": "Non è stato possibile inviare l'email. Riprova tra un momento."
   },
   "aiAllowance": {
+    "columnsMessage": "La tua famiglia ha esaurito il limite di oggi per l'individuazione delle colonne con l'IA. Si azzera alle {time}. Puoi comunque scegliere le colonne tu.",
     "message": "La tua famiglia ha esaurito il limite di oggi per questa funzione. Si azzera alle {time}."
   },
   "import-statement-hint": "Esporta l'estratto conto dal sito della tua banca in formato CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Alle colonne pensiamo noi.",
@@ -2999,6 +3004,7 @@
   "import-statement-date-ymd": "Prima l'anno (2026-01-31)",
   "import-statement-number-format": "Formato numeri",
   "import-statement-invert": "Le spese sono indicate come importi positivi",
+  "import-statement-retry-failed": "Non siamo riusciti a individuare le colonne. Riprova tra poco.",
   "import-statement-unreadable": "Non siamo riusciti ad aprire questo file. Scegli un'esportazione dell'estratto conto in CSV o Excel.",
   "import-statement-rows-failed": "Non è stato possibile importare {failed} righe su {total}.",
   "import-review-start": "Rivedi transazioni",

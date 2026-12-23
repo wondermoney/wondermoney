@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type Control, Controller, useForm, useWatch } from "react-hook-form";
 
 import {
@@ -28,6 +28,7 @@ import {
 import { calendarDay, dayString } from "@/lib/manual-assets/asset-view";
 import {
   getPortfolioImportColumnFieldsNeedingAttention,
+  keepPickedPortfolioImportColumns,
   normalizePortfolioImportColumnValue,
   parsePortfolioImportColumnSourceToken,
   PORTFOLIO_IMPORT_COLUMN_NOT_MAPPED_VALUE,
@@ -52,6 +53,8 @@ interface PortfolioImportColumnMappingStepProps {
   initialTransformations?: PortfolioColumnMappingTransformations;
   isSubmitting: boolean;
   hasWarning: boolean;
+  /** Why AI did not match the columns, in place of the general warning. */
+  matchNotice?: ReactNode;
   recovery?: ReactNode;
   onSubmit: (input: {
     asOfDate?: string;
@@ -481,6 +484,7 @@ export function PortfolioImportColumnMappingStep({
   initialTransformations,
   isSubmitting,
   hasWarning,
+  matchNotice,
   recovery,
   onSubmit,
 }: PortfolioImportColumnMappingStepProps) {
@@ -548,8 +552,17 @@ export function PortfolioImportColumnMappingStep({
     (field) => !fieldsNeedingAttention.has(field.fieldKey),
   );
 
+  // A suggestion can arrive while the person is picking columns: it fills in the rest.
+  const startedFromRef = useRef(defaultValues);
   useEffect(() => {
-    form.reset(defaultValues);
+    form.reset({
+      columnMapping: keepPickedPortfolioImportColumns(
+        startedFromRef.current.columnMapping,
+        form.getValues("columnMapping"),
+        defaultValues.columnMapping,
+      ),
+    });
+    startedFromRef.current = defaultValues;
   }, [defaultValues, form]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -648,7 +661,9 @@ export function PortfolioImportColumnMappingStep({
         </div>
       ) : null}
 
-      {hasWarning ? (
+      {matchNotice}
+
+      {hasWarning && !matchNotice ? (
         <Alert>
           <AlertTitle>{t("portfolio-import-column-warning-title")}</AlertTitle>
           <AlertDescription className="text-sm leading-6">

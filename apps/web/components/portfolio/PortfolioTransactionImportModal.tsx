@@ -10,12 +10,14 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import ColumnMatchNotice from "@/components/import/ColumnMatchNotice";
 import { ManualAssetImportFlow } from "@/components/manual-asset/ManualAssetImportFlow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Form } from "@/components/ui/Form";
 import { track } from "@/lib/analytics/track";
+import type { AiNotUsedReason } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import type {
   PortfolioColumnMapping,
@@ -287,6 +289,10 @@ const PortfolioTransactionImportModal: React.FC<
         transformations?: PortfolioColumnMappingTransformations;
       }
     | undefined
+  >();
+  // Why the session's columns were left to the person, when AI would have matched them.
+  const [unmatched, setUnmatched] = useState<
+    { importSessionId: number; reason: AiNotUsedReason } | undefined
   >();
   const activeRunTokenRef = useRef(0);
   const lastSuggestedImportSessionIdRef = useRef<number | undefined>(undefined);
@@ -591,30 +597,38 @@ const PortfolioTransactionImportModal: React.FC<
     currentStep,
   );
 
-  const onRequestColumnMappingSuggestion = async () => {
-    if (!activeImportSessionId) return;
+  const onRequestColumnMappingSuggestion = async (): Promise<
+    AiNotUsedReason | undefined
+  > => {
+    if (!activeImportSessionId) return undefined;
 
     setStepRecovery(undefined);
 
     try {
-      await suggestPortfolioImportColumnMapping({
+      const { data: suggestion } = await suggestPortfolioImportColumnMapping({
         importSessionId: activeImportSessionId,
       });
+      const reason = suggestion.aiNotUsedReason;
+      setUnmatched(
+        reason && { importSessionId: activeImportSessionId, reason },
+      );
 
       await refetchPreview().catch(() => undefined);
+      return reason;
     } catch (error) {
       if (isSuggestionRefusedWithoutAi(error)) {
-        return;
+        return undefined;
       }
       setStepRecovery({
         descriptionKey: "portfolio-import-column-mapping-error-description",
         onDiscard: clearTransientState,
-        onRetry: onRequestColumnMappingSuggestion,
+        onRetry: () => void onRequestColumnMappingSuggestion(),
         primaryActionKey: "portfolio-import-column-mapping-error-retry",
         secondaryActionKey: "portfolio-import-column-mapping-error-discard",
         step: "columnMapping",
         titleKey: "portfolio-import-column-mapping-error-title",
       });
+      return undefined;
     }
   };
   const requestColumnMappingSuggestion = useEffectEvent(
@@ -896,6 +910,15 @@ const PortfolioTransactionImportModal: React.FC<
         hasWarning={hasPortfolioImportColumnMappingWarning(
           previewColumnMapping?.warning,
         )}
+        matchNotice={
+          unmatched && unmatched.importSessionId === activeImportSessionId ? (
+            <ColumnMatchNotice
+              reason={unmatched.reason}
+              isRetrying={isSuggestingPortfolioImportColumnMapping}
+              onRetry={onRequestColumnMappingSuggestion}
+            />
+          ) : undefined
+        }
         onSubmit={onSubmitColumnMapping}
       />
     );
