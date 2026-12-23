@@ -5,9 +5,9 @@
 Astro 7 marketing site (wonder.money) with React 19 islands, Tailwind 4, learn content as
 Markdown in the repository, and application/API seams. Node 26 (root `.nvmrc`) and pnpm from the repository
 root; `pnpm dev:landing` at the root starts it. It has six locale-prefixed route trees
-(`pt`, `en`, `es`, `fr`, `de`, `it`), with `pt` as the default locale. Deployed through
-Vercel's Git integration as SSR output (`@astrojs/vercel`); localized pages are largely
-prerendered.
+(`pt`, `en`, `es`, `fr`, `de`, `it`), with `pt` as the default locale. Deployed as
+a container (nginx in front of the standalone `@astrojs/node` server, `COOLIFY.md`); localized
+pages are largely prerendered.
 
 ## STRUCTURE
 
@@ -62,8 +62,8 @@ at build time, so a page's server render and its hydration see the same dictiona
 | Social preview images | `src/lib/og/`, `src/pages/og/[...path].ts` | Generated at build time, "OpenGraph images" below |
 | Structured data | `src/lib/structuredData.ts`, `src/lib/toolDatasets.ts` | Organization, WebSite, the home page's SoftwareApplication, every FAQPage, the tool pages' WebApplication, BreadcrumbList and Dataset; only what the page shows |
 | FAQs | `src/lib/faq.ts`, `homepage/Faq.astro`, `landing/sections/FeatureFaq.tsx` | The home page and every feature page render their FAQ and build its FAQPage JSON-LD from one list; `pnpm build` fails when an FAQPage states text its page does not print |
-| AI assistants | `src/lib/llmsTxt.ts`, `src/pages/llms.txt.ts`, `src/lib/pageMarkdown.ts`, `scripts/build-markdown-copies.mjs`, `public/robots.txt` | `/llms.txt` (English) and `/{locale}/llms.txt`, built from the route map and `llms.*` copy, link each page by its Markdown copy. Every sitemap page names its copy (`<link rel="alternate" type="text/markdown">`, `SEO.astro`), and after `astro build` the copy is converted from the built page's `<main>` to `<page path>.md` (`/en.md`, `/en/tools.md`); `/llms-full.txt` and `/{locale}/llms-full.txt` hold the copies an llms.txt lists, home pages aside. No copy is written by hand: change the page. `vercel.json` serves `.md` as `text/markdown` with a canonical `Link` header, and the copies stay out of the sitemap. `pnpm build` fails on a copy word the page does not show, a sitemap page without its copy and an llms.txt link to a copy or page that is not built. `robots.txt` names the AI crawlers |
-| Bing and IndexNow | `src/components/shared/SEO.astro`, `src/lib/indexNow.ts`, `src/pages/indexnow-key.txt.ts`, `scripts/indexnow-submit.mjs` | The `msvalidate.01` tag from `BING_SITE_VERIFICATION`; after a production build, the URLs the new sitemap adds, removes or re-dates are sent to IndexNow with `INDEXNOW_KEY`, never failing the deploy. The key route and the step are `packages/indexnow`, shared with the docs site. Both values live in Vercel; setup in `docs/ai-referral-measurement.md` at the repository root, step 4 |
+| AI assistants | `src/lib/llmsTxt.ts`, `src/pages/llms.txt.ts`, `src/lib/pageMarkdown.ts`, `scripts/build-markdown-copies.mjs`, `public/robots.txt` | `/llms.txt` (English) and `/{locale}/llms.txt`, built from the route map and `llms.*` copy, link each page by its Markdown copy. Every sitemap page names its copy (`<link rel="alternate" type="text/markdown">`, `SEO.astro`), and after `astro build` the copy is converted from the built page's `<main>` to `<page path>.md` (`/en.md`, `/en/tools.md`); `/llms-full.txt` and `/{locale}/llms-full.txt` hold the copies an llms.txt lists, home pages aside. No copy is written by hand: change the page. nginx (`scripts/build-portable-server.mjs`) serves `.md` as `text/markdown` with a canonical `Link` header, and the copies stay out of the sitemap. `pnpm build` fails on a copy word the page does not show, a sitemap page without its copy and an llms.txt link to a copy or page that is not built. `robots.txt` names the AI crawlers |
+| Bing and IndexNow | `src/components/shared/SEO.astro`, `src/lib/indexNow.ts`, `src/pages/indexnow-key.txt.ts`, `scripts/indexnow-submit.mjs` | The `msvalidate.01` tag from `BING_SITE_VERIFICATION`; with `INDEXNOW_SUBMIT=1`, the URLs the new sitemap adds, removes or re-dates are sent to IndexNow with `INDEXNOW_KEY`. The image build sets it to 0, so deploys submit nothing (`COOLIFY.md`). The key route and the step are `packages/indexnow`, shared with the docs site. Both values live in Vercel; setup in `docs/ai-referral-measurement.md` at the repository root, step 4 |
 | Links to the app | `src/lib/appLinks.ts` | Sign-up, demo and FAQ on the hosted app in the page's language (`APP_LANGS`; English for `fr` and `de`, which the app lacks), the web app and the store listings; never write an `app.wonder.money` URL in a component |
 | Visual rules | `DESIGN.md` | Tokens shared with `apps/web/DESIGN.md` |
 | Redirects | `redirects.json` | Host-scoped 301s for retired pages (compiled into container `nginx.conf`) |
@@ -87,7 +87,7 @@ at build time, so a page's server render and its hydration see the same dictiona
 - `pt` copy is European Portuguese and addresses the reader as **tu** ("Começa grátis", "as tuas
   contas"), never "você" or the formal third person (`CONTRIBUTING.md` has the rule and examples).
 - Analytics IDs in `src/lib/gtm.ts` and `src/lib/posthog.ts` are public client keys. Secrets
-  stay in Vercel environment variables, never in code.
+  stay in the Coolify application's environment variables, never in code.
 
 ## LOCALIZED ROUTES
 
@@ -115,8 +115,9 @@ src/pages/index.astro         # Root redirect only
   redirect.
 - Paid-traffic landing pages under `/{locale}/go/` are `noindex,follow` and kept out of the sitemap.
 - Older slugs of top-level, feature and tool pages live in `src/lib/legacySlugs.ts`. Astro config
-  generates Vercel HTTP 301 redirects from those maps. `pnpm build` checks each rule in
-  Vercel output and verifies that the sitemap lists its destination only.
+  generates 301 redirects from those maps, and `scripts/build-portable-server.mjs` writes them,
+  with `redirects.json`, into the nginx config. `pnpm build` checks each rule and verifies that the
+  sitemap lists its destination only.
 - Verify generated URLs for all six locales, not only the default route.
 
 ## OPENGRAPH IMAGES
@@ -388,7 +389,7 @@ same pull request.
 ## SERVER ROUTES
 
 Localized pages are prerendered; `src/pages/api/` holds the server endpoints
-(`export const prerender = false`), which run in the site's Vercel function.
+(`export const prerender = false`), which run in the container's Node server.
 
 - `GET /api/solar-production` (`src/pages/api/solar-production.ts`): a typical year of PV
   production from PVGIS (EU JRC) for any tilt, orientation and point in mainland Portugal,
@@ -397,13 +398,12 @@ Localized pages are prerendered; `src/pages/api/` holds the server endpoints
   `src/lib/calculators/solarProductionQuery.ts`, the handler in `solarProductionApi.ts`, and the
   typical-year method in `solarPvgis.ts`, shared with `scripts/build-solar-production.mjs`.
   Inputs are rounded (coordinates to 0.05°, tilt and azimuth to 1°, losses to 1 %) and any other
-  spelling of a query is redirected to the canonical one, so the CDN keeps one cached copy per
+  spelling of a query is redirected to the canonical one, so nginx keeps one cached copy per
   rounded query (`s-maxage` 30 days); errors are `no-store`. It keeps no store and never logs
   coordinates. When it fails, the page falls back to the nearest district's committed table.
-- **Rate limiting** is not in the code. The rounding and the CDN cache bound how often PVGIS is
-  called. If the route needs a limit, add a Vercel Firewall rate-limit rule on the path
-  `/api/solar-production` in the Vercel dashboard (the landing project: Firewall > Rules); it is
-  configured there, not in this repository.
+- **Rate limiting** is not in the code. The rounding and the nginx cache bound how often PVGIS is
+  called. If the route needs a limit, add one to its `location` in
+  `scripts/build-portable-server.mjs`, which writes the nginx config.
 
 ## DAILY DATA
 
@@ -412,25 +412,23 @@ day. Production deploys only from `main`, so instead of committing data daily th
 fetches it:
 
 - `pnpm build` runs `scripts/build-daily-snapshots.mjs` before `astro build`. In a production build
-  (`VERCEL_ENV=production`) it runs the two refresh scripts above, one request per source, with the
-  site's own User-Agent. Each validates the whole response and replaces its committed files only
+  (`LANDING_DAILY_SNAPSHOTS=1`, which the image workflow sets on `main`) it runs the two refresh
+  scripts above, one request per source, with the site's own User-Agent. Each validates the whole response and replaces its committed files only
   when every check passed. A source that fails or fails a check leaves its committed snapshot in
   place, with a warning in the build log; the build carries on and the page shows that snapshot's
   older date, and after two days (five for gold) a notice that the data is old. The step never
   fails the build.
 - Preview, CI and local builds use the committed snapshots and call nothing.
-  `LANDING_DAILY_SNAPSHOTS=1` fetches in any build, `=0` never; `LANDING_SNAPSHOT_FETCH_FAIL=1`
-  makes every fetch fail, to see the fallback.
-- `.github/workflows/landing-daily-deploy.yml` calls a Vercel deploy hook at 05:23 UTC every day
-  until `LANDING_DEPLOY_PROVIDER=coolify` is set in repository variables. The container workflow
-  then builds the same daily refresh instead; wire the production image deployment before
-  switching that variable. See `COOLIFY.md`. The Vercel hook
-  rebuilds production from the commit `main` already has. `vercel.json` passes
-  `--always-build-production` to the ignored-build-step script so that rebuild is not skipped.
+  `LANDING_DAILY_SNAPSHOTS=1` fetches in any build, `=0` (the image's default) never;
+  `LANDING_SNAPSHOT_FETCH_FAIL=1` makes every fetch fail, to see the fallback.
+- `.github/workflows/landing-image.yml` rebuilds and deploys the site at 05:23 UTC every day, from
+  the commit `main` already has. The schedule itself runs on `develop` and only starts the workflow
+  on `main`. See `COOLIFY.md`. To run it by hand, start the workflow on `main`; the build log
+  shows `Daily snapshots: refreshed`.
 - The committed snapshots are the fallback; the monthly data refresh keeps them recent.
 - Committed station snapshots hold no station names and no street addresses (`redacted: true`):
   many stations are sole traders named after their owner, and many streets are named after people.
-  Only throwaway deployment builds (Vercel with `VERCEL=1`, or the container builder with
+  Only throwaway deployment builds (the container builder, with
   `LANDING_EPHEMERAL_BUILD=1`), whose files are never committed, write them; the page shows
   the brand and locality ("GALP · Colmeias") when the name is missing. `fuelStations.test.ts` fails
   if a committed file carries either.
@@ -438,17 +436,6 @@ fetches it:
   refresh workflow passes the secret to the fuel stations script only), the script leaves a locality
   one of them matches empty, and the page shows the brand and municipality. To refresh by hand, set
   it in your shell from the secret; the script never prints a pattern or a dropped locality.
-
-**One-time setup (a maintainer, in Vercel and GitHub).** Until it is done the workflow logs a
-notice and does nothing, and the pages show the committed snapshots.
-
-1. In the Vercel project of the landing site: Settings > Git > Deploy Hooks. Create a hook named
-   `daily-data` for the branch `main`, and copy its URL.
-2. In GitHub: Settings > Secrets and variables > Actions > New repository secret, named
-   `LANDING_DEPLOY_HOOK_URL`, with that URL. Anyone with the URL can trigger a deploy, so keep it
-   in the secret only; revoke the hook in Vercel and create a new one if it leaks.
-3. Run Actions > Landing daily deploy by hand once, and check that Vercel builds a production
-   deployment (not "Ignored") whose log shows `Daily snapshots: refreshed`.
 
 ## ANTI-PATTERNS
 

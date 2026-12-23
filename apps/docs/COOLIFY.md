@@ -12,7 +12,7 @@ Next.js server, static assets and public files, and runs as `node` on port `3000
 Configure a Coolify Docker Image application with a health check at
 `http://127.0.0.1:3000/en`, expecting `200`.
 
-`NEXT_OUTPUT=standalone` is scoped to the container build; Vercel keeps its default
+`NEXT_OUTPUT=standalone` is scoped to the container build; other builds keep the default
 output. The API, database and other sites are outside this image's build context.
 
 Build arguments `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_VERCEL_ENV` and
@@ -33,5 +33,5 @@ and is skipped until the repository variable `COOLIFY_PRD_DOCS_UUID` holds the a
 
 Before a hostname cutover, check all three locales, search, Markdown suffix and
 Accept-header negotiation, LLM output, legal redirects, social images, sitemap,
-static assets and image optimization. Keep the prior image and Vercel deployment
+static assets and image optimization. Keep the prior image
 available for rollback.

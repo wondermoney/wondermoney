@@ -1,8 +1,8 @@
 # @wondermoney/indexnow
 
-IndexNow for the two sites WonderMoney builds on Vercel, the landing site (`apps/landing`) and the
-docs site (`apps/docs`): the key route's response and the build's last step, which sends the URLs
-a production deploy adds, removes or re-dates to `api.indexnow.org`. A private workspace package
+IndexNow for WonderMoney's two public sites, the landing site (`apps/landing`) and the
+docs site (`apps/docs`): the key route's response and the submit step, which sends the URLs
+a new build adds, removes or re-dates to `api.indexnow.org`. A private workspace package
 with no dependencies. Setup and operation: `docs/ai-referral-measurement.md`, step 4.
 
 ## How the apps use it
