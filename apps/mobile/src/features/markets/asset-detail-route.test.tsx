@@ -54,7 +54,7 @@ let mockWatchlistState: { data?: { symbols: string[] } } = { data: undefined }
 let mockAddState: { isPending: boolean } = { isPending: false }
 let mockRemoveState: { isPending: boolean } = { isPending: false }
 let mockCompanyInfoState: { data?: { companyInformation: unknown } } = { data: undefined }
-let mockHistoricalPriceState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockHistoricalPriceState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; refetch?: () => void } = { data: undefined, isPending: true, isAccessTransition: false }
 let mockFundamentalsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
 let mockFinancialsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
 let mockEarningsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
@@ -107,7 +107,7 @@ jest.mock('./asset-detail-screen', () => ({
     watchlistToggle: { status: string; isWatchlisted?: boolean }
     onToggleWatchlist: () => void
     isTogglingWatchlist: boolean
-    priceChart: { state: { status: string }; period: string }
+    priceChart: { state: { status: string }; period: string; onRetry?: () => void }
     fundamentals: { status: string }
     financials: { status: string }
     earnings: { status: string }
@@ -126,6 +126,7 @@ jest.mock('./asset-detail-screen', () => ({
         <Native.Text testID="watchlist-is-toggling">{String(props.isTogglingWatchlist)}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={props.onBack}><Native.Text>Back</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={props.onRetry}><Native.Text>Retry</Native.Text></Native.Pressable>
+        {props.priceChart.onRetry ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry price history" onPress={props.priceChart.onRetry} /> : null}
         <Native.Pressable accessibilityRole="button" accessibilityLabel="ToggleWatchlist" onPress={props.onToggleWatchlist}><Native.Text>Toggle</Native.Text></Native.Pressable>
       </>
     )
@@ -162,6 +163,16 @@ describe('AssetDetailRoute', () => {
     capturedFundamentals = null
     capturedFinancials = null
     capturedEarnings = null
+  })
+
+  it('refetches price history without refetching the live quote', async () => {
+    const refetch = jest.fn()
+    mockQuoteState = { ...mockQuoteState, data: quote, isLoading: false }
+    mockHistoricalPriceState = { isPending: false, isAccessTransition: false, refetch }
+    const view = await render(<AssetDetailRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry price history' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(mockRefetch).not.toHaveBeenCalled()
   })
 
   it('shows invalid-id when the route param fails validation', async () => {

@@ -56,7 +56,9 @@ export function WatchlistRoute() {
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,
     })),
-  }) as readonly WatchlistQuoteResult[]
+  })
+
+  const failedQuotes = quoteResults.filter((quote) => quote.isError)
 
   const removingSymbol = removeMutation.isPending ? (removeMutation.variables ?? null) : null
 
@@ -69,6 +71,10 @@ export function WatchlistRoute() {
       }}
       onOpenExplorer={() => router.replace('/markets' as Href)}
       onRetry={() => { void watchlist.refetch() }}
+      refreshFailed={watchlist.isRefreshFailure}
+      onRetryQuotes={failedQuotes.length > 0 ? async () => {
+        await Promise.all(failedQuotes.map((quote) => quote.refetch({ cancelRefetch: false })))
+      } : undefined}
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
       onRemove={(symbol) => {
         if (removeInFlight.current || removeMutation.isPending) return

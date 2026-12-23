@@ -2597,6 +2597,7 @@
     "saving": "Guardando",
     "value": "Valor",
     "date": "Fecha",
+    "futureDate": "Elige hoy o una fecha anterior.",
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "p. ej. Estimación de la agencia",
@@ -4860,6 +4861,8 @@
       "title": "No se pudo verificar la lista de seguimiento",
       "message": "Los datos recibidos no se pudieron verificar. Inténtalo de nuevo para obtener una versión actualizada."
     },
+    "refreshFailed": "No se pudo actualizar la lista de seguimiento. Se muestran los valores guardados.",
+    "retryQuotes": "Reintentar cotizaciones no disponibles",
     "quoteUnavailable": "Cotización no disponible",
     "remove": "Quitar {{symbol}} de la lista de seguimiento",
     "removeFailed": "No se pudo quitar {{symbol}} de tu lista de seguimiento. Inténtalo de nuevo.",

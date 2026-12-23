@@ -2597,6 +2597,7 @@
     "saving": "Saving",
     "value": "Value",
     "date": "Date",
+    "futureDate": "Choose today or an earlier date.",
     "note": "Note",
     "noteOptional": "Note, optional",
     "notePlaceholder": "e.g. Agent estimate",
@@ -4860,6 +4861,8 @@
       "title": "Could not verify watchlist data",
       "message": "The watchlist data received could not be verified. Try again to load a fresh copy."
     },
+    "refreshFailed": "Could not refresh the watchlist. Showing saved tickers.",
+    "retryQuotes": "Retry unavailable quotes",
     "quoteUnavailable": "Quote unavailable",
     "remove": "Remove {{symbol}} from watchlist",
     "removeFailed": "Could not remove {{symbol}} from your watchlist. Try again.",

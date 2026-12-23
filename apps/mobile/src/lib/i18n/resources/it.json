@@ -2597,6 +2597,7 @@
     "saving": "Salvataggio in corso",
     "value": "Valore",
     "date": "Data",
+    "futureDate": "Scegli oggi o una data precedente.",
     "note": "Nota",
     "noteOptional": "Nota, facoltativa",
     "notePlaceholder": "es. Stima dell'agenzia",
@@ -4860,6 +4861,8 @@
       "title": "Impossibile verificare i dati della watchlist",
       "message": "Non è stato possibile verificare i dati della watchlist ricevuti. Riprova per caricarne una copia aggiornata."
     },
+    "refreshFailed": "Impossibile aggiornare la lista di monitoraggio. Vedi i titoli salvati.",
+    "retryQuotes": "Riprova le quotazioni non disponibili",
     "quoteUnavailable": "Quotazione non disponibile",
     "remove": "Rimuovi {{symbol}} dalla watchlist",
     "removeFailed": "Impossibile rimuovere {{symbol}} dalla tua watchlist. Riprova.",

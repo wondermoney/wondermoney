@@ -2597,6 +2597,7 @@
     "saving": "A guardar",
     "value": "Valor",
     "date": "Data",
+    "futureDate": "Escolhe a data de hoje ou uma data anterior.",
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "ex.: Estimativa da agência",
@@ -4860,6 +4861,8 @@
       "title": "Não foi possível verificar a lista de seguimento",
       "message": "Os dados recebidos não puderam ser verificados. Tenta novamente para obter uma versão atualizada."
     },
+    "refreshFailed": "Não foi possível atualizar a lista de seguimento. Estás a ver os títulos guardados.",
+    "retryQuotes": "Voltar a tentar obter as cotações",
     "quoteUnavailable": "Cotação indisponível",
     "remove": "Remover {{symbol}} da lista de seguimento",
     "removeFailed": "Não foi possível remover {{symbol}} da tua lista de seguimento. Tenta novamente.",

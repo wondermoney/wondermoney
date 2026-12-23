@@ -6,6 +6,7 @@ import { initMobileI18n } from '@/lib/i18n'
 import { PreviewFeaturesSection } from './preview-features-section'
 
 const mockSetEnabled = jest.fn()
+const mockRetryLoad = jest.fn()
 const mockState = {
   enabled: false,
   isLoading: false,
@@ -13,6 +14,7 @@ const mockState = {
   isSaving: false,
   saveError: false,
   setEnabled: mockSetEnabled,
+  retryLoad: mockRetryLoad,
 }
 jest.mock('./use-preview-features', () => ({
   usePreviewFeatures: () => mockState,
@@ -30,6 +32,7 @@ async function renderSection() {
 describe('PreviewFeaturesSection', () => {
   beforeEach(() => {
     mockSetEnabled.mockClear()
+    mockRetryLoad.mockClear()
     Object.assign(mockState, {
       enabled: false,
       isLoading: false,
@@ -60,12 +63,14 @@ describe('PreviewFeaturesSection', () => {
     expect(mockSetEnabled).toHaveBeenCalledWith(false)
   })
 
-  it('disables the switch and explains a failed load', async () => {
+  it('disables the switch and lets the user retry a failed load', async () => {
     mockState.isLoadError = true
     const view = await renderSection()
 
     expect(view.getByText('Could not load your preferences.')).toBeOnTheScreen()
     expect(view.getByTestId('preferences-preview-features').props.disabled).toBe(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockRetryLoad).toHaveBeenCalledTimes(1)
   })
 
   it('reports a failed save without hiding the switch', async () => {

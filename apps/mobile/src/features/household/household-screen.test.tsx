@@ -288,8 +288,11 @@ describe('HouseholdScreen', () => {
   })
 
   it('shows the stale banner during a refresh error, keeping data usable', async () => {
-    const { view, t } = await renderScreen({ state: { status: 'refresh-error', data: viewAs(1) } })
+    const onRetry = jest.fn()
+    const { view, t } = await renderScreen({ state: { status: 'refresh-error', data: viewAs(1) }, onRetry })
     expect(view.getByRole('alert')).toHaveTextContent(t('household.stale'))
+    await fireEvent.press(view.getByRole('button', { name: t('common.retry') }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
     expect(view.getByLabelText(t('household.invite.emailLabel'))).toBeOnTheScreen()
   })
 })
