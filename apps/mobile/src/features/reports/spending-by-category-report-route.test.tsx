@@ -52,6 +52,24 @@ describe('SpendingByCategoryReportRoute', () => {
     expect(view.queryByText('vs. prior period')).toBeNull()
   })
 
+  it.each(['current', 'prior'])('withholds the trend when the %s period excludes unconverted spending', async (period) => {
+    const partial = { ...responseData, completeness: { ...responseData.completeness, isComplete: false, unconvertedTransactions: 1 } }
+    mockQuery = {
+      ...mockQuery,
+      data: period === 'current' ? partial : responseData,
+      priorData: period === 'prior' ? partial : responseData,
+    }
+    const view = await renderRoute()
+    expect(view.getByLabelText('Groceries, €150.00')).toBeOnTheScreen()
+    expect(view.queryByText('vs. prior period')).toBeNull()
+  })
+
+  it('shows the trend when both periods have complete figures', async () => {
+    mockQuery = { ...mockQuery, priorData: responseData }
+    const view = await renderRoute()
+    expect(view.getByText('vs. prior period')).toBeOnTheScreen()
+  })
+
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {
     mockQuery = { ...mockQuery, data: undefined, error: new ApiError('invalid-response') }
     const view = await renderRoute()

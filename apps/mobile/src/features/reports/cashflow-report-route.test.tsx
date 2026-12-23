@@ -55,6 +55,15 @@ describe('CashflowReportRoute', () => {
     expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeTruthy()
   })
 
+  it('shows a retry alongside the previous figures after a cash flow refresh fails', async () => {
+    mockQuery = { ...mockQuery, error: new ApiError('network') }
+    const view = await renderRoute()
+    expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeOnTheScreen()
+    expect(view.getByText('Could not refresh. Showing previously loaded figures.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+  })
+
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {
     mockQuery = { ...mockQuery, data: undefined, error: new ApiError('invalid-response') }
     const view = await renderRoute()

@@ -2,8 +2,10 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -18,12 +20,13 @@ import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 export type BudgetYearViewState =
   | { status: 'loading' | 'access-transition' }
   | { status: 'error' | 'invalid-response' | 'not-found' | 'invalid-route' }
-  | { status: 'loaded' | 'refresh-error'; year: BudgetYearViewModel; toDate: BudgetYearViewModel | null; refreshing?: boolean }
+  | { status: 'loaded' | 'refresh-error'; year: BudgetYearViewModel; toDate: BudgetYearViewModel | null; toDateStatus?: 'loading' | 'error'; refreshing?: boolean }
 
 export type BudgetYearScreenProps = Readonly<{
   state: BudgetYearViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
+  onRetryToDate?: () => void | Promise<void>
   /** Web's "Accounts linked" button; omitted, the header has none. */
   onManageAccounts?: () => void
   /** The "Month" segment of web's "View by" control. */
@@ -36,7 +39,7 @@ export type BudgetYearScreenProps = Readonly<{
  * budget lines as flat rows in an open section (no row actions, as web's `noActions`), then
  * Year to Date against Full year.
  */
-export function BudgetYearScreen({ state, onBack, onRetry, onManageAccounts, onViewMonth }: BudgetYearScreenProps) {
+export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, onManageAccounts, onViewMonth }: BudgetYearScreenProps) {
   const moneyLabel = useMoneyLabel()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -101,6 +104,14 @@ export function BudgetYearScreen({ state, onBack, onRetry, onManageAccounts, onV
             </View>
           </Section>
 
+          {state.toDateStatus === 'loading' ? (
+            <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('budgetYear.toDateLoading')}</Text>
+          ) : state.toDateStatus === 'error' ? (
+            <Notice
+              action={<Button label={t('common.retry')} loading={state.refreshing} onPress={onRetryToDate} size="sm" variant="outline" />}
+              message={t('budgetYear.toDateError')}
+            />
+          ) : null}
           <BudgetOverviewTable
             currency={full.currencyCode}
             locale={locale}

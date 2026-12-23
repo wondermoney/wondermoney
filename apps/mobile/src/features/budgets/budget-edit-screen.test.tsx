@@ -111,6 +111,15 @@ describe('budget metadata editor', () => {
     expect(view.queryByRole('button', { name: /account/i })).not.toBeOnTheScreen()
   })
 
+  it('can retry stale budget details while keeping an unsaved draft', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderEditor({ state: { status: 'refresh-error', model }, onRetry })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Unsaved name')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Name').props.value).toBe('Unsaved name')
+  })
+
   describe('delete budget', () => {
     it('does not offer deletion when no handler is provided', async () => {
       const { view } = await renderEditor()

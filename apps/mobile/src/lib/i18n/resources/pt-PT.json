@@ -2068,6 +2068,7 @@
     "interestSaved": "Juros poupados",
     "never": "Não fica liquidado",
     "payoffLoading": "A carregar a projeção de quitação",
+    "payoffStale": "Não foi possível atualizar. Está visível a projeção de liquidação anterior.",
     "payoffUnavailable": "A projeção de quitação está indisponível neste momento."
   },
   "loanRepayment": {
@@ -3049,6 +3050,8 @@
     "expensesPlanned": "Total de despesas planeadas",
     "yearlyResult": "Resultado anual planeado",
     "comparison": "Ano até à data vs. ano completo",
+    "toDateLoading": "A carregar os valores do ano até à data…",
+    "toDateError": "Não foi possível carregar os valores do ano até à data.",
     "yearToDate": "Ano até à data",
     "fullYear": "Ano completo",
     "categories": "Categorias",
@@ -5227,7 +5230,7 @@
       "liabilities": "Passivos",
       "emptyTitle": "Ainda sem histórico",
       "emptyMessage": "O património líquido será preenchido à medida que as contas registarem atividade",
-      "trendNoBasis": "{{delta}} sem mês anterior para comparar",
+      "trendNoBasis": "{{delta}} desde o mês passado",
       "netWorth": "Património líquido"
     },
     "spendingByCategory": {
@@ -5241,6 +5244,7 @@
       "trendNoBasis": "{{delta}} sem período anterior para comparar"
     },
     "cashflow": {
+      "stale": "Não foi possível atualizar. Estão visíveis os valores carregados anteriormente.",
       "title": "Fluxo de caixa",
       "subtitle": "Receitas vs despesas ao longo do tempo.",
       "loading": "A carregar o fluxo de caixa",
@@ -5608,6 +5612,7 @@
   },
   "creditCardStatement": {
     "title": "Extrato atual",
+    "stale": "Não foi possível atualizar. Estão visíveis os extratos carregados anteriormente.",
     "loading": "A carregar o extrato…",
     "error": "Não foi possível carregar este extrato. Atualiza para tentar novamente.",
     "invalidResponse": "O extrato não pôde ser verificado, por isso não é mostrado.",
@@ -5664,6 +5669,7 @@
       "unmatched": "Sem correspondência"
     },
     "detail": {
+      "accessUnavailable": "Não foi possível verificar o acesso a este cartão. A edição está indisponível.",
       "loading": "A carregar o plano de prestações…",
       "descriptor": "Comprado a {{date}} · {{total}} prestações",
       "totalMeta": "Em {{total}} prestações",

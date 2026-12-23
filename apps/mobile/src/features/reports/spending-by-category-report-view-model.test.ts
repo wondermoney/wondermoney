@@ -27,13 +27,12 @@ describe('spending-by-category report view model', () => {
     expect(result.bars.find((b) => b.key === '__other__')).toBeUndefined()
   })
 
-  it('treats an absent prior period as a zero baseline for the delta, but withholds the percentage', () => {
-    const result = mapSpendingByCategoryReport({ data: [row('a', 100), row('b', 50)] }, undefined, 'Other')
-    expect(result.total).toBe(150)
-    // The delta is real: 150 more than nothing. The *percentage* change from a
-    // zero baseline is undefined, and reporting it as 0% told the reader
-    // spending was flat while the figure beside it said +150.
-    expect(result.trend).toEqual({ delta: 150, percent: null })
+  it('computes a delta from a recorded zero baseline and omits the comparison without one', () => {
+    const current = { data: [row('a', 100), row('b', 50)] }
+    const withoutPrior = mapSpendingByCategoryReport(current, undefined, 'Other')
+    expect(withoutPrior.total).toBe(150)
+    expect(withoutPrior.trend).toBeNull()
+    expect(mapSpendingByCategoryReport(current, { data: [] }, 'Other').trend).toEqual({ delta: 150, percent: null })
   })
 
   it('computes the delta and percent against a supplied prior period', () => {

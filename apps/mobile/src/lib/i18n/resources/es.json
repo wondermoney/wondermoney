@@ -2068,6 +2068,7 @@
     "interestSaved": "Intereses ahorrados",
     "never": "No se liquida",
     "payoffLoading": "Cargando la proyección de liquidación",
+    "payoffStale": "No se pudo actualizar. Se muestra la proyección de liquidación anterior.",
     "payoffUnavailable": "La proyección de liquidación no está disponible en este momento."
   },
   "loanRepayment": {
@@ -3049,6 +3050,8 @@
     "expensesPlanned": "Total de gastos planificados",
     "yearlyResult": "Resultado anual planificado",
     "comparison": "Año hasta la fecha vs. año completo",
+    "toDateLoading": "Cargando las cifras del año hasta la fecha…",
+    "toDateError": "No se pudieron cargar las cifras del año hasta la fecha.",
     "yearToDate": "Año hasta la fecha",
     "fullYear": "Año completo",
     "categories": "Categorías",
@@ -5227,7 +5230,7 @@
       "liabilities": "Pasivos",
       "emptyTitle": "Todavía sin historial",
       "emptyMessage": "El patrimonio neto se completará a medida que las cuentas registren actividad",
-      "trendNoBasis": "{{delta}} sin mes anterior con el que comparar",
+      "trendNoBasis": "{{delta}} desde el mes pasado",
       "netWorth": "Patrimonio neto"
     },
     "spendingByCategory": {
@@ -5241,6 +5244,7 @@
       "trendNoBasis": "{{delta}} sin periodo anterior con el que comparar"
     },
     "cashflow": {
+      "stale": "No se pudo actualizar. Se muestran las cifras cargadas anteriormente.",
       "title": "Flujo de caja",
       "subtitle": "Ingresos vs gastos a lo largo del tiempo.",
       "loading": "Cargando el flujo de caja",
@@ -5608,6 +5612,7 @@
   },
   "creditCardStatement": {
     "title": "Extracto actual",
+    "stale": "No se pudo actualizar. Se muestran los extractos cargados anteriormente.",
     "loading": "Cargando el extracto…",
     "error": "No se pudo cargar este extracto. Actualiza para volver a intentarlo.",
     "invalidResponse": "El extracto no se pudo verificar, por lo que no se muestra.",
@@ -5664,6 +5669,7 @@
       "unmatched": "Sin coincidencia"
     },
     "detail": {
+      "accessUnavailable": "No se pudo verificar el acceso a esta tarjeta. La edición no está disponible.",
       "loading": "Cargando el plan de cuotas…",
       "descriptor": "Comprado el {{date}} · {{total}} cuotas",
       "totalMeta": "En {{total}} cuotas",

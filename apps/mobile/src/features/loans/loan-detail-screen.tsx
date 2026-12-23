@@ -10,6 +10,7 @@ import { EntityMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
 import { ListRow } from '@/components/ui/list-row'
+import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Stat, StatList, StatValue } from '@/components/ui/stat'
@@ -35,7 +36,7 @@ type HistoryState =
 export type ProjectionState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'loaded'; projection: LoanProjectionViewModel }
+  | { status: 'loaded' | 'refresh-error'; projection: LoanProjectionViewModel }
 
 export type LoanDetailViewState =
   | { status: 'loading' }
@@ -57,7 +58,7 @@ type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; re
  * progress as a stat list; then Repayments and Loan assumptions as open sections. Linking (web's
  * drawer) sits under Repayments here.
  */
-export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, repaymentWorkflow }: { state: LoanDetailViewState; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
+export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, repaymentWorkflow }: { state: LoanDetailViewState; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -132,7 +133,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
             />
           </StatList>
 
-          {state.projection ? <PayoffSection state={state.projection} currency={loan.currencyCode} locale={locale} /> : null}
+          {state.projection ? <PayoffSection state={state.projection} currency={loan.currencyCode} locale={locale} onRetry={onRetryProjection} refreshing={state.refreshing} /> : null}
 
           <RepaymentHistory state={state.history} currency={loan.currencyCode} locale={locale} />
 
@@ -177,18 +178,20 @@ function DetailRow({ label, value, figure = false, first = false }: { label: str
 }
 
 /** Web `LoanPayoffSection` at phone width: the projected payoff and what it saves against the contract. */
-function PayoffSection({ state, currency, locale }: { state: ProjectionState; currency: string; locale: string }) {
+function PayoffSection({ state, currency, locale, onRetry, refreshing }: { state: ProjectionState; currency: string; locale: string; onRetry: () => void | Promise<void>; refreshing?: boolean }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const money = (value: number) => formatMoney(value, { locale, currency })
+  const retry = <Button label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />
   return (
     <Section title={t('loanDetail.payoff')} variant="open">
       {state.status === 'loading' ? (
         <Text accessible accessibilityLabel={t('loanDetail.payoffLoading')} accessibilityRole="progressbar" tone="muted" variant="meta">{t('loanDetail.payoffLoading')}</Text>
       ) : state.status === 'error' ? (
-        <Text tone="muted" variant="meta">{t('loanDetail.payoffUnavailable')}</Text>
+        <Notice action={retry} message={t('loanDetail.payoffUnavailable')} />
       ) : (
         <View>
+          {state.status === 'refresh-error' ? <Notice action={retry} message={t('loanDetail.payoffStale')} /> : null}
           <DetailRow first label={t('loanDetail.payoffDate')} value={state.projection.paysOff && state.projection.payoffDate ? formatDate(state.projection.payoffDate, locale) : t('loanDetail.never')} />
           <DetailRow label={t('loanDetail.monthsSaved')} value={state.projection.monthsSaved > 0 ? t('loanDetail.monthCount', { count: state.projection.monthsSaved }) : '—'} />
           <DetailRow label={t('loanDetail.interestSaved')} value={state.projection.interestSaved > 0 ? money(state.projection.interestSaved) : '—'} figure />

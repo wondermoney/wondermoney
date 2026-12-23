@@ -31,9 +31,10 @@ function creditCardStatementState(
   if (statements.data) {
     const list = statements.data.statements
     const current = list.find((statement) => statement.isCurrent) ?? list[list.length - 1]
+    const refresh = { stale: statements.isRefreshFailure, refreshing: statements.isRefreshing }
     return current
-      ? { status: 'loaded', statement: current, statements: list, creditLimit: creditCard.creditLimit ?? null }
-      : { status: 'empty' }
+      ? { status: 'loaded', statement: current, statements: list, creditLimit: creditCard.creditLimit ?? null, ...refresh }
+      : { status: 'empty', ...refresh }
   }
   if (statements.error && statements.error instanceof ApiError && statements.error.code === 'invalid-response') return { status: 'invalid-response' }
   if (statements.error) return { status: 'error' }
