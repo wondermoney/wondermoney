@@ -57,8 +57,8 @@ const DATA_SCAN_ROWS = 60;
 export async function readStatementGrid(buffer: Buffer): Promise<StatementGrid> {
   // A spreadsheet is refused past the limits before its rows are built; delimited text is checked once parsed.
   const grid = isSpreadsheetUpload(buffer) ? normalizeSpreadsheetRows(await parseSpreadsheetRows(buffer, DEFAULT_CSV_UPLOAD_LIMITS)) : parseDelimitedText(decodeText(buffer));
-  if (grid.length > DEFAULT_CSV_UPLOAD_LIMITS.maxRows) throw new CsvLimitError(`CSV exceeds max row count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxRows}`);
-  if (grid.some((row) => row.length > DEFAULT_CSV_UPLOAD_LIMITS.maxColumns)) throw new CsvLimitError(`CSV exceeds max column count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxColumns}`);
+  if (grid.length > DEFAULT_CSV_UPLOAD_LIMITS.maxRows) throw new CsvLimitError(`CSV exceeds max row count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxRows}`, 'rows');
+  if (grid.some((row) => row.length > DEFAULT_CSV_UPLOAD_LIMITS.maxColumns)) throw new CsvLimitError(`CSV exceeds max column count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxColumns}`, 'columns');
   return grid.map((row) => row.map((cell) => (typeof cell === 'string' ? cell.slice(0, DEFAULT_CSV_UPLOAD_LIMITS.maxFieldLength).trim() : cell)));
 }
 

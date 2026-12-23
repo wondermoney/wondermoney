@@ -23,6 +23,7 @@ import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
+import logger from '@utils/logger';
 
 import PortfolioCsvParsePreviewService from '../portfolio-csv-parse-preview.service';
 
@@ -250,9 +251,12 @@ describe('portfolio csv parse preview service', () => {
     em.findOne.mockResolvedValueOnce(session);
     const upload = handWrittenXlsx({ cells: { A1: 'date', B1: 'assetSymbol' }, dimension: 'A1:XFD1048576' });
 
+    const warn = vi.spyOn(logger, 'warn');
     const service = new PortfolioCsvParsePreviewService();
     await service.parseImportSession({ importSessionId: 456 }, { getObjectBuffer: vi.fn().mockResolvedValue(upload), getObjectSize: vi.fn().mockResolvedValue(upload.length) });
 
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ failureClass: 'too_many_rows', format: 'broker_csv' }), expect.any(String));
+    warn.mockRestore();
     expect(sessionState(session).status).toBe(PortfolioImportSessionStatus.FAILED);
     expect(sessionState(session).summaryJson).toEqual(expect.objectContaining({ errorCode: 'CSV_EXCEEDS_MAX_ROW_COUNT_OF_10000', failureReason: 'CSV exceeds max row count of 10000', totalRows: 0 }));
     expect(flattenPersisted().some((value) => isRowLike(value as Record<string, unknown>, session))).toBe(false);

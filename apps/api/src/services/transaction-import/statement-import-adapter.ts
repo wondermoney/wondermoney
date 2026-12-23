@@ -28,8 +28,8 @@ export interface StatementAdapterOptions {
 
 /** The file could not be read as a statement at all (no columns found, an unreadable file). */
 export class StatementUnreadableError extends Error {
-  constructor(readonly code: 'columns_not_found' | 'unreadable') {
-    super(code === 'columns_not_found' ? 'Could not work out the columns of this file' : 'Could not read the file');
+  constructor(readonly code: 'columns_not_found' | 'unreadable', options: { cause?: unknown } = {}) {
+    super(code === 'columns_not_found' ? 'Could not work out the columns of this file' : 'Could not read the file', options);
   }
 }
 
@@ -42,7 +42,7 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
     } catch (error) {
       // No spreadsheet reader free: the file is fine, so the job is tried again rather than failed.
       if (error instanceof SpreadsheetBusyError) throw error;
-      throw new StatementUnreadableError('unreadable');
+      throw new StatementUnreadableError('unreadable', { cause: error });
     }
     if (detection.bankRows) {
       return { rows: detection.bankRows.map((row, index) => fromLine(bankLine(row), index + 1)), sourceAccounts: [], warnings: [] };

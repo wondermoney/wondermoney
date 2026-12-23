@@ -2,8 +2,10 @@ import type { Job } from 'pg-boss';
 
 import type { PortfolioCsvParsePreviewJobPayload } from '@app/jobs/portfolio-csv-parse-preview.queue';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { logImportReadFailure } from '@service/analytics/import-diagnostics';
 import PortfolioCsvParsePreviewService from '@service/portfolio/portfolio-csv-parse-preview.service';
 import portfolioImportSessionService from '@service/portfolio/portfolio-import-session.service';
+import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 
 export const handlePortfolioCsvParsePreviewJob = async (
@@ -17,7 +19,8 @@ export const handlePortfolioCsvParsePreviewJob = async (
   try {
     return await parsePreviewService.parseImportSession({ importSessionId });
   } catch (error) {
-    logger.error({ error, importSessionId, jobId: job.id }, 'Portfolio CSV parse preview worker failed');
+    logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id }, 'Portfolio CSV parse preview worker failed');
+    logImportReadFailure({ error, format: 'broker_csv', importSessionId, kind: 'portfolio' });
     try {
       await portfolioImportSessionService.markWorkerFailure({
         error,
@@ -26,7 +29,7 @@ export const handlePortfolioCsvParsePreviewJob = async (
         summaryKey: 'parseWorkerError',
       });
     } catch (markError) {
-      logger.error({ error, importSessionId, jobId: job.id, markError }, 'Failed to mark portfolio CSV parse preview worker failure');
+      logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id, markError: scrubDatabaseError(markError) }, 'Failed to mark portfolio CSV parse preview worker failure');
     }
     throw error;
   }
