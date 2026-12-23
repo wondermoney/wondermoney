@@ -59,7 +59,7 @@ export default function DataExport() {
   const t = useTranslations();
   const locale = useLocale();
   const id = useId();
-  const { data: latest, refetch } = useLatestDataExport();
+  const { data: latest, isPending, isError, isFetching, refetch } = useLatestDataExport();
   const start = useStartDataExport();
   const refresh = useRefreshDataExports();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -151,6 +151,20 @@ export default function DataExport() {
       : problem === "mismatch"
         ? t("privacy-data-export-password-mismatch")
         : null;
+
+  if (!latest && isPending) {
+    return <Text variant="mutedText" role="status">{t("loading")}</Text>;
+  }
+  if (!latest && isError) {
+    return (
+      <div className="flex flex-col items-start gap-3" role="alert">
+        <Text variant="mutedText">{t("error-loading-data")}</Text>
+        <Button type="button" variant="outline" loading={isFetching} onClick={() => void refetch()}>
+          {t("retry")}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full max-w-md flex-col items-start gap-3">

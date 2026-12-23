@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -25,13 +25,14 @@ jest.mock('./use-create-portfolio-transaction', () => ({
   classifyCreatePortfolioTransactionFailure: (error: unknown) => (error as { code?: string } | undefined)?.code ?? 'general',
 }))
 jest.mock('./portfolio-transaction-create-screen', () => ({
-  PortfolioTransactionCreateScreen: ({ transactionTypes, currencies, defaultCurrencyId, loading, metadataError, outcome, onCreate }: {
-    transactionTypes: { name: string }[]; currencies: { code: string }[]; defaultCurrencyId: number | null; loading: boolean; metadataError: boolean; outcome: string | null; onCreate: (value: unknown) => Promise<void>
+  PortfolioTransactionCreateScreen: ({ transactionTypes, currencies, defaultCurrencyId, loading, metadataError, outcome, onCreate, onRetryMetadata }: {
+    transactionTypes: { name: string }[]; currencies: { code: string }[]; defaultCurrencyId: number | null; loading: boolean; metadataError: boolean; outcome: string | null; onCreate: (value: unknown) => Promise<void>; onRetryMetadata?: () => Promise<void>
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <>
       <Native.Text>{`${loading}:${metadataError}:${transactionTypes.map((t) => t.name).join(',')}:${currencies.map((c) => c.code).join(',')}:${defaultCurrencyId ?? '-'}:${outcome ?? '-'}`}</Native.Text>
       <Native.Pressable accessibilityRole="button" accessibilityLabel="Create route" onPress={() => void onCreate({ assetSymbol: 'AAPL' })} />
+      {metadataError && onRetryMetadata ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry details" onPress={() => void onRetryMetadata()} /> : null}
     </>
   },
 }))
@@ -66,6 +67,34 @@ describe('portfolio transaction create route', () => {
     mockUsePortfolioTransactionTypes.mockReturnValue({ data: undefined, isPending: false })
     const view = await renderRoute()
     expect(view.getByText(/^false:true:/)).toBeOnTheScreen()
+  })
+
+  it('exits to Portfolio when the requested portfolio no longer exists', async () => {
+    mockUsePortfolioMetadata.mockReturnValue({ data: undefined, isPending: false, isNotFound: true })
+    const view = await renderRoute()
+    expect(view.queryByRole('button', { name: 'Create route' })).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Back' }))
+    expect(mockReplace).toHaveBeenCalledWith('/portfolio')
+  })
+
+  it('retries missing transaction details after a temporary read failure', async () => {
+    const refetch = jest.fn().mockResolvedValue(undefined)
+    mockUsePortfolioMetadata.mockReturnValue({ data: undefined, isPending: false, isError: true, refetch })
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry details' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('submits only one trade while the first save is unresolved', async () => {
+    let finish = () => {}
+    mockMutation.mutateAsync.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    const view = await renderRoute()
+    const button = view.getByRole('button', { name: 'Create route' })
+    await fireEvent.press(button)
+    await fireEvent.press(button)
+    await act(async () => finish())
+    expect(mockMutation.mutateAsync).toHaveBeenCalledTimes(1)
+    expect(mockReplace).toHaveBeenCalledTimes(1)
   })
 
   it('creates the transaction then navigates back to the portfolio activity list', async () => {
