@@ -6,6 +6,7 @@ import {
   type AnalyticsImportRowRange,
   analyticsImportRowRange,
   csv,
+  importReasonFromReadCode,
 } from '@wondermoney/shared';
 import type { Logger } from 'pino';
 import { ZodError } from 'zod';
@@ -43,21 +44,6 @@ interface ImportSource {
   kind: 'portfolio' | 'transactions';
 }
 
-/** The codes the file readers state (`packages/shared/lib/import`, the statement adapter, the PDF reader). */
-const READ_FAILURE_BY_CODE: ReadonlyMap<unknown, AnalyticsImportFailureReason> = new Map([
-  ['columns_not_found', 'columns_not_found'],
-  ['doctype', 'unsupported_file'],
-  ['extraction_failed', 'extraction_failed'],
-  ['mixed_number_formats', 'mixed_number_formats'],
-  ['no_rows', 'empty_file'],
-  ['not_camt053', 'unsupported_file'],
-  ['not_ofx', 'unsupported_file'],
-  ['not_qif', 'unsupported_file'],
-  ['too_large', 'size_limit'],
-  ['too_many_pages', 'too_many_pages'],
-  ['unreadable', 'unreadable'],
-]);
-
 const READ_FAILURE_BY_LIMIT = { columns: 'too_many_columns', rows: 'too_many_rows', size: 'size_limit' } as const;
 
 const MAX_CAUSE_DEPTH = 4;
@@ -75,7 +61,7 @@ export function importReadFailureReason(error: unknown, fallback: AnalyticsImpor
     // An AWS SDK error, or no connection to the store.
     if ('$metadata' in current || isNetworkFailure(current)) return 'storage';
     const { cause, code } = current as { cause?: unknown; code?: unknown };
-    const stated = READ_FAILURE_BY_CODE.get(code);
+    const stated = importReasonFromReadCode(code);
     if (stated !== undefined && stated !== 'unreadable') return stated;
     // `CSV_…` is csv-parse's own.
     if (stated === 'unreadable' || (typeof code === 'string' && code.startsWith('CSV_'))) reason = 'unreadable';

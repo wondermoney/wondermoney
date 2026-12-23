@@ -171,6 +171,21 @@ describe('portfolio import session preview service', () => {
     expect(result.summary.failureReason).toBe('First failed row: Invalid date');
   });
 
+  it.each([
+    ['a file it could not read', PortfolioImportSessionStatus.FAILED, { errorCode: 'EMPTY_CSV', readFailure: 'empty_file' }, 'empty_file'],
+    ['a job that stopped', PortfolioImportSessionStatus.FAILED, { importWorkerError: { code: 'WORKER_FAILED', message: 'secret detail' } }, 'server_error'],
+    ['a commit that ended after a job that stopped', PortfolioImportSessionStatus.FAILED, { failedRows: 2, importWorkerError: { message: 'secret detail' }, terminalKind: 'failed' }, undefined],
+    ['a value that is no class', PortfolioImportSessionStatus.FAILED, { readFailure: 'secret detail' }, undefined],
+    ['a session that did not fail', PortfolioImportSessionStatus.READY_TO_IMPORT, { readFailure: 'unreadable' }, undefined],
+  ])('gives only a fixed class for %s', async (_case, status, summaryJson, failureClass) => {
+    getOwnedSession.mockResolvedValueOnce({ ...session, status, summaryJson });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.summary.failureClass).toBe(failureClass);
+  });
+
   it('normalizes persisted AWS SDK missing key errors', async () => {
     getOwnedSession.mockResolvedValueOnce({
       ...session,

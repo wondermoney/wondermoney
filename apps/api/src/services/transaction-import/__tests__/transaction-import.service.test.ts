@@ -212,10 +212,16 @@ describe('staged transaction import', () => {
     it('logs the format and the class of a file it cannot read, not its text', async () => {
       const ctx = setup();
       const view = await staged(ctx, ['PRIVATE HEADER', ...Array.from({ length: 10_001 }, () => '02-09-2026;PRIVATE;1,00')].join('\n'));
-      expect(view.session.status).toBe('failed');
+      expect(view.session).toMatchObject({ errorCode: 'too_many_rows', status: 'failed' });
       const logged = warnings('Import file could not be read');
       expect(logged).toEqual([expect.objectContaining({ failureClass: 'too_many_rows', format: 'statement', kind: 'transactions' })]);
       expect(JSON.stringify(logged)).not.toContain('PRIVATE');
+    });
+
+    it('tells a file with too many columns from an unreadable one', async () => {
+      const wide = Array.from({ length: 300 }, () => 'x').join(';');
+      const view = await staged(setup(), [wide, wide].join('\n'));
+      expect(view.session).toMatchObject({ errorCode: 'too_many_columns', status: 'failed' });
     });
 
     it('keeps a fixed sentence for a row the database refused, and its class when the commit resumes', async () => {

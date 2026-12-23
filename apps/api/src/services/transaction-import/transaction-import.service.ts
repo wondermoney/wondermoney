@@ -104,6 +104,8 @@ import { statementImportAdapter, StatementUnreadableError, toStatementLine } fro
 export const TRANSACTION_IMPORT_OPERATION = 'transaction-import';
 const CHUNK_SIZE = 500;
 const DUPLICATE_REVIEW_CHANGED = 'duplicate_review_changed';
+/** The `errorCode` of a file past the import's limits, by why it was refused. A client that does not know one shows it as unreadable. */
+const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
 const ROW_BATCH_SIZE = 500;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 50;
@@ -656,7 +658,8 @@ export class TransactionImportService {
         || error instanceof transactionImport.YnabUnreadableError
         || error instanceof transactionImport.ActualUnreadableError
         || error instanceof transactionImport.MixedRegisterAmountFormatsError;
-      session.errorCode = readError ? error.code : 'unreadable';
+      // A reader that only says `unreadable` keeps the limit it hit as its cause.
+      session.errorCode = LIMIT_ERROR_CODES.get(importReadFailureReason(error)) ?? (readError ? error.code : 'unreadable');
       await this.em.flush();
       logImportReadFailure({ correlationId: session.correlationId, error, format: session.format, kind: 'transactions' });
       return null;

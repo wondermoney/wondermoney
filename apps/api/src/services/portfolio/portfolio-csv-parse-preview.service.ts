@@ -148,14 +148,14 @@ export default class PortfolioCsvParsePreviewService {
     } catch (error) {
       const failureReason = error instanceof Error ? error.message : 'CSV object read failed';
       logger.error({ cause: safeErrorReason(error), importSessionId: session.portfolioImportSessionKey, s3BucketPresent: Boolean(session.s3Bucket), s3KeyPresent: Boolean(session.s3Key) }, 'Portfolio CSV parse preview failed to read upload object');
-      return { readFailure: importReadFailureReason(error, 'storage'), status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason, totalRows: 0 } };
+      return { readFailure: importReadFailureReason(error, 'storage'), status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason, readFailure: importReadFailureReason(error, 'storage'), totalRows: 0 } };
     }
 
     try {
       const rows = typeof source === 'string'
         ? await this.parseRowsFromText(source, deps)
         : ((isSpreadsheetUpload(source) ? await parseSpreadsheetRows(source) : this.parseRawRowsFromText(source.toString('utf8'))) as unknown as ParsedPreviewRow[]);
-      if (!rows.length) return { readFailure: 'empty_file', status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: 'EMPTY_CSV', totalRows: 0 } };
+      if (!rows.length) return { readFailure: 'empty_file', status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: 'EMPTY_CSV', readFailure: 'empty_file', totalRows: 0 } };
       // A positions file is always mapped: its rows are holdings, never the internal trade layout.
       if (isPositionsSession(session) || !this.hasSupportedShape(rows)) return { status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { parserError: 'UNSUPPORTED_SHAPE', totalRows: rows.length } };
       return { rows };
@@ -164,7 +164,7 @@ export default class PortfolioCsvParsePreviewService {
       if (error instanceof SpreadsheetBusyError) throw error;
       const readFailure = importReadFailureReason(error);
       // Past the limits, or not a format the import reads: refused as a CSV past them is when it is read, since mapping its columns cannot help.
-      if (isRefusedUpload(error)) return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason: error.message, totalRows: 0 } };
+      if (isRefusedUpload(error)) return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason: error.message, readFailure, totalRows: 0 } };
       const errorCode = this.errorCodeFor(error);
       return { readFailure, status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { errorCode, parserError: 'CSV_PARSE_FAILED', totalRows: 0 } };
     }
