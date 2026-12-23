@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "tla": {
+      "commit": "7a462abee31ccabdfa242ff7b0646d64d0bbc446",
+      "computedHash": "0e5eb60f5b2bf22b3d2acaffbb872824ab3a00dd4fb64e1c258485d69f82ac21",
+      "skillPath": "skills/tla/SKILL.md",
+      "source": "aidenybai/tla-ts",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
