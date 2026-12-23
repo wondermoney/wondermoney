@@ -164,6 +164,16 @@ describe('importing a broker file with repeated and same-day trades', () => {
       expect(await importFile(HEADER_WITH_ID, ...after)).toBe(0);
     });
 
+    it.each([
+      ['full date-times', '2026-01-05T09:00:00Z', '2026-01-05T09:30:00Z', '2026-01-05T10:00:00Z'],
+      ['compact dates and times', '20260105;090000', '20260105;093000', '20260105;100000'],
+    ])('tells parts alike but for their time apart across files: %s', async (_name, ...times) => {
+      const parts = times.map((time) => FILL_60.replace('2026-01-05', time));
+      for (const part of parts) expect(await importFile(HEADER_WITH_ID, part)).toBe(1);
+      expect(await importFile(HEADER_WITH_ID, ...parts.toReversed())).toBe(0);
+      expect(await quantities()).toEqual([60, 60, 60]);
+    });
+
     it('imports both parts when two previews of one part each are confirmed after one another', async () => {
       const first = await preview([HEADER_WITH_ID, FILL_60]);
       const second = await preview([HEADER_WITH_ID, FILL_40]);
@@ -313,6 +323,14 @@ describe('importing a broker file with repeated and same-day trades', () => {
       await importFile(HEADER, EARLIER_BUY, SELL, LATER_BUY, beta(EARLIER_BUY), beta(SELL), beta(LATER_BUY));
       const stored = await DI.em.fork().find(FinancialTransaction, { portfolioKey: portfolio }, { orderBy: { transactionKey: 'asc' }, populate: ['financialAssetKey'] });
       for (const symbol of ['ACME', 'BETA']) expect(stored.filter((trade) => trade.financialAssetKey?.symbol === symbol).map((trade) => trade.quantity)).toEqual([10, -10, 10]);
+    });
+
+    it('reads an asset with a single day the way the rest of the file runs', async () => {
+      await db.em().nativeUpdate(Portfolio, { portfolioKey: portfolio.portfolioKey }, { costBasisMethod: PortfolioCostBasisMethod.AVERAGE });
+      const beta = (row: string) => row.replace('ACME', 'BETA');
+      await importFile(HEADER, beta(EARLIER_BUY));
+      await importFile(HEADER, '2026-03-12,BUY,ACME,1,100,EUR', '2026-03-01,BUY,ACME,1,100,EUR', beta(LATER_BUY), beta(SELL));
+      await expect(portfolioHoldingsService.getRealizedGains(appuser, portfolio.portfolioKey, tenant.tenantKey)).resolves.toMatchObject({ totalRealizedGains: 600 });
     });
 
     it('still refuses to sell more than the day ends up holding', async () => {

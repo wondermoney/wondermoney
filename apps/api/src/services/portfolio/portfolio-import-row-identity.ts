@@ -46,7 +46,7 @@ export interface ImportRowIdentity {
 const LOOKUP_BATCH = 5000;
 
 /** What a trade was: from a row, from the row a stored trade came from, or from the stored trade. */
-interface TradeFacts { date: string; price: number; quantity: number; side: string }
+interface TradeFacts { date: string; price: number; quantity: number; side: string; /** The time of day, when the file gives one. */ time?: string }
 
 /** A row of an order, with the id it takes if its trade is not stored and the first row's id is taken. */
 interface OrderRow { facts: TradeFacts; index: number; normalized: Record<string, unknown>; repeatId: string }
@@ -88,8 +88,8 @@ export async function identifyImportRows(em: EntityManager, rows: ImportedTradeR
     }
     firstWithCells.set(cells, index);
     const facts = factsOfRow(normalized);
-    const { date, price, quantity, side } = facts;
-    const fields = [sharedId, date, side, quantity, price];
+    const { date, price, quantity, side, time = '' } = facts;
+    const fields = [sharedId, date, time, side, quantity, price];
     const order = orders.get(sharedId) ?? [];
     orders.set(sharedId, order);
     order.push({ facts, index, normalized, repeatId: repeatId('external', [...fields, nextRepeat(JSON.stringify(fields))]) });
@@ -107,7 +107,7 @@ export async function identifyImportRows(em: EntityManager, rows: ImportedTradeR
     const freeIds = new Map<string, string[]>();
     for (const row of order) {
       if (taken.has(row.repeatId)) continue;
-      const key = factsKey(row.facts, row.facts.date);
+      const key = factsKey(row.facts, timeKey(row.facts));
       const free = freeIds.get(key) ?? [];
       freeIds.set(key, free);
       free.push(row.repeatId);
@@ -118,7 +118,7 @@ export async function identifyImportRows(em: EntityManager, rows: ImportedTradeR
         identities[row.index] = { internalTransactionId: match.internalTransactionId, repeatsEarlierRow: false, stored: true };
         continue;
       }
-      const internalTransactionId = taken.has(sharedId) ? freeIds.get(factsKey(row.facts, row.facts.date))?.shift() ?? row.repeatId : sharedId;
+      const internalTransactionId = taken.has(sharedId) ? freeIds.get(factsKey(row.facts, timeKey(row.facts)))?.shift() ?? row.repeatId : sharedId;
       taken.add(internalTransactionId);
       identities[row.index] = { internalTransactionId, repeatsEarlierRow: false, stored: false };
     }
@@ -145,8 +145,11 @@ function factsKey({ price, quantity, side }: TradeFacts, when: string) {
 }
 
 function factsOfRow(normalized: Record<string, unknown>): TradeFacts {
-  const { date, quantity, transactionType, unitPrice } = normalized;
-  return { date: String(date), price: Number(unitPrice), quantity: Number(quantity), side: String(transactionType) };
+  const { quantity, tradeTime, transactionType, unitPrice } = normalized;
+  const date = String(normalized['date']);
+  // A date alone is stored as its midnight.
+  const time = typeof tradeTime === 'string' ? tradeTime : date.endsWith('T00:00:00.000Z') ? undefined : date.slice(11);
+  return { date, price: Number(unitPrice), quantity: Number(quantity), side: String(transactionType), time };
 }
 
 async function findInBatches<Item, Found>(items: Item[], find: (batch: Item[]) => Promise<Found[]>): Promise<Found[]> {
@@ -208,7 +211,7 @@ async function findStoredOrderTrades(em: EntityManager, orders: Map<string, Orde
 /**
  * Pairs each stored trade of an order with the row it came from. The same day, side, quantity and
  * price make a pair, whatever the asset is called now; among several, the same time and then the
- * same asset decide. A trade whose import row is gone may have been corrected since, so it also
+ * same asset decide. Two different times are two parts, when the trade's import row says its time. A trade whose import row is gone may have been corrected since, so it also
  * takes the nearest row of its asset, side and day that has its quantity or its price. Any other
  * trade came from a row this file does not have.
  */
@@ -235,14 +238,15 @@ function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<
       return !row;
     });
   };
-  const sameTime = (stored: StoredTrade, row: OrderRow) => stored.facts.date === row.facts.date;
+  const sameTime = (stored: StoredTrade, row: OrderRow) => timeKey(stored.facts) === timeKey(row.facts);
+  const otherTime = (stored: StoredTrade, row: OrderRow) => stored.source !== undefined && stored.facts.time !== undefined && row.facts.time !== undefined && !sameTime(stored, row);
   for (const agrees of [
     (stored: StoredTrade, row: OrderRow) => sameTime(stored, row) && sameAsset(stored, row),
     sameTime,
     sameAsset,
     () => true,
   ]) {
-    pairWith((stored) => alike.get(factsKey(stored.facts, dayOf(stored.facts.date)))?.find((row) => !matches.has(row) && agrees(stored, row)));
+    pairWith((stored) => alike.get(factsKey(stored.facts, dayOf(stored.facts.date)))?.find((row) => !matches.has(row) && !otherTime(stored, row) && agrees(stored, row)));
   }
   pairWith((stored) => {
     if (stored.asImported) return undefined;
@@ -281,3 +285,5 @@ function sameAsset({ source, trade }: StoredTrade, { normalized }: OrderRow): bo
     || Boolean(isin) && isin === normalized['isin']
     || Boolean(name) && name === normalized['assetName'];
 }
+
+function timeKey({ date, time }: TradeFacts) { return `${date}|${time ?? ''}`; }

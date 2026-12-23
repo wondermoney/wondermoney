@@ -16,7 +16,7 @@ import type { PortfolioImportSession } from '@entity/PortfolioImportSession';
 
 import { type HoldingTimelineItem, replayHoldingTimeline } from './portfolio-holdings.utils';
 
-type Direction = 'mixed' | 'newest-first' | 'oldest-first' | 'unknown';
+interface DateChanges { earlier: number; later: number }
 
 /**
  * The buys of a refused sale's own day, still to be imported, that have to come before it: the
@@ -68,13 +68,17 @@ export function inTradeOrder(rows: PortfolioImportRow[]): PortfolioImportRow[] {
   const orderedAt = (row: PortfolioImportRow) => (dateOf(row) ?? 0) + (untimedDates.has(dateOf(row)) ? 0 : (secondsOf(row) ?? 0) * 1000);
 
   const assetOf = (row: PortfolioImportRow) => row.financialAssetKey?.financialAssetKey;
-  const fileDirection = directionOf(trades.map(orderedAt));
-  const assetDirections = new Map<number | undefined, Direction>();
-  if (fileDirection === 'mixed') {
-    // A file grouped by asset starts over with each one, so its direction shows within them.
-    for (const [asset, group] of Map.groupBy(trades, assetOf)) assetDirections.set(asset, directionOf(group.map(orderedAt)));
-  }
-  const newestFirst = (row: PortfolioImportRow) => (assetDirections.get(assetOf(row)) ?? fileDirection) === 'newest-first';
+  const fileChanges = dateChanges(trades.map(orderedAt));
+  // A file grouped by asset starts over with each one, so its direction shows within them.
+  const byAsset = new Map([...Map.groupBy(trades, assetOf)].map(([asset, group]) => [asset, dateChanges(group.map(orderedAt))]));
+  const withinAssets = [...byAsset.values()].reduce((sum, { earlier, later }) => ({ earlier: sum.earlier + earlier, later: sum.later + later }), { earlier: 0, later: 0 });
+  const mostlyNewestFirst = withinAssets.earlier > withinAssets.later;
+  const isNewestFirst = (changes: DateChanges | undefined) => {
+    // One way only is a direction; none, or both, is not.
+    if (changes && (changes.earlier > 0) !== (changes.later > 0)) return changes.earlier > 0;
+    return undefined;
+  };
+  const newestFirst = (row: PortfolioImportRow) => isNewestFirst(fileChanges) ?? isNewestFirst(byAsset.get(assetOf(row))) ?? mostlyNewestFirst;
   const listed = (row: PortfolioImportRow) => (newestFirst(row) ? -row.rowNumber : row.rowNumber);
   return [...rows].sort((a, b) => orderedAt(a) - orderedAt(b) || listed(a) - listed(b));
 }
@@ -102,19 +106,15 @@ export function toDate(value: unknown): Date | undefined {
 
 function dateOf(row: PortfolioImportRow) { return toDate(row.normalizedJson?.['date'])?.getTime(); }
 
-/** Which way a list of times runs; `unknown` when they are all the same. */
-function directionOf(times: number[]): Direction {
-  let later = false;
-  let earlier = false;
+/** How often a list of times goes back, and forward, from one to the next. */
+function dateChanges(times: number[]): DateChanges {
+  const changes = { earlier: 0, later: 0 };
   for (const [index, time] of times.entries()) {
-    const previous = times[index - 1];
-    if (previous === undefined) continue;
-    if (time > previous) later = true;
-    if (time < previous) earlier = true;
+    const previous = times[index - 1] ?? time;
+    if (time > previous) changes.later++;
+    if (time < previous) changes.earlier++;
   }
-  if (later && earlier) return 'mixed';
-  if (later) return 'oldest-first';
-  return earlier ? 'newest-first' : 'unknown';
+  return changes;
 }
 
 /** The time some brokers write beside the date (`20240102;101112`), in seconds of the day. */
