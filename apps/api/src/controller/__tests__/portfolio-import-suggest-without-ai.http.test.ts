@@ -203,6 +203,20 @@ describe('POST /v1/portfolio-import-sessions/:id/column-mapping/suggest without 
     });
   });
 
+  it.each([true, false])('gives no reason when the instance allows no model calls at all (email verified: %s)', async (emailVerified) => {
+    withProvider();
+    vi.stubEnv('AI_DAILY_LIMIT_CSV_MAPPING', '0');
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    mocked.emailVerified = emailVerified;
+    const { household, importSessionId } = await seedSession({ csv: UNNAMED_COLUMNS_CSV });
+
+    const response = await suggest(household, importSessionId);
+
+    expect(response.body).toMatchObject({ mappingSource: 'disabled' });
+    expect(response.body).not.toHaveProperty('aiNotUsedReason');
+    expect(mocked.completeJson).not.toHaveBeenCalled();
+  });
+
   it('spends none of the allowance when the column names answer', async () => {
     withProvider();
     vi.stubEnv('AI_DAILY_LIMIT_CSV_MAPPING', '1');

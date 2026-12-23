@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import { aiDailyLimit, type AllowanceFeature } from '@service/ai/ai-allowance.service';
 import { type AiNotUsedReason, isAiAllowedFor } from '@service/ai/ai-availability';
-import type { AiFeature } from '@service/ai/ai-provider';
 import { aiRequiresVerifiedEmail } from '@service/auth/email-verification-policy';
 import { ERROR_CODE, ForbiddenError } from '@utils/errors';
 
@@ -12,11 +12,11 @@ function canUseAi(req: Request): boolean {
 
 /**
  * Whether a route that also answers without a model may ask it for this request. `notUsedReason` says
- * what the person can do about a no; there is none when the instance has no provider for `feature` or
- * the person hid AI, since neither is a model that would otherwise have been asked.
+ * what the person can do about a no; there is none when the instance has no provider for `feature`,
+ * its daily limit is 0 or the person hid AI, since neither is a model that would otherwise have been asked.
  */
-export function modelAccess(req: Request, feature: AiFeature): { allowed: boolean; notUsedReason?: AiNotUsedReason } {
-  if (!isAiAllowedFor(req.user, feature)) return { allowed: false };
+export function modelAccess(req: Request, feature: AllowanceFeature): { allowed: boolean; notUsedReason?: AiNotUsedReason } {
+  if (!isAiAllowedFor(req.user, feature) || aiDailyLimit(feature) === 0) return { allowed: false };
   if (!canUseAi(req)) return { allowed: false, notUsedReason: ERROR_CODE.EMAIL_VERIFICATION_REQUIRED };
   return { allowed: true };
 }
