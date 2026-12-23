@@ -390,11 +390,11 @@ export class TransactionImportService {
     await this.assertSessionWritable(scope, session);
     if ((input.rowIds === undefined) === (input.status === undefined)) throw new BadRequestError('Choose rows by id or by status');
     const statuses = WRITABLE_ROW_STATUSES.filter((status) => input.status === undefined || status === ROW_STATUS_OF[input.status]);
-    await this.em.nativeUpdate(
+    await this.changeSession(session, (tx) => tx.nativeUpdate(
       TransactionImportRow,
       { status: { $in: statuses }, transactionImportSessionKey: bySession(session.transactionImportSessionKey), ...(input.rowIds ? { transactionImportRowKey: { $in: input.rowIds } } : {}) },
       { decision: DECISION_OF[input.decision], updatedAt: this.now },
-    );
+    ));
     return this.sessionView(session);
   }
 
@@ -414,16 +414,21 @@ export class TransactionImportService {
     if (unknown.length > 0) throw new BadRequestError('The file has no such account');
     if (create.some((label) => mapping[label] !== undefined)) throw new BadRequestError('Choose an account or a new one, not both');
     for (const accountId of new Set(Object.values(mapping))) await this.writableAccount(scope, accountId);
-    const created = create.length > 0 ? await this.createManualAccounts(scope, session, create) : {};
-    session.accountMapping = { ...(session.accountMapping ?? {}), ...mapping, ...created };
-    const rows = await this.em.find(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { orderBy: { sourceRow: 'asc' } });
-    for (const row of rows) {
-      const label = row.normalized?.sourceAccountLabel;
-      if (label !== undefined && session.accountMapping[label] !== undefined) row.targetAccountKey = accountRef(this.em, session.accountMapping[label]);
-    }
-    await this.classifyStored(scope, session, rows);
-    session.status = transactionImport.isMappingComplete(session.sourceAccounts ?? [], session.accountMapping) ? SESSION_STATUS.READY : SESSION_STATUS.NEEDS_MAPPING;
-    await this.em.flush();
+    const owner = await this.changeSession(session, async (tx) => {
+      const created = create.length > 0 ? await this.createManualAccounts(tx, scope, session, create) : undefined;
+      const accountMapping = { ...(session.accountMapping ?? {}), ...mapping, ...created?.accountKeys };
+      session.accountMapping = accountMapping;
+      const rows = await tx.find(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { orderBy: { sourceRow: 'asc' } });
+      for (const row of rows) {
+        const label = row.normalized?.sourceAccountLabel;
+        if (label !== undefined && accountMapping[label] !== undefined) row.targetAccountKey = accountRef(tx, accountMapping[label]);
+      }
+      await this.classifyStored(scope, session, rows, { em: tx });
+      session.status = transactionImport.isMappingComplete(session.sourceAccounts ?? [], accountMapping) ? SESSION_STATUS.READY : SESSION_STATUS.NEEDS_MAPPING;
+      return created?.owner;
+    });
+    // Recorded once the accounts are stored, so analytics can never abort them.
+    if (owner) for (const _label of create) await recordAccountCreated(this.em, owner, { method: 'import' });
     return this.sessionView(session);
   }
 
@@ -440,8 +445,7 @@ export class TransactionImportService {
     for (const categoryKey of new Set(Object.values(mapping))) {
       if (categoryKey !== null && !(await findAssignableCategory(this.em, scope.tenantKey, categoryKey))) throw new NotFoundError('Category not found');
     }
-    session.categoryMapping = { ...(session.categoryMapping ?? {}), ...mapping };
-    await this.em.flush();
+    await this.changeSession(session, () => { session.categoryMapping = { ...(session.categoryMapping ?? {}), ...mapping }; });
     return this.sessionView(session);
   }
 
@@ -456,10 +460,11 @@ export class TransactionImportService {
     const readable = session.format === 'pdf' ? ['waiting_for_upload'] : ['failed', 'needs_mapping', 'ready', 'waiting_for_upload'];
     if (!restartable && !readable.includes(view.status)) throw new ConflictError('This import cannot be read again now');
     if (view.status === 'waiting_for_upload' && (await this.storage.getObjectSize(session.s3Bucket, session.s3Key).catch(() => undefined)) === undefined) throw new ConflictError('The file has not been uploaded');
-    if (input.options && session.format !== 'pdf') session.options = { ...(session.options ?? {}), ...input.options };
-    session.status = SESSION_STATUS.PARSING;
-    session.errorCode = undefined;
-    await this.em.flush();
+    await this.changeSession(session, () => {
+      if (input.options && session.format !== 'pdf') session.options = { ...(session.options ?? {}), ...input.options };
+      session.status = SESSION_STATUS.PARSING;
+      session.errorCode = undefined;
+    });
     await this.startJob(session, 'parse');
     return this.sessionView(session);
   }
@@ -483,9 +488,10 @@ export class TransactionImportService {
     if (session.statementExtraction?.reconciliation?.status === 'mismatch' && input.acknowledgeMismatch !== true) {
       throw new ConflictError("The statement's balances do not add up; acknowledge the difference to import it anyway", ERROR_CODE.STATEMENT_RECONCILIATION_UNACKNOWLEDGED);
     }
-    session.status = SESSION_STATUS.IMPORTING;
-    session.errorCode = undefined;
-    await this.em.flush();
+    await this.changeSession(session, () => {
+      session.status = SESSION_STATUS.IMPORTING;
+      session.errorCode = undefined;
+    });
     await this.startJob(session, 'commit');
     return this.sessionView(session);
   }
@@ -501,9 +507,10 @@ export class TransactionImportService {
     const view = await this.sessionView(session);
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
     if (!['expired', 'failed', 'needs_mapping', 'ready', 'waiting_for_upload'].includes(view.status) && !stoppable) throw new ConflictError('This import cannot be cancelled now');
-    session.status = SESSION_STATUS.CANCELLED;
-    await this.em.nativeDelete(TransactionImportRow, { transactionImportSessionKey: bySession(session.transactionImportSessionKey) });
-    await this.em.flush();
+    await this.changeSession(session, async (tx) => {
+      session.status = SESSION_STATUS.CANCELLED;
+      await tx.nativeDelete(TransactionImportRow, { transactionImportSessionKey: bySession(session.transactionImportSessionKey) });
+    });
     if (session.format === 'pdf') await this.deleteFile(session);
     return this.sessionView(session);
   }
@@ -785,13 +792,13 @@ export class TransactionImportService {
    * A manual account of the person's for each label, named after it (`importedAccountName`: a label
    * with no text takes the file's name), opening at the balance the file ends on for it.
    */
-  private async createManualAccounts(scope: TransactionImportScope, session: TransactionImportSession, labels: string[]): Promise<Record<string, number>> {
-    const started = await this.em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { populate: ['currencyKey'] });
-    const owner = await this.em.findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { populate: ['currencyKey'] });
-    const rows = await this.em.find(TransactionImportRow, { normalized: { $ne: null }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { fields: ['normalized'] });
+  private async createManualAccounts(em: EntityManager, scope: TransactionImportScope, session: TransactionImportSession, labels: string[]): Promise<{ accountKeys: Record<string, number>; owner: Appuser }> {
+    const started = await em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { populate: ['currencyKey'] });
+    const owner = await em.findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { populate: ['currencyKey'] });
+    const rows = await em.find(TransactionImportRow, { normalized: { $ne: null }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { fields: ['normalized'] });
     const balances = importAccountBalances(rows, labels);
     const now = this.now;
-    const created: Record<string, number> = {};
+    const accountKeys: Record<string, number> = {};
     for (const label of labels) {
       const balance = balances.get(label) ?? 0;
       const account = new Account();
@@ -800,20 +807,19 @@ export class TransactionImportService {
       account.balance = balance;
       account.currencyKey = started.currencyKey;
       account.holderName = getFullName(owner.firstName, owner.lastName);
-      account.tenantKey = tenantRef(this.em, scope.tenantKey);
+      account.tenantKey = tenantRef(em, scope.tenantKey);
       // Its rows are not written yet: the commit back-derives them from this balance, so the
       // account opens at zero before the file's first row, as the file's own account did.
       account.openingBalance = 0;
       account.openingBalanceDate = now;
-      const converted = await convertWithStatus(this.em, balance, started.currencyKey, owner.currencyKey, now, rateScope(scope.tenantKey));
+      const converted = await convertWithStatus(em, balance, started.currencyKey, owner.currencyKey, now, rateScope(scope.tenantKey));
       account.appuserCurrencyBalance = converted.amount;
       account.fxStatus = converted.fxStatus;
-      this.em.persist(account);
-      await this.em.flush();
-      await recordAccountCreated(this.em, owner, { method: 'import' });
-      created[label] = account.accountKey;
+      em.persist(account);
+      await em.flush();
+      accountKeys[label] = account.accountKey;
     }
-    return created;
+    return { accountKeys, owner };
   }
 
   /**
@@ -1151,6 +1157,22 @@ export class TransactionImportService {
 
   private assertReviewable(session: TransactionImportSession): void {
     if (this.isExpired(session) || (session.status !== SESSION_STATUS.READY && session.status !== SESSION_STATUS.NEEDS_MAPPING)) throw new ConflictError('This import is not waiting for review');
+  }
+
+  /**
+   * Make a request's change to `session` in one transaction, under the row lock a commit chunk
+   * takes, and only while the session still has the status the request was checked against. A
+   * commit, a cancel or a new read that got there first answers 409: written over, a commit would
+   * stop part way and leave its transactions without balances. `session` is read again under the
+   * lock, so `change` works on what is stored now.
+   */
+  private async changeSession<T>(session: TransactionImportSession, change: (tx: EntityManager) => Promise<T> | T): Promise<T> {
+    const checked = session.status;
+    return this.em.transactional(async (tx) => {
+      const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: session.transactionImportSessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+      if (locked?.status !== checked) throw new ConflictError('This import has changed meanwhile');
+      return change(tx);
+    });
   }
 
   /**

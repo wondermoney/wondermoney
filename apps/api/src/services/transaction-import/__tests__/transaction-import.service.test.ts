@@ -75,13 +75,13 @@ describe('staged transaction import', () => {
       },
       sendAfter: () => Promise.resolve(null),
     };
-    const service = () => new TransactionImportService(DI.em.fork(), { enqueue, storage, ...extra });
+    const service = (more: Partial<TransactionImportDeps> = {}, em = DI.em.fork()) => new TransactionImportService(em, { enqueue, storage, ...extra, ...more });
     /** Run the last job queued, as the worker would, with the job id pg-boss gave it. */
-    const runLastJob = (jobId?: string) => {
+    const runLastJob = (jobId?: string, more: Partial<TransactionImportDeps> = {}) => {
       const index = sent.length - 1;
       const job = sent[index];
       if (!job) throw new Error('no job queued');
-      return service().run(job.data.correlationId, jobId ?? `job-${index + 1}`, job.data.mode);
+      return service(more).run(job.data.correlationId, jobId ?? `job-${index + 1}`, job.data.mode);
     };
     const upload = (account: Account, text: string) => {
       const key = `account-${account.accountKey}-generic-${objects.size + 1}.csv`;
@@ -607,6 +607,67 @@ describe('staged transaction import', () => {
     await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.status).toBe('cancelled');
     expect(await storedTransactions()).toEqual([]);
+  });
+
+  describe('a request that checked the session before another one moved it', () => {
+    /** Start `request` and hold it at its first write, so its check of the session is already made. */
+    async function heldAtFirstWrite(ctx: ReturnType<typeof setup>, request: (service: TransactionImportService) => Promise<unknown>) {
+      const reached = Promise.withResolvers<void>();
+      const gate = Promise.withResolvers<void>();
+      const em = DI.em.fork();
+      const held = new Proxy(em, {
+        get(target, property) {
+          const value: unknown = Reflect.get(target, property, target);
+          if (typeof value !== 'function') return value;
+          const method = value.bind(target) as (...args: unknown[]) => unknown;
+          if (!['flush', 'nativeDelete', 'nativeUpdate', 'transactional'].includes(String(property))) return method;
+          return async (...args: unknown[]) => {
+            reached.resolve();
+            await gate.promise;
+            return method(...args);
+          };
+        },
+      });
+      const outcome = request(ctx.service({}, held)).then(() => 'done' as const, (error: unknown) => error);
+      await reached.promise;
+      return () => {
+        gate.resolve();
+        return outcome;
+      };
+    }
+
+    it.each<{ name: string; request: (service: TransactionImportService, id: string) => Promise<unknown> }>([
+      { name: 'cancel', request: (service, id) => service.cancel(ownerScope(), id) },
+      { name: 'read again', request: (service, id) => service.parse(ownerScope(), id, {}) },
+      { name: 'choose accounts', request: (service, id) => service.setAccountMapping(ownerScope(), id, {}) },
+      { name: 'choose categories', request: (service, id) => service.setCategoryMapping(ownerScope(), id, {}) },
+      { name: 'skip rows', request: (service, id) => service.decide(ownerScope(), id, { decision: 'skip', status: 'new' }) },
+    ])('$name is refused once a commit is writing, and the commit finishes with its balances', async ({ request }) => {
+      const ctx = setup();
+      const { session: { id } } = await staged(ctx, statement(lines.slice(0, 2)));
+      const release = await heldAtFirstWrite(ctx, (service) => request(service, id));
+      await ctx.service().commit(ownerScope(), id);
+      let outcome: unknown;
+      await ctx.runLastJob(undefined, { chunkSize: 1, onChunk: async (index) => { if (index === 1) outcome = await release(); } });
+
+      expect(outcome).toBeInstanceOf(ConflictError);
+      expect((await ctx.service().get(ownerScope(), id, {})).session).toMatchObject({ counts: { imported: 2 }, status: 'succeeded' });
+      expect((await storedTransactions()).map(({ amount, balance }) => ({ amount, balance }))).toEqual([{ amount: -42.5, balance: -500 }, { amount: 1500, balance: 1000 }]);
+      expect((await db.em().findOneOrFail(Account, { accountKey: household.account.accountKey })).balance).toBe(1000);
+    });
+
+    it.each<{ name: string; request: (service: TransactionImportService, id: string) => Promise<unknown> }>([
+      { name: 'commit', request: (service, id) => service.commit(ownerScope(), id) },
+      { name: 'read again', request: (service, id) => service.parse(ownerScope(), id, {}) },
+    ])('$name does not reopen a session cancelled meanwhile', async ({ request }) => {
+      const ctx = setup();
+      const { session: { id } } = await staged(ctx, statement(lines.slice(0, 2)));
+      const release = await heldAtFirstWrite(ctx, (service) => request(service, id));
+      await ctx.service().cancel(ownerScope(), id);
+
+      expect(await release()).toBeInstanceOf(ConflictError);
+      expect((await ctx.service().get(ownerScope(), id, {})).session.status).toBe('cancelled');
+    });
   });
 
   it('runs the one-step import through a session, reporting the counts the import dialogs read', async () => {
