@@ -10,6 +10,7 @@ import type { transactionImport } from '@wondermoney/shared';
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
@@ -607,6 +608,52 @@ describe('staged transaction import', () => {
     await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.status).toBe('cancelled');
     expect(await storedTransactions()).toEqual([]);
+  });
+
+  describe('balances on an account that already holds transactions', () => {
+    // The file's own balance column is not read: the chain comes from the account's stored rows.
+    const older = '02-09-2026;02-09-2026;LOJA ALFA;10,00;;0,00';
+    const middle = '05-09-2026;05-09-2026;LOJA BETA;20,00;;0,00';
+    const newest = '09-09-2026;09-09-2026;LOJA GAMA;40,00;;0,00';
+    const balances = async () => ({
+      account: (await db.em().findOneOrFail(Account, { accountKey: household.account.accountKey })).balance,
+      rows: (await db.em().find(Transaction, { accountKey: household.account }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionDate: 'ASC' } })).map((row) => row.balance),
+    });
+
+    it('counts a transaction the person hid: its money still moved', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, statement([older, middle]))).session.id);
+      expect(await balances()).toEqual({ account: 1000, rows: [1020, 1000] });
+      await db.em().nativeUpdate(Transaction, { accountKey: household.account, settlementAmount: -20 }, { hidden: true });
+
+      await commitAndRun(ctx, (await staged(ctx, statement([newest]))).session.id);
+      expect(await balances()).toEqual({ account: 960, rows: [1020, 1000, 960] });
+    });
+
+    it('ends as one import after the other when one settles while the other has rows still to settle', async () => {
+      const inTurn = setup();
+      const overlapping = setup();
+      const importNow = async (ctx: ReturnType<typeof setup>, line: string) => commitAndRun(ctx, (await staged(ctx, statement([line]))).session.id);
+      await importNow(inTurn, newest);
+      await importNow(inTurn, older);
+      await importNow(inTurn, middle);
+      const expected = await balances();
+
+      await db.em().nativeDelete(TransactionImportRow, {});
+      await db.em().nativeDelete(TransactionAuditLog, {});
+      await db.em().nativeDelete(Transaction, {});
+      await db.em().nativeUpdate(Account, { accountKey: household.account.accountKey }, { balance: 1000, openingBalance: null });
+      await importNow(overlapping, newest);
+      const late = await staged(overlapping, statement([middle]));
+      await overlapping.service().commit(ownerScope(), late.session.id);
+      const lateJob = overlapping.sent.at(-1);
+      if (!lateJob) throw new Error('no job queued');
+      // After its only chunk, before it settles, the other import runs from start to end.
+      const onChunk = async (index: number) => { if (index === 1) await importNow(overlapping, older); };
+      await overlapping.service({ onChunk }).run(lateJob.data.correlationId, `job-${overlapping.sent.length}`, 'commit');
+
+      expect(await balances()).toEqual(expected);
+    });
   });
 
   describe('a request that checked the session before another one moved it', () => {
