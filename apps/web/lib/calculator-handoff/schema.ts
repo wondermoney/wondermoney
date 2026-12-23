@@ -5,6 +5,7 @@ import {
   countsAsSpending,
   getBudgetableCategories,
 } from "@/lib/utils/categories";
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 
 /**
  * Contract for the cross-app handoff from `wonder.money` calculators into
@@ -24,7 +25,7 @@ const MAX_HANDOFF_TARGET_MONTHS = 1200;
 /** Cent precision at the handoff boundary, with a strictly positive result. */
 export function positiveHandoffAmount(value: number): number | null {
   if (!Number.isFinite(value) || value <= 0) return null;
-  const amount = Math.round(value * 100) / 100;
+  const amount = roundedHundredths(value) / 100;
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
@@ -321,7 +322,6 @@ export function calculatorHandoffMonthlyEquivalent(
   recurrency: CalculatorHandoffRecurrency,
 ): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return recurrency === "ANNUALLY"
-    ? Math.round((amount / 12) * 100) / 100
-    : Math.round(amount * 100) / 100;
+  const cents = roundedHundredths(amount);
+  return (recurrency === "ANNUALLY" ? Math.round(cents / 12) : cents) / 100;
 }
