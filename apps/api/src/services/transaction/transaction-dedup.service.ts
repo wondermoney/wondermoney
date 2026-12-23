@@ -1,6 +1,5 @@
-import type { FilterQuery } from '@mikro-orm/core';
-import type { EntityManager } from '@mikro-orm/core';
-import { generateInternalTransactionId } from '@wondermoney/shared';
+import { type EntityManager, type FilterQuery, raw } from '@mikro-orm/core';
+import { csv, generateInternalTransactionId } from '@wondermoney/shared';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -169,6 +168,45 @@ export async function findImportedTransactionIds(em: Pick<EntityManager, 'find'>
     }
   }
   return found;
+}
+
+/** A transaction stored under one of the ids {@link findTransactionsSharingIds} was given. */
+export interface SharedIdHolder {
+  /** Its file id, or its fingerprint alone when it has no other. */
+  id: string;
+  transaction: Transaction;
+}
+
+/**
+ * For a file import of rows whose ids other transactions may have too (`shared-import-ids.ts`):
+ * every live transaction of the account under one of `ids`, or under a bank parser's own id made
+ * from one of `bases` (what comes before `csv.OWN_ID_SEPARATOR`), oldest first. Hidden and
+ * expired rows count as they do in {@link findImportedTransactionIds}. One query per call.
+ */
+export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>, accountKey: number, { bases, ids }: { bases: readonly string[]; ids: readonly string[] }): Promise<SharedIdHolder[]> {
+  if (ids.length === 0) return [];
+  const madeOf = (column: string) => ({ [raw((alias) => `split_part("${alias}".${column}, '${csv.OWN_ID_SEPARATOR}', 1)`)]: { $in: [...new Set(bases)] } });
+  const unique = [...new Set(ids)];
+  const rows = await em.find(
+    Transaction,
+    {
+      $or: [
+        excludeExpired({ $or: [{ internalTransactionId: { $in: unique } }, madeOf('internal_transaction_id')] } as FilterQuery<Transaction>),
+        { nordigenInternalTransactionId: { $in: unique } },
+        madeOf('nordigen_internal_transaction_id'),
+      ],
+      accountKey,
+      deletedAt: undefined,
+    } as FilterQuery<Transaction>,
+    { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionMerchantKey', 'transactionStatusKey'] },
+  );
+  const [wanted, wantedBases] = [new Set(ids), new Set(bases)];
+  const isWanted = (id: null | string | undefined): id is string => Boolean(id) && (wanted.has(id!) || wantedBases.has(id!.split(csv.OWN_ID_SEPARATOR, 1)[0]!));
+  return rows.flatMap((transaction) => {
+    const fingerprint = isExpiredStatusName(transaction.transactionStatusKey?.name) ? undefined : transaction.internalTransactionId;
+    const id = [transaction.nordigenInternalTransactionId, fingerprint].find(isWanted);
+    return id === undefined ? [] : [{ id, transaction }];
+  });
 }
 
 /**

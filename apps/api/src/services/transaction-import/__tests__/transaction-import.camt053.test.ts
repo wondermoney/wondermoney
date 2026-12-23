@@ -347,4 +347,49 @@ ${entry({ amount: '1.00', creditDebit: 'DBIT', date: '2026-01-15', details: deta
     expect(view.session.errorCode).toBe('doctype');
     expect(view.session.counts).toMatchObject({ new: 0 });
   });
+
+  describe('a bank that numbers the entries of each statement from 1', () => {
+    const numbered = (ntryRef: string, date: string, amount: string, name: string) => entry({ amount, creditDebit: 'DBIT', date, details: detail({ name, remittance: name }), ntryRef });
+    const january = () => statement(numbered('1', '2026-01-31', '1500.00', 'Landlord'));
+    const february = () => statement(numbered('1', '2026-02-20', '99.00', 'Shoe shop'));
+    const statusesOf = async (ctx: ReturnType<typeof setup>, file: string) => (await staged(ctx, file)).rows.items.map((row) => row.status);
+
+    it('imports the next statement\'s entry 1, and finds both again', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+
+      const view = await staged(ctx, february());
+      expect(view.rows.items.map((row) => row.status)).toEqual(['new']);
+      await commitAndRun(ctx, view.session.id);
+
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500, -99]);
+      expect(await db.em().count(Transaction, { nordigenInternalTransactionId: 'camt:1' })).toBe(1);
+      expect(await statusesOf(ctx, january())).toEqual(['duplicate']);
+      expect(await statusesOf(ctx, february())).toEqual(['duplicate']);
+    });
+
+    it('imports it too when both files were reviewed before either was imported', async () => {
+      const ctx = setup();
+      const [first, second] = [await staged(ctx, january()), await staged(ctx, february())];
+      await commitAndRun(ctx, first.session.id);
+      await commitAndRun(ctx, second.session.id);
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500, -99]);
+    });
+
+    it('asks about an entry that agrees with the stored one only on its amount or only on its date', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+
+      expect(await statusesOf(ctx, statement(numbered('1', '2026-02-28', '1500.00', 'Landlord')))).toEqual(['possible_duplicate']);
+      expect(await statusesOf(ctx, statement(numbered('1', '2026-01-31', '12.00', 'Kiosk')))).toEqual(['possible_duplicate']);
+    });
+
+    it('recognises an entry whose amount the person changed', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+      await db.em().nativeUpdate(Transaction, { accountKey: household.account }, { description: 'Rent', editedSettlementAmount: -750, settlementAmount: -750, uneditedSettlementAmount: -1500 });
+
+      expect(await statusesOf(ctx, january())).toEqual(['duplicate']);
+    });
+  });
 });

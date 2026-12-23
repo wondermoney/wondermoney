@@ -3,7 +3,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import type { DecimalSeparator } from '../decimal';
 
 import { fileDecimalSeparator, importAmountFromUnits, parseImportDecimal, roundImportAmountUnits } from './amount';
-import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
+import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow, SharedImportIdentity } from './types';
 
 /**
  * CAMT.053 (ISO 20022 end-of-day bank statement) reader, for the staged import session.
@@ -22,7 +22,9 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  *
  * The external id is the entry's (or detail's) `AcctSvcrRef`, then `NtryRef`, then a date+amount
  * fingerprint marked `externalIdTrusted: false`. A reference repeated inside its statement is a
- * fingerprint too, so a batch never dedups itself.
+ * fingerprint too, so a batch never dedups itself. `NtryRef` only numbers the entries of a
+ * statement, and many banks start again at 1 in the next, so an entry known by it also carries an
+ * id of its own (`sharedIdentity`), for the import to use when another entry holds the reference.
  *
  * ## XXE
  *
@@ -245,7 +247,7 @@ function readEntry(node: XmlNode, line: number, detailLines: number[], detailCur
     detailCursor.index += 1;
     const detailNode = asNode(rawDetail);
     if (!detailNode) continue;
-    entry.details.push(readDetail(detailNode, detailLine));
+    entry.details.push(readDetail(detailNode, detailLine, entry.creditDebit));
   }
   return entry;
 }
@@ -256,7 +258,7 @@ function pathTextNode(node: XmlNode, name: string, child: string): unknown[] {
   return holders.flatMap((holder) => asArray(asNode(holder)?.[child]));
 }
 
-function readDetail(node: XmlNode, line: number): CamtDetail {
+function readDetail(node: XmlNode, line: number, entryCreditDebit: string | undefined): CamtDetail {
   const detail: CamtDetail = { line };
   const acctSvcrRef = pathText(node, 'Refs', 'AcctSvcrRef');
   if (acctSvcrRef) detail.acctSvcrRef = acctSvcrRef;
@@ -265,7 +267,7 @@ function readDetail(node: XmlNode, line: number): CamtDetail {
   if (amount?.currency) detail.currency = amount.currency;
   const creditDebit = pathText(node, 'CdtDbtInd');
   if (creditDebit) detail.creditDebit = creditDebit.toUpperCase();
-  const counterparty = readCounterparty(node);
+  const counterparty = readCounterparty(node, detail.creditDebit ?? entryCreditDebit);
   if (counterparty) detail.counterparty = counterparty;
   const remittance = readRemittance(node);
   if (remittance) detail.remittance = remittance;
@@ -277,17 +279,15 @@ function readDetail(node: XmlNode, line: number): CamtDetail {
 /**
  * The other party's name: `Cdtr` for money out and `Dbtr` for money in, each either directly
  * (`Cdtr/Nm`) or through the party choice (`Cdtr/Pty/Nm`), with the other side as the fallback.
+ * `creditDebit` is the detail's own direction, or its entry's when only the entry states one.
  */
-function readCounterparty(node: XmlNode): string | undefined {
+function readCounterparty(node: XmlNode, creditDebit: string | undefined): string | undefined {
   const parties = asNode(node['RltdPties']);
   if (!parties) return undefined;
   const nameOf = (side: string) => firstText(parties, [[side, 'Nm'], [side, 'Pty', 'Nm']]);
-  const out = node['CdtDbtInd'] !== undefined ? textOf(node['CdtDbtInd'])?.toUpperCase() === 'DBIT' : undefined;
   const creditor = nameOf('Cdtr');
   const debtor = nameOf('Dbtr');
-  if (out === true) return creditor ?? debtor;
-  if (out === false) return debtor ?? creditor;
-  return creditor ?? debtor;
+  return creditDebit === 'CRDT' ? (debtor ?? creditor) : (creditor ?? debtor);
 }
 
 /** The unstructured remittance lines, joined; a structured remittance falls back to its reference. */
@@ -318,6 +318,8 @@ interface RowDraft {
   currency?: string;
   date?: Date;
   idCandidate?: string;
+  /** `idCandidate` is the entry's `NtryRef`, which another statement may use again. */
+  idIsEntryNumber?: boolean;
   merchant?: string;
   raw: Record<string, unknown>;
   remittance?: string;
@@ -400,6 +402,7 @@ function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decim
       currency,
       date,
       idCandidate: entry.acctSvcrRef ?? entry.ntryRef,
+      idIsEntryNumber: entry.acctSvcrRef === undefined,
       merchant: clean(first?.counterparty, 255),
       raw: rawOf(entry, first),
       remittance: first?.remittance ?? first?.additionalInfo ?? entry.additionalInfo,
@@ -446,6 +449,9 @@ function rowsOf(drafts: RowDraft[], label: string | undefined): ParsedImportRow[
       occurrences.set(key, occurrence + 1);
       externalId = `camt053-fp:${key}|${occurrence}`;
     }
+    const sharedIdentity: SharedImportIdentity | undefined = trusted && draft.idIsEntryNumber
+      ? { basis: 'reference', id: externalId, ownId: `camt053-ref:${draft.date.toISOString().slice(0, 10)}|${draft.amount.toFixed(2)}|${draft.idCandidate!.slice(0, 200)}` }
+      : undefined;
     const normalized: NormalizedImportRow = {
       amount: draft.amount,
       date: draft.date.toISOString(),
@@ -454,6 +460,7 @@ function rowsOf(drafts: RowDraft[], label: string | undefined): ParsedImportRow[
       externalIdTrusted: trusted,
       ...(draft.currency ? { currency: draft.currency } : {}),
       ...(merchant ? { merchant } : {}),
+      ...(sharedIdentity ? { sharedIdentity } : {}),
       ...(label ? { sourceAccountLabel: label } : {}),
     };
     return { normalized, raw: draft.raw, sourceRow: draft.sourceRow };

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { DriverException, LockMode, raw, type RequiredEntityData } from '@mikro-orm/core';
+import { DriverException, type FilterQuery, LockMode, raw, type RequiredEntityData } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 import { type AnalyticsImportFailureReason, type AnalyticsImportRowFailureClass, transactionImport } from '@wondermoney/shared';
@@ -50,6 +50,7 @@ import { importedAccountName } from './imported-account-name';
 import { findLikelyDuplicateCandidates } from './likely-duplicate-candidates';
 import { type LikelyDuplicateRow, matchLikelyDuplicates } from './likely-duplicate-match';
 import { type OpenPdf, PdfStatementError, readPdfStatement, type ReadStatementPage } from './pdf-statement/pdf-statement-reader';
+import { settleSharedIds, type SharedIdOutcome, type SharedIdRow } from './shared-import-ids';
 import { statementImportAdapter, StatementUnreadableError, toStatementLine } from './statement-import-adapter';
 
 /**
@@ -245,6 +246,13 @@ export interface TransactionImportStorage {
 export interface TransactionImportView {
   rows: { items: TransactionImportRowView[]; page: number; pageSize: number; total: number };
   session: TransactionImportSessionView;
+}
+
+/** A row's status against its target account; `externalId` when that settles which id it is known by. */
+interface ClassifiedRow {
+  externalId?: string;
+  matched: null | number;
+  status: transactionImport.ImportRowStatus;
 }
 
 /** What a commit did, in the shape the one-step import reported on its operation. */
@@ -621,7 +629,7 @@ export class TransactionImportService {
           decision: decisionOf(defaultDecision(session, outcome.status, outcome.matched !== null)),
           error: row.error?.slice(0, 500) ?? null,
           matchedTransactionKey: outcome.matched,
-          normalized: row.error === undefined ? (row.normalized ?? null) : null,
+          normalized: row.error === undefined && row.normalized ? { ...row.normalized, externalId: outcome.externalId ?? row.normalized.externalId } : null,
           raw: row.raw,
           sourceRow: row.sourceRow,
           status: ROW_STATUS_OF[outcome.status],
@@ -825,12 +833,14 @@ export class TransactionImportService {
    * when its id is on the account already or earlier in the file, `possible_duplicate` when no id
    * matched but the account holds a transaction it likely repeats (with that transaction, or with
    * none when several could be it), else `new` (also while its account is not chosen yet). A
-   * transaction an id matched is not a candidate for another row's likely match.
+   * transaction an id matched is not a candidate for another row's likely match. A row whose id
+   * other transactions may have too comes back with the `externalId` it is known by
+   * (`shared-import-ids.ts`).
    */
-  private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], em = this.em): Promise<Map<number, { matched: null | number; status: transactionImport.ImportRowStatus }>> {
+  private async classify(scope: TransactionImportScope, rows: { normalized?: null | transactionImport.NormalizedImportRow; sourceRow: number; target: null | number }[], em = this.em): Promise<Map<number, ClassifiedRow>> {
     const existing = new Map<number, Map<string, number>>();
     const byAccount = new Map<number, string[]>();
-    for (const row of rows) if (row.normalized && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
+    for (const row of rows) if (row.normalized && !row.normalized.sharedIdentity && row.target !== null && row.normalized.externalId) byAccount.set(row.target, [...(byAccount.get(row.target) ?? []), row.normalized.externalId]);
     for (const [accountKey, ids] of byAccount) {
       const found = new Map<string, number>();
       for (let start = 0; start < ids.length; start += ROW_BATCH_SIZE) {
@@ -838,8 +848,12 @@ export class TransactionImportService {
       }
       existing.set(accountKey, found);
     }
+    const sharing = new Map<number, SharedIdRow[]>();
+    for (const { normalized, sourceRow, target } of rows) if (normalized?.sharedIdentity && target !== null) sharing.set(target, [...(sharing.get(target) ?? []), { key: sourceRow, normalized }]);
+    const settled = new Map<number, SharedIdOutcome>();
+    for (const [accountKey, accountRows] of sharing) for (const [sourceRow, found] of await settleSharedIds(em, accountKey, accountRows)) settled.set(sourceRow, found);
     const seen = new Map<number, Set<string>>();
-    const outcome = new Map<number, { matched: null | number; status: transactionImport.ImportRowStatus }>();
+    const outcome = new Map<number, ClassifiedRow>();
     /** Rows no id matched, by target account: they may still repeat a transaction there. */
     const unmatched = new Map<number, { normalized: transactionImport.NormalizedImportRow; sourceRow: number }[]>();
     const claimed = new Map<number, Set<number>>();
@@ -851,6 +865,13 @@ export class TransactionImportService {
       }
       if (row.target === null) {
         outcome.set(row.sourceRow, { matched: null, status: 'new' });
+        continue;
+      }
+      const shared = settled.get(row.sourceRow);
+      if (shared) {
+        outcome.set(row.sourceRow, shared);
+        if (shared.matched !== null) claimed.set(row.target, (claimed.get(row.target) ?? new Set()).add(shared.matched));
+        else unmatched.set(row.target, [...(unmatched.get(row.target) ?? []), { normalized, sourceRow: row.sourceRow }]);
         continue;
       }
       const externalId = normalized.externalId;
@@ -870,8 +891,8 @@ export class TransactionImportService {
       const likelyRows = accountRows.map(({ normalized, sourceRow }): LikelyDuplicateRow => ({ amount: normalized.amount, currency: normalized.currency ?? currency, date: normalized.date, name: normalized.merchant ?? normalized.description, sourceRow }));
       const likely = matchLikelyDuplicates(likelyRows, candidates, { claimed: claimed.get(accountKey) });
       for (const [sourceRow, match] of likely) {
-        if (match.status === 'match') outcome.set(sourceRow, { matched: match.transactionKey, status: 'possible_duplicate' });
-        else if (match.status === 'ambiguous') outcome.set(sourceRow, { matched: null, status: 'possible_duplicate' });
+        if (match.status === 'match') outcome.set(sourceRow, { ...outcome.get(sourceRow), matched: match.transactionKey, status: 'possible_duplicate' });
+        else if (match.status === 'ambiguous') outcome.set(sourceRow, { ...outcome.get(sourceRow), matched: null, status: 'possible_duplicate' });
       }
     }
     return outcome;
@@ -893,6 +914,7 @@ export class TransactionImportService {
       if (!keepChoices || (row.status !== ROW_STATUS.DUPLICATE && next.status === 'duplicate')) {
         row.decision = decisionOf(defaultDecision(session, next.status, next.matched !== null));
       }
+      if (row.normalized && next.externalId !== undefined) row.normalized = { ...row.normalized, externalId: next.externalId };
       row.status = ROW_STATUS_OF[next.status];
       row.matchedTransactionKey = next.matched === null ? null : transactionRef(em, next.matched);
     }
@@ -1068,6 +1090,7 @@ export class TransactionImportService {
    * chose to import although it repeats a stored id keeps that id as its fingerprint only. A
    * possible duplicate the person chose to import is written as a new row: no id matched it.
    * A row in a file category with a category to import as gets it ({@link categorizeFromFile}).
+   * Rows whose ids other transactions may have too are settled again first ({@link resettleSharedIds}).
    */
   private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number): Promise<void> {
     const contexts = new Map<number, StatementWriteContext>();
@@ -1083,6 +1106,7 @@ export class TransactionImportService {
       byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row]);
     }
     for (const [accountKey, accountRows] of byAccount) {
+      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows);
       let context = contexts.get(accountKey);
       if (!context) {
         // A fresh context per chunk: a merchant created in a chunk that rolled back does not exist.
@@ -1096,7 +1120,9 @@ export class TransactionImportService {
       const heldByDeleted = await findDeletedTransactionIds(tx, accountKey, ids);
       for (const row of accountRows) {
         const normalized = row.normalized!;
-        const arrived = unmatched(row) ? stored.get(normalized.externalId) : undefined;
+        const shared = resettled.get(row.transactionImportRowKey);
+        const nowStored = shared ? (shared.status === 'duplicate' ? shared.matched : null) : stored.get(normalized.externalId);
+        const arrived = unmatched(row) ? (nowStored ?? undefined) : undefined;
         if (arrived !== undefined) {
           row.status = ROW_STATUS.SKIPPED;
           row.matchedTransactionKey = transactionRef(tx, arrived);
@@ -1121,6 +1147,34 @@ export class TransactionImportService {
       }
     }
     await categorizeFromFile(tx, categorized, importer);
+  }
+
+  /**
+   * Settle again, as the account is now, the rows whose ids other transactions may have too:
+   * another import may have stored some since the review. Every row of the session under the same
+   * ids takes part, those skipped or written by an earlier chunk too, since each accounts for one
+   * transaction. The account is locked first, so two imports settle and write one after the other.
+   * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`.
+   */
+  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[]): Promise<Map<number, SharedIdOutcome>> {
+    const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
+    if (ids.length === 0) return new Map();
+    await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    const siblings = await tx.find(TransactionImportRow, {
+      normalized: { sharedIdentity: { id: { $in: ids } } },
+      targetAccountKey: accountKey,
+      transactionImportSessionKey: rows[0]!.transactionImportSessionKey,
+    } as FilterQuery<TransactionImportRow>, { orderBy: { sourceRow: 'asc' } });
+    const settled = await settleSharedIds(tx, accountKey, siblings.map((row) => ({
+      importedAs: keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined,
+      key: row.transactionImportRowKey,
+      normalized: row.normalized!,
+    })));
+    for (const row of rows) {
+      const outcome = settled.get(row.transactionImportRowKey);
+      if (row.normalized && outcome) row.normalized = { ...row.normalized, externalId: outcome.externalId };
+    }
+    return settled;
   }
 
   /**

@@ -1,4 +1,5 @@
 import Big from 'big.js';
+import { tellRepeatedRowsApart } from './repeated-rows';
 import { type TransactionsParserResult, TransactionStatus } from './types';
 import { extractDataFromTransactionDescription } from '../../../entities/transactions/extract-description';
 import { generateInternalTransactionId } from '../../../entities/transactions/generate-internal-id';
@@ -21,7 +22,7 @@ const END_ROW = undefined;
 const montepioParser = (
   data: MontepioTransaction[]
 ): TransactionsParserResult => {
-  return data.slice(START_ROW, END_ROW).map((t, index) => {
+  return tellRepeatedRowsApart(data.slice(START_ROW, END_ROW).map((t, index) => {
     const descriptionDirty = t[2];
     const { merchant, type } = extractDataFromTransactionDescription(
       'montepio',
@@ -55,7 +56,7 @@ const montepioParser = (
       descriptionDirty: descriptionDirty,
       internalTransactionId,
     };
-  });
+  }));
 };
 
 export default montepioParser;

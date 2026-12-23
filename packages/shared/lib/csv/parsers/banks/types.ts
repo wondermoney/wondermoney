@@ -3,6 +3,7 @@ import type { BankinterTransaction } from './bankinter';
 import type { MillenniumBcpTransaction } from './bcp';
 import type { BpiTransaction } from './bpi';
 import type { MontepioTransaction } from './montepio';
+import type { SharedImportIdentity } from '../../../import/types';
 
 export enum TransactionStatus {
   BOOKED = 'BOOKED',
@@ -40,6 +41,7 @@ export interface Transaction {
   balance?: Big;
   descriptionDirty: string;
   internalTransactionId: string;
+  sharedIdentity: SharedImportIdentity;
 }
 
 export type TransactionsParserResult = Array<Transaction>;
