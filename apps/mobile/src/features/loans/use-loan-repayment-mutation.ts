@@ -3,6 +3,9 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
+import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
+import { isTransactionReportQueryForEpoch } from '@/features/reports/query-keys'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import { type FrozenRepaymentWrite, freezeRepaymentWrite } from './loan-repayment-allocation'
@@ -11,7 +14,7 @@ import {
   createLinkLoanRepaymentEndpoint,
   createUpdateLoanRepaymentEndpoint,
 } from './loans-contract'
-import { loanKey, loanRepaymentCandidatesKey, loanRepaymentsKey, loanOverviewKey, loansKey } from './query-keys'
+import { loanKey, loanProjectionKey, loanRepaymentCandidatesKey, loanRepaymentsKey, loanOverviewKey, loansKey } from './query-keys'
 
 export type RepaymentWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'conflict' | 'invalid' | 'unknown' | 'general'
 
@@ -21,6 +24,9 @@ export const isRepaymentDerivedQueryForEpoch = (queryKey: readonly unknown[], ep
   (queryKey[0] === 'transactions' && queryKey[1] === epochId)
   || (queryKey[0] === 'account-insights' && queryKey[1] === epochId && repaymentAffectedInsightFamilies.has(queryKey[2]))
   || isBudgetQueryForEpoch(queryKey, epochId)
+  || isTransactionReportQueryForEpoch(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
+  || isManualAssetQueryOfEpoch(epochId)({ queryKey })
   // Net worth with its history chart and member filters, which show the same balance.
   || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
 )
@@ -76,6 +82,7 @@ export function useLoanRepaymentMutation() {
               queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, write.loanId), exact: true }),
+              queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, write.loanId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanRepaymentsKey(runtime.epochId, write.loanId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanRepaymentCandidatesKey(runtime.epochId, write.loanId), exact: true }),
               queryClient.invalidateQueries({ predicate: (query) => isRepaymentDerivedQueryForEpoch(query.queryKey, runtime.epochId) }),

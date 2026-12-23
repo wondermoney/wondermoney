@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import {
@@ -41,6 +42,7 @@ export function refreshAfterWrite(queryClient: QueryClient, epochId: number, ass
     queryClient.invalidateQueries({ queryKey: manualAssetsKey(epochId), exact: true }),
     ...(assetId === undefined ? [] : [queryClient.invalidateQueries({ queryKey: manualAssetKey(epochId, assetId), exact: true })]),
     queryClient.invalidateQueries({ queryKey: ['net-worth', epochId] }),
+    queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(epochId) }),
   ])
 }
 

@@ -6,14 +6,14 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 
 import { createEditTransactionAmountEndpoint, freezeTransferEdit, type TransferEditDraft } from './transactions-contract'
-import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
+import { isTransactionRowsAffectedQuery } from './use-create-manual-transaction'
 
 /**
- * What re-typing a transaction changes: everything a manual transaction touches (the lists,
- * balances, home cash flow, budgets) and every report, since transfers are left out of them.
+ * Re-typing a transaction changes the lists, home cash flow, budgets and reports
+ * that exclude transfers. It does not move a linked goal balance.
  */
 export const isTransferEditAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
-  isManualTransactionAffectedQuery(queryKey, epochId)
+  isTransactionRowsAffectedQuery(queryKey, epochId)
   || (queryKey[0] === 'reports' && queryKey[1] === epochId)
 )
 

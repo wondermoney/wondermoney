@@ -130,6 +130,15 @@ describe('loan metadata editor', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith({ openingPrincipalBalance: 1234.56 }))
   })
 
+  it('does not silently keep a cleared opening balance while saving a rename', async () => {
+    const { view } = await renderEditor({})
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Renamed loan')
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '1500')
+    expect(view.getByRole('button', { name: 'Save details' })).toBeEnabled()
+  })
+
   it('keeps Save disabled for a principal it cannot read', async () => {
     const save = jest.fn()
     const { view } = await renderEditor({ onSaveLoan: save })

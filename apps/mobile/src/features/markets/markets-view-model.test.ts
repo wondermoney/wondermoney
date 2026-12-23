@@ -111,6 +111,11 @@ describe('buildWatchlistRows', () => {
     expect(rows).toEqual([{ symbol: 'AAPL', quote, quoteStatus: 'loaded' }])
   })
 
+  it('identifies the failed symbol instead of displaying a cached quote as current after a refresh error', () => {
+    const rows = buildWatchlistRows(['AAPL'], [{ data: quote, isPending: false, isError: true }])
+    expect(rows).toEqual([{ symbol: 'AAPL', quote: null, quoteStatus: 'error' }])
+  })
+
   it('marks a row errored (degraded, still present) when its quote query fails without data', () => {
     const rows = buildWatchlistRows(['ZZZZ'], [{ data: undefined, isPending: false, isError: true }])
     expect(rows).toEqual([{ symbol: 'ZZZZ', quote: null, quoteStatus: 'error' }])

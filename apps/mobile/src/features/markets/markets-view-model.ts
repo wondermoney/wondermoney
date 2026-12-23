@@ -151,7 +151,8 @@ export function buildWatchlistRows(
     const result = quoteResults[index]
     const logo = logos?.has(symbol) ? { logoUrl: logos.get(symbol) ?? null } : {}
     if (!result || result.isPending) return { symbol, ...logo, quote: null, quoteStatus: 'loading' }
-    if (result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded' }
+    // A failed refetch can still carry yesterday's cached quote.
+    if (!result.isError && result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded' }
     return { symbol, ...logo, quote: null, quoteStatus: 'error' }
   })
 }

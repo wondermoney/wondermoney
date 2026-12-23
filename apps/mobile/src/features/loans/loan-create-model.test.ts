@@ -10,6 +10,12 @@ const draft: LoanCreateDraft = {
 }
 
 describe('buildLoanCreatePayload', () => {
+  it('rounds a half basis point up when storing a mortgage rate', () => {
+    expect(buildLoanCreatePayload({ ...draft, annualInterestRateBps: '1.005' })).toMatchObject({
+      success: true, payload: { annualInterestRateBps: 101 },
+    })
+  })
+
   it('trims text fields and coerces numeric strings into the write payload', () => {
     const result = buildLoanCreatePayload(draft)
     expect(result).toEqual({
