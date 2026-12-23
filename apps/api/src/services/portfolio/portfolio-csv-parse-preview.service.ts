@@ -69,6 +69,7 @@ export default class PortfolioCsvParsePreviewService {
 
     const { rows } = classification;
     const persistedRows: PortfolioImportRow[] = [];
+    const seenInternalTransactionIds = new Set<string>();
     let readyRows = 0;
     let duplicateRows = 0;
     let invalidRows = 0;
@@ -92,7 +93,9 @@ export default class PortfolioCsvParsePreviewService {
       }
 
       const internalTransactionId = String(normalized.internalTransactionId);
-      const existing = await DI.em.findOne(FinancialTransaction, { internalTransactionId });
+      // The file names each trade itself here, so a repeated id is the same trade, as the import treats it.
+      const existing = seenInternalTransactionIds.has(internalTransactionId) || await DI.em.findOne(FinancialTransaction, { internalTransactionId });
+      seenInternalTransactionIds.add(internalTransactionId);
       previewRow.internalTransactionId = internalTransactionId;
       previewRow.normalizedJson = normalized;
 
