@@ -70,6 +70,7 @@ export type GoalDetailScreenProps = Readonly<{
   onLoadMore: () => void | Promise<unknown>
   onLogout: () => void | Promise<void>
   accountContext: GoalAccountContextState
+  onRetryAccounts?: () => void | Promise<void>
   mutationPending: boolean
   goalWriteUnknown: boolean
   isGoalWriteBlocked: () => boolean
@@ -107,7 +108,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accountContext, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -224,7 +225,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accoun
           <Section title={t('goalDetail.linkedAccount')} variant="open">
             <Text tone="muted" variant="meta">{t('goalDetail.accountContextNote')}</Text>
             {goal.editable ? (
-              <AccountContextEditor goal={goal} state={accountContext} pending={mutationPending} disabled={mutationDisabled} isGoalWriteBlocked={isGoalWriteBlocked} onLink={onLinkAccount} onUnlink={onUnlinkAccount} />
+              <AccountContextEditor goal={goal} state={accountContext} pending={mutationPending} disabled={mutationDisabled} isGoalWriteBlocked={isGoalWriteBlocked} onLink={onLinkAccount} onUnlink={onUnlinkAccount} onRetry={onRetryAccounts} />
             ) : (
               <Text variant="meta">
                 {goal.linkedAccounts.length > 0
@@ -515,17 +516,18 @@ function Field({ label, hint, value, onChange, editable, money = false, maxLengt
   )
 }
 
-function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlocked, onLink, onUnlink }: { goal: GoalDetailViewModel; state: GoalAccountContextState; pending: boolean; disabled: boolean; isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']; onLink: GoalDetailScreenProps['onLinkAccount']; onUnlink: GoalDetailScreenProps['onUnlinkAccount'] }) {
+function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlocked, onLink, onUnlink, onRetry }: { goal: GoalDetailViewModel; state: GoalAccountContextState; pending: boolean; disabled: boolean; isGoalWriteBlocked: GoalDetailScreenProps['isGoalWriteBlocked']; onLink: GoalDetailScreenProps['onLinkAccount']; onUnlink: GoalDetailScreenProps['onUnlinkAccount']; onRetry?: GoalDetailScreenProps['onRetryAccounts'] }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const linkedIds = useMemo(() => new Set(goal.linkedAccounts.map(({ accountId }) => accountId)), [goal.linkedAccounts])
   const available = state.accounts.filter(({ accountId }) => accountId > 0 && !linkedIds.has(accountId))
   const [selected, setSelected] = useState<number | null>(null)
   const [failure, setFailure] = useState<GoalWriteFailure | null>(null)
+  const selectedAccount = available.find(({ accountId }) => accountId === selected)
   const link = async () => {
-    if (selected === null || disabled) return
+    if (!selectedAccount || disabled) return
     setFailure(null)
-    try { await onLink(selected); setSelected(null) } catch (error) { setFailure(classifyGoalWriteFailure(error)) }
+    try { await onLink(selectedAccount.accountId); setSelected(null) } catch (error) { setFailure(classifyGoalWriteFailure(error)) }
   }
   const confirmUnlink = (account: GoalAccountOption) => Alert.alert(
     t('goalDetail.accounts.unlinkTitle', { account: account.name ?? t('goals.unnamedAccount') }),
@@ -560,7 +562,9 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
         </Card>
       ) : null}
       {state.status === 'loading' ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('goalDetail.accounts.loading')}</Text> : null}
-      {state.status === 'error' || state.status === 'invalid-response' ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t(`goalDetail.accounts.${state.status}`)}</Text> : null}
+      {state.status === 'error' || state.status === 'invalid-response' ? (
+        <Notice action={onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null} message={t(`goalDetail.accounts.${state.status}`)} />
+      ) : null}
       {state.status === 'loaded' && available.length === 0 && goal.linkedAccounts.length === 0 ? <Text tone="muted" variant="meta">{t('goalDetail.accounts.noneAvailable')}</Text> : null}
       {available.length > 0 ? (
         <View style={[styles.choices, { borderColor: palette.input }]}>
@@ -590,7 +594,7 @@ function AccountContextEditor({ goal, state, pending, disabled, isGoalWriteBlock
         </View>
       ) : null}
       {available.length > 0 ? (
-        <Button block disabled={selected === null || disabled} icon="link" label={pending ? t('goalDetail.accounts.linking') : t('goalDetail.accounts.link')} onPress={link} />
+        <Button block disabled={!selectedAccount || disabled} icon="link" label={pending ? t('goalDetail.accounts.linking') : t('goalDetail.accounts.link')} onPress={link} />
       ) : null}
     </View>
   )

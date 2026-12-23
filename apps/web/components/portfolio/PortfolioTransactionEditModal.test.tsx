@@ -10,6 +10,7 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 import messages from "../../messages/en/common.json";
 import PortfolioTransactionEditModal from "./PortfolioTransactionEditModal";
 
+const mutateAsync = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({
     isLoading: false,
@@ -28,7 +29,7 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
   }),
 }));
 vi.mock("@/lib/api/portfolio/useUpdatePortfolioTransaction", () => ({
-  default: () => ({ mutateAsync: vi.fn() }),
+  default: () => ({ mutateAsync }),
 }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({
   useRateLimitToast: () => () => false,
@@ -51,16 +52,17 @@ beforeAll(() => {
     removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mutateAsync.mockReset();
+});
 
 const typeLabel = (name: string) =>
   String(
     messages[`financial-transaction-type-${name}` as keyof typeof messages],
   );
 
-/** Opens the row's type select and returns the names of the types it offers. */
-async function offeredTypes(financialTransactionTypeId: number) {
-  const user = userEvent.setup();
+function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -74,14 +76,20 @@ async function offeredTypes(financialTransactionTypeId: number) {
             quantity: "2",
             unitPrice: "100",
             transactionDate: "2026-07-17T00:00:00.000Z",
-            financialTransactionTypeId,
+            financialTransactionTypeId: 1,
             settlementCurrencyId: 151,
+            ...data,
           }}
         />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
+}
 
+/** Opens the row's type select and returns the names of the types it offers. */
+async function offeredTypes(financialTransactionTypeId: number) {
+  const user = userEvent.setup();
+  renderEditor({ financialTransactionTypeId });
   const current = ["BUY", "SELL", "DIVIDEND"][financialTransactionTypeId - 1]!;
   const trigger = screen
     .getAllByRole("combobox")
@@ -107,4 +115,31 @@ test("a sell can be switched to a buy, and to nothing else", async () => {
 
 test("a dividend offers no trade types", async () => {
   assert.deepEqual(await offeredTypes(3), ["DIVIDEND"]);
+});
+
+test("requires a currency when adding an original price to an existing trade", async () => {
+  renderEditor();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: messages["add-original-currency-and-amount"] }));
+  const price = document.querySelector<HTMLInputElement>('input[name="originalUnitPrice"]');
+  assert.ok(price);
+  await user.type(price, "85");
+  assert.equal(price.value, "85");
+  await user.click(screen.getByRole("button", { name: messages.save }));
+
+  assert.ok(await screen.findByText(messages["invalid-currency"]));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+});
+
+test("keeps a saved fee rebate when editing only the trade notes", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor({ feeAmount: "-2.50", feeCurrencyId: 151 });
+  const user = userEvent.setup();
+  assert.equal(screen.getByRole("switch", { name: messages["add-fees"] }).getAttribute("aria-checked"), "true");
+  await user.type(screen.getByRole("textbox", { name: messages.notes }), "Fee credited by broker");
+  await user.click(screen.getByRole("button", { name: messages.save }));
+
+  assert.equal(mutateAsync.mock.calls.length, 1);
+  assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeAmount, -2.5);
+  assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeCurrencyId, "151");
 });

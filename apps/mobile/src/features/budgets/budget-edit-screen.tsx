@@ -11,7 +11,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
 
-import { budgetMetadataWriteSchema } from './budgets-contract'
+import { budgetMetadataWriteSchema, type BudgetMetadataWrite } from './budgets-contract'
 import { classifyBudgetDeleteFailure, type BudgetDeleteFailure } from './use-budget-delete-mutation'
 import { classifyBudgetWriteFailure, type BudgetWriteFailure } from './use-budget-metadata-mutation'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -38,7 +38,7 @@ type Props = Readonly<{
   state: BudgetEditViewState
   onBack: () => void
   onRetry: () => void | Promise<void>
-  onSaveMetadata: (value: { name: string; description: string; periodStartDay?: number; rolloverCarriesOverspend?: boolean }) => Promise<void>
+  onSaveMetadata: (value: BudgetMetadataWrite) => Promise<void>
   onDeleteBudget?: () => Promise<void>
   deletePending?: boolean
   pending: boolean
@@ -73,7 +73,9 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
   const [startDay, setStartDay] = useState(model.periodStartDay)
   const [failure, setFailure] = useState<BudgetWriteFailure | null>(null)
   const [deleteFailure, setDeleteFailure] = useState<BudgetDeleteFailure | null>(null)
-  const dirty = name !== savedName || description !== savedDescription || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay
+  const nameChanged = name.trim() !== savedName.trim()
+  const descriptionChanged = description !== savedDescription
+  const dirty = nameChanged || descriptionChanged || carryOverspend !== savedCarryOverspend || startDay !== savedStartDay
   const locked = pending || deletePending
 
   const deleteBudget = async () => {
@@ -103,9 +105,10 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
   const saveMetadata = async () => {
     if (!dirty || pending) return
     // Only a changed setting is sent, so a rename stays a rename.
+    const trimmedName = name.trim()
     const candidate = {
-      name: name.trim(),
-      description,
+      ...(nameChanged ? { name: trimmedName } : {}),
+      ...(descriptionChanged ? { description } : {}),
       ...(startDay !== null && startDay !== savedStartDay ? { periodStartDay: startDay } : {}),
       ...(carryOverspend !== null && carryOverspend !== savedCarryOverspend ? { rolloverCarriesOverspend: carryOverspend } : {}),
     }
@@ -113,8 +116,8 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
     setFailure(null)
     try {
       await onSaveMetadata(candidate)
-      setName(candidate.name)
-      setSavedName(candidate.name)
+      setName(trimmedName)
+      setSavedName(trimmedName)
       setSavedDescription(description)
       setSavedCarryOverspend(carryOverspend)
       setSavedStartDay(startDay)

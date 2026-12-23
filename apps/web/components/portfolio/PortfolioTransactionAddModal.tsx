@@ -24,6 +24,7 @@ import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import { requireOriginalTradePrice } from "@/lib/portfolio/transaction-original-price";
 import { buildCurrencyOptions } from "@/lib/utils/currency-field";
 import {
   formatLocaleNumberInput,
@@ -66,7 +67,7 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       financialTransactionTypeId: z.string().min(1, t("invalid-type")),
       brokerId: z.string().optional(),
       assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
-      assetSymbol: z.string(),
+      assetSymbol: z.string().trim().min(1, t("invalid-ticker")),
       taxExempt: z.boolean().optional(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),
@@ -82,23 +83,7 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       hasFees: z.boolean().default(false),
       addOriginalCurrency: z.boolean().default(false),
     })
-    .superRefine((data, ctx) => {
-      if (!data.addOriginalCurrency) return;
-      // Both values are needed to record an original trade price.
-      if (data.originalUnitPrice == null || data.originalUnitPrice <= 0) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["originalUnitPrice"],
-          message: t("invalid-amount"),
-        });
-      } else if (!data.originalCurrencyId) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["originalUnitPrice"],
-          message: t("invalid-currency"),
-        });
-      }
-    });
+    .superRefine(requireOriginalTradePrice(t));
 
 type FormSchema = ReturnType<typeof createFormSchema>;
 type FormProps = z.infer<FormSchema>;
