@@ -23,8 +23,8 @@ are compiled into the image and require rebuilding when changed.
 
 Provide `INDEXNOW_KEY` through the application's runtime environment to retain
 `/indexnow-key.txt`. Image builds never submit IndexNow notifications: the image may
-only be under review. Run `scripts/indexnow-submit.mjs` from a matching built source
-checkout with `INDEXNOW_SUBMIT=1` after a production deployment serves that key.
+only be under review. The workflow's deploy job submits the pages a deployment changed,
+once it is live (`packages/indexnow/deploy.ts`).
 
 On `main`, the Docs container image workflow's deploy job points the Coolify application at that build's
 unique tag and waits for the deployment to finish (`.github/scripts/coolify-deploy.sh`, as

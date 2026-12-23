@@ -48,7 +48,7 @@ proxy.ts               # Next 16 request gate/rewrites, not middleware.ts
 - `lib/source.ts` is shared by pages, search, Markdown/LLM output, and OG generation; content-shape changes affect all surfaces.
 - `.source` and generated collection/types output are build products; regenerate through scripts instead of hand-editing.
 - A sitemap `lastmod` is the date the page's source last changed, never the build time: `app/sitemap.ts` reads it from `content/lastmod.json`. After adding, editing, moving or deleting a docs page, a legal page or the home page, run `pnpm --filter @wondermoney/docs lastmod` and commit the manifest; `pnpm lint` (and `lib/lastmod.test.ts`) fail while it is stale. On a merge conflict in it, take either side and run the command again. The image build has no git history, so nothing reads git at build time.
-- `pnpm build` ends with `scripts/indexnow-submit.mjs`, which sends the URLs whose sitemap entry changed since the live deploy to IndexNow. It submits only with `INDEXNOW_SUBMIT=1` (or `VERCEL_ENV=production`) and never fails the build. The image build sets `INDEXNOW_SUBMIT=0`, so deploys submit nothing; `COOLIFY.md` has the manual step.
+- `pnpm build` ends with `scripts/indexnow-submit.mjs`, which sends the URLs whose sitemap entry changed since the live deploy to IndexNow. It submits only with `INDEXNOW_SUBMIT=1` (or `VERCEL_ENV=production`) and never fails the build. The image build sets `INDEXNOW_SUBMIT=0`, and the deploy job of `docs-image.yml` submits instead, once the new version is live (`packages/indexnow/deploy.ts`).
 
 ## ANTI-PATTERNS
 
