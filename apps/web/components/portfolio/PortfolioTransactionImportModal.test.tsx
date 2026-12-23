@@ -15,7 +15,26 @@ const server = vi.hoisted(() => ({
   suggestion: undefined as unknown,
   posts: [] as string[],
   uploads: 0,
+  /** Requests that fail, by the end of their path (`upload` for the file itself), with the HTTP status. */
+  refusals: {} as Record<string, number>,
+  /** The preview once its columns are confirmed, or from the start with `skipMapping`. */
+  outcome: undefined as
+    | undefined
+    | { status: string; summary?: Record<string, unknown> },
+  skipMapping: false,
+  track: vi.fn(),
 }));
+
+function refuse(path: string) {
+  const key = Object.keys(server.refusals).find((end) => path.endsWith(end));
+  if (key)
+    throw {
+      response: {
+        data: { message: "private.csv" },
+        status: server.refusals[key],
+      },
+    };
+}
 
 const SUGGEST = "/v1/portfolio-import-sessions/11/column-mapping/suggest";
 
@@ -24,6 +43,11 @@ vi.mock("@/lib/api/api", () => ({
     get: async (url: string) => {
       if (!url.includes("/portfolio-import-sessions/11"))
         return { data: { brokers: [], portfolios: [] } };
+      const outcome =
+        server.skipMapping ||
+        server.posts.some((post) => post.endsWith("/column-mapping"))
+          ? server.outcome
+          : undefined;
       return {
         data: {
           assetGroups: [],
@@ -37,7 +61,7 @@ vi.mock("@/lib/api/api", () => ({
           limits: { rowsPerBucket: 25 },
           portfolioId: 7,
           rows: { duplicate: [], invalid: [], needsAssetReview: [], ready: [] },
-          status: "needs_column_mapping",
+          status: outcome?.status ?? "needs_column_mapping",
           summary: {
             duplicateRows: 0,
             invalidRows: 0,
@@ -45,11 +69,13 @@ vi.mock("@/lib/api/api", () => ({
             readyRows: 0,
             skippedRows: 0,
             totalRows: 1,
+            ...outcome?.summary,
           },
         },
       };
     },
     post: async (url: string) => {
+      refuse(url);
       server.posts.push(url);
       if (url === SUGGEST) {
         const answer = server.suggestions.shift() ?? {};
@@ -71,6 +97,7 @@ vi.mock("@/lib/api/api", () => ({
 }));
 vi.mock("axios", async (importOriginal) => {
   const upload = async () => {
+    refuse("upload");
     server.uploads += 1;
     return { status: 200 };
   };
@@ -81,7 +108,7 @@ vi.mock("axios", async (importOriginal) => {
   };
 });
 vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
-vi.mock("@/lib/analytics/track", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics/track", () => ({ track: server.track }));
 vi.mock("@/lib/auth/client", () => ({ authClient: {} }));
 vi.mock("@/lib/auth/user-context", () => ({
   useUser: () => ({ email: "ana@example.test" }),
@@ -109,13 +136,17 @@ beforeEach(() => {
   server.suggestion = undefined;
   server.suggestions = [];
   server.uploads = 0;
+  server.refusals = {};
+  server.outcome = undefined;
+  server.skipMapping = false;
+  server.track.mockClear();
 });
 afterEach(cleanup);
 
 const m = messages as unknown as Record<string, string>;
 
-/** Picks a file and takes it to the column step. */
-async function toColumnStep() {
+/** Picks a file and sends it. */
+async function analyze(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -131,15 +162,16 @@ async function toColumnStep() {
   const user = userEvent.setup();
   const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   assert.ok(input, "no file input");
-  await user.upload(
-    input,
-    new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", {
-      type: "text/csv",
-    }),
-  );
+  await user.upload(input, file);
   await user.click(
     screen.getByRole("button", { name: m["portfolio-import-upload-analyze"] }),
   );
+  return user;
+}
+
+/** Picks a file and takes it to the column step. */
+async function toColumnStep() {
+  const user = await analyze();
   await screen.findByText(m["portfolio-import-column-mapping-title"]);
   await waitFor(() => assert.ok(server.posts.includes(SUGGEST)));
   return user;
@@ -251,3 +283,106 @@ test.each([undefined, "something_new"])(
     assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
   },
 );
+
+const source = { kind: "portfolio", format: "broker_csv" };
+const events = () => server.track.mock.calls.map(([event]) => event);
+const failures = () =>
+  server.track.mock.calls.filter(([event]) => event === "import_failed");
+
+test.each([
+  ["/import-sessions", 403, { step: "upload", phase: "presign", reason: "access_denied" }],
+  ["upload", 403, { step: "upload", phase: "file_put", reason: "storage" }],
+  ["/parse", 409, { step: "read", phase: "import_start", reason: "conflict" }],
+])("a refused %s is one failed import at its own step", async (path, status, stop) => {
+  server.refusals = { [path]: status };
+  await analyze();
+
+  await waitFor(() =>
+    assert.deepEqual(server.track.mock.calls, [
+      ["import_started", source],
+      ["import_failed", { ...source, ...stop }],
+    ]),
+  );
+});
+
+test.each([
+  [{ status: "failed", summary: { failureClass: "too_many_rows" } }, "too_many_rows"],
+  [{ status: "failed", summary: { failureReason: "private.csv" } }, "unknown"],
+  [{ status: "expired" }, "session_expired"],
+])("a file that ends as %j was never mapped", async (outcome, reason) => {
+  server.skipMapping = true;
+  server.outcome = outcome;
+  await analyze();
+
+  await waitFor(() =>
+    assert.deepEqual(failures(), [
+      ["import_failed", { ...source, step: "read", reason }],
+    ]),
+  );
+  assert.deepEqual(events(), ["import_started", "import_failed"]);
+});
+
+test("a file read by its own layout is mapped once it is read", async () => {
+  server.skipMapping = true;
+  server.outcome = {
+    status: "ready_to_import",
+    summary: { canConfirm: true, readyRows: 1 },
+  };
+  await analyze();
+  await waitFor(() =>
+    assert.deepEqual(events(), ["import_started", "import_mapped"]),
+  );
+});
+
+test("columns left to the person are neither mapped nor a failure", async () => {
+  server.suggestions = [
+    { importSessionId: 11, mappingSource: "none", status: "needs_column_mapping" },
+  ];
+  await toColumnStep();
+  assert.deepEqual(events(), ["import_started"]);
+});
+
+test("a refused suggestion is one failure at the columns, not one per try", async () => {
+  server.refusals = { "/suggest": 503 };
+  const user = await analyze();
+  const retry = await screen.findByRole("button", {
+    name: m["portfolio-import-column-mapping-error-retry"],
+  });
+  await user.click(retry);
+  await screen.findByRole("button", {
+    name: m["portfolio-import-column-mapping-error-retry"],
+  });
+
+  assert.deepEqual(failures(), [
+    ["import_failed", { ...source, step: "mapping", reason: "server_error" }],
+  ]);
+});
+
+test("a refused file starts no request and says why", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PortfolioTransactionImportModal
+          defaultPortfolioId="7"
+          isOpen
+          setOpen={() => {}}
+          trigger={null}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  await userEvent
+    .setup({ applyAccept: false })
+    .upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["x"], "private.zip"),
+    );
+
+  await waitFor(() =>
+    assert.deepEqual(server.track.mock.calls, [
+      ["import_started", source],
+      ["import_failed", { ...source, step: "upload", reason: "unsupported_file" }],
+    ]),
+  );
+  assert.deepEqual(server.posts, []);
+});

@@ -283,6 +283,8 @@ export interface PortfolioImportSessionPreviewResponse {
     existingTradeRows?: number;
     /** Of those, the rows still skipped. */
     existingTradeSkippedRows?: number;
+    /** Of a failed import: why, as one of the API's fixed classes. Absent from older APIs. */
+    failureClass?: string;
     failureReason?: string;
     failedRows?: number;
     canConfirm?: boolean;

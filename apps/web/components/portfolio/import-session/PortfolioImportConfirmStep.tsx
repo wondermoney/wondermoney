@@ -1,11 +1,13 @@
 "use client";
 
+import type { ImportFunnel } from "@wondermoney/shared/analytics";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import type { PortfolioImportSessionPreviewResponse } from "@/lib/api/portfolio/importSessionTypes";
 import useConfirmPortfolioImportSession from "@/lib/api/portfolio/useConfirmPortfolioImportSession";
 import {
@@ -18,6 +20,8 @@ import { PortfolioImportExistingTradesPanel } from "./PortfolioImportExistingTra
 import { PortfolioImportUnsupportedAssetsAlert } from "./PortfolioImportUnsupportedAssetsAlert";
 
 interface PortfolioImportConfirmStepProps {
+  /** What analytics was told of this import so far. */
+  funnel?: ImportFunnel;
   importSessionId: number;
   isFinalizing?: boolean;
   onChooseAnotherFile: () => void;
@@ -38,6 +42,7 @@ function SummaryLine({ label, value }: { label: string; value: number }) {
 }
 
 export function PortfolioImportConfirmStep({
+  funnel,
   importSessionId,
   isFinalizing = false,
   onChooseAnotherFile,
@@ -62,10 +67,12 @@ export function PortfolioImportConfirmStep({
   const handleConfirm = async () => {
     if (!canConfirm) return;
 
+    funnel?.reviewed();
     try {
       await confirmImport.mutateAsync({ importSessionId });
       await onConfirmed();
-    } catch {
+    } catch (error) {
+      funnel?.failed({ reason: importFailureReason(error, "commit") });
       toast.error(t("server-error"), { duration: 9000 });
     }
   };
@@ -114,6 +121,7 @@ export function PortfolioImportConfirmStep({
       {/* Only a positions file holds rows back for existing trades. */}
       {preview?.importType === "positions" && (preview.rows.existingTrades?.length ?? 0) > 0 ? (
         <PortfolioImportExistingTradesPanel
+          funnel={funnel}
           importSessionId={importSessionId}
           onPreviewRefetch={onPreviewRefetch ?? (() => Promise.resolve())}
           preview={preview}

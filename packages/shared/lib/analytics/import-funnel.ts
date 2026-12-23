@@ -15,17 +15,11 @@ import {
 type Failure = AnalyticsEventProperties<'import_failed'>;
 type ImportStep = Failure['step'];
 
-interface ImportFunnelEvents {
-  import_failed: Failure;
-  import_mapped: AnalyticsEventProperties<'import_mapped'>;
-  import_reviewed: AnalyticsEventProperties<'import_reviewed'>;
-  import_started: AnalyticsEventProperties<'import_started'>;
-}
+type ImportEventName = 'import_failed' | 'import_mapped' | 'import_reviewed' | 'import_started';
 
 /** The client's capture function: web's `track`, mobile's `captureAnalyticsEvent`. */
-export type SendImportEvent = <Name extends keyof ImportFunnelEvents>(
-  name: Name,
-  properties: ImportFunnelEvents[Name],
+export type SendImportEvent = (
+  ...event: { [Name in ImportEventName]: [name: Name, properties: AnalyticsEventProperties<Name>] }[ImportEventName]
 ) => void;
 
 /** One import, from the file chosen to its end. Keep the same one for as long as the import lasts. */
@@ -163,7 +157,7 @@ export function importReasonFromStatus(status: number | undefined, step: ImportS
     return step === 'mapping' ? 'invalid_mapping' : undefined;
   }
   // A staged import that is gone was deleted after it expired; before that, it is the account that is out of reach.
-  if (status === 404) return step === 'review' || step === 'commit' ? 'session_expired' : 'access_denied';
+  if (status === 404) return step === 'upload' || step === 'read' ? 'access_denied' : 'session_expired';
   if (status === 401 || status === 403) return 'access_denied';
   if (status === 409) return 'conflict';
   if (status === 410) return 'session_expired';

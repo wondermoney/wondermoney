@@ -17,6 +17,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useControllableState } from "@/lib/utils/useControllableState";
 
+export type FileRejectReason = "size_limit" | "unsupported_file";
+
 // https://github.com/sadmann7/file-uploader/blob/main/src/app/_components/react-hook-form-demo.tsx
 interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -34,6 +36,12 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
    * @example onValueChange={(files) => setFiles(files)}
    */
   onValueChange?: (files: File[]) => void;
+
+  /**
+   * Called when a chosen file is refused before any upload, with why: over `maxSize`, or not one
+   * of the `accept` types.
+   */
+  onReject?: (reason: FileRejectReason) => void;
 
   /**
    * Function to be called when files are uploaded.
@@ -101,6 +109,7 @@ export function FileUploader(props: FileUploaderProps) {
   const {
     value: valueProp,
     onValueChange,
+    onReject,
     onUpload,
     progresses,
     accept = {
@@ -182,6 +191,10 @@ export function FileUploader(props: FileUploaderProps) {
         rejectedFiles.forEach(({ file }) => {
           toast.error(t("file-uploader-file-rejected", { name: file.name }));
         });
+        const wrongType = rejectedFiles[0].errors.some(
+          (error) => error.code === ErrorCode.FileInvalidType,
+        );
+        onReject?.(wrongType ? "unsupported_file" : "size_limit");
       }
 
       if (
@@ -201,7 +214,7 @@ export function FileUploader(props: FileUploaderProps) {
         });
       }
     },
-    [files, maxFileCount, multiple, onUpload, setFiles, t],
+    [files, maxFileCount, multiple, onReject, onUpload, setFiles, t],
   );
 
   function onRemove(index: number) {
