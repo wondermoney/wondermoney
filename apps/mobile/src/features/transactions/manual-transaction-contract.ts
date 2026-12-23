@@ -161,7 +161,8 @@ export function createManualTransactionEndpoint(accountId: number) {
   return writeEndpoint({
     method: 'POST',
     path: `/v1/account/${accountId}/transaction`,
-    schema: z.undefined(),
+    // Older servers can return an empty body. The save flow only needs confirmation.
+    schema: z.object({ possibleDuplicate: z.boolean() }).optional().transform(() => undefined),
   })
 }
 

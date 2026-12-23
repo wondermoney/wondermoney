@@ -2,20 +2,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { createFetchTransport } from '@/lib/api/fetch-transport'
+import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 
 import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, useCreateManualTransaction } from './use-create-manual-transaction'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 12, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }) }))
+jest.mock('@/lib/telemetry/error-reporting', () => ({ captureError: jest.fn() }))
 
 const frozen = { accountId: 7, payload: { transactionDate: '2026-07-19T12:00:00.000Z', transactionTypeId: '3', settlementAmount: '12.50', settlementCurrencyId: '151', transactionMerchantId: 9 } } as const
 
 describe('useCreateManualTransaction', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
-  it('writes once without retry and invalidates every current-epoch affected family only after empty success', async () => {
+  it.each([
+    { name: 'empty body', body: null },
+    { name: 'duplicate hint set to false', body: JSON.stringify({ possibleDuplicate: false }) },
+    { name: 'duplicate hint set to true', body: JSON.stringify({ possibleDuplicate: true }) },
+  ])('writes once and refreshes the current session after HTTP 201 with $name', async ({ body }) => {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } })
     const keys = [
       ['transactions', 12, 'aggregate'], ['transactions', 12, 'account', 7], ['accounts', 12], ['account', 12, 7],
@@ -27,11 +35,21 @@ describe('useCreateManualTransaction', () => {
     jest.spyOn(client, 'invalidateQueries').mockImplementation(async (filters) => {
       keys.forEach((key) => { if (filters?.predicate?.({ queryKey: key } as never)) invalidated.push(key) })
     })
-    mockWrite.mockImplementation(async (endpoint, options) => { expect(endpoint.schema.parse(undefined)).toBeUndefined(); options.commit(undefined); return undefined })
+    const fetchImpl = jest.fn(async () => new Response(body, { status: 201 }))
+    const apiClient = createApiClient({
+      transport: createFetchTransport({ baseUrl: 'https://example.test', fetchImpl }),
+      operationScope: createSessionOperationScope(),
+      authRecovery: {
+        getTokenSnapshot: async () => ({ status: 'available', snapshot: { accessToken: 'test-token', tokenGeneration: 0 } }),
+        refreshAfterUnauthorized: async () => ({ status: 'unavailable' }),
+        recoverTrustedUnauthorized: async () => ({ status: 'auth-session' }),
+      },
+    })
+    mockWrite.mockImplementation(apiClient.write)
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
     const hook = await renderHook(() => useCreateManualTransaction(), { wrapper })
-    await act(async () => { await hook.result.current.mutateAsync(frozen) })
-    expect(mockWrite).toHaveBeenCalledTimes(1)
+    await act(async () => { await expect(hook.result.current.mutateAsync(frozen)).resolves.toBeUndefined() })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', path: '/v1/account/7/transaction' }), expect.objectContaining({ body: frozen.payload, commit: expect.any(Function) }))
     expect(invalidated).toEqual(keys.slice(0, -1))
     await hook.unmount()
