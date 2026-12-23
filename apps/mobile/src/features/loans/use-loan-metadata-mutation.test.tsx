@@ -22,7 +22,19 @@ const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-
 describe('loan metadata write', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
-  it('writes the exact sparse body once and invalidates current-epoch loan, overview and net worth only after commit', async () => {
+  it('refreshes only the edited loan projection and the current household history report', async () => {
+    const { client, wrapper } = setup()
+    const affected = [['loans', 'projection', 8, 7], ['reports', 8, 'net-worth-history', '2026-01-01']]
+    const keys = [...affected, ['loans', 'projection', 8, 6], ['loans', 'projection', 9, 7], ['reports', 9, 'net-worth-history']]
+    seedQueries(client, keys)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return { loan: loanFixture } })
+    const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ loanId: 7, value: { annualInterestRateBps: 350 } }) })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
+    await hook.unmount(); client.clear()
+  })
+
+  it('writes the sparse body once and refreshes the current session after commit', async () => {
     const { client, wrapper } = setup()
     seedQueries(client, netWorthViews)
     const invalidate = jest.spyOn(client, 'invalidateQueries')
@@ -33,7 +45,7 @@ describe('loan metadata write', () => {
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/loan/7' })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ providerName: '', notes: 'Retained' })
-    expect(invalidate).toHaveBeenCalledTimes(5)
+    expect(invalidate).toHaveBeenCalledTimes(7)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7], exact: true })

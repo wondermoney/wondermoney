@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 import { creditCardSummariesRootKey } from '@/features/accounts/query-keys'
+import { isBudgetWriteAffectedQueryForEpoch } from '@/features/budgets/query-keys'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
 
 import {
@@ -74,6 +75,10 @@ function refreshAfterWrite(queryClient: QueryClient, epochId: number, accountId:
     queryClient.invalidateQueries({ queryKey: transactionsRootKey(epochId) }),
     queryClient.invalidateQueries({ queryKey: ['account', epochId, accountId, 'forecast'] }),
     queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(epochId) }),
+    // The calendar projects installments and budgets count a posted charge
+    // in the scheduled month instead of the purchase month.
+    queryClient.invalidateQueries({ queryKey: ['recurring', epochId, 'occurrences'] }),
+    queryClient.invalidateQueries({ predicate: (query) => isBudgetWriteAffectedQueryForEpoch(query.queryKey, epochId) }),
   ])
 }
 

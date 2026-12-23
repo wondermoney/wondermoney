@@ -53,6 +53,10 @@ describe('manual asset writes', () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const securedLoan = loanKey(8, 3)
+    const report = ['reports', 8, 'net-worth-history', '2026-01-01']
+    const otherReport = ['reports', 9, 'net-worth-history', '2026-01-01']
+    client.setQueryData(report, {})
+    client.setQueryData(otherReport, {})
     const transactions = recentTransactionsKey(8, 2)
     client.setQueryData(securedLoan, { securedAssetValue: 250_000 })
     client.setQueryData(transactions, [])
@@ -63,6 +67,8 @@ describe('manual asset writes', () => {
     expect(mockWrite.mock.calls[0][1].body).toEqual({ value: 265_000, date: '2026-11-10' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 7], exact: true })
     expect(client.getQueryState(securedLoan)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(report)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(otherReport)?.isInvalidated).toBe(false)
     expect(client.getQueryState(transactions)?.isInvalidated).toBe(false)
     await hook.unmount(); client.clear()
   })

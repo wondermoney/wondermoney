@@ -24,6 +24,7 @@ export const skippedBankSyncedIds = (result: DeleteTransactionsResult): number[]
  */
 export const isTransactionDeleteAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
   isTransferEditAffectedQuery(queryKey, epochId)
+  || (queryKey[0] === 'installment-plans' && queryKey[1] === epochId)
   || isInsightsQueryForEpoch(queryKey, epochId)
   || isGoalProgressQueryForEpoch(queryKey, epochId)
   || isLoanQueryOfEpoch(epochId)({ queryKey })
