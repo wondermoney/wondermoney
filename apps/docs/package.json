@@ -30,7 +30,7 @@
     "fumadocs-ui": "16.20.2",
     "json-schema-typed": "^9.0.0",
     "lucide-react": "^1.89.0",
-    "next": "16.5.1",
+    "next": "16.5.2",
     "posthog-js": "^1.458.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
