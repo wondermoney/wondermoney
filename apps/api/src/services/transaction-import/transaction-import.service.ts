@@ -1145,8 +1145,7 @@ export class TransactionImportService {
       for (const accountKey of accountKeys) {
         const account = await tx.findOneOrFail(Account, { accountKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
         await tx.populate(account, ['accountOwnerAppuserKey.currencyKey', 'currencyKey', 'tenantKey'], { filters: false });
-        const unsettled = await this.unsettledTransactions(tx, sessionKey, accountKey);
-        const all = (await loadChainRows(tx, account, { transactionDate: { $ne: null } })).filter((transaction) => !unsettled.has(transaction.transactionKey));
+        const all = await loadChainRows(tx, account, { transactionDate: { $ne: null } }, { settling: sessionKey });
         const imported = all.filter((transaction) => importedKeys.has(transaction.transactionKey));
         const existing = all.filter((transaction) => !importedKeys.has(transaction.transactionKey));
         await settleStatementImport(tx, account, existing, imported);
@@ -1407,20 +1406,6 @@ export class TransactionImportService {
       await backgroundOperationService.markFailed(correlationId, `${TRANSACTION_IMPORT_OPERATION}:enqueue-failed`);
       throw error;
     }
-  }
-
-  /**
-   * The transactions other imports have written to the account and not settled yet. They have no
-   * balance, so a chain cannot be anchored on them; their own import adds them when it settles. Call
-   * it under the account's lock, which also holds back any further row.
-   */
-  private async unsettledTransactions(tx: EntityManager, sessionKey: number, accountKey: number): Promise<Set<number>> {
-    const rows = await tx.find(TransactionImportRow, {
-      importedTransactionKey: { accountKey: { accountKey } },
-      status: ROW_STATUS.IMPORTED,
-      transactionImportSessionKey: { status: SESSION_STATUS.IMPORTING, transactionImportSessionKey: { $ne: sessionKey } },
-    }, { fields: ['importedTransactionKey'], filters: false });
-    return new Set(rows.flatMap((row) => keyOf(row.importedTransactionKey, 'transactionKey') ?? []));
   }
 
   /**
