@@ -129,6 +129,21 @@ describe('working out how to read a statement', () => {
     expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-12.4, 2000]);
   });
 
+  it('turns the sign round for a single amount column, never for money out and money in columns', async () => {
+    const model = { allowed: true, spend: vi.fn().mockResolvedValue(true) };
+    const split = Buffer.from('k1;k2;k3;k4\n2026-01-02;Groceries;50,00;\n2026-01-03;Salary;;2000,00\n2026-01-04;Rent;700,00;\n');
+
+    requestStatementMapping.mockResolvedValue({ columns: { credit: 3, date: 0, debit: 2, description: 1 }, headerRowIndex: 0, spendingIsPositive: true });
+    const twoColumns = await detectStatement({ buffer: split, model });
+    requestStatementMapping.mockResolvedValue({ columns: { amount: 2, date: 0, description: 1 }, headerRowIndex: 0, spendingIsPositive: true });
+    const oneColumn = await detectStatement({ buffer: UNNAMED, model });
+
+    expect(twoColumns.source).toBe('model');
+    expect(twoColumns.mapping).toMatchObject({ columns: { credit: 3, debit: 2 }, invertAmounts: false });
+    expect(twoColumns.applied?.rows.map((row) => row.amount)).toEqual([-50, 2000, -700]);
+    expect(oneColumn.applied?.rows.map((row) => row.amount)).toEqual([12.4, -2000]);
+  });
+
   it('does not trust a model answer that reads none of the rows', async () => {
     requestStatementMapping.mockResolvedValue({ columns: { amount: 1, date: null, description: 0 }, headerRowIndex: 0, spendingIsPositive: false });
     const unreadable = Buffer.from('k1;k2;k3;k4\nmonday;Groceries;-12,40;987,60\ntuesday;Salary;2000,00;2987,60\n');

@@ -110,7 +110,8 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
 function tryMapping(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, invertAmounts: boolean, language: string | undefined) {
   if (!isMappingComplete(columns)) return undefined;
   const { ambiguousDateFormat, dateFormat, decimalSeparator } = inferFormats(grid, headerRowIndex, columns, language);
-  const mapping: StatementMapping = { columns, dateFormat, decimalSeparator, headerRowIndex, invertAmounts };
+  // Money out and money in columns already say the sign: only a single amount column can be the wrong way round.
+  const mapping: StatementMapping = { columns, dateFormat, decimalSeparator, headerRowIndex, invertAmounts: invertAmounts && columns.amount !== undefined };
   const applied = applyStatementMapping(grid, mapping);
   const read = applied.rows.length;
   if (read === 0 || read / (read + applied.invalid.length) < MIN_VALID_SHARE) return undefined;
