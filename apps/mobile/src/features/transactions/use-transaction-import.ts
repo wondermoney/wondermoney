@@ -8,7 +8,7 @@ import { importFailureReason } from '@/features/imports/import-failure-analytics
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
-import { isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
+import { canImportPreview, isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
 import {
   buildCreateTransactionImportSessionBody,
   createStatementPreviewEndpoint,
@@ -184,7 +184,7 @@ export function useTransactionImport() {
         if (!ownFormat) {
           uploadedRef.current = uploaded
           // Its columns are fixed, so none can be picked to get a row out of it.
-          if (preview.source === 'bank' && preview.totalRows === 0) funnel.failed({ reason: preview.invalidRows > 0 ? 'rows_rejected' : 'empty_file' })
+          if (preview.source === 'bank' && !canImportPreview(preview, undefined)) funnel.failed({ reason: preview.invalidRows > 0 ? 'rows_rejected' : 'empty_file' })
           const { aiNotUsedReason: problem, mapping } = preview
           setState({ phase: 'columns', fileName: file.name, preview, mapping, busy: null, failure: null, unmatched: problem ? { problem, initial: mapping, retried: false } : null })
           return null

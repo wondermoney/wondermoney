@@ -88,6 +88,18 @@ describe('recordTransactionImportState', () => {
     expect(failures()).toEqual([['read', reason]]);
   });
 
+  it('tells once that no row of a file that was read can be imported', () => {
+    const { failures, names, subject } = funnel({ format: 'generic-csv' });
+    const refused = session('ready', { counts: { duplicate: 0, invalid: 2, new: 0, possible_duplicate: 0 }, format: 'generic-csv' });
+    recordTransactionImportState(subject, refused);
+    recordTransactionImportState(subject, refused);
+    expect(names()).toEqual(['import_mapped', 'import_failed']);
+    expect(failures()).toEqual([['review', 'rows_rejected']]);
+    const some = funnel();
+    recordTransactionImportState(some.subject, session('ready', { counts: { duplicate: 1, invalid: 2, new: 0 } }));
+    expect(some.failures()).toEqual([]);
+  });
+
   it('puts a commit that wrote nothing at the commit', () => {
     const { failures, subject } = funnel();
     recordTransactionImportState(subject, session('ready'));

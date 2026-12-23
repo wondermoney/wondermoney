@@ -1242,6 +1242,11 @@ test.each([
       name: messages["import-review-start"],
     });
     assert.equal(review.hasAttribute("disabled"), !goesOn);
+    // A template with no row at all has nothing to show or to correct.
+    assert.deepEqual(
+      importFailures().map(([, stop]) => stop.reason),
+      format === "generic-csv" && !goesOn ? ["empty_file"] : [],
+    );
     if (!goesOn) return;
     await user.click(review);
     assert.ok(await screen.findByTestId("review"));

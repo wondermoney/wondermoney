@@ -275,7 +275,10 @@ const AccountTransactionImportModal: React.FC<
       setPreview(response.data);
       setReadFailed(false);
       // Its columns are fixed, so none can be picked to get a row out of it.
-      if (response.data.source === "bank" && response.data.totalRows === 0) {
+      if (
+        response.data.source === "bank" &&
+        !canImportPreview(response.data, undefined)
+      ) {
         funnel?.failed({
           reason:
             response.data.invalidRows > 0 ? "rows_rejected" : "empty_file",

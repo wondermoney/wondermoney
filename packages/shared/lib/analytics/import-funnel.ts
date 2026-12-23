@@ -175,7 +175,7 @@ export function importReviewReason(reason: AnalyticsImportFailureReason, expires
 /** Tells what a staged transaction import's status means. Safe to call on every read of the session. */
 export function recordTransactionImportState(
   funnel: ImportFunnel,
-  session: { canRetry: boolean; errorCode: null | string; format: string; status: string },
+  session: { canRetry: boolean; counts?: Partial<Record<string, number>>; errorCode: null | string; format: string; status: string },
 ): void {
   funnel.readAs(session.format);
   switch (session.status) {
@@ -203,9 +203,13 @@ export function recordTransactionImportState(
       if (session.canRetry) funnel.failed({ reason: 'timeout' });
       return;
     case 'needs_mapping':
-    case 'ready':
+    case 'ready': {
       funnel.mapped();
+      // Read, but every row was refused: the review can only say why.
+      const { duplicate, invalid, new: fresh, possible_duplicate: possible } = session.counts ?? {};
+      if (invalid && !duplicate && !fresh && !possible) funnel.failed({ reason: 'rows_rejected', step: 'review' });
       return;
+    }
     case 'parsing':
       funnel.moveTo('read');
       if (session.canRetry) funnel.failed({ reason: 'timeout' });
