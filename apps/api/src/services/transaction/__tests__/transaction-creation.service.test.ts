@@ -24,18 +24,20 @@ const mocks = vi.hoisted(() => ({
   triggerRecurringDetectionAfterTransactionIngestion: vi.fn(),
 }));
 
-vi.mock('@app/app', () => ({
-  DI: {
-    em: {
-      count: mocks.count,
-      find: mocks.find,
-      findOne: mocks.findOne,
-      flush: mocks.flush,
-      getRepository: mocks.getRepository,
-      persist: mocks.persist,
-    },
-  },
-}));
+vi.mock('@app/app', () => {
+  const em = {
+    count: mocks.count,
+    find: mocks.find,
+    findOne: mocks.findOne,
+    flush: mocks.flush,
+    getRepository: mocks.getRepository,
+    persist: mocks.persist,
+    // The account's lock is covered against a real database in `transaction-creation.balances.test.ts`.
+    refresh: (entity: unknown) => Promise.resolve(entity),
+    transactional: (work: (tx: unknown) => Promise<unknown>) => work(em),
+  };
+  return { DI: { em } };
+});
 
 // Account access reads the database directly; who may write is covered against a real database in
 // `controller/account/__tests__/transaction-create.shared-account.http.test.ts`.

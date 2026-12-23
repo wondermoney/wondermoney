@@ -2,6 +2,8 @@ import { fireEvent, render } from '@testing-library/react-native'
 
 import { OfflineAccountCreateRoute } from './offline-account-create-route'
 
+let mockInstitutionsFailed = false
+const mockRetryInstitutions = jest.fn()
 const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
 const mockMutate = jest.fn()
@@ -17,7 +19,8 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('./use-offline-account-options', () => ({ useOfflineAccountOptions: () => ({
   currencies: { data: { currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] } },
-  institutions: { data: { accountFinancialInstitutions: [] } },
+  institutionStatus: mockInstitutionsFailed ? 'error' : undefined,
+  institutions: { data: mockInstitutionsFailed ? undefined : { accountFinancialInstitutions: [] }, isError: mockInstitutionsFailed, refetch: mockRetryInstitutions },
   isAccessTransition: false,
   isLoading: false,
   error: null,
@@ -39,8 +42,19 @@ jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen
 
 describe('manual account creation route', () => {
   beforeEach(() => {
+    mockInstitutionsFailed = false
+    mockRetryInstitutions.mockReset()
     mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockMutate.mockReset(); mockReconcile.mockReset(); mockClear.mockReset(); mockPending = false; mockSearchParams = {}
     mockScreen.mockClear(); mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
+  })
+
+  it('allows a manual account without a bank when only the optional institution lookup fails', async () => {
+    mockInstitutionsFailed = true
+    mockMutate.mockResolvedValue(undefined)
+    const view = await render(<OfflineAccountCreateRoute />)
+    expect(mockScreen.mock.lastCall?.[0]).toMatchObject({ institutions: [], institutionStatus: 'error' })
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    expect(mockMutate).toHaveBeenCalledWith({ name: 'Cash', currentBalance: 1, currencyId: 151 })
   })
 
   it('goes on to the statement import when the account was added to import one', async () => {

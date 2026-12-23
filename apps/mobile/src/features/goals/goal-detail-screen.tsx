@@ -67,6 +67,7 @@ export type GoalDetailScreenProps = Readonly<{
   state: GoalDetailViewState
   onBack: () => void
   onRefresh: () => void | Promise<void>
+  onRetryActivity?: () => void | Promise<void>
   onLoadMore: () => void | Promise<unknown>
   onLogout: () => void | Promise<void>
   accountContext: GoalAccountContextState
@@ -108,7 +109,7 @@ type OpenSheet = null | 'assign' | 'move-out' | 'edit' | 'manage'
  * Move money out as the one control row; then Monthly contribution (or the payoff plan for a
  * debt), Activity, and Linked account as open sections. Web's dialogs are sheets here.
  */
-function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
+function LoadedGoalDetail({ state, locale, onBack, onRefresh, onRetryActivity = onRefresh, onLoadMore, accountContext, onRetryAccounts, mutationPending, goalWriteUnknown, isGoalWriteBlocked, onSaveMetadata, onLinkAccount, onUnlinkAccount, onAssign, onMoveOut, onArchive }: GoalDetailScreenProps & { state: Extract<GoalDetailViewState, { status: 'loaded' | 'refresh-error' }>; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -220,7 +221,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accoun
             </Section>
           )}
 
-          <ActivitySection state={state} locale={locale} onLoadMore={onLoadMore} onRetry={onRefresh} />
+          <ActivitySection state={state} locale={locale} onLoadMore={onLoadMore} onRetry={onRetryActivity} />
 
           <Section title={t('goalDetail.linkedAccount')} variant="open">
             <Text tone="muted" variant="meta">{t('goalDetail.accountContextNote')}</Text>

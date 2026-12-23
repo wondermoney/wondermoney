@@ -115,6 +115,17 @@ describe('GoalDetailScreen', () => {
     expect(handlers.loadMore).toHaveBeenCalledTimes(1)
   })
 
+  it('retries activity independently of the goal summary', async () => {
+    const onRetryActivity = jest.fn()
+    const { view, handlers } = await renderScreen(
+      { status: 'loaded', data, activityStatus: 'error', hasMore: false },
+      'en', false, false, { onRetryActivity },
+    )
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryActivity).toHaveBeenCalledTimes(1)
+    expect(handlers.refresh).not.toHaveBeenCalled()
+  })
+
   it('renders explicit empty, activity error, load-more error, and stale states', async () => {
     const emptyData = { ...data, activities: [], totalActivities: 0 }
     const empty = await renderScreen({ status: 'loaded', data: emptyData, activityStatus: 'loaded', hasMore: false })

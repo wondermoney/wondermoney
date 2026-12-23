@@ -123,7 +123,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   }
 
   const percents = lines.map((line): Readonly<{ percent: bigint | null; error: ShareLineError | null }> => {
-    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale)
+    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale, { positiveOnly: true })
     if (read.units === null) return { percent: null, error: read.error }
     // Two decimals at most: 12.345% is refused, as the API refuses it.
     if (read.units % 100n !== 0n) return { percent: null, error: 'too-precise' }

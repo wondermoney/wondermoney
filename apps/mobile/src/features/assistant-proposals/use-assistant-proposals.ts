@@ -90,12 +90,19 @@ export function useDecideProposal() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useDecideProposal requires an authenticated runtime')
   const queryClient = useQueryClient()
-  const invalidateProposals = () => queryClient.invalidateQueries({ queryKey: pendingProposalsKey(runtime.epochId), exact: true })
+  const key = pendingProposalsKey(runtime.epochId)
+  const invalidateProposals = () => queryClient.invalidateQueries({ queryKey: key, exact: true })
   return useMutation({
     retry: false,
     mutationFn: async ({ proposalId, decision }: { proposalId: number; decision: ProposalDecision }): Promise<ProposalDto> => {
       const { proposal } = await runtime.apiClient.write(createProposalDecisionEndpoint(proposalId, decision), {
         commit: ({ proposal: saved }) => {
+          if (saved.id === proposalId && (saved.status === 'applied' || saved.status === 'rejected')) {
+            queryClient.setQueryData<{ proposals: ProposalDto[] }>(key, (previous) => previous && ({
+              ...previous,
+              proposals: previous.proposals.filter((item) => item.id !== proposalId),
+            }))
+          }
           void invalidateProposals()
           if (decision === 'apply') {
             void queryClient.invalidateQueries({ queryKey: transactionsRootKey(runtime.epochId) })

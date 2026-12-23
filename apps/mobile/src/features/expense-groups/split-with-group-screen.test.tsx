@@ -96,6 +96,23 @@ describe('Split with group', () => {
     client.clear()
   })
 
+  it('requires a new payer if the selected payer disappears on refresh', async () => {
+    serve()
+    const { view, client } = await renderScreen()
+    await fireEvent.press(await view.findByRole('button', { name: 'Paid by, Ana (you)' }))
+    await fireEvent.press(await view.findByRole('radio', { name: 'Rui' }))
+    expect(view.getByTestId('split-with-group-save')).not.toBeDisabled()
+    await act(async () => {
+      const members = groupFixture.members.filter((member) => member.name !== 'Rui')
+      client.setQueryData(expenseGroupsListKey(3), { groups: [{ ...groupFixture, members }] })
+    })
+    await waitFor(() => expect(view.getByTestId('split-with-group-save')).toBeDisabled())
+    await fireEvent.press(view.getByRole('button', { name: 'Paid by, Choose' }))
+    await fireEvent.press(await view.findByRole('radio', { name: 'Ana (you)' }))
+    expect(view.getByTestId('split-with-group-save')).not.toBeDisabled()
+    client.clear()
+  })
+
   it('offers to retry loading an existing split without losing the visible shares', async () => {
     mockRead.mockImplementation(async (endpoint: { path: string }) => {
       if (endpoint.path === '/v1/expense-groups') return { groups: [groupFixture] }

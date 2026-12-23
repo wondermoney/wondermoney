@@ -36,7 +36,20 @@ import type { RecurringAgendaEntry, RecurringRowViewModel, RecurringSummaryViewM
 
 export type RecurringViewState =
   | { status: 'loading' | 'error' | 'invalid-response' | 'access-transition' | 'no-account' }
-  | { status: 'loaded' | 'refresh-error'; rows: readonly RecurringRowViewModel[]; summary: RecurringSummaryViewModel | null; refreshing: boolean; itemsUnavailable?: boolean; summaryUnavailable?: boolean; agenda?: readonly RecurringAgendaGroup[]; agendaMonth?: string; agendaLoading?: boolean; agendaUnavailable?: boolean }
+  | {
+    status: 'loaded' | 'refresh-error'
+    rows: readonly RecurringRowViewModel[]
+    summary: RecurringSummaryViewModel | null
+    refreshing: boolean
+    itemsLoading?: boolean
+    itemsUnavailable?: boolean
+    summaryLoading?: boolean
+    summaryUnavailable?: boolean
+    agenda?: readonly RecurringAgendaGroup[]
+    agendaMonth?: string
+    agendaLoading?: boolean
+    agendaUnavailable?: boolean
+  }
 export type RecurringActionResult = 'success' | 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'invalid' | 'access' | 'category' | 'error'
 export type RecurringScanResult = RecurringActionResult | { status: 'success'; counts: RecurringDetectionResult }
 type CategoryOption = Readonly<{ id: number; name: string }>
@@ -135,7 +148,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const summaryCurrencies = activeCurrencyTotals.map((total) => total.currency).filter(isCurrency)
   const hasUnknownCurrency = activeCurrencyTotals.some((total) => !isCurrency(total.currency))
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
-  const canRetryRead = state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
+  const canRetryRead = scanNeedsRefresh || state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
   const showsSummary = summary !== null && (rows.length > 0 || state.itemsUnavailable)
   const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
@@ -188,23 +201,24 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
           helpLabel={false}
           helpText={t('recurring.subtitle')}
           // With a summary the check time is the figure's status line instead.
-          provenance={showsSummary ? undefined : checkedLine}
+          provenance={showsSummary || state.summaryLoading ? undefined : checkedLine}
           title={title}
         />
 
-        {canRetryRead || demoReadOnly || scanNeedsRefresh || scanResult || (result && result !== 'success') ? (
+        {canRetryRead || demoReadOnly || scanResult || (result && result !== 'success') ? (
           <View style={styles.notices}>
             {state.status === 'refresh-error' ? <Notice message={t('recurring.stale')} /> : null}
             {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
             {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
             {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
             {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
-            {canRetryRead ? <Button label={t('common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
+            {canRetryRead ? <Button label={t(scanNeedsRefresh ? 'common.refresh' : 'common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
             {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
             {result && result !== 'success' ? <Notice message={t(`recurring.actionResult.${result}`)} tone="destructive" /> : null}
           </View>
         ) : null}
 
+        {state.summaryLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.summaryLoading')}</Text> : null}
         {showsSummary ? (
           <SummaryStats
             checkedLine={checkedLine}
@@ -218,7 +232,9 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
         {rows.length === 0 ? (
           <>
             {agenda}
-            {state.itemsUnavailable ? null : <EmptyState
+            {state.itemsLoading ? (
+              <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.itemsLoading')}</Text>
+            ) : state.itemsUnavailable ? null : <EmptyState
               action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
               message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
               title={t('recurring.emptyTitle')}

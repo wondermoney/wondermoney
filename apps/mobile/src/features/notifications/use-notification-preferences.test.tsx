@@ -1,19 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
-import { notificationPreferencesKey } from './query-keys'
+import { notificationPreferencesKey, pushPreferencesKey } from './query-keys'
 import {
   classifyUpdateNotificationFailure,
   useUpdateNotificationPreferences,
 } from './use-notification-preferences'
 
+import { usePushPreferences, useSendTestPush } from './use-push-notifications'
+
+const mockRead = jest.fn()
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 9, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }),
+  useProductRuntime: () => ({ runtime: { epochId: 9, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: mockBlockAccess }),
 }))
 
 const state = {
@@ -69,5 +72,36 @@ describe('useUpdateNotificationPreferences', () => {
     expect(classifyUpdateNotificationFailure(new ApiError('http', 403))).toBe('access')
     expect(classifyUpdateNotificationFailure(new ApiError('network'))).toBe('unknown')
     expect(classifyUpdateNotificationFailure(new ApiError('cancelled'))).toBe('cancelled')
+  })
+})
+
+describe('push preferences access', () => {
+  beforeEach(() => {
+    mockRead.mockReset()
+    mockWrite.mockReset()
+    mockBlockAccess.mockClear()
+  })
+
+  it('hides cached push settings and opens the access screen when a read requires MFA', async () => {
+    const client = new QueryClient()
+    const preferences = { budgetAlerts: true, bankSyncAlerts: false, creditCardDueReminders: true }
+    mockRead.mockRejectedValue(new ApiError('mfa-required', 403))
+    client.setQueryData(pushPreferencesKey(9), preferences)
+    const hook = await renderHook(() => usePushPreferences(true), { wrapper: wrap(client) })
+    await waitFor(() => expect(hook.result.current.isError).toBe(true))
+    expect(hook.result.current.data).toBeUndefined()
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('opens the access screen when sending a test notification requires MFA', async () => {
+    const client = new QueryClient()
+    mockWrite.mockRejectedValue(new ApiError('mfa-required', 403))
+    const hook = await renderHook(() => useSendTestPush(), { wrapper: wrap(client) })
+    await act(async () => { await expect(hook.result.current.mutateAsync()).rejects.toMatchObject({ code: 'mfa-required' }) })
+    expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
+    await hook.unmount()
+    client.clear()
   })
 })

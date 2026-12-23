@@ -351,14 +351,14 @@ export function ManualTransactionScreen({
                 <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
                 {/* 0 stands for "no category": category ids are positive. */}
                 <FormSelectRow key="category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
-                {tags.status === 'loaded' && onCreateTag ? (
+                {onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)) ? (
                   <FormRow
                     key="tags"
                     accessibilityLabel={t('tags.optional')}
                     disabled={pending}
                     label={t('tags.title')}
                     onPress={() => setTagsOpen(true)}
-                    placeholder={t('tags.none')}
+                    placeholder={t(tags.status === 'error' ? 'tags.unavailable' : 'tags.none')}
                     value={tagNames(tagIds)}
                   />
                 ) : null}
