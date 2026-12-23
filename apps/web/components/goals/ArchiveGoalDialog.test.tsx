@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { useState } from "react";
+import { afterEach, test, vi } from "vitest";
+
+import messages from "../../messages/en/common.json";
+import ArchiveGoalDialog from "./ArchiveGoalDialog";
+
+const state = vi.hoisted(() => ({ archive: vi.fn(), push: vi.fn(), toastError: vi.fn() }));
+vi.mock("@/lib/api/goals/useDeleteGoal", () => ({
+  default: () => ({ mutateAsync: state.archive, isPending: false }),
+}));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: state.push }) }));
+vi.mock("sonner", () => ({ toast: { error: state.toastError, success: vi.fn() } }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+function ArchiveConfirmation() {
+  const [open, setOpen] = useState(true);
+  return <ArchiveGoalDialog availableAmount={0} goalKey={1} isOpen={open} onMoveMoneyOut={() => {}} onOpenChange={setOpen} />;
+}
+
+test("keeps a failed archive confirmation open so the same goal can be retried", async () => {
+  state.archive.mockRejectedValueOnce(new Error("Service unavailable")).mockResolvedValueOnce(undefined);
+  render(<NextIntlClientProvider locale="en" messages={messages}><ArchiveConfirmation /></NextIntlClientProvider>);
+  const user = userEvent.setup();
+  const archive = () => screen.getByRole("button", { name: messages.goals.archive });
+
+  await user.click(archive());
+  await waitFor(() => assert.equal(state.toastError.mock.calls.length, 1));
+  assert.equal(state.push.mock.calls.length, 0);
+  await user.click(archive());
+  await waitFor(() => assert.deepEqual(state.push.mock.calls, [["/goals"]]));
+  assert.equal(state.archive.mock.calls.length, 2);
+});

@@ -20,7 +20,7 @@ const activityResponse = { total: 1, transactions: [
 const mockUseActivity = jest.fn()
 const mockUseTotals = jest.fn()
 const totalsResponse = { completeness: { currencyCode: 'USD', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 }, currencyCode: 'USD', dividendsReceived: 7, firstTransactionDate: '2026-07-20T00:00:00.000Z', lastTransactionDate: '2026-07-20T00:00:00.000Z', netInvested: 1100, totalBought: 1100, totalSold: 0, transactionCount: 1 }
-let mockTotals: { data?: unknown; refetch: jest.Mock } = { data: totalsResponse, refetch: jest.fn() }
+let mockTotals: { data?: unknown; isError?: boolean; refetch: jest.Mock } = { data: totalsResponse, refetch: jest.fn() }
 
 let mockDetail: { data?: unknown; isAccessTransition: boolean; isInitialLoading: boolean; isInvalidId: boolean; isNotFound: boolean; isRefreshing: boolean; refetch: jest.Mock } = {
   data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn(),
@@ -68,6 +68,24 @@ describe('HoldingDetailRoute', () => {
     const view = await renderRoute()
     expect(view.getByText('AAPL')).toBeOnTheScreen()
     expect(view.queryByLabelText(/Total bought/)).not.toBeOnTheScreen()
+  })
+
+  it('lets the user retry just the holding totals after they fail to load', async () => {
+    mockTotals = { data: undefined, isError: true, refetch: jest.fn() }
+    const view = await renderRoute()
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockTotals.refetch).toHaveBeenCalledTimes(1)
+    expect(mockActivity.refetch).not.toHaveBeenCalled()
+    expect(mockDetail.refetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the holding value visible while the trades are still loading', async () => {
+    mockActivity = { ...mockActivity, data: undefined, isInitialLoading: true }
+    const view = await renderRoute()
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
+    expect(view.getByText('Loading portfolio activity')).toBeOnTheScreen()
+    expect(view.queryByText('No transactions for this holding yet')).toBeNull()
   })
 
   it('keeps the holding visible and lets the user retry a failed activity read', async () => {
@@ -138,7 +156,7 @@ describe('HoldingDetailRoute', () => {
     expect(view.getByText('Holding not found')).toBeOnTheScreen()
   })
 
-  it('shows a loading state while either query is still pending', async () => {
+  it('shows a page loading state while the holding itself is still pending', async () => {
     mockDetail = { ...mockDetail, data: undefined, isInitialLoading: true }
     const view = await renderRoute()
     expect(view.getByRole('progressbar')).toBeOnTheScreen()

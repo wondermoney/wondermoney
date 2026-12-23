@@ -148,7 +148,7 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
       {history.isLoading ? (
         <div className="flex h-24 items-center justify-center"><Spinner /></div>
       ) : history.isError ? (
-        <p className="text-muted-foreground text-sm">{t("holding-price-history-error")}</p>
+        <DataLoadError title={t("holding-price-history-error")} description={t("server-error")} error={history.error} onRetry={() => void history.refetch()} />
       ) : (
         <>
           {currency === null ? <p className="text-muted-foreground text-sm">{t("holding-price-no-currency")}</p> : null}

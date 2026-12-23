@@ -139,6 +139,19 @@ test("saving without a transaction type is refused with a field error", async ()
   assert.equal(mutateAsync.mock.calls.length, 0);
 });
 
+test("requires an asset selection before sending an otherwise complete trade", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(await screen.findByRole("option", { name: messages["financial-transaction-type-DIVIDEND"] }));
+  await user.type(screen.getByLabelText(/Quantity/), "10");
+  await user.type(screen.getByLabelText(/Dividend per share/), "0.25");
+  await user.click(screen.getByRole("button", { name: messages["add-transaction"] }));
+
+  assert.ok(await screen.findByText(messages["invalid-ticker"]));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+});
+
 test("requires a currency for an original price before recording the transaction", async () => {
   const user = userEvent.setup();
   renderModal();
