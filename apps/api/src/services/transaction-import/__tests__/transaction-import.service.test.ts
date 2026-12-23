@@ -22,6 +22,7 @@ import { TransactionImportSession } from '@entity/TransactionImportSession';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import type { Enqueue } from '@service/queue/enqueue';
+import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
 
 import { sweepTransactionImportSessions } from '../transaction-import-sweep';
@@ -168,6 +169,68 @@ describe('staged transaction import', () => {
     await commitAndRun(ctx, second.session.id);
     expect((await storedTransactions()).map((row) => row.merchant)).toEqual(['CONTINENTE MATOSINHOS', 'SALARIO ACME LDA', 'FARMACIA CENTRAL']);
     expect((await ctx.service().get(ownerScope(), second.session.id, {})).session.counts).toMatchObject({ imported: 1, skipped: 2 });
+  });
+
+  it('imports rows again after the person deleted them, and recognises them on the next import', async () => {
+    const ctx = setup();
+    const file = statement(lines.slice(0, 3));
+    const first = await staged(ctx, file);
+    await commitAndRun(ctx, first.session.id);
+    const em = db.em();
+    const removed = await em.find(Transaction, { accountKey: household.account, settlementAmount: { $in: [-42.5, -12.3] } }, { populate: ['accountKey'] });
+    await deleteTransactions(em, ownerScope(), removed);
+
+    const second = await staged(ctx, file);
+    expect(second.session.counts).toMatchObject({ duplicate: 1, new: 2 });
+    await commitAndRun(ctx, second.session.id);
+
+    const done = await ctx.service().get(ownerScope(), second.session.id, {});
+    expect(done.session).toMatchObject({ counts: { failed: 0, imported: 2, skipped: 1 }, status: 'succeeded' });
+    const live = await db.em().find(Transaction, { accountKey: household.account, deletedAt: null }, { orderBy: { transactionDate: 'ASC' } });
+    expect(live.map((row) => row.settlementAmount)).toEqual([-42.5, 1500, -12.3]);
+    const third = await staged(ctx, file);
+    expect(third.session.counts).toMatchObject({ duplicate: 3, new: 0 });
+  });
+
+  it('pairs a transfer again when its deleted half is imported again', async () => {
+    const em = db.em();
+    for (const name of ['TRANSFER_IN', 'TRANSFER_OUT']) em.create(TransactionType, { displayName: name, name }, { partial: true });
+    const savings = await addAccount(em, household, { name: 'Savings' });
+    const ctx = setup();
+    const importInto = async (account: Account, line: string) => {
+      const created = await ctx.service().create(ownerScope(), { accountId: account.accountKey, format: 'statement', key: ctx.upload(account, statement([line])) });
+      await ctx.runLastJob();
+      await commitAndRun(ctx, created.id);
+    };
+    const types = async () => {
+      const rows = await db.em().find(Transaction, { deletedAt: null }, { orderBy: { settlementAmount: 'ASC' }, populate: ['transactionTypeKey'] });
+      return rows.map((row) => row.transactionTypeKey?.name);
+    };
+    const sent = '02-09-2026;02-09-2026;TRANSFERENCIA POUPANCA;500,00;;457,50';
+    await importInto(household.account, sent);
+    await importInto(savings, '02-09-2026;02-09-2026;TRANSFERENCIA RECEBIDA;;500,00;500,00');
+    expect(await types()).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+
+    const later = db.em();
+    await deleteTransactions(later, ownerScope(), await later.find(Transaction, { accountKey: household.account }, { populate: ['accountKey'] }));
+    await importInto(household.account, sent);
+    expect(await types()).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+  });
+
+  it.each([256, 600])('imports a line whose description has %i characters, and recognises it on the next import', async (length) => {
+    const ctx = setup();
+    const description = 'TRANSFERENCIA É '.padEnd(length, 'X');
+    const file = statement([`02-09-2026;02-09-2026;${description};42,50;;957,50`]);
+    const view = await staged(ctx, file);
+    await commitAndRun(ctx, view.session.id);
+
+    const done = await ctx.service().get(ownerScope(), view.session.id, {});
+    expect(done.session).toMatchObject({ counts: { failed: 0, imported: 1 }, status: 'succeeded' });
+    const [stored] = await db.em().find(Transaction, { accountKey: household.account });
+    expect(stored?.descriptionDirty).toBe(description.slice(0, 255));
+
+    const again = await staged(ctx, file);
+    expect(again.session.counts).toMatchObject({ duplicate: 1, new: 0 });
   });
 
   it('lets the person skip or include rows in bulk, by row or by status', async () => {

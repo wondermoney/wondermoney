@@ -64,6 +64,9 @@ export const statementLineSchema = z.object({
   transactionType: z.string().trim().min(1).max(50),
 }).loose();
 
+/** `transaction.description_dirty` is a `varchar(255)`, which counts characters, not UTF-16 units. */
+const MAX_STORED_DESCRIPTION = 255;
+
 /** A line the statement reader read under a column mapping. Its type is a label the sign decides; transfer matching re-types own-account transfers. */
 export function statementRowToLine(row: StatementRow, accountCurrencyCode: string): StatementLine {
   return { descriptionDirty: row.description, internalTransactionId: row.internalTransactionId, settlementAmount: row.amount, settlementCurrency: row.currency ?? accountCurrencyCode, sourceRow: row.sourceRow, transactionDate: row.date, transactionMerchant: row.description.slice(0, 255), transactionType: row.amount < 0 ? 'PAYMENT' : 'DEPOSIT' };
@@ -128,7 +131,8 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
   transaction.appuserSettlementAmount = converted.amount;
   transaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
   transaction.fxStatus = converted.fxStatus;
-  transaction.descriptionDirty = validated.descriptionDirty;
+  // What the column holds. The line's id was made from the whole text, so it still matches.
+  transaction.descriptionDirty = validated.descriptionDirty === undefined ? undefined : Array.from(validated.descriptionDirty).slice(0, MAX_STORED_DESCRIPTION).join('');
   transaction.internalTransactionId = validated.internalTransactionId;
   transaction.nordigenInternalTransactionId = options.trustedId === false ? undefined : validated.internalTransactionId;
   if (validated.notes) transaction.notes = validated.notes;
