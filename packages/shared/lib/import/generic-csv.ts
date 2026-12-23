@@ -133,15 +133,16 @@ function text(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-/** Keep the template's date formats while rejecting invalid calendar days in year-first dates. */
+/** Keep the template's date formats while rejecting invalid calendar days in numeric dates. */
 function parseDate(value: string): Date | undefined {
-  const calendar = /^(\d{4}(?:-\d{1,2}-\d{1,2}|\/\d{1,2}\/\d{1,2}))(?=$|[Tt\s])/.exec(value)?.[1];
-  if (calendar && !parseOrderedDate(calendar, 'day-first')) return undefined;
+  const calendar = /^(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})(?=$|[Tt\s])/.exec(value.trim())?.[1];
+  if (calendar && !parseOrderedDate(calendar, 'month-first')) return undefined;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 function parseAmount(value: string): number | undefined {
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())) return undefined;
   const amount = Number(value);
   return Number.isFinite(amount) ? amount : undefined;
 }

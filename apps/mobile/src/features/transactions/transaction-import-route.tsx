@@ -62,6 +62,7 @@ export function TransactionImportRoute() {
   // Only accounts the caller can edit take an import; a view-only one (#95) is not offered, nor a
   // closed one, which the API refuses (409).
   const accountModels = accountsQuery.data ? mapAccounts(accountsQuery.data).filter((account) => canWriteAccount(account) && !account.closed) : []
+  const accountsUnavailable = accountsQuery.isError && !accountsQuery.data
   // Another member's account says whose it is, as on Accounts; a file's accounts map to any of these.
   const accounts = accountModels.map((account) => ({ id: account.accountId, name: importAccountLabel(account, t) }))
   const selectedAccount = accountModels.find((account) => account.accountId === selectedAccountId) ?? null
@@ -100,11 +101,11 @@ export function TransactionImportRoute() {
   }, [forget, reset])
 
   const pickFile = async () => {
-    if (selectedAccountId === null || flow === 'unknown') return
+    if (!selectedAccount || flow === 'unknown' || resume.checking) return
     const result = await DocumentPicker.getDocumentAsync({ type: flow === 'generic' ? GENERIC_MIME_TYPES : IMPORT_MIME_TYPES })
     const picked = result.canceled ? null : result.assets[0]
     if (!picked) return
-    const session = await importState.start(selectedAccountId, { uri: picked.uri, name: picked.name })
+    const session = await importState.start(selectedAccount.accountId, { uri: picked.uri, name: picked.name })
     if (!session) return
     setReview({ sessionId: session.id, expiresAt: session.expiresAt })
     await resume.remember(session)
@@ -132,7 +133,8 @@ export function TransactionImportRoute() {
       state={importState.state}
       accounts={accounts}
       accountsLoading={accountsQuery.isLoading}
-      selectedAccountId={selectedAccountId}
+      onRetryAccounts={accountsUnavailable ? () => { void accountsQuery.refetch() } : undefined}
+      selectedAccountId={selectedAccount?.accountId ?? null}
       flow={flow}
       bankName={selectedAccount?.institutionDisplayName ?? null}
       typeCodes={typeCodes}

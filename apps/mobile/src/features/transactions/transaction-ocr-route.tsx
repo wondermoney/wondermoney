@@ -27,6 +27,7 @@ export function TransactionOcrRoute() {
   const types = metadata.types.data?.transactionTypes ?? []
   const currencies = metadata.currencies.data?.currencies ?? []
   const metadataLoading = accountsQuery.isLoading || metadata.types.isLoading || metadata.currencies.isLoading
+  const failedReads = [accountsQuery, metadata.types, metadata.currencies].filter((query) => query.isError && !query.data)
 
   let verificationResend: VerificationResendStatus = 'idle'
   if (resendVerification.isPending) verificationResend = 'sending'
@@ -49,6 +50,9 @@ export function TransactionOcrRoute() {
       types={types}
       currencies={currencies}
       metadataLoading={metadataLoading}
+      onRetryMetadata={failedReads.length > 0 ? async () => {
+        await Promise.all(failedReads.map((query) => query.refetch()))
+      } : undefined}
       onPickFile={pickFile}
       onConfirm={ocr.confirm}
       onReject={() => { void ocr.reject() }}

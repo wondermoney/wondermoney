@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -25,6 +26,7 @@ export type TransactionImportScreenProps = Readonly<{
   state: TransactionImportPhase
   accounts: readonly TransactionImportAccountOption[]
   accountsLoading: boolean
+  onRetryAccounts?: () => void
   selectedAccountId: number | null
   /** The selected account's import flow; `null` while no account is selected. */
   flow: TransactionImportFlow | null
@@ -46,6 +48,7 @@ export function TransactionImportScreen({
   state,
   accounts,
   accountsLoading,
+  onRetryAccounts,
   selectedAccountId,
   flow,
   bankName,
@@ -72,7 +75,9 @@ export function TransactionImportScreen({
           {state.phase === 'idle' ? (
             <View style={styles.form}>
               {accountsLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('transactionImport.accountsLoading')}</Text> : null}
-              {!accountsLoading && accounts.length === 0 ? <Text tone="muted" variant="meta">{t('transactionImport.noAccounts')}</Text> : null}
+              {onRetryAccounts ? (
+                <Notice action={<Button label={t('common.retry')} onPress={onRetryAccounts} size="sm" variant="outline" />} message={t('accounts.errorTitle')} />
+              ) : !accountsLoading && accounts.length === 0 ? <Text tone="muted" variant="meta">{t('transactionImport.noAccounts')}</Text> : null}
               {accounts.length > 0 ? (
                 <SelectField
                   label={t('transactionImport.account')}
@@ -88,7 +93,7 @@ export function TransactionImportScreen({
               {flow === 'bank' ? <Text tone="muted" variant="meta">{t('transactionImport.bankFormat', { bank: bankName ?? t('transactionImport.yourBank') })}</Text> : null}
               {flow === 'legacy' ? <Text tone="muted" variant="meta">{t('transactionImport.legacyFormat')}</Text> : null}
               {flow === 'unknown' ? <FormNotice tone="destructive">{t('transactionImport.unknownFormat')}</FormNotice> : null}
-              <Button block icon="upload" label={t('transactionImport.chooseFile')} onPress={onPickFile} disabled={selectedAccountId === null || flow === 'unknown' || checkingResume} />
+              <Button block icon="upload" label={t('transactionImport.chooseFile')} onPress={onPickFile} disabled={selectedAccountId === null || flow === null || flow === 'unknown' || checkingResume} />
             </View>
           ) : null}
 

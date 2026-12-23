@@ -118,6 +118,27 @@ describe('TransactionImportRoute', () => {
     expect(view.getByRole('button', { name: 'Choose file' })).not.toBeDisabled()
   })
 
+  it('offers no file picker for a deep link whose chosen account is closed', async () => {
+    mockParams = { accountId: '7' }
+    mockUseAccounts = () => ({ data: { accounts: [{ ...accountsData.accounts[0], closed: true }, accountsData.accounts[1]] }, isLoading: false })
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.csv', name: 'a.csv' }] })
+    const view = await renderRoute()
+    const button = view.getByRole('button', { name: 'Choose file' })
+    expect(button).toBeDisabled()
+    await fireEvent.press(button)
+    expect(mockGetDocumentAsync).not.toHaveBeenCalled()
+    expect(mockStart).not.toHaveBeenCalled()
+  })
+
+  it('offers a retry when accounts could not load instead of claiming there are no accounts', async () => {
+    const refetch = jest.fn()
+    mockUseAccounts = () => ({ data: undefined, isLoading: false, isError: true, refetch })
+    const view = await renderRoute()
+    expect(view.queryByText('No accounts are available to import into')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('starts the import with the selected account and picked file', async () => {
     mockParams = { accountId: '7' }
     mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.csv', name: 'a.csv' }] })
