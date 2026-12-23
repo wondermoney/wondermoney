@@ -69,7 +69,7 @@ export function OnboardingCreateAccountRoute() {
   }
 
   if (options.isAccessTransition) return null
-  if ((!options.currencies.data || !options.institutions.data) && !create.unknownGuard) {
+  if (!options.currencies.data && !create.unknownGuard) {
     const invalid = options.error instanceof ApiError && options.error.code === 'invalid-response'
     return <OptionsState loading={options.isLoading} invalid={invalid} onBack={goBack} onRetry={options.refetch} />
   }
@@ -77,6 +77,8 @@ export function OnboardingCreateAccountRoute() {
   return <OfflineAccountCreateScreen
     quickAdd
     currencies={options.currencies.data?.currencies ?? []}
+    institutionStatus={options.institutionStatus}
+    onRetryInstitutions={async () => { await options.institutions.refetch() }}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={pending}
     unknownGuard={create.unknownGuard}

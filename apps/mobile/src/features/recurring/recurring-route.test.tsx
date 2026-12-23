@@ -52,6 +52,19 @@ describe('RecurringRoute', () => {
     const view = await render(<RecurringRoute />)
     expect(view.getByText('refresh-error')).toBeOnTheScreen()
   })
+  it('renders payment rows while the independent summary is still loading', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, isLoading: true })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.state).toMatchObject({
+      status: 'loaded',
+      rows: [{ name: 'Music service' }],
+      summaryLoading: true,
+      summaryUnavailable: false,
+    })
+  })
+
   it('keeps verified payments visible when the separate summary response is invalid', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
     mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })

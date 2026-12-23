@@ -390,6 +390,12 @@ describe('historical price', () => {
     expect(createHistoricalPriceEndpoint('AAPL', 'ALL', today)).toMatchObject({ method: 'GET', path: '/v1/financial-markets/ticker/AAPL/historical-price' })
   })
 
+  it('rejects invalid market dates without rolling them to the next month', () => {
+    const pricesOn = (date: string) => ({ ...priceResponse, prices: [{ ...priceResponse.prices[0], date }] })
+    expect(historicalPriceResponseSchema.safeParse(pricesOn('2026-02-29')).success).toBe(false)
+    expect(historicalPriceResponseSchema.safeParse(pricesOn('2024-02-29')).success).toBe(true)
+  })
+
   it('parses a full historical price response and rejects malformed dates', () => {
     expect(historicalPriceResponseSchema.parse(priceResponse)).toEqual(priceResponse)
     expect(historicalPriceResponseSchema.safeParse({ ...priceResponse, prices: [{ ...priceResponse.prices[0], date: '2026/08/10' }] }).success).toBe(false)

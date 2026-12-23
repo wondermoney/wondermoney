@@ -69,9 +69,11 @@ export function useCreateTag() {
 }
 
 /** The tag list as the picker and filters read it. */
-export function toTagsState(query: { data?: { tags: readonly TagDto[] }; isLoading: boolean }): TagsState {
+export function toTagsState(query: ReturnType<typeof useTags>): TagsState {
   if (query.data) return { status: 'loaded', tags: query.data.tags }
-  return query.isLoading ? { status: 'loading' } : { status: 'error' }
+  if (query.isLoading || query.isFetching) return { status: 'loading' }
+  if (query.isNotFound || query.isAccessTransition) return { status: 'error' }
+  return { status: 'error', onRetry: () => { void query.refetch() } }
 }
 
 /**

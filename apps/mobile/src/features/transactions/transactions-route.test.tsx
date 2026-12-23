@@ -14,7 +14,7 @@ const mockRemoveSplitsAsync = jest.fn()
 const mockBulkDeleteAsync = jest.fn()
 const mockDeleteOneAsync = jest.fn()
 const mockUnlinkAsync = jest.fn()
-let mockParams: { accountId?: string; filter?: string; focus?: string; fromDate?: string; toDate?: string } = {}
+let mockParams: { accountId?: string; filter?: string; focus?: string | string[]; fromDate?: string; toDate?: string } = {}
 const mockBlockAccess = jest.fn()
 const mockPush = jest.fn()
 const mockUseAccounts = jest.fn()
@@ -439,6 +439,13 @@ describe('TransactionsRoute', () => {
     })
     open({ transactionKey: 91, accountKey: null, accountName: null, description: null, merchantName: null, transactionDate: null, settlementAmount: null, currencyCode: null })
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/accounts/transactions', params: { focus: '91' } })
+  })
+
+  it.each([{ focus: '9e1' }, { focus: '0x5a' }, { focus: '090' }, { focus: ['90', '91'] }])('ignores a noncanonical focus id %j', async ({ focus }) => {
+    mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
+    mockParams = { accountId: '8', focus }
+    await render(<TransactionsRoute perAccount />)
+    expect(mockCapturedProps.focusTransactionId).toBeNull()
   })
 
   it('opens on a followed link’s day, in both directions, with that row expanded', async () => {

@@ -10,6 +10,7 @@ import type { transactionImport } from '@wondermoney/shared';
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
@@ -22,6 +23,7 @@ import { TransactionImportSession } from '@entity/TransactionImportSession';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import type { Enqueue } from '@service/queue/enqueue';
+import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
 
@@ -75,13 +77,13 @@ describe('staged transaction import', () => {
       },
       sendAfter: () => Promise.resolve(null),
     };
-    const service = () => new TransactionImportService(DI.em.fork(), { enqueue, storage, ...extra });
+    const service = (more: Partial<TransactionImportDeps> = {}, em = DI.em.fork()) => new TransactionImportService(em, { enqueue, storage, ...extra, ...more });
     /** Run the last job queued, as the worker would, with the job id pg-boss gave it. */
-    const runLastJob = (jobId?: string) => {
+    const runLastJob = (jobId?: string, more: Partial<TransactionImportDeps> = {}) => {
       const index = sent.length - 1;
       const job = sent[index];
       if (!job) throw new Error('no job queued');
-      return service().run(job.data.correlationId, jobId ?? `job-${index + 1}`, job.data.mode);
+      return service(more).run(job.data.correlationId, jobId ?? `job-${index + 1}`, job.data.mode);
     };
     const upload = (account: Account, text: string) => {
       const key = `account-${account.accountKey}-generic-${objects.size + 1}.csv`;
@@ -607,6 +609,138 @@ describe('staged transaction import', () => {
     await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
     expect((await ctx.service().get(ownerScope(), view.session.id, {})).session.status).toBe('cancelled');
     expect(await storedTransactions()).toEqual([]);
+  });
+
+  describe('balances on an account that already holds transactions', () => {
+    // The file's own balance column is not read: the chain comes from the account's stored rows.
+    const older = '02-09-2026;02-09-2026;LOJA ALFA;10,00;;0,00';
+    const middle = '05-09-2026;05-09-2026;LOJA BETA;20,00;;0,00';
+    const newest = '09-09-2026;09-09-2026;LOJA GAMA;40,00;;0,00';
+    const balances = async () => ({
+      account: (await db.em().findOneOrFail(Account, { accountKey: household.account.accountKey })).balance,
+      rows: (await db.em().find(Transaction, { accountKey: household.account }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionDate: 'ASC' } })).map((row) => row.balance),
+    });
+
+    it('counts a transaction the person hid: its money still moved', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, statement([older, middle]))).session.id);
+      expect(await balances()).toEqual({ account: 1000, rows: [1020, 1000] });
+      await db.em().nativeUpdate(Transaction, { accountKey: household.account, settlementAmount: -20 }, { hidden: true });
+
+      await commitAndRun(ctx, (await staged(ctx, statement([newest]))).session.id);
+      expect(await balances()).toEqual({ account: 960, rows: [1020, 1000, 960] });
+    });
+
+    it('keeps an entry typed before the import settles, and the balance the account had', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, statement([newest]))).session.id);
+      const { session } = await staged(ctx, statement([middle]));
+      await ctx.service().commit(ownerScope(), session.id);
+      const cardPayment = await db.em().findOneOrFail(TransactionType, { name: 'CARD_PAYMENT' });
+      const typeEntry = async (index: number) => {
+        if (index !== 1) return;
+        await transactionCreationService.createTransaction({
+          accountId: household.account.accountKey,
+          appuserKey: household.appuser.appuserKey,
+          settlementAmount: 10,
+          settlementCurrencyId: household.currency.currencyKey,
+          transactionDate: new Date('2026-09-07T00:00:00Z'),
+          transactionMerchantName: 'Cafe',
+          transactionTypeId: cardPayment.transactionTypeKey,
+        });
+      };
+      await ctx.runLastJob(undefined, { onChunk: typeEntry });
+
+      // The imported row is older than the rest, so it moves the opening balance and not the
+      // account's: only the typed 10 does, as when either is done before the other.
+      expect(await balances()).toEqual({ account: 990, rows: [1040, 1030, 990] });
+    });
+
+    it('ends as one import after the other when one settles while the other has rows still to settle', async () => {
+      const inTurn = setup();
+      const overlapping = setup();
+      const importNow = async (ctx: ReturnType<typeof setup>, line: string) => commitAndRun(ctx, (await staged(ctx, statement([line]))).session.id);
+      await importNow(inTurn, newest);
+      await importNow(inTurn, older);
+      await importNow(inTurn, middle);
+      const expected = await balances();
+
+      await db.em().nativeDelete(TransactionImportRow, {});
+      await db.em().nativeDelete(TransactionAuditLog, {});
+      await db.em().nativeDelete(Transaction, {});
+      await db.em().nativeUpdate(Account, { accountKey: household.account.accountKey }, { balance: 1000, openingBalance: null });
+      await importNow(overlapping, newest);
+      const late = await staged(overlapping, statement([middle]));
+      await overlapping.service().commit(ownerScope(), late.session.id);
+      const lateJob = overlapping.sent.at(-1);
+      if (!lateJob) throw new Error('no job queued');
+      // After its only chunk, before it settles, the other import runs from start to end.
+      const onChunk = async (index: number) => { if (index === 1) await importNow(overlapping, older); };
+      await overlapping.service({ onChunk }).run(lateJob.data.correlationId, `job-${overlapping.sent.length}`, 'commit');
+
+      expect(await balances()).toEqual(expected);
+    });
+  });
+
+  describe('a request that checked the session before another one moved it', () => {
+    /** Start `request` and hold it at its first write, so its check of the session is already made. */
+    async function heldAtFirstWrite(ctx: ReturnType<typeof setup>, request: (service: TransactionImportService) => Promise<unknown>) {
+      const reached = Promise.withResolvers<void>();
+      const gate = Promise.withResolvers<void>();
+      const em = DI.em.fork();
+      const held = new Proxy(em, {
+        get(target, property) {
+          const value: unknown = Reflect.get(target, property, target);
+          if (typeof value !== 'function') return value;
+          const method = value.bind(target) as (...args: unknown[]) => unknown;
+          if (!['flush', 'nativeDelete', 'nativeUpdate', 'transactional'].includes(String(property))) return method;
+          return async (...args: unknown[]) => {
+            reached.resolve();
+            await gate.promise;
+            return method(...args);
+          };
+        },
+      });
+      const outcome = request(ctx.service({}, held)).then(() => 'done' as const, (error: unknown) => error);
+      await reached.promise;
+      return () => {
+        gate.resolve();
+        return outcome;
+      };
+    }
+
+    it.each<{ name: string; request: (service: TransactionImportService, id: string) => Promise<unknown> }>([
+      { name: 'cancel', request: (service, id) => service.cancel(ownerScope(), id) },
+      { name: 'read again', request: (service, id) => service.parse(ownerScope(), id, {}) },
+      { name: 'choose accounts', request: (service, id) => service.setAccountMapping(ownerScope(), id, {}) },
+      { name: 'choose categories', request: (service, id) => service.setCategoryMapping(ownerScope(), id, {}) },
+      { name: 'skip rows', request: (service, id) => service.decide(ownerScope(), id, { decision: 'skip', status: 'new' }) },
+    ])('$name is refused once a commit is writing, and the commit finishes with its balances', async ({ request }) => {
+      const ctx = setup();
+      const { session: { id } } = await staged(ctx, statement(lines.slice(0, 2)));
+      const release = await heldAtFirstWrite(ctx, (service) => request(service, id));
+      await ctx.service().commit(ownerScope(), id);
+      let outcome: unknown;
+      await ctx.runLastJob(undefined, { chunkSize: 1, onChunk: async (index) => { if (index === 1) outcome = await release(); } });
+
+      expect(outcome).toBeInstanceOf(ConflictError);
+      expect((await ctx.service().get(ownerScope(), id, {})).session).toMatchObject({ counts: { imported: 2 }, status: 'succeeded' });
+      expect((await storedTransactions()).map(({ amount, balance }) => ({ amount, balance }))).toEqual([{ amount: -42.5, balance: -500 }, { amount: 1500, balance: 1000 }]);
+      expect((await db.em().findOneOrFail(Account, { accountKey: household.account.accountKey })).balance).toBe(1000);
+    });
+
+    it.each<{ name: string; request: (service: TransactionImportService, id: string) => Promise<unknown> }>([
+      { name: 'commit', request: (service, id) => service.commit(ownerScope(), id) },
+      { name: 'read again', request: (service, id) => service.parse(ownerScope(), id, {}) },
+    ])('$name does not reopen a session cancelled meanwhile', async ({ request }) => {
+      const ctx = setup();
+      const { session: { id } } = await staged(ctx, statement(lines.slice(0, 2)));
+      const release = await heldAtFirstWrite(ctx, (service) => request(service, id));
+      await ctx.service().cancel(ownerScope(), id);
+
+      expect(await release()).toBeInstanceOf(ConflictError);
+      expect((await ctx.service().get(ownerScope(), id, {})).session.status).toBe('cancelled');
+    });
   });
 
   it('runs the one-step import through a session, reporting the counts the import dialogs read', async () => {

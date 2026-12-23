@@ -79,8 +79,10 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
     ? ordered.filter((member) => draft.memberIds.includes(member.expenseGroupMemberKey)).map((member) => ({ memberId: member.expenseGroupMemberKey, value: draft.values[member.expenseGroupMemberKey] ?? '' }))
     : []
   const preview = draft ? previewShares(draft.method, total, lines, locale) : null
+  const payers = payerOptions(ordered)
+  const payerId = payers.find((member) => member.expenseGroupMemberKey === draft?.paidByMemberId)?.expenseGroupMemberKey ?? null
   const pending = share.isPending || unshare.isPending
-  const canSave = editing && canWrite && group !== null && draft !== null && draft.paidByMemberId !== null && preview !== null && preview.problem === null && !pending
+  const canSave = editing && canWrite && group !== null && draft !== null && payerId !== null && preview !== null && preview.problem === null && !pending
 
   const money = (units: bigint) => (currency ? formatMoneyForDisplay(unitsToNumber(units), { locale, currency }, amountsHidden) : unitsToDecimalText(units))
   const failure = (caught: unknown) => t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)
@@ -104,12 +106,12 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   }
 
   const save = async () => {
-    if (!canSave || !group || !draft || !preview || draft.paidByMemberId === null) return
+    if (!canSave || !group || !draft || !preview || payerId === null) return
     setError(null)
     try {
       await share.mutateAsync({
         groupId: group.expenseGroupKey,
-        share: { transactionId: transaction.id, paidByMemberId: draft.paidByMemberId, method: draft.method, shares: toShareLines(draft.method, lines, preview) },
+        share: { transactionId: transaction.id, paidByMemberId: payerId, method: draft.method, shares: toShareLines(draft.method, lines, preview) },
       })
       onClose()
     } catch (caught) {
@@ -153,7 +155,6 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
     ? t(`expenseGroups.split.problems.${preview.problem}`)
     : null
 
-  const payers = payerOptions(ordered)
   const methodLabels: Record<SplitMethod, string> = {
     equal: t('expenseGroups.split.methods.equal'),
     amounts: t('expenseGroups.split.methods.amounts'),
@@ -161,7 +162,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   }
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
@@ -230,7 +231,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
                       onChange={(value) => update({ paidByMemberId: value })}
                       options={payers.map((member) => ({ value: member.expenseGroupMemberKey, label: member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name }))}
                       placeholder={t('expenseGroups.split.choose')}
-                      value={draft.paidByMemberId}
+                      value={payerId}
                     />
                   ) : null}
                 </FormGroup>

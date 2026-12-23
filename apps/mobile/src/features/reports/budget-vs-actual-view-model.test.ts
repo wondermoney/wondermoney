@@ -50,6 +50,21 @@ describe('budget-vs-actual view model', () => {
     expect(result.rows.map((r) => r.categoryKey)).toEqual(['high', 'mid', 'low'])
   })
 
+  it('prioritizes spending with no budget above budgeted and inactive categories', () => {
+    const { rows } = mapBudgetVsActualReport({
+      data: [
+        row({ categoryKey: 'within', percentUsed: 80 }),
+        row({ categoryKey: 'over', actual: 480, variance: -80, percentUsed: 120 }),
+        row({ categoryKey: 'unbudgeted-small', budgeted: 0, actual: 20, variance: -20, percentUsed: 0 }),
+        row({ categoryKey: 'inactive', budgeted: 0, actual: 0, variance: 0, percentUsed: 0 }),
+        row({ categoryKey: 'unbudgeted-large', budgeted: 0, actual: 200, variance: -200, percentUsed: 0 }),
+      ],
+      generatedAt: '2026-08-11T00:00:00.000Z',
+    })
+    expect(rows.map((item) => item.categoryKey)).toEqual(['unbudgeted-large', 'unbudgeted-small', 'over', 'within', 'inactive'])
+    expect(rows[0]?.percentUsed).toBeNull()
+  })
+
   it('passes generatedAt through and returns an empty list for no rows', () => {
     const result = mapBudgetVsActualReport({ data: [], generatedAt: '2026-08-11T00:00:00.000Z' })
     expect(result).toEqual({ rows: [], generatedAt: '2026-08-11T00:00:00.000Z' })

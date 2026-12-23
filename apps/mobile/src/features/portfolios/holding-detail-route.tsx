@@ -44,11 +44,12 @@ export function HoldingDetailRoute() {
         activity: rows,
         activityLoading: activity.isInitialLoading,
         activityUnavailable: !activity.isInitialLoading && activity.data === undefined,
-        refreshing: detail.isRefreshing || activity.isRefreshing,
+        refreshing: detail.isRefreshing || activity.isRefreshing || (totals.isFetching && totals.data !== undefined),
         activityHasMore: activity.hasMore,
         activityLoadingMore: activity.isLoadingMore,
         activityLoadMoreError: activity.isLoadMoreError,
         totals: totals.data ?? null,
+        totalsStale: totals.isError && totals.data !== undefined,
         totalsUnavailable: totals.isError && !totals.data && !isNotFound(totals.error),
       }
     }
