@@ -26,9 +26,8 @@ bounds its local cache to 128 MB. Neither access nor upstream-error logs record
 location queries. A deployment starts with an empty cache.
 
 Set INDEXNOW_KEY at runtime to preserve the existing public verification route.
-Image builds do not notify search engines. For an approved production image,
-run scripts/indexnow-submit.mjs with INDEXNOW_SUBMIT=1 before replacing the old
-deployment, while its sitemap is still available for comparison.
+Image builds do not notify search engines. The workflow's deploy job submits the
+pages a deployment changed, once it is live (packages/indexnow/deploy.ts).
 
 ## Daily refresh and deployment
 

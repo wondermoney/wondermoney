@@ -89,19 +89,17 @@ the month's numbers and add the new ones to the tracker's prompts (step 3).
 
 **IndexNow.** Retrieval-based answers favour recent pages (industry studies put the freshness
 half-life of what AI answers cite at about a year), while the tool pages' data changes daily to
-monthly. Each site's
-`scripts/indexnow-submit.mjs` compares the new sitemap with the live one and sends the URLs added,
+monthly. On each production deploy of the landing or docs site, the
+workflow's deploy job keeps the live sitemap, deploys, compares it with the new one and sends the URLs added,
 removed or with a new `lastmod` to `api.indexnow.org`, which shares them with Bing, Yandex,
 Seznam, Naver and the other IndexNow engines. Both sites run the same step, from
-`packages/indexnow`. The image builds set
-`INDEXNOW_SUBMIT=0`, so a deploy submits nothing by itself: run the script from a matching built
-checkout with `INDEXNOW_SUBMIT=1` and `INDEXNOW_KEY` set (each app's `COOLIFY.md` says when). A
-failure only logs a warning; look for the `IndexNow:` line.
+`packages/indexnow/deploy.ts`. A failure only logs a warning and never fails the deploy: look for
+the `IndexNow:` line in the deploy job's log.
 
 What re-dates a page differs by site. On the landing site, `apps/landing/src/lib/sitemap.ts` dates
 the data-snapshot tool pages. On the docs site, a page's `lastmod` is the date its source last
-changed, from the committed manifest `apps/docs/content/lastmod.json`, so a submission holds the
-pages that changed and nothing else. After editing docs pages, run
+changed, from the committed manifest `apps/docs/content/lastmod.json`, so a deploy submits the
+pages it changed and nothing else. After editing docs pages, run
 `pnpm --filter @wondermoney/docs lastmod` and commit the manifest; the docs lint fails while it is
 stale.
 
@@ -124,9 +122,9 @@ stale.
    `https://docs.wonder.money/indexnow-key.txt`), read when requested, and answers 404 while it is
    unset. That file is how the engines check that a submission came from us; to replace a key, set
    a new value, the same way.
-4. **Redeploy each site, then submit.** The redeploy publishes the key; check that the site's
-   `/indexnow-key.txt` answers it. Then run the submit script as above and check that it logs
-   `IndexNow: submitted` or `no URL changed`. Bing Webmaster Tools lists the received URLs under
+4. **Redeploy each site.** The redeploy publishes the key; check that the site's
+   `/indexnow-key.txt` answers it, and that the deploy job logs `IndexNow: submitted` or
+   `no URL changed`. Bing Webmaster Tools lists the received URLs under
    **IndexNow**.
 
 `INDEXNOW_SUBMIT=0` in the build environment switches the step off, and `=1` runs it outside
