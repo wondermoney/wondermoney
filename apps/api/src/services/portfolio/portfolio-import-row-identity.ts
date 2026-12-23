@@ -1,23 +1,25 @@
 /**
- * Which id each row of a broker file is stored under (`FinancialTransaction.internalTransactionId`).
+ * Which id each row of a broker file is stored under (`FinancialTransaction.internalTransactionId`),
+ * and whether its trade is stored already.
  *
  * `generatePortfolioImportInternalTransactionId` gives a row one id from its order id, or from its
  * fields when it has none. A file can hold several trades with the same such id: an order filled in
  * parts, or two identical trades without an order id. The first keeps the id as it is, so trades
  * stored before repeats were told apart are still found; each other gets an id of its own, from the
- * trade's own fields under its order id and from which repeat of them it is, never from its place
+ * trade's day, side, quantity and price and from which repeat of them it is, never from its place
  * in the file. A row repeated whole, every cell the same, with the same order id is one trade.
  *
- * A file can come back longer or in another order, so "the first" is settled against what is
- * stored: the trade already stored under the id is matched to the row it came from (`distance`),
- * and only when nothing is stored does the file's order decide. The import runs this for the
- * preview and again when it writes, in case another import wrote in between.
+ * A file can come back longer, shorter, in another order or with an asset renamed, so the rows of an
+ * order are first matched to the trades stored for it, each to the row it came from
+ * (`matchStoredTrades`); only a row left over is a new trade. The import runs this for the preview
+ * and again when it writes, in case another import wrote in between.
  */
 import { createHash } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/core';
 
 import { FinancialTransaction } from '@entity/FinancialTransaction';
+import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 
 import { generatePortfolioImportInternalTransactionId } from './portfolio-csv-column-mapping.utils';
 
@@ -40,117 +42,242 @@ export interface ImportRowIdentity {
   stored: boolean;
 }
 
-/** Ids looked up in one query, well under the parameters Postgres takes. */
+/** Items per query, well under the parameters Postgres takes. */
 const LOOKUP_BATCH = 5000;
 
-/** Rows with the same trade fields under one shared id. */
-interface SameTrades { indexes: number[]; repeatIds: string[]; row: ImportedTradeRow }
+/** What a trade was: from a row, from the row a stored trade came from, or from the stored trade. */
+interface TradeFacts { date: string; price: number; quantity: number; side: string }
 
-/** The id a row's order id gives, or undefined when it has none. */
-export function orderSharedId(normalized: Record<string, unknown> | undefined, context: ImportIdentityContext): string | undefined {
-  const externalTransactionId = normalized?.['externalTransactionId'];
-  if (typeof externalTransactionId !== 'string' || !externalTransactionId.trim()) return undefined;
-  return generatePortfolioImportInternalTransactionId({ ...context, externalTransactionId });
+/** A row of an order, with the id it takes if its trade is not stored and the first row's id is taken. */
+interface OrderRow { facts: TradeFacts; index: number; normalized: Record<string, unknown>; repeatId: string }
+
+interface StoredTrade {
+  /** Whether the facts are the trade's as it was imported, rather than as it is now. */
+  asImported: boolean;
+  facts: TradeFacts;
+  /** The row it came from, until import rows are purged. */
+  source?: Record<string, unknown>;
+  trade: FinancialTransaction;
 }
 
 /** The identity of each row, in the order given, which must be the file's. */
-export async function identifyImportRows(em: EntityManager, rows: ImportedTradeRow[]): Promise<ImportRowIdentity[]> {
+export async function identifyImportRows(em: EntityManager, rows: ImportedTradeRow[], context: ImportIdentityContext): Promise<ImportRowIdentity[]> {
   const identities = new Array<ImportRowIdentity>(rows.length);
-  const repeats: { index: number; of: number }[] = [];
-  const bySharedId = new Map<string, Map<string, SameTrades>>();
+  const wholeRepeats: { index: number; of: number }[] = [];
   const firstWithCells = new Map<string, number>();
-  for (const [index, row] of rows.entries()) {
-    if (hasOrderId(row)) {
-      const cells = JSON.stringify([row.sharedId, ...Object.entries(row.raw).sort(([a], [b]) => (a < b ? -1 : 1))]);
-      const earlier = firstWithCells.get(cells);
-      if (earlier !== undefined) {
-        repeats.push({ index, of: earlier });
-        continue;
-      }
-      firstWithCells.set(cells, index);
+  const orders = new Map<string, OrderRow[]>();
+  const repeatCounts = new Map<string, number>();
+  const plainIds: { id: string; index: number }[] = [];
+  const nextRepeat = (key: string) => {
+    const repeat = (repeatCounts.get(key) ?? 0) + 1;
+    repeatCounts.set(key, repeat);
+    return repeat;
+  };
+  for (const [index, { normalized, raw, sharedId }] of rows.entries()) {
+    if (!orderIdOf(normalized)) {
+      // The id covers every field, so its trades are alike and only their number counts.
+      const repeat = nextRepeat(sharedId);
+      plainIds.push({ id: repeat === 1 ? sharedId : repeatId('row-hash', [sharedId, repeat]), index });
+      continue;
     }
-    const trades = bySharedId.get(row.sharedId) ?? new Map<string, SameTrades>();
-    bySharedId.set(row.sharedId, trades);
-    const fields = tradeFields(row);
-    const same = trades.get(fields) ?? { indexes: [], repeatIds: [], row };
-    trades.set(fields, same);
-    same.indexes.push(index);
-    same.repeatIds.push(repeatId(row, fields, same.indexes.length));
+    const cells = JSON.stringify([sharedId, ...Object.entries(raw).sort(([a], [b]) => (a < b ? -1 : 1))]);
+    const earlier = firstWithCells.get(cells);
+    if (earlier !== undefined) {
+      wholeRepeats.push({ index, of: earlier });
+      continue;
+    }
+    firstWithCells.set(cells, index);
+    const facts = factsOfRow(normalized);
+    const { date, price, quantity, side } = facts;
+    const fields = [sharedId, date, side, quantity, price];
+    const order = orders.get(sharedId) ?? [];
+    orders.set(sharedId, order);
+    order.push({ facts, index, normalized, repeatId: repeatId('external', [...fields, nextRepeat(JSON.stringify(fields))]) });
   }
 
-  const storedTrades = await findStoredTrades(em, [...bySharedId].flatMap(([sharedId, trades]) => [sharedId, ...[...trades.values()].flatMap((same) => same.repeatIds)]));
-  for (const [sharedId, trades] of bySharedId) {
-    const holder = sharedIdHolder([...trades.values()], storedTrades, sharedId);
-    for (const same of trades.values()) {
-      // The shared id stands for the first of its trades, so their repeats count from the second.
-      const repeatIds = same === holder ? same.repeatIds.slice(1) : same.repeatIds;
-      const isStored = (id: string) => storedTrades.has(id);
-      const ids = [...(same === holder ? [sharedId] : []), ...same.repeatIds.filter(isStored), ...repeatIds.filter((id) => !isStored(id))];
-      for (const [position, index] of same.indexes.entries()) {
-        const internalTransactionId = ids[position] ?? sharedId;
-        identities[index] = { internalTransactionId, repeatsEarlierRow: false, stored: isStored(internalTransactionId) };
+  const storedPlainIds = new Set((await findInBatches(plainIds.map(({ id }) => id), (ids) => em.find(FinancialTransaction, { internalTransactionId: { $in: ids } }))).map((trade) => trade.internalTransactionId));
+  for (const { id, index } of plainIds) identities[index] = { internalTransactionId: id, repeatsEarlierRow: false, stored: storedPlainIds.has(id) };
+
+  const storedByOrder = await findStoredOrderTrades(em, orders, context);
+  for (const [sharedId, order] of orders) {
+    const storedTrades = storedByOrder.get(sharedId) ?? [];
+    const matches = matchStoredTrades(order, storedTrades);
+    const taken = new Set(storedTrades.map(({ trade }) => trade.internalTransactionId));
+    // Rows alike share their repeat ids, so one whose own is stored takes another's that is not.
+    const freeIds = new Map<string, string[]>();
+    for (const row of order) {
+      if (taken.has(row.repeatId)) continue;
+      const key = factsKey(row.facts, row.facts.date);
+      const free = freeIds.get(key) ?? [];
+      freeIds.set(key, free);
+      free.push(row.repeatId);
+    }
+    for (const row of order) {
+      const match = matches.get(row);
+      if (match) {
+        identities[row.index] = { internalTransactionId: match.internalTransactionId, repeatsEarlierRow: false, stored: true };
+        continue;
       }
+      const internalTransactionId = taken.has(sharedId) ? freeIds.get(factsKey(row.facts, row.facts.date))?.shift() ?? row.repeatId : sharedId;
+      taken.add(internalTransactionId);
+      identities[row.index] = { internalTransactionId, repeatsEarlierRow: false, stored: false };
     }
   }
-  for (const { index, of } of repeats) {
+  for (const { index, of } of wholeRepeats) {
     const earlier = identities[of];
     if (earlier) identities[index] = { ...earlier, repeatsEarlierRow: true };
   }
   return identities;
 }
 
-/**
- * How far a stored trade is from a row: 0 when it is the row's trade, more for each field that
- * differs. The person may have corrected the stored trade since, so the nearest row is its own.
- */
-function distance(stored: FinancialTransaction, row: ImportedTradeRow): number {
-  const { assetName, assetSymbol, date, quantity, transactionType, unitPrice } = row.normalized;
-  const symbol = stored.financialAssetKey?.symbol;
-  const sameAsset = symbol !== undefined && (symbol === assetSymbol || symbol.split('.')[0] === assetSymbol || stored.financialAssetKey?.name === assetName);
-  const sameTime = typeof date === 'string' && stored.transactionDate?.getTime() === new Date(date).getTime();
-  return (sameAsset ? 0 : 1)
-    + (sameTime ? 0 : 1)
-    + (stored.financialTransactionTypeKey?.name === transactionType ? 0 : 1)
-    + numberDistance(Math.abs(stored.quantity), Number(quantity))
-    + numberDistance(stored.settlementUnitAmount, Number(unitPrice));
+/** The id a row's order id gives, or undefined when it has none. */
+export function orderSharedId(normalized: Record<string, unknown> | undefined, context: ImportIdentityContext): string | undefined {
+  const externalTransactionId = normalized && orderIdOf(normalized);
+  return externalTransactionId ? generatePortfolioImportInternalTransactionId({ ...context, externalTransactionId }) : undefined;
 }
 
-async function findStoredTrades(em: EntityManager, ids: string[]): Promise<Map<string, FinancialTransaction>> {
-  const stored = new Map<string, FinancialTransaction>();
-  for (let start = 0; start < ids.length; start += LOOKUP_BATCH) {
-    // Deleted trades too: their ids stay taken, and a trade the person deleted is not brought back.
-    const trades = await em.find(FinancialTransaction, { internalTransactionId: { $in: ids.slice(start, start + LOOKUP_BATCH) } }, { populate: ['financialAssetKey', 'financialTransactionTypeKey'] });
-    for (const trade of trades) stored.set(trade.internalTransactionId, trade);
+function dayOf(date: string) { return date.slice(0, 10); }
+
+/** Two trades with the same key are alike; `when` is the date to compare, to the day or in full. */
+function factsKey({ price, quantity, side }: TradeFacts, when: string) {
+  // A trade is stored to 8 decimals.
+  return `${when}|${side}|${quantity.toFixed(8)}|${price.toFixed(8)}`;
+}
+
+function factsOfRow(normalized: Record<string, unknown>): TradeFacts {
+  const { date, quantity, transactionType, unitPrice } = normalized;
+  return { date: String(date), price: Number(unitPrice), quantity: Number(quantity), side: String(transactionType) };
+}
+
+async function findInBatches<Item, Found>(items: Item[], find: (batch: Item[]) => Promise<Found[]>): Promise<Found[]> {
+  const found: Found[] = [];
+  for (let start = 0; start < items.length; start += LOOKUP_BATCH) found.push(...await find(items.slice(start, start + LOOKUP_BATCH)));
+  return found;
+}
+
+/** Every trade stored for the orders, by the order's shared id, with what each was when imported. */
+async function findStoredOrderTrades(em: EntityManager, orders: Map<string, OrderRow[]>, context: ImportIdentityContext): Promise<Map<string, StoredTrade[]>> {
+  const sharedIdByOwnId = new Map<string, string>();
+  const sharedIdByOrderId = new Map<string, string>();
+  const rowByRepeatId = new Map<string, OrderRow>();
+  for (const [sharedId, order] of orders) {
+    sharedIdByOwnId.set(sharedId, sharedId);
+    for (const row of order) {
+      sharedIdByOwnId.set(row.repeatId, sharedId);
+      sharedIdByOrderId.set(orderIdOf(row.normalized), sharedId);
+      rowByRepeatId.set(row.repeatId, row);
+    }
   }
-  return stored;
+  const populate = ['financialAssetKey', 'financialTransactionTypeKey'] as const;
+  // Deleted trades too: their ids stay taken, and a trade the person deleted is not brought back.
+  const byOwnId = await findInBatches([...sharedIdByOwnId.keys()], (ids) => em.find(FinancialTransaction, { internalTransactionId: { $in: ids } }, { populate }));
+  const byOrderId = await findInBatches([...sharedIdByOrderId.keys()], (ids) => em.find(FinancialTransaction, {
+    externalTransactionId: { $in: ids },
+    financialBrokerKey: context.brokerId === undefined ? null : { financialBrokerKey: context.brokerId },
+    portfolioKey: { portfolioKey: context.portfolioId },
+  }, { populate }));
+  const trades = new Map([...byOwnId, ...byOrderId].map((trade) => [trade.transactionKey, trade]));
+
+  const sources = new Map<number, Record<string, unknown>>();
+  const sourceRows = await findInBatches([...trades.keys()], (keys) => em.find(PortfolioImportRow, { importedFinancialTransactionKey: { transactionKey: { $in: keys } }, status: PortfolioImportRowStatus.IMPORTED }, { orderBy: { portfolioImportRowKey: 'asc' } }));
+  for (const { importedFinancialTransactionKey: trade, normalizedJson } of sourceRows) {
+    if (trade && normalizedJson && !sources.has(trade.transactionKey)) sources.set(trade.transactionKey, normalizedJson);
+  }
+
+  const storedByOrder = new Map<string, StoredTrade[]>();
+  for (const trade of [...trades.values()].sort((a, b) => a.transactionKey - b.transactionKey)) {
+    const id = trade.internalTransactionId;
+    const sharedId = sharedIdByOwnId.get(id) ?? sharedIdByOrderId.get(trade.externalTransactionId ?? '');
+    if (!sharedId) continue;
+    const source = sources.get(trade.transactionKey);
+    const importedAs = source ? factsOfRow(source) : rowByRepeatId.get(id)?.facts;
+    const stored: StoredTrade = {
+      // An id other than the order's own is made of the trade's fields, so one no row has is another trade's.
+      asImported: importedAs !== undefined || id !== sharedId,
+      facts: importedAs ?? { date: trade.transactionDate?.toISOString() ?? '', price: trade.settlementUnitAmount, quantity: Math.abs(trade.quantity), side: trade.financialTransactionTypeKey?.name ?? '' },
+      source,
+      trade,
+    };
+    const order = storedByOrder.get(sharedId) ?? [];
+    storedByOrder.set(sharedId, order);
+    order.push(stored);
+  }
+  return storedByOrder;
 }
 
-function hasOrderId(row: ImportedTradeRow) { return Boolean(row.normalized['externalTransactionId']); }
+/**
+ * Pairs each stored trade of an order with the row it came from. The same day, side, quantity and
+ * price make a pair, whatever the asset is called now; among several, the same time and then the
+ * same asset decide. A trade whose import row is gone may have been corrected since, so it also
+ * takes the nearest row of its asset, side and day that has its quantity or its price. Any other
+ * trade came from a row this file does not have.
+ */
+function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<OrderRow, FinancialTransaction> {
+  const matches = new Map<OrderRow, FinancialTransaction>();
+  if (storedTrades.length === 0) return matches;
+  const alike = new Map<string, OrderRow[]>();
+  const sameDayAndSide = new Map<string, OrderRow[]>();
+  const add = (groups: Map<string, OrderRow[]>, key: string, row: OrderRow) => {
+    const group = groups.get(key) ?? [];
+    groups.set(key, group);
+    group.push(row);
+  };
+  for (const row of order) {
+    add(alike, factsKey(row.facts, dayOf(row.facts.date)), row);
+    add(sameDayAndSide, `${dayOf(row.facts.date)}|${row.facts.side}`, row);
+  }
 
-/** 0 for equal numbers (to the 8 decimals a trade is stored with), else 1 plus their relative difference. */
-function numberDistance(a: number, b: number): number {
-  const difference = Math.abs(a - b);
-  return difference <= 1e-8 ? 0 : 1 + difference / Math.max(Math.abs(a), Math.abs(b));
+  let unmatched = storedTrades;
+  const pairWith = (find: (stored: StoredTrade) => OrderRow | undefined) => {
+    unmatched = unmatched.filter((stored) => {
+      const row = find(stored);
+      if (row) matches.set(row, stored.trade);
+      return !row;
+    });
+  };
+  const sameTime = (stored: StoredTrade, row: OrderRow) => stored.facts.date === row.facts.date;
+  for (const agrees of [
+    (stored: StoredTrade, row: OrderRow) => sameTime(stored, row) && sameAsset(stored, row),
+    sameTime,
+    sameAsset,
+    () => true,
+  ]) {
+    pairWith((stored) => alike.get(factsKey(stored.facts, dayOf(stored.facts.date)))?.find((row) => !matches.has(row) && agrees(stored, row)));
+  }
+  pairWith((stored) => {
+    if (stored.asImported) return undefined;
+    let nearest: undefined | { away: number; row: OrderRow };
+    for (const row of sameDayAndSide.get(`${dayOf(stored.facts.date)}|${stored.facts.side}`) ?? []) {
+      if (matches.has(row) || !sameAsset(stored, row)) continue;
+      const quantityAway = relativeDifference(stored.facts.quantity, row.facts.quantity);
+      const priceAway = relativeDifference(stored.facts.price, row.facts.price);
+      if (quantityAway > 0 && priceAway > 0) continue;
+      if (!nearest || quantityAway + priceAway < nearest.away) nearest = { away: quantityAway + priceAway, row };
+    }
+    return nearest?.row;
+  });
+  return matches;
 }
 
-function repeatId(row: ImportedTradeRow, fields: string, repeat: number): string {
-  const kind = hasOrderId(row) ? 'external' : 'row-hash';
-  return `portfolio-import:${kind}:${createHash('sha256').update(JSON.stringify([row.sharedId, fields, repeat])).digest('hex').slice(0, 32)}`;
+function orderIdOf(normalized: Record<string, unknown>): string {
+  const externalTransactionId = normalized['externalTransactionId'];
+  return typeof externalTransactionId === 'string' ? externalTransactionId.trim() : '';
 }
 
-/** Whose first trade the shared id stands for: the one stored under it, else the file's first not stored under another id. */
-function sharedIdHolder(trades: SameTrades[], storedTrades: Map<string, FinancialTransaction>, sharedId: string): SameTrades | undefined {
-  const open = trades.filter((same) => same.repeatIds.some((id) => !storedTrades.has(id)));
-  const stored = storedTrades.get(sharedId);
-  if (!stored) return open[0];
-  return open
-    .map((same) => ({ away: distance(stored, same.row), same }))
-    .reduce<undefined | { away: number; same: SameTrades }>((nearest, candidate) => (nearest && nearest.away <= candidate.away ? nearest : candidate), undefined)?.same;
+/** 0 for numbers equal to the 8 decimals a trade is stored with. */
+function relativeDifference(a: number, b: number): number {
+  return a.toFixed(8) === b.toFixed(8) ? 0 : Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b));
 }
 
-/** What tells two trades of one order apart. Without an order id the shared id already covers every field. */
-function tradeFields(row: ImportedTradeRow): string {
-  if (!hasOrderId(row)) return '';
-  const { assetSymbol, date, quantity, transactionType, unitPrice } = row.normalized;
-  return JSON.stringify([assetSymbol, date, transactionType, quantity, unitPrice]);
+function repeatId(kind: 'external' | 'row-hash', identity: (number | string)[]): string {
+  return `portfolio-import:${kind}:${createHash('sha256').update(JSON.stringify(identity)).digest('hex').slice(0, 32)}`;
+}
+
+/** Whether a stored trade's asset is the row's, by what its own row called it, else by the asset's symbol or name. */
+function sameAsset({ source, trade }: StoredTrade, { normalized }: OrderRow): boolean {
+  if (source) return source['assetSymbol'] === normalized['assetSymbol'];
+  const { isin, name, symbol } = trade.financialAssetKey ?? {};
+  return symbol !== undefined && (symbol === normalized['assetSymbol'] || symbol.split('.')[0] === normalized['assetSymbol'])
+    || Boolean(isin) && isin === normalized['isin']
+    || Boolean(name) && name === normalized['assetName'];
 }

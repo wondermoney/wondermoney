@@ -138,7 +138,7 @@ class PortfolioCsvColumnMappingService {
     }
 
     // Several rows can be trades of one order, or alike, so their ids are settled together.
-    const identities = await identifyImportRows(DI.em, trades);
+    const identities = await identifyImportRows(DI.em, trades, context);
     for (const [index, { normalized, row }] of trades.entries()) {
       const identity = identities[index];
       if (!identity) continue;

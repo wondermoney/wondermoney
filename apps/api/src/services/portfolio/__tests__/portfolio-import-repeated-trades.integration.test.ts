@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
+import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetType } from '@entity/FinancialAssetType';
+import { FinancialBroker } from '@entity/FinancialBroker';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
@@ -24,6 +26,7 @@ vi.mock('../asset-price.service', async (importOriginal) => {
 
 import portfolioCsvColumnMappingService from '../portfolio-csv-column-mapping.service';
 import { generatePortfolioImportInternalTransactionId } from '../portfolio-csv-column-mapping.utils';
+import portfolioHoldingsService from '../portfolio-holdings.service';
 import portfolioImportAssetResolutionService from '../portfolio-import-asset-resolution.service';
 import portfolioImportFinalizeService from '../portfolio-import-finalize.service';
 import portfolioImportSessionService from '../portfolio-import-session.service';
@@ -59,9 +62,9 @@ describe('importing a broker file with repeated and same-day trades', () => {
     tenant = { tenantKey: household.tenant.tenantKey };
   });
 
-  async function preview(lines: string[], transformations: { dateFormat?: string } = {}) {
+  async function preview(lines: string[], brokerId?: number) {
     const csv = lines.join('\n');
-    const session = await portfolioImportSessionService.createSession({ appuser, correlationId: `import-${Math.random()}`, portfolioId: portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
+    const session = await portfolioImportSessionService.createSession({ appuser, brokerId, correlationId: `import-${Math.random()}`, portfolioId: portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
     session.status = PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING;
     await DI.em.flush();
     const importSessionId = session.portfolioImportSessionKey;
@@ -71,7 +74,7 @@ describe('importing a broker file with repeated and same-day trades', () => {
       importSessionId,
       layout: { dataStartRowIndex: 1, headerRowIndex: 0 },
       tenant,
-      transformations: { decimalSeparator: '.', ...transformations },
+      transformations: { decimalSeparator: '.' },
     }, {
       getObjectSize: () => Promise.resolve(csv.length),
       getObjectText: () => Promise.resolve(csv),
@@ -144,6 +147,56 @@ describe('importing a broker file with repeated and same-day trades', () => {
       await DI.em.nativeUpdate(FinancialTransaction, { portfolioKey: portfolio }, { quantity: 61 });
       expect(await importFile(HEADER_WITH_ID, FILL_40, FILL_60)).toBe(1);
       expect(await quantities()).toEqual([40, 61]);
+    });
+
+    it.each([
+      ['a file with only another part', 'kept', [FILL_60], [FILL_40], [40, 60]],
+      ['a file with only another part', 'gone', [FILL_60], [FILL_40], [40, 60]],
+      ['a file with only a later part of an order already stored in parts', 'kept', [FILL_60, FILL_40], [FILL_20], [20, 40, 60]],
+      ['a file with only a later part of an order already stored in parts', 'gone', [FILL_60, FILL_40], [FILL_20], [20, 40, 60]],
+      ['a file that has some of the stored parts and a new one', 'kept', [FILL_40, FILL_60], [FILL_60, FILL_20], [20, 40, 60]],
+    ])('adds the new part of %s, with the earlier import rows %s', async (_name, earlierRows, before, after, expected) => {
+      await importFile(HEADER_WITH_ID, ...before);
+      // The rows of an import are deleted after a while; its trades stay.
+      if (earlierRows === 'gone') await DI.em.nativeDelete(PortfolioImportRow, {});
+      expect(await importFile(HEADER_WITH_ID, ...after)).toBe(1);
+      expect(await quantities()).toEqual(expected);
+      expect(await importFile(HEADER_WITH_ID, ...after)).toBe(0);
+    });
+
+    it('imports both parts when two previews of one part each are confirmed after one another', async () => {
+      const first = await preview([HEADER_WITH_ID, FILL_60]);
+      const second = await preview([HEADER_WITH_ID, FILL_40]);
+      await finalize(first.importSessionId);
+      expect(await finalize(second.importSessionId)).toMatchObject({ duplicateRows: 0, importedRows: 1 });
+      expect(await quantities()).toEqual([40, 60]);
+    });
+
+    it('knows a corrected trade by its day, side, asset and price once the row it came from is gone', async () => {
+      await importFile(HEADER_WITH_ID, FILL_60);
+      await DI.em.nativeUpdate(FinancialTransaction, { portfolioKey: portfolio }, { quantity: 61 });
+      await DI.em.nativeDelete(PortfolioImportRow, {});
+      expect(await importFile(HEADER_WITH_ID, FILL_40, FILL_60)).toBe(1);
+      expect(await quantities()).toEqual([40, 61]);
+    });
+
+    it.each([['kept', false], ['gone', true]])('finds every part after the ticker is renamed, with the import rows %s', async (_name, purged) => {
+      await importFile(HEADER_WITH_ID, FILL_60, FILL_40);
+      if (purged) await DI.em.nativeDelete(PortfolioImportRow, {});
+      expect(await importFile(HEADER_WITH_ID, ...[FILL_40, FILL_60].map((row) => row.replace('ACME', 'BETA')))).toBe(0);
+      expect(await quantities()).toEqual([40, 60]);
+    });
+
+    it("finds a part stored under another id by its order, among the same broker's trades only", async () => {
+      const em = db.em();
+      const [broker, otherBroker] = ['one', 'two'].map((name) => em.create(FinancialBroker, { displayName: name, name }, { partial: true }));
+      await em.flush();
+      const { importSessionId } = await preview([HEADER_WITH_ID, FILL_60], broker?.financialBrokerKey);
+      await finalize(importSessionId);
+      await DI.em.nativeUpdate(FinancialTransaction, { portfolioKey: portfolio }, { internalTransactionId: 'restored-1' });
+
+      expect(await preview([HEADER_WITH_ID, FILL_60], broker?.financialBrokerKey)).toMatchObject({ duplicates: 1, ready: 0 });
+      expect(await preview([HEADER_WITH_ID, FILL_60], otherBroker?.financialBrokerKey)).toMatchObject({ duplicates: 0, ready: 1 });
     });
 
     it('does not bring back a part the person deleted, and the preview says so', async () => {
@@ -222,6 +275,44 @@ describe('importing a broker file with repeated and same-day trades', () => {
     it.each([['newest first', [SELL, BUY]], ['oldest first', [BUY, SELL]]])('imports both from a file listed %s', async (_name, lines) => {
       expect(await importFile(HEADER, ...lines)).toBe(2);
       expect(await quantities()).toEqual([-10, 10]);
+    });
+
+    const inOrder = async () => (await trades()).map((trade) => [trade.quantity, trade.settlementUnitAmount]);
+    const EARLIER_BUY = '2026-03-01,BUY,ACME,10,50,EUR';
+    const LATER_BUY = '2026-03-10,BUY,ACME,10,200,EUR';
+
+    it.each([
+      ['oldest first', [EARLIER_BUY, SELL, LATER_BUY]],
+      ['newest first', [LATER_BUY, SELL, EARLIER_BUY]],
+    ])("keeps the day's order the file gives when it is listed %s, so the average cost is that of the shares held", async (_name, lines) => {
+      portfolio.costBasisMethod = PortfolioCostBasisMethod.AVERAGE;
+      await db.em().nativeUpdate(Portfolio, { portfolioKey: portfolio.portfolioKey }, { costBasisMethod: PortfolioCostBasisMethod.AVERAGE });
+      await importFile(HEADER, ...lines);
+      expect(await inOrder()).toEqual([[10, 50], [-10, 110], [10, 200]]);
+      await expect(portfolioHoldingsService.getRealizedGains(appuser, portfolio.portfolioKey, tenant.tenantKey)).resolves.toMatchObject({ totalRealizedGains: 600 });
+    });
+
+    it('moves ahead only the buys a sale needs', async () => {
+      await importFile(HEADER, EARLIER_BUY, SELL.replace(',10,', ',15,'), LATER_BUY, LATER_BUY.replace(',200,', ',300,'));
+      expect(await inOrder()).toEqual([[10, 50], [10, 200], [-15, 110], [10, 300]]);
+    });
+
+    it('moves ahead the buys a sale needs in a file of one day, which shows no direction', async () => {
+      await importFile(HEADER, SELL, LATER_BUY, LATER_BUY.replace(',200,', ',300,'));
+      expect(await inOrder()).toEqual([[10, 200], [-10, 110], [10, 300]]);
+    });
+
+    it('moves no buy for a sale that is refused all the same', async () => {
+      const { importSessionId } = await preview([HEADER, EARLIER_BUY, SELL.replace(',10,', ',40,'), SELL, LATER_BUY]);
+      expect(await finalize(importSessionId)).toMatchObject({ failedRows: 1, importedRows: 3 });
+      expect(await inOrder()).toEqual([[10, 50], [-10, 110], [10, 200]]);
+    });
+
+    it('reads the direction of each asset in a file grouped by asset', async () => {
+      const beta = (row: string) => row.replace('ACME', 'BETA');
+      await importFile(HEADER, EARLIER_BUY, SELL, LATER_BUY, beta(EARLIER_BUY), beta(SELL), beta(LATER_BUY));
+      const stored = await DI.em.fork().find(FinancialTransaction, { portfolioKey: portfolio }, { orderBy: { transactionKey: 'asc' }, populate: ['financialAssetKey'] });
+      for (const symbol of ['ACME', 'BETA']) expect(stored.filter((trade) => trade.financialAssetKey?.symbol === symbol).map((trade) => trade.quantity)).toEqual([10, -10, 10]);
     });
 
     it('still refuses to sell more than the day ends up holding', async () => {
