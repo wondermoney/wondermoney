@@ -38,8 +38,8 @@ and one remote, `streamable-http` at `https://api.wonder.money/v1/mcp`.
 
 `version` is the release. The release's follow-up pull request sets it with the image tags in
 `render.yaml` (`CONTRIBUTING.md`, "Release notes", step 7), and CI's "API extras" job fails while
-the two differ. The registry refuses to publish the same version twice, so publish once per
-release, after that pull request merges.
+the two differ. Merging that pull request publishes the version (below); the registry refuses to
+publish the same version twice.
 
 ### The domain proof
 
@@ -51,8 +51,9 @@ redirect, with this line:
 v=MCPv1; k=ed25519; p=B3xb71HKwTQEQZICe9Rny40gb+T5Z1xEO/FXki//49M=
 ```
 
-That is the public half of an Ed25519 key pair. The private key is the maintainer's, kept in their
-password manager and never in this repository. The landing site serves the line from an Astro
+That is the public half of an Ed25519 key pair. The private key is the maintainer's: kept in their
+password manager, and as a secret of the `mcp-registry` GitHub environment, never in this
+repository's files. The landing site serves the line from an Astro
 endpoint rather than a file in `public/`, so it gets the `text/plain` type and skips the locale
 redirect every page has. The registry fetches it with `User-Agent: mcp-registry/1.0`, so no bot
 rule on the site may block that agent. Check it with:
@@ -70,11 +71,29 @@ echo "v=MCPv1; k=ed25519; p=$($OPENSSL pkey -in key.pem -pubout -outform DER | t
 ```
 
 Replace the line in the endpoint and in its test (`apps/landing/src/lib/mcpRegistryAuth.test.ts`)
-and release the landing site, then store `key.pem` with the maintainer and delete the local copy.
+and release the landing site. Set the environment secret (below), then store `key.pem` with the
+maintainer and delete the local copy.
 
 ### Publish (each release)
 
-From the repository root on `develop`, once the release's follow-up pull request has merged:
+`.github/workflows/mcp-registry-publish.yml` runs when `server.json` changes on `develop`: it signs
+in, publishes the version unless the registry already has it, and checks that it is listed as the
+latest. Run it by hand from Actions > MCP Registry publish; that signs in even when there is nothing
+to publish, so it also tests the key.
+
+It reads the private key from the secret `MCP_REGISTRY_PRIVATE_KEY` of the environment
+`mcp-registry`, which only `develop` may deploy to, so a pull request's run cannot read it. Never
+make it a repository secret. To set or replace it, with `$OPENSSL` and `key.pem` as above:
+
+```bash
+$OPENSSL pkey -in key.pem -noout -text | awk '/^priv:/{f=1;next} /^pub:/{f=0} f' | tr -d ' :\n' |
+  gh secret set MCP_REGISTRY_PRIVATE_KEY --env mcp-registry --repo wondermoney/wondermoney
+```
+
+Whoever has that key can publish under `money.wonder/*`; it opens nothing else. If it leaks, make a
+new key pair: once the landing site serves the new proof, the old key no longer signs in.
+
+**By hand**, when the workflow cannot run. From the repository root on `develop`, once the release's follow-up pull request has merged:
 
 ```bash
 brew install mcp-publisher        # or the release binary from github.com/modelcontextprotocol/registry

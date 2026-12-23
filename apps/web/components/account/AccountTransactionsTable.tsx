@@ -2081,7 +2081,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 // now rather than after the list refetches.
                 onSaved={(merchant) =>
                   setInspectedTransaction((current) =>
-                    current
+                    current?.transactionMerchantKey?.transactionMerchantKey ===
+                    merchant.transactionMerchantKey
                       ? { ...current, transactionMerchantKey: merchant }
                       : current,
                   )

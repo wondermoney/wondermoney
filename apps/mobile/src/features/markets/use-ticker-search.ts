@@ -27,7 +27,9 @@ export const SEARCH_DEBOUNCE_MS = 300
 export function useTickerSearch(searchTerm: string) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useTickerSearch requires an authenticated runtime')
-  const debouncedTerm = useDebouncedValue(searchTerm, SEARCH_DEBOUNCE_MS).trim()
+  const term = searchTerm.trim()
+  const debouncedTerm = useDebouncedValue(term, SEARCH_DEBOUNCE_MS)
+  const isCurrentTerm = term === debouncedTerm
   const handledError = useRef<unknown>(null)
   const query = useQuery({
     queryKey: tickerSearchKey(runtime.epochId, debouncedTerm),
@@ -47,11 +49,11 @@ export function useTickerSearch(searchTerm: string) {
 
   const error = query.error instanceof ApiError ? query.error : null
   const isAccessTransition = error?.code === 'mfa-required'
-  const suppressData = error?.code === 'invalid-response' || isAccessTransition
+  const suppressData = !isCurrentTerm || error?.code === 'invalid-response' || isAccessTransition
   return {
     ...query,
     data: suppressData ? undefined : query.data,
     isAccessTransition,
-    isInitialFailure: query.isError && (query.data === undefined || suppressData),
+    isInitialFailure: isCurrentTerm && query.isError && (query.data === undefined || suppressData),
   }
 }

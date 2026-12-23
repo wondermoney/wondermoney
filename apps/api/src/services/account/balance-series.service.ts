@@ -15,7 +15,7 @@ import { NotFoundError } from '@utils/errors';
 import { Money } from '@utils/money';
 
 /**
- * The balance charts' daily series: one point per day of the viewer's calendar, the household's (or
+ * The balance charts' daily series: one point per valued day of the viewer's calendar, the household's (or
  * one account's) balance summed in the viewer's currency. It is what the web and mobile charts used
  * to build from every row of the period, paged in a request at a time, now read from the stored
  * balances and amounts in one query.
@@ -34,7 +34,7 @@ import { Money } from '@utils/money';
  * (as the net worth history does), and today's balance as `accountBalanceIn` converts it. An account
  * with no current balance in the viewer's currency is left out of every point; one is left out of
  * the days before a row with no converted amount, and of the days with no rate into the viewer's
- * currency. Either way it is counted in `completeness`.
+ * currency. Either way it is counted in `completeness`. A day with no valued accounts has no point.
  *
  * A row's day is its own date when it is date-only (stored at UTC midnight) and the day of its
  * instant in the viewer's time zone otherwise (`transaction-date-range.ts`). The series runs from
@@ -69,7 +69,7 @@ export interface BalanceSeriesRequest {
 export interface BalanceSeries {
   completeness: BalanceSeriesCompleteness;
   currencyCode: string;
-  /** One per day, oldest first; empty when no account can be counted. */
+  /** Days with at least one counted balance, oldest first. */
   points: BalanceSeriesPoint[];
 }
 
@@ -172,13 +172,15 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
 
   const zero = Money.of(0, currencyCode);
   const counted = (value: Money | null): value is Money => value !== null;
-  const points = lines.every((line) => line.balances.every((value) => value === null))
-    ? []
-    : days.map((date, index) => ({
-        balance: Money.toNumber(Money.sum(lines.map((line) => line.balances[index] ?? null).filter(counted), currencyCode)),
-        dailyAmount: Money.toNumber(Money.sum(lines.map((line) => line.moved[index] ?? zero), currencyCode)),
-        date,
-      }));
+  const points = days.flatMap((date, index) => {
+    const balances = lines.map((line) => line.balances[index] ?? null).filter(counted);
+    if (balances.length === 0) return [];
+    return [{
+      balance: Money.toNumber(Money.sum(balances, currencyCode)),
+      dailyAmount: Money.toNumber(Money.sum(lines.map((line) => line.moved[index] ?? zero), currencyCode)),
+      date,
+    }];
+  });
   const unconvertedCurrencies = [...missingCurrencies].sort();
   return {
     completeness: { currencyCode, isComplete: incompleteAccounts.size === 0, partialDays: hasPartialAccount, unconvertedAccounts: incompleteAccounts.size, unconvertedCurrencies },

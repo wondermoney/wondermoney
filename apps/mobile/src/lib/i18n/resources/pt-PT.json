@@ -531,6 +531,7 @@
         "consent_expiring": "Volta a ligar para manter os dados sincronizados.",
         "consent_revoked": "Volta a ligar para retomar a sincronização.",
         "sync_failing": "Voltar a ligar o banco costuma resolver.",
+        "bank_not_responding": "O banco não está a responder. Se o problema continuar, tenta voltar a ligar.",
         "sync_failing_at_provider": "A Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela na web, em Definições → Fornecedor bancário, e volta a ligar cada banco."
       },
       "more_one": "E mais {{count}} alerta bancário.",
@@ -2386,6 +2387,7 @@
       "choose": "Escolher",
       "noGroups": "Não há grupos com quem partilhar. Cria um primeiro em Grupos.",
       "groupsError": "Não foi possível carregar os grupos.",
+      "shareLoadError": "Não foi possível carregar a divisão guardada.",
       "paidBy": "Pago por",
       "method": "Divisão",
       "methods": {
@@ -2569,6 +2571,7 @@
     "fieldErrors": {
       "value": "Introduz zero ou mais",
       "amount": "Introduz zero ou mais",
+      "amountLimit": "Introduz um valor até {{max}}.",
       "growthRate": "Introduz uma percentagem acima de -100 e até 1000",
       "date": "Introduz uma data válida (AAAA-MM-DD)."
     }
@@ -4253,6 +4256,7 @@
       "denied": "As notificações do WonderMoney estão desligadas nas definições do telemóvel. Liga-as aí e tenta novamente.",
       "unavailable": "Este telemóvel não pode receber notificações push desta versão da aplicação.",
       "saveError": "Não foi possível guardar esta alteração. Tenta novamente.",
+      "loadError": "Não foi possível carregar as definições das notificações push.",
       "sendTest": "Enviar notificação de teste",
       "sendingTest": "A enviar…",
       "testSent": "Notificação de teste enviada. Deve chegar dentro de alguns segundos.",

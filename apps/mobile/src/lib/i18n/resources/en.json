@@ -531,6 +531,7 @@
         "consent_expiring": "Reconnect to keep your data syncing.",
         "consent_revoked": "Reconnect to resume syncing.",
         "sync_failing": "Reconnecting the bank usually fixes this.",
+        "bank_not_responding": "The bank isn’t responding. If this continues, try reconnecting.",
         "sync_failing_at_provider": "Enable Banking says your application is no longer active. Reactivate it there. Or register a new one, add its key on the web in Settings → Bank Provider, then reconnect each bank."
       },
       "more_one": "And {{count}} more bank alert.",
@@ -2386,6 +2387,7 @@
       "choose": "Choose",
       "noGroups": "No groups to share with. Create one in Groups first.",
       "groupsError": "Groups could not be loaded.",
+      "shareLoadError": "The saved split could not be loaded.",
       "paidBy": "Paid by",
       "method": "Split",
       "methods": {
@@ -2569,6 +2571,7 @@
     "fieldErrors": {
       "value": "Enter zero or more",
       "amount": "Enter zero or more",
+      "amountLimit": "Enter an amount up to {{max}}.",
       "growthRate": "Enter a percentage above -100 and up to 1000",
       "date": "Enter a valid date (YYYY-MM-DD)."
     }
@@ -4253,6 +4256,7 @@
       "denied": "Notifications are turned off for WonderMoney in your phone's settings. Turn them on there, then try again.",
       "unavailable": "This phone can't receive push notifications from this version of the app.",
       "saveError": "This change could not be saved. Try again.",
+      "loadError": "Push notification settings could not be loaded.",
       "sendTest": "Send test notification",
       "sendingTest": "Sending…",
       "testSent": "Test notification sent. It should arrive in a few seconds.",

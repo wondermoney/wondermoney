@@ -39,6 +39,16 @@ describe('bank alerts contract', () => {
     expect(parsed.alerts.map((alert) => alert.action)).toEqual(['fix-provider-application', 'reconnect', 'reconnect'])
   })
 
+  it('uses the generic guidance when the reason is missing or unknown', () => {
+    const parsed = bankAlertsResponseSchema.parse({
+      alerts: [
+        { ...expiring, id: 'future', kind: 'sync_failing', reason: 'future-reason' },
+        { ...expiring, id: 'older-server', kind: 'sync_failing' },
+      ],
+    })
+    expect(parsed.alerts.map((alert) => alert.reason)).toEqual([undefined, undefined])
+  })
+
   it('drops an alert kind this build does not know instead of failing the list', () => {
     const parsed = bankAlertsResponseSchema.parse({
       alerts: [{ ...expiring, id: 'future', kind: 'payment_due' }, expiring],

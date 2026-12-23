@@ -1,5 +1,6 @@
 import {
   isCryptoWallet,
+  manualAssetAmountSchema,
   manualAssetCreateWriteSchema,
   manualAssetKindSchema,
   manualAssetUpdateWriteSchema,
@@ -161,7 +162,7 @@ export function buildManualAssetUpdatePayload(
   const name = draft.name.trim()
   if (name === '' || name.length > 255) invalidFields.add('name')
   const purchasePrice = draft.purchasePrice === '' ? null : Number(draft.purchasePrice)
-  if (purchasePrice !== null && !(Number.isFinite(purchasePrice) && purchasePrice >= 0)) invalidFields.add('purchasePrice')
+  if (purchasePrice !== null && purchasePrice !== original.purchasePrice && !manualAssetAmountSchema.safeParse(purchasePrice).success) invalidFields.add('purchasePrice')
   const rate = draft.growthRatePercent === '' ? null : Number(draft.growthRatePercent)
   if (rate !== null && !(Number.isFinite(rate) && rate > -100 && rate <= 1000)) invalidFields.add('growthRatePercent')
   if (invalidFields.size > 0) return { success: false, invalidFields }

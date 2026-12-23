@@ -581,7 +581,7 @@ jobs:
       # The MCP Registry entry (server.json at the repository root) against the registry's schema,
       # vendored in integrations/mcp-registry, and its version against the release render.yaml
       # pins: the release's follow-up pull request moves both (CONTRIBUTING.md, "Release notes").
-      # A maintainer publishes it by hand (docs/mcp-directories.md).
+      # mcp-registry-publish.yml publishes it once it reaches develop (docs/mcp-directories.md).
       - name: Check the MCP Registry entry
         run: pnpm run mcp-registry:check
       # The ChatGPT plugin package (integrations/chatgpt-plugin) against its schemas and OpenAI's

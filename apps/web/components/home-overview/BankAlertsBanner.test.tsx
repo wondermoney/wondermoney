@@ -13,7 +13,7 @@ import { BANK_ALERTS_DISMISSED_KEY } from "./bank-alerts";
 import { BankAlertsBanner } from "./BankAlertsBanner";
 
 const state = vi.hoisted(() => ({
-  query: { data: undefined } as { data?: { alerts: BankingAlert[] } },
+  query: { data: undefined } as { data?: { alerts: BankingAlert[] }; isError?: boolean },
 }));
 
 vi.mock("@/lib/api/banking/useBankingAlerts", () => ({
@@ -76,6 +76,19 @@ test("renders nothing while loading or with no alerts", () => {
   assert.equal(screen.queryByRole("status"), null);
 });
 
+test("hides stale alerts after a failed refresh", () => {
+  state.query = { isError: true, data: { alerts: [alert({ id: "rev", kind: "consent_revoked" })] } };
+  renderBanner();
+  assert.ok(!screen.queryByRole("status"));
+});
+
+test("a missing countdown does not imply access ends within a day", () => {
+  state.query = { data: { alerts: [alert({ id: "exp", kind: "consent_expiring" })] } };
+  renderBanner();
+  const banner = screen.getByRole("status", { name: "Bank connection alerts" });
+  assert.match(banner.textContent ?? "", /Access to Millennium BCP ends soon\./);
+});
+
 test("names the bank and the days left, counts the rest, and links to connections", () => {
   state.query = {
     data: {
@@ -116,6 +129,20 @@ test("points a sync Enable Banking refuses to the bank provider settings first, 
     screen.getByRole("link", { name: "Setup guide" }).getAttribute("href") ?? "",
     /\/en\/docs\/start-here\/connect-first-bank-account$/,
   );
+});
+
+test.each(["2026-11-01T12:00:00Z", null])("explains when a bank is not responding with a failure date of %s", (failingSince) => {
+  const failingAlert = {
+    ...alert({ id: "outage", kind: "sync_failing", failingSince }),
+    reason: "bank-not-responding" as const,
+  };
+  state.query = { data: { alerts: [failingAlert] } };
+  renderBanner();
+
+  const banner = screen.getByRole("status");
+  assert.match(banner.textContent ?? "", /Millennium BCP isn’t responding/);
+  assert.match(banner.textContent ?? "", /If this continues, try reconnecting/);
+  assert.ok(screen.getByRole("link", { name: "Reconnect" }));
 });
 
 test("dismissing hides the banner and stores the ids; a new episode id shows again", async () => {

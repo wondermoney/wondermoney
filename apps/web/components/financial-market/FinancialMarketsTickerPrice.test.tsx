@@ -7,7 +7,7 @@ import messages from "../../messages/en/common.json";
 import FinancialMarketsTickerPrice from "./FinancialMarketsTickerPrice";
 
 const history = vi.hoisted(() =>
-  vi.fn(() => ({ data: [] as { x: string; close: number }[] })),
+  vi.fn<() => { data?: { x: string; close: number }[]; isError?: boolean }>(() => ({ data: [] })),
 );
 vi.mock("@/lib/api/financial-markets/useTickerHistoryPrice", () => ({
   default: history,
@@ -26,6 +26,19 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   history.mockReset().mockReturnValue({ data: [] });
+});
+
+it("keeps the period selector usable when one price-history request fails", () => {
+  history.mockReturnValue({ isError: true });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <FinancialMarketsTickerPrice ticker="ACME" />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText(messages["market-data-unavailable"])).toBeTruthy();
+  history.mockReturnValue({ data: [{ x: "2026-09-10", close: 32 }] });
+  fireEvent.click(screen.getByRole("button", { name: /^1m$/i }));
+  expect(screen.getByTestId("price-chart")).toBeTruthy();
 });
 
 it.each([

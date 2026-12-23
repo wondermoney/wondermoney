@@ -4,14 +4,21 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
+import type { TickerEarningsResponse } from "@/lib/api/financial-markets/useTickerEarnings";
+
 import messages from "../../messages/en/common.json";
 import FinancialMarketsTickerEarnings from "./FinancialMarketsTickerEarnings";
 
+const fixture = vi.hoisted(() => ({ date: "2026-10-10" }));
+
 vi.mock("@/lib/api/financial-markets/useTickerEarnings", () => ({
-  default: () => ({
-    data: {
-      companyEarnings: [{ date: "Q3 26", epsActual: null, epsEstimated: 0 }],
-    },
+  default: (_ticker: string, options: { select: (data: TickerEarningsResponse) => unknown }) => ({
+    data: options.select({
+      companyEarnings: [{
+        date: fixture.date, symbol: "ACME", epsActual: null, epsEstimated: 0,
+        revenueActual: null, revenueEstimated: null, lastUpdated: "",
+      }],
+    }),
   }),
 }));
 
@@ -39,7 +46,10 @@ vi.mock("@/components/ui/charts", () => ({
     }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  fixture.date = "2026-10-10";
+});
 
 test("distinguishes a missing EPS figure from a reported zero in the tooltip", () => {
   render(
@@ -50,4 +60,22 @@ test("distinguishes a missing EPS figure from a reported zero in the tooltip", (
 
   expect(screen.queryByText(messages.unavailable)).toBeTruthy();
   expect(screen.getAllByText("USD 0.00")).toHaveLength(1);
+});
+
+test("a report on the first day of a quarter uses the same quarter west of UTC", () => {
+  const originalTimezone = process.env.TZ;
+  process.env.TZ = "America/Los_Angeles";
+  try {
+    fixture.date = "2026-04-01";
+    expect(new Date("2026-04-01").getDate()).toBe(31);
+    render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="America/Los_Angeles">
+        <FinancialMarketsTickerEarnings ticker="ACME" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("Q1 26")).toBeTruthy();
+  } finally {
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
+  }
 });

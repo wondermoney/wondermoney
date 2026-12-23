@@ -16,7 +16,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { buildManualAssetCreatePayload } from './asset-forms-model'
-import { MANUAL_ASSET_KINDS, type ManualAssetCreateWrite, type ManualAssetKind } from './manual-assets-contract'
+import { MANUAL_ASSET_KINDS, MAX_MANUAL_ASSET_VALUE, type ManualAssetCreateWrite, type ManualAssetKind } from './manual-assets-contract'
 import { localToday } from './manual-assets-view-model'
 import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
 
@@ -76,6 +76,9 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   })
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, entered: string, key: string) => (entered.trim() !== '' && invalid.has(field) ? t(`manualAssetCreate.fieldErrors.${key}`) : null)
+  const amountError = (field: 'value' | 'purchasePrice', entered: string) => Number(decimal(entered)) > MAX_MANUAL_ASSET_VALUE
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    : errorFor(field, entered, field === 'value' ? 'value' : 'amount')
   const currency = currencies.find((item) => item.currencyKey === currencyId) ?? null
   const today = localToday()
 
@@ -103,7 +106,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
             caption={t('manualAssetCreate.value')}
             currency={currency?.code ?? null}
             editable={!pending}
-            error={errorFor('value', value, 'value')}
+            error={amountError('value', value)}
             locale={locale}
             onChangeText={setValue}
             value={value}
@@ -113,7 +116,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
             <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={setKind} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={kind} />
             <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('manualAssetCreate.choose')} value={currencyId} />
             <DateField key="valued-on" appearance="row" disabled={pending} label={t('manualAssetCreate.valuationDate')} maximumDate={today} onChange={(next) => setValuationDate(next ?? today)} value={valuationDate} />
-            <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={errorFor('purchasePrice', purchasePrice, 'amount')} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
+            <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={amountError('purchasePrice', purchasePrice)} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
             <DateField key="purchase-date" appearance="row" disabled={pending} helperText={t('manualAssetCreate.purchaseHint')} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => setPurchaseDate(next ?? '')} optional value={purchaseDate || null} />
             <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', growthRatePercent, 'growthRate')} hint={t('manualAssetCreate.growthRateHint')} keyboardType="numbers-and-punctuation" label={t('manualAssetCreate.growthRate')} onChangeText={setGrowthRatePercent} placeholder={t('manualAssetCreate.optional')} value={growthRatePercent} />
             <DateField key="growth-start" appearance="row" disabled={pending} error={errorFor('growthStartDate', growthStartDate, 'date') ?? undefined} helperText={t('manualAssetEdit.growthStartDateHint')} label={t('manualAssetEdit.growthStartDate')} onChange={(next) => setGrowthStartDate(next ?? '')} optional value={growthStartDate || null} />

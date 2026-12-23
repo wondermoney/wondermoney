@@ -50,7 +50,9 @@ export type AssetPriceChartPoint = Readonly<{ x: number; value: number }>
 export function mapHistoricalPrice(points: readonly HistoricalPricePointDto[]): readonly AssetPriceChartPoint[] {
   return points
     .filter((point): point is HistoricalPricePointDto & { close: number } => point.close !== null)
-    .map((point, index) => ({ x: index, value: point.close }))
+    .map((point) => ({ x: Date.parse(point.date), value: point.close }))
+    .filter((point) => Number.isFinite(point.x))
+    .sort((left, right) => left.x - right.x)
 }
 
 export function formatAsOfTimestamp(value: string | null, locale: string, unavailable: string): string {

@@ -253,6 +253,15 @@ describe('Add asset', () => {
 })
 
 describe('Update value', () => {
+  it('explains why an amount above the server limit cannot be saved', async () => {
+    const onSave = jest.fn()
+    const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
+    await fireEvent.changeText(view.getByLabelText('Value'), '100000000000')
+    expect(view.getByText('Enter an amount up to 99,999,999,999.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Save value' })).toBeDisabled()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('records the value for today with an optional note, and says it is no transaction', async () => {
     const onSave = jest.fn().mockResolvedValue(undefined)
     const view = await renderScreen(<ValuationScreen assetName="Family home" currency="EUR" pending={false} outcome={null} onBack={jest.fn()} onSave={onSave} />)
@@ -361,6 +370,17 @@ describe('Edit asset', () => {
   const edit = (asset = assetFixture, onSave = jest.fn().mockResolvedValue(undefined), outcome: React.ComponentProps<typeof AssetEditScreen>['outcome'] = null) => (
     <AssetEditScreen state={{ status: 'loaded', asset }} pending={false} outcome={outcome} onBack={jest.fn()} onRetry={jest.fn()} onSave={onSave} />
   )
+
+  it('does not send an untouched field updated by a refresh during editing', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined)
+    const i18n = await initMobileI18n('en')
+    const editor = (asset: typeof assetFixture) => <I18nextProvider i18n={i18n}>{edit(asset, onSave)}</I18nextProvider>
+    const view = await render(editor(assetFixture))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Beach house')
+    await view.rerender(editor({ ...assetFixture, notes: 'Added from another device' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+    expect(onSave).toHaveBeenCalledWith({ name: 'Beach house' })
+  })
 
   it('starts from the asset, saves nothing until something changes, then sends only the change', async () => {
     const onSave = jest.fn().mockResolvedValue(undefined)

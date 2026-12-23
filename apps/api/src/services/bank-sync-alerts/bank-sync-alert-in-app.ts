@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import type { ConnectionHealthRow } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
-import { type BankSyncAlertAction, bankSyncAlertAction, type BankSyncAlertEvent, decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { type BankSyncAlertAction, bankSyncAlertAction, type BankSyncAlertEvent, type BankSyncAlertReason, bankSyncAlertReason, decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 import { daysUntil } from '@service/enable-banking/enable-banking-consent';
 import { encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
 
@@ -26,6 +26,8 @@ export interface InAppBankSyncAlertDto {
   id: string;
   institutionName: null | string;
   kind: 'consent_expiring' | 'consent_revoked' | 'sync_failing';
+  /** Why a failing sync needs different guidance. */
+  reason?: BankSyncAlertReason;
 }
 
 const KIND: Record<BankSyncAlertEvent, InAppBankSyncAlertDto['kind']> = {
@@ -42,9 +44,10 @@ export function toInAppBankSyncAlerts(connections: readonly ConnectionHealthRow[
     const decision = decideBankSyncAlert(connection, now);
     if (!decision) continue;
     const kind = KIND[decision.event];
+    const latestErrorCode = kind === 'sync_failing' ? connection.failureStreak?.latestErrorCode : undefined;
     const name = connection.aspspName.trim();
     alerts.push({
-      action: kind === 'sync_failing' ? bankSyncAlertAction(connection.failureStreak?.latestErrorCode) : 'reconnect',
+      action: bankSyncAlertAction(latestErrorCode),
       bankId: connection.aspspCountry && name ? encodeEnableBankingInstitutionId({ country: connection.aspspCountry, name }) : null,
       daysUntilExpiry: kind === 'consent_expiring' ? daysUntil(connection.accessValidUntil, now) : null,
       expiresAt: kind === 'consent_expiring' ? (connection.accessValidUntil?.toISOString() ?? null) : null,
@@ -52,6 +55,7 @@ export function toInAppBankSyncAlerts(connections: readonly ConnectionHealthRow[
       id: createHash('sha256').update(`${connection.enableBankingConnectionKey}:${decision.event}:${decision.episodeKey}`).digest('hex').slice(0, 16),
       institutionName: name || null,
       kind,
+      reason: bankSyncAlertReason(latestErrorCode),
     });
   }
   return alerts;

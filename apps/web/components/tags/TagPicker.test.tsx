@@ -19,6 +19,8 @@ const state = vi.hoisted(() => ({
   tags: [] as Tag[],
   create: vi.fn(),
   getTags: vi.fn(),
+  loadFailed: false,
+  refetch: vi.fn(),
   showError: vi.fn(),
 }));
 
@@ -30,7 +32,8 @@ vi.mock("@/lib/api/tag/useTags", () => ({
   default: () => ({
     data: { tags: state.tags },
     isLoading: false,
-    isError: false,
+    isError: state.loadFailed,
+    refetch: state.refetch,
   }),
   getTags: state.getTags,
   useCreateTag: () => ({ mutateAsync: state.create, isPending: false }),
@@ -52,6 +55,8 @@ afterEach(() => {
   cleanup();
   state.create.mockReset();
   state.getTags.mockReset();
+  state.loadFailed = false;
+  state.refetch.mockReset();
   state.showError.mockReset();
 });
 
@@ -123,6 +128,33 @@ test("creates a tag inline from a name no tag has yet and selects it", async () 
 
   await waitFor(() => assert.deepEqual(seen.at(-1), [9]));
   assert.deepEqual(state.create.mock.calls[0][0], { name: "Holiday" });
+});
+
+test("keeps a tag picked while another tag is being created", async () => {
+  state.tags = [work];
+  let finish!: (tag: Tag) => void;
+  state.create.mockReturnValue(new Promise<Tag>((resolve) => { finish = resolve; }));
+  const user = userEvent.setup();
+  const { seen } = renderPicker();
+  await user.click(screen.getByRole("combobox", { name: "Tags, none" }));
+  const search = screen.getByPlaceholderText("Search or create a tag…");
+  await user.type(search, "Holiday");
+  await user.click(screen.getByRole("option", { name: "Create tag “Holiday”" }));
+  await user.clear(search);
+  await user.click(screen.getByRole("option", { name: "Work" }));
+  finish({ tagKey: 9, name: "Holiday", color: work.color });
+
+  await waitFor(() => assert.deepEqual(seen.at(-1), [2, 9]));
+});
+
+test("can retry loading tags without leaving the transaction form", async () => {
+  state.tags = [];
+  state.loadFailed = true;
+  const user = userEvent.setup();
+  renderPicker();
+  await user.click(screen.getByRole("combobox", { name: "Tags, none" }));
+  await user.click(screen.getByRole("button", { name: enCommon["try-again"] }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });
 
 test("offers no create for a name that differs from an existing tag only in case", async () => {

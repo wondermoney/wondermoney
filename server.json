@@ -3,7 +3,7 @@
   "name": "money.wonder/wondermoney",
   "title": "WonderMoney",
   "description": "Free, open-source personal finance: bank sync, envelope budgets, goals, investments and net worth.",
-  "version": "1.36.0",
+  "version": "1.36.1",
   "websiteUrl": "https://wonder.money",
   "repository": {
     "url": "https://github.com/wondermoney/wondermoney",

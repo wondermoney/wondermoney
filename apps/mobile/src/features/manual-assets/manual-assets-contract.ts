@@ -15,6 +15,9 @@ const positiveSafeId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 const currencyCode = z.string().regex(/^[A-Z]{3}$/)
 const day = z.iso.date()
 const money = z.number().finite()
+/** The API's limit for hand-entered asset values and purchase prices. */
+export const MAX_MANUAL_ASSET_VALUE = 99_999_999_999
+export const manualAssetAmountSchema = money.nonnegative().max(MAX_MANUAL_ASSET_VALUE)
 
 /** The kinds valued by hand, which Add asset offers. */
 export const MANUAL_ASSET_KINDS = ['property', 'vehicle', 'valuable', 'other'] as const
@@ -107,10 +110,10 @@ export const manualAssetCreateWriteSchema = z.object({
   name: z.string().trim().min(1).max(255),
   kind: manualAssetKindSchema,
   currencyKey: positiveSafeId,
-  value: money.nonnegative(),
+  value: manualAssetAmountSchema,
   valuationDate: day,
   purchaseDate: day.optional(),
-  purchasePrice: money.nonnegative().optional(),
+  purchasePrice: manualAssetAmountSchema.optional(),
   isPrivate: z.boolean(),
   notes: z.string().max(10_000).optional(),
   // The start date is optional: without one the change runs from the latest valuation.
@@ -118,7 +121,7 @@ export const manualAssetCreateWriteSchema = z.object({
 }).strict()
 
 export const manualAssetValuationWriteSchema = z.object({
-  value: money.nonnegative(),
+  value: manualAssetAmountSchema,
   date: day,
   note: z.string().max(2000).optional(),
 }).strict()
@@ -172,7 +175,7 @@ export type CryptoWalletUpdateWrite = z.input<typeof cryptoWalletUpdateWriteSche
 export const manualAssetUpdateWriteSchema = z.object({
   name: z.string().trim().min(1).max(255).optional(),
   kind: manualAssetKindSchema.optional(),
-  purchasePrice: money.nonnegative().nullable().optional(),
+  purchasePrice: manualAssetAmountSchema.nullable().optional(),
   purchaseDate: day.nullable().optional(),
   growthRule: z.object({ annualRatePercent: z.number().finite().gt(-100).max(1000), startDate: day.nullable() }).strict().nullable().optional(),
   isPrivate: z.boolean().optional(),

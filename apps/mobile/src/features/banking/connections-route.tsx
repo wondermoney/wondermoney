@@ -116,6 +116,7 @@ export function ConnectionsRoute() {
                 void refetchCardQuestions()
               },
               () => {
+                setReconnectFailure({ connectionId, failure: 'unavailable' })
                 void query.refetch()
               },
             )

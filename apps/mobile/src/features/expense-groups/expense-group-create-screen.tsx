@@ -51,8 +51,9 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
     name: person.name.trim() === '' ? t('expenseGroups.create.personNameRequired') : null,
     email: person.email.trim() !== '' && !EMAIL.test(person.email.trim()) ? t('expenseGroups.create.emailInvalid') : null,
   }))
-  const tooMany = household.length + people.length > MAX_GROUP_PEOPLE
-  const valid = !nameMissing && currency !== null && !tooMany && personErrors.every((errors) => !errors.name && !errors.email)
+  const peopleCount = household.length + people.length
+  const atPeopleLimit = peopleCount >= MAX_GROUP_PEOPLE
+  const valid = !nameMissing && currency !== null && peopleCount <= MAX_GROUP_PEOPLE && personErrors.every((errors) => !errors.name && !errors.email)
   const currencyOptions = [...new Set([...(defaultCurrency ? [defaultCurrency] : []), ...currencies])].map((code) => ({ value: code, label: code }))
 
   const submit = () => {
@@ -108,7 +109,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
             <FormGroup>
               {candidates.map((candidate) => (
                 <FormSwitchRow
-                  disabled={pending}
+                  disabled={pending || (atPeopleLimit && !household.includes(candidate.appuserKey))}
                   key={candidate.appuserKey}
                   label={candidate.name}
                   onValueChange={(on) => setHousehold((current) => (on ? [...current, candidate.appuserKey] : current.filter((key) => key !== candidate.appuserKey)))}
@@ -159,7 +160,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
             </View>
           ))}
           <Button
-            disabled={pending || tooMany}
+            disabled={pending || atPeopleLimit}
             icon="plus"
             label={t('expenseGroups.addPerson')}
             onPress={() => { setPeople((current) => [...current, { id: nextId, name: '', email: '' }]); setNextId((id) => id + 1) }}

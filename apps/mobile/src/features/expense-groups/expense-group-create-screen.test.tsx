@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { ExpenseGroupCreateScreen } from './expense-group-create-screen'
+import { MAX_GROUP_PEOPLE } from './expense-groups-contract'
 
 async function renderScreen(defaultCurrency: string | null) {
   const i18n = await initMobileI18n('en')
@@ -18,6 +19,16 @@ async function renderScreen(defaultCurrency: string | null) {
 }
 
 describe('ExpenseGroupCreateScreen', () => {
+  it('disables adding another person as soon as the draft reaches the limit', async () => {
+    const { view } = await renderScreen('EUR')
+    for (let count = 0; count < MAX_GROUP_PEOPLE; count += 1) {
+      await fireEvent.press(view.getByRole('button', { name: 'Add person' }))
+    }
+    expect(view.getByRole('button', { name: 'Add person' })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Remove 1' }))
+    expect(view.getByRole('button', { name: 'Add person' })).not.toBeDisabled()
+  })
+
   it('starts in the viewer\'s currency even when it arrives after the screen opened', async () => {
     const { view, onSubmit, rerender } = await renderScreen(null)
     await rerender('USD')

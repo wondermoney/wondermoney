@@ -107,7 +107,7 @@ export function bankSyncAlertAction(latestErrorCode: null | string | undefined):
  * `bank-not-responding` when the bank itself kept failing or timing out (`institution_unavailable`,
  * `timeout`). That is usually the bank's and passes, so the alert says the bank isn't responding
  * and that reconnecting may help if it persists, rather than that reconnecting usually fixes it.
- * The action stays `reconnect`. Only the email reads it so far.
+ * Both the email and in-app alerts use the reason with the `reconnect` action.
  */
 export type BankSyncAlertReason = 'bank-not-responding';
 

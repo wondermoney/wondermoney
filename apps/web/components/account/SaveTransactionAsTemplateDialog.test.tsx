@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
@@ -12,6 +12,7 @@ import type { Transaction } from "@/lib/api/account/useTransactions";
 import enCommon from "../../messages/en/common.json";
 import enTransactions from "../../messages/en/transactions.json";
 import { SaveTransactionAsTemplateDialog } from "./SaveTransactionAsTemplateDialog";
+import { TransactionTemplateDialog } from "./TransactionTemplateDialog";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
@@ -49,7 +50,7 @@ const transaction = {
   transactionMerchantKey: { name: "Corner shop" },
 } as unknown as Transaction;
 
-function renderDialog() {
+function renderDialog(source: Transaction | null = transaction) {
   const onOpenChange = vi.fn();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -61,11 +62,15 @@ function renderDialog() {
         messages={{ ...enCommon, ...enTransactions }}
         timeZone="UTC"
       >
-        <SaveTransactionAsTemplateDialog
-          transaction={transaction}
-          open
-          onOpenChange={onOpenChange}
-        />
+        {source ? (
+          <SaveTransactionAsTemplateDialog
+            transaction={source}
+            open
+            onOpenChange={onOpenChange}
+          />
+        ) : (
+          <TransactionTemplateDialog open onOpenChange={onOpenChange} />
+        )}
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -91,6 +96,35 @@ test("saves the transaction as a named template", async () => {
   assert.equal(state.invalidate.mock.calls.length, 1);
   assert.equal(state.toastSuccess.mock.calls.length, 1);
   assert.deepEqual(onOpenChange.mock.calls[0], [false]);
+});
+
+test("prefills a name the API can save when the transaction description is long", async () => {
+  const description = "Weekly groceries, ".repeat(20);
+  renderDialog({ ...transaction, description, transactionMerchantKey: undefined });
+  const name = screen.getByLabelText<HTMLInputElement>("Name").value;
+  assert.equal(name, description.slice(0, 120).trim());
+});
+
+test.each([
+  { workflow: "Save as template", source: transaction },
+  { workflow: "New template", source: null },
+])("$workflow stays open during a save and blocks a second submission", async ({ source }) => {
+  const user = userEvent.setup();
+  let finish: (value: { transactionTemplateKey: number }) => void = () => {};
+  state.create.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const { onOpenChange } = renderDialog(source);
+  const name = screen.getByLabelText("Name");
+  if (!source) await user.type(name, "Groceries");
+  const form = name.closest("form");
+  assert.ok(form);
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  await user.keyboard("{Escape}");
+  assert.equal(state.create.mock.calls.length, 1);
+  assert.equal(onOpenChange.mock.calls.length, 0);
+  assert.equal((name as HTMLInputElement).disabled, true);
+  await act(async () => finish({ transactionTemplateKey: 1 }));
+  assert.deepEqual(onOpenChange.mock.calls, [[false]]);
 });
 
 test("refuses a blank name without calling the API", async () => {

@@ -531,6 +531,7 @@
         "consent_expiring": "Ricollegala per continuare a sincronizzare i tuoi dati.",
         "consent_revoked": "Ricollegala per riprendere la sincronizzazione.",
         "sync_failing": "Di solito basta ricollegare la banca.",
+        "bank_not_responding": "La banca non risponde. Se il problema persiste, prova a ricollegarla.",
         "sync_failing_at_provider": "Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave dal web, in Impostazioni → Provider bancario, e ricollega ogni banca."
       },
       "more_one": "E {{count}} altro avviso bancario.",
@@ -2386,6 +2387,7 @@
       "choose": "Scegli",
       "noGroups": "Nessun gruppo con cui condividere. Creane prima uno in Gruppi.",
       "groupsError": "Impossibile caricare i gruppi.",
+      "shareLoadError": "Impossibile caricare la suddivisione salvata.",
       "paidBy": "Pagato da",
       "method": "Divisione",
       "methods": {
@@ -2569,6 +2571,7 @@
     "fieldErrors": {
       "value": "Inserisci zero o più",
       "amount": "Inserisci zero o più",
+      "amountLimit": "Inserisci un importo fino a {{max}}.",
       "growthRate": "Inserisci una percentuale maggiore di -100 e fino a 1000",
       "date": "Inserisci una data valida (AAAA-MM-GG)."
     }
@@ -4253,6 +4256,7 @@
       "denied": "Le notifiche di WonderMoney sono disattivate nelle impostazioni del telefono. Attivale lì, poi riprova.",
       "unavailable": "Questo telefono non può ricevere notifiche push da questa versione dell'app.",
       "saveError": "Non è stato possibile salvare questa modifica. Riprova.",
+      "loadError": "Impossibile caricare le impostazioni delle notifiche push.",
       "sendTest": "Invia una notifica di prova",
       "sendingTest": "Invio in corso…",
       "testSent": "Notifica di prova inviata. Dovrebbe arrivare tra pochi secondi.",

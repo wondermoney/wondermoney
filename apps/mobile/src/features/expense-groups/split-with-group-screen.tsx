@@ -66,7 +66,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   // A shared transaction stays in its group; a new share is offered only groups still in use.
   const choices = shared ? allGroups.filter((group) => group.expenseGroupKey === shared.expenseGroupKey) : allGroups.filter((group) => !group.archived)
   const groupId = shared?.expenseGroupKey ?? chosenGroupId ?? (choices.length === 1 ? choices[0]!.expenseGroupKey : null)
-  const group: ExpenseGroupDto | null = allGroups.find((item) => item.expenseGroupKey === groupId) ?? null
+  const group: ExpenseGroupDto | null = choices.find((item) => item.expenseGroupKey === groupId) ?? null
   const startingDraft = shared
     ? (existing.data ? draftFromExpense(existing.data.expense, locale) : null)
     : (group ? startShareDraft(group) : null)
@@ -92,8 +92,9 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
     setEditedDraft(null)
   }
   const update = (change: Partial<ShareDraft>) => {
-    if (!draft) return
+    if (!group || !draft) return
     setError(null)
+    if (!shared) setChosenGroupId(group.expenseGroupKey)
     setEditedDraft({ ...draft, ...change })
   }
   const toggle = (memberId: number, included: boolean) => {
@@ -220,7 +221,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
                     onChange={chooseGroup}
                     options={choices.map((item) => ({ value: item.expenseGroupKey, label: item.name }))}
                     placeholder={t('expenseGroups.split.choose')}
-                    value={groupId}
+                    value={group?.expenseGroupKey ?? null}
                   />
                   {group && draft ? (
                     <FormSelectRow
@@ -234,6 +235,15 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
                   ) : null}
                 </FormGroup>
 
+                {shared && !draft && existing.isPending ? (
+                  <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('loading')}</Text>
+                ) : null}
+                {shared && !draft && existing.isError ? (
+                  <View accessibilityRole="alert" style={styles.inline}>
+                    <Text tone="muted" variant="meta">{t('expenseGroups.split.shareLoadError')}</Text>
+                    <Button disabled={existing.isFetching} label={t('common.retry')} onPress={() => void existing.refetch()} size="sm" variant="outline" />
+                  </View>
+                ) : null}
                 {group && draft && preview ? (
                   <View style={styles.section}>
                     <SegmentedControl

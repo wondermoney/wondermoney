@@ -44,6 +44,12 @@ describe('toInAppBankSyncAlerts', () => {
     expect(alert).toMatchObject({ action: 'reconnect', kind: 'sync_failing' });
   });
 
+  it.each(['institution_unavailable', 'timeout'])('explains a sustained %s failure in the banner response', (latestErrorCode) => {
+    const [alert] = toInAppBankSyncAlerts([row({ failureStreak: { latestErrorCode, since: at(-3) } })], NOW);
+
+    expect(alert).toMatchObject({ action: 'reconnect', kind: 'sync_failing', reason: 'bank-not-responding' });
+  });
+
   it('keeps an alert\'s id for its whole episode and changes it for the last-day stage, so a dismissal holds until then', () => {
     const connection = row({ accessValidUntil: at(5) });
     const idAt = (days: number) => toInAppBankSyncAlerts([connection], at(days))[0]?.id;
