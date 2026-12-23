@@ -2,7 +2,8 @@ import type { StatementColumnField, StatementColumns, StatementMapping, Statemen
 
 /*
  * The column step's rules, web's (`statement-mapping.ts` and `StatementPreview.tsx`): which
- * columns an import needs, and how a choice in one picker changes the others.
+ * columns an import needs, how a choice in one picker changes the others, and what stays of the
+ * person's choices when the file is matched again.
  */
 
 /** Whether a mapping names every column the import needs. */
@@ -40,4 +41,54 @@ export function setStatementAmountLayout(mapping: StatementMapping, layout: Stat
     : { ...rest, amount: amount ?? debit ?? credit, direction }
   const columns: StatementColumns = Object.fromEntries(Object.entries(next).filter(([, index]) => index !== undefined))
   return { ...mapping, columns }
+}
+
+const AMOUNT_FIELDS = ['amount', 'debit', 'credit', 'direction'] as const satisfies readonly StatementColumnField[]
+
+/**
+ * A mapping matched while the person was picking columns, with what they changed since `initial`
+ * kept (web's `keepPickedColumns`). A column they picked is taken from whichever field the match
+ * gave it to. Returns `matched` itself when there is nothing to change.
+ *
+ * The amount columns and the sign go together: once the person picked other amount columns than
+ * the match, its `invertAmounts` and `direction` say nothing about them, so theirs stand. The date
+ * and number formats belong to the file, and the match has read its rows with them, so those stay
+ * the match's unless the person changed them.
+ *
+ * Money out and money in columns already say the sign, so a match's `invertAmounts` is dropped for
+ * them; an API from before it did that itself would import a purchase as money in.
+ */
+export function keepPickedColumns(initial: StatementMapping, current: StatementMapping, match: StatementMapping): StatementMapping {
+  const matched = match.invertAmounts && amountLayoutOf(match) === 'two' ? { ...match, invertAmounts: false } : match
+  const picked: StatementColumns = {}
+  for (const field of Object.keys(current.columns) as StatementColumnField[]) {
+    const column = current.columns[field]
+    if (column !== undefined && column !== initial.columns[field]) picked[field] = column
+  }
+  const formats: Partial<StatementMapping> = {
+    ...(current.dateFormat !== initial.dateFormat ? { dateFormat: current.dateFormat } : {}),
+    ...(current.decimalSeparator !== initial.decimalSeparator ? { decimalSeparator: current.decimalSeparator } : {}),
+    ...(current.invertAmounts !== initial.invertAmounts ? { invertAmounts: current.invertAmounts } : {}),
+  }
+  const pickedColumns = Object.values(picked)
+  if (pickedColumns.length === 0 && Object.keys(formats).length === 0) return matched
+
+  const columns: StatementColumns = { ...matched.columns }
+  for (const field of Object.keys(columns) as StatementColumnField[]) {
+    const column = columns[field]
+    if (field in picked || (column !== undefined && pickedColumns.includes(column))) delete columns[field]
+  }
+  if (picked.amount !== undefined && picked.amount !== matched.columns.amount) {
+    delete columns.debit
+    delete columns.credit
+    columns.direction = current.columns.direction
+  } else if (picked.debit !== undefined || picked.credit !== undefined) {
+    delete columns.amount
+    delete columns.direction
+    columns.debit = current.columns.debit ?? columns.debit
+    columns.credit = current.columns.credit ?? columns.credit
+  }
+  const merged: StatementColumns = Object.fromEntries(Object.entries({ ...columns, ...picked }).filter(([, column]) => column !== undefined))
+  const ownAmounts = AMOUNT_FIELDS.some((field) => merged[field] !== matched.columns[field])
+  return { ...matched, ...(ownAmounts ? { invertAmounts: current.invertAmounts } : {}), ...formats, columns: merged }
 }

@@ -3,11 +3,12 @@ import { useCallback, useRef, useState } from 'react'
 import { analyticsImportFormat, type AnalyticsEventProperties } from '@wondermoney/shared/analytics'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import type { ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { importFailureReason } from './import-failure-analytics'
-import { isStatementMappingComplete } from './statement-mapping'
+import { isStatementMappingComplete, keepPickedColumns } from './statement-mapping'
 import {
   buildCreateTransactionImportSessionBody,
   createStatementPreviewEndpoint,
@@ -17,7 +18,7 @@ import {
   type StatementPreviewDto,
   type TransactionImportSessionDto,
 } from './transaction-import-contract'
-import { checkImportFile, decideUpload, type TransactionImportFileFormat } from './transaction-import-file'
+import { checkImportFile, columnlessImportFormat, decideUpload, type TransactionImportFileFormat } from './transaction-import-file'
 import { uploadTransactionImportFile } from './transaction-import-upload'
 
 export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'rate-limited' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'pdf' | 'unsupported-type' | 'too-large' | 'unreadable' | 'general'
@@ -29,10 +30,20 @@ export type TransactionImportColumnsPhase = Readonly<{
   preview: StatementPreviewDto
   /** Absent when the bank's own parser read the file. */
   mapping: StatementMapping | undefined
-  /** `reading` the file again with other columns, or `starting` the import. */
-  busy: 'reading' | 'starting' | null
-  /** Why the last `read` or `start` stopped; after a failed read the preview is not of these columns. */
-  failure: Readonly<{ step: 'read' | 'start'; reason: TransactionImportFailure }> | null
+  /** `reading` the file again with other columns, `matching` its columns again, or `starting` the import. */
+  busy: 'reading' | 'matching' | 'starting' | null
+  /** Why the last `read`, `match` or `start` stopped; after a failed read the preview is not of these columns. */
+  failure: Readonly<{ step: 'read' | 'match' | 'start'; reason: TransactionImportFailure }> | null
+  /** Set while the columns are the person's to pick only because AI did not match them; `retryMatch` asks again. */
+  unmatched: UnmatchedColumns | null
+}>
+
+export type UnmatchedColumns = Readonly<{
+  problem: ColumnMatchProblem
+  /** The columns the file was first read with, which tell what the person has picked since. */
+  initial: StatementMapping | undefined
+  /** This is the answer to a `retryMatch`. */
+  retried: boolean
 }>
 
 export type TransactionImportPhase =
@@ -65,6 +76,9 @@ export function classifyTransactionImportFailure(error: unknown): TransactionImp
   return 'general'
 }
 
+/** A failed read stands until a read or a match gets through: until then the preview is not of the columns shown. */
+const failedRead = (columns: TransactionImportColumnsPhase) => (columns.failure?.step === 'read' ? columns.failure : null)
+
 /** The preview answers 400 when it cannot open the file. */
 function classifyReadFailure(error: unknown): TransactionImportFailure {
   return error instanceof ApiError && error.code === 'http' && error.status === 400 ? 'unreadable' : classifyTransactionImportFailure(error)
@@ -75,13 +89,13 @@ function classifyReadFailure(error: unknown): TransactionImportFailure {
  * -> S3 PUT); for a statement, its preview (usePreviewAccountCsvImport), whose columns the person
  * confirms or corrects; then the file staged as a session (useCreateTransactionImport), which
  * reads it into rows and waits. Nothing is written to the account until the person commits from
- * the review. OFX/QFX, QIF and CAMT.053 have no columns, so they are staged straight away. A file
- * the app cannot import stops before any request, and an account whose format this build does not
+ * the review. OFX/QFX, QIF and CAMT.053 have no columns, so they are staged straight away, whether
+ * their name says so or the preview finds it in their content. A file the app cannot import stops before any request, and an account whose format this build does not
  * know before any bytes are uploaded.
  *
  * Analytics: `import_started` once the file is chosen, `import_mapped` once it is staged for
  * review, `import_failed` with the step that stopped it. Columns the file does not name are not a
- * failure: the person picks them. Neither is a cancelled request.
+ * failure: the person picks them. Neither is a cancelled request, nor a new try at matching them.
  */
 export function useTransactionImport() {
   const { runtime, blockAccess } = useProductRuntime()
@@ -149,24 +163,30 @@ export function useTransactionImport() {
     }
     if (!current()) return null
 
+    let staged = uploaded
     if (format === 'statement') {
       at = { step: 'read' }
       setState({ phase: 'reading' })
       try {
         const preview = await readPreview(uploaded)
         if (!current()) return null
-        uploadedRef.current = uploaded
-        setState({ phase: 'columns', fileName: file.name, preview, mapping: preview.mapping, busy: null, failure: null })
+        const ownFormat = columnlessImportFormat(preview.format)
+        if (!ownFormat) {
+          uploadedRef.current = uploaded
+          const { aiNotUsedReason: problem, mapping } = preview
+          setState({ phase: 'columns', fileName: file.name, preview, mapping, busy: null, failure: null, unmatched: problem ? { problem, initial: mapping, retried: false } : null })
+          return null
+        }
+        staged = { ...uploaded, format: ownFormat }
       } catch (error) {
         return stop(classifyReadFailure(error), error)
       }
-      return null
     }
 
     at = { step: 'read', phase: 'import_start' }
     setState({ phase: 'starting' })
     try {
-      const session = await stage(uploaded)
+      const session = await stage(staged)
       if (!current()) return null
       setState({ phase: 'staged', session })
       return session
@@ -182,7 +202,7 @@ export function useTransactionImport() {
     const uploaded = uploadedRef.current
     if (!uploaded || from.busy) return
     if (!isStatementMappingComplete(mapping)) {
-      setState({ ...from, mapping })
+      setState({ ...from, mapping, failure: failedRead(from) })
       return
     }
     const sequence = ++sequenceRef.current
@@ -206,6 +226,44 @@ export function useTransactionImport() {
   const retryRead = useCallback(async (): Promise<void> => {
     if (columns) await readWith(columns, columns.mapping)
   }, [columns, readWith])
+
+  /**
+   * Asks for the columns again on the file already uploaded. What the person picked meanwhile stays,
+   * and a try that finds none can be repeated. Once there is a match it is kept, whatever happens to
+   * the read that follows.
+   */
+  const retryMatch = useCallback(async (): Promise<void> => {
+    const uploaded = uploadedRef.current
+    if (!columns || columns.busy || !columns.unmatched || !uploaded) return
+    const { unmatched } = columns
+    const sequence = ++sequenceRef.current
+    setState({ ...columns, busy: 'matching', failure: failedRead(columns) })
+    let match: StatementPreviewDto
+    try {
+      match = await readPreview(uploaded)
+    } catch (error) {
+      if (sequence !== sequenceRef.current) return
+      guardAccess(error)
+      const reason = classifyTransactionImportFailure(error)
+      if (reason === 'cancelled') setState({ ...columns, busy: null, failure: failedRead(columns) })
+      // Too many tries: what stands in the way of the match is still what it was.
+      else if (reason === 'rate-limited') setState({ ...columns, busy: null, failure: { step: failedRead(columns) ? 'read' : 'match', reason } })
+      else setState({ ...columns, busy: null, failure: failedRead(columns), unmatched: { ...unmatched, problem: 'match_failed', retried: true } })
+      return
+    }
+    if (sequence !== sequenceRef.current) return
+    if (match.source === 'none') {
+      setState({ ...columns, busy: null, failure: failedRead(columns), unmatched: { ...unmatched, problem: match.aiNotUsedReason ?? 'match_failed', retried: true } })
+      return
+    }
+    const mapping = match.mapping && columns.mapping && unmatched.initial ? keepPickedColumns(unmatched.initial, columns.mapping, match.mapping) : match.mapping
+    if (mapping === match.mapping) {
+      setState({ ...columns, preview: match, mapping, busy: null, failure: null, unmatched: null })
+      return
+    }
+    // Read with the person's columns among the match's; without that, nothing of the match is shown as read.
+    await readWith({ ...columns, preview: { ...columns.preview, headers: match.headers }, busy: null, failure: null, unmatched: null }, mapping)
+  }, [columns, guardAccess, readPreview, readWith])
 
   /** Stages the statement as previewed. Resolves with the session, or `null` when that failed: the columns stay to try again. */
   const confirmColumns = useCallback(async (): Promise<TransactionImportSessionDto | null> => {
@@ -235,5 +293,5 @@ export function useTransactionImport() {
     setState({ phase: 'idle' })
   }, [])
 
-  return { state, start, changeMapping, retryRead, confirmColumns, reset }
+  return { state, start, changeMapping, retryRead, retryMatch, confirmColumns, reset }
 }

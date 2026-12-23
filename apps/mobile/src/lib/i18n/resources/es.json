@@ -1367,6 +1367,7 @@
       "range": "del {{from}} al {{to}}",
       "source": {
         "bank": "Leído como extracto de {{bank}}.",
+        "template": "Leído como plantilla CSV de WonderMoney.",
         "columns": "Columnas identificadas por los nombres y valores del archivo.",
         "model": "Columnas identificadas con IA. Revisa las filas de abajo.",
         "person": "Leído con las columnas que elegiste.",
@@ -1375,7 +1376,11 @@
       "nothingRead": "No se pudo leer ninguna transacción con estas columnas. Revisa las columnas y los formatos.",
       "invalidRows_one": "{{count}} fila no se pudo leer y se omitirá.",
       "invalidRows_other": "{{count}} filas no se pudieron leer y se omitirán.",
-      "ambiguousDates": "Estas fechas pueden tener el día o el mes primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
+      "ambiguousDates": {
+        "DMY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el día primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
+        "MDY": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el mes primero. Si parecen incorrectas, cambia el formato de fecha abajo.",
+        "YMD": "Estas fechas pueden tener el día o el mes primero. Las estamos leyendo con el año primero. Si parecen incorrectas, cambia el formato de fecha abajo."
+      },
       "adjust": "Ajustar columnas",
       "pick": "Elige una columna",
       "none": "Ninguna",
@@ -4944,6 +4949,7 @@
     "emptyTitle": "Aún no hay resultados"
   },
   "columnMatch": {
+    "failed": "No pudimos identificar las columnas ahora. Inténtalo de nuevo en un momento o elígelas tú.",
     "allowance": {
       "title": "Has agotado la identificación de columnas con IA de hoy",
       "body": "Tu hogar ya ha usado el límite diario de identificación de columnas con IA. Se restablece a medianoche UTC."

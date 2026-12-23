@@ -1,4 +1,4 @@
-import { amountLayoutOf, canImportPreview, isStatementMappingComplete, setStatementAmountLayout, setStatementColumn } from './statement-mapping'
+import { amountLayoutOf, canImportPreview, isStatementMappingComplete, keepPickedColumns, setStatementAmountLayout, setStatementColumn } from './statement-mapping'
 import type { StatementColumns, StatementMapping } from './transaction-import-contract'
 
 const mapping = (columns: StatementColumns): StatementMapping => ({ columns, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: 0, invertAmounts: false })
@@ -44,5 +44,39 @@ describe('setStatementAmountLayout', () => {
     expect(two.columns).toEqual({ date: 0, description: 1, debit: 2 })
     expect(amountLayoutOf(two)).toBe('two')
     expect(setStatementAmountLayout(two, 'one').columns).toEqual({ date: 0, description: 1, amount: 2 })
+  })
+})
+
+/** Web's cases (`statement-mapping.test.ts`): the same picks must import with the same signs. */
+describe('keepPickedColumns', () => {
+  const initial: StatementMapping = { columns: { date: 0 }, dateFormat: 'DMY', decimalSeparator: '.', headerRowIndex: 0, invertAmounts: false }
+  const matched: StatementMapping = { columns: { amount: 2, balance: 4, date: 0, description: 1 }, dateFormat: 'YMD', decimalSeparator: ',', headerRowIndex: 3, invertAmounts: true }
+  const directed: StatementMapping = { ...matched, columns: { amount: 2, date: 0, description: 1, direction: 3 } }
+
+  it('takes the match as it stands when nothing was picked', () => {
+    expect(keepPickedColumns(initial, initial, matched)).toBe(matched)
+  })
+
+  it.each<[string, { from?: StatementColumns; picks: StatementColumns; match?: StatementMapping; columns: StatementColumns; invertAmounts: boolean }]>([
+    ['a picked column is taken from the field the match gave it to', { picks: { date: 0, description: 4 }, columns: { amount: 2, date: 0, description: 4 }, invertAmounts: true }],
+    ['money out and money in replace a matched amount, and its sign', { picks: { credit: 3, date: 0, debit: 2 }, columns: { balance: 4, credit: 3, date: 0, debit: 2, description: 1 }, invertAmounts: false }],
+    ['an amount replaces matched money out and money in, and their sign', { picks: { amount: 5, date: 0 }, match: { ...matched, columns: { credit: 3, date: 0, debit: 2, description: 1 } }, columns: { amount: 5, date: 0, description: 1 }, invertAmounts: false }],
+    ['another amount drops the direction column the match read its own with', { picks: { amount: 5, date: 0 }, match: directed, columns: { amount: 5, date: 0, description: 1 }, invertAmounts: false }],
+    ['another amount keeps the direction column found by name', { from: { amount: 2, date: 0, direction: 6 }, picks: { amount: 5, date: 0, direction: 6 }, match: directed, columns: { amount: 5, date: 0, description: 1, direction: 6 }, invertAmounts: false }],
+    ['the amount the match also found keeps how the match signs it', { picks: { amount: 2, date: 0 }, match: directed, columns: directed.columns, invertAmounts: true }],
+    ['picked money in keeps the money out found by name', { from: { date: 0, debit: 2 }, picks: { credit: 3, date: 0, debit: 2 }, match: { ...matched, columns: { amount: 5, date: 0, description: 1 } }, columns: { credit: 3, date: 0, debit: 2, description: 1 }, invertAmounts: false }],
+  ])('%s', (_case, { from, picks, match = matched, columns, invertAmounts }) => {
+    const start = { ...initial, columns: from ?? initial.columns }
+    expect(keepPickedColumns(start, { ...start, columns: picks }, match)).toEqual({ ...match, columns, invertAmounts })
+  })
+
+  it('does not turn round the sign of matched money out and money in columns', () => {
+    const split = { ...matched, columns: { credit: 3, date: 0, debit: 2, description: 1 } }
+    expect(keepPickedColumns(initial, initial, split)).toEqual({ ...split, invertAmounts: false })
+    expect(keepPickedColumns(initial, { ...initial, columns: { date: 0, description: 5 } }, split)).toMatchObject({ columns: { credit: 3, debit: 2, description: 5 }, invertAmounts: false })
+  })
+
+  it('keeps a date format or a sign the person changed', () => {
+    expect(keepPickedColumns(initial, { ...initial, dateFormat: 'MDY', invertAmounts: true }, { ...matched, invertAmounts: false })).toEqual({ ...matched, dateFormat: 'MDY', invertAmounts: true })
   })
 })

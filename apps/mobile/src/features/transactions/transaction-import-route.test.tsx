@@ -23,7 +23,7 @@ let mockResume: { checking: boolean; pending: { sessionId: string; expiresAt: st
 let mockReviewProps: Record<string, unknown> | null = null
 let mockParams: Record<string, string | string[] | undefined> = {}
 let mockUseAccounts: () => unknown = () => ({ data: undefined, isLoading: true })
-const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn() })
+const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
 let mockImportState = importStateOf({ phase: 'idle' })
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented) }))
@@ -174,7 +174,7 @@ describe('TransactionImportRoute', () => {
   it('shows the column step, and opens the review once its columns are confirmed', async () => {
     const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: 0, invertAmounts: false }
     mockImportState = importStateOf({
-      phase: 'columns', fileName: 'a.xlsx', mapping, busy: null, failure: null,
+      phase: 'columns', fileName: 'a.xlsx', mapping, busy: null, failure: null, unmatched: null,
       preview: { ambiguousDateFormat: false, headers: ['A', 'B', 'C'], invalidRows: 0, mapping, sample: [], source: 'columns', totalRows: 3 },
     })
     const session = { id: '0b3c9a52-7d3e-4c4e-9d55-6f1b2a3c4d5e', expiresAt: '2026-11-19T10:00:00.000Z' }

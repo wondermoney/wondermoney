@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { aiNotUsedReasonSchema } from '@/features/imports/ai-not-used-reason'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { csvImportFormatSchema, isValidAccountId } from '../accounts/accounts-contract'
@@ -56,13 +57,18 @@ const statementMappingSchema = z.object({
 export type StatementMapping = z.infer<typeof statementMappingSchema>
 
 const statementPreviewSchema = z.object({
+  /** With `source` `none`: why AI was not asked for the columns, when it would have been. */
+  aiNotUsedReason: aiNotUsedReasonSchema,
+  /** Every date could be day first or month first; `mapping.dateFormat` is the order used. */
   ambiguousDateFormat: z.boolean(),
   bankName: z.string().optional(),
   firstDate: z.string().optional(),
+  /** The format the import reads the file with, by its content. Missing on an older API. */
+  format: z.string().optional().catch(undefined),
   headers: z.array(z.string()),
   invalidRows: z.number().int(),
   lastDate: z.string().optional(),
-  /** Absent when the bank's own parser read the file. */
+  /** Absent when the bank's own parser, or the WonderMoney CSV template's, read the file. */
   mapping: statementMappingSchema.optional(),
   sample: z.array(z.object({ amount: z.number(), currency: z.string(), date: z.string(), description: z.string() })),
   /** How the columns were found: the bank's parser, their names, the model, the person, or not at all (`none`). */

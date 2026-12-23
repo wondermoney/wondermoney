@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
+import { ColumnMatchNotice, type ColumnMatchProblem } from '@/features/imports/column-match-notice'
 import { usePalette } from '@/theme/use-palette'
 
 import { SelectField } from './select-field'
@@ -25,15 +26,22 @@ import type { TransactionImportColumnsPhase } from './use-transaction-import'
 export type TransactionImportColumnsScreenProps = Readonly<{
   state: TransactionImportColumnsPhase
   locale: string
-  /** Shown above the column pickers: something the person can do instead of picking the columns. */
-  notice?: ReactNode
   onMappingChange: (mapping: StatementMapping) => void
   /** Read the file again after a read that failed. */
   onRetryRead: () => void
+  /** Ask for the columns again, when AI did not match them. */
+  onRetryMatch: () => void
   onContinue: () => void | Promise<void>
   onChooseAnother: () => void
   onBack: () => void
 }>
+
+/** What a new try at the match is spoken as, when it found none. */
+const RETRY_ANSWER = {
+  ai_allowance_exhausted: 'columnMatch.allowance.title',
+  email_verification_required: 'columnMatch.verifyEmail.notYet',
+  match_failed: 'columnMatch.failed',
+} as const satisfies Record<ColumnMatchProblem, string>
 
 /** A picker's "none" option; columns are numbered from 0. */
 const NO_COLUMN = -1
@@ -43,15 +51,21 @@ const NO_COLUMN = -1
  * transactions over which dates, how the columns were found, the first few rows, and the column
  * pickers to correct it. The pickers are open from the start when the columns were not found.
  */
-export function TransactionImportColumnsScreen({ state, locale, notice, onMappingChange, onRetryRead, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
+export function TransactionImportColumnsScreen({ state, locale, onMappingChange, onRetryRead, onRetryMatch, onContinue, onChooseAnother, onBack }: TransactionImportColumnsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const { busy, failure, mapping, preview } = state
+  const { busy, failure, mapping, preview, unmatched } = state
   const [adjusting, setAdjusting] = useState(preview.source === 'none')
   const readFailed = failure?.step === 'read'
+  const canReadAgain = readFailed && isStatementMappingComplete(mapping)
+  // Once the person's own columns read rows, there is nothing left to match; a full set that failed is read again instead.
+  const matchable = unmatched && !canReadAgain && (readFailed || preview.totalRows === 0) ? unmatched : null
 
   // Each read's result, or why it failed, is spoken: a live region would do it on Android only.
-  const announcement = busy ? null : failure ? t(`transactionImport.failures.${failure.reason}`) : summaryLines(preview, locale, t).join(' ')
+  const announcement = busy ? null
+    : matchable?.retried && failure?.step !== 'match' ? t(RETRY_ANSWER[matchable.problem])
+      : failure ? t(`transactionImport.failures.${failure.reason}`)
+        : summaryLines(preview, locale, t).join(' ')
   useEffect(() => {
     if (announcement) AccessibilityInfo.announceForAccessibility(announcement)
   }, [announcement])
@@ -68,13 +82,20 @@ export function TransactionImportColumnsScreen({ state, locale, notice, onMappin
 
           {failure ? (
             <Notice
-              action={readFailed && isStatementMappingComplete(mapping) ? <Button disabled={busy !== null} label={t('transactionImport.tryAgain')} onPress={onRetryRead} size="sm" variant="outline" /> : undefined}
+              action={canReadAgain ? <Button disabled={busy !== null} label={t('transactionImport.tryAgain')} onPress={onRetryRead} size="sm" variant="outline" /> : undefined}
               message={t(`transactionImport.failures.${failure.reason}`)}
               tone="destructive"
             />
           ) : null}
 
-          {notice}
+          {matchable ? (
+            <ColumnMatchNotice
+              onRetry={onRetryMatch}
+              reason={matchable.problem}
+              retrying={busy === 'matching'}
+              stillUnverified={matchable.retried && matchable.problem === 'email_verification_required'}
+            />
+          ) : null}
 
           {mapping ? (
             <View style={styles.block}>
@@ -121,7 +142,7 @@ function summaryLines(preview: StatementPreviewDto, locale: string, t: TFunction
     hasRows ? (range ? `${found}, ${range}` : found) : null,
     sourceLine(preview, t),
     preview.invalidRows > 0 ? t('transactionImport.columns.invalidRows', { count: preview.invalidRows }) : null,
-    preview.ambiguousDateFormat && hasRows ? t('transactionImport.columns.ambiguousDates') : null,
+    preview.ambiguousDateFormat && hasRows ? t(`transactionImport.columns.ambiguousDates.${preview.mapping?.dateFormat ?? 'DMY'}`) : null,
   ].filter((line) => line !== null)
 }
 
@@ -129,6 +150,7 @@ function summaryLines(preview: StatementPreviewDto, locale: string, t: TFunction
 function sourceLine(preview: StatementPreviewDto, t: TFunction): string | null {
   const { source } = preview
   if (source === 'unknown') return null
+  if (preview.format === 'generic-csv') return t('transactionImport.columns.source.template')
   if (source === 'bank') return preview.bankName ? t('transactionImport.columns.source.bank', { bank: preview.bankName }) : null
   if (source !== 'none' && preview.totalRows === 0) return t('transactionImport.columns.nothingRead')
   return t(`transactionImport.columns.source.${source}`)
@@ -167,8 +189,10 @@ function ColumnPickers({ headers, mapping, onChange, disabled }: {
   disabled: boolean
 }) {
   const { t } = useTranslation()
-  // The person's choice, kept here because a mapping with no amount column yet does not show it.
-  const [layout, setLayout] = useState<StatementAmountLayout>(() => amountLayoutOf(mapping))
+  // The columns say which layout the file has; with no amount column picked yet, the person's choice does.
+  const [chosenLayout, setChosenLayout] = useState<StatementAmountLayout>('one')
+  const { amount, credit, debit } = mapping.columns
+  const layout = amount === undefined && debit === undefined && credit === undefined ? chosenLayout : amountLayoutOf(mapping)
   const columns = headers.map((header, index) => ({ value: index, label: header }))
 
   // Reading the file again for the choice it was already read with would only spend a request.
@@ -184,6 +208,8 @@ function ColumnPickers({ headers, mapping, onChange, disabled }: {
         label={t(`transactionImport.columns.fields.${field}`)}
         onChange={(picked) => {
           const next = picked === NO_COLUMN ? null : picked
+          // Clearing the last of the two columns leaves both pickers there to pick again.
+          if (field === 'debit' || field === 'credit') setChosenLayout('two')
           change(next, value ?? null, () => setStatementColumn(mapping, field, next))
         }}
         options={optional ? [{ value: NO_COLUMN, label: t('transactionImport.columns.none') }, ...columns] : columns}
@@ -201,7 +227,7 @@ function ColumnPickers({ headers, mapping, onChange, disabled }: {
       <SelectField
         disabled={disabled}
         label={t('transactionImport.columns.amountLayout')}
-        onChange={(next) => change(next, layout, () => { setLayout(next); return setStatementAmountLayout(mapping, next) })}
+        onChange={(next) => change(next, layout, () => { setChosenLayout(next); return setStatementAmountLayout(mapping, next) })}
         options={[
           { value: 'one', label: t('transactionImport.columns.amountOne') },
           { value: 'two', label: t('transactionImport.columns.amountTwo') },

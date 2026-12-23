@@ -102,6 +102,7 @@ export function TransactionImportRoute() {
         onChooseAnother={importState.reset}
         onContinue={async () => { await openReview(await importState.confirmColumns()) }}
         onMappingChange={(mapping) => { void importState.changeMapping(mapping) }}
+        onRetryMatch={() => { void importState.retryMatch() }}
         onRetryRead={() => { void importState.retryRead() }}
         state={importState.state}
       />

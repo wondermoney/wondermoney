@@ -149,7 +149,7 @@ describe('useTransactionImport', () => {
     expect(mockUpload).toHaveBeenCalledWith('file:///picked.csv', 'https://s3.example/upload')
     expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH])
     expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ key: 'account-7-k1' })
-    expect(hook.result.current.state).toEqual({ phase: 'columns', fileName: 'picked.csv', preview, mapping, busy: null, failure: null })
+    expect(hook.result.current.state).toEqual({ phase: 'columns', fileName: 'picked.csv', preview, mapping, busy: null, failure: null, unmatched: null })
 
     await act(async () => { staged = await hook.result.current.confirmColumns() })
     expect(mockWrite.mock.calls[2]?.[0]).toMatchObject({ method: 'POST', path: SESSIONS_PATH })
@@ -261,6 +261,113 @@ describe('useTransactionImport', () => {
     expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, fileName: 'bank.qfx', format: 'ofx', key: 'account-7-k1' })
     expect(hook.result.current.state.phase).toBe('staged')
     await hook.unmount(); client.clear()
+  })
+
+  it.each([
+    ['ofx', 'an OFX file with no extension', 'export', undefined],
+    ['ofx', 'an OFX file named .csv', 'export.csv', 'text/csv'],
+    ['qif', 'a QIF file named .dat', 'export.dat', 'application/octet-stream'],
+  ])('stages %s the preview recognised without a column step: %s', async (format, _case, name, mimeType) => {
+    mockWrite.mockResolvedValueOnce(genericUpload)
+      .mockResolvedValueOnce({ ambiguousDateFormat: false, format, headers: [], invalidRows: 0, sample: [], source: 'none', totalRows: 0 })
+      .mockResolvedValueOnce({ session: { ...session, format } })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    let staged: unknown = null
+    await act(async () => { staged = await hook.result.current.start(7, { uri: 'file:///picked', name, mimeType }) })
+
+    expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH, SESSIONS_PATH])
+    expect(mockWrite.mock.calls[2]?.[1].body).toEqual({ accountId: 7, fileName: name, format, key: 'account-7-k1' })
+    expect(staged).toMatchObject({ id: session.id })
+    expect(hook.result.current.state.phase).toBe('staged')
+    expect(captured.mock.lastCall).toEqual(['import_mapped', { kind: 'transactions', format }])
+    await hook.unmount(); client.clear()
+  })
+
+  it.each([undefined, 'statement', 'generic-csv', 'newer-format'])('shows the preview when its format is %s', async (format) => {
+    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce({ ...preview, format })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    expect(hook.result.current.state.phase).toBe('columns')
+    await hook.unmount(); client.clear()
+  })
+
+  describe('matching the columns again', () => {
+    const unverified = { ...notFound, aiNotUsedReason: 'email_verification_required' as const }
+    const matched = { ...preview, source: 'model' as const, mapping: { ...mapping, columns: { date: 0, description: 1, amount: 4 }, invertAmounts: true } }
+    const begin = async () => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(unverified)
+      const { client, wrapper } = setup()
+      const hook = await renderHook(() => useTransactionImport(), { wrapper })
+      await act(async () => { await hook.result.current.start(7, file) })
+      return { hook, retry: () => act(async () => { await hook.result.current.retryMatch() }), end: async () => { await hook.unmount(); client.clear() } }
+    }
+
+    it('takes the match on the same upload', async () => {
+      const { hook, retry, end } = await begin()
+      expect(hook.result.current.state).toMatchObject({ unmatched: { problem: 'email_verification_required', retried: false } })
+      mockWrite.mockResolvedValueOnce(matched)
+      await retry()
+      expect(mockUpload).toHaveBeenCalledTimes(1)
+      expect(mockWrite.mock.calls[2]?.[1].body).toEqual({ key: 'account-7-k1' })
+      expect(hook.result.current.state).toMatchObject({ phase: 'columns', preview: { source: 'model' }, mapping: matched.mapping, busy: null, unmatched: null })
+      await end()
+    })
+
+    it('keeps the columns the person picked, with their sign, and reads the file with them', async () => {
+      const { hook, retry, end } = await begin()
+      await act(async () => { await hook.result.current.changeMapping({ ...notFound.mapping, columns: { date: 0, debit: 2, credit: 3 } }) })
+      mockWrite.mockResolvedValueOnce(matched).mockResolvedValueOnce({ ...preview, source: 'person' })
+      await retry()
+      // The match's own amount column is the one its `invertAmounts` was about.
+      const kept = { ...mapping, columns: { date: 0, description: 1, debit: 2, credit: 3 }, invertAmounts: false }
+      expect(mockWrite.mock.calls[3]?.[1].body).toEqual({ key: 'account-7-k1', mapping: kept })
+      expect(hook.result.current.state).toMatchObject({ mapping: kept, preview: { source: 'person' }, busy: null, unmatched: null })
+      await end()
+    })
+
+    it('keeps the match when the read that follows fails', async () => {
+      const { hook, retry, end } = await begin()
+      await act(async () => { await hook.result.current.changeMapping({ ...notFound.mapping, columns: { date: 0, description: 5 } }) })
+      mockWrite.mockResolvedValueOnce(matched).mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ ...preview, source: 'person' })
+      await retry()
+      const kept = { ...matched.mapping, columns: { date: 0, description: 5, amount: 4 } }
+      expect(hook.result.current.state).toMatchObject({ mapping: kept, failure: { step: 'read', reason: 'network' }, unmatched: null })
+      await act(async () => { await hook.result.current.retryRead() })
+      expect(hook.result.current.state).toMatchObject({ mapping: kept, failure: null, preview: { source: 'person' } })
+      await end()
+    })
+
+    it.each([
+      ['still unverified', unverified, 'email_verification_required'],
+      ['the allowance used up', { ...notFound, aiNotUsedReason: 'ai_allowance_exhausted' }, 'ai_allowance_exhausted'],
+      ['AI giving no answer', notFound, 'match_failed'],
+      ['the request failing', new ApiError('network'), 'match_failed'],
+    ])('says so with %s, keeps the picked columns, and can be tried again', async (_case, answer, problem) => {
+      const { hook, retry, end } = await begin()
+      const picked = { ...notFound.mapping, columns: { date: 3 } }
+      await act(async () => { await hook.result.current.changeMapping(picked) })
+      if (answer instanceof Error) mockWrite.mockRejectedValueOnce(answer)
+      else mockWrite.mockResolvedValueOnce(answer)
+      await retry()
+      expect(hook.result.current.state).toMatchObject({ mapping: picked, busy: null, failure: null, unmatched: { problem, retried: true } })
+      expect(captured.mock.calls.filter(([event]) => event === 'import_failed')).toEqual([])
+
+      mockWrite.mockResolvedValueOnce(matched).mockResolvedValueOnce(preview)
+      await retry()
+      expect(hook.result.current.state).toMatchObject({ mapping: { columns: { date: 3, description: 1, amount: 4 }, invertAmounts: true }, unmatched: null })
+      expect(mockUpload).toHaveBeenCalledTimes(1)
+      await end()
+    })
+
+    it('reports too many tries and leaves the notice as it was', async () => {
+      const { hook, retry, end } = await begin()
+      mockWrite.mockRejectedValueOnce(new ApiError('http', 429))
+      await retry()
+      expect(hook.result.current.state).toMatchObject({ busy: null, failure: { step: 'match', reason: 'rate-limited' }, unmatched: { problem: 'email_verification_required', retried: false } })
+      await end()
+    })
   })
 
   it('stops before uploading for an unsupported bank on an API that reports no format', async () => {

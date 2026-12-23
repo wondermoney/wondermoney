@@ -1367,6 +1367,7 @@
       "range": "de {{from}} a {{to}}",
       "source": {
         "bank": "Lido como extrato {{bank}}.",
+        "template": "Lido como modelo CSV do WonderMoney.",
         "columns": "Colunas identificadas pelos nomes e valores do ficheiro.",
         "model": "Colunas identificadas com IA. Confirma as linhas abaixo.",
         "person": "Lido com as colunas que escolheste.",
@@ -1375,7 +1376,11 @@
       "nothingRead": "Não foi possível ler nenhuma transação com estas colunas. Confirma as colunas e os formatos.",
       "invalidRows_one": "{{count}} linha não pôde ser lida e será ignorada.",
       "invalidRows_other": "{{count}} linhas não puderam ser lidas e serão ignoradas.",
-      "ambiguousDates": "Estas datas podem ter o dia ou o mês primeiro. Se parecerem erradas, altera o formato da data abaixo.",
+      "ambiguousDates": {
+        "DMY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o dia primeiro. Se parecerem erradas, altera o formato da data abaixo.",
+        "MDY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o mês primeiro. Se parecerem erradas, altera o formato da data abaixo.",
+        "YMD": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o ano primeiro. Se parecerem erradas, altera o formato da data abaixo."
+      },
       "adjust": "Ajustar colunas",
       "pick": "Escolhe uma coluna",
       "none": "Nenhuma",
@@ -4944,6 +4949,7 @@
     "emptyTitle": "Ainda sem resultados"
   },
   "columnMatch": {
+    "failed": "Não conseguimos identificar as colunas agora. Tenta novamente daqui a pouco ou escolhe-as tu.",
     "allowance": {
       "title": "A identificação de colunas com IA de hoje esgotou-se",
       "body": "O teu agregado familiar já utilizou a quota diária de identificação de colunas com IA. A quota é reposta à meia-noite UTC."

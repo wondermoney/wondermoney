@@ -1367,6 +1367,7 @@
       "range": "dal {{from}} al {{to}}",
       "source": {
         "bank": "Letto come estratto conto di {{bank}}.",
+        "template": "Letto come modello CSV di WonderMoney.",
         "columns": "Colonne individuate dai nomi e dai valori del file.",
         "model": "Colonne individuate con l'IA. Controlla le righe qui sotto.",
         "person": "Letto con le colonne che hai scelto.",
@@ -1375,7 +1376,11 @@
       "nothingRead": "Nessuna transazione leggibile con queste colonne. Controlla le colonne e i formati.",
       "invalidRows_one": "{{count}} riga non è leggibile e verrà saltata.",
       "invalidRows_other": "{{count}} righe non sono leggibili e verranno saltate.",
-      "ambiguousDates": "Queste date potrebbero avere prima il giorno o prima il mese. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+      "ambiguousDates": {
+        "DMY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il giorno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+        "MDY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il mese per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+        "YMD": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con l'anno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto."
+      },
       "adjust": "Modifica colonne",
       "pick": "Scegli una colonna",
       "none": "Nessuna",
@@ -4944,6 +4949,7 @@
     "emptyTitle": "Ancora nessun risultato"
   },
   "columnMatch": {
+    "failed": "Non siamo riusciti a individuare le colonne. Riprova tra poco o sceglile tu.",
     "allowance": {
       "title": "L'individuazione delle colonne con l'IA di oggi è esaurita",
       "body": "La tua famiglia ha esaurito il limite di oggi per l'individuazione delle colonne con l'IA. Il limite si azzera a mezzanotte UTC."

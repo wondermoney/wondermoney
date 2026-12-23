@@ -21,7 +21,9 @@ describe('checkImportFile', () => {
     expect(checkImportFile({ name: 'document', mimeType: 'application/pdf' })).toEqual({ ok: false, reason: 'pdf' })
   })
 
-  it('leaves a file with neither an extension nor a known type to the API', () => {
+  it('leaves a file whose extension and type say nothing to the API, which reads its content', () => {
+    expect(checkImportFile({ name: 'export.dat', mimeType: 'application/octet-stream' })).toEqual({ ok: true, format: 'statement' })
+    expect(checkImportFile({ name: 'statement.csv.bak' })).toEqual({ ok: true, format: 'statement' })
     expect(checkImportFile({ name: 'statement', mimeType: 'application/octet-stream' })).toEqual({ ok: true, format: 'statement' })
     expect(checkImportFile({ name: 'statement' })).toEqual({ ok: true, format: 'statement' })
     expect(checkImportFile({ name: 'photo', mimeType: 'image/jpeg' })).toEqual({ ok: false, reason: 'unsupported-type' })
@@ -32,7 +34,7 @@ describe('checkImportFile', () => {
     expect(checkImportFile({ name: 'statement.pdf', mimeType: 'application/octet-stream' })).toEqual({ ok: false, reason: 'pdf' })
   })
 
-  it.each(['photo.jpg', 'statement.docx', 'statement.csv.bak'])('refuses %s', (name) => {
+  it.each(['photo.jpg', 'statement.docx', 'statement.zip'])('refuses %s', (name) => {
     expect(checkImportFile({ name, mimeType: 'application/octet-stream' })).toEqual({ ok: false, reason: 'unsupported-type' })
   })
 

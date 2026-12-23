@@ -1367,6 +1367,7 @@
       "range": "{{from}} to {{to}}",
       "source": {
         "bank": "Read as a {{bank}} statement.",
+        "template": "Read as a WonderMoney CSV template.",
         "columns": "Columns found from the file's names and values.",
         "model": "Columns found with AI. Check the rows below.",
         "person": "Read with the columns you picked.",
@@ -1375,7 +1376,11 @@
       "nothingRead": "No transactions could be read with these columns. Check the columns and the formats.",
       "invalidRows_one": "{{count}} row couldn't be read and will be skipped.",
       "invalidRows_other": "{{count}} rows couldn't be read and will be skipped.",
-      "ambiguousDates": "These dates could be day first or month first. If they look wrong, change the date format below.",
+      "ambiguousDates": {
+        "DMY": "These dates could be day first or month first. We're reading them day first. If they look wrong, change the date format below.",
+        "MDY": "These dates could be day first or month first. We're reading them month first. If they look wrong, change the date format below.",
+        "YMD": "These dates could be day first or month first. We're reading them year first. If they look wrong, change the date format below."
+      },
       "adjust": "Adjust columns",
       "pick": "Choose a column",
       "none": "None",
@@ -4944,6 +4949,7 @@
     "emptyTitle": "No results yet"
   },
   "columnMatch": {
+    "failed": "We couldn't match the columns just now. Try again in a moment, or pick them yourself.",
     "allowance": {
       "title": "Today's AI column matching is used up",
       "body": "Your household has used today's allowance for matching columns with AI. It resets at midnight UTC."
