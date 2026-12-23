@@ -15,11 +15,11 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
 
-import { useRouter } from "@/i18n/navigation";
 import { dateRangeParams } from "@/lib/api/date-range";
 import {
   MEMBER_FILTER_PARAM,
   type MemberFilter,
+  memberFilterParam,
   memberKeysFor,
   parseMemberFilter,
 } from "@/lib/household/member-attribution";
@@ -176,7 +176,6 @@ export interface DateRangeValue {
 
 export function useReportFilters() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Read once per mount. On the server this is `undefined` by construction, so
   // no render can send the container's zone; in the browser the very first
@@ -187,7 +186,7 @@ export function useReportFilters() {
   // parameterise requests — so the server render and the hydration render
   // produce identical markup despite disagreeing about it.
   const timezone = useMemo(() => resolveViewerTimeZone(), []);
-  const { filter: member, setFilter: setMember } = useMemberFilter();
+  const { filter: member } = useMemberFilter();
 
   const filters = useMemo(
     () => buildReportFilters(searchParams, timezone, member),
@@ -216,11 +215,23 @@ export function useReportFilters() {
 
   const updateParams = useCallback(
     (updater: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
-      updater(params);
-      router.replace(`?${params.toString()}`, { scroll: false });
+      // The URL changes immediately, before useSearchParams catches up on the next render.
+      const url = new URL(window.location.href);
+      updater(url.searchParams);
+      if (url.href !== window.location.href) window.history.replaceState(null, "", url);
     },
-    [router, searchParams],
+    [],
+  );
+
+  const setMember = useCallback(
+    (next: MemberFilter) => {
+      updateParams((params) => {
+        const value = memberFilterParam(next);
+        if (value) params.set(MEMBER_FILTER_PARAM, value);
+        else params.delete(MEMBER_FILTER_PARAM);
+      });
+    },
+    [updateParams],
   );
 
   const setDateRange = useCallback(

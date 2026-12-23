@@ -125,10 +125,11 @@ export function AccountDetailRoute() {
       onRetry={async () => {
         await Promise.all([
           query.refetch(), metrics.refetch(), balanceSeries.refetch(), forecast.refetch(),
-          ...(creditCard ? [installmentPlans.refetch(), installmentCommitments.refetch(), installmentSuggestions.refetch()] : []),
+          ...(creditCard ? [statements.refetch(), installmentPlans.refetch(), installmentCommitments.refetch(), installmentSuggestions.refetch()] : []),
         ])
       }}
       onRetryRecent={async () => { await recent.refetch() }}
+      onRetryStatements={async () => { await statements.refetch() }}
       onLogout={signOut}
       onViewTransactions={() => router.push({
         pathname: '/accounts/[accountId]/transactions',
