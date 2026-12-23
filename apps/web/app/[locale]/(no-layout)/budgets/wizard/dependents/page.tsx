@@ -128,7 +128,8 @@ export default function DependentsPage() {
               loading={methods.formState.isSubmitting}
               disabled={methods.formState.isSubmitting}
             >
-              {t("continue")}
+              {/* Insert the loading spinner before an element that survives browser translation. */}
+              <span>{t("continue")}</span>
             </Button>
           </div>
         </FormContent>
