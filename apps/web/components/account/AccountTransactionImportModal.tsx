@@ -10,13 +10,19 @@ import { toast } from "sonner";
 
 import AiAllowanceNotice from "@/components/assistant/AiAllowanceNotice";
 import EmailVerificationNotice from "@/components/auth/EmailVerificationNotice";
+import ColumnMatchNotice, {
+  type ColumnMatchProblem,
+} from "@/components/import/ColumnMatchNotice";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { FileUploader } from "@/components/ui/FileUploader";
 import { Form, FormField, FormItem } from "@/components/ui/Form";
 import { FormControl, FormLabel, FormMessage } from "@/components/ui/Form";
 import { writableAccounts } from "@/lib/account/account-access";
 import type { AccountCsvImportSuccessCallback } from "@/lib/account/account-csv-import-completion";
-import { isStatementMappingComplete } from "@/lib/account/statement-mapping";
+import {
+  isStatementMappingComplete,
+  keepPickedColumns,
+} from "@/lib/account/statement-mapping";
 import { importFailureReason } from "@/lib/analytics/import-failure";
 import { track } from "@/lib/analytics/track";
 import { Account } from "@/lib/api/account/useAccounts";
@@ -30,6 +36,7 @@ import {
   getApiErrorCode,
   isAiAllowanceExhaustedError,
   isEmailVerificationRequiredError,
+  knownAiNotUsedReason,
 } from "@/lib/api/errors";
 import { useFeature, useStatementImport } from "@/lib/api/instance/useInstance";
 import {
@@ -158,6 +165,14 @@ const AccountTransactionImportModal: React.FC<
   const [fileFormat, setFileFormat] = useState<FileFormat | null>(null);
   const [preview, setPreview] = useState<Preview | undefined>();
   const [mapping, setMapping] = useState<StatementMapping | undefined>();
+  // Set while the columns are the person's to pick only because AI did not match them: why, and the
+  // columns the file was read with, which tell what the person has picked since.
+  const [unmatched, setUnmatched] = useState<
+    { mapping?: StatementMapping; problem: ColumnMatchProblem } | undefined
+  >();
+  // The file could not be read with the columns as set; they stay, and the read can be repeated.
+  // Holds until a read or a match gets through.
+  const [readFailed, setReadFailed] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const [readError, setReadError] = useState<string | undefined>();
   // Only the latest read may land: an earlier, slower one would show stale columns.
@@ -200,6 +215,8 @@ const AccountTransactionImportModal: React.FC<
     setFileFormat(null);
     setPreview(undefined);
     setMapping(undefined);
+    setUnmatched(undefined);
+    setReadFailed(false);
     setIsReading(false);
     setReadError(undefined);
     setBlockedBy(null);
@@ -222,7 +239,13 @@ const AccountTransactionImportModal: React.FC<
       });
       if (sequence !== readSequenceRef.current) return;
       setPreview(response.data);
-      if (!nextMapping) setMapping(response.data.mapping);
+      setReadFailed(false);
+      if (!nextMapping) {
+        const { mapping: read } = response.data;
+        const problem = knownAiNotUsedReason(response.data.aiNotUsedReason);
+        setMapping(read);
+        setUnmatched(problem && { mapping: read, problem });
+      }
     } catch (error) {
       if (sequence !== readSequenceRef.current) return;
       track("import_failed", {
@@ -230,12 +253,84 @@ const AccountTransactionImportModal: React.FC<
         format: "statement",
         step: "read",
       });
-      if (!notifyIfRateLimited(error))
-        setReadError(t("import-statement-unreadable"));
+      const rateLimited = notifyIfRateLimited(error);
+      if (nextMapping) {
+        // The file was read before, so this is not about the file: keep the columns.
+        setReadFailed(true);
+        setPreview(
+          (last) =>
+            last && {
+              ...last,
+              firstDate: undefined,
+              invalidRows: 0,
+              lastDate: undefined,
+              sample: [],
+              source: "person",
+              totalRows: 0,
+            },
+        );
+        return;
+      }
+      if (!rateLimited) setReadError(t("import-statement-unreadable"));
       setPreview(undefined);
     } finally {
       if (sequence === readSequenceRef.current) setIsReading(false);
     }
+  };
+
+  /**
+   * Asks again for the columns of the uploaded file. What the person picked meanwhile stays, and a
+   * try that gets no match can be repeated. Once there is a match it is kept, whatever happens to
+   * the read that follows.
+   */
+  const retryMatch = async (): Promise<ColumnMatchProblem | undefined> => {
+    if (!uploadedKey || !preview || !unmatched) return undefined;
+    const accountId = selectedAccountId;
+    const sequence = ++readSequenceRef.current;
+    setIsReading(true);
+    setReadError(undefined);
+    let match: Preview;
+    try {
+      match = (
+        await previewMutation.mutateAsync({ accountId, key: uploadedKey })
+      ).data;
+    } catch (error) {
+      if (sequence !== readSequenceRef.current) return undefined;
+      setIsReading(false);
+      if (notifyIfRateLimited(error)) return undefined;
+      setUnmatched({ ...unmatched, problem: "match_failed" });
+      return "match_failed";
+    }
+    if (sequence !== readSequenceRef.current) return undefined;
+    setIsReading(false);
+    if (match.source === "none") {
+      const problem =
+        knownAiNotUsedReason(match.aiNotUsedReason) ?? "match_failed";
+      setUnmatched({ ...unmatched, problem });
+      return problem;
+    }
+
+    setUnmatched(undefined);
+    const kept =
+      match.mapping && mapping && unmatched.mapping
+        ? keepPickedColumns(unmatched.mapping, mapping, match.mapping)
+        : match.mapping;
+    setMapping(kept);
+    if (kept === match.mapping) {
+      setPreview(match);
+      setReadFailed(false);
+      return undefined;
+    }
+    setPreview({ ...preview, headers: match.headers });
+    if (isStatementMappingComplete(kept))
+      await readFile(accountId, uploadedKey, kept);
+    return undefined;
+  };
+
+  /** Reads the file again with the columns as they are set, after a read that failed. */
+  const retryRead = async (): Promise<undefined> => {
+    if (uploadedKey && mapping)
+      await readFile(selectedAccountId, uploadedKey, mapping);
   };
 
   /** Uploads the chosen file at once, so its preview is ready before the person presses Import. */
@@ -255,6 +350,8 @@ const AccountTransactionImportModal: React.FC<
     setReadError(undefined);
     setPreview(undefined);
     setMapping(undefined);
+    setUnmatched(undefined);
+    setReadFailed(false);
     setUploadedKey(undefined);
     setFileFormat(kind);
     track("import_started", {
@@ -728,10 +825,24 @@ const AccountTransactionImportModal: React.FC<
               {readError}
             </p>
           ) : null}
+          {preview && readFailed && isStatementMappingComplete(mapping) ? (
+            <ColumnMatchNotice
+              problem="read_failed"
+              isRetrying={isReading}
+              onRetry={retryRead}
+            />
+          ) : preview && unmatched && preview.totalRows === 0 ? (
+            <ColumnMatchNotice
+              problem={unmatched.problem}
+              isRetrying={isReading}
+              onRetry={retryMatch}
+            />
+          ) : null}
           {preview ? (
             <StatementPreview
               aiHidden={aiHidden}
               disabled={isReading || isLoading}
+              readFailed={readFailed}
               mapping={mapping}
               onMappingChange={onMappingChange}
               preview={preview}
