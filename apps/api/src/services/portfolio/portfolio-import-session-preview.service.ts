@@ -1,3 +1,5 @@
+import { ANALYTICS_IMPORT_FAILURE_REASONS, type AnalyticsImportFailureReason } from '@wondermoney/shared';
+
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { PortfolioImportAssetCandidate } from '@entity/PortfolioImportAssetCandidate';
@@ -96,6 +98,8 @@ export interface PortfolioImportSessionPreviewResponse {
     /** Of those, the rows still skipped. */
     existingTradeSkippedRows: number;
     failedRows: number;
+    /** Of a failed session: why the file could not be read or the job stopped, as a fixed class. Never the error's text. */
+    failureClass?: AnalyticsImportFailureReason;
     failureReason?: string;
     importableRows: number;
     importedRows: number;
@@ -290,7 +294,7 @@ class PortfolioImportSessionPreviewService {
         ready: ready.map(mapRow),
       },
       status: session.status,
-      summary: mapSummary(session.summaryJson),
+      summary: { ...mapSummary(session.summaryJson), failureClass: session.status === PortfolioImportSessionStatus.FAILED ? getFailureClass(session.summaryJson) : undefined },
     };
   }
 }
@@ -302,6 +306,13 @@ function asNumber(value: unknown): number {
     return Number.isFinite(parsed) ? parsed : 0;
   }
   return 0;
+}
+
+/** Undefined when it is the rows that say why: once a commit has ended, or when the file was read. */
+function getFailureClass(sessionSummary: Record<string, unknown> | undefined): AnalyticsImportFailureReason | undefined {
+  if (sessionSummary?.['terminalKind'] !== undefined) return undefined;
+  if (sessionSummary?.['importWorkerError'] !== undefined || sessionSummary?.['parseWorkerError'] !== undefined) return 'server_error';
+  return ANALYTICS_IMPORT_FAILURE_REASONS.find((reason) => reason === sessionSummary?.['readFailure']);
 }
 
 function getFailureReason(sessionSummary: Record<string, unknown> | undefined) {

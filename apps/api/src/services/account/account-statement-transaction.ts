@@ -23,6 +23,7 @@ import { findOrCreateHouseholdMerchant } from '@service/transaction/household-me
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { transactionTypeForSignedAmount } from '@service/transaction/transaction-direction';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 
 /**
@@ -207,7 +208,7 @@ export async function followUpStatementImport(em: EM, account: Account, imported
         if (assigned > 0) logger.info({ assigned, tenantKey }, 'Bayes categorized imported transactions');
       }
     } catch (error) {
-      logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Bayes categorization failed');
+      logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Bayes categorization failed');
     }
   }
   await triggerRecurringDetectionAfterTransactionIngestion(tenantKey, 'transaction-import');
@@ -228,7 +229,7 @@ export async function matchTransfersAfterImport(em: EM, account: Account, import
     const matched = await em.fork().transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, from, source: 'transfer-matching', tenantKey }));
     if (matched.rowsChanged > 0) logger.info({ ...matched, tenantKey }, 'Matched own-account transfers');
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Transfer matching failed');
+    logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Transfer matching failed');
   }
 }
 
@@ -244,7 +245,7 @@ export async function linkInstallmentsAfterImport(em: EM, account: Account, impo
     const linked = await em.fork().transactional((tx) => linkPostedInstallments(tx, { accountKeys: [account.accountKey], tenantKey }));
     if (linked > 0) logger.info({ linked, tenantKey }, 'Linked posted installments');
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Installment linking failed');
+    logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Installment linking failed');
   }
 }
 

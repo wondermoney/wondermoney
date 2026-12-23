@@ -1,8 +1,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { transactionImport } from '@wondermoney/shared';
+import type { Logger } from 'pino';
 
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
+import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import s3Service from '@service/storage/s3';
 
 /**
@@ -10,7 +12,7 @@ import s3Service from '@service/storage/s3';
  * hold a statement's lines, so none stay longer than they are of use:
  *
  *   expired  a session waiting for the person stops being usable when it expires; it is deleted,
- *            with its rows and its uploaded file.
+ *            with its rows and its uploaded file. How many went, by format and last status, is logged.
  *   cleared  {@link COMMITTED_RETENTION_MS} after a commit (`succeeded`, `partial`), its rows and
  *            file are deleted and the session stays as a summary: the file's name, status,
  *            dates and the row counts by status (`rowCounts`), with `detailsDeletedAt` set.
@@ -22,6 +24,7 @@ export interface TransactionImportSweepInput {
   /** Sessions per database transaction (each with all of its rows). */
   batchSize?: number;
   em: EntityManager;
+  logger?: Pick<Logger, 'info'>;
   /** Batches per run; what is left waits for the next run. */
   maxBatches?: number;
   now: Date;
@@ -71,12 +74,14 @@ const QUEUED_JOB_SILENCE_MS = 15 * 60 * 1000;
 interface BatchOutcome {
   files: { bucket: string; key: string }[];
   rows: number;
-  sessions: number;
+  sessions: Candidate[];
 }
 
 interface Candidate {
+  format: transactionImport.ImportFormat;
   s3_bucket: string;
   s3_key: string;
+  status: TransactionImportSessionStatus;
   transaction_import_session_key: number;
 }
 
@@ -96,23 +101,30 @@ export async function sweepTransactionImportSessions(input: TransactionImportSwe
   const storage = input.storage ?? defaultStorage;
   const result: TransactionImportSweepResult = { batches: 0, cleared: 0, fileErrors: 0, files: 0, more: false, rows: 0, sessions: 0 };
 
-  for (const step of [EXPIRED, COMMITTED]) {
-    while (result.batches < maxBatches) {
-      const batch = await runBatch(input.em.fork(), step, input.now, batchSize);
-      if (batch.sessions === 0) break;
-      result.batches += 1;
-      result[step.counter] += batch.sessions;
-      result.rows += batch.rows;
-      for (const file of batch.files) {
-        try {
-          await storage.deleteObject(file.bucket, file.key);
-          result.files += 1;
-        } catch {
-          result.fileErrors += 1;
+  const uncommitted = new ImportSessionCounts();
+  try {
+    for (const step of [EXPIRED, COMMITTED]) {
+      while (result.batches < maxBatches) {
+        const batch = await runBatch(input.em.fork(), step, input.now, batchSize);
+        if (batch.sessions.length === 0) break;
+        result.batches += 1;
+        result[step.counter] += batch.sessions.length;
+        if (step === EXPIRED) for (const session of batch.sessions) uncommitted.add(session.format, session.status);
+        result.rows += batch.rows;
+        for (const file of batch.files) {
+          try {
+            await storage.deleteObject(file.bucket, file.key);
+            result.files += 1;
+          } catch {
+            result.fileErrors += 1;
+          }
         }
+        if (batch.sessions.length < batchSize) break;
       }
-      if (batch.sessions < batchSize) break;
     }
+  } finally {
+    // Whatever stopped the run, the batches before it are gone: their counts are not lost with it.
+    logUncommittedImportsDeleted(uncommitted, 'transactions', input.logger);
   }
   if (result.batches === maxBatches) {
     for (const step of [EXPIRED, COMMITTED]) result.more ||= await hasCandidates(input.em.fork(), step, input.now);
@@ -205,7 +217,7 @@ async function runBatch(em: EntityManager, step: Step, now: Date, limit: number)
   return em.transactional(async (tx) => {
     const connection = tx.getConnection();
     const sessions = await connection.execute<Candidate[]>(
-      `select s.transaction_import_session_key, s.s3_bucket, s.s3_key from transaction_import_session s
+      `select s.transaction_import_session_key, s.format, s.status, s.s3_bucket, s.s3_key from transaction_import_session s
        where ${step.where}
        order by s.transaction_import_session_key
        limit ? for update skip locked`,
@@ -213,7 +225,7 @@ async function runBatch(em: EntityManager, step: Step, now: Date, limit: number)
       'all',
       tx.getTransactionContext(),
     );
-    if (sessions.length === 0) return { files: [], rows: 0, sessions: 0 };
+    if (sessions.length === 0) return { files: [], rows: 0, sessions: [] };
     const rows = await step.apply(tx, sessions, now);
 
     // A retried upload can leave two sessions on one file; keep it while another still reads it.
@@ -226,6 +238,6 @@ async function runBatch(em: EntityManager, step: Step, now: Date, limit: number)
       tx.getTransactionContext(),
     );
     const kept = new Set(stillRead.map((file) => `${file.s3_bucket}\u0000${file.s3_key}`));
-    return { files: files.filter((file) => !kept.has(`${file.bucket}\u0000${file.key}`)), rows, sessions: sessions.length };
+    return { files: files.filter((file) => !kept.has(`${file.bucket}\u0000${file.key}`)), rows, sessions };
   });
 }

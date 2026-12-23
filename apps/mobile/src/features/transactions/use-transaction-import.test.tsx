@@ -78,13 +78,12 @@ describe('useTransactionImport', () => {
       await hook.unmount(); client.clear()
     }
 
-    it('records the file chosen, then staged for review, with the format the session read', async () => {
+    it('records only the file chosen when it is staged: the review says once it is read', async () => {
       mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview).mockResolvedValueOnce({ session: { ...session, format: 'generic-csv' } })
       mockUpload.mockResolvedValue(undefined)
       await run()
       expect(captured.mock.calls).toEqual([
         ['import_started', { kind: 'transactions', format: 'statement' }],
-        ['import_mapped', { kind: 'transactions', format: 'generic-csv' }],
       ])
     })
 
@@ -97,7 +96,11 @@ describe('useTransactionImport', () => {
       ['allowance', 'upload', 'presign', 'allowance_exhausted', () => { mockWrite.mockRejectedValueOnce(new ApiError('ai-allowance-exhausted', 403)) }],
       ['size', 'upload', 'presign', 'size_limit', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'statement_too_large' })) }],
       ['rate limit', 'upload', 'presign', 'rate_limited', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 429)) }],
-      ['unknown code', 'upload', 'presign', 'unknown', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 500, { serverCode: 'private.csv', serverMessage: 'private balance 100' })) }],
+      ['a server error', 'upload', 'presign', 'server_error', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 500, { serverCode: 'private.csv', serverMessage: 'private balance 100' })) }],
+      ['demo', 'upload', 'presign', 'access_denied', () => { mockWrite.mockRejectedValueOnce(new ApiError('demo-forbidden', 403)) }],
+      ['a closed account', 'upload', 'presign', 'conflict', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 409)) }],
+      ['an answer it cannot read', 'upload', 'presign', 'server_error', () => { mockWrite.mockRejectedValueOnce(new ApiError('invalid-response')) }],
+      ['storage out of order', 'upload', 'file_put', 'storage', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new ApiError('http', 503)) }],
     ])('records a failure in %s with its legacy step and safe diagnostics', async (_case, step, phase, reason, given) => {
       given()
       await run()
@@ -107,13 +110,20 @@ describe('useTransactionImport', () => {
       ])
     })
 
-    it('records a statement that could not be read, as web does', async () => {
-      mockWrite.mockResolvedValueOnce(genericUpload).mockRejectedValueOnce(new ApiError('http', 400))
+    it.each([
+      [new ApiError('http', 400, { serverCode: 'import_file_too_many_rows' }), 'too_many_rows'],
+      [new ApiError('http', 400, { serverCode: 'import_file_unsupported' }), 'unsupported_file'],
+      [new ApiError('http', 400, { serverCode: 'import_file_unreadable' }), 'unreadable'],
+      [new ApiError('http', 400, { serverCode: 'bad_request' }), 'unknown'],
+      [new ApiError('http', 429), 'rate_limited'],
+      [new ApiError('http', 503), 'server_error'],
+    ])('records a statement that could not be read, and why (%#)', async (error, reason) => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockRejectedValueOnce(error)
       mockUpload.mockResolvedValue(undefined)
       await run()
       expect(captured.mock.calls).toEqual([
         ['import_started', { kind: 'transactions', format: 'statement' }],
-        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read' }],
+        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }],
       ])
     })
 
@@ -124,6 +134,34 @@ describe('useTransactionImport', () => {
       const hook = await renderHook(() => useTransactionImport(), { wrapper })
       await act(async () => { await hook.result.current.start(7, file) })
       expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'statement' }]])
+      await hook.unmount(); client.clear()
+    })
+
+    it('records the same failed read once while it is tried again, and again after one got through', async () => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview)
+        .mockRejectedValueOnce(new ApiError('network')).mockRejectedValueOnce(new ApiError('network'))
+        .mockResolvedValueOnce(preview).mockRejectedValueOnce(new ApiError('network'))
+      mockUpload.mockResolvedValue(undefined)
+      const { client, wrapper } = setup()
+      const hook = await renderHook(() => useTransactionImport(), { wrapper })
+      const failures = () => captured.mock.calls.filter(([event]) => event === 'import_failed')
+      await act(async () => { await hook.result.current.start(7, file) })
+      await act(async () => { await hook.result.current.changeMapping(mapping) })
+      await act(async () => { await hook.result.current.retryRead() })
+      expect(failures()).toEqual([['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason: 'network' }]])
+      await act(async () => { await hook.result.current.retryRead() })
+      await act(async () => { await hook.result.current.retryRead() })
+      expect(failures()).toHaveLength(2)
+      await hook.unmount(); client.clear()
+    })
+
+    it('records a template with no row to import, whose columns cannot be changed', async () => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce({ ...preview, mapping: undefined, source: 'bank', totalRows: 0 })
+      mockUpload.mockResolvedValue(undefined)
+      const { client, wrapper } = setup()
+      const hook = await renderHook(() => useTransactionImport(), { wrapper })
+      await act(async () => { await hook.result.current.start(7, file) })
+      expect(captured.mock.lastCall).toEqual(['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason: 'empty_file' }])
       await hook.unmount(); client.clear()
     })
 
@@ -280,7 +318,7 @@ describe('useTransactionImport', () => {
     expect(mockWrite.mock.calls[2]?.[1].body).toEqual({ accountId: 7, fileName: name, format, key: 'account-7-k1' })
     expect(staged).toMatchObject({ id: session.id })
     expect(hook.result.current.state.phase).toBe('staged')
-    expect(captured.mock.lastCall).toEqual(['import_mapped', { kind: 'transactions', format }])
+    expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'statement' }]])
     await hook.unmount(); client.clear()
   })
 
@@ -380,6 +418,7 @@ describe('useTransactionImport', () => {
 
     expect(staged).toBeNull()
     expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'unsupported-bank' })
+    expect(captured.mock.lastCall).toEqual(['import_failed', { kind: 'transactions', format: 'statement', step: 'upload', reason: 'unsupported_file' }])
     expect(mockUpload).not.toHaveBeenCalled()
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
@@ -411,7 +450,7 @@ describe('useTransactionImport', () => {
     expect(mockUpload).not.toHaveBeenCalled()
     expect(captured.mock.calls).toEqual([
       ['import_started', { kind: 'transactions', format: 'statement' }],
-      ['import_failed', { kind: 'transactions', format: 'statement', step: 'upload' }],
+      ['import_failed', { kind: 'transactions', format: 'statement', step: 'upload', reason: reason === 'too-large' ? 'size_limit' : 'unsupported_file' }],
     ])
     await hook.unmount(); client.clear()
   })

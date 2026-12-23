@@ -65,7 +65,7 @@ export function TransactionImportRoute() {
 
   const openReview = async (session: TransactionImportSessionDto | null) => {
     if (!session) return
-    setReview({ sessionId: session.id, expiresAt: session.expiresAt })
+    setReview({ sessionId: session.id, expiresAt: session.expiresAt, unmapped: true })
     await resume.remember(session)
   }
 
@@ -83,11 +83,13 @@ export function TransactionImportRoute() {
         accounts={accounts}
         expiresAt={review.expiresAt}
         key={review.sessionId}
+        mapped={!review.unmapped}
         onBack={back}
         onDone={() => { void forget(); back() }}
         // The outcome stays on screen; it just is not resumed again.
         onFinished={() => { setReview(review); void forget() }}
         onGone={leaveReview}
+        onMapped={() => { void resume.markMapped() }}
         onImportAnother={leaveReview}
         sessionId={review.sessionId}
       />

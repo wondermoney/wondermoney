@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { Control } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
-import { FileUploader } from "@/components/ui/FileUploader";
+import { type FileRejectReason, FileUploader } from "@/components/ui/FileUploader";
 import {
   FormControl,
   FormField,
@@ -68,6 +68,8 @@ interface PortfolioImportUploadStepProps {
   onClose: () => void;
   onAnalyze: () => void;
   onFileChange: (files: File[]) => void;
+  /** A chosen file refused before any upload. */
+  onFileReject?: (reason: FileRejectReason) => void;
   portfolios: PortfolioOption[];
   recovery?: ReactNode;
 }
@@ -84,6 +86,7 @@ export function PortfolioImportUploadStep({
   onClose,
   onAnalyze,
   onFileChange,
+  onFileReject,
   portfolios,
   recovery,
 }: PortfolioImportUploadStepProps) {
@@ -213,6 +216,7 @@ export function PortfolioImportUploadStep({
                     field.onChange(nextFiles);
                     onFileChange(nextFiles);
                   }}
+                  onReject={onFileReject}
                   maxFileCount={1}
                   maxSize={effectiveMaxUploadSizeBytes}
                   accept={{

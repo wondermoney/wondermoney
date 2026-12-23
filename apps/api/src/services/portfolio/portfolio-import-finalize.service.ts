@@ -1,6 +1,6 @@
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 import * as Sentry from '@sentry/node';
-import { normalizePortfolioTransactionQuantity } from '@wondermoney/shared';
+import { type AnalyticsImportRowFailureClass, normalizePortfolioTransactionQuantity } from '@wondermoney/shared';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
@@ -10,6 +10,7 @@ import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import { type ImportFailureSummary, importRowFailureClass, logImportNotCommitted, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordServiceEvent } from '@service/analytics/service-events.service';
 import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -64,7 +65,8 @@ class PortfolioImportFinalizeService {
     // trade lock until the transaction below commits, so they are fetched here, once per asset,
     // and the transaction does database work only.
     await syncImportAssetStockSplits(input.importSessionId);
-    let committed: undefined | { importer: PortfolioImportSession['appuserKey']; importId: string; partial: boolean };
+    let committed: undefined | { importer: PortfolioImportSession['appuserKey']; importId: string };
+    let failures: ImportFailureSummary | undefined;
     let maintenance: undefined | { earliestTransactionDate?: Date; importedAssetKeys: number[]; portfolioId: number; session: PortfolioImportSession };
     const result = await DI.em.transactional(async (em) => {
       const session = await em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['appuserKey.currencyKey', 'portfolioKey', 'tenantKey', 'financialBrokerKey'] });
@@ -83,6 +85,8 @@ class PortfolioImportFinalizeService {
         if (typeof key === 'number') importedAssetKeys.add(key);
       };
       const recoveredImportErrors: string[] = [];
+      // Why each row this run could not write was refused: the row itself keeps only a sentence.
+      const rowFailures = new Map<PortfolioImportRow, AnalyticsImportRowFailureClass>();
 
       for (const row of rows) {
       if (row.status === PortfolioImportRowStatus.IMPORTED) {
@@ -202,6 +206,7 @@ class PortfolioImportFinalizeService {
         } else {
           row.status = PortfolioImportRowStatus.FAILED;
           row.failureReason = error instanceof Error ? error.message : 'Import failed';
+          rowFailures.set(row, importRowFailureClass(error));
         }
       }
     }
@@ -217,11 +222,13 @@ class PortfolioImportFinalizeService {
       const preservedSummary = session.summaryJson ?? {};
       session.summaryJson = { ...preservedSummary, ...summary, ...(rowFailureReason ? { failureReason: rowFailureReason } : {}), ...(recoveredImportErrors.length > 0 ? { importMaintenanceError: recoveredImportErrors.join('; ') } : {}), status: nextStatus, terminalKind: sessionTerminalKind };
 
-      if (rowFailureReason || summary.failedRows > 0) logger.error({ failedRows: summary.failedRows, failureReason: rowFailureReason, importedRows: summary.importedRows, importSessionId: input.importSessionId, status: nextStatus }, 'Portfolio CSV import finalized with failed rows');
+      const refused = rows.filter((row) => row.status === PortfolioImportRowStatus.FAILED || row.status === PortfolioImportRowStatus.INVALID);
+      // Logged and recorded once the transaction commits (below).
+      failures = refused.length > 0 ? summarizeImportFailures(refused.map((row) => rowFailures.get(row) ?? importRowFailureClass(row.failureReason))) : undefined;
       await em.persist([session, ...rows]).flush();
       // Recorded once the transaction commits (below), so the analytics write can never abort it.
       if (summary.importedRows > 0) {
-        committed = { importer: session.appuserKey, importId: session.correlationId, partial: summary.failedRows + summary.invalidRows > 0 };
+        committed = { importer: session.appuserKey, importId: session.correlationId };
       }
       const parserSpecKey = session.columnMappingJson?.['candidateParserSpecKey'];
       const candidateContentHash = session.columnMappingJson?.['candidateParserSpecContentHash'];
@@ -269,6 +276,7 @@ class PortfolioImportFinalizeService {
       }
       return { ...summary, status: session.status, terminalKind: sessionTerminalKind };
     }, { clear: true });
+    if (failures) logImportNotCommitted({ ...failures, format: 'broker_csv', imported: result.importedRows > 0, importSessionId: input.importSessionId, kind: 'portfolio' });
     // Trigger maintenance *after* the transaction commits so queries on outer `DI.em` can see the
     // newly imported `FinancialTransaction` rows under Postgres MVCC.
     if (maintenance && deps.triggerMaintenance) {
@@ -289,7 +297,8 @@ class PortfolioImportFinalizeService {
       await recordServiceEvent(DI.em, committed.importer, 'import_committed', {
         format: 'broker_csv',
         kind: 'portfolio',
-        result: committed.partial ? 'partial' : 'succeeded',
+        result: failures ? 'partial' : 'succeeded',
+        ...failures,
       }, { eventId: importCommittedEventId(committed.importId) });
     }
     return result;

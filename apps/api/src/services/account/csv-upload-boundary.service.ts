@@ -54,11 +54,22 @@ interface CsvObjectKeyValidationInput {
   prefix: string;
 }
 
-/** The file has more rows or columns, or a longer field, than an import reads. */
+/**
+ * The file has more rows or columns, or a longer field, than an import reads. `limit` says which;
+ * `size` is also a spreadsheet that could not be read within the time and memory it may take.
+ */
 export class CsvLimitError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly limit: 'columns' | 'rows' | 'size' = 'size') {
     super(message);
     this.name = 'CsvLimitError';
+  }
+}
+
+/** The uploaded object has more bytes than an import reads. */
+export class CsvObjectSizeError extends Error {
+  constructor(maxBytes: number) {
+    super(`CSV object exceeds max size of ${maxBytes} bytes`);
+    this.name = 'CsvObjectSizeError';
   }
 }
 
@@ -78,8 +89,8 @@ export function assertCsvTextLimits(csvText: string, limits: Partial<CsvUploadLi
   const finishRow = () => {
     rows++;
     if (rows === 1) headerColumns = columns;
-    if (rows > resolvedLimits.maxRows) throw new CsvLimitError(`CSV exceeds max row count of ${resolvedLimits.maxRows}`);
-    if (columns > resolvedLimits.maxColumns) throw new CsvLimitError(`CSV exceeds max column count of ${resolvedLimits.maxColumns}`);
+    if (rows > resolvedLimits.maxRows) throw new CsvLimitError(`CSV exceeds max row count of ${resolvedLimits.maxRows}`, 'rows');
+    if (columns > resolvedLimits.maxColumns) throw new CsvLimitError(`CSV exceeds max column count of ${resolvedLimits.maxColumns}`, 'columns');
     columns = 1;
     fieldLength = 0;
   };
@@ -101,7 +112,7 @@ export function assertCsvTextLimits(csvText: string, limits: Partial<CsvUploadLi
   }
 
   if (rowHasContent || inQuotes) finishRow();
-  if (headerColumns !== undefined && headerColumns > resolvedLimits.maxColumns) throw new CsvLimitError(`CSV exceeds max column count of ${resolvedLimits.maxColumns}`);
+  if (headerColumns !== undefined && headerColumns > resolvedLimits.maxColumns) throw new CsvLimitError(`CSV exceeds max column count of ${resolvedLimits.maxColumns}`, 'columns');
 }
 
 export function buildCsvObjectKey({ maxLength, name, prefix, uniqueId }: CsvObjectKeyBuildInput) {
@@ -121,10 +132,10 @@ export async function getLimitedCsvObjectBuffer({ bucket, key }: CsvObjectInput,
   const getObjectBuffer = deps.getObjectBuffer ?? ((objectBucket, objectKey) => import('@service/storage/s3').then(({ default: s3 }) => s3.getObjectBuffer(objectBucket, objectKey)));
 
   const size = await getObjectSize(bucket, key);
-  if (size !== undefined && size > limits.maxBytes) throw new Error(`CSV object exceeds max size of ${limits.maxBytes} bytes`);
+  if (size !== undefined && size > limits.maxBytes) throw new CsvObjectSizeError(limits.maxBytes);
 
   const csvBuffer = await getObjectBuffer(bucket, key);
-  if (csvBuffer.byteLength > limits.maxBytes) throw new Error(`CSV object exceeds max size of ${limits.maxBytes} bytes`);
+  if (csvBuffer.byteLength > limits.maxBytes) throw new CsvObjectSizeError(limits.maxBytes);
   return csvBuffer;
 }
 
@@ -134,10 +145,10 @@ export async function getLimitedCsvObjectText({ bucket, key }: CsvObjectInput, d
   const getObjectText = deps.getObjectText ?? ((objectBucket, objectKey) => import('@service/storage/s3').then(({ default: s3 }) => s3.getObjectText(objectBucket, objectKey)));
 
   const size = await getObjectSize(bucket, key);
-  if (size !== undefined && size > limits.maxBytes) throw new Error(`CSV object exceeds max size of ${limits.maxBytes} bytes`);
+  if (size !== undefined && size > limits.maxBytes) throw new CsvObjectSizeError(limits.maxBytes);
 
   const csvText = await getObjectText(bucket, key);
-  if (Buffer.byteLength(csvText, 'utf8') > limits.maxBytes) throw new Error(`CSV object exceeds max size of ${limits.maxBytes} bytes`);
+  if (Buffer.byteLength(csvText, 'utf8') > limits.maxBytes) throw new CsvObjectSizeError(limits.maxBytes);
   assertCsvTextLimits(csvText, limits);
   return csvText;
 }
@@ -214,7 +225,7 @@ export async function parseSpreadsheetRows(buffer: Buffer, limits: Partial<CsvUp
   } catch (error) {
     if (error instanceof csv.SpreadsheetLimitError) {
       if (error.limit === 'size' || error.limit === 'text') throw new CsvLimitError(error.message);
-      throw new CsvLimitError(error.limit === 'rows' ? `CSV exceeds max row count of ${maxRows}` : `CSV exceeds max column count of ${maxColumns}`);
+      throw new CsvLimitError(error.limit === 'rows' ? `CSV exceeds max row count of ${maxRows}` : `CSV exceeds max column count of ${maxColumns}`, error.limit);
     }
     throw error;
   } finally {

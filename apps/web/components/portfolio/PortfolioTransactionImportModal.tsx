@@ -2,6 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  ImportFunnel,
+  recordPortfolioImportState,
+} from "@wondermoney/shared/analytics";
 import axios from "axios";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -18,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Form } from "@/components/ui/Form";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import { track } from "@/lib/analytics/track";
 import { knownAiNotUsedReason } from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
@@ -296,6 +301,28 @@ const PortfolioTransactionImportModal: React.FC<
   const [unmatched, setUnmatched] = useState<
     { importSessionId: number; problem: ColumnMatchProblem } | undefined
   >();
+  // What analytics was told of the active import session so far.
+  const [funnel, setFunnel] = useState<ImportFunnel | undefined>();
+  // The same for the file chosen last: kept while the file is, however often it is tried.
+  const fileFunnelRef = useRef<{ file: File; funnel: ImportFunnel } | null>(
+    null,
+  );
+  const newFunnel = () => {
+    const started = new ImportFunnel({
+      format: "broker_csv",
+      kind: "portfolio",
+      send: track,
+    });
+    started.started();
+    return started;
+  };
+  const funnelFor = (file: File): ImportFunnel => {
+    const last = fileFunnelRef.current;
+    if (last?.file === file && !last.funnel.hasEnded) return last.funnel;
+    const started = newFunnel();
+    fileFunnelRef.current = { file, funnel: started };
+    return started;
+  };
   const activeRunTokenRef = useRef(0);
   const lastSuggestedImportSessionIdRef = useRef<number | undefined>(undefined);
   // Both are read while rendering (they decide the visible step), so they are
@@ -351,6 +378,7 @@ const PortfolioTransactionImportModal: React.FC<
 
   const {
     data: preview,
+    error: previewError,
     refetch: refetchPreview,
   } = previewQuery;
   const previewColumnMapping = preview?.columnMapping;
@@ -437,6 +465,7 @@ const PortfolioTransactionImportModal: React.FC<
 
   const clearTransientState = () => {
     activeRunTokenRef.current += 1;
+    fileFunnelRef.current = null;
     setPendingFinalizationSessionId(undefined);
     setInvalidatedFinalizationSessionId(undefined);
     setObservedImportingFinalizationSessionId(undefined);
@@ -493,12 +522,16 @@ const PortfolioTransactionImportModal: React.FC<
           clearTransientState();
         };
 
+        const runToken = ++activeRunTokenRef.current;
+        const run = funnelFor(file);
+        /** An import the person has left meanwhile did not fail them. */
+        const failed = (stop: Parameters<ImportFunnel["failed"]>[0]) => {
+          if (activeRunTokenRef.current === runToken) run.failed(stop);
+        };
         try {
-          const runToken = ++activeRunTokenRef.current;
           setStepRecovery(undefined);
           setSessionPhase("creating");
           setActiveFileName(file.name);
-          track("import_started", { kind: "portfolio", format: "broker_csv" });
 
           const createResponse =
             await useCreatePortfolioImportSessionMutation.mutateAsync({
@@ -517,7 +550,7 @@ const PortfolioTransactionImportModal: React.FC<
               createResponse: createResponse.data,
               file,
             });
-          } catch {
+          } catch (error) {
             setSessionPhase("idle");
             setStepRecovery({
               descriptionKey: "portfolio-import-upload-error-description",
@@ -528,23 +561,25 @@ const PortfolioTransactionImportModal: React.FC<
               step: "upload",
               titleKey: "portfolio-import-upload-error-title",
             });
-            track("import_failed", {
-              kind: "portfolio",
-              format: "broker_csv",
+            failed({
               step: "upload",
+              phase: "file_put",
+              reason: importFailureReason(error, "file_put"),
             });
             return;
           }
 
           if (activeRunTokenRef.current !== runToken) return;
 
+          run.moveTo("read");
+          setFunnel(run);
           setActiveImportSessionId(createResponse.data.importSessionId);
           setSessionPhase("parsing");
           try {
             await useTriggerPortfolioImportSessionParseMutation.mutateAsync({
               importSessionId: createResponse.data.importSessionId,
             });
-          } catch {
+          } catch (error) {
             setSessionPhase("idle");
             setStepRecovery({
               descriptionKey: "portfolio-import-parse-error-description",
@@ -555,10 +590,10 @@ const PortfolioTransactionImportModal: React.FC<
               step: "upload",
               titleKey: "portfolio-import-parse-error-title",
             });
-            track("import_failed", {
-              kind: "portfolio",
-              format: "broker_csv",
+            failed({
               step: "read",
+              phase: "import_start",
+              reason: importFailureReason(error, "import_start"),
             });
             return;
           }
@@ -566,7 +601,12 @@ const PortfolioTransactionImportModal: React.FC<
           if (activeRunTokenRef.current !== runToken) return;
 
           setSessionPhase("idle");
-        } catch {
+        } catch (error) {
+          failed({
+            step: "upload",
+            phase: "presign",
+            reason: importFailureReason(error, "presign"),
+          });
           setSessionPhase("idle");
           setStepRecovery({
             descriptionKey: "portfolio-import-upload-error-description",
@@ -622,6 +662,13 @@ const PortfolioTransactionImportModal: React.FC<
     } catch (error) {
       if (isSuggestionRefusedWithoutAi(error)) {
         return undefined;
+      }
+      // The import's own stop; a new try at matching the columns is not another.
+      if (!isRetry) {
+        funnel?.failed({
+          reason: importFailureReason(error, "review"),
+          step: "mapping",
+        });
       }
       setStepRecovery({
         descriptionKey: "portfolio-import-column-mapping-error-description",
@@ -701,10 +748,10 @@ const PortfolioTransactionImportModal: React.FC<
         layout,
         transformations,
       });
-    } catch {
-      track("import_failed", {
-        kind: "portfolio",
-        format: "broker_csv",
+      funnel?.progressed();
+    } catch (error) {
+      funnel?.failed({
+        reason: importFailureReason(error, "mapping"),
         step: "mapping",
       });
       setStepRecovery({
@@ -730,20 +777,18 @@ const PortfolioTransactionImportModal: React.FC<
     await refetchPreview().catch(() => undefined);
   };
 
-  // Read, and its columns known (matched by hand or by the broker's layout): `import_mapped`,
-  // once per import.
-  const mappedImportSessionIdsRef = useRef(new Set<number>());
+  // Every read of the session, polled or not: the funnel tells each thing once.
   useEffect(() => {
-    if (!activeImportSessionId) return;
-    if (
-      preview?.status !== "needs_asset_review" &&
-      preview?.status !== "ready_to_import"
-    )
-      return;
-    if (mappedImportSessionIdsRef.current.has(activeImportSessionId)) return;
-    mappedImportSessionIdsRef.current.add(activeImportSessionId);
-    track("import_mapped", { kind: "portfolio", format: "broker_csv" });
-  }, [activeImportSessionId, preview?.status]);
+    if (funnel && preview && preview.importSessionId === activeImportSessionId)
+      recordPortfolioImportState(funnel, preview);
+  }, [activeImportSessionId, funnel, preview]);
+  // Nothing can be shown without a first read. A later one that fails is read again by the next poll,
+  // and the person sees none of it.
+  const hasPreview = preview !== undefined;
+  useEffect(() => {
+    if (previewError && !hasPreview)
+      funnel?.failed({ reason: importFailureReason(previewError, "review") });
+  }, [funnel, hasPreview, previewError]);
 
   useEffect(() => {
     if (pendingFinalizationSessionId !== activeImportSessionId) return;
@@ -786,8 +831,6 @@ const PortfolioTransactionImportModal: React.FC<
     if (!activeImportSessionId) return;
 
     setStepRecovery(undefined);
-    track("import_reviewed", { kind: "portfolio", format: "broker_csv" });
-
     setPendingFinalizationSessionId(activeImportSessionId);
     setInvalidatedFinalizationSessionId(undefined);
     try {
@@ -802,11 +845,6 @@ const PortfolioTransactionImportModal: React.FC<
         secondaryActionKey: "portfolio-import-confirm-error-discard",
         step: "confirm",
         titleKey: "portfolio-import-confirm-error-title",
-      });
-      track("import_failed", {
-        kind: "portfolio",
-        format: "broker_csv",
-        step: "commit",
       });
     }
   };
@@ -872,6 +910,9 @@ const PortfolioTransactionImportModal: React.FC<
           }
         }}
         onFileChange={setFiles}
+        onFileReject={(reason) =>
+          newFunnel().failed({ reason, step: "upload" })
+        }
         recovery={
           stepRecovery?.step === "upload" ? (
             <PortfolioImportStepRecoveryAlert
@@ -932,6 +973,7 @@ const PortfolioTransactionImportModal: React.FC<
     content =
       preview && activeImportSessionId ? (
         <PortfolioImportAssetReviewStep
+          funnel={funnel}
           importSessionId={activeImportSessionId}
           onPreviewRefetch={async () => {
             await refetchPreview();
@@ -945,6 +987,7 @@ const PortfolioTransactionImportModal: React.FC<
     content =
       preview && activeImportSessionId ? (
         <PortfolioImportConfirmStep
+          funnel={funnel}
           importSessionId={activeImportSessionId}
           isFinalizing={pendingFinalizationSessionId === activeImportSessionId}
           onChooseAnotherFile={onChooseAnotherFile}

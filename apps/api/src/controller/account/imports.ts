@@ -1,4 +1,4 @@
-import { transactionImport } from '@wondermoney/shared';
+import { type AnalyticsImportFailureReason, transactionImport } from '@wondermoney/shared';
 import type { NextFunction, Request, Response } from 'express';
 
 import { loadDotenv } from '@config/load-dotenv';
@@ -8,11 +8,12 @@ import { modelAccess } from '@middleware/email-verification';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import { getLimitedCsvObjectBuffer, SpreadsheetBusyError, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
 import { spendAiAllowance } from '@service/ai/ai-allowance.service';
+import { importReadFailureReason, logImportReadFailure } from '@service/analytics/import-diagnostics';
 import s3Service from '@service/storage/s3';
 import { assertOpenForImport } from '@service/transaction-import/import-account';
 import { previewImportFile } from '@service/transaction-import/import-preview.service';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
-import { BadRequestError, NotFoundError } from '@utils/errors';
+import { BadRequestError, ERROR_CODE, type ErrorCode, NotFoundError } from '@utils/errors';
 import { getAccountPresignedUrlForUploadRequestSchema, previewAccountCsvImportRequestSchema, startAccountCsvImportRequestSchema } from '@validators/account';
 import { zParse } from '@validators/parser';
 
@@ -124,7 +125,7 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
   try {
     buffer = await getLimitedCsvObjectBuffer({ bucket: s3Service.getAccountCsvBucketName(), key });
   } catch (error) {
-    next(new BadRequestError(error instanceof Error ? error.message : 'Could not read the file'));
+    next(unreadablePreview(error, 'storage'));
     return;
   }
   try {
@@ -143,6 +144,24 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
       next(error);
       return;
     }
-    next(new BadRequestError(error instanceof Error ? error.message : 'Could not read the file'));
+    next(unreadablePreview(error));
   }
+}
+
+/** The preview's error code for each class of file it could not read; any other class is a plain `bad_request`. */
+const PREVIEW_ERROR_CODES: Partial<Record<AnalyticsImportFailureReason, ErrorCode>> = {
+  columns_not_found: ERROR_CODE.IMPORT_FILE_COLUMNS_NOT_FOUND,
+  size_limit: ERROR_CODE.IMPORT_FILE_TOO_LARGE,
+  storage: ERROR_CODE.IMPORT_FILE_UNAVAILABLE,
+  too_many_columns: ERROR_CODE.IMPORT_FILE_TOO_MANY_COLUMNS,
+  too_many_rows: ERROR_CODE.IMPORT_FILE_TOO_MANY_ROWS,
+  unreadable: ERROR_CODE.IMPORT_FILE_UNREADABLE,
+  unsupported_file: ERROR_CODE.IMPORT_FILE_UNSUPPORTED,
+};
+
+/** Logs why the preview could not read a file, and answers the client with the class as its code. */
+function unreadablePreview(error: unknown, fallback?: AnalyticsImportFailureReason): BadRequestError {
+  const reason = importReadFailureReason(error, fallback);
+  logImportReadFailure({ format: 'statement', kind: 'transactions', reason });
+  return new BadRequestError(error instanceof Error ? error.message : 'Could not read the file', PREVIEW_ERROR_CODES[reason]);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { ImportFunnel } from "@wondermoney/shared/analytics";
 import axios from "axios";
 import { ArrowLeft, Download } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -143,8 +144,12 @@ const AccountTransactionImportModal: React.FC<
   >(null);
 
   const [isSubmitButtonLoading, setIsSubmitButtonLoading] = useState(false);
-  // The staged import the file became: once set, the dialog shows its review.
-  const [importId, setImportId] = useState<string | undefined>();
+  // The staged import under review, with what analytics was told of it so far.
+  const [staged, setStaged] = useState<
+    { funnel: ImportFunnel; id: string } | undefined
+  >();
+  // What analytics was told of the chosen file's import: kept while the file is, however often it is tried.
+  const funnelRef = useRef<{ file: File; funnel: ImportFunnel } | null>(null);
   const methods = useForm<FormProps>({
     defaultValues: {
       accountId: accounts[0]?.accountKey.toString() ?? "",
@@ -212,6 +217,7 @@ const AccountTransactionImportModal: React.FC<
 
   const clearFile = () => {
     readSequenceRef.current += 1;
+    funnelRef.current = null;
     setFiles([]);
     setUploadedKey(undefined);
     setFileFormat(null);
@@ -224,6 +230,31 @@ const AccountTransactionImportModal: React.FC<
     setBlockedBy(null);
   };
 
+  /** Analytics for a file just chosen. */
+  const newFunnel = (
+    format: ConstructorParameters<typeof ImportFunnel>[0]["format"],
+  ) => {
+    const funnel = new ImportFunnel({
+      format,
+      kind: "transactions",
+      send: track,
+    });
+    funnel.started();
+    return funnel;
+  };
+
+  /** The file's own analytics: trying it again, or for another account, is the same import. */
+  const funnelFor = (
+    file: File,
+    format: Parameters<typeof newFunnel>[0],
+  ): ImportFunnel => {
+    const last = funnelRef.current;
+    if (last?.file === file && !last.funnel.hasEnded) return last.funnel;
+    const funnel = newFunnel(format);
+    funnelRef.current = { file, funnel };
+    return funnel;
+  };
+
   /** Reads the uploaded file, as found or with the person's columns, and shows the result. */
   const readFile = async (
     accountId: string,
@@ -231,6 +262,7 @@ const AccountTransactionImportModal: React.FC<
     nextMapping?: StatementMapping,
   ) => {
     const sequence = ++readSequenceRef.current;
+    const funnel = funnelRef.current?.funnel;
     setIsReading(true);
     setReadError(undefined);
     try {
@@ -240,9 +272,11 @@ const AccountTransactionImportModal: React.FC<
         mapping: nextMapping,
       });
       if (sequence !== readSequenceRef.current) return;
+      funnel?.progressed();
       // The file is one the API reads by itself, whatever it was named.
       const ownFormat = columnlessFormat(response.data.format);
       if (ownFormat) {
+        funnel?.readAs(ownFormat);
         setFileFormat(ownFormat);
         setPreview(undefined);
         setMapping(undefined);
@@ -251,6 +285,17 @@ const AccountTransactionImportModal: React.FC<
       }
       setPreview(response.data);
       setReadFailed(false);
+      // Its columns are fixed, so none can be picked to get a row out of it.
+      if (
+        response.data.source === "bank" &&
+        !canImportPreview(response.data, undefined)
+      ) {
+        funnel?.failed({
+          reason:
+            response.data.invalidRows > 0 ? "rows_rejected" : "empty_file",
+          step: "read",
+        });
+      }
       if (!nextMapping) {
         const { mapping: read } = response.data;
         const problem = knownAiNotUsedReason(response.data.aiNotUsedReason);
@@ -259,9 +304,8 @@ const AccountTransactionImportModal: React.FC<
       }
     } catch (error) {
       if (sequence !== readSequenceRef.current) return;
-      track("import_failed", {
-        kind: "transactions",
-        format: "statement",
+      funnel?.failed({
+        reason: importFailureReason(error, "read"),
         step: "read",
       });
       const rateLimited = notifyIfRateLimited(error);
@@ -365,10 +409,7 @@ const AccountTransactionImportModal: React.FC<
     setReadFailed(false);
     setUploadedKey(undefined);
     setFileFormat(kind);
-    track("import_started", {
-      kind: "transactions",
-      format: kind ?? "statement",
-    });
+    const funnel = funnelFor(file, kind ?? "statement");
     useCreateAccountTransactionsCsvUrlMutation.mutate(
       { accountId },
       {
@@ -391,9 +432,7 @@ const AccountTransactionImportModal: React.FC<
             setIsReading(false);
             setFileFormat(null);
             setReadError(t("toast-import-transactions-error"));
-            track("import_failed", {
-              kind: "transactions",
-              format: kind ?? "statement",
+            funnel.failed({
               step: "upload",
               phase: "file_put",
               reason: importFailureReason(error, "file_put"),
@@ -415,9 +454,7 @@ const AccountTransactionImportModal: React.FC<
           setFileFormat(null);
           if (!notifyIfRateLimited(error))
             setReadError(t("toast-import-transactions-error"));
-          track("import_failed", {
-            kind: "transactions",
-            format: kind ?? "statement",
+          funnel.failed({
             step: "upload",
             phase: "presign",
             reason: importFailureReason(error, "presign"),
@@ -447,7 +484,7 @@ const AccountTransactionImportModal: React.FC<
     clearFile();
     setSource("statement");
     setIsSubmitButtonLoading(false);
-    setImportId(undefined);
+    setStaged(undefined);
   };
 
   const canImport =
@@ -458,13 +495,19 @@ const AccountTransactionImportModal: React.FC<
         (fileFormat !== null ||
           (!!preview && canImportPreview(preview, mapping)));
 
+  /** The review takes over: it says when the file has been read, or why it could not be. */
+  const openReview = (funnel: ImportFunnel, id: string) => {
+    funnel.moveTo("read");
+    setStaged({ funnel, id });
+  };
+
   /**
    * A PDF statement: start its import (which spends one of the household's statement imports),
    * upload the PDF to the link it carries, and start the read. The review then shows each page as
    * the model reads it.
    */
   const startPdfImport = async (accountId: string, file: File) => {
-    track("import_started", { kind: "transactions", format: "pdf" });
+    const funnel = funnelFor(file, "pdf");
     let session: TransactionImportSession;
     try {
       session = await createPdfImport.mutateAsync({
@@ -473,9 +516,7 @@ const AccountTransactionImportModal: React.FC<
         fileName: file.name,
       });
     } catch (error) {
-      track("import_failed", {
-        kind: "transactions",
-        format: "pdf",
+      funnel.failed({
         step: "upload",
         phase: "presign",
         reason: importFailureReason(error, "presign"),
@@ -503,17 +544,14 @@ const AccountTransactionImportModal: React.FC<
         .mutateAsync({ id: session.id, input: undefined })
         .catch(() => undefined);
       setReadError(t("import-pdf-upload-failed"));
-      track("import_failed", {
-        kind: "transactions",
-        format: "pdf",
+      funnel.failed({
         step: "upload",
         phase,
         reason: missingUpload ? "storage" : importFailureReason(error, phase),
       });
       return;
     }
-    track("import_mapped", { kind: "transactions", format: "pdf" });
-    setImportId(session.id);
+    openReview(funnel, session.id);
   };
 
   /** Stage the uploaded file as an import and open its review; nothing is imported yet. */
@@ -538,6 +576,7 @@ const AccountTransactionImportModal: React.FC<
     }
     if (!canImport || !uploadedKey) return;
 
+    const funnel = funnelFor(files[0], fileFormat ?? "statement");
     setIsSubmitButtonLoading(true);
     try {
       const session = await createImport.mutateAsync({
@@ -548,18 +587,12 @@ const AccountTransactionImportModal: React.FC<
         // The bank's own parser needs no columns; any other file reads as previewed.
         mapping: fileFormat || preview?.source === "bank" ? undefined : mapping,
       });
-      track("import_mapped", {
-        kind: "transactions",
-        format: fileFormat ?? "statement",
-      });
-      setImportId(session.id);
+      openReview(funnel, session.id);
     } catch (error) {
       if (!notifyIfRateLimited(error)) {
         toast.error(t("toast-import-transactions-error"), { duration: 5000 });
       }
-      track("import_failed", {
-        kind: "transactions",
-        format: fileFormat ?? "statement",
+      funnel.failed({
         step: "read",
         phase: "import_start",
         reason: importFailureReason(error, "import_start"),
@@ -608,7 +641,7 @@ const AccountTransactionImportModal: React.FC<
             : t("import-transactions")
       }
       footer={
-        importId ? undefined : (
+        staged ? undefined : (
           <Button
             size="lg"
             type="submit"
@@ -621,10 +654,11 @@ const AccountTransactionImportModal: React.FC<
         )
       }
     >
-      {importId ? (
+      {staged ? (
         <TransactionImportReview
           accounts={reviewAccounts}
-          importId={importId}
+          funnel={staged.funnel}
+          importId={staged.id}
           onCancelled={resetAll}
           onFinished={onImportFinished}
         />
@@ -742,6 +776,9 @@ const AccountTransactionImportModal: React.FC<
                         if (source !== "pdf")
                           uploadAndRead(nextFiles[0], selectedAccountId);
                       }}
+                      onReject={(reason) =>
+                        newFunnel(source).failed({ reason, step: "upload" })
+                      }
                       accept={
                         isAppSource(source)
                           ? APP_EXPORT_ACCEPT

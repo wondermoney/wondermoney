@@ -359,9 +359,9 @@ describe('the daily retention purge', () => {
   });
 
   describe('portfolio imports', () => {
-    async function imported(household: Household, portfolio: Portfolio, s3Key: string, at: Date) {
+    async function imported(household: Household, portfolio: Portfolio, s3Key: string, at: Date, status = PortfolioImportSessionStatus.SUCCEEDED) {
       const em = db.em();
-      const session = em.create(PortfolioImportSession, { appuserKey: household.appuser, correlationId: randomUUID(), portfolioKey: portfolio, s3Bucket: 'portfolios', s3Key, status: PortfolioImportSessionStatus.SUCCEEDED, tenantKey: household.tenant }, { partial: true });
+      const session = em.create(PortfolioImportSession, { appuserKey: household.appuser, correlationId: randomUUID(), portfolioKey: portfolio, s3Bucket: 'portfolios', s3Key, status, tenantKey: household.tenant }, { partial: true });
       em.create(PortfolioImportRow, { portfolioImportSessionKey: session, rawJson: { symbol: 'AAPL' }, rowNumber: 1 }, { partial: true });
       await em.flush();
       await age('portfolio_import_session', 'portfolio_import_session_key', session.portfolioImportSessionKey, 'updated_at', at);
@@ -382,6 +382,22 @@ describe('the daily retention purge', () => {
       expect(await remaining('portfolio_import_session', 'portfolio_import_session_key')).toEqual(new Set([sharedYoung]));
       expect(await query('select 1 from portfolio_import_row where portfolio_import_session_key in (?, ?)', [old, sharedOld])).toHaveLength(0);
       expect(files.deleted).toEqual(['portfolios/old.csv']);
+    });
+
+    it('logs how many it deleted that never imported anything, by last status', async () => {
+      const household = await seedHousehold(db.em());
+      const em = db.em();
+      const portfolio = em.create(Portfolio, { currencyKey: household.currency, name: 'Shares', portfolioOwnerAppuserKey: household.appuser, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      await imported(household, portfolio, 'done.csv', daysAgo(31));
+      await imported(household, portfolio, 'some.csv', daysAgo(31), PortfolioImportSessionStatus.PARTIAL);
+      await imported(household, portfolio, 'left-1.csv', daysAgo(31), PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING);
+      await imported(household, portfolio, 'left-2.csv', daysAgo(31), PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING);
+      await imported(household, portfolio, 'young.csv', daysAgo(29), PortfolioImportSessionStatus.FAILED);
+      const info = vi.fn();
+
+      expect(await purgePortfolioImports(db.em(), now, storage(), undefined, { info })).toMatchObject({ deleted: 4 });
+      expect(info.mock.calls.map(([fields]: unknown[]) => fields)).toEqual([{ count: 2, format: 'broker_csv', kind: 'portfolio', status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING }]);
     });
   });
 
