@@ -6,10 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import type { AiNotUsedReason } from "@/lib/api/errors";
-
 import messages from "../../messages/en/common.json";
-import ColumnMatchNotice from "./ColumnMatchNotice";
+import ColumnMatchNotice, { type ColumnMatchProblem } from "./ColumnMatchNotice";
 
 const auth = vi.hoisted(() => ({
   sendVerificationEmail: vi.fn(async () => ({ error: null })),
@@ -23,13 +21,13 @@ vi.mock("@/lib/auth/user-context", () => ({
 afterEach(cleanup);
 
 function renderNotice(
-  reason: string,
-  onRetry: () => Promise<AiNotUsedReason | undefined> = async () => undefined,
+  problem: ColumnMatchProblem,
+  onRetry: () => Promise<ColumnMatchProblem | undefined> = async () => undefined,
 ) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ColumnMatchNotice
-        reason={reason as AiNotUsedReason}
+        problem={problem}
         isRetrying={false}
         onRetry={onRetry}
       />
@@ -72,8 +70,23 @@ test("a used-up allowance says when it is back, with nothing to try again", () =
   assert.equal(screen.queryByRole("button"), null);
 });
 
-test("shows nothing for a reason a newer server may send", () => {
-  renderNotice("something_new");
+test("a match that failed can be tried again", async () => {
+  const onRetry = vi.fn(async () => undefined);
+  renderNotice("match_failed", onRetry);
 
-  assert.equal(document.body.textContent, "");
+  assert.ok(screen.getByText(messages["import-columns-match-failed"]));
+  await userEvent.click(retryButton()!);
+  assert.equal(onRetry.mock.calls.length, 1);
+});
+
+test("a read that failed offers the read, not the match", async () => {
+  const onRetry = vi.fn(async () => undefined);
+  renderNotice("read_failed", onRetry);
+
+  assert.ok(screen.getByText(messages["import-columns-read-failed"]));
+  assert.equal(retryButton(), null);
+  await userEvent.click(
+    screen.getByRole("button", { name: messages["import-columns-read-again"] }),
+  );
+  assert.equal(onRetry.mock.calls.length, 1);
 });

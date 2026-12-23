@@ -205,13 +205,49 @@ test("an unverified account can match again on the same upload, keeping the colu
   assert.equal(server.uploads, 1);
 });
 
-test("without a reason the general warning stands and no notice shows", async () => {
+test("a new try that AI could not answer says so and can be repeated", async () => {
+  const unanswered = {
+    importSessionId: 11,
+    mappingSource: "none",
+    status: "needs_column_mapping",
+    warning: "unavailable",
+  };
   server.suggestions = [
-    { importSessionId: 11, mappingSource: "disabled", status: "needs_column_mapping", warning: "unavailable" },
+    { ...unanswered, aiNotUsedReason: "email_verification_required" },
+    unanswered,
+    unanswered,
   ];
-  await toColumnStep();
+  const user = await toColumnStep();
+  await screen.findByTestId("email-verification-notice");
+  const retry = () =>
+    screen.getByRole("button", { name: messages.emailVerification.retryColumns });
 
-  await screen.findByText(m["portfolio-import-column-warning-title"]);
-  assert.equal(screen.queryByTestId("email-verification-notice"), null);
-  assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  await user.click(retry());
+  await screen.findByText(m["import-columns-match-failed"]);
+  await user.click(retry());
+
+  await waitFor(() =>
+    assert.equal(server.posts.filter((url) => url === SUGGEST).length, 3),
+  );
+  assert.equal(server.uploads, 1);
 });
+
+test.each([undefined, "something_new"])(
+  "without a reason it knows (%s) the general warning stands and no notice shows",
+  async (aiNotUsedReason) => {
+    server.suggestions = [
+      {
+        aiNotUsedReason,
+        importSessionId: 11,
+        mappingSource: "disabled",
+        status: "needs_column_mapping",
+        warning: "unavailable",
+      },
+    ];
+    await toColumnStep();
+
+    await screen.findByText(m["portfolio-import-column-warning-title"]);
+    assert.equal(screen.queryByTestId("email-verification-notice"), null);
+    assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  },
+);

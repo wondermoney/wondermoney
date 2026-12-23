@@ -657,13 +657,89 @@ test("a failed new try leaves the pickers and what was picked", async () => {
 
   await user.click(screen.getByRole("button", { name: "Match again" }));
 
-  await screen.findByText(messages["import-statement-retry-failed"]);
+  await screen.findByText(messages["import-columns-match-failed"]);
   assert.match(
     screen.getByRole("combobox", {
       name: messages["import-statement-column-description"],
     }).textContent ?? "",
     /Descrição/,
   );
+});
+
+test("a match that AI could not make says so, and can be tried again on the same upload", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(unmatchedPreview())
+    .mockResolvedValueOnce(previewOf({ source: "model" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await screen.findByText(messages["import-columns-match-failed"]);
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.emailVerification.retryColumns,
+    }),
+  );
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(screen.queryByTestId("column-match-failed"), null);
+  assert.equal(mocks.put.mock.calls.length, 1);
+});
+
+test("a match whose read fails is kept, and only the read is repeated", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(
+      previewOf({
+        headers: ["Data", "Descrição", "Montante", "Notas"],
+        mapping: { ...MAPPING, columns: { amount: 2, date: 0, description: 3 } },
+        source: "model",
+      }),
+    )
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await screen.findByText(messages["import-columns-read-failed"]);
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-amount"],
+    }).textContent ?? "",
+    /Montante/,
+  );
+  await user.click(
+    screen.getByRole("button", { name: messages["import-columns-read-again"] }),
+  );
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(mocks.preview.mock.calls.length, 4);
+  // Every read after the match names the columns, so none of them asks AI again.
+  for (const call of mocks.preview.mock.calls.slice(2)) {
+    assert.deepEqual(call[0].mapping.columns, {
+      amount: 2,
+      date: 0,
+      description: 1,
+    });
+  }
+});
+
+test("a reason this app does not know shows no notice", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValueOnce(unmatchedPreview("something_new"));
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("statement-preview");
+
+  assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
 });
 
 test("the columns can be picked by hand without verifying the email", async () => {

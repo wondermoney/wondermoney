@@ -19,8 +19,13 @@ const AMOUNT_FIELDS = ["amount", "debit", "credit", "direction"] as const;
 /**
  * A mapping matched while the person was picking columns, with what they
  * changed since `initial` kept. A column they picked is taken from whichever
- * field the match gave it to, and an amount they picked decides whether amounts
- * are in one column or two. Returns `matched` itself when they changed nothing.
+ * field the match gave it to. Returns `matched` itself when they changed nothing.
+ *
+ * The amount columns and the sign go together: once the person picked other
+ * amount columns than the match, its `invertAmounts` and `direction` say
+ * nothing about them, so theirs stand. The date and number formats belong to
+ * the file, and the match has read its rows with them, so those stay the
+ * match's unless the person changed them.
  */
 export function keepPickedColumns(
   initial: StatementMapping,
@@ -51,14 +56,34 @@ export function keepPickedColumns(
     return matched;
 
   const columns = { ...matched.columns };
-  if (picked.amount !== undefined) {
-    for (const field of AMOUNT_FIELDS) delete columns[field];
+  for (const field of Object.keys(columns) as (keyof StatementColumns)[]) {
+    if (field in picked || pickedColumns.includes(columns[field]))
+      delete columns[field];
+  }
+  if (
+    picked.amount !== undefined &&
+    picked.amount !== matched.columns.amount
+  ) {
+    delete columns.debit;
+    delete columns.credit;
+    columns.direction = current.columns.direction;
   } else if (picked.debit !== undefined || picked.credit !== undefined) {
     delete columns.amount;
     delete columns.direction;
+    columns.debit = current.columns.debit ?? columns.debit;
+    columns.credit = current.columns.credit ?? columns.credit;
   }
-  for (const field of Object.keys(columns) as (keyof StatementColumns)[]) {
-    if (pickedColumns.includes(columns[field])) delete columns[field];
+  const merged = { ...columns, ...picked };
+  for (const field of Object.keys(merged) as (keyof StatementColumns)[]) {
+    if (merged[field] === undefined) delete merged[field];
   }
-  return { ...matched, ...formats, columns: { ...columns, ...picked } };
+  const ownAmounts = AMOUNT_FIELDS.some(
+    (field) => merged[field] !== matched.columns[field],
+  );
+  return {
+    ...matched,
+    ...(ownAmounts && { invertAmounts: current.invertAmounts }),
+    ...formats,
+    columns: merged,
+  };
 }

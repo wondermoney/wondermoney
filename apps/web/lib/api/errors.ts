@@ -271,6 +271,16 @@ export type AiNotUsedReason =
   | typeof API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED
   | typeof API_ERROR_CODE.EMAIL_VERIFICATION_REQUIRED;
 
+/** The reason when this app knows it; one a newer server sends counts as none. */
+export function knownAiNotUsedReason(
+  reason: string | undefined,
+): AiNotUsedReason | undefined {
+  return reason === API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED ||
+    reason === API_ERROR_CODE.EMAIL_VERIFICATION_REQUIRED
+    ? reason
+    : undefined;
+}
+
 /**
  * The display name of the member who holds a portfolio's link to their private
  * account, when the error is that refusal; only that member can change the link.
