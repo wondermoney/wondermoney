@@ -3382,6 +3382,7 @@
     "purchase-date-required": "Inserisci la data di acquisto.",
     "total-amount": "Importo totale",
     "amount-positive": "Inserisci un importo maggiore di zero.",
+    "amount-limit": "Il totale non può superare {amount}.",
     "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata.",
     "count-links": "Una transazione rilevata corrisponde alla rata {number}. Il piano deve includere almeno quel numero di rate.",
     "installment-count": "Numero di rate",

@@ -71,6 +71,15 @@ const cents = (text: string) =>
   Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
 
 describe("InstallmentPlanFormDialog", () => {
+  test("does not submit a total above the API limit", async () => {
+    renderForm({
+      ...createMode,
+      draft: { description: "Purchase", totalAmount: 1_000_000_000.01, installmentCount: 3 },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Create plan" }));
+    assert.ok(await screen.findByText("The total cannot exceed €1,000,000,000.00."));
+    assert.equal(state.create.mock.calls.length, 0);
+  });
   test("requires a cent per installment before creating a plan", async () => {
     const user = userEvent.setup();
     renderForm({

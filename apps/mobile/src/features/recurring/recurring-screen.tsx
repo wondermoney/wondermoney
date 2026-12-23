@@ -136,6 +136,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const hasUnknownCurrency = activeCurrencyTotals.some((total) => !isCurrency(total.currency))
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
   const canRetryRead = state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
+  const showsSummary = summary !== null && (rows.length > 0 || state.itemsUnavailable)
   const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
@@ -187,7 +188,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
           helpLabel={false}
           helpText={t('recurring.subtitle')}
           // With a summary the check time is the figure's status line instead.
-          provenance={rows.length > 0 && summary ? undefined : checkedLine}
+          provenance={showsSummary ? undefined : checkedLine}
           title={title}
         />
 
@@ -204,6 +205,16 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
           </View>
         ) : null}
 
+        {showsSummary ? (
+          <SummaryStats
+            checkedLine={checkedLine}
+            currency={sharedCurrency}
+            locale={locale}
+            onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
+            summary={summary}
+          />
+        ) : null}
+
         {rows.length === 0 ? (
           <>
             {agenda}
@@ -215,16 +226,6 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
           </>
         ) : (
           <>
-            {summary ? (
-              <SummaryStats
-                checkedLine={checkedLine}
-                currency={sharedCurrency}
-                locale={locale}
-                onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
-                summary={summary}
-              />
-            ) : null}
-
             {reviewRows.length > 0 ? (
               <View onLayout={(event) => { reviewY.current = event.nativeEvent.layout.y }}>
                 <Section title={t('recurring.needsReviewTitle')} variant="open">

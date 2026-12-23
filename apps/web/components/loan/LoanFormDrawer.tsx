@@ -1,7 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -241,9 +241,15 @@ export default function LoanFormDrawer({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  const { dirtyFields } = form.formState;
+  const draftKey = open ? loan?.loanKey ?? "new" : null;
+  const previousDraft = useRef<typeof draftKey>(null);
   useEffect(() => {
-    if (open) form.reset(defaultValues);
-  }, [open, defaultValues, form]);
+    if (draftKey !== null) {
+      form.reset(defaultValues, { keepDirtyValues: previousDraft.current === draftKey });
+    }
+    previousDraft.current = draftKey;
+  }, [draftKey, defaultValues, form]);
   useEffect(() => {
     if (open && !loan && baseCurrencyKey && !form.getValues("currencyKey")) {
       form.setValue("currencyKey", baseCurrencyKey);
@@ -259,10 +265,7 @@ export default function LoanFormDrawer({
   }));
   const optionalNumber = (value: string) => (value === "" ? undefined : value);
   const submit = async (values: FormValues) => {
-    const scheduleChanged =
-      !loan ||
-      values.openingBalanceDate !== defaultValues.openingBalanceDate ||
-      values.termMonths !== defaultValues.termMonths;
+    const scheduleChanged = !loan || dirtyFields.openingBalanceDate || dirtyFields.termMonths;
     const securedAssetKey =
       values.securedAssetKey === NO_SECURED_ASSET
         ? null
@@ -306,12 +309,20 @@ export default function LoanFormDrawer({
         : {}),
     };
     try {
-      if (loan)
+      if (loan) {
+        const changes = Object.fromEntries(
+          Object.entries(payload).filter(([field, value]) => {
+            if (value === undefined) return false;
+            if (field === "maturityDate") return scheduleChanged;
+            if (field === "annualInterestRateBps") return dirtyFields.interestRatePercent;
+            return Object.hasOwn(dirtyFields, field);
+          }),
+        );
         await updateMutation.mutateAsync({
           loanId: loan.loanKey,
-          payload,
+          payload: changes,
         });
-      else await createMutation.mutateAsync(payload);
+      } else await createMutation.mutateAsync(payload);
       onOpenChange(false);
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
@@ -363,7 +374,7 @@ export default function LoanFormDrawer({
                 <FormLabel>{t("fields.type")}</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -398,7 +409,7 @@ export default function LoanFormDrawer({
                 <FormLabel>{t("fields.amortizationMethod")}</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>

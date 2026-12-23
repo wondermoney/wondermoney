@@ -29,14 +29,15 @@ async function renderScreen(prefill: SettlementPrefill | null = null) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
-  const view = await render(
+  const screen = (group = groupFixture) => (
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <RecordSettlementScreen group={groupFixture} locale="en" onClose={onClose} prefill={prefill} />
+        <RecordSettlementScreen group={group} locale="en" onClose={onClose} prefill={prefill} />
       </I18nextProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
-  return { view, onClose, client }
+  const view = await render(screen())
+  return { view, onClose, client, refreshGroup: (group: typeof groupFixture) => view.rerender(screen(group)) }
 }
 
 const posted = () => mockWrite.mock.calls.map(([endpoint, options]) => ({ path: endpoint.path, body: options.body }))
@@ -48,6 +49,20 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('requires a new payer when the selected person has left the group', async () => {
+    serve()
+    const { view, client, refreshGroup } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })
+    expect(view.getByTestId('record-settlement-save')).toBeEnabled()
+    await refreshGroup({ ...groupFixture, members: groupFixture.members.filter((member) => member.expenseGroupMemberKey !== 3) })
+    expect(view.getByTestId('record-settlement-save')).toBeDisabled()
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    expect(posted()).toEqual([])
+    await fireEvent.press(view.getByRole('button', { name: 'From, Choose' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Rui' }))
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(posted()[0]?.body.fromMemberId).toBe(2))
+    client.clear()
+  })
   it('can unlink a transaction after a search filters it out', async () => {
     serve()
     const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })

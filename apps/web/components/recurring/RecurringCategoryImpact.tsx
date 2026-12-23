@@ -50,9 +50,6 @@ const cadenceMonthlyMultiplier: Record<ImpactItem["cadence"], number> = {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isCurrencyCode = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Z]{3}$/.test(value);
-
 type FormatMoney = ReturnType<typeof useFormatCurrency>;
 type FormatSpoken = ReturnType<typeof useFormatCurrencyForScreenReader>;
 
@@ -104,7 +101,7 @@ const formatAccessibleRange = (
   currencyCode?: string,
 ) => {
   const accessibleMoney = (value: number) =>
-    formatSpoken(value, isCurrencyCode(currencyCode) ? currencyCode : "EUR");
+    formatSpoken(value, currencyCode ?? "");
 
   return min === max
     ? accessibleMoney(min)
@@ -134,7 +131,7 @@ export function RecurringCategoryImpact({
     const baseKey = item.category?.categoryKey
       ? String(item.category.categoryKey)
       : (item.category?.name ?? "uncategorized");
-    const key = `${baseKey}::${itemCurrencyCode ?? "EUR"}`;
+    const key = `${baseKey}::${itemCurrencyCode ?? "unknown"}`;
     const label =
       labels.categoryLabel?.(item) ??
       item.category?.name ??

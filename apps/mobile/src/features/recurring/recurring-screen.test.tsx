@@ -74,6 +74,8 @@ describe('RecurringScreen', () => {
     const onRefresh = jest.fn()
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: [], summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false, itemsUnavailable: true }} onBack={jest.fn()} onRefresh={onRefresh} /></I18nextProvider>)
     expect(view.queryByText('No recurring payments detected yet')).not.toBeOnTheScreen()
+    expect(view.getByText('Estimated monthly total')).toBeOnTheScreen()
+    expect(view.getByText('€1,250.99–€1,270.99')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
     expect(onRefresh).toHaveBeenCalledTimes(1)
   })
