@@ -33,13 +33,12 @@ export function RecurringRoute() {
 
   if (accounts.isAccessTransition || items.isAccessTransition || summary.isAccessTransition || occurrences.isAccessTransition || categories.isAccessTransition) state = { status: 'access-transition' }
   else if (accounts.isLoading || items.isLoading || summary.isLoading) state = { status: 'loading' }
-  else if (invalid) state = { status: 'invalid-response' }
   else if (accounts.data && accounts.data.accounts.length === 0) state = { status: 'no-account' }
   else if (items.data || summary.data) {
     const accountNames = new Map((accounts.data?.accounts ?? []).map((account) => [account.accountKey, account.accountName] as const))
     const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data).filter((entry) => entry.day.startsWith(`${agendaMonth}-`)) : []
     state = {
-      status: accounts.isRefreshFailure || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
+      status: accounts.error || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
        rows: items.data ? mapRecurringItems(items.data, accountNames) : [],
        summary: summary.data ? mapRecurringSummary(summary.data) : null,
        refreshing: accounts.isRefreshing || items.isRefreshing || summary.isRefreshing || occurrences.isRefreshing,
@@ -50,7 +49,7 @@ export function RecurringRoute() {
        agendaLoading: occurrences.isLoading,
        agendaUnavailable: occurrences.isInitialFailure,
     }
-  } else state = { status: 'error' }
+  } else state = { status: invalid ? 'invalid-response' : 'error' }
 
   const classify = (error: unknown, input: RecurringMutation): RecurringActionResult => {
     if (!(error instanceof ApiError)) return 'error'

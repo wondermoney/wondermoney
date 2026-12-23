@@ -71,8 +71,10 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const capUnits = linked ? amountToUnits(linked.remainingAmount) : null
   const read = useMemo(() => readSettlementAmount(amount, locale, capUnits), [amount, capUnits, locale])
   const samePerson = fromId !== null && fromId === toId
+  const hasPayer = members.some((member) => member.expenseGroupMemberKey === fromId)
+  const hasRecipient = members.some((member) => member.expenseGroupMemberKey === toId)
   const validDate = settlementDateSchema.safeParse(settledOn).success
-  const canSave = fromId !== null && toId !== null && !samePerson && read.units !== null && read.error === null && validDate && !record.isPending
+  const canSave = hasPayer && hasRecipient && !samePerson && read.units !== null && read.error === null && validDate && !record.isPending
   const currencyOptions = [...new Set([group.currencyCode, ...currencies, currencyCode])]
 
   const money = (value: number, code: string | null = currencyCode) => (code ? formatMoneyForDisplay(value, { locale, currency: code }, amountsHidden) : String(value))

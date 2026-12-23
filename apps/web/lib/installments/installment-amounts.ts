@@ -1,6 +1,8 @@
 /** The fewest and most installments a plan can have; the API enforces the same range. */
 export const MIN_INSTALLMENTS = 2;
 export const MAX_INSTALLMENTS = 120;
+/** The largest purchase total accepted by the installment plan API. */
+export const MAX_INSTALLMENT_TOTAL = 1_000_000_000;
 
 /**
  * The amount of each installment of a purchase of `total` paid in `count` installments, the
@@ -12,7 +14,7 @@ export const MAX_INSTALLMENTS = 120;
  * preview can show nothing rather than a guess.
  */
 export function installmentAmounts(total: number, count: number): number[] {
-  if (!Number.isFinite(total) || total <= 0) return [];
+  if (!Number.isFinite(total) || total <= 0 || total > MAX_INSTALLMENT_TOTAL) return [];
   if (
     !Number.isInteger(count) ||
     count < MIN_INSTALLMENTS ||

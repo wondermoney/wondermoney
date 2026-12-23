@@ -28,6 +28,12 @@ async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>
 }
 
 describe('LoanCreateScreen', () => {
+  it('lets the user retry a failed currency lookup', async () => {
+    const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ currencies: [], metadataError: true, onRetryMetadata })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
   it('submits the full required payload once every required field is filled', async () => {
     const onCreate = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ onCreate })

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
+import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
@@ -33,6 +34,7 @@ export type LoanCreateScreenProps = Readonly<{
   pending: boolean
   outcome: LoanCreateFailure | null
   onBack: () => void
+  onRetryMetadata?: () => Promise<void>
   onCreate: (value: LoanCreateWrite) => Promise<void>
   /** The assets "Secured against" offers (`securedAssetOptions`); the row hides when there are none. */
   securedAssets?: readonly SecuredAssetOption[]
@@ -49,7 +51,7 @@ const localToday = () => {
  * until the required fields are valid; an error shows under a row only for
  * what was entered and is wrong.
  */
-export function LoanCreateScreen({ currencies, loading, metadataError, pending, outcome, onBack, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
+export function LoanCreateScreen({ currencies, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate, securedAssets = [] }: LoanCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -68,7 +70,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
   const locked = pending
 
   if (loading) return <StatePage palette={palette} title={t('loanCreate.loading')} onBack={onBack} progress />
-  if (metadataError) return <StatePage palette={palette} title={t('loanCreate.metadataError')} onBack={onBack} />
+  if (metadataError) return <StatePage palette={palette} title={t('loanCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />
 
   // Read in the app's language ("1.234,56" in pt and es), then handed on as dot decimals.
   const decimal = (value: string) => toWireDecimalInput(value, locale)
@@ -154,13 +156,14 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
   )
 }
 
-function StatePage({ palette, title, onBack, progress = false }: { palette: ReturnType<typeof usePalette>; title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ palette, title, onBack, onRetry, progress = false }: { palette: ReturnType<typeof usePalette>; title: string; onBack: () => void; onRetry?: () => Promise<void>; progress?: boolean }) {
   const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('loanCreate.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="secondary" /> : null}
       </View>
     </SafeAreaView>
   )
@@ -170,5 +173,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
-  state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },
+  state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[3], padding: themeTokens.layout.screenPadding },
 })

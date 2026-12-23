@@ -104,12 +104,14 @@ export const formatCurrencyForScreenReader = (
   currency: string,
   locale: string,
   options?: Intl.NumberFormatOptions,
-) =>
-  new Intl.NumberFormat(normalizeFinancialLocale(locale), {
-    style: "currency",
-    currency,
-    currencyDisplay: "name",
+) => {
+  const style: Intl.NumberFormatOptions = isCurrencyCode(currency)
+    ? { style: "currency", currency, currencyDisplay: "name" }
+    : {};
+  return new Intl.NumberFormat(normalizeFinancialLocale(locale), {
+    ...style,
     maximumFractionDigits: 2,
     minimumFractionDigits: 2,
     ...options,
   }).format(val);
+};

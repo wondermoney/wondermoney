@@ -3382,6 +3382,7 @@
     "purchase-date-required": "Introduce la fecha de compra.",
     "total-amount": "Importe total",
     "amount-positive": "Introduce un importe mayor que cero.",
+    "amount-limit": "El total no puede superar {amount}.",
     "minimum-per-installment": "El total debe permitir al menos un céntimo por cuota.",
     "count-links": "Una transacción detectada corresponde a la cuota {number}. El plan debe incluir al menos ese número de cuotas.",
     "installment-count": "Número de cuotas",
