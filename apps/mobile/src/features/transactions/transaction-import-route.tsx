@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import * as DocumentPicker from 'expo-document-picker'
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -9,37 +8,22 @@ import { parseAccountId } from '@/features/accounts/accounts-contract'
 import { canWriteAccount } from '@/features/accounts/account-access'
 import { type AccountSummaryViewModel, mapAccounts } from '@/features/accounts/accounts-view-model'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { shareReportCsv } from '@/features/reports/report-csv-export'
+import { useConfirmedFeature } from '@/lib/server/use-instance'
 
-import { buildGenericCsvTemplate, GENERIC_CSV_TEMPLATE_FILENAME, importFlowForAccount } from './generic-csv-format'
-import { transactionTypesEndpoint } from './manual-transaction-contract'
-import { formatManualTransactionType } from './manual-transaction-types'
+import { TransactionImportColumnsScreen } from './transaction-import-columns-screen'
+import type { TransactionImportSessionDto } from './transaction-import-contract'
+import { IMPORT_PICKER_MIME_TYPES } from './transaction-import-file'
 import { TransactionImportReviewRoute } from './transaction-import-review-route'
 import { type PendingTransactionImport, useTransactionImportResume } from './transaction-import-resume'
-import { type TemplateShareStatus, TransactionImportScreen } from './transaction-import-screen'
-import { transactionTypesKey } from './use-manual-transaction-metadata'
-import { useTransactionImport } from './use-transaction-import'
+import { TransactionImportScreen } from './transaction-import-screen'
+import { type TransactionImportPhase, useTransactionImport } from './use-transaction-import'
 
-const IMPORT_MIME_TYPES = [
-  'text/csv',
-  'text/comma-separated-values',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/x-ofx',
-  'application/ofx',
-  'application/vnd.intu.qfx',
-  'application/qif',
-  'application/x-qif',
-  'application/xml',
-  'text/xml',
-  'application/octet-stream',
-]
-// The generic format reads CSV, and the API reads OFX/QFX and QIF by their own adapters. Some
-// Android providers label a .csv as text/plain, so that is accepted too; the import hook still
-// checks the file name before uploading.
-const GENERIC_MIME_TYPES = ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/x-ofx', 'application/ofx', 'application/vnd.intu.qfx', 'application/qif', 'application/x-qif', 'application/xml', 'text/xml', 'application/octet-stream']
-const BLOCKING_PHASES = new Set(['uploading', 'starting'])
+/** While the file is on its way, leaving would lose it. In the column step, only while the import starts. */
+const isBlocking = (state: TransactionImportPhase): boolean => (
+  state.phase === 'uploading' || state.phase === 'reading' || state.phase === 'starting' || (state.phase === 'columns' && state.busy === 'starting')
+)
 
 export function TransactionImportRoute() {
   const params = useLocalSearchParams<{ accountId?: string | string[] }>()
@@ -48,16 +32,18 @@ export function TransactionImportRoute() {
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(initialAccountId)
   const importState = useTransactionImport()
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { runtime } = useProductRuntime()
-  const [templateStatus, setTemplateStatus] = useState<TemplateShareStatus>('idle')
+  // Web offers a PDF statement only where the server reads them, and not to a person who hid AI.
+  const readsPdf = useConfirmedFeature((features) => Boolean(features.statementImport))
+  const aiHidden = useAiHiddenPreference()
   // The staged import on screen: the one just staged, or the unfinished one found on return.
   const resume = useTransactionImportResume(runtime?.principalId ?? null)
   // `undefined` until the person stages, finishes or leaves one: then the unfinished one found on return.
   const [chosenReview, setReview] = useState<PendingTransactionImport | null | undefined>(undefined)
   const review = chosenReview !== undefined ? chosenReview : resume.checking ? null : resume.pending
 
-  usePreventRemove(BLOCKING_PHASES.has(importState.state.phase))
+  usePreventRemove(isBlocking(importState.state))
 
   // Only accounts the caller can edit take an import; a view-only one (#95) is not offered, nor a
   // closed one, which the API refuses (409).
@@ -66,30 +52,7 @@ export function TransactionImportRoute() {
   // Another member's account says whose it is, as on Accounts; a file's accounts map to any of these.
   const accounts = accountModels.map((account) => ({ id: account.accountId, name: importAccountLabel(account, t) }))
   const selectedAccount = accountModels.find((account) => account.accountId === selectedAccountId) ?? null
-  const flow = selectedAccount ? importFlowForAccount(selectedAccount.csvImportFormat) : null
-
-  // The instance's type codes, for the generic format's code list and the template's example rows.
-  const typesQuery = useQuery({
-    queryKey: transactionTypesKey(runtime?.epochId ?? 0),
-    queryFn: () => {
-      if (!runtime) throw new Error('TransactionImportRoute requires an authenticated runtime')
-      return runtime.apiClient.read(transactionTypesEndpoint)
-    },
-    enabled: flow === 'generic' && !!runtime,
-    retry: false,
-  })
-  const transactionTypes = typesQuery.data?.transactionTypes ?? []
-  const typeCodes = transactionTypes.map((type) => ({ code: type.transactionTypeKey, label: formatManualTransactionType(t, type.name) }))
-
-  const shareTemplate = async () => {
-    setTemplateStatus('sharing')
-    try {
-      await shareReportCsv(buildGenericCsvTemplate(transactionTypes), GENERIC_CSV_TEMPLATE_FILENAME)
-      setTemplateStatus('idle')
-    } catch {
-      setTemplateStatus('error')
-    }
-  }
+  const formatUnknown = selectedAccount?.csvImportFormat === 'unknown'
 
   const back = useCallback(() => router.replace('/accounts' as Href), [router])
   const { forget } = resume
@@ -100,15 +63,18 @@ export function TransactionImportRoute() {
     reset()
   }, [forget, reset])
 
-  const pickFile = async () => {
-    if (!selectedAccount || flow === 'unknown' || resume.checking) return
-    const result = await DocumentPicker.getDocumentAsync({ type: flow === 'generic' ? GENERIC_MIME_TYPES : IMPORT_MIME_TYPES })
-    const picked = result.canceled ? null : result.assets[0]
-    if (!picked) return
-    const session = await importState.start(selectedAccount.accountId, { uri: picked.uri, name: picked.name })
+  const openReview = async (session: TransactionImportSessionDto | null) => {
     if (!session) return
     setReview({ sessionId: session.id, expiresAt: session.expiresAt })
     await resume.remember(session)
+  }
+
+  const pickFile = async () => {
+    if (!selectedAccount || formatUnknown || resume.checking) return
+    const result = await DocumentPicker.getDocumentAsync({ type: [...IMPORT_PICKER_MIME_TYPES] })
+    const picked = result.canceled ? null : result.assets[0]
+    if (!picked) return
+    await openReview(await importState.start(selectedAccount.accountId, { uri: picked.uri, name: picked.name, mimeType: picked.mimeType, size: picked.size }))
   }
 
   if (review) {
@@ -128,6 +94,21 @@ export function TransactionImportRoute() {
     )
   }
 
+  if (importState.state.phase === 'columns') {
+    return (
+      <TransactionImportColumnsScreen
+        locale={i18n.resolvedLanguage ?? i18n.language ?? 'en'}
+        onBack={back}
+        onChooseAnother={importState.reset}
+        onContinue={async () => { await openReview(await importState.confirmColumns()) }}
+        onMappingChange={(mapping) => { void importState.changeMapping(mapping) }}
+        onRetryMatch={() => { void importState.retryMatch() }}
+        onRetryRead={() => { void importState.retryRead() }}
+        state={importState.state}
+      />
+    )
+  }
+
   return (
     <TransactionImportScreen
       state={importState.state}
@@ -135,13 +116,10 @@ export function TransactionImportRoute() {
       accountsLoading={accountsQuery.isLoading}
       onRetryAccounts={accountsUnavailable ? () => { void accountsQuery.refetch() } : undefined}
       selectedAccountId={selectedAccount?.accountId ?? null}
-      flow={flow}
-      bankName={selectedAccount?.institutionDisplayName ?? null}
-      typeCodes={typeCodes}
-      templateStatus={templateStatus}
+      formatUnknown={formatUnknown}
+      pdfOnWeb={readsPdf && !aiHidden}
       checkingResume={resume.checking}
-      onShareTemplate={shareTemplate}
-      onSelectAccount={(accountId) => { setSelectedAccountId(accountId); setTemplateStatus('idle') }}
+      onSelectAccount={setSelectedAccountId}
       onPickFile={pickFile}
       onReset={importState.reset}
       onBack={back}

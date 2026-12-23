@@ -1332,31 +1332,12 @@
     "accountsLoading": "Loading accounts",
     "chooseAccount": "Choose an account",
     "noAccounts": "No accounts are available to import into",
-    "bankFormat": "Upload the statement exactly as {{bank}} exported it, as CSV or Excel.",
-    "yourBank": "your bank",
-    "legacyFormat": "Upload a bank statement (CSV, XLS, or XLSX).",
+    "hint": "Export the statement from your bank's website as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML. We'll work out the columns.",
     "unknownFormat": "This version of the app can't import into this account. Update the app, or import on the web.",
-    "generic": {
-      "intro": "We can't read this account's bank statements directly, so the file needs to be a CSV with these columns, named in the first row, and no others.",
-      "optional": "optional",
-      "columns": {
-        "date": "The date, as YYYY-MM-DD.",
-        "amount": "An amount with a dot for decimals, such as 23.40. For most types the type says whether the money left or arrived. Currency exchange and Reversal have no direction: write money out as negative (-23.40) and money in as positive.",
-        "merchant": "Who you paid, or who paid you.",
-        "internalTransactionId": "A unique ID for the row. A row whose ID was already imported into this account is skipped.",
-        "transactionTypeKey": "The type's code, from the list of type codes.",
-        "description": "A note for the transaction."
-      },
-      "template": "Share template",
-      "templateSharing": "Preparing template…",
-      "templateFailed": "Could not share the template on this device.",
-      "typeCodes": "Type codes",
-      "showTypeCodes": "Show type codes",
-      "hideTypeCodes": "Hide type codes"
-    },
     "chooseFile": "Choose file",
     "phases": {
       "uploading": "Uploading file…",
+      "reading": "Reading your file…",
       "starting": "Starting import…"
     },
     "importAnother": "Import another file",
@@ -1374,8 +1355,53 @@
       "unsupported-bank": "This bank format is not supported yet.",
       "general": "Could not complete the import. Check your connection and try again.",
       "unknown-format": "This version of the app can't import into this account. Update the app, or import on the web.",
-      "csv-only": "This account imports a CSV file in the format shown. Choose a .csv, .ofx, .qfx, .qif or .xml file.",
+      "pdf": "The app can't import a PDF statement. Choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
+      "unsupported-type": "The app can't import this type of file. Choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
+      "too-large": "This file is over 5 MB. Export a shorter period and try again.",
+      "unreadable": "We couldn't open this file. Choose a CSV or Excel export of your statement.",
+      "rate-limited": "Too many attempts. Try again in a few minutes.",
       "conflict": "This import changed in the meantime. Check it and try again."
+    },
+    "pdfOnWeb": "The app can't import a PDF statement. Import it on the web, or choose a .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif or .xml file.",
+    "columns": {
+      "found_one": "{{count}} transaction",
+      "found_other": "{{count}} transactions",
+      "range": "{{from}} to {{to}}",
+      "source": {
+        "bank": "Read as a {{bank}} statement.",
+        "template": "Read as a WonderMoney CSV template.",
+        "columns": "Columns found from the file's names and values.",
+        "model": "Columns found with AI. Check the rows below.",
+        "person": "Read with the columns you picked.",
+        "none": "We couldn't tell which columns hold the date, description and amount. Pick them below."
+      },
+      "nothingRead": "No transactions could be read with these columns. Check the columns and the formats.",
+      "invalidRows_one": "{{count}} row couldn't be read and will be skipped.",
+      "invalidRows_other": "{{count}} rows couldn't be read and will be skipped.",
+      "ambiguousDates": {
+        "DMY": "These dates could be day first or month first. We're reading them day first. If they look wrong, change the date format below.",
+        "MDY": "These dates could be day first or month first. We're reading them month first. If they look wrong, change the date format below.",
+        "YMD": "These dates could be day first or month first. We're reading them year first. If they look wrong, change the date format below."
+      },
+      "adjust": "Adjust columns",
+      "pick": "Choose a column",
+      "none": "None",
+      "fields": {
+        "date": "Date",
+        "description": "Description",
+        "amount": "Amount",
+        "debit": "Money out",
+        "credit": "Money in"
+      },
+      "amountLayout": "Amounts",
+      "amountOne": "One column, signed",
+      "amountTwo": "Money in and money out",
+      "dateFormat": "Date format",
+      "yearFirst": "Year first (2026-01-31)",
+      "numberFormat": "Number format",
+      "invert": "Spending is shown as a positive amount",
+      "continue": "Review transactions",
+      "chooseAnother": "Choose another file"
     },
     "review": {
       "reading": "Reading your file…",
@@ -4928,6 +4954,7 @@
     "emptyTitle": "No results yet"
   },
   "columnMatch": {
+    "failed": "We couldn't match the columns just now. Try again in a moment, or pick them yourself.",
     "allowance": {
       "title": "Today's AI column matching is used up",
       "body": "Your household has used today's allowance for matching columns with AI. It resets at midnight UTC."

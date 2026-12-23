@@ -5,9 +5,9 @@ import {
   createDecideTransactionImportRowsEndpoint,
   createMapTransactionImportAccountsEndpoint,
   createParseTransactionImportEndpoint,
+  createStatementPreviewEndpoint,
   createTransactionImportSessionEndpoint,
   createTransactionImportUploadEndpoint,
-  importFormatForFileName,
   readTransactionImportSessionEndpoint,
 } from './transaction-import-contract'
 
@@ -62,28 +62,41 @@ describe('the staged import session', () => {
     const endpoint = createTransactionImportSessionEndpoint
     expect(endpoint.method).toBe('POST')
     expect(endpoint.path).toBe('/v1/transaction-import-sessions')
-    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'statement.csv', key: 'account-7-k' })).toEqual({ accountId: 7, fileName: 'statement.csv', format: 'statement', key: 'account-7-k' })
+    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'statement.csv', format: 'statement', key: 'account-7-k' })).toEqual({ accountId: 7, fileName: 'statement.csv', format: 'statement', key: 'account-7-k' })
   })
 
   it('never asks the API to commit on its own', () => {
-    const body = buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'a.ofx', key: 'k' })
+    const body = buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'a.ofx', format: 'ofx', key: 'k' })
     expect(body).not.toHaveProperty('autoCommit')
   })
 
   it('leaves out a blank file name and caps a long one at the API limit', () => {
-    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: '  ', key: 'k' })).toEqual({ accountId: 7, format: 'statement', key: 'k' })
-    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'a'.repeat(3000), key: 'k' }).fileName).toHaveLength(2048)
+    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: '  ', format: 'statement', key: 'k' })).toEqual({ accountId: 7, format: 'statement', key: 'k' })
+    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'a'.repeat(3000), format: 'statement', key: 'k' }).fileName).toHaveLength(2048)
   })
 
-  it.each([
-    ['statement.csv', 'statement'],
-    ['statement.xlsx', 'statement'],
-    ['bank.OFX', 'ofx'],
-    ['bank.qfx', 'ofx'],
-    ['money.qif', 'qif'],
-    ['camt.xml', 'camt053'],
-  ])('reads %s in the format web picks for it (%s)', (name, format) => {
-    expect(importFormatForFileName(name)).toBe(format)
+  it('sends the confirmed columns as the session\'s mapping', () => {
+    const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: 0, invertAmounts: false } as const
+    expect(buildCreateTransactionImportSessionBody({ accountId: 7, fileName: 'a.xlsx', format: 'statement', key: 'k', mapping })).toEqual({
+      accountId: 7, fileName: 'a.xlsx', format: 'statement', key: 'k', options: { mapping },
+    })
+  })
+
+  it('previews a statement for its account, with or without columns found, and tolerates a new source', () => {
+    const endpoint = createStatementPreviewEndpoint(7)
+    expect(endpoint).toMatchObject({ method: 'POST', path: '/v1/account/7/transaction/import/preview' })
+    const preview = {
+      ambiguousDateFormat: false,
+      headers: ['A', 'B'],
+      invalidRows: 0,
+      mapping: { columns: { date: 0 }, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: -1, invertAmounts: false },
+      sample: [],
+      source: 'none',
+      totalRows: 0,
+    }
+    expect(endpoint.schema.parse(preview)).toEqual(preview)
+    expect(endpoint.schema.parse({ ...preview, source: 'later', addedLater: 1 })).toEqual({ ...preview, source: 'unknown' })
+    expect(() => createStatementPreviewEndpoint(0)).toThrow()
   })
 
   it('reads a session and one page of its rows, by status', () => {

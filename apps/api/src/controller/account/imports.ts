@@ -6,11 +6,11 @@ import { Account } from '@entity/Account';
 import { authedContext } from '@middleware/authed-context';
 import { modelAccess } from '@middleware/email-verification';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
-import { detectStatement, toStatementPreview } from '@service/account/account-statement-detection.service';
 import { getLimitedCsvObjectBuffer, SpreadsheetBusyError, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
 import { spendAiAllowance } from '@service/ai/ai-allowance.service';
 import s3Service from '@service/storage/s3';
 import { assertOpenForImport } from '@service/transaction-import/import-account';
+import { previewImportFile } from '@service/transaction-import/import-preview.service';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 import { getAccountPresignedUrlForUploadRequestSchema, previewAccountCsvImportRequestSchema, startAccountCsvImportRequestSchema } from '@validators/account';
@@ -82,13 +82,7 @@ export async function startAccountCsvImport(req: Request, res: Response, next: N
   // The client uploads the same way for every format; the file's own content picks the reader.
   let format: transactionImport.ImportFormat = 'statement';
   try {
-    const bytes = new Uint8Array(await getLimitedCsvObjectBuffer({ bucket: s3Service.getAccountCsvBucketName(), key }));
-    if (transactionImport.isOfxFile(bytes)) format = 'ofx';
-    else if (transactionImport.isGenericCsvTemplate(bytes)) format = 'generic-csv';
-    else if (transactionImport.isQifFile(bytes)) format = 'qif';
-    else if (transactionImport.isCamt053File(bytes)) format = 'camt053';
-    else if (transactionImport.isYnabFile(bytes)) format = 'ynab';
-    else if (transactionImport.isActualFile(bytes)) format = 'actual';
+    format = transactionImport.detectImportFormat(new Uint8Array(await getLimitedCsvObjectBuffer({ bucket: s3Service.getAccountCsvBucketName(), key })));
   } catch {
     // The worker reports an unreadable file; the statement path below keeps its own behaviour.
   }
@@ -102,6 +96,8 @@ export async function startAccountCsvImport(req: Request, res: Response, next: N
  * few. With a `mapping`, the file read the way the person corrected it. The import then takes the
  * same mapping, so what was previewed is what is stored. `aiNotUsedReason` is set when the model
  * would have been asked for the columns but was not; the same `key` can be read again afterwards.
+ * `format` is the format the import will read the file with, whatever its name: one other than
+ * `statement` and `generic-csv` has no columns to preview, so its rows are left to the review.
  */
 export async function previewAccountCsvImport(req: Request, res: Response, next: NextFunction) {
   const { tenant } = authedContext(req);
@@ -132,14 +128,15 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
     return;
   }
   try {
-    const detection = await detectStatement({
+    const preview = await previewImportFile(DI.em, {
+      accountCurrency: account.currencyKey.code,
       bankName: importFormat.format === 'bank' ? importFormat.bankName : undefined,
       buffer,
       language: req.user?.language,
       mapping,
       model: { ...modelAccess(req, 'csvMapping'), spend: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping') },
     });
-    res.json(toStatementPreview(detection, account.currencyKey.code));
+    res.json(preview);
   } catch (error) {
     // No spreadsheet reader free: a 429 the person can retry, not an unreadable file.
     if (error instanceof SpreadsheetBusyError) {

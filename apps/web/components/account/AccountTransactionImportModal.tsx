@@ -20,6 +20,11 @@ import { FormControl, FormLabel, FormMessage } from "@/components/ui/Form";
 import { writableAccounts } from "@/lib/account/account-access";
 import type { AccountCsvImportSuccessCallback } from "@/lib/account/account-csv-import-completion";
 import {
+  type ColumnlessFormat,
+  columnlessFormat,
+} from "@/lib/account/columnless-format";
+import {
+  canImportPreview,
   isStatementMappingComplete,
   keepPickedColumns,
 } from "@/lib/account/statement-mapping";
@@ -67,9 +72,6 @@ import TransactionImportReview from "./TransactionImportReview";
 const isOfxFileName = (name: string) => /\.(ofx|qfx)$/i.test(name.trim());
 const isQifFileName = (name: string) => /\.qif$/i.test(name.trim());
 const isCamtFileName = (name: string) => /\.xml$/i.test(name.trim());
-
-/** A file whose own format the API reads: no columns to preview. */
-type FileFormat = "ofx" | "qif" | "camt053" | "ynab" | "actual";
 
 /**
  * Where the file comes from: a bank's statement (any format), a YNAB register, an Actual Budget
@@ -162,7 +164,7 @@ const AccountTransactionImportModal: React.FC<
   );
   // The uploaded file, how it reads, and the columns as the person last set them.
   const [uploadedKey, setUploadedKey] = useState<string | undefined>();
-  const [fileFormat, setFileFormat] = useState<FileFormat | null>(null);
+  const [fileFormat, setFileFormat] = useState<ColumnlessFormat | null>(null);
   const [preview, setPreview] = useState<Preview | undefined>();
   const [mapping, setMapping] = useState<StatementMapping | undefined>();
   // Set while the columns are the person's to pick only because AI did not match them: why, and the
@@ -238,6 +240,15 @@ const AccountTransactionImportModal: React.FC<
         mapping: nextMapping,
       });
       if (sequence !== readSequenceRef.current) return;
+      // The file is one the API reads by itself, whatever it was named.
+      const ownFormat = columnlessFormat(response.data.format);
+      if (ownFormat) {
+        setFileFormat(ownFormat);
+        setPreview(undefined);
+        setMapping(undefined);
+        setUnmatched(undefined);
+        return;
+      }
       setPreview(response.data);
       setReadFailed(false);
       if (!nextMapping) {
@@ -336,7 +347,7 @@ const AccountTransactionImportModal: React.FC<
   /** Uploads the chosen file at once, so its preview is ready before the person presses Import. */
   const uploadAndRead = (file: File, accountId: string) => {
     // A YNAB or Actual Budget export is a CSV whose columns the API knows: no columns to preview either.
-    const kind: FileFormat | null = isAppSource(source)
+    const kind: ColumnlessFormat | null = isAppSource(source)
       ? source
       : isOfxFileName(file.name)
         ? "ofx"
@@ -445,10 +456,7 @@ const AccountTransactionImportModal: React.FC<
       : !!uploadedKey &&
         !isReading &&
         (fileFormat !== null ||
-          (!!preview &&
-            preview.totalRows > 0 &&
-            (preview.source === "bank" ||
-              isStatementMappingComplete(mapping))));
+          (!!preview && canImportPreview(preview, mapping)));
 
   /**
    * A PDF statement: start its import (which spends one of the household's statement imports),

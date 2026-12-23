@@ -30,6 +30,14 @@ describe('ColumnMatchNotice', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('offers another try after one that got no answer', async () => {
+    const { onRetry, view } = await renderNotice({ reason: 'match_failed' })
+    expect(view.getByText(/couldn't match the columns/)).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Resend verification email' })).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Try matching again' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     [{ data: { status: 'sent' }, isError: false, isPending: false }, /email sent/i],
     [{ data: { status: 'unavailable' }, isError: false, isPending: false }, /could not send/i],
