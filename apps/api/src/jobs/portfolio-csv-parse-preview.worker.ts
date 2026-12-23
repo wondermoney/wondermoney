@@ -20,14 +20,15 @@ export const handlePortfolioCsvParsePreviewJob = async (
     return await parsePreviewService.parseImportSession({ importSessionId });
   } catch (error) {
     logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id }, 'Portfolio CSV parse preview worker failed');
-    logImportReadFailure({ error, format: 'broker_csv', importSessionId, kind: 'portfolio' });
     try {
-      await portfolioImportSessionService.markWorkerFailure({
+      const marked = await portfolioImportSessionService.markWorkerFailure({
         error,
         expectedStatus: PortfolioImportSessionStatus.PARSING,
         importSessionId,
         summaryKey: 'parseWorkerError',
       });
+      // Only the attempt that ended the read: a retry finds the session already failed, and would log that instead.
+      if (marked) logImportReadFailure({ error, format: 'broker_csv', importSessionId, kind: 'portfolio' });
     } catch (markError) {
       logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id, markError: scrubDatabaseError(markError) }, 'Failed to mark portfolio CSV parse preview worker failure');
     }

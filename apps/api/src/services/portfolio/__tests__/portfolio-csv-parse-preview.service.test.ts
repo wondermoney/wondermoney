@@ -339,6 +339,17 @@ describe('portfolio csv parse preview service', () => {
     expect(resolverMock.resolveImportSessionAssets).not.toHaveBeenCalled();
   });
 
+  it('leaves the log to the worker when the failed read cannot be stored', async () => {
+    em.findOne.mockResolvedValueOnce(buildSession());
+    em.flush.mockRejectedValueOnce(new Error('connection lost'));
+    const warn = vi.spyOn(logger, 'warn');
+
+    await expect(new PortfolioCsvParsePreviewService().parseImportSession({ importSessionId: 456 }, buildDeps({ getObjectText: vi.fn().mockRejectedValue(new Error('NoSuchKey')) }))).rejects.toThrow('connection lost');
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('fails unrecoverable csv object read errors instead of requesting mapping', async () => {
     const session = buildSession();
     em.findOne.mockResolvedValueOnce(session);

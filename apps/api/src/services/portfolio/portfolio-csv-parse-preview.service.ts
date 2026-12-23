@@ -1,9 +1,11 @@
+import type { AnalyticsImportFailureReason } from '@wondermoney/shared';
+
 import { DI } from '@app/database/di';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { assertCsvTextLimits, getLimitedCsvObjectBuffer, getLimitedCsvObjectText, isRefusedUpload, isSpreadsheetUpload, parseCsvRows, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
-import { type ImportReadFailure, importReadFailureReason, logImportReadFailure } from '@service/analytics/import-diagnostics';
+import { importReadFailureReason, logImportReadFailure } from '@service/analytics/import-diagnostics';
 import { safeErrorReason } from '@utils/database-error';
 import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -49,6 +51,8 @@ export default class PortfolioCsvParsePreviewService {
       session.status = classification.status;
       session.summaryJson = { ...(session.summaryJson ?? {}), ...classification.summary, status: classification.status };
       await DI.em.persist(session).flush();
+      // Once the outcome is stored: a store that fails is the worker's to log, and the file is not read twice in the logs.
+      if (classification.readFailure) logImportReadFailure({ format: 'broker_csv', importSessionId: input.importSessionId, kind: 'portfolio', reason: classification.readFailure });
       return {
         blockingRows: Number(classification.summary['blockingRows'] ?? 0),
         duplicateRows: Number(classification.summary['duplicateRows'] ?? 0),
@@ -137,36 +141,32 @@ export default class PortfolioCsvParsePreviewService {
     return { blockingRows, duplicateRows, importableRows, invalidRows, needsAssetReviewRows, readyRows, skippedRows, status, totalRows, userSkippedRows };
   }
 
-  private async classifyRows(session: PortfolioImportSession, deps: ParsePreviewDeps): Promise<{ rows: ParsedPreviewRow[] } | { rows?: never; status: PortfolioImportSessionStatus; summary: Record<string, unknown> }> {
+  private async classifyRows(session: PortfolioImportSession, deps: ParsePreviewDeps): Promise<{ readFailure?: AnalyticsImportFailureReason; rows?: never; status: PortfolioImportSessionStatus; summary: Record<string, unknown> } | { rows: ParsedPreviewRow[] }> {
     let source: Buffer | string;
     try {
       source = await this.getSource(session, deps);
     } catch (error) {
       const failureReason = error instanceof Error ? error.message : 'CSV object read failed';
       logger.error({ cause: safeErrorReason(error), importSessionId: session.portfolioImportSessionKey, s3BucketPresent: Boolean(session.s3Bucket), s3KeyPresent: Boolean(session.s3Key) }, 'Portfolio CSV parse preview failed to read upload object');
-      this.logReadFailure(session, { reason: importReadFailureReason(error, 'storage') });
-      return { status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason, totalRows: 0 } };
+      return { readFailure: importReadFailureReason(error, 'storage'), status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason, totalRows: 0 } };
     }
 
     try {
       const rows = typeof source === 'string'
         ? await this.parseRowsFromText(source, deps)
         : ((isSpreadsheetUpload(source) ? await parseSpreadsheetRows(source) : this.parseRawRowsFromText(source.toString('utf8'))) as unknown as ParsedPreviewRow[]);
-      if (!rows.length) {
-        this.logReadFailure(session, { reason: 'empty_file' });
-        return { status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: 'EMPTY_CSV', totalRows: 0 } };
-      }
+      if (!rows.length) return { readFailure: 'empty_file', status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: 'EMPTY_CSV', totalRows: 0 } };
       // A positions file is always mapped: its rows are holdings, never the internal trade layout.
       if (isPositionsSession(session) || !this.hasSupportedShape(rows)) return { status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { parserError: 'UNSUPPORTED_SHAPE', totalRows: rows.length } };
       return { rows };
     } catch (error) {
       // No spreadsheet reader free: the queue tries the job again.
       if (error instanceof SpreadsheetBusyError) throw error;
-      this.logReadFailure(session, { error });
+      const readFailure = importReadFailureReason(error);
       // Past the limits, or not a format the import reads: refused as a CSV past them is when it is read, since mapping its columns cannot help.
-      if (isRefusedUpload(error)) return { status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason: error.message, totalRows: 0 } };
+      if (isRefusedUpload(error)) return { readFailure, status: PortfolioImportSessionStatus.FAILED, summary: { errorCode: this.errorCodeFor(error), failureReason: error.message, totalRows: 0 } };
       const errorCode = this.errorCodeFor(error);
-      return { status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { errorCode, parserError: 'CSV_PARSE_FAILED', totalRows: 0 } };
+      return { readFailure, status: PortfolioImportSessionStatus.NEEDS_COLUMN_MAPPING, summary: { errorCode, parserError: 'CSV_PARSE_FAILED', totalRows: 0 } };
     }
   }
 
@@ -189,10 +189,6 @@ export default class PortfolioCsvParsePreviewService {
     const row = rows[0];
     if (!row) return false;
     return REQUIRED_FIELDS.every((field) => Object.prototype.hasOwnProperty.call(row, field));
-  }
-
-  private logReadFailure(session: PortfolioImportSession, failure: Pick<ImportReadFailure, 'error' | 'reason'>) {
-    logImportReadFailure({ ...failure, format: 'broker_csv', importSessionId: session.portfolioImportSessionKey, kind: 'portfolio' });
   }
 
   private normalizeRow(row: ParsedPreviewRow) {

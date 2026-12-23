@@ -117,17 +117,35 @@ const ROW_FAILURE_BY_SENTENCE: readonly (readonly [RegExp, AnalyticsImportRowFai
   [/^Missing /, 'missing_value'],
 ];
 
+/**
+ * What a row the database refused keeps and shows the person, instead of the database's own message,
+ * which can quote the row or the query. A later job of the same import classes the row by it.
+ */
+const DATABASE_REFUSAL_SENTENCES = {
+  constraint: 'This line breaks a rule for saved transactions',
+  database: 'This line could not be saved',
+  invalid_value: 'This line has a value that cannot be saved',
+} as const;
+
+function databaseRefusalClass(error: unknown): keyof typeof DATABASE_REFUSAL_SENTENCES {
+  // The SQLSTATE's class alone: 23 a constraint, 22 a value its column does not take.
+  const { code } = error as { code?: unknown };
+  if (typeof code !== 'string') return 'database';
+  return code.startsWith('23') ? 'constraint' : code.startsWith('22') ? 'invalid_value' : 'database';
+}
+
+/** The fixed sentence for a row the database refused with `error`. */
+export function databaseRefusalSentence(error: unknown): string {
+  return DATABASE_REFUSAL_SENTENCES[databaseRefusalClass(error)];
+}
+
 /** Why one row was refused: from the error itself, or from the sentence a stored row keeps. */
 export function importRowFailureClass(error: unknown): AnalyticsImportRowFailureClass {
-  if (isDatabaseError(error)) {
-    // The SQLSTATE's class alone: 23 a constraint, 22 a value its column does not take.
-    const { code } = error as { code?: unknown };
-    if (typeof code !== 'string') return 'database';
-    return code.startsWith('23') ? 'constraint' : code.startsWith('22') ? 'invalid_value' : 'database';
-  }
+  if (isDatabaseError(error)) return databaseRefusalClass(error);
   if (error instanceof ZodError) return ROW_FAILURE_BY_FIELD.get(String(error.issues[0]?.path[0])) ?? 'invalid_value';
   const sentence = error instanceof Error ? error.message : error;
   if (typeof sentence !== 'string') return 'unknown';
+  for (const value of ['constraint', 'database', 'invalid_value'] as const) if (sentence === DATABASE_REFUSAL_SENTENCES[value]) return value;
   const bySentence = ROW_FAILURE_BY_SENTENCE.find(([pattern]) => pattern.test(sentence));
   if (bySentence) return bySentence[1];
   // "settlementCurrency: Too small…", as the row checks join their issues.

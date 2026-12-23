@@ -9,7 +9,7 @@ import { StatementUnreadableError } from '@service/transaction-import/statement-
 import { BadRequestError } from '@utils/errors';
 import logger from '@utils/logger';
 
-import { importReadFailureReason, importRowFailureClass, logImportReadFailure, summarizeImportFailures } from '../import-diagnostics';
+import { databaseRefusalSentence, importReadFailureReason, importRowFailureClass, logImportReadFailure, summarizeImportFailures } from '../import-diagnostics';
 
 /*
  * Why an import failed, as a fixed class worked out from the error's type and code. What the error
@@ -74,6 +74,12 @@ describe('why a row was refused', () => {
     ['no reason kept', undefined, 'unknown'],
   ] as const)('classes %s', (_, error, expected) => {
     expect(importRowFailureClass(error)).toBe(expected);
+  });
+
+  it.each(['23505', '22001', '40001'])('classes the sentence kept for a database refusal (%s) as the refusal itself', (code) => {
+    const sentence = databaseRefusalSentence(databaseError(code));
+    expect(sentence).not.toContain('PRIVATE');
+    expect(importRowFailureClass(sentence)).toBe(importRowFailureClass(databaseError(code)));
   });
 
   it('classes a row check by the field it refused', () => {

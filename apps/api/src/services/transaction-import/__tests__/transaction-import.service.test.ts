@@ -218,6 +218,36 @@ describe('staged transaction import', () => {
       expect(JSON.stringify(logged)).not.toContain('PRIVATE');
     });
 
+    it('keeps a fixed sentence for a row the database refused, and its class when the commit resumes', async () => {
+      const connection = db.em().getConnection();
+      await connection.execute(`create or replace function wm_test_refuse_row() returns trigger language plpgsql as $$ begin
+        if new.settlement_amount = -12.3 then raise exception 'PRIVATE row refused' using errcode = '23514', detail = 'PRIVATE detail'; end if;
+        return new; end $$`);
+      await connection.execute('create trigger wm_test_refuse_row before insert on "transaction" for each row execute function wm_test_refuse_row()');
+      try {
+        let stops = 1;
+        const ctx = setup({
+          chunkSize: 3,
+          onChunk: (index) => {
+            if (index === 1 && stops-- > 0) throw new Error('worker stopped');
+          },
+        });
+        const view = await staged(ctx, statement(lines));
+        await ctx.service().commit(ownerScope(), view.session.id);
+        await expect(ctx.runLastJob()).rejects.toThrow('worker stopped');
+        // Another job, with nothing in memory of the first, finishes it.
+        await expect(ctx.runLastJob()).resolves.toBe(true);
+
+        expect(await storedTransactions()).toHaveLength(4);
+        const refused = (await ctx.service().get(ownerScope(), view.session.id, {})).rows.items.filter((row) => row.status === 'failed');
+        expect(refused.map((row) => row.error)).toEqual(['This line breaks a rule for saved transactions']);
+        expect(await committedEvents()).toEqual([{ class: 'constraint', failed: '1', result: 'partial' }]);
+        expect(JSON.stringify(warn.mock.calls.map(([fields]: unknown[]) => { const { error } = fields as { error?: unknown }; return error instanceof Error ? [error.message, error.stack] : fields; }))).not.toContain('PRIVATE');
+      } finally {
+        await connection.execute('drop trigger wm_test_refuse_row on "transaction"');
+      }
+    });
+
     it('finishes the import when the log cannot be written', async () => {
       const ctx = setup();
       const view = await staged(ctx, withUnreadable(1));

@@ -23,7 +23,8 @@ import { resolveAccountCsvImportFormat } from '@service/account/account-csv-impo
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { buildStatementTransaction, followUpStatementImport, settleStatementImport, type StatementWriteContext, statementWriteContext } from '@service/account/account-statement-transaction';
 import { getLimitedCsvObjectBuffer, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
-import { type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
+import { AiCompletionError } from '@service/ai/complete-json';
+import { databaseRefusalSentence, type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordAccountCreated, recordServiceEvent } from '@service/analytics/service-events.service';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { findActiveMembership } from '@service/household/household-membership.service';
@@ -700,8 +701,9 @@ export class TransactionImportService {
       return reading.result;
     } catch (error) {
       if (error instanceof PdfStatementError) {
-        // The cause can carry the model's answer, which is the statement's text: only its name and code are logged.
-        if (error.code === 'extraction_failed') logger.warn({ cause: safeErrorReason(error.cause), correlationId }, 'PDF statement page could not be read');
+        // The cause can carry the model's answer, which is the statement's text: only its name and code are logged,
+        // and for a model call the HTTP status and whether the answer was empty.
+        if (error.code === 'extraction_failed') logger.warn({ cause: safeErrorReason(error.cause), correlationId, ...(error.cause instanceof AiCompletionError ? { empty: error.cause.empty, status: error.cause.status } : {}) }, 'PDF statement page could not be read');
         return await fail(error.code);
       }
       // Anything else (storage, the database) ends the read too: the PDF is gone, so a retry could not read it.
@@ -970,7 +972,7 @@ export class TransactionImportService {
       if (settled.committed) await this.recordImportCommitted(settled.committed, failures);
       await this.em.refresh(session);
       for (const { account, dates } of settled.accounts) {
-        await followUpStatementImport(this.em.fork(), account, dates, { enqueue: this.deps.enqueue }).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Transaction import follow-up failed'); });
+        await followUpStatementImport(this.em.fork(), account, dates, { enqueue: this.deps.enqueue }).catch((error: unknown) => { logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import follow-up failed'); });
       }
       return settled.totals;
     });
@@ -1007,7 +1009,7 @@ export class TransactionImportService {
    */
   private async keptAlive<T>(correlationId: string, queueJobId: string, work: () => Promise<T>, stage: 'importing' | 'parsing' = 'importing'): Promise<T> {
     const timer = setInterval(() => {
-      backgroundOperationService.heartbeatJob(correlationId, queueJobId, { stage: `${TRANSACTION_IMPORT_OPERATION}:${stage}` }).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Transaction import heartbeat failed'); });
+      backgroundOperationService.heartbeatJob(correlationId, queueJobId, { stage: `${TRANSACTION_IMPORT_OPERATION}:${stage}` }).catch((error: unknown) => { logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import heartbeat failed'); });
     }, KEEP_ALIVE_MS);
     try {
       return await work();
@@ -1041,7 +1043,7 @@ export class TransactionImportService {
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
         this.rowFailures.set(transactionImportRowKey, importRowFailureClass(error));
-        await this.em.fork().nativeUpdate(TransactionImportRow, { transactionImportRowKey }, { error: error.message.slice(0, 500), status: ROW_STATUS.FAILED, updatedAt: this.now });
+        await this.em.fork().nativeUpdate(TransactionImportRow, { transactionImportRowKey }, { error: databaseRefusalSentence(error), status: ROW_STATUS.FAILED, updatedAt: this.now });
         return 'ok' as const;
       });
       if (result === 'taken') return 'taken';
@@ -1224,7 +1226,7 @@ export class TransactionImportService {
         for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, appuserRef(savepoint, actorKey), choices);
       });
     } catch (error) {
-      logger.warn({ error: error instanceof Error ? error.message : String(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
+      logger.warn({ error: scrubDatabaseError(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
     }
   }
 
