@@ -1,4 +1,5 @@
 import { neutralizeCsvFormula } from "@wondermoney/shared/csv-escape";
+import { numberToPlainDecimal } from "@wondermoney/shared/decimal";
 
 import type { RealizedDisposal } from "@/lib/api/portfolio/useRealizedGains";
 
@@ -49,7 +50,7 @@ export function realizedGainsCsvRows(
     [labels.portfolio]: neutralizeCsvFormula(disposal.portfolioName),
     [labels.asset]: neutralizeCsvFormula(disposal.symbol),
     [labels.name]: neutralizeCsvFormula(disposal.financialAssetName),
-    [labels.quantity]: String(disposal.quantity),
+    [labels.quantity]: numberToPlainDecimal(disposal.quantity),
     [labels.proceeds]: disposal.proceeds.toFixed(2),
     [labels.costBasis]: disposal.costBasis?.toFixed(2) ?? "",
     [labels.realizedGain]: disposal.realizedGain?.toFixed(2) ?? "",

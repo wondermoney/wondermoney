@@ -24,6 +24,9 @@ test.each([
   ["Salário", "Subsídio de Natal"],
   ["Salario", "Paga extra de Navidad"],
   ["Stipendio", "Tredicesima"],
+  ["Salários", "Subsídios"],
+  ["Salary", "Allowances"],
+  ["Salarios", "Pagas-extra"],
   ["My salary", "Holiday and Christmas allowances"],
   ["Salário líquido", "Subsídios de férias e de Natal"],
 ])(
@@ -98,4 +101,16 @@ test("the totals take a replaced income's amount out and add the saved ones, in 
     after: 1750.3,
     current: 1750.3,
   });
+});
+
+test("a word inside another word cannot nominate an unrelated income for replacement", () => {
+  assert.deepEqual(
+    proposeReplacedIncomes(BOTH, [
+      income(1, "Prenatal benefit"),
+      income(2, "Nonsalary grant"),
+      income(3, "Salary"),
+      income(4, "Christmas allowance"),
+    ]),
+    { net_salary: 3, salary_allowances: 4 },
+  );
 });

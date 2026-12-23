@@ -109,3 +109,8 @@ test("omitted sales export unknown costs and gains as empty cells", () => {
   assert.equal(row![labels.realizedGain], "");
   assert.equal(row![labels.proceeds], "540.00");
 });
+
+test("fractional disposals export as plain decimals even below a millionth", () => {
+  const [row] = realizedGainsCsvRows([disposal({ quantity: 1e-8 })], labels);
+  assert.equal(row?.[labels.quantity], "0.00000001");
+});
