@@ -365,7 +365,11 @@ test("a poll that fails while the file is read is no failure: the person sees no
   await waitFor(() => assert.ok(read()?.state.data));
 
   server.previewRefusal = 503;
-  await act(() => read()!.fetch().then(undefined, () => undefined));
+  await act(async () => {
+    await read()!.fetch().catch(() => undefined);
+    // Query tells its observers in a later task: let the dialog render the error.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
   assert.equal(read()?.state.status, "error");
   server.previewRefusal = undefined;
   server.outcome = {
