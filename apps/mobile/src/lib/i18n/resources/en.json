@@ -4922,6 +4922,22 @@
     },
     "emptyTitle": "No results yet"
   },
+  "columnMatch": {
+    "allowance": {
+      "title": "Today's AI column matching is used up",
+      "body": "Your household has used today's allowance for matching columns with AI. It resets at midnight UTC."
+    },
+    "verifyEmail": {
+      "title": "Verify your email to match these columns with AI",
+      "body": "AI can match the columns in this file once your email is verified. We sent a verification link to your email address. Open it, then try matching again. You don't need to upload the file again.",
+      "notYet": "Your email isn't verified yet. Open the link, then try again.",
+      "sent": "Verification email sent. Check your inbox.",
+      "failed": "Could not send the verification email. Try again in a moment.",
+      "retry": "Try matching again",
+      "resend": "Resend verification email",
+      "sending": "Sending…"
+    }
+  },
   "portfolioImport": {
     "back": "Back to portfolio",
     "title": "Import transactions",

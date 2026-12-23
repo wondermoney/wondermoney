@@ -4922,6 +4922,22 @@
     },
     "emptyTitle": "Aún no hay resultados"
   },
+  "columnMatch": {
+    "allowance": {
+      "title": "Has agotado la identificación de columnas con IA de hoy",
+      "body": "Tu hogar ya ha usado el límite diario de identificación de columnas con IA. Se restablece a medianoche UTC."
+    },
+    "verifyEmail": {
+      "title": "Verifica tu correo para identificar estas columnas con IA",
+      "body": "La IA puede identificar las columnas de este archivo cuando tu correo esté verificado. Te enviamos un enlace de verificación a tu correo. Ábrelo y vuelve a identificar las columnas. No hace falta que subas el archivo otra vez.",
+      "notYet": "Tu correo aún no está verificado. Abre el enlace y vuelve a intentarlo.",
+      "sent": "Correo de verificación enviado. Revisa tu bandeja de entrada.",
+      "failed": "No se pudo enviar el correo de verificación. Inténtalo de nuevo en un momento.",
+      "retry": "Volver a identificar columnas",
+      "resend": "Reenviar correo de verificación",
+      "sending": "Enviando…"
+    }
+  },
   "portfolioImport": {
     "back": "Volver a la cartera",
     "title": "Importar transacciones",

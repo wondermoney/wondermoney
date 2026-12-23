@@ -4922,6 +4922,22 @@
     },
     "emptyTitle": "Ancora nessun risultato"
   },
+  "columnMatch": {
+    "allowance": {
+      "title": "L'individuazione delle colonne con l'IA di oggi è esaurita",
+      "body": "La tua famiglia ha esaurito il limite di oggi per l'individuazione delle colonne con l'IA. Il limite si azzera a mezzanotte UTC."
+    },
+    "verifyEmail": {
+      "title": "Verifica la tua email per individuare queste colonne con l'IA",
+      "body": "L'IA può individuare le colonne di questo file quando la tua email è verificata. Abbiamo inviato un link di verifica al tuo indirizzo email. Aprilo, poi individua di nuovo le colonne. Non serve caricare di nuovo il file.",
+      "notYet": "La tua email non è ancora verificata. Apri il link e riprova.",
+      "sent": "Email di verifica inviata. Controlla la tua casella di posta.",
+      "failed": "Impossibile inviare l'email di verifica. Riprova tra poco.",
+      "retry": "Individua di nuovo le colonne",
+      "resend": "Invia di nuovo l'email di verifica",
+      "sending": "Invio…"
+    }
+  },
   "portfolioImport": {
     "back": "Torna al portafoglio",
     "title": "Importa transazioni",

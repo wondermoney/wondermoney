@@ -4922,6 +4922,22 @@
     },
     "emptyTitle": "Ainda sem resultados"
   },
+  "columnMatch": {
+    "allowance": {
+      "title": "A identificação de colunas com IA de hoje esgotou-se",
+      "body": "O teu agregado familiar já utilizou a quota diária de identificação de colunas com IA. A quota é reposta à meia-noite UTC."
+    },
+    "verifyEmail": {
+      "title": "Verifica o teu email para identificar estas colunas com IA",
+      "body": "A IA pode identificar as colunas deste ficheiro quando o teu email estiver verificado. Enviámos uma ligação de verificação para o teu email. Abre-a e volta a identificar as colunas. Não precisas de carregar o ficheiro outra vez.",
+      "notYet": "O teu email ainda não está verificado. Abre a ligação e tenta novamente.",
+      "sent": "Email de verificação enviado. Consulta a tua caixa de entrada.",
+      "failed": "Não foi possível enviar o email de verificação. Tenta novamente daqui a pouco.",
+      "retry": "Voltar a identificar colunas",
+      "resend": "Reenviar email de verificação",
+      "sending": "A enviar…"
+    }
+  },
   "portfolioImport": {
     "back": "Voltar ao portefólio",
     "title": "Importar transações",
