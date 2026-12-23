@@ -91,7 +91,8 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   omit these properties: the breakdown keeps them as `legacy_or_other` / `unavailable`, never
   retroactively attributes them. `unknown` means a new producer could not classify the failure.
   A rejected PUT is `storage` when its HTTP status is known; opaque native failures remain
-  `unknown`, since they do not prove a network cause. API 5xx responses also remain `unknown`.
+  `unknown`, since they do not prove a network cause. API 5xx responses were `unknown` too until
+  the release with #1698, and are `server_error` from it on.
   The new fields reach production only with the web deployment and installed mobile version;
   no historical backfill or new server events are implied. These opt-out-aware client counts
   measure failed attempts, not distinct imports or people; no session identifier is sent.
@@ -100,8 +101,14 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   [`import-partial.sql`](import-partial.sql). Imports committed before the release that adds them
   have neither, shown as `unavailable`. An import stopped part way because its starter lost access
   to an account now counts as `partial` with `account_access`; before, it counted as `succeeded`
-  when no row had failed. `import_failed` also accepts more `reason` values, which a client sends
-  only once its own release uses them.
+  when no row had failed.
+- **Every stop has a reason (#1698).** From the web and mobile releases with #1698, each way an
+  import can stop sends one `import_failed` with the step that failed and a `reason`, portfolio
+  imports included; `unknown` means the cause is not known. The same stop is sent once until
+  something goes through, so failures are lower for the same trouble than before. `import_mapped`
+  moved too: a statement import sends it once the file has been read, not when it is handed over,
+  so `mapped` drops by the files that cannot be read. Compare across that release with care; an
+  installed app keeps the old meaning until it is updated.
 - **Failures the apps never see** are in the API and worker logs, not PostHog, as fixed fields:
   `Import file could not be read` (`format`, `failureClass`, one of the `import_failed` reasons),
   `Import commit did not write every row` (`format`, `failureClass`, `failedRows`, `outcome`), and

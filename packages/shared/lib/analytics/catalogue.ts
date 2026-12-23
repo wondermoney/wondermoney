@@ -971,7 +971,7 @@ export const ANALYTICS_EVENTS = {
   },
   import_mapped: {
     description:
-      "The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read.",
+      "The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.",
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'imports',
@@ -986,7 +986,8 @@ export const ANALYTICS_EVENTS = {
     properties: importProperties,
   },
   import_failed: {
-    description: 'An import stopped on an error the person saw.',
+    description:
+      'An import stopped on an error the person saw. A cancelled import, columns still to pick and a new try at matching them are not failures, and the same stop met again by polling or trying again is sent once.',
     surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'imports',
@@ -1003,14 +1004,14 @@ export const ANALYTICS_EVENTS = {
         values: ['presign', 'file_put', 'import_start'],
         optional: true,
         description:
-          'Statement import request that failed: obtaining the upload link (including PDF session creation), putting the file in storage, or starting the import/read after upload. The legacy step is preserved. Absent on older clients and other producers; never infer a phase from their step.',
+          'The request that failed while the file was sent: obtaining the upload link (including session creation), putting the file in storage, or starting the import/read after upload. The legacy step is preserved. Absent when the import stopped anywhere else, and on older clients; never infer a phase from the step.',
       },
       reason: {
         type: 'enum',
         values: ANALYTICS_IMPORT_FAILURE_REASONS,
         optional: true,
         description:
-          'Allowlisted classification only when known; otherwise unknown. The file: `unsupported_file`, `unreadable`, `empty_file`, `columns_not_found`, `too_many_*`, `size_limit`, `mixed_number_formats`, `extraction_failed` (the model could not read a page). Its content: `invalid_mapping`, `unsupported_assets`, `duplicates_only`, `rows_rejected`. The person or server: `access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients and other producers.',
+          'Allowlisted classification only when known; otherwise unknown. The file: `unsupported_file`, `unreadable`, `empty_file`, `columns_not_found`, `too_many_*`, `size_limit`, `mixed_number_formats`, `extraction_failed` (the model could not read a page). Its content: `invalid_mapping`, `unsupported_assets`, `duplicates_only`, `rows_rejected`. The person or server: `access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients.',
       },
     },
   },
