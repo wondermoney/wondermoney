@@ -103,8 +103,7 @@ export function createCompanyInfoEndpoint(symbol: string) {
   })
 }
 
-const isoDatePattern = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-const isoDateOnlySchema = z.string().regex(isoDatePattern)
+const isoDateOnlySchema = z.iso.date()
 
 export const historicalPricePointSchema = z.object({
   adjClose: z.number().nullable(),

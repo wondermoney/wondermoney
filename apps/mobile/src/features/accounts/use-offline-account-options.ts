@@ -47,7 +47,9 @@ export function useOfflineAccountOptions() {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   })
-  const error = currencies.error ?? institutions.error
+  const accessError = [currencies.error, institutions.error].find((failure) => failure instanceof ApiError && failure.code === 'mfa-required')
+  const error = accessError ?? currencies.error ?? institutions.error
+  const institutionStatus = institutions.data ? undefined : institutions.isError ? 'error' as const : 'loading' as const
 
   useEffect(() => {
     if (error === handledError.current) return
@@ -60,10 +62,11 @@ export function useOfflineAccountOptions() {
   const isAccessTransition = errorCode === 'mfa-required'
   return {
     currencies,
+    institutionStatus,
     institutions,
     error,
     isAccessTransition,
-    isLoading: !runtime || currencies.isLoading || institutions.isLoading,
+    isLoading: !runtime || currencies.isLoading,
     refetch: async () => { await Promise.all([currencies.refetch(), institutions.refetch()]) },
   }
 }

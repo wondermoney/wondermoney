@@ -1,3 +1,5 @@
+import { inTimeZone } from '@/test/time-zone'
+
 import {
   archivedGoalsEndpoint,
   createGoalActivityEndpoint,
@@ -367,5 +369,25 @@ describe('debt strategy contract', () => {
   })
   it('strips fields the API adds', () => {
     expect(debtStrategyResponseSchema.parse({ ...debtStrategyFixture, unexpected: true })).toEqual(debtStrategyFixture)
+  })
+})
+
+describe('goal deadlines in a device calendar behind UTC', () => {
+  inTimeZone('America/Los_Angeles')
+
+  it('accepts tomorrow even after the UTC clock already reads tomorrow', () => {
+    const now = new Date('2026-07-20T03:00:00.000Z')
+    expect(parseGoalTargetDate('2026-07-20', now)).toBe('2026-07-20T07:00:00.000Z')
+    expect(parseGoalTargetDate('2026-07-19', now)).toBeNull()
+  })
+})
+
+describe('goal deadlines in a device calendar ahead of UTC', () => {
+  inTimeZone('Asia/Tokyo')
+
+  it('rejects today even before that date starts in UTC', () => {
+    const now = new Date('2026-07-20T20:00:00.000Z')
+    expect(parseGoalTargetDate('2026-07-21', now)).toBeNull()
+    expect(parseGoalTargetDate('2026-07-22', now)).toBe('2026-07-22T00:00:00.000Z')
   })
 })
