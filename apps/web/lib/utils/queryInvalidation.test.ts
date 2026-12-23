@@ -3,13 +3,18 @@ import assert from "node:assert/strict";
 import type { QueryClient } from "@tanstack/react-query";
 import { test } from "vitest";
 
+import { installmentPlanKeys } from "@/lib/api/installment-plans/keys";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
+  notRefetched,
   RECURRING_SCREENS,
+  refetchedTwice,
+  refetchesAfter,
   type Screen,
   screensRefetchedBy,
   SPENDING_SCREENS,
+  TRANSACTION_LIST_SCREENS,
   TRANSACTION_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
@@ -69,10 +74,10 @@ test("invalidateCategories refreshes the category lists and every spending total
   );
 });
 
-test("invalidateRecurring refreshes the bills calendar and both forecasts, not the rest of the budget", async () => {
+test("invalidateRecurring refreshes the bills calendar, both forecasts and transaction badges", async () => {
   await assertRefreshesOnce(
     (qc) => invalidateRecurring(qc),
-    [...RECURRING_SCREENS, "budgetForecast"],
+    [...RECURRING_SCREENS, ...TRANSACTION_LIST_SCREENS, "budgetForecast"],
   );
 });
 
@@ -102,4 +107,18 @@ test("invalidateBudgets refreshes route-backed budget overview data", async () =
     1,
     "budget edit/delete should refresh route-backed server component data",
   );
+});
+
+test("card activity refreshes installment matches, commitments and suggestions once", async () => {
+  const fetched = await refetchesAfter(
+    [
+      installmentPlanKeys.list(7),
+      installmentPlanKeys.detail(5),
+      installmentPlanKeys.suggestions(),
+      installmentPlanKeys.commitments(),
+    ],
+    invalidateAccounts,
+  );
+  assert.deepEqual(notRefetched(fetched), []);
+  assert.deepEqual(refetchedTwice(fetched), []);
 });

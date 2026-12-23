@@ -9,6 +9,7 @@ import {
   inScreenOrder,
   RECURRING_SCREENS,
   screensRefetchedBy,
+  TRANSACTION_LIST_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import {
@@ -25,9 +26,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const PROJECTIONS = inScreenOrder([...RECURRING_SCREENS, "budgetForecast"]);
+const SERIES_SCREENS = inScreenOrder([...RECURRING_SCREENS, ...TRANSACTION_LIST_SCREENS, "budgetForecast"]);
 
-test("confirming, dismissing or editing a series refreshes the bills calendar and both forecasts", async () => {
+test("confirming, dismissing or editing a series refreshes the bills calendar, both forecasts and transaction badges", async () => {
   apiMock.post.mockResolvedValue({ data: {} });
   apiMock.patch.mockResolvedValue({ data: {} });
 
@@ -44,6 +45,6 @@ test("confirming, dismissing or editing a series refreshes the bills calendar an
   ]) {
     const { refetched, twice } = await screensRefetchedBy(run);
     assert.deepEqual(twice, []);
-    assert.deepEqual(refetched, PROJECTIONS);
+    assert.deepEqual(refetched, SERIES_SCREENS);
   }
 });

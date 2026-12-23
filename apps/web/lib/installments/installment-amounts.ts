@@ -1,3 +1,5 @@
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
+
 /** The fewest and most installments a plan can have; the API enforces the same range. */
 export const MIN_INSTALLMENTS = 2;
 export const MAX_INSTALLMENTS = 120;
@@ -22,7 +24,7 @@ export function installmentAmounts(total: number, count: number): number[] {
   ) {
     return [];
   }
-  const totalCents = centsOf(total);
+  const totalCents = roundedHundredths(total);
   const baseCents = Math.floor(totalCents / count);
   // The API refuses a total that cannot give every installment a cent.
   if (baseCents < 1) return [];
@@ -31,19 +33,6 @@ export function installmentAmounts(total: number, count: number): number[] {
     { length: count },
     (_, index) => (index === count - 1 ? lastCents : baseCents) / 100,
   );
-}
-
-/**
- * A total in cents as the API stores it: rounded once, half away from zero, from the digits
- * of the number (`10.075` is 1008), never from the float `total * 100` (1007.4999…).
- */
-function centsOf(total: number): number {
-  const text = String(total);
-  // Exponent notation: a total under a millionth, which is no cent at all.
-  if (/e/i.test(text)) return Math.round(total * 100);
-  const [integer = '0', fraction = ''] = text.split('.');
-  const cents = Number(integer) * 100 + Number(fraction.slice(0, 2).padEnd(2, '0'));
-  return (fraction[2] ?? '0') >= '5' ? cents + 1 : cents;
 }
 
 /** The regular installment and the last one, which carries the rounding remainder. */

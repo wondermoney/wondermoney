@@ -1,14 +1,20 @@
 import type { RefinementCtx } from "zod";
 
-type OriginalTradePrice = {
+type TradeAmounts = {
+  hasFees: boolean;
+  feeAmount?: number;
   addOriginalCurrency: boolean;
   originalUnitPrice?: number | null;
   originalCurrencyId?: string;
 };
 
-/** An original price and its currency describe one amount and must be saved together. */
-export function requireOriginalTradePrice(t: (key: string) => string) {
-  return (value: OriginalTradePrice, ctx: RefinementCtx) => {
+/** Validate the optional amounts the user enabled on a trade. */
+export function validateTradeAmounts(t: (key: string) => string) {
+  return (value: TradeAmounts, ctx: RefinementCtx) => {
+    // A missing amount on edit would leave the previous fee in place.
+    if (value.hasFees && value.feeAmount == null) {
+      ctx.addIssue({ code: "custom", path: ["feeAmount"], message: t("invalid-amount") });
+    }
     if (!value.addOriginalCurrency) return;
     const invalid = value.originalUnitPrice == null || value.originalUnitPrice <= 0
       ? "invalid-amount"

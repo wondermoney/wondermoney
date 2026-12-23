@@ -11,6 +11,7 @@ import {
   LOAN_SCREENS,
   type Screen,
   screensRefetchedBy,
+  SPENDING_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import useCreateLoan from "../useCreateLoan";
@@ -50,6 +51,22 @@ const LOAN_5_CHANGES: LoanMutation[] = [
       runMutation(client, useUpdateLoan, { loanId: 5, payload: {} } as never),
   ],
   [
+    "add a balance adjustment",
+    (client) =>
+      runMutation(
+        client,
+        () => useLoanAdjustmentMutations(5).create,
+        {} as never,
+      ),
+  ],
+  [
+    "remove a rate period",
+    (client) => runMutation(client, () => useLoanRateMutations(5).remove, 9),
+  ],
+];
+
+const REPAYMENT_CHANGES: LoanMutation[] = [
+  [
     "link a repayment",
     (client) =>
       runMutation(client, useLinkLoanRepayment, {
@@ -74,22 +91,9 @@ const LOAN_5_CHANGES: LoanMutation[] = [
         repaymentLinkId: 9,
       }),
   ],
-  [
-    "add a balance adjustment",
-    (client) =>
-      runMutation(
-        client,
-        () => useLoanAdjustmentMutations(5).create,
-        {} as never,
-      ),
-  ],
-  [
-    "remove a rate period",
-    (client) => runMutation(client, () => useLoanRateMutations(5).remove, 9),
-  ],
 ];
 
-const MUTATIONS = [CREATE, ...LOAN_5_CHANGES];
+const MUTATIONS = [CREATE, ...LOAN_5_CHANGES, ...REPAYMENT_CHANGES];
 
 function mockApi() {
   apiMock.post.mockResolvedValue({ data: {} });
@@ -134,5 +138,14 @@ test("a change to a loan refreshes the list, the overview and everything on its 
       inScreenOrder([...NET_WORTH, ...LOAN_SCREENS]),
       name,
     );
+  }
+});
+
+test("repayment allocations refresh transaction rows, spending reports and budgets once", async () => {
+  mockApi();
+  for (const [name, run] of REPAYMENT_CHANGES) {
+    const { refetched, twice } = await screensRefetchedBy(run);
+    assert.deepEqual(twice, [], name);
+    assert.deepEqual(refetched, inScreenOrder([...SPENDING_SCREENS, ...LOAN_SCREENS]), name);
   }
 });

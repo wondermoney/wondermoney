@@ -9,6 +9,7 @@ import type {
 
 import {
   amountTolerance,
+  closeness,
   installmentTargets,
   isLinkableRow,
   linkCandidates,
@@ -271,4 +272,13 @@ describe("installmentTargets", () => {
       ],
     );
   });
+});
+
+test("a payment at a half cent matches the rounded installment exactly", () => {
+  const match = closeness(
+    row(1, "2026-10-05", -10.075),
+    installment({ amount: 10.08 }),
+  );
+  assert.equal(match.amount, 10.08);
+  assert.equal(match.amountDifference, 0);
 });

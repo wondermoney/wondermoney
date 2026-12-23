@@ -18,8 +18,13 @@ import { zLocaleNumber, zOptionalLocaleNumber } from "@/lib/utils/number";
 export const createTransactionFormSchema = (
   t: (key: string) => string,
   locale: string,
-) =>
-  z
+) => {
+  const noOriginalAmount = {
+    originalAmount: undefined,
+    originalCurrencyId: undefined,
+    exchangeRate: undefined,
+  };
+  const schema = z
     .object({
       transactionDate: z.date().default(new Date()),
       transactionTypeId: z.string().min(1, t("invalid-transaction-type")),
@@ -84,13 +89,18 @@ export const createTransactionFormSchema = (
     .transform(({ hasOriginalAmount, ...data }) =>
       hasOriginalAmount && data.originalAmount !== undefined
         ? data
-        : {
-            ...data,
-            originalAmount: undefined,
-            originalCurrencyId: undefined,
-            exchangeRate: undefined,
-          },
+        : { ...data, ...noOriginalAmount },
     );
+
+  // Discard unfinished inputs before their number parsers can reject a hidden field.
+  return z.preprocess(
+    (input: z.input<typeof schema>) =>
+      input && !input.hasOriginalAmount
+        ? { ...input, ...noOriginalAmount }
+        : input,
+    schema,
+  );
+};
 
 export type TransactionFormValues = z.infer<
   ReturnType<typeof createTransactionFormSchema>

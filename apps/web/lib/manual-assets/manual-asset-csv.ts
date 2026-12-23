@@ -103,37 +103,39 @@ export function parseManualAssetsCsv(
   text: string,
   options: { locale: string; today?: Date },
 ): ManualAssetImportParseResult {
-  const parsed = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), {
-    header: true,
-    skipEmptyLines: "greedy",
-    transformHeader: (header) => header.trim().toLowerCase(),
+  // Keep blanks until each record has a physical start line. Papa decodes
+  // quoted line breaks into the cells, so they also advance the next record.
+  const source = text.replace(/^\uFEFF/, "");
+  // Ignore blank lines during delimiter detection, especially in sparse
+  // semicolon-delimited files with decimal commas.
+  const { meta } = Papa.parse<string[]>(source, { preview: 10, skipEmptyLines: "greedy" });
+  const parsed = Papa.parse<string[]>(source, { delimiter: meta.delimiter });
+  let nextLine = 1;
+  const records = parsed.data.flatMap((cells) => {
+    const line = nextLine++;
+    for (const cell of cells) nextLine += cell.match(/\r\n|\r|\n/g)?.length ?? 0;
+    return cells.every((cell) => !cell.trim()) ? [] : [{ cells, line }];
   });
-  const mappedFields = (parsed.meta.fields ?? []).flatMap((header) => {
-    const field = HEADER_ALIASES[header];
-    return field ? [field] : [];
-  });
+  const headers = records.shift()?.cells ?? [];
+  const columns = headers.map((header) => HEADER_ALIASES[header.trim().toLowerCase()]);
+  const mappedFields = columns.filter(Boolean);
   const fields = new Set(mappedFields);
-  const duplicateField = fields.size !== mappedFields.length ||
-    Object.values(parsed.meta.renamedHeaders ?? {}).some((header) => HEADER_ALIASES[header]);
-  const invalidRows = parsed.errors.some(
-    (error) => error.type === "Quotes" || error.code === "TooManyFields",
-  );
+  const duplicateField = fields.size !== mappedFields.length;
+  const invalidRows = parsed.errors.some((error) => error.type === "Quotes") ||
+    records.some(({ cells }) => cells.length > headers.length);
   if (duplicateField || invalidRows) return { fileIssues: ["malformed-csv"], rows: [] };
   if (!REQUIRED_FIELDS.every((field) => fields.has(field))) {
     return { fileIssues: ["missing-columns"], rows: [] };
   }
-  if (parsed.data.length === 0) return { fileIssues: ["empty-file"], rows: [] };
-  if (parsed.data.length > MAX_MANUAL_ASSET_IMPORT_ROWS) {
+  if (records.length === 0) return { fileIssues: ["empty-file"], rows: [] };
+  if (records.length > MAX_MANUAL_ASSET_IMPORT_ROWS) {
     return { fileIssues: ["too-many-rows"], rows: [] };
   }
 
   const today = options.today ?? new Date();
   const latestDay = new Date(today.getTime() + 86_400_000).toISOString().slice(0, 10);
-  const rows = parsed.data.map((record, index): ManualAssetImportRowResult => {
-    const cell = (field: keyof ManualAssetImportRow) => {
-      const header = Object.keys(record).find((key) => HEADER_ALIASES[key] === field);
-      return (header ? record[header] : undefined)?.trim() ?? "";
-    };
+  const rows = records.map(({ cells, line }): ManualAssetImportRowResult => {
+    const cell = (field: keyof ManualAssetImportRow) => cells[columns.indexOf(field)]?.trim() ?? "";
     const issues: ManualAssetImportIssue[] = [];
 
     const name = cell("name");
@@ -158,7 +160,7 @@ export function parseManualAssetsCsv(
 
     return {
       issues,
-      line: index + 2,
+      line,
       row:
         issues.length === 0 && value !== null
           ? {

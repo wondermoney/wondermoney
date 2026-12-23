@@ -68,3 +68,19 @@ test("refuses a file without the required columns, an empty file and an oversize
   const many = ["Name,Kind,Value,Currency", ...Array.from({ length: MAX_MANUAL_ASSET_IMPORT_ROWS + 1 }, (_, index) => `Asset ${index},other,1,EUR`)].join("\n");
   assert.deepEqual(parseManualAssetsCsv(many, { locale: "en", today }).fileIssues, ["too-many-rows"]);
 });
+
+test("reports physical CSV lines after blank lines and quoted multiline fields", () => {
+  const result = parseManualAssetsCsv(
+    'Name,Kind,Value,Currency\r\n\r\n"North\r\nFlat",property,20,EUR\r\nBad,other,xx,EUR',
+    { locale: "en", today },
+  );
+  assert.deepEqual(result.rows.map((row) => row.line), [3, 5]);
+});
+
+test("blank lines do not change delimiter detection for a localized file", () => {
+  const csv = "\uFEFFName;Kind;Value;Currency\n" + "\n".repeat(7) +
+    "Flat;property;20,45;EUR\nBad;other;xx;EUR";
+  const result = parseManualAssetsCsv(csv, { locale: "pt", today });
+  assert.equal(result.rows[0]?.row?.value, 20.45);
+  assert.deepEqual(result.rows.map((row) => row.line), [9, 10]);
+});
