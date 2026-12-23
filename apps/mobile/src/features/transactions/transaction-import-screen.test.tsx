@@ -42,7 +42,7 @@ describe('TransactionImportScreen', () => {
 
   it('enables choose-file once an account is selected and invokes onPickFile', async () => {
     const onPickFile = jest.fn()
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, onPickFile })
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'legacy', onPickFile })
     const button = view.getByRole('button', { name: 'Choose file' })
     expect(button).not.toBeDisabled()
     await fireEvent.press(button)
@@ -105,7 +105,7 @@ describe('TransactionImportScreen', () => {
   })
 
   it('keeps the file picker off while it looks for an unfinished import', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, checkingResume: true })
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'legacy', checkingResume: true })
     expect(view.getByRole('button', { name: 'Choose file' })).toBeDisabled()
   })
 

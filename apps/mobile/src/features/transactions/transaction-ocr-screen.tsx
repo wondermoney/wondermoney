@@ -6,6 +6,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
+import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -19,7 +20,7 @@ import { FormNotice, TextField } from './form-field'
 import type { SettlementCurrencyDto, TransactionTypeDto } from './manual-transaction-contract'
 import { formatManualTransactionType } from './manual-transaction-types'
 import { SelectField } from './select-field'
-import type { TransactionOcrScanDto } from './transaction-ocr-contract'
+import { parseTransactionOcrDate, type TransactionOcrScanDto } from './transaction-ocr-contract'
 import type { ConfirmTransactionOcrInput, TransactionOcrPhase } from './use-transaction-ocr'
 
 /** Progress of a "resend verification email" request made from the unverified-email failure. */
@@ -31,6 +32,7 @@ export type TransactionOcrScreenProps = Readonly<{
   types: readonly TransactionTypeDto[]
   currencies: readonly SettlementCurrencyDto[]
   metadataLoading: boolean
+  onRetryMetadata?: () => void | Promise<void>
   onPickFile: () => void | Promise<void>
   onConfirm: (input: ConfirmTransactionOcrInput) => void | Promise<void>
   onReject: () => void | Promise<void>
@@ -51,6 +53,7 @@ export function TransactionOcrScreen({
   types,
   currencies,
   metadataLoading,
+  onRetryMetadata,
   onPickFile,
   onConfirm,
   onReject,
@@ -91,6 +94,7 @@ export function TransactionOcrScreen({
               types={types}
               currencies={currencies}
               metadataLoading={metadataLoading}
+              onRetryMetadata={onRetryMetadata}
               onConfirm={onConfirm}
               onReject={onReject}
             />
@@ -159,6 +163,7 @@ type ReviewFormProps = Readonly<{
   types: readonly TransactionTypeDto[]
   currencies: readonly SettlementCurrencyDto[]
   metadataLoading: boolean
+  onRetryMetadata?: () => void | Promise<void>
   onConfirm: (input: ConfirmTransactionOcrInput) => void | Promise<void>
   onReject: () => void | Promise<void>
 }>
@@ -166,7 +171,7 @@ type ReviewFormProps = Readonly<{
 /** Keyed by scan.transactionOcrImportId in the parent so every field initializes directly from
  * the scan (no effect-driven prefill, matching this repo's key-remount convention for
  * loaded-data forms, e.g. account-edit-screen.tsx's AccountEditForm). */
-function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, metadataLoading, onConfirm, onReject }: ReviewFormProps) {
+function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, metadataLoading, onRetryMetadata, onConfirm, onReject }: ReviewFormProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [accountId, setAccountId] = useState<number | null>(null)
@@ -182,16 +187,20 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const parsedAmount = parseDecimalInput(amount, locale)
   const settlementAmount = parsedAmount !== null && Number(parsedAmount) > 0 ? parsedAmount : null
   const amountError = amount.trim() !== '' && settlementAmount === null ? t('transactionCreate.errors.amount') : null
-  const canConfirm = accountId !== null && typeId !== null && currencyId !== null && settlementAmount !== null && !busy
+  const dateValid = parseTransactionOcrDate(date) !== null
+  const account = accounts.find((option) => option.accountId === accountId)
+  const type = types.find((option) => option.transactionTypeKey === typeId)
+  const currency = currencies.find((option) => option.currencyKey === currencyId)
+  const canConfirm = Boolean(account && type && currency && settlementAmount && dateValid && !busy)
 
   const submit = () => {
-    if (!canConfirm || accountId === null || typeId === null || currencyId === null || settlementAmount === null) return
+    if (!canConfirm || !account || !type || !currency || settlementAmount === null) return
     void onConfirm({
-      accountId,
-      transactionTypeId: typeId,
+      accountId: account.accountId,
+      transactionTypeId: type.transactionTypeKey,
       transactionDate: date,
       settlementAmount,
-      settlementCurrencyId: currencyId,
+      settlementCurrencyId: currency.currencyKey,
       ...(merchantEdited || !scan.transactionInfo.transactionMerchantId
         ? { newMerchantName: merchantName }
         : { existingMerchantId: scan.transactionInfo.transactionMerchantId }),
@@ -203,9 +212,13 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
     <View style={styles.form}>
       <Text accessibilityRole="header" variant="section">{t('transactionOcr.reviewTitle')}</Text>
       {metadataLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('transactionOcr.metadataLoading')}</Text> : null}
+      {onRetryMetadata ? (
+        <Notice action={<Button label={t('common.retry')} onPress={onRetryMetadata} size="sm" variant="outline" />} message={t('transactionCreate.metadataError')} />
+      ) : null}
       <SelectField label={t('transactionOcr.account')} placeholder={t('transactionCreate.choose')} options={accounts.map((account) => ({ value: account.accountId, label: account.accountName ?? t('accounts.unnamed') }))} value={accountId} onChange={setAccountId} disabled={busy} />
       <SelectField label={t('transactionOcr.type')} placeholder={t('transactionCreate.choose')} options={types.map((type) => ({ value: type.transactionTypeKey, label: formatManualTransactionType(t, type.name) }))} value={typeId} onChange={setTypeId} disabled={busy} />
       <DateField label={t('transactionOcr.date')} value={date || null} onChange={(value) => setDate(value ?? '')} disabled={busy} testID="transaction-ocr-date" />
+      {date !== '' && !dateValid ? <FormNotice tone="destructive">{t('transactionCreate.errors.date')}</FormNotice> : null}
       <TextField label={t('transactionOcr.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!busy} invalid={amountError !== null} />
       {amountError ? <FormNotice tone="destructive">{amountError}</FormNotice> : null}
       <SelectField label={t('transactionOcr.currency')} placeholder={t('transactionCreate.choose')} options={currencies.map((currency) => ({ value: currency.currencyKey, label: currency.code }))} value={currencyId} onChange={setCurrencyId} disabled={busy} />

@@ -201,6 +201,7 @@ function rowFor(line: YnabLine, context: RowContext): ParsedImportRow {
   if (!context.label) return { error: 'Missing account', raw, sourceRow };
   const date = line.date ? parseOrderedDate(line.date, context.order) : undefined;
   if (!date) return { error: 'Unreadable date', raw, sourceRow };
+  if (!line.inflow && !line.outflow) return { error: 'Unreadable amount', raw, sourceRow };
   const inflow = parseRegisterAmount(line.inflow, context.decimal);
   const outflow = parseRegisterAmount(line.outflow, context.decimal);
   if (inflow === undefined || outflow === undefined) return { error: 'Unreadable amount', raw, sourceRow };

@@ -80,13 +80,12 @@ const todayDateOnly = (now: Date): string => {
   return `${year}-${month}-${day}`
 }
 
-const parsePastOrPresentDate = (value: string, now: Date): string => {
-  const parsed = dateOnly.parse(value)
-  const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > todayDateOnly(now)) {
-    throw new Error('Transaction date must be a real, nonfuture date.')
-  }
-  return instant.toISOString()
+export function parseTransactionOcrDate(day: string, now = new Date()): string | null {
+  if (!dateOnly.safeParse(day).success || day > todayDateOnly(now)) return null
+  const instant = new Date(`${day}T12:00:00.000Z`)
+  if (!Number.isFinite(instant.getTime())) return null
+  const iso = instant.toISOString()
+  return iso.slice(0, 10) === day ? iso : null
 }
 
 /** Resolves an edited, OCR-prefilled draft into the exact confirm-endpoint body
@@ -96,7 +95,8 @@ export function freezeConfirmTransactionOcr(draft: ConfirmTransactionOcrDraft, n
   const transactionOcrImportId = positiveId.parse(draft.transactionOcrImportId)
   const accountId = positiveId.parse(draft.accountId)
   const transactionTypeId = positiveId.parse(draft.transactionTypeId)
-  const transactionDate = parsePastOrPresentDate(draft.transactionDate, now)
+  const transactionDate = parseTransactionOcrDate(draft.transactionDate, now)
+  if (transactionDate === null) throw new Error('Transaction date must be a real, nonfuture date.')
   const settlementAmount = unsignedPositiveAmount.parse(draft.settlementAmount)
   const settlementCurrencyId = positiveId.parse(draft.settlementCurrencyId)
   const existingMerchantId = draft.existingMerchantId == null ? null : positiveId.parse(draft.existingMerchantId)

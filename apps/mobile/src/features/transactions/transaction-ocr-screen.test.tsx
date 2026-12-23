@@ -109,6 +109,45 @@ describe('TransactionOcrScreen', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
+  it('keeps confirm disabled for a date that would be rejected by the write contract', async () => {
+    const onConfirm = jest.fn()
+    const { view, t } = await renderScreen({ phase: 'review', scan }, { onConfirm })
+    await chooseAccountTypeAndCurrency(view)
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-30')
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    expect(view.getByText(t('transactionCreate.errors.date'))).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Date'), '2999-01-01')
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-28')
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ transactionDate: '2026-02-28' }))
+  })
+
+  it('requires a new currency if the scan names one the server cannot use', async () => {
+    const onConfirm = jest.fn()
+    const scanWithUnknownCurrency = { ...scan, transactionInfo: { ...scan.transactionInfo, settlementCurrencyId: 99 } }
+    const { view } = await renderScreen({ phase: 'review', scan: scanWithUnknownCurrency }, { onConfirm })
+    for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment']] as const) {
+      await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+      await fireEvent.press(view.getByRole('radio', { name: option }))
+    }
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    expect(onConfirm).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementCurrencyId: 2 }))
+  })
+
+  it('lets the user retry required data while keeping the scanned receipt in review', async () => {
+    const onRetryMetadata = jest.fn()
+    const { view } = await renderScreen({ phase: 'review', scan }, { currencies: [], onRetryMetadata })
+    expect(view.getByLabelText('Amount')).toHaveDisplayValue('12.5')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Merchant')).toHaveDisplayValue('Corner shop')
+  })
+
   it('submits newMerchantName when the merchant name is edited', async () => {
     const onConfirm = jest.fn()
     const { view } = await renderScreen({ phase: 'review', scan }, { onConfirm })
