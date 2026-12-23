@@ -13,13 +13,11 @@ import { Appuser } from '@entity/Appuser';
 import type { HouseholdRole } from '@entity/AppuserTenant';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
-import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionImportRow, TransactionImportRowDecision, TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { type StatementExtraction, TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
-import { TransactionType } from '@entity/TransactionType';
 import { assertAccountsWritable, assertAccountWritable, loadAccountAccess, writableAccountKeys } from '@service/account/account-access';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
@@ -40,6 +38,7 @@ import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFo
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
 
+import { genericCsvOptions } from './generic-csv-options';
 import { assertOpenForImport } from './import-account';
 import { importAccountBalances } from './import-account-balances';
 import { importFileName } from './import-file-name';
@@ -627,22 +626,13 @@ export class TransactionImportService {
   private async readFile(session: TransactionImportSession, accountCurrency: string): Promise<null | transactionImport.ImportParseResult> {
     try {
       const buffer = await getLimitedCsvObjectBuffer({ bucket: session.s3Bucket, key: session.s3Key }, { getObjectBuffer: (bucket, key) => this.storage.getObjectBuffer(bucket, key), getObjectSize: (bucket, key) => this.storage.getObjectSize(bucket, key) });
-      // The file decides too: an OFX/QFX upload read as a statement is still OFX, a CAMT.053
-      // export is still CAMT.053, and the older WonderMoney CSV template (whose columns no bank
-      // export has) is read by its own adapter.
+      // The file decides, whatever the client took it for: see `detectImportFormat`.
       const bytes = new Uint8Array(buffer);
-      if (session.format === 'statement' && transactionImport.isOfxFile(bytes)) session.format = 'ofx';
-      else if (session.format === 'statement' && transactionImport.isGenericCsvTemplate(bytes)) session.format = 'generic-csv';
-      else if (session.format === 'statement' && transactionImport.isQifFile(bytes)) session.format = 'qif';
-      else if (session.format === 'statement' && transactionImport.isCamt053File(bytes)) session.format = 'camt053';
-      else if (session.format === 'statement' && transactionImport.isYnabFile(bytes)) session.format = 'ynab';
-      else if (session.format === 'statement' && transactionImport.isActualFile(bytes)) session.format = 'actual';
-      // A `.xml` upload can be either XML format; the content decides.
-      else if (session.format === 'camt053' && transactionImport.isOfxFile(bytes)) session.format = 'ofx';
+      session.format = transactionImport.detectImportFormat(bytes, session.format);
       const adapter = this.adapters[session.format];
       if (!adapter) throw new StatementUnreadableError('unreadable');
       const language = session.format === 'statement' ? (await this.em.findOne(Appuser, { appuserKey: keyOf(session.appuserKey, 'appuserKey')! }, { fields: ['language'] }))?.language : undefined;
-      const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await this.genericCsvOptions() : {}), ...(session.options ?? {}) };
+      const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await genericCsvOptions(this.em) : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
       session.status = SESSION_STATUS.FAILED;
@@ -722,21 +712,6 @@ export class TransactionImportService {
     } catch (error) {
       logger.warn({ error, session: session.publicId }, 'Could not delete an uploaded import file');
     }
-  }
-
-  /**
-   * The generic CSV template names its transaction types and currencies by number. The adapter is
-   * pure, so the session resolves them here, once per read, and hands it the names and codes.
-   */
-  private async genericCsvOptions(): Promise<{ currencies: Record<string, string>; transactionTypes: Record<string, string> }> {
-    const [types, currencies] = await Promise.all([
-      this.em.find(TransactionType, {}, { fields: ['transactionTypeKey', 'name'] }),
-      this.em.find(Currency, {}, { fields: ['currencyKey', 'code'] }),
-    ]);
-    return {
-      currencies: Object.fromEntries(currencies.map((currency) => [String(currency.currencyKey), currency.code])),
-      transactionTypes: Object.fromEntries(types.map((type) => [String(type.transactionTypeKey), type.name])),
-    };
   }
 
   /**

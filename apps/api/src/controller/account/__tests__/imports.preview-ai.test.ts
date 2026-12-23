@@ -59,7 +59,7 @@ describe('account CSV preview with AI hidden', () => {
     await previewAccountCsvImport(request({ aiHidden: true }), { json } as unknown as Response, vi.fn());
 
     expect(mocks.detectStatement).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ allowed: false }) }));
-    expect(json).toHaveBeenCalledWith({ source: 'none', totalRows: 0 });
+    expect(json).toHaveBeenCalledWith({ format: 'statement', source: 'none', totalRows: 0 });
   });
 
   it('allows the model again once the switch is off', async () => {
@@ -79,7 +79,7 @@ describe('account CSV preview with AI hidden', () => {
     await previewAccountCsvImport(request({ aiHidden: false }), { json } as unknown as Response, vi.fn());
 
     expect(mocks.detectStatement).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ allowed: false }) }));
-    expect(json).toHaveBeenCalledWith({ source: 'none', totalRows: 0 });
+    expect(json).toHaveBeenCalledWith({ format: 'statement', source: 'none', totalRows: 0 });
   });
 
   it('tells an unverified account why AI was not asked, but not one that hid AI', async () => {

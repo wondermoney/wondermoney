@@ -13,6 +13,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import type { Enqueue } from '@service/queue/enqueue';
 
+import { previewImportFile } from '../import-preview.service';
 import { TransactionImportService, type TransactionImportStorage } from '../transaction-import.service';
 
 /*
@@ -125,6 +126,30 @@ describe('staged generic CSV import', () => {
       { amount: 1500, currency: 'EUR', date: '2026-01-31', description: 'Salary', merchant: 'Employer', type: 'DEPOSIT' },
       { amount: -12, currency: 'EUR', date: '2026-02-03', description: '', merchant: 'Coffee shop', type: 'PAYMENT' },
     ]);
+  });
+
+  it('previews the rows it imports: the same amounts, signs, dates and currencies, by the instance\'s own type codes', async () => {
+    const ctx = setup();
+    const file = [
+      'date,amount,currencyKey,merchant,description,internalTransactionId,transactionTypeKey',
+      ...Object.values(types).map((type, index) => `2026-01-0${index + 1},10.5${index},,${type.name},,int-${index},${type.transactionTypeKey}`),
+      `2026-02-01,-7,${household.currency.currencyKey},Refund,,int-90,${types.DEPOSIT.transactionTypeKey}`,
+      '2026-02-02,3,,Bad,,int-91,999999',
+    ].join('\n');
+    // Columns a client chose for it do not change how it reads, in the preview or the import.
+    const mapping = { columns: { amount: 1, date: 0, description: 3 }, dateFormat: 'YMD' as const, decimalSeparator: '.' as const, headerRowIndex: 0, invertAmounts: true };
+    const preview = await previewImportFile(db.em(), { accountCurrency: 'EUR', buffer: Buffer.from(file), mapping });
+
+    const view = await staged(ctx, file, 'statement');
+    await commitAndRun(ctx, view.session.id);
+    const stored = await storedTransactions();
+
+    expect(preview).toMatchObject({ format: 'generic-csv', invalidRows: 1, source: 'bank', totalRows: stored.length });
+    expect(preview.mapping).toBeUndefined();
+    expect(preview.sample).toEqual(stored.slice(0, 5).map(({ amount, currency, date, merchant }) => ({ amount, currency, date, description: merchant })));
+    expect(preview.sample.find((row) => row.description === 'PAYMENT')?.amount).toBe(-10.54);
+    expect(preview.sample.find((row) => row.description === 'DEPOSIT')?.amount).toBe(10.51);
+    expect([preview.firstDate, preview.lastDate]).toEqual([stored[0]?.date, stored.at(-1)?.date]);
   });
 
   it('reads the date formats, the currency column and the quoted fields the one-step import read', async () => {

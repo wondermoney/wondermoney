@@ -1139,3 +1139,74 @@ test("an OpenAI-compatible provider is named generically, and the profile is rea
   );
   assert.ok(mocks.providerEnabled.includes(true));
 });
+
+test.each([
+  ["ofx", "import-ofx-ready"],
+  ["qif", "import-qif-ready"],
+  ["ynab", "import-ynab-ready"],
+] as const)(
+  "a file whose content is %s skips the columns, whatever its name",
+  async (format, ready) => {
+    presignAnswers(false);
+    mocks.preview.mockResolvedValue({
+      data: {
+        ambiguousDateFormat: false,
+        format,
+        headers: [],
+        invalidRows: 0,
+        sample: [],
+        source: "none",
+        totalRows: 0,
+      },
+    });
+    renderModal(manualAccount);
+
+    const user = await pickFile("export.csv");
+    assert.ok(await screen.findByText(messages[ready]));
+    assert.equal(screen.queryByTestId("statement-preview"), null);
+    await user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+
+    await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+    assert.deepEqual(mocks.createImport.mock.calls[0], [
+      {
+        accountId: "3",
+        fileName: "export.csv",
+        format,
+        key: "account-3-upload.csv",
+        mapping: undefined,
+      },
+    ]);
+  },
+);
+
+test("the WonderMoney CSV template is previewed without columns and staged without a mapping", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(
+    previewOf({
+      format: "generic-csv",
+      headers: [],
+      mapping: undefined,
+      source: "bank",
+    }),
+  );
+  renderModal(manualAccount);
+
+  const user = await pickFile("template.csv");
+  const preview = await screen.findByTestId("statement-preview");
+  assert.ok(
+    preview.textContent?.includes(messages["import-statement-source-template"]),
+  );
+  assert.equal(screen.queryByText(messages["import-statement-adjust"]), null);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+
+  await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+  assert.equal(
+    (mocks.createImport.mock.calls[0] as unknown[] as { mapping?: unknown }[])[0]
+      .mapping,
+    undefined,
+  );
+});

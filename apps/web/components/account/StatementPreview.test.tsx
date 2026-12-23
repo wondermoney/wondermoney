@@ -107,3 +107,37 @@ test("clearing the only one of the two columns keeps both pickers", async () => 
   assert.equal(hasPicker(DEBIT), true);
   assert.equal(hasPicker(CREDIT), true);
 });
+
+test.each([
+  ["DMY", "import-statement-ambiguous-dates-dmy"],
+  ["MDY", "import-statement-ambiguous-dates-mdy"],
+] as const)(
+  "dates that could be either say they are read %s, with picked columns too",
+  (dateFormat, message) => {
+    const mapping: StatementMapping = {
+      columns: { amount: 2, date: 0, description: 1 },
+      dateFormat,
+      decimalSeparator: ",",
+      headerRowIndex: 0,
+      invertAmounts: false,
+    };
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <StatementPreview
+          mapping={mapping}
+          onMappingChange={() => {}}
+          preview={{
+            ambiguousDateFormat: true,
+            headers: HEADERS,
+            invalidRows: 0,
+            mapping,
+            sample: [],
+            source: "person",
+            totalRows: 3,
+          }}
+        />
+      </NextIntlClientProvider>,
+    );
+    assert.ok(screen.getByText(messages[message]));
+  },
+);
