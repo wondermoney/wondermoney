@@ -35,6 +35,22 @@ describe('BudgetYearScreen', () => {
     expect(view.getByText('Full year')).toBeOnTheScreen()
   })
 
+  it('retries the year-to-date read without interrupting the full-year figures', async () => {
+    const i18n = await initMobileI18n('en')
+    const onRetry = jest.fn()
+    const onRetryToDate = jest.fn()
+    const view = await render(
+      <I18nextProvider i18n={i18n}>
+        <BudgetYearScreen state={{ status: 'loaded', year: full, toDate: null, toDateStatus: 'error' }} onBack={jest.fn()} onRetry={onRetry} onRetryToDate={onRetryToDate} />
+      </I18nextProvider>,
+    )
+    expect(view.getByText('Full year')).toBeOnTheScreen()
+    expect(view.getByText('Could not load year-to-date figures.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryToDate).toHaveBeenCalledTimes(1)
+    expect(onRetry).not.toHaveBeenCalled()
+  })
+
   it('lists each category with its subcategories and annual figures, as web does', async () => {
     const { view } = await renderScreen({ status: 'loaded', year: full, toDate })
     expect(view.getByText('Home')).toBeOnTheScreen()

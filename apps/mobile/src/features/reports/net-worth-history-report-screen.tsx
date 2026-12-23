@@ -76,15 +76,16 @@ export function NetWorthHistoryReportBody({ state, currencyCode, exportState, on
   } else {
     const { report } = state
     // The screen reader hears the amount behind the arrow, too.
-    const trendLabel = report.trend.percent === null
-      ? t('reports.netWorthHistory.trendNoBasis', { delta: money(report.trend.delta) })
-      : t('reports.netWorthHistory.trend', { delta: money(report.trend.delta), percent: percent(report.trend.percent) })
+    const { trend } = report
+    const trendLabel = !trend ? undefined : (trend.percent === null
+      ? t('reports.netWorthHistory.trendNoBasis', { delta: money(trend.delta) })
+      : t('reports.netWorthHistory.trend', { delta: money(trend.delta), percent: percent(trend.percent) }))
     actions = (
       <>
         {exportAction}
-        {report.points.length >= 2 ? (
+        {trend ? (
           <View accessible accessibilityLabel={trendLabel}>
-            <ReportTrend percentage={report.trend.percent} value={report.trend.delta} />
+            <ReportTrend percentage={trend.percent} value={trend.delta} />
           </View>
         ) : null}
       </>

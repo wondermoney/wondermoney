@@ -29,8 +29,8 @@ describe('net-worth history report view model', () => {
   })
 
   it('treats fewer than two points as no trend', () => {
-    expect(mapNetWorthHistoryReport({ data: [] }).trend).toEqual({ delta: 0, percent: null })
-    expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toEqual({ delta: 0, percent: null })
+    expect(mapNetWorthHistoryReport({ data: [] }).trend).toBeNull()
+    expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toBeNull()
   })
 
   it('withholds the percentage when the previous value was zero rather than calling it 0%', () => {

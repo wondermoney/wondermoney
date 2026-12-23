@@ -19,8 +19,8 @@ export type CreditCardStatementState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'invalid-response' }
-  | { status: 'empty' }
-  | { status: 'loaded'; statement: CreditCardStatementDto; statements: CreditCardStatementDto[]; creditLimit: number | null }
+  | { status: 'empty'; stale?: boolean; refreshing?: boolean }
+  | { status: 'loaded'; statement: CreditCardStatementDto; statements: CreditCardStatementDto[]; creditLimit: number | null; stale?: boolean; refreshing?: boolean }
 
 function formatStatementDate(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00Z`)
@@ -116,6 +116,12 @@ export function CreditCardStatementSection({ state, currency, locale, accountId,
 
   return (
     <Section title={t('creditCardStatement.title')} variant="open" testID="credit-card-statement">
+      {'stale' in state && state.stale ? (
+        <Notice
+          action={onRetry ? <Button label={t('common.retry')} loading={state.refreshing} onPress={onRetry} size="sm" variant="outline" /> : null}
+          message={t('creditCardStatement.stale')}
+        />
+      ) : null}
       {body}
     </Section>
   )

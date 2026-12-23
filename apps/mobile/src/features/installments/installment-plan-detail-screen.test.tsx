@@ -43,6 +43,14 @@ describe('InstallmentPlanDetailScreen', () => {
     expect(view.getByText('In 4 installments')).toBeOnTheScreen()
   })
 
+  it('can refresh a stale plan while keeping the schedule visible', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderScreen({ state: { status: 'loaded', plan: planDetailFixture, stale: true }, onRetry })
+    expect(view.getByTestId('installment-plan-schedule')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
   it('lists every installment with its date, statement due date and status', async () => {
     const { view } = await renderScreen()
     const schedule = within(view.getByTestId('installment-plan-schedule'))

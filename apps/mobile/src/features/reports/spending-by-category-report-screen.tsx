@@ -32,7 +32,7 @@ export type SpendingByCategoryReportViewState =
   | { status: 'error' }
   | { status: 'invalid-response' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; report: SpendingByCategoryReportViewModel; trendReady: boolean; refreshing?: boolean; completeness?: AmountsCompleteness }
+  | { status: 'loaded'; report: SpendingByCategoryReportViewModel; refreshing?: boolean; completeness?: AmountsCompleteness }
 
 export type SpendingByCategoryReportBodyProps = {
   state: SpendingByCategoryReportViewState
@@ -89,7 +89,7 @@ export function SpendingByCategoryReportBody({ state, currencyCode, exportState,
   } else if (state.status === 'error' || state.status === 'invalid-response') {
     content = <ReportSectionFailure invalid={state.status === 'invalid-response'} onRetry={onRefresh} />
   } else {
-    const { report, trendReady } = state
+    const { report } = state
     actions = (
       <>
         {exportAction}
@@ -97,7 +97,7 @@ export function SpendingByCategoryReportBody({ state, currencyCode, exportState,
           <Text tone="muted" variant="label">{t('reports.spendingByCategory.total')}</Text>
           <Amount currency={currencyCode} locale={locale} value={report.total} />
         </View>
-        {trendReady ? (
+        {report.trend ? (
           <ReportTrend
             direction="positive-is-down"
             label={t('reports.trend.vsPriorPeriod')}

@@ -2068,6 +2068,7 @@
     "interestSaved": "Interessi risparmiati",
     "never": "Non si estingue",
     "payoffLoading": "Caricamento della proiezione di estinzione",
+    "payoffStale": "Impossibile aggiornare. È visibile la proiezione di estinzione precedente.",
     "payoffUnavailable": "La proiezione di estinzione al momento non è disponibile."
   },
   "loanRepayment": {
@@ -3049,6 +3050,8 @@
     "expensesPlanned": "Uscite totali previste",
     "yearlyResult": "Risultato annuale previsto",
     "comparison": "Da inizio anno rispetto all'anno intero",
+    "toDateLoading": "Caricamento dei dati da inizio anno…",
+    "toDateError": "Impossibile caricare i dati da inizio anno.",
     "yearToDate": "Da inizio anno",
     "fullYear": "Anno intero",
     "categories": "Categorie",
@@ -5227,7 +5230,7 @@
       "liabilities": "Passività",
       "emptyTitle": "Ancora nessuna cronologia",
       "emptyMessage": "Il patrimonio netto si riempirà man mano che i conti registrano attività",
-      "trendNoBasis": "{{delta}}, senza un mese precedente da confrontare",
+      "trendNoBasis": "{{delta}} rispetto al mese scorso",
       "netWorth": "Patrimonio netto"
     },
     "spendingByCategory": {
@@ -5241,6 +5244,7 @@
       "trendNoBasis": "{{delta}}, senza un periodo precedente da confrontare"
     },
     "cashflow": {
+      "stale": "Impossibile aggiornare. Sono visibili i dati caricati in precedenza.",
       "title": "Flusso di cassa",
       "subtitle": "Entrate e uscite nel tempo.",
       "loading": "Caricamento del flusso di cassa",
@@ -5608,6 +5612,7 @@
   },
   "creditCardStatement": {
     "title": "Estratto conto attuale",
+    "stale": "Impossibile aggiornare. Sono visibili gli estratti conto caricati in precedenza.",
     "loading": "Caricamento dell'estratto conto…",
     "error": "Impossibile caricare questo estratto conto. Trascina verso il basso per aggiornare e riprovare.",
     "invalidResponse": "Non è stato possibile verificare l'estratto conto, quindi non viene mostrato.",
@@ -5664,6 +5669,7 @@
       "unmatched": "Non abbinata"
     },
     "detail": {
+      "accessUnavailable": "Impossibile verificare l’accesso a questa carta. Le modifiche non sono disponibili.",
       "loading": "Caricamento del piano rateale…",
       "descriptor": "Acquistato il {{date}} · {{total}} rate",
       "totalMeta": "In {{total}} rate",

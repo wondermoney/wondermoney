@@ -58,10 +58,10 @@ export function BudgetEditScreen(props: Props) {
   if (props.state.status === 'access-transition') return null
   if (props.state.status === 'loading') return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}><FormBar closeLabel={t('common.close')} onClose={props.onBack} title={t('budgetEdit.title')} /><View accessibilityRole="progressbar" accessibilityLabel={t('budgetEdit.loading')} style={styles.center}><Text tone="muted" variant="meta">{t('budgetEdit.loading')}</Text></View></SafeAreaView>
   if (props.state.status !== 'loaded' && props.state.status !== 'refresh-error') return <EditFailure status={props.state.status} onBack={props.onBack} onRetry={props.onRetry} palette={palette} />
-  return <BudgetEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} palette={palette} />
+  return <BudgetEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} refreshing={props.state.refreshing} palette={palette} />
 }
 
-function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state' | 'onRetry'> & { model: BudgetEditModel; stale: boolean; palette: Palette }) {
+function BudgetEditForm({ model, stale, refreshing, onBack, onRetry, onSaveMetadata, onDeleteBudget, deletePending = false, pending, palette }: Omit<Props, 'state'> & { model: BudgetEditModel; stale: boolean; refreshing?: boolean; palette: Palette }) {
   const { t } = useTranslation()
   const [savedName, setSavedName] = useState(model.name)
   const [savedDescription, setSavedDescription] = useState(model.description ?? '')
@@ -141,7 +141,9 @@ function BudgetEditForm({ model, stale, onBack, onSaveMetadata, onDeleteBudget, 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <Text tone="muted" variant="meta">{t('budgetEdit.helper')}</Text>
-          {stale ? <Notice message={t('budgetEdit.stale')} /> : null}
+          {stale ? (
+            <Notice action={<Button disabled={locked} label={t('common.retry')} loading={refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('budgetEdit.stale')} />
+          ) : null}
           {failure ? <Notice message={t(`budgetEdit.failures.${failure}`)} tone="destructive" /> : null}
           {deleteFailure ? <Notice message={t(`budgetEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           <FormGroup>

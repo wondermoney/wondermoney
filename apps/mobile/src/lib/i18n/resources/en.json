@@ -2068,6 +2068,7 @@
     "interestSaved": "Interest saved",
     "never": "Does not pay off",
     "payoffLoading": "Loading payoff projection",
+    "payoffStale": "Could not refresh. Showing the previous payoff projection.",
     "payoffUnavailable": "The payoff projection is unavailable right now."
   },
   "loanRepayment": {
@@ -3049,6 +3050,8 @@
     "expensesPlanned": "Total expenses planned",
     "yearlyResult": "Yearly result planned",
     "comparison": "Year-to-date vs. full year",
+    "toDateLoading": "Loading year-to-date figures…",
+    "toDateError": "Could not load year-to-date figures.",
     "yearToDate": "Year to date",
     "fullYear": "Full year",
     "categories": "Categories",
@@ -5227,7 +5230,7 @@
       "liabilities": "Liabilities",
       "emptyTitle": "No history yet",
       "emptyMessage": "Net worth will populate as accounts report activity",
-      "trendNoBasis": "{{delta}} with no earlier month to compare",
+      "trendNoBasis": "{{delta}} since last month",
       "netWorth": "Net worth"
     },
     "spendingByCategory": {
@@ -5241,6 +5244,7 @@
       "trendNoBasis": "{{delta}} with no prior period to compare"
     },
     "cashflow": {
+      "stale": "Could not refresh. Showing previously loaded figures.",
       "title": "Cash flow",
       "subtitle": "Income vs expenses over time.",
       "loading": "Loading cash flow",
@@ -5608,6 +5612,7 @@
   },
   "creditCardStatement": {
     "title": "Current statement",
+    "stale": "Could not refresh. Showing previously loaded statements.",
     "loading": "Loading statement…",
     "error": "Could not load this statement. Pull to refresh to try again.",
     "invalidResponse": "The statement could not be verified, so it is not shown.",
@@ -5664,6 +5669,7 @@
       "unmatched": "Not matched"
     },
     "detail": {
+      "accessUnavailable": "Could not verify access to this card. Editing is unavailable.",
       "loading": "Loading installment plan…",
       "descriptor": "Purchased {{date}} · {{total}} installments",
       "totalMeta": "In {{total}} installments",
