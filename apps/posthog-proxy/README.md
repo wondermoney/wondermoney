@@ -1,7 +1,7 @@
 # PostHog EU proxy
 
-This service forwards the site's analytics traffic to PostHog EU. The Vercel deployment
-uses `vercel.json`; the container deployment uses the equivalent `Caddyfile`.
+This service forwards the site's analytics traffic to PostHog EU using Caddy (`Caddyfile`
+and `Dockerfile`).
 
 | Request path | Destination |
 |---|---|

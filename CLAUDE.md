@@ -9,7 +9,7 @@ Free, open-source, self-hostable personal finance. One pnpm workspace with Turbo
 | `apps/mobile` | Expo SDK 58 app | React Native 0.88 needs React exactly 19.3.0 |
 | `apps/docs` | Fumadocs site (docs.wonder.money) | en, pt and es pages must stay in step |
 | `apps/landing` | Astro marketing site (wonder.money) | pt, en, es, fr, de and it route trees must stay in step |
-| `apps/posthog-proxy` | Reverse proxy to PostHog EU (e.wonder.money) | Not a workspace package: a Vercel project that is only `vercel.json` |
+| `apps/posthog-proxy` | Reverse proxy to PostHog EU (e.wonder.money) | Not a workspace package: Caddy container proxy (`Caddyfile` + `Dockerfile`) |
 | `packages/shared` | EODHD client, CSV/broker parsers | Private workspace package, `build:lib` |
 | `packages/react-email` | Email templates the API renders | Private workspace package, `build:lib` |
 | `packages/indexnow` | IndexNow key route and build-time submit step | Private workspace package, TypeScript source with no build; landing and docs use it |

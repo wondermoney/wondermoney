@@ -17,8 +17,7 @@ COPY apps/landing apps/landing
 COPY packages/shared packages/shared
 COPY packages/indexnow packages/indexnow
 ARG LANDING_DAILY_SNAPSHOTS=0
-ENV ASTRO_ADAPTER=node \
-    INDEXNOW_SUBMIT=0 \
+ENV INDEXNOW_SUBMIT=0 \
     LANDING_EPHEMERAL_BUILD=1 \
     LANDING_DAILY_SNAPSHOTS=$LANDING_DAILY_SNAPSHOTS
 RUN --mount=type=cache,id=pnpm-landing,target=/root/.local/share/pnpm/store \

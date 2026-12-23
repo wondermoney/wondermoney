@@ -1,29 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "astro",
-  "installCommand": "pnpm install --frozen-lockfile --filter @wondermoney/landing... --include-workspace-root --node-linker=isolated",
-  "git": {
-    "deploymentEnabled": {
-      "develop": false
-    }
-  },
-  "buildCommand": "pnpm_config_verify_deps_before_run=false pnpm build",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh --always-build-production . ../../pnpm-lock.yaml",
-  "headers": [
-    {
-      "source": "/:path(.+)\\.md",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "text/markdown; charset=utf-8"
-        },
-        {
-          "key": "Link",
-          "value": "<https://wonder.money/:path>; rel=\"canonical\""
-        }
-      ]
-    }
-  ],
   "redirects": [
     {
       "source": "/support",

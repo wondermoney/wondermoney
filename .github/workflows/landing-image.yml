@@ -12,7 +12,6 @@ on:
       - 'pnpm-workspace.yaml'
       - '.pnpmfile.cjs'
       - '.github/workflows/landing-image.yml'
-      - '.github/workflows/landing-daily-deploy.yml'
   pull_request:
     paths:
       - 'apps/landing/**'
@@ -23,7 +22,6 @@ on:
       - 'pnpm-workspace.yaml'
       - '.pnpmfile.cjs'
       - '.github/workflows/landing-image.yml'
-      - '.github/workflows/landing-daily-deploy.yml'
   workflow_dispatch:
     inputs:
       refresh_daily:
@@ -46,7 +44,6 @@ concurrency:
 
 jobs:
   image:
-    if: github.event_name != 'schedule' || vars.LANDING_DEPLOY_PROVIDER == 'coolify'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -57,17 +54,6 @@ jobs:
         with:
           # Schedules run on the default branch (develop), but refresh released code.
           ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
-      - name: Select a container source during migration
-        if: github.event_name == 'schedule'
-        env:
-          FALLBACK_REF: ${{ vars.LANDING_CONTAINER_FALLBACK_REF }}
-        run: |
-          # Follow normal releases as soon as main contains the container support.
-          if [ ! -f apps/landing/Dockerfile ]; then
-            [[ "$FALLBACK_REF" =~ ^[0-9a-f]{40}$ ]] || { echo 'No approved container source configured'; exit 1; }
-            git fetch --depth=1 origin "$FALLBACK_REF"
-            git checkout --detach FETCH_HEAD
-          fi
       - name: Identify the checked-out source
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

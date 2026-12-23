@@ -382,7 +382,7 @@ describe("route localization", () => {
 describe("standalone page routes", () => {
 	const pagesDir = fileURLToPath(new URL("../pages", import.meta.url))
 	const vercelConfig = JSON.parse(
-		readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8"),
+		readFileSync(fileURLToPath(new URL("../../redirects.json", import.meta.url)), "utf8"),
 	) as {
 		redirects: Array<{
 			source: string
@@ -523,7 +523,7 @@ describe("emergency fund tool route", () => {
 
 describe("retired YNAB alternative page", () => {
 	const vercelConfig = JSON.parse(
-		readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8"),
+		readFileSync(fileURLToPath(new URL("../../redirects.json", import.meta.url)), "utf8"),
 	) as { redirects: Array<{ source: string; destination: string }> }
 
 	// The page's slug in each locale, and the English slug the other locales used before they had
