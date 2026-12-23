@@ -241,5 +241,7 @@ test("an enabled fee must have an amount before recording the transaction", asyn
   await user.click(fees);
   await user.click(submit);
   await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
-  assert.ok(!Object.hasOwn(mutateAsync.mock.calls[0][0], "feeAmount"));
+  const payload = mutateAsync.mock.calls[0][0];
+  assert.ok(payload && typeof payload === "object");
+  assert.ok(!Object.hasOwn(payload, "feeAmount"));
 });
