@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
 import { SettingsNotice, SettingsSection } from '@/features/more/settings-ui'
@@ -33,7 +34,12 @@ export function PreviewFeaturesSection() {
       </FormGroup>
 
       {preview.isLoadError ? (
-        <SettingsNotice alert message={t('settings.appearance.previewFeatures.loadError')} tone="destructive" />
+        <SettingsNotice
+          action={<Button label={t('common.retry')} loading={preview.isRefreshing} onPress={preview.retryLoad} size="sm" variant="outline" />}
+          alert
+          message={t('settings.appearance.previewFeatures.loadError')}
+          tone="destructive"
+        />
       ) : null}
 
       {preview.isSaving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('settings.appearance.previewFeatures.saving')}</Text> : null}

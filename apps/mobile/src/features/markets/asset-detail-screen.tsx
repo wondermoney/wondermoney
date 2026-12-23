@@ -5,6 +5,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
@@ -85,10 +86,10 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
   const { data } = state
   const amount = (value: number) => formatMoney(value, { locale, currency: data.currency ?? null })
   const priceText = data.price === null ? unavailable : amount(data.price)
-  const changeText = data.change === null
-    ? unavailable
-    : `${signPrefix(data.change)}${amount(data.change)}${data.changePercent === null ? '' : ` (${formatPercentagePoints(data.changePercent, locale, { maximumFractionDigits: 2 })})`}`
   const changePercentText = data.changePercent === null ? null : formatPercentagePoints(data.changePercent, locale, { maximumFractionDigits: 2 })
+  const changeText = data.change === null
+    ? changePercentText ?? unavailable
+    : `${signPrefix(data.change)}${amount(data.change)}${changePercentText === null ? '' : ` (${changePercentText})`}`
   const volumeText = data.volume === null ? unavailable : new Intl.NumberFormat(locale).format(data.volume)
   const marketStateText = t(`assetDetail.marketStates.${data.marketState ?? 'unknown'}`)
   const asOfText = t('assetDetail.asOf', { date: formatAsOfTimestamp(data.source.asOf, locale, unavailable) })
@@ -100,9 +101,10 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
           <BackControl destination={t('navigation.explorer')} fallback="/markets" label={t('assetDetail.back')} onPress={onBack} />
 
           {state.status === 'refresh-error' ? (
-            <Text accessibilityRole="alert" allowFontScaling style={[styles.banner, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.muted }]}>
-              {t('assetDetail.error.message')}
-            </Text>
+            <Notice
+              action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />}
+              message={t('assetDetail.error.message')}
+            />
           ) : null}
 
           {/* Web's company card at phone width: the ticker's mark and symbol lead, the name
@@ -129,6 +131,9 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
                   accessibilityLabel={`${t('assetDetail.price')}, ${priceText}, ${t('assetDetail.change')}, ${changeText}`}
                   currency={data.currency}
                   deltas={data.change === null ? undefined : [{ value: data.change, label: changePercentText ?? '' }]}
+                  footer={data.change === null && changePercentText !== null ? (
+                    <Text accessibilityElementsHidden importantForAccessibility="no" style={[styles.change, { color: palette.foreground }]}>{changePercentText}</Text>
+                  ) : undefined}
                   label={t('assetDetail.price')}
                   labelTone="muted"
                   locale={locale}
@@ -163,5 +168,5 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 
 const styles = StyleSheet.create({
   figure: { marginTop: themeTokens.spacing[4] },
-  banner: { ...textStyles.meta, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
+  change: { ...textStyles.meta },
 })

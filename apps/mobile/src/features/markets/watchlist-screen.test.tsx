@@ -40,6 +40,21 @@ async function setup(overrides: Partial<WatchlistScreenProps> = {}) {
 }
 
 describe('WatchlistScreen', () => {
+  it('keeps cached rows visible and offers a retry when refreshing the ticker list failed', async () => {
+    const { view, props } = await setup({ state: { status: 'loaded', rows }, refreshFailed: true })
+    expect(view.getByTestId('watchlist-row-AAPL')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers a separate retry when a quote failed', async () => {
+    const onRetryQuotes = jest.fn()
+    const { view, props } = await setup({ state: { status: 'loaded', rows }, onRetryQuotes })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry unavailable quotes' }))
+    expect(onRetryQuotes).toHaveBeenCalledTimes(1)
+    expect(props.onRetry).not.toHaveBeenCalled()
+  })
+
   it("leads each row with the ticker's logo when known, else its letters", async () => {
     const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0]!, logoUrl: 'https://cdn.example/aapl.png' }, rows[1]!] } })
     const hidden = { includeHiddenElements: true }
