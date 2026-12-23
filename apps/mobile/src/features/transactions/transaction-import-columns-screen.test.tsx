@@ -1,6 +1,6 @@
 import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Text } from 'react-native'
+import { AccessibilityInfo, Text } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -149,6 +149,21 @@ describe('TransactionImportColumnsScreen', () => {
     expect(view.getByRole('progressbar', { name: 'Reading your file…' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: /^Date,/ })).toBeDisabled()
     expect(view.getByRole('button', { name: 'Review transactions' })).toBeDisabled()
+  })
+
+  it('announces how the file reads, then why a read failed', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    announce.mockClear()
+    const { view, props } = await renderScreen()
+    expect(announce.mock.calls).toEqual([["12 transactions, Jan 2, 2026 to Jan 31, 2026 Columns found from the file's names and values."]])
+    const i18n = await initMobileI18n('en')
+    const show = (state: Partial<TransactionImportColumnsPhase>) => view.rerender(<I18nextProvider i18n={i18n}><TransactionImportColumnsScreen {...props} state={{ ...props.state, ...state }} /></I18nextProvider>)
+    await show({ busy: 'reading' })
+    expect(announce).toHaveBeenCalledTimes(1)
+    await show({ failure: { step: 'read', reason: 'network' } })
+    expect(announce).toHaveBeenLastCalledWith('Check your connection and try again.')
+    expect(announce).toHaveBeenCalledTimes(2)
+    announce.mockRestore()
   })
 
   it('shows a notice above the pickers', async () => {

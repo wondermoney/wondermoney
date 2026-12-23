@@ -1,6 +1,7 @@
-import { type ReactNode, useState } from 'react'
+import type { TFunction } from 'i18next'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
 import { BackControl } from '@/components/ui/back-control'
@@ -48,6 +49,12 @@ export function TransactionImportColumnsScreen({ state, locale, notice, onMappin
   const { busy, failure, mapping, preview } = state
   const [adjusting, setAdjusting] = useState(preview.source === 'none')
   const readFailed = failure?.step === 'read'
+
+  // Each read's result, or why it failed, is spoken: a live region would do it on Android only.
+  const announcement = busy ? null : failure ? t(`transactionImport.failures.${failure.reason}`) : summaryLines(preview, locale, t).join(' ')
+  useEffect(() => {
+    if (announcement) AccessibilityInfo.announceForAccessibility(announcement)
+  }, [announcement])
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -103,20 +110,39 @@ export function TransactionImportColumnsScreen({ state, locale, notice, onMappin
   )
 }
 
-function PreviewSummary({ preview, locale }: { preview: StatementPreviewDto; locale: string }) {
-  const { t } = useTranslation()
+/** What the file reads as, a line each: the transactions found first, when there are any. */
+function summaryLines(preview: StatementPreviewDto, locale: string, t: TFunction): string[] {
   const hasRows = preview.totalRows > 0
   const found = t('transactionImport.columns.found', { count: preview.totalRows })
   const range = preview.firstDate && preview.lastDate
     ? t('transactionImport.columns.range', { from: formatImportDay(preview.firstDate, locale), to: formatImportDay(preview.lastDate, locale) })
     : null
+  return [
+    hasRows ? (range ? `${found}, ${range}` : found) : null,
+    sourceLine(preview, t),
+    preview.invalidRows > 0 ? t('transactionImport.columns.invalidRows', { count: preview.invalidRows }) : null,
+    preview.ambiguousDateFormat && hasRows ? t('transactionImport.columns.ambiguousDates') : null,
+  ].filter((line) => line !== null)
+}
+
+/** How the columns were found, or that none of the rows read with the ones chosen. */
+function sourceLine(preview: StatementPreviewDto, t: TFunction): string | null {
+  const { source } = preview
+  if (source === 'unknown') return null
+  if (source === 'bank') return preview.bankName ? t('transactionImport.columns.source.bank', { bank: preview.bankName }) : null
+  if (source !== 'none' && preview.totalRows === 0) return t('transactionImport.columns.nothingRead')
+  return t(`transactionImport.columns.source.${source}`)
+}
+
+function PreviewSummary({ preview, locale }: { preview: StatementPreviewDto; locale: string }) {
+  const { t } = useTranslation()
+  const hasRows = preview.totalRows > 0
   return (
     <View style={styles.block}>
-      <View accessibilityLiveRegion="polite" style={styles.lines}>
-        {hasRows ? <Text variant="bodyStrong">{range ? `${found}, ${range}` : found}</Text> : null}
-        <SourceLine preview={preview} />
-        {preview.invalidRows > 0 ? <Text tone="muted" variant="meta">{t('transactionImport.columns.invalidRows', { count: preview.invalidRows })}</Text> : null}
-        {preview.ambiguousDateFormat && hasRows ? <Text tone="muted" variant="meta">{t('transactionImport.columns.ambiguousDates')}</Text> : null}
+      <View style={styles.lines}>
+        {summaryLines(preview, locale, t).map((line, index) => (
+          <Text key={index} tone={hasRows && index === 0 ? 'default' : 'muted'} variant={hasRows && index === 0 ? 'bodyStrong' : 'meta'}>{line}</Text>
+        ))}
       </View>
       {hasRows ? (
         <List divided testID="transaction-import-sample">
@@ -132,19 +158,6 @@ function PreviewSummary({ preview, locale }: { preview: StatementPreviewDto; loc
       ) : null}
     </View>
   )
-}
-
-/** How the columns were found, or that none of the rows read with the ones chosen. */
-function SourceLine({ preview }: { preview: StatementPreviewDto }) {
-  const { t } = useTranslation()
-  const { source } = preview
-  if (source === 'unknown') return null
-  const text = source === 'bank'
-    ? preview.bankName ? t('transactionImport.columns.source.bank', { bank: preview.bankName }) : null
-    : source !== 'none' && preview.totalRows === 0
-      ? t('transactionImport.columns.nothingRead')
-      : t(`transactionImport.columns.source.${source}`)
-  return text ? <Text tone="muted" variant="meta">{text}</Text> : null
 }
 
 function ColumnPickers({ headers, mapping, onChange, disabled }: {
