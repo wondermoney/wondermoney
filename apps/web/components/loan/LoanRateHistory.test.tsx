@@ -115,6 +115,24 @@ it("adds a rate change, reading a localized percentage as basis points", async (
   );
 });
 
+it("rounds a half basis point up from the typed decimal", async () => {
+  renderHistory("pt");
+  fireEvent.change(screen.getByLabelText("Pick a date"), {
+    target: { value: "2026-06-01" },
+  });
+  fireEvent.change(screen.getByLabelText(/Annual interest rate/), {
+    target: { value: "1,005" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add rate change" }));
+
+  await waitFor(() =>
+    expect(mock.create).toHaveBeenCalledWith({
+      effectiveDate: "2026-06-01",
+      annualInterestRateBps: 101,
+    }),
+  );
+});
+
 it("refuses a rate change without a date or with a rate over 100%", async () => {
   renderHistory();
   fireEvent.change(screen.getByLabelText(/Annual interest rate/), {

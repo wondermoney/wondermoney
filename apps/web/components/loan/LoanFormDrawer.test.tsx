@@ -255,3 +255,33 @@ test("editing a loan keeps its currency when the household uses another one", as
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(Object.hasOwn(state.update.mock.calls[0][0].payload, "currencyKey"), false);
 });
+
+test("a one-month term from January 31 matures on the last day of February", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, openingBalanceDate: "2028-01-31" });
+  await user.type(screen.getByLabelText(m.fields.termMonths), "1");
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
+  assert.equal(state.update.mock.calls[0][0].payload.maturityDate, "2028-02-29");
+});
+
+test("erasing loan notes sends an explicit clear in the edit", async () => {
+  const user = userEvent.setup();
+  renderForm({ ...mortgage, notes: "Old instructions" });
+  await user.clear(screen.getByLabelText(m.fields.notes));
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
+  assert.deepEqual(state.update.mock.calls[0][0].payload, { notes: "" });
+});
+
+test("the base interest rate rounds a half basis point like a rate change", async () => {
+  const user = userEvent.setup();
+  renderForm(mortgage);
+  await user.type(screen.getByLabelText(m.fields.interestRate), "1.005");
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
+  assert.equal(state.update.mock.calls[0][0].payload.annualInterestRateBps, 101);
+});

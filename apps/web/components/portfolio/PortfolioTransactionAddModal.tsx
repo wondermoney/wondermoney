@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Download, Plus } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -24,7 +24,7 @@ import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import { requireOriginalTradePrice } from "@/lib/portfolio/transaction-original-price";
+import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import { buildCurrencyOptions } from "@/lib/utils/currency-field";
 import {
   formatLocaleNumberInput,
@@ -83,7 +83,7 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       hasFees: z.boolean().default(false),
       addOriginalCurrency: z.boolean().default(false),
     })
-    .superRefine(requireOriginalTradePrice(t));
+    .superRefine(validateTradeAmounts(t));
 
 type FormSchema = ReturnType<typeof createFormSchema>;
 type FormProps = z.infer<FormSchema>;
@@ -197,7 +197,7 @@ const PortfolioTransactionAddModal: React.FC<
     setValue,
   ]);
 
-  const [enableFees, setEnableFees] = useState(false);
+  const enableFees = useWatch({ control, name: "hasFees" });
   const enableOriginalCurrency = useWatch({
     control,
     name: "addOriginalCurrency",
@@ -240,7 +240,6 @@ const PortfolioTransactionAddModal: React.FC<
 
   const cleanupModalState = () => {
     reset(getDefaultValues());
-    setEnableFees(false);
   };
 
   const closeModal = () => {
@@ -260,7 +259,7 @@ const PortfolioTransactionAddModal: React.FC<
     // mutation body.
     const {
       assetKind: submittedAssetKind,
-      hasFees: _hasFees,
+      hasFees,
       addOriginalCurrency,
       ...postData
     } = {
@@ -268,7 +267,7 @@ const PortfolioTransactionAddModal: React.FC<
       brokerId: data.brokerId ? Number.parseInt(data.brokerId, 10) : undefined,
     };
 
-    if (!enableFees) {
+    if (!hasFees) {
       delete postData.feeAmount;
       delete postData.feeCurrencyId;
     }
@@ -650,10 +649,7 @@ const PortfolioTransactionAddModal: React.FC<
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableFees(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

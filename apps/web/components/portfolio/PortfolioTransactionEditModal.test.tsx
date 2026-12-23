@@ -143,3 +143,22 @@ test("keeps a saved fee rebate when editing only the trade notes", async () => {
   assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeAmount, -2.5);
   assert.equal(mutateAsync.mock.calls[0]?.[0].body.feeCurrencyId, "151");
 });
+
+test("a blank enabled fee needs an amount, and switching fees off clears the saved pair", async () => {
+  mutateAsync.mockResolvedValue(undefined);
+  renderEditor({ feeAmount: "2.50", feeCurrencyId: 151 });
+  const user = userEvent.setup();
+  const fee = document.querySelector<HTMLInputElement>('input[name="feeAmount"]');
+  assert.ok(fee);
+  await user.clear(fee);
+  await user.click(screen.getByRole("button", { name: messages.save }));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+  assert.ok(await screen.findByText(messages["invalid-amount"]));
+
+  await user.click(screen.getByRole("switch", { name: messages["add-fees"] }));
+  await user.click(screen.getByRole("button", { name: messages.save }));
+  assert.equal(mutateAsync.mock.calls.length, 1);
+  const { body } = mutateAsync.mock.calls[0][0];
+  assert.equal(body.feeAmount, null);
+  assert.equal(body.feeCurrencyId, null);
+});

@@ -239,3 +239,16 @@ test("uploads the receipt as multipart form data with the file in the file field
   assert.equal(uploaded.name, "receipt.png");
   assert.match(String(sent.headers.getContentType()), /^multipart\/form-data/);
 });
+
+test("switching off the original currency discards unfinished FX inputs before validation", () => {
+  const body = buildRequest({
+    ...formInput,
+    hasOriginalAmount: false,
+    originalAmount: "12,,5",
+    originalCurrencyId: "47",
+    exchangeRate: "1,2,3",
+  });
+  assert.equal(body.originalAmount, undefined);
+  assert.equal(body.originalCurrencyId, undefined);
+  assert.equal(body.exchangeRate, undefined);
+});

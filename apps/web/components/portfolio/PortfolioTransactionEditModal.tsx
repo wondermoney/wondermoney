@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,7 +22,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useUpdatePortfolioTransaction from "@/lib/api/portfolio/useUpdatePortfolioTransaction";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import { requireOriginalTradePrice } from "@/lib/portfolio/transaction-original-price";
+import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
@@ -89,7 +89,7 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       hasFees: z.boolean().default(false),
       addOriginalCurrency: z.boolean().default(false),
     })
-    .superRefine(requireOriginalTradePrice(t));
+    .superRefine(validateTradeAmounts(t));
 
 type FormProps = z.infer<ReturnType<typeof createFormSchema>>;
 
@@ -135,8 +135,6 @@ const PortfolioTransactionEditModal = (
       )
     : undefined;
 
-  const [enableFees, setEnableFees] = useState(hasFees);
-
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -171,6 +169,7 @@ const PortfolioTransactionEditModal = (
     control,
     name: ["settlementCurrencyId", "feeCurrencyId", "originalCurrencyId"],
   });
+  const enableFees = useWatch({ control, name: "hasFees" });
   const enableOriginalCurrency = useWatch({ control, name: "addOriginalCurrency" });
 
   const onSubmit: SubmitHandler<FormProps> = async (formData: any) => {
@@ -186,7 +185,7 @@ const PortfolioTransactionEditModal = (
       notes: formData.notes || null,
     };
 
-    if (enableFees) {
+    if (formData.hasFees) {
       body.feeAmount = formData.feeAmount;
       body.feeCurrencyId = formData.feeCurrencyId;
     } else {
@@ -454,10 +453,7 @@ const PortfolioTransactionEditModal = (
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableFees(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

@@ -106,12 +106,16 @@ export const SCREENS = {
 
 export type Screen = keyof typeof SCREENS;
 
-/** What `invalidateTransactions` refreshes: the lists and the account figures. */
-export const TRANSACTION_SCREENS: Screen[] = [
+export const TRANSACTION_LIST_SCREENS: Screen[] = [
   "transactions",
   "ledger",
   "pagedLedger",
   "accountLedger",
+];
+
+/** What `invalidateTransactions` refreshes: the lists and the account figures. */
+export const TRANSACTION_SCREENS: Screen[] = [
+  ...TRANSACTION_LIST_SCREENS,
   "reviewSummary",
   "accountsMetrics",
   "accountMetrics",

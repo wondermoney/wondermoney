@@ -20,9 +20,8 @@ const useUpdateLoanRepayment = () => {
       payload,
     }: UpdateLoanRepaymentMutationRequest) =>
       api.patch(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`, payload),
-    onSuccess: (_data, variables) => {
-      void invalidateAfterLoanChange(queryClient, variables.loanId);
-    },
+    onSuccess: (_data, variables) =>
+      invalidateAfterLoanChange(queryClient, variables.loanId, { repaymentChanged: true }),
   });
 };
 
