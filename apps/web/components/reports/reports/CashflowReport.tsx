@@ -28,8 +28,8 @@ import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
   buildCashflowSeries,
   type CashflowSeriesPoint,
-  findPartialMonth,
   getTrailingNetAverage,
+  partialCashflowMonths,
 } from "@/lib/reports/cashflow-series";
 
 export function CashflowReport() {
@@ -41,7 +41,8 @@ export function CashflowReport() {
   const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
-  const { data, isPending, error, refetch } = useCashflow(filters);
+  const { data, isPending, isPlaceholderData, error, refetch } = useCashflow(filters);
+  const loading = isPending || isPlaceholderData;
   const currencyKey = reportCurrencyCode(data);
 
   // The series is rebuilt against the selected period rather than plotted as
@@ -51,11 +52,11 @@ export function CashflowReport() {
   // calendar. See lib/reports/cashflow-series.
   const chartData = useMemo(
     () =>
-      buildCashflowSeries(data?.data, {
+      buildCashflowSeries(loading ? undefined : data?.data, {
         fromDate: filters.fromDate,
         toDate: filters.toDate,
       }),
-    [data, filters.fromDate, filters.toDate],
+    [data, filters.fromDate, filters.toDate, loading],
   );
 
   const trailingNetAverage = useMemo(
@@ -63,7 +64,7 @@ export function CashflowReport() {
     [chartData],
   );
 
-  const partialMonth = useMemo(() => findPartialMonth(chartData), [chartData]);
+  const partialMonths = useMemo(() => partialCashflowMonths(chartData), [chartData]);
 
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long" }),
@@ -103,15 +104,17 @@ export function CashflowReport() {
       title={t("title")}
       subtitle={t("subtitle")}
       footer={
-        partialMonth ? (
-          <p className="text-muted-foreground text-xs">
-            {t(
-              partialMonth.isCurrentMonth
-                ? "partial.footnoteCurrent"
-                : "partial.footnoteRange",
-              { month: monthFormatter.format(new Date(partialMonth.month)) },
-            )}
-          </p>
+        partialMonths.length > 0 ? (
+          <div className="text-muted-foreground space-y-1 text-xs">
+            {partialMonths.map((month) => (
+              <p key={month.monthKey}>
+                {t(
+                  month.isCurrentMonth ? "partial.footnoteCurrent" : "partial.footnoteRange",
+                  { month: monthFormatter.format(new Date(month.month)) },
+                )}
+              </p>
+            ))}
+          </div>
         ) : undefined
       }
       headerActions={
@@ -121,7 +124,7 @@ export function CashflowReport() {
             filename={filename}
             format="blob"
           />
-          {!isPending && !error && chartData.length > 0 ? (
+          {!loading && !error && chartData.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <ReportTrendIndicator
                 value={trailingNetAverage}
@@ -139,7 +142,7 @@ export function CashflowReport() {
       }
       data-testid="cashflow-report"
     >
-      {isPending ? (
+      {loading ? (
         <ReportLoadingSkeleton kind="line" />
       ) : error ? (
         <ReportErrorState
@@ -191,7 +194,7 @@ export function CashflowReport() {
           )}
         />
       )}
-      {!isPending && !error ? (
+      {!loading && !error ? (
         <UnconvertedAmountsNotice
           completeness={data?.completeness}
           className="mt-3 max-w-prose"

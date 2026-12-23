@@ -60,15 +60,19 @@ export function useAccountRecalculation(options: UseAccountRecalculationOptions 
     setState({ phase: 'running' })
     try {
       const { operationId } = await runtime.apiClient.write(createStartAccountRecalculationEndpoint(accountId), { commit: () => undefined })
+      const endpoint = createAccountRecalculationOperationEndpoint(operationId)
       for (let attempt = 0; attempt < maxPollAttempts; attempt++) {
-        const operation = await runtime.apiClient.read(createAccountRecalculationOperationEndpoint(operationId))
-        if (isTerminalOperationStatus(operation.status)) {
+        const operation = await runtime.apiClient.read(endpoint).catch((error: unknown) => {
+          if (error instanceof ApiError && (error.code === 'network' || (error.code === 'http' && (error.status ?? 0) >= 500))) return null
+          throw error
+        })
+        if (operation && isTerminalOperationStatus(operation.status)) {
           const result = operation.status === 'succeeded' ? readAccountRecalculationResult(operation.progress) : null
           void queryClient.invalidateQueries({ predicate: (query) => isManualTransactionAffectedQuery(query.queryKey, runtime.epochId) })
           setState(result ? { phase: 'done', result } : { phase: 'error', reason: 'failed' })
           return
         }
-        await wait(pollIntervalMs)
+        if (attempt + 1 < maxPollAttempts) await wait(pollIntervalMs)
       }
       setState({ phase: 'background' })
     } catch (error) {

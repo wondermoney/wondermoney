@@ -53,6 +53,23 @@ describe('useAccountRecalculation', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('retries a transient status read on the accepted operation without starting it again', async () => {
+    mockWrite.mockResolvedValueOnce({ operationId: 'account.recalculate:1' })
+    mockRead.mockRejectedValueOnce(new ApiError('network'))
+      .mockRejectedValueOnce(new ApiError('http', 503))
+      .mockResolvedValueOnce({ status: 'succeeded', progress: result })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useAccountRecalculation(noWait), { wrapper })
+
+    await act(async () => { await hook.result.current.start(7) })
+
+    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual(Array(3).fill('/v1/operations/account.recalculate%3A1'))
+    expect(hook.result.current.state).toMatchObject({ phase: 'done' })
+    await hook.unmount()
+    client.clear()
+  })
+
   it('tells a start refused for coming too soon from one the account is gone for', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useAccountRecalculation(noWait), { wrapper })

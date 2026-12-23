@@ -187,13 +187,9 @@ export function getTrailingNetAverage(series: CashflowSeriesPoint[]): number {
   return sum / last.length;
 }
 
-/** The month the reader should be told is incomplete, if there is one. */
-export function findPartialMonth(
+/** Months with reported figures that cover only part of the month. */
+export function partialCashflowMonths(
   series: CashflowSeriesPoint[],
-): CashflowSeriesPoint | undefined {
-  for (let index = series.length - 1; index >= 0; index -= 1) {
-    const point = series[index];
-    if (point.hasData && point.isPartial) return point;
-  }
-  return undefined;
+): CashflowSeriesPoint[] {
+  return series.filter((point) => point.hasData && point.isPartial);
 }

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { ReportFilters } from "@/lib/api/reports/types";
 import { MEMBER_FILTER_PARAM } from "@/lib/household/member-attribution";
 
@@ -84,6 +86,7 @@ export function transactionReportScopeHref(scope: TransactionReportScope): strin
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const KEY = /^[1-9]\d*$/;
+const scopeDate = z.union([z.iso.datetime({ offset: true }), z.iso.date()]);
 
 function first(params: SearchParams, name: string): string | undefined {
   const value = params[name];
@@ -91,15 +94,15 @@ function first(params: SearchParams, name: string): string | undefined {
 }
 
 function keys(params: SearchParams, name: string): string[] {
-  return (first(params, name) ?? "")
+  const parsed = (first(params, name) ?? "")
     .split(",")
     .map((part) => part.trim())
-    .filter((part) => KEY.test(part));
+    .filter((part) => KEY.test(part) && Number.isSafeInteger(Number(part)));
+  return [...new Set(parsed)];
 }
 
 function instant(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  return Number.isNaN(new Date(value).getTime()) ? undefined : value;
+  return scopeDate.safeParse(value).success ? value : undefined;
 }
 
 /**
@@ -116,7 +119,7 @@ export function parseTransactionReportScope(
     .filter((status): status is "BOOKED" | "PENDING" =>
       status === "BOOKED" || status === "PENDING",
     );
-  if (!fromDate || !toDate || statuses.length === 0) return null;
+  if (!fromDate || !toDate || Date.parse(fromDate) > Date.parse(toDate) || statuses.length === 0) return null;
   const direction = first(params, "direction");
   const memberCurrency = first(params, "memberCurrency");
   return {

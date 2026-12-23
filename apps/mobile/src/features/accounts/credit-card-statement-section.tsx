@@ -32,7 +32,7 @@ function formatStatementDate(value: string, locale: string): string {
  * The current credit-card statement on an account's page: what it charges, when it is due and how
  * much of the limit is still free. Only rendered for an account that is a card.
  */
-export function CreditCardStatementSection({ state, currency, locale, accountId }: { state: CreditCardStatementState; currency: string; locale: string; accountId: number }) {
+export function CreditCardStatementSection({ state, currency, locale, accountId, onRetry }: { state: CreditCardStatementState; currency: string; locale: string; accountId: number; onRetry?: () => void | Promise<void> }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
   const [selectedEnd, setSelectedEnd] = useState<string | null>(null)
@@ -51,10 +51,8 @@ export function CreditCardStatementSection({ state, currency, locale, accountId 
   let body: React.ReactNode
   if (state.status === 'loading') {
     body = <Text tone="muted" variant="meta">{t('creditCardStatement.loading')}</Text>
-  } else if (state.status === 'invalid-response') {
-    body = <Notice message={t('creditCardStatement.invalidResponse')} />
-  } else if (state.status === 'error') {
-    body = <Notice message={t('creditCardStatement.error')} />
+  } else if (state.status === 'invalid-response' || state.status === 'error') {
+    body = <Notice action={onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null} message={t(state.status === 'error' ? 'creditCardStatement.error' : 'creditCardStatement.invalidResponse')} />
   } else if (state.status === 'empty') {
     body = <Text tone="muted" variant="meta">{t('creditCardStatement.empty')}</Text>
   } else {
