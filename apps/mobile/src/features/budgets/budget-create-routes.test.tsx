@@ -19,9 +19,10 @@ const mockUseBudgetMonth = jest.fn()
 const mockRead = jest.fn()
 const mockReplace = jest.fn()
 const mockUsePreventRemove = jest.fn((_preventRemove: boolean, _onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => jest.fn())
+let mockParams: { budgetId: string; year?: string; month?: string } = { budgetId: '7' }
 
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ budgetId: '7' }),
+  useLocalSearchParams: () => mockParams,
   usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented),
   useRouter: () => ({ replace: mockReplace }),
 }))
@@ -49,9 +50,9 @@ jest.mock('./budget-create-screen', () => ({
   },
 }))
 jest.mock('./budget-add-category-screen', () => ({
-  BudgetAddCategoryScreen: (props: { failure: string | null; reconciliation: string | null; onSubmit: (value: BudgetAddCategoryWrite) => Promise<void>; onNewAttempt: () => void }) => {
+  BudgetAddCategoryScreen: (props: { status: string; failure: string | null; reconciliation: string | null; onSubmit: (value: BudgetAddCategoryWrite) => Promise<void>; onNewAttempt: () => void; onBack: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`category:${props.failure ?? 'none'}:${props.reconciliation ?? 'open'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit category" onPress={() => void props.onSubmit(mockCategoryPayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="New category attempt" onPress={props.onNewAttempt} /></>
+    return <><Native.Text>{`state:${props.status}`}</Native.Text><Native.Text>{`category:${props.failure ?? 'none'}:${props.reconciliation ?? 'open'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit category" onPress={() => void props.onSubmit(mockCategoryPayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="New category attempt" onPress={props.onNewAttempt} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Close category" onPress={props.onBack} /></>
   },
 }))
 
@@ -109,8 +110,28 @@ describe('cancelled category-add reconciliation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockAddCategory.isPending = false
+    mockParams = { budgetId: '7' }
     mockAddCategory.mutateAsync.mockRejectedValue(new ApiError('cancelled'))
     mockUseBudgets.mockReturnValue({ data: { budgets: [budgetFixture] }, isLoading: false, isError: false, isAccessTransition: false, refetch: jest.fn() })
+  })
+
+  it('offers recovery when reading the budget list fails, even before a month is known', async () => {
+    mockUseBudgets.mockReturnValue({ data: undefined, isLoading: false, isError: true, isAccessTransition: false, refetch: jest.fn() })
+    mockUseBudgetMonth.mockReturnValue({ data: undefined, isLoading: false, isError: false, isNotFound: false, isAccessTransition: false })
+    const view = await render(<BudgetAddCategoryRoute />)
+    expect(view.getByText('state:error')).toBeOnTheScreen()
+  })
+
+  it.each(['Close category', 'Submit category'])('returns to the month the editor was opened from after %s', async (action) => {
+    mockParams = { budgetId: '7', year: '2027', month: '4' }
+    mockUseBudgetMonth.mockReturnValue({ data: month([11]), isLoading: false, refetch: jest.fn().mockResolvedValue({ data: month([11, 12]) }) })
+    mockAddCategory.mutateAsync.mockResolvedValue(undefined)
+    const view = await render(<BudgetAddCategoryRoute />)
+    await fireEvent.press(view.getByRole('button', { name: action }))
+    expect(mockReplace).toHaveBeenLastCalledWith({
+      pathname: '/budgets/[budgetId]/[year]/[month]',
+      params: { budgetId: '7', year: '2027', month: '4' },
+    })
   })
 
   it.each([

@@ -67,6 +67,32 @@ const repayment: LoanRepayment = {
   transaction: { transactionKey: 82 },
 };
 
+it("keeps a repayment draft when the same link is refreshed", () => {
+  const drawer = (existing: LoanRepayment) => (
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RepaymentCandidateDrawer initialRepayment={existing} loan={loan} onOpenChange={vi.fn()} open />
+    </NextIntlClientProvider>
+  );
+  const view = render(drawer(repayment));
+  fireEvent.change(screen.getByLabelText("Principal"), { target: { value: "45" } });
+  view.rerender(drawer({ ...repayment, transaction: { transactionKey: 82 } }));
+  expect(screen.getByLabelText<HTMLInputElement>("Principal").value).toBe("45");
+});
+
+it("rejects a zero total even when the allocation also adds up to zero", async () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={{ ...common, ...messages }}>
+      <RepaymentCandidateDrawer initialRepayment={repayment} loan={loan} onOpenChange={vi.fn()} open />
+    </NextIntlClientProvider>,
+  );
+  for (const field of ["Principal", "Interest", "Total payment"]) {
+    fireEvent.change(screen.getByLabelText(field), { target: { value: "0" } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Save allocation" }));
+  expect(await screen.findByText(common["invalid-amount"])).toBeTruthy();
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+
 it("edits a saved repayment without looking for its transaction among new candidates", async () => {
   const onOpenChange = vi.fn();
   render(
