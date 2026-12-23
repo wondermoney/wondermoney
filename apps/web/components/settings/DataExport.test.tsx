@@ -15,7 +15,10 @@ const state = vi.hoisted(() => ({
   latest: null as DataExportItem | null,
   refetch: vi.fn(),
   start: vi.fn(),
+  showError: vi.fn(),
 }));
+
+vi.mock("sonner", () => ({ toast: { error: state.showError } }));
 
 vi.mock("@/lib/api/user/useDataExport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user/useDataExport")>()),
@@ -30,6 +33,15 @@ afterEach(() => {
   state.start.mockReset();
   state.refetch.mockReset();
   state.latest = null;
+  state.showError.mockClear();
+});
+
+test("explains why an export that expired during refresh did not download", async () => {
+  state.latest = { ...queued, downloadUrl: "https://files.example.test/archive.zip", status: "ready" };
+  state.refetch.mockResolvedValue({ data: { ...state.latest, downloadUrl: null, status: "expired" } });
+  renderExport();
+  await userEvent.click(screen.getByRole("button", { name: enCommon["privacy-data-export-download"] }));
+  assert.deepEqual(state.showError.mock.calls, [[enCommon["privacy-data-export-download-unavailable"]]]);
 });
 
 const queued: DataExportItem = {

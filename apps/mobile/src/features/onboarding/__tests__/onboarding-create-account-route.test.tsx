@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -22,6 +22,7 @@ const mockClear = jest.fn()
 const mockCompletionMutate = jest.fn()
 let mockCreatePending = false
 let mockCompletionPending = false
+let mockOptionsLoaded = true
 let mockSearchParams: { version?: string; then?: string; from?: string } = { version: '3' }
 
 jest.mock('expo-router', () => ({
@@ -30,7 +31,7 @@ jest.mock('expo-router', () => ({
   usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented),
 }))
 jest.mock('@/features/accounts/use-offline-account-options', () => ({ useOfflineAccountOptions: () => ({
-  currencies: { data: { currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] } },
+  currencies: { data: mockOptionsLoaded ? { currencies: [{ currencyKey: 151, code: 'EUR', description: 'Euro' }] } : undefined },
   institutions: { data: { accountFinancialInstitutions: [] } },
   isAccessTransition: false,
   isLoading: false,
@@ -57,7 +58,7 @@ jest.mock('@/features/accounts/offline-account-create-screen', () => ({ OfflineA
 describe('onboarding create-account route', () => {
   beforeEach(() => {
     mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockCreateMutate.mockReset(); mockReconcile.mockReset(); mockClear.mockReset(); mockCompletionMutate.mockReset()
-    mockCreatePending = false; mockCompletionPending = false; mockSearchParams = { version: '3' }
+    mockCreatePending = false; mockCompletionPending = false; mockOptionsLoaded = true; mockSearchParams = { version: '3' }
     mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
   })
 
@@ -147,6 +148,29 @@ describe('onboarding create-account route', () => {
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
   })
 
+  it('keeps the creation locked while the new account is being located', async () => {
+    let finish = (_id: number) => {}
+    mockCreateMutate.mockResolvedValue(undefined)
+    mockFindCreated.mockReturnValue(new Promise<number>((resolve) => { finish = resolve }))
+    mockCompletionMutate.mockResolvedValue(undefined)
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    expect(mockFindCreated).toHaveBeenCalledTimes(1)
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm' }))
+    expect(mockCreateMutate).toHaveBeenCalledTimes(1)
+    await act(async () => finish(42))
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]', params: { accountId: '42' } })
+  })
+
+  it('returns to the no-bank choice even if the account setup options failed to load', async () => {
+    mockOptionsLoaded = false
+    mockSearchParams = { version: '3', from: 'no-bank' }
+    const view = await renderRoute()
+    await fireEvent.press(view.getByLabelText('Back to onboarding'))
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding?resume=no-bank')
+  })
+
   it('falls back to an invalid-version state and returns to onboarding when the version param is missing', async () => {
     mockSearchParams = {}
     const view = await renderRoute()
@@ -160,5 +184,12 @@ describe('onboarding create-account route', () => {
     const view = await renderRoute()
     expect(view.queryByRole('button', { name: 'Confirm' })).toBeNull()
     expect(view.getByLabelText('Back to onboarding')).toBeTruthy()
+  })
+
+  it.each(['', ' ', '0x3', '3e0', '9007199254740992'])('rejects a malformed version parameter %p', async (version) => {
+    mockSearchParams = { version }
+    const view = await renderRoute()
+    expect(view.queryByRole('button', { name: 'Confirm' })).toBeNull()
+    expect(view.getByLabelText('Back to onboarding')).toBeOnTheScreen()
   })
 })

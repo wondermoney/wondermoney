@@ -307,6 +307,7 @@
   "privacy-data-export-description": "Descarrega tudo o que vês no teu agregado (contas, transações, categorias, regras, orçamentos, objetivos, empréstimos e investimentos) num zip com ficheiros JSON e CSV. As contas privadas dos outros membros não são incluídas.",
   "privacy-data-export-cta": "Exportar todos os dados",
   "privacy-data-export-download": "Descarregar exportação",
+  "privacy-data-export-download-unavailable": "Essa exportação já não está disponível para descarregar.",
   "privacy-data-export-preparing": "A preparar a tua exportação. Enviamos-te um email quando estiver pronta e podes descarregá-la aqui.",
   "privacy-data-export-downloading": "A criar a tua exportação. A transferência começa quando estiver concluída.",
   "privacy-data-export-ready-until": "Disponível para descarregar até {date}.",

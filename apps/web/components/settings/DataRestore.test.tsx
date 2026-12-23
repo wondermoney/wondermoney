@@ -17,6 +17,8 @@ import DataRestore, { shouldOfferRestore } from "./DataRestore";
 const state = vi.hoisted(() => ({
   commit: vi.fn(),
   overview: null as DataRestoreOverview | null,
+  loadFailed: false,
+  refetch: vi.fn(),
   reload: vi.fn(),
   upload: vi.fn(),
   validate: vi.fn(),
@@ -25,7 +27,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/lib/api/user/useDataRestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user/useDataRestore")>()),
   useCommitDataRestore: () => ({ mutateAsync: state.commit, isPending: false }),
-  useDataRestoreOverview: () => ({ data: state.overview }),
+  useDataRestoreOverview: () => ({ data: state.overview, isError: state.loadFailed, refetch: state.refetch }),
   useReloadAfterRestore: () => state.reload,
   useUploadDataRestore: () => ({ mutateAsync: state.upload, isPending: false }),
   useValidateDataRestore: () => ({
@@ -39,6 +41,15 @@ afterEach(() => {
   for (const mock of [state.commit, state.reload, state.upload, state.validate])
     mock.mockReset();
   state.overview = null;
+  state.loadFailed = false;
+  state.refetch.mockClear();
+});
+
+test("offers to retry restoring when the initial check could not load", async () => {
+  state.loadFailed = true;
+  renderRestore();
+  await userEvent.click(screen.getByRole("button", { name: enCommon.retry }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });
 
 const base: DataRestoreItem = {

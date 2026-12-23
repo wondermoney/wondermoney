@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
   params: new URLSearchParams(),
   requisition: { data: undefined as undefined | { redirectUrl: string }, isError: false, refetch: vi.fn() },
   connections: undefined as undefined | { connections: BankConnection[] },
+  connectionsFailed: false,
+  refetchConnections: vi.fn(),
 }));
 
 vi.mock("@/lib/analytics/track", () => ({ track: h.capture }));
@@ -62,7 +64,7 @@ vi.mock("@/lib/api/banking/useCreateRequisition", () => ({ default: () => h.requ
 vi.mock("@/lib/api/account/useCreateOfflineAccount", () => ({ default: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/lib/api/banking/useBankConnections", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/banking/useBankConnections")>()),
-  default: () => ({ data: h.connections }),
+  default: () => ({ data: h.connections, isError: h.connectionsFailed, refetch: h.refetchConnections }),
 }));
 
 const originalLocation = window.location;
@@ -167,6 +169,29 @@ function connection(status: BankConnection["status"]): { connections: BankConnec
 }
 
 const syncing = messages.onboarding.firstRun.connect.syncing;
+
+test("a failed sync status read offers retry and does not claim that an import is running", async () => {
+  h.params = new URLSearchParams({ bankConnection: "success" });
+  h.connections = connection("processing");
+  h.connectionsFailed = true;
+  try {
+    renderStep(<FirstRunSyncStep />);
+    assert.ok(!screen.queryByText(syncing.processing));
+    await userEvent.click(screen.getByRole("button", { name: commonMessages.retry }));
+    assert.equal(h.refetchConnections.mock.calls.length, 1);
+  } finally {
+    h.connectionsFailed = false;
+    h.refetchConnections.mockClear();
+  }
+});
+
+test("an expiring bank connection gets a renewal notice instead of import progress", () => {
+  h.params = new URLSearchParams({ bankConnection: "success" });
+  h.connections = connection("expiring");
+  renderStep(<FirstRunSyncStep />);
+  assert.ok(!screen.queryByText(syncing.processing));
+  assert.match(screen.getByRole("status").textContent ?? "", /renew/i);
+});
 
 test("coming back from the bank connected moves onboarding on, and sends nothing", async () => {
   h.params = new URLSearchParams({ bankConnection: "success" });

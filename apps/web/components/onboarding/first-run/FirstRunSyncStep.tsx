@@ -77,6 +77,7 @@ const SYNC_STATUS_META: Record<
 
 export default function FirstRunSyncStep() {
   const t = useTranslations("onboarding.firstRun");
+  const tCommon = useTranslations();
   const format = useFormatter();
   const formatCurrency = useFormatCurrency();
   const user = useUser();
@@ -105,7 +106,7 @@ export default function FirstRunSyncStep() {
 
   // The connection's own status says when the first import has landed: the
   // API reports `processing` until every account has been refreshed.
-  const { data: connectionsData } = useBankConnections({
+  const { data: connectionsData, isError, isFetching, refetch } = useBankConnections({
     enabled: isConnected,
   });
   // The bank just connected: Enable Banking's newest, or on a SimpleFIN-only path SimpleFIN's.
@@ -125,15 +126,20 @@ export default function FirstRunSyncStep() {
     ? t("syncValue.skippedDescription")
     : t("syncValue.connectedDescription");
 
-  // Honest live status line for the connected path. While the list is loading
-  // the import is assumed to be running; a loaded list with neither an Enable Banking
-  // nor a SimpleFIN connection in it has nothing to report.
+  // An unsuccessful lookup cannot confirm progress, even with cached rows.
   let statusLine: string | null = null;
   let statusKind: SyncStatusKind | null = null;
-  if (isConnected && (!connectionsData || latestConnection)) {
+  const lookupFailed = isConnected && isError;
+  if (lookupFailed) {
+    statusLine = t("connect.syncing.statusUnavailable");
+    statusKind = "trouble";
+  } else if (isConnected && (!connectionsData || latestConnection)) {
     if (latestConnection?.status === "connected") {
       statusLine = t("connect.syncing.succeeded");
       statusKind = "succeeded";
+    } else if (latestConnection?.status === "expiring") {
+      statusLine = t("connect.syncing.consentExpiring");
+      statusKind = "trouble";
     } else if (
       latestConnection?.status === "error" ||
       latestConnection?.status === "expired" ||
@@ -235,6 +241,11 @@ export default function FirstRunSyncStep() {
                 )}
               />
               <span>{statusLine}</span>
+              {lookupFailed ? (
+                <Button type="button" size="sm" variant="outline" loading={isFetching} onClick={() => void refetch()}>
+                  {tCommon("retry")}
+                </Button>
+              ) : null}
             </div>
           ) : null}
           {showInProgress ? (
