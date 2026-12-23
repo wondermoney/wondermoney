@@ -23,6 +23,7 @@ import { TransactionImportSession } from '@entity/TransactionImportSession';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import type { Enqueue } from '@service/queue/enqueue';
+import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
 
@@ -628,6 +629,31 @@ describe('staged transaction import', () => {
 
       await commitAndRun(ctx, (await staged(ctx, statement([newest]))).session.id);
       expect(await balances()).toEqual({ account: 960, rows: [1020, 1000, 960] });
+    });
+
+    it('keeps an entry typed before the import settles, and the balance the account had', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, statement([newest]))).session.id);
+      const { session } = await staged(ctx, statement([middle]));
+      await ctx.service().commit(ownerScope(), session.id);
+      const cardPayment = await db.em().findOneOrFail(TransactionType, { name: 'CARD_PAYMENT' });
+      const typeEntry = async (index: number) => {
+        if (index !== 1) return;
+        await transactionCreationService.createTransaction({
+          accountId: household.account.accountKey,
+          appuserKey: household.appuser.appuserKey,
+          settlementAmount: 10,
+          settlementCurrencyId: household.currency.currencyKey,
+          transactionDate: new Date('2026-09-07T00:00:00Z'),
+          transactionMerchantName: 'Cafe',
+          transactionTypeId: cardPayment.transactionTypeKey,
+        });
+      };
+      await ctx.runLastJob(undefined, { onChunk: typeEntry });
+
+      // The imported row is older than the rest, so it moves the opening balance and not the
+      // account's: only the typed 10 does, as when either is done before the other.
+      expect(await balances()).toEqual({ account: 990, rows: [1040, 1030, 990] });
     });
 
     it('ends as one import after the other when one settles while the other has rows still to settle', async () => {
