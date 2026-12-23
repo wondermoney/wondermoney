@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DriverException, LockMode, raw, type RequiredEntityData } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
-import { transactionImport } from '@wondermoney/shared';
+import { type AnalyticsImportFailureReason, type AnalyticsImportRowFailureClass, transactionImport } from '@wondermoney/shared';
 
 import { statementImportLimits, type StatementImportLimits } from '@app/config/statement-import';
 import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
@@ -13,18 +13,18 @@ import { Appuser } from '@entity/Appuser';
 import type { HouseholdRole } from '@entity/AppuserTenant';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
-import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionImportRow, TransactionImportRowDecision, TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { type StatementExtraction, TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
-import { TransactionType } from '@entity/TransactionType';
 import { assertAccountsWritable, assertAccountWritable, loadAccountAccess, writableAccountKeys } from '@service/account/account-access';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
 import { buildStatementTransaction, followUpStatementImport, settleStatementImport, type StatementWriteContext, statementWriteContext } from '@service/account/account-statement-transaction';
 import { getLimitedCsvObjectBuffer, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
+import { AiCompletionError } from '@service/ai/complete-json';
+import { databaseRefusalSentence, type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordAccountCreated, recordServiceEvent } from '@service/analytics/service-events.service';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { findActiveMembership } from '@service/household/household-membership.service';
@@ -37,10 +37,12 @@ import { TransactionAuditService } from '@service/transaction/transaction-audit.
 import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTransactionId } from '@service/transaction/transaction-dedup.service';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { applyUserCategorization, learnMerchantCategories, type MerchantCategoryChoice } from '@service/transaction/user-categorization.service';
+import { safeErrorReason, scrubDatabaseError } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
 
+import { genericCsvOptions } from './generic-csv-options';
 import { assertOpenForImport } from './import-account';
 import { importAccountBalances } from './import-account-balances';
 import { importFileName } from './import-file-name';
@@ -103,6 +105,8 @@ import { statementImportAdapter, StatementUnreadableError, toStatementLine } fro
 export const TRANSACTION_IMPORT_OPERATION = 'transaction-import';
 const CHUNK_SIZE = 500;
 const DUPLICATE_REVIEW_CHANGED = 'duplicate_review_changed';
+/** The `errorCode` of a file past the import's limits, by why it was refused. A client that does not know one shows it as unreadable. */
+const LIMIT_ERROR_CODES = new Map<AnalyticsImportFailureReason, string>([['size_limit', 'too_large'], ['too_many_columns', 'too_many_columns'], ['too_many_rows', 'too_many_rows']]);
 const ROW_BATCH_SIZE = 500;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 50;
@@ -290,6 +294,9 @@ const defaultStorage: TransactionImportStorage = {
 };
 
 export class TransactionImportService {
+  /** Why each row this job could not write was refused, by row: the row itself keeps only a sentence. */
+  private readonly rowFailures = new Map<number, AnalyticsImportRowFailureClass>();
+
   private get adapters(): Partial<Record<transactionImport.ImportFormat, transactionImport.ImportAdapter<never>>> {
     return this.deps.adapters ?? { actual: transactionImport.actualImportAdapter, camt053: transactionImport.camt053ImportAdapter, 'generic-csv': transactionImport.genericCsvImportAdapter, ofx: transactionImport.ofxImportAdapter, qif: transactionImport.qifImportAdapter, statement: statementImportAdapter, ynab: transactionImport.ynabImportAdapter };
   }
@@ -530,7 +537,10 @@ export class TransactionImportService {
     if (!(await backgroundOperationService.claimJobStartOrResume(correlationId, queueJobId))) return false;
     try {
       if (mode === 'parse' && session.status === SESSION_STATUS.PARSING) {
-        if (!(await this.startedByWriter(session))) return await this.failForAccess(session, correlationId, queueJobId);
+        if (!(await this.startedByWriter(session))) {
+          logImportReadFailure({ correlationId, format: session.format, kind: 'transactions', reason: 'access_denied' });
+          return await this.failForAccess(session, correlationId, queueJobId);
+        }
         await this.parseFile(session, correlationId, queueJobId);
       }
       const committing = session.status === SESSION_STATUS.IMPORTING || (mode === 'parse' && session.autoCommit && session.status === SESSION_STATUS.READY);
@@ -548,7 +558,10 @@ export class TransactionImportService {
       }
       // Every commit, one-step or resumed, is the job's to check, before each chunk: no request stands before it.
       const totals = await this.commitRows(session, correlationId, queueJobId);
-      if (totals === 'refused') return await this.failForAccess(session, correlationId, queueJobId);
+      if (totals === 'refused') {
+        logImportNotCommitted({ correlationId, failed_rows: '0', failure_class: 'account_access', format: session.format, imported: false, kind: 'transactions' });
+        return await this.failForAccess(session, correlationId, queueJobId);
+      }
       if (totals === 'review') {
         await backgroundOperationService.finishJob(correlationId, queueJobId, {
           stage: `${TRANSACTION_IMPORT_OPERATION}:ready`,
@@ -563,8 +576,10 @@ export class TransactionImportService {
       // Stopped part way because its starter lost access: the chunks written stay, the rest did not run.
       return session.errorCode !== ACCOUNT_ACCESS_ERROR;
     } catch (error) {
-      logger.error({ correlationId, error, mode }, 'Transaction import job failed');
-      Sentry.captureException(error, { tags: { job: TRANSACTION_IMPORT_OPERATION } });
+      // A database error's message and detail can quote the rows being written.
+      const reported = scrubDatabaseError(error);
+      logger.error({ correlationId, error: reported, mode }, 'Transaction import job failed');
+      Sentry.captureException(reported, { tags: { job: TRANSACTION_IMPORT_OPERATION } });
       throw error;
     }
   }
@@ -635,22 +650,13 @@ export class TransactionImportService {
   private async readFile(session: TransactionImportSession, accountCurrency: string): Promise<null | transactionImport.ImportParseResult> {
     try {
       const buffer = await getLimitedCsvObjectBuffer({ bucket: session.s3Bucket, key: session.s3Key }, { getObjectBuffer: (bucket, key) => this.storage.getObjectBuffer(bucket, key), getObjectSize: (bucket, key) => this.storage.getObjectSize(bucket, key) });
-      // The file decides too: an OFX/QFX upload read as a statement is still OFX, a CAMT.053
-      // export is still CAMT.053, and the older WonderMoney CSV template (whose columns no bank
-      // export has) is read by its own adapter.
+      // The file decides, whatever the client took it for: see `detectImportFormat`.
       const bytes = new Uint8Array(buffer);
-      if (session.format === 'statement' && transactionImport.isOfxFile(bytes)) session.format = 'ofx';
-      else if (session.format === 'statement' && transactionImport.isGenericCsvTemplate(bytes)) session.format = 'generic-csv';
-      else if (session.format === 'statement' && transactionImport.isQifFile(bytes)) session.format = 'qif';
-      else if (session.format === 'statement' && transactionImport.isCamt053File(bytes)) session.format = 'camt053';
-      else if (session.format === 'statement' && transactionImport.isYnabFile(bytes)) session.format = 'ynab';
-      else if (session.format === 'statement' && transactionImport.isActualFile(bytes)) session.format = 'actual';
-      // A `.xml` upload can be either XML format; the content decides.
-      else if (session.format === 'camt053' && transactionImport.isOfxFile(bytes)) session.format = 'ofx';
+      session.format = transactionImport.detectImportFormat(bytes, session.format);
       const adapter = this.adapters[session.format];
       if (!adapter) throw new StatementUnreadableError('unreadable');
       const language = session.format === 'statement' ? (await this.em.findOne(Appuser, { appuserKey: keyOf(session.appuserKey, 'appuserKey')! }, { fields: ['language'] }))?.language : undefined;
-      const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await this.genericCsvOptions() : {}), ...(session.options ?? {}) };
+      const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await genericCsvOptions(this.em) : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
       session.status = SESSION_STATUS.FAILED;
@@ -660,8 +666,10 @@ export class TransactionImportService {
         || error instanceof transactionImport.YnabUnreadableError
         || error instanceof transactionImport.ActualUnreadableError
         || error instanceof transactionImport.MixedRegisterAmountFormatsError;
-      session.errorCode = readError ? error.code : 'unreadable';
+      // A reader that only says `unreadable` keeps the limit it hit as its cause.
+      session.errorCode = LIMIT_ERROR_CODES.get(importReadFailureReason(error)) ?? (readError ? error.code : 'unreadable');
       await this.em.flush();
+      logImportReadFailure({ correlationId: session.correlationId, error, format: session.format, kind: 'transactions' });
       return null;
     }
   }
@@ -673,15 +681,16 @@ export class TransactionImportService {
    */
   private async readPdf(session: TransactionImportSession, accountCurrency: string, correlationId: string, queueJobId: string): Promise<null | transactionImport.ImportParseResult> {
     const limits = this.pdfLimits;
-    const fail = async (code: string) => {
+    const fail = async (code: string, reason: AnalyticsImportFailureReason = importReadFailureReason({ code })) => {
       session.status = SESSION_STATUS.FAILED;
       session.errorCode = code;
       await this.em.flush();
+      logImportReadFailure({ correlationId, format: session.format, kind: 'transactions', reason });
       return null;
     };
     try {
       const size = await this.storage.getObjectSize(session.s3Bucket, session.s3Key).catch(() => undefined);
-      if (size === undefined) return await fail('unreadable');
+      if (size === undefined) return await fail('unreadable', 'storage');
       if (size > limits.maxBytes) return await fail('too_large');
       const buffer = await this.storage.getObjectBuffer(session.s3Bucket, session.s3Key);
       if (buffer.byteLength > limits.maxBytes) return await fail('too_large');
@@ -703,13 +712,16 @@ export class TransactionImportService {
       return reading.result;
     } catch (error) {
       if (error instanceof PdfStatementError) {
-        if (error.code === 'extraction_failed') logger.warn({ correlationId, error: error.cause }, 'PDF statement page could not be read');
+        // The cause can carry the model's answer, which is the statement's text: only its name and code are logged,
+        // and for a model call the HTTP status and whether the answer was empty.
+        if (error.code === 'extraction_failed') logger.warn({ cause: safeErrorReason(error.cause), correlationId, ...(error.cause instanceof AiCompletionError ? { empty: error.cause.empty, status: error.cause.status } : {}) }, 'PDF statement page could not be read');
         return await fail(error.code);
       }
       // Anything else (storage, the database) ends the read too: the PDF is gone, so a retry could not read it.
-      logger.error({ correlationId, error }, 'PDF statement read failed');
-      Sentry.captureException(error, { tags: { job: TRANSACTION_IMPORT_OPERATION } });
-      return await fail('extraction_failed');
+      const reported = scrubDatabaseError(error);
+      logger.error({ correlationId, error: reported }, 'PDF statement read failed');
+      Sentry.captureException(reported, { tags: { job: TRANSACTION_IMPORT_OPERATION } });
+      return await fail('extraction_failed', importReadFailureReason(error));
     } finally {
       await this.deleteFile(session);
     }
@@ -730,21 +742,6 @@ export class TransactionImportService {
     } catch (error) {
       logger.warn({ error, session: session.publicId }, 'Could not delete an uploaded import file');
     }
-  }
-
-  /**
-   * The generic CSV template names its transaction types and currencies by number. The adapter is
-   * pure, so the session resolves them here, once per read, and hands it the names and codes.
-   */
-  private async genericCsvOptions(): Promise<{ currencies: Record<string, string>; transactionTypes: Record<string, string> }> {
-    const [types, currencies] = await Promise.all([
-      this.em.find(TransactionType, {}, { fields: ['transactionTypeKey', 'name'] }),
-      this.em.find(Currency, {}, { fields: ['currencyKey', 'code'] }),
-    ]);
-    return {
-      currencies: Object.fromEntries(currencies.map((currency) => [String(currency.currencyKey), currency.code])),
-      transactionTypes: Object.fromEntries(types.map((type) => [String(type.transactionTypeKey), type.name])),
-    };
   }
 
   /**
@@ -969,7 +966,7 @@ export class TransactionImportService {
       const outcome = await this.writeChunk(sessionKey, correlationId, chunkSize).catch(async (error: unknown) => {
         // A row the database refuses (a constraint) fails alone: the chunk is written again row by row.
         if (!(error instanceof DriverException)) throw error;
-        logger.warn({ correlationId, error }, 'Transaction import chunk refused; writing it row by row');
+        logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import chunk refused; writing it row by row');
         return this.writeChunkRowByRow(sessionKey, correlationId, chunkSize);
       });
       if (outcome === 'taken') return null;
@@ -980,23 +977,39 @@ export class TransactionImportService {
     return this.keptAlive(correlationId, queueJobId, async () => {
       const settled = await this.settle(sessionKey, correlationId, stoppedFor);
       if (!settled) return null;
-      if (settled.committed) await this.recordImportCommitted(settled.committed);
+      const failures = settled.totals.failed > 0 || stoppedFor ? await this.summarizeFailures(sessionKey, settled.totals.failed, stoppedFor) : undefined;
+      if (failures) logImportNotCommitted({ ...failures, correlationId, format: session.format, imported: settled.totals.imported > 0, kind: 'transactions' });
+      if (settled.committed) await this.recordImportCommitted(settled.committed, failures);
       await this.em.refresh(session);
       for (const { account, dates } of settled.accounts) {
-        await followUpStatementImport(this.em.fork(), account, dates, { enqueue: this.deps.enqueue }).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Transaction import follow-up failed'); });
+        await followUpStatementImport(this.em.fork(), account, dates, { enqueue: this.deps.enqueue }).catch((error: unknown) => { logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import follow-up failed'); });
       }
       return settled.totals;
     });
   }
 
-  /** `import_committed` for an import that wrote rows. Never fails the import. */
-  private async recordImportCommitted(committed: { format: transactionImport.ImportFormat; importer: null | number; importId: string; partial: boolean }): Promise<void> {
+  /**
+   * How many rows a settled commit did not write and mostly why. Read after the import's own
+   * transaction, and never fails it. A row an earlier job of the import refused is classed by the
+   * sentence it keeps.
+   */
+  private async summarizeFailures(sessionKey: number, failed: number, stoppedFor?: typeof ACCOUNT_ACCESS_ERROR): Promise<ImportFailureSummary> {
+    if (stoppedFor) return summarizeImportFailures([], { count: failed, stoppedFor });
+    const rows = await this.em.fork()
+      .find(TransactionImportRow, { status: { $in: [ROW_STATUS.FAILED, ROW_STATUS.INVALID] }, transactionImportSessionKey: bySession(sessionKey) }, { fields: ['error', 'transactionImportRowKey'], filters: false })
+      .catch(() => []);
+    return summarizeImportFailures(rows.map((row) => this.rowFailures.get(row.transactionImportRowKey) ?? importRowFailureClass(row.error)), { count: failed });
+  }
+
+  /** `import_committed` for an import that wrote rows; `failures` when some were not. Never fails the import. */
+  private async recordImportCommitted(committed: { format: transactionImport.ImportFormat; importer: null | number; importId: string }, failures?: ImportFailureSummary): Promise<void> {
     if (committed.importer === null) return;
     const importer = await this.em.fork().findOne(Appuser, { appuserKey: committed.importer }, { filters: false }).catch(() => null);
     await recordServiceEvent(this.em, importer, 'import_committed', {
       format: committed.format,
       kind: 'transactions',
-      result: committed.partial ? 'partial' : 'succeeded',
+      result: failures ? 'partial' : 'succeeded',
+      ...failures,
     }, { eventId: importCommittedEventId(committed.importId) });
   }
 
@@ -1006,7 +1019,7 @@ export class TransactionImportService {
    */
   private async keptAlive<T>(correlationId: string, queueJobId: string, work: () => Promise<T>, stage: 'importing' | 'parsing' = 'importing'): Promise<T> {
     const timer = setInterval(() => {
-      backgroundOperationService.heartbeatJob(correlationId, queueJobId, { stage: `${TRANSACTION_IMPORT_OPERATION}:${stage}` }).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Transaction import heartbeat failed'); });
+      backgroundOperationService.heartbeatJob(correlationId, queueJobId, { stage: `${TRANSACTION_IMPORT_OPERATION}:${stage}` }).catch((error: unknown) => { logger.warn({ correlationId, error: scrubDatabaseError(error) }, 'Transaction import heartbeat failed'); });
     }, KEEP_ALIVE_MS);
     try {
       return await work();
@@ -1039,7 +1052,8 @@ export class TransactionImportService {
         return 'ok' as const;
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
-        await this.em.fork().nativeUpdate(TransactionImportRow, { transactionImportRowKey }, { error: error.message.slice(0, 500), status: ROW_STATUS.FAILED, updatedAt: this.now });
+        this.rowFailures.set(transactionImportRowKey, importRowFailureClass(error));
+        await this.em.fork().nativeUpdate(TransactionImportRow, { transactionImportRowKey }, { error: databaseRefusalSentence(error), status: ROW_STATUS.FAILED, updatedAt: this.now });
         return 'ok' as const;
       });
       if (result === 'taken') return 'taken';
@@ -1100,6 +1114,7 @@ export class TransactionImportService {
           row.error = null;
         } catch (error) {
           if (error instanceof DriverException) throw error;
+          this.rowFailures.set(row.transactionImportRowKey, importRowFailureClass(error));
           row.status = ROW_STATUS.FAILED;
           row.error = (error instanceof Error ? error.message : 'import failed').slice(0, 500);
         }
@@ -1117,7 +1132,7 @@ export class TransactionImportService {
    * Each account is locked before its rows are read, as deleting and recalculating do, so
    * two imports into one account settle one after the other.
    */
-  private async settle(sessionKey: number, correlationId: string, stoppedFor?: typeof ACCOUNT_ACCESS_ERROR): Promise<null | { accounts: { account: Account; dates: Date[] }[]; committed?: { format: transactionImport.ImportFormat; importer: null | number; importId: string; partial: boolean }; totals: CommitTotals }> {
+  private async settle(sessionKey: number, correlationId: string, stoppedFor?: typeof ACCOUNT_ACCESS_ERROR): Promise<null | { accounts: { account: Account; dates: Date[] }[]; committed?: { format: transactionImport.ImportFormat; importer: null | number; importId: string }; totals: CommitTotals }> {
     return this.em.fork().transactional(async (tx) => {
       const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return null;
@@ -1154,7 +1169,7 @@ export class TransactionImportService {
       await tx.flush();
       // Recorded by the caller once this transaction commits, so analytics can never abort it.
       const committed = counts.statuses.imported > 0
-        ? { format: locked.format, importer: keyOf(locked.appuserKey, 'appuserKey'), importId: locked.publicId, partial: counts.statuses.failed + counts.statuses.invalid > 0 }
+        ? { format: locked.format, importer: keyOf(locked.appuserKey, 'appuserKey'), importId: locked.publicId }
         : undefined;
       return { accounts, committed, totals };
     });
@@ -1243,7 +1258,7 @@ export class TransactionImportService {
         for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, appuserRef(savepoint, actorKey), choices);
       });
     } catch (error) {
-      logger.warn({ error: error instanceof Error ? error.message : String(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
+      logger.warn({ error: scrubDatabaseError(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
     }
   }
 

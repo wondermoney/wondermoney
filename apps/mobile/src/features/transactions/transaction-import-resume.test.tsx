@@ -74,7 +74,12 @@ describe('useTransactionImportResume', () => {
     expect(hook.result.current.pending).toBeNull()
 
     await act(async () => { await hook.result.current.remember({ id: pending.sessionId, expiresAt: pending.expiresAt }) })
-    expect(storage.save).toHaveBeenCalledWith('person-1', pending)
+    // Not read yet: the import still owes analytics its `import_mapped`, also after a restart.
+    expect(storage.save).toHaveBeenLastCalledWith('person-1', { ...pending, unmapped: true })
+    await act(async () => { await hook.result.current.markMapped() })
+    expect(storage.save).toHaveBeenLastCalledWith('person-1', pending)
+    await act(async () => { await hook.result.current.markMapped() })
+    expect(storage.save).toHaveBeenCalledTimes(2)
 
     await act(async () => { await hook.result.current.forget() })
     expect(storage.clear).toHaveBeenCalledTimes(1)

@@ -23,9 +23,8 @@ const useLinkLoanRepayment = () => {
 
   return useMutation({
     mutationFn: linkLoanRepayment,
-    onSuccess: (_data, variables) => {
-      void invalidateAfterLoanChange(queryClient, variables.loanId);
-    },
+    onSuccess: (_data, variables) =>
+      invalidateAfterLoanChange(queryClient, variables.loanId, { repaymentChanged: true }),
   });
 };
 

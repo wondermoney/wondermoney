@@ -9,8 +9,11 @@ import { themeTokens } from '@/theme/tokens'
 
 import type { AiNotUsedReason } from './ai-not-used-reason'
 
+/** What stands between a file and its matched columns: why AI was not asked, or a new try that got no answer. */
+export type ColumnMatchProblem = AiNotUsedReason | 'match_failed'
+
 export type ColumnMatchNoticeProps = Readonly<{
-  reason: AiNotUsedReason
+  reason: ColumnMatchProblem
   /** Asks for the match again on the file already uploaded. */
   onRetry: () => void | Promise<void>
   retrying?: boolean
@@ -20,13 +23,23 @@ export type ColumnMatchNoticeProps = Readonly<{
 
 /**
  * Says why AI did not match an import's columns. An unverified email can be verified, from a link
- * resent here, and the match tried again; a used-up allowance only comes back the next day. What
+ * resent here, and the match tried again; a used-up allowance only comes back the next day; a try
+ * that got no answer can be repeated. What
  * the person can do without AI is the screen's to say.
  */
 export function ColumnMatchNotice({ reason, ...props }: ColumnMatchNoticeProps) {
   const { t } = useTranslation()
   if (reason === 'ai_allowance_exhausted') {
     return <Notice title={t('columnMatch.allowance.title')} message={t('columnMatch.allowance.body')} testID="column-match-allowance" />
+  }
+  if (reason === 'match_failed') {
+    return (
+      <Notice
+        action={<Button label={t('columnMatch.verifyEmail.retry')} loading={props.retrying ?? false} onPress={props.onRetry} size="sm" variant="outline" />}
+        message={t('columnMatch.failed')}
+        testID="column-match-failed"
+      />
+    )
   }
   return <VerifyEmailNotice {...props} />
 }

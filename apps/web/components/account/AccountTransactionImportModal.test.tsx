@@ -285,10 +285,9 @@ test("a file from any bank is read as soon as it is picked, and is staged for re
   // Nothing is imported yet: the dialog moves on to the review.
   assert.equal((await screen.findByTestId("review")).textContent, "import-1");
   assert.equal(mocks.toastError.mock.calls.length, 0);
-  // The funnel's first two steps: the file chosen, then staged for review.
+  // Staged is not read yet: only the review can say the file was mapped.
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", { kind: "transactions", format: "statement" }],
-    ["import_mapped", { kind: "transactions", format: "statement" }],
   ]);
 });
 
@@ -579,7 +578,10 @@ test("an unverified account is offered the match again, on the same upload and k
     .mockResolvedValueOnce(unmatchedPreview(reason))
     .mockResolvedValueOnce(
       previewOf({
-        mapping: { ...MAPPING, columns: { amount: 2, date: 1, description: 0 } },
+        mapping: {
+          ...MAPPING,
+          columns: { amount: 2, date: 1, description: 0 },
+        },
         source: "model",
       }),
     )
@@ -696,7 +698,10 @@ test("a match whose read fails is kept, and only the read is repeated", async ()
     .mockResolvedValueOnce(
       previewOf({
         headers: ["Data", "Descrição", "Montante", "Notas"],
-        mapping: { ...MAPPING, columns: { amount: 2, date: 0, description: 3 } },
+        mapping: {
+          ...MAPPING,
+          columns: { amount: 2, date: 0, description: 3 },
+        },
         source: "model",
       }),
     )
@@ -904,7 +909,6 @@ test("a PDF statement names the provider its pages go to, uploads only on import
   assert.equal(mocks.createImport.mock.calls.length, 0);
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", { kind: "transactions", format: "pdf" }],
-    ["import_mapped", { kind: "transactions", format: "pdf" }],
   ]);
 });
 
@@ -939,6 +943,41 @@ test("a PDF statement the upload fails for closes its import and says so", async
         reason: "unknown",
       },
     ],
+  ]);
+});
+
+test("trying the same PDF again is the same import, and another file a new one", async () => {
+  mocks.statementImport = STATEMENT_IMPORT;
+  const refused = { response: { status: 503, data: {} } };
+  mocks.createPdfImport
+    .mockRejectedValueOnce(refused)
+    .mockRejectedValueOnce(refused);
+  renderModal(manualAccount);
+  const user = userEvent.setup();
+  await user.click(pdfEntry()!);
+  await pickPdf(user);
+  const press = () =>
+    user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+  const names = () => mocks.track.mock.calls.map(([event]) => event);
+  await press();
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  await press();
+  await waitFor(() =>
+    assert.equal(mocks.createPdfImport.mock.calls.length, 2),
+  );
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  assert.deepEqual(names(), ["import_started", "import_failed"]);
+
+  await user.click(screen.getByRole("button", { name: /remove file/i }));
+  await pickPdf(user);
+  await press();
+  await screen.findByTestId("review");
+  assert.deepEqual(names(), [
+    "import_started",
+    "import_failed",
+    "import_started",
   ]);
 });
 
@@ -979,7 +1018,7 @@ test.each([
   ["ai_allowance_exhausted", 403, "allowance_exhausted"],
   ["statement_too_large", 400, "size_limit"],
   ["RATE_LIMITED", 429, "rate_limited"],
-  ["private-file.pdf", 500, "unknown"],
+  ["private-file.pdf", 500, "server_error"],
 ])(
   "PDF presign failures classify %s without sending response or file data",
   async (code, status, reason) => {
@@ -1021,7 +1060,7 @@ test.each([
 
 test.each([
   ["file_put", "storage"],
-  ["import_start", "unknown"],
+  ["import_start", "server_error"],
 ])(
   "PDF %s failures stay distinct and preserve cancellation and the visible error",
   async (phase, reason) => {
@@ -1138,4 +1177,183 @@ test("an OpenAI-compatible provider is named generically, and the profile is rea
     consent.textContent?.includes(messages["import-pdf-consent-configured"]),
   );
   assert.ok(mocks.providerEnabled.includes(true));
+});
+
+test.each([
+  ["ofx", "import-ofx-ready"],
+  ["qif", "import-qif-ready"],
+  ["ynab", "import-ynab-ready"],
+] as const)(
+  "a file whose content is %s skips the columns, whatever its name",
+  async (format, ready) => {
+    presignAnswers(false);
+    mocks.preview.mockResolvedValue({
+      data: {
+        ambiguousDateFormat: false,
+        format,
+        headers: [],
+        invalidRows: 0,
+        sample: [],
+        source: "none",
+        totalRows: 0,
+      },
+    });
+    renderModal(manualAccount);
+
+    const user = await pickFile("export.csv");
+    assert.ok(await screen.findByText(messages[ready]));
+    assert.equal(screen.queryByTestId("statement-preview"), null);
+    await user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+
+    await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+    assert.deepEqual(mocks.createImport.mock.calls[0], [
+      {
+        accountId: "3",
+        fileName: "export.csv",
+        format,
+        key: "account-3-upload.csv",
+        mapping: undefined,
+      },
+    ]);
+  },
+);
+
+test("the WonderMoney CSV template is previewed without columns and staged without a mapping", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(
+    previewOf({
+      format: "generic-csv",
+      headers: [],
+      mapping: undefined,
+      source: "bank",
+    }),
+  );
+  renderModal(manualAccount);
+
+  const user = await pickFile("template.csv");
+  const preview = await screen.findByTestId("statement-preview");
+  assert.ok(
+    preview.textContent?.includes(messages["import-statement-source-template"]),
+  );
+  assert.equal(screen.queryByText(messages["import-statement-adjust"]), null);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+
+  await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+  assert.equal(
+    (
+      mocks.createImport.mock.calls[0] as unknown[] as { mapping?: unknown }[]
+    )[0].mapping,
+    undefined,
+  );
+});
+
+test.each([
+  ["generic-csv", 1, true],
+  ["generic-csv", 0, false],
+  ["statement", 1, false],
+] as const)(
+  "a %s file with no readable row and %i unreadable goes on to the review: %s",
+  async (format, invalidRows, goesOn) => {
+    presignAnswers(false);
+    mocks.preview.mockResolvedValue(
+      previewOf({
+        format,
+        invalidRows,
+        mapping: format === "statement" ? MAPPING : undefined,
+        sample: [],
+        source: format === "statement" ? "person" : "bank",
+        totalRows: 0,
+      }),
+    );
+    renderModal(manualAccount);
+
+    const user = await pickFile("template.csv");
+    await screen.findByTestId("statement-preview");
+    const review = screen.getByRole("button", {
+      name: messages["import-review-start"],
+    });
+    assert.equal(review.hasAttribute("disabled"), !goesOn);
+    // A template with no row at all has nothing to show or to correct.
+    assert.deepEqual(
+      importFailures().map(([, stop]) => stop.reason),
+      format === "generic-csv" && !goesOn ? ["empty_file"] : [],
+    );
+    if (!goesOn) return;
+    await user.click(review);
+    assert.ok(await screen.findByTestId("review"));
+  },
+);
+
+const importFailures = () =>
+  mocks.track.mock.calls.filter(([event]) => event === "import_failed");
+
+test.each([
+  [400, "import_file_too_many_rows", "too_many_rows"],
+  [400, "import_file_unsupported", "unsupported_file"],
+  [400, "import_file_unreadable", "unreadable"],
+  [400, "bad_request", "unknown"],
+  [403, "forbidden", "access_denied"],
+  [503, undefined, "server_error"],
+])(
+  "a preview refused with %s %s is a failed read with its reason",
+  async (status, code, reason) => {
+    presignAnswers(false);
+    mocks.preview.mockRejectedValueOnce({
+      response: { data: { code, message: "private.csv" }, status },
+    });
+    renderModal(manualAccount);
+    await pickFile("private.csv");
+
+    await waitFor(() =>
+      assert.deepEqual(importFailures(), [
+        [
+          "import_failed",
+          { kind: "transactions", format: "statement", step: "read", reason },
+        ],
+      ]),
+    );
+  },
+);
+
+test("columns the person still has to pick are not a failure", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(
+    previewOf({
+      mapping: { ...MAPPING, columns: { date: 0 } },
+      sample: [],
+      source: "none",
+      totalRows: 0,
+    }),
+  );
+  renderModal(manualAccount);
+  await pickFile("extrato.csv");
+  await screen.findByTestId("statement-preview");
+  assert.deepEqual(importFailures(), []);
+});
+
+test.each([
+  ["a type it does not read", new File(["x"], "private.zip"), "unsupported_file"],
+  [
+    "a file over the limit",
+    new File([new Uint8Array(5 * 1024 * 1024 + 1)], "private.csv", {
+      type: "text/csv",
+    }),
+    "size_limit",
+  ],
+])("%s is refused at the upload, before any request", async (_case, file, reason) => {
+  renderModal(manualAccount);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  await userEvent.setup({ applyAccept: false }).upload(input!, file);
+
+  await waitFor(() => assert.equal(importFailures().length, 1));
+  const source = { kind: "transactions", format: "statement" };
+  assert.deepEqual(mocks.track.mock.calls, [
+    ["import_started", source],
+    ["import_failed", { ...source, step: "upload", reason }],
+  ]);
+  assert.equal(mocks.presign.mock.calls.length, 0);
 });

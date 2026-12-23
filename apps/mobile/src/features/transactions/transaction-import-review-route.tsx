@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { analyticsImportFormat } from '@wondermoney/shared/analytics'
+import { importReviewReason, recordTransactionImportState } from '@wondermoney/shared/analytics'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
+import { importFailureReason } from '@/features/imports/import-failure-analytics'
 
 import type { TransactionImportDecision } from './transaction-import-contract'
+import { transactionImportFunnel } from './transaction-import-funnel'
 import { TransactionImportReviewScreen } from './transaction-import-review-screen'
 import {
   dateOrderPrompt,
@@ -23,12 +24,17 @@ import {
   toReviewRow,
 } from './transaction-import-review-view-model'
 import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
-import { useTransactionImportSession, useTransactionImportSessionActions } from './use-transaction-import-session'
+import { classifyTransactionImportFailure } from './use-transaction-import'
+import { type TransactionImportReviewAction, useTransactionImportSession, useTransactionImportSessionActions } from './use-transaction-import-session'
 
 export type TransactionImportReviewRouteProps = Readonly<{
   sessionId: string
   /** When the session expires, as last read; tells one the sweep removed after it expired from one that is just gone. */
   expiresAt: string | null
+  /** Analytics was told the file was read before the app restarted; it is told once per import. */
+  mapped?: boolean
+  /** The file was read, and analytics told. */
+  onMapped?: () => void
   /** The accounts a file with several accounts can map to: the person's own. */
   accounts: readonly Readonly<{ id: number; name: string }>[]
   /** The person has seen how the import ended: it is not resumed again. */
@@ -47,7 +53,7 @@ export type TransactionImportReviewRouteProps = Readonly<{
  * Leaving it keeps the session: the import screen resumes it until it ends. A commit carries on
  * in the background; coming back shows its progress, then its outcome.
  */
-export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, onFinished, onGone, onDone, onImportAnother, onBack, now = () => new Date() }: TransactionImportReviewRouteProps) {
+export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = false, onMapped, accounts, onFinished, onGone, onDone, onImportAnother, onBack, now = () => new Date() }: TransactionImportReviewRouteProps) {
   const { i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const { runtime } = useProductRuntime()
@@ -67,9 +73,29 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
     if (gone) onGone()
   }, [gone, onGone])
 
+  const finished = stage !== null && isFinishedStage(stage)
+  // Every read of the session, polled or not: the funnel tells each thing once.
+  const funnel = useMemo(() => transactionImportFunnel(sessionId, mapped), [mapped, sessionId])
+  const stageKind = stage?.kind
+  useEffect(() => {
+    if (!session) return
+    const wasMapped = funnel.wasMapped
+    recordTransactionImportState(funnel, session)
+    // The app cannot take the import further, whatever the person does.
+    if (stageKind === 'needs-web') funnel.failed({ step: 'review', reason: 'unsupported_file' })
+    if (stageKind === 'unsupported') funnel.failed({ reason: 'unknown' })
+    if (funnel.wasMapped && !wasMapped && !finished) onMapped?.()
+  }, [finished, funnel, onMapped, session, stageKind])
+  const { error: loadError, isNotFound } = query
+  const shownExpired = missing !== null
+  useEffect(() => {
+    if (shownExpired) funnel.ended('session_expired', funnel.wasMapped ? 'review' : 'read')
+    // An import gone before it expired is let go of without a word (`onGone`).
+    else if (!isNotFound && loadError && classifyTransactionImportFailure(loadError) !== 'cancelled') funnel.failed({ reason: importFailureReason(loadError, 'review') })
+  }, [funnel, isNotFound, loadError, shownExpired])
+
   // Once per session: the outcome is seen (not resumed again), and an import that wrote rows
   // refreshes what it changed.
-  const finished = stage !== null && isFinishedStage(stage)
   const wroteRows = stage?.kind === 'done' && stage.outcome !== 'failed'
   const finishedRef = useRef(false)
   useEffect(() => {
@@ -82,25 +108,24 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
   const rows = query.data?.rows
   const pages = rows ? pageCount(rows.total, rows.pageSize) : 1
 
+  /** One write of the review, told to analytics when it fails. Cancelling is not one: failing to is no stop of the import. */
+  const attempt = async (action: Exclude<TransactionImportReviewAction, { type: 'cancel' }>, step: 'commit' | 'read' | 'review') => {
+    const outcome = await actions.attempt(action)
+    if (!('failure' in outcome)) funnel.progressed()
+    // Past the upload a refusal is about the staged import, not about the file.
+    else if (outcome.failure !== 'cancelled') funnel.failed({ step, reason: importReviewReason(importFailureReason(outcome.error, step === 'commit' ? 'commit' : 'review'), session?.expiresAt, now()) })
+  }
+  const commit = async () => {
+    // Carrying on a commit that stopped is not a second review.
+    if (session?.status !== 'importing') funnel.reviewed()
+    await attempt({ type: 'commit' }, 'commit')
+  }
   const decideAll = (decision: TransactionImportDecision) => {
-    if (isDecidableFilter(filter)) void actions.run({ type: 'decide-status', decision, status: filter })
+    if (isDecidableFilter(filter)) void attempt({ type: 'decide-status', decision, status: filter }, 'review')
   }
   const cancel = async () => {
     if (await actions.run({ type: 'cancel' })) onImportAnother()
   }
-  // Matching the file's accounts to the person's is a review choice, as web's category step is.
-  const analytics = { kind: 'transactions', format: analyticsImportFormat(session?.format) } as const
-  const recordFailure = (outcome: Awaited<ReturnType<typeof actions.attempt>>, step: 'commit' | 'review') => {
-    if ('failure' in outcome && outcome.failure !== 'cancelled') captureAnalyticsEvent('import_failed', { ...analytics, step })
-  }
-  const commit = async () => {
-    captureAnalyticsEvent('import_reviewed', analytics)
-    recordFailure(await actions.attempt({ type: 'commit' }), 'commit')
-  }
-  const saveMapping = async (mapping: Readonly<Record<string, number>>) => {
-    recordFailure(await actions.attempt({ type: 'map', mapping }), 'review')
-  }
-
   return (
     <TransactionImportReviewScreen
       busy={actions.pending || query.isPlaceholderData || query.isError}
@@ -122,16 +147,16 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
       onBack={onBack}
       onCancel={() => { void cancel() }}
       onCommit={() => { void commit() }}
-      onDateOrder={(dateOrder) => { void actions.run({ type: 'parse', dateOrder }) }}
+      onDateOrder={(dateOrder) => { void attempt({ type: 'parse', dateOrder }, 'read') }}
       onDecideAll={decideAll}
-      onDecideRow={(rowId, decision) => { void actions.run({ type: 'decide', decision, rowIds: [rowId] }) }}
+      onDecideRow={(rowId, decision) => { void attempt({ type: 'decide', decision, rowIds: [rowId] }, 'review') }}
       onDone={onDone}
       onFilterChange={(next) => { setFilter(next); setPage(1) }}
       onImportAnother={onImportAnother}
       onPageChange={setPage}
       onRetryLoad={() => { void query.refetch() }}
-      onRetryRead={() => { void actions.run({ type: 'parse' }) }}
-      onSaveMapping={(mapping) => { void saveMapping(mapping) }}
+      onRetryRead={() => { void attempt({ type: 'parse' }, 'read') }}
+      onSaveMapping={(mapping) => { void attempt({ type: 'map', mapping }, 'review') }}
       page={page}
       pages={pages}
       rows={rows && !query.isPlaceholderData ? rows.items.map(toReviewRow) : []}

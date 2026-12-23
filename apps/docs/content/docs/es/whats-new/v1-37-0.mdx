@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.37.0
+description: Importaciones más claras cuando la IA necesita un correo verificado, y saldos correctos mientras se importa.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.0)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones ni ajustes nuevos.
+
+## Nuevo
+
+- **Las importaciones dicen por qué la IA no asoció las columnas.** Cuando hace falta un correo verificado, o ya se usó el límite del día, la importación te avisa. Verifica tu correo y [vuelve a intentar la asociación](/es/docs/accounts-transactions/import-transactions-csv) sin subir el archivo otra vez.
+
+## Correcciones
+
+- **Saldos de las cuentas:** siguen siendo correctos cuando añades una transacción mientras termina una importación, cuando se añaden dos a la vez y cuando la cuenta tiene transacciones ocultas.
+- **Importación de extractos:** las líneas que borraste se pueden importar de nuevo, las descripciones largas se acortan en lugar de fallar, y cancelar ya no interrumpe una importación que se está guardando.
+- **Archivos CSV, YNAB y Actual Budget:** las fechas imposibles y los importes ilegibles se señalan para que los revises, en lugar de adivinarse.
+- **Asistente de presupuesto:** ya no falla cuando el navegador está traduciendo la página.
+- **Préstamos, operaciones, objetivos, presupuestos y planes de cuotas:** tus cambios se mantienen cuando los datos se actualizan, y solo se guarda lo que cambiaste.
+- **Informes y flujo de caja:** ya no aparecen cifras antiguas mientras carga un filtro nuevo, y se explican los meses incompletos.
+- **Configuración inicial, copias de seguridad, adjuntos y ajustes:** cuando algo no carga, puedes reintentarlo ahí mismo.
+
+## Aplicación móvil
+
+Las correcciones llegan a la aplicación 1.0.22 para iOS y Android como actualización automática. Guardar una transacción a mano ya no muestra un error después de haberse guardado, y los mercados, bienes, presupuestos, préstamos e informes mantienen las últimas cifras en pantalla cuando falla una actualización.
+
+## Agradecimientos
+
+- @nip10

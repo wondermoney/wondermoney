@@ -27,8 +27,10 @@ export const portfolioPerformanceReportKey = (epochId: number, filters: ReportFi
   ['reports', epochId, 'portfolio-performance', ...filtersTuple(filters)] as const
 )
 
+export const netWorthHistoryReportRootKey = (epochId: number) => ['reports', epochId, 'net-worth-history'] as const
+
 export const netWorthHistoryReportKey = (epochId: number, filters: ReportFilters) => (
-  ['reports', epochId, 'net-worth-history', ...filtersTuple(filters)] as const
+  [...netWorthHistoryReportRootKey(epochId), ...filtersTuple(filters)] as const
 )
 
 export const spendingByCategoryReportKey = (epochId: number, filters: ReportFilters) => (
@@ -46,4 +48,13 @@ export const monthComparisonReportKey = (epochId: number, filters: ReportFilters
 
 export const sankeyReportKey = (epochId: number, filters: ReportFilters) => (
   ['reports', epochId, 'sankey', ...filtersTuple(filters)] as const
+)
+
+const transactionReports: ReadonlySet<unknown> = new Set([
+  'cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual', 'net-worth-history',
+])
+
+/** All filtered variants of reports built from account transactions and balances. */
+export const isTransactionReportQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
+  queryKey[0] === 'reports' && queryKey[1] === epochId && transactionReports.has(queryKey[2])
 )

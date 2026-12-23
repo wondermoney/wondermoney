@@ -218,3 +218,30 @@ test("records a dividend using the share count and dividend per share", async ()
   assert.equal(payload.quantity, 10);
   assert.equal(payload.unitPrice, 0.25);
 });
+
+test("an enabled fee must have an amount before recording the transaction", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["financial-transaction-type-DIVIDEND"],
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Select ABC" }));
+  await user.type(screen.getByLabelText(/Quantity/), "10");
+  await user.type(screen.getByLabelText(/Dividend per share/), "0.25");
+  const fees = screen.getByRole("switch", { name: messages["add-fees"] });
+  await user.click(fees);
+  const submit = screen.getByRole("button", { name: messages["add-transaction"] });
+  await user.click(submit);
+  assert.ok(await screen.findByText(messages["invalid-amount"]));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+
+  await user.click(fees);
+  await user.click(submit);
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  const payload = mutateAsync.mock.calls[0][0];
+  assert.ok(payload && typeof payload === "object");
+  assert.ok(!Object.hasOwn(payload, "feeAmount"));
+});

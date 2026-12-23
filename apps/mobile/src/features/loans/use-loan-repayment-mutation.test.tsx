@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { classifyRepaymentWriteFailure, isRepaymentDerivedQueryForEpoch, useLoanRepaymentMutation } from './use-loan-repayment-mutation'
 
@@ -21,6 +22,20 @@ const setup = async () => {
 }
 
 describe('useLoanRepaymentMutation', () => {
+  it('a principal payment updates the collateral equity, payoff projection and spending reports', async () => {
+    const { client, hook } = await setup()
+    const affected = [
+      ['loans', 'projection', 8, 7], ['manual-assets', 'list', 8], ['manual-assets', 'detail', 8, 3],
+      ['reports', 8, 'cashflow'], ['reports', 8, 'budget-vs-actual'], ['reports', 8, 'net-worth-history'],
+    ]
+    const keys = [...affected, ['manual-assets', 'list', 7], ['reports', 7, 'cashflow'], ['reports', 8, 'portfolio-performance']]
+    seedQueries(client, keys)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    await act(async () => { await hook.result.current.mutateAsync(link) })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
+    await hook.unmount(); client.clear()
+  })
+
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('serializes link/edit/unlink and invalidates only current loan families after confirmed success', async () => {

@@ -45,6 +45,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - name: Validate source overrides
         env:
@@ -108,6 +110,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the verified image
+        id: publish
         if: github.event_name != 'pull_request'
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
@@ -115,10 +118,37 @@ jobs:
           PUBLISH_MAIN: ${{ github.ref == 'refs/heads/main' && inputs.source_commit == '' && inputs.container_patch == '' }}
         run: |
           set -euo pipefail
-          image="$REGISTRY_IMAGE:build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tag="build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="$REGISTRY_IMAGE:$tag"
           docker tag "docs-smoke:$SOURCE_SHA" "$image"
           docker push "$image"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [ "$PUBLISH_MAIN" = "true" ]; then
             docker tag "$image" "$REGISTRY_IMAGE:main"
             docker push "$REGISTRY_IMAGE:main"
           fi
+
+  # Runs the image built above in production. The job does nothing until the repository variable
+  # COOLIFY_PRD_DOCS_UUID holds the Coolify application's UUID.
+  deploy:
+    needs: image
+    if: >-
+      github.repository == 'wondermoney/wondermoney' && github.ref == 'refs/heads/main'
+      && github.event_name != 'pull_request' && inputs.source_commit == ''
+      && inputs.container_patch == '' && vars.COOLIFY_PRD_DOCS_UUID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy via Coolify
+        env:
+          DEPLOY_API_BASE: ${{ secrets.DEPLOY_API_BASE }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_PRD_DOCS_UUID }}
+          IMAGE_TAG: ${{ needs.image.outputs.tag }}
+        run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" "docs site"

@@ -10,14 +10,14 @@ import {
   freezeSetTransactionSplits,
   type TransactionSplitLineRequest,
 } from './transactions-contract'
-import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
+import { isTransactionRowsAffectedQuery } from './use-create-manual-transaction'
 
 /**
  * A split moves spending between categories, so after one changes the lists, the transaction's
  * history, budgets and reports are all stale.
  */
 export const isSplitAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
-  isManualTransactionAffectedQuery(queryKey, epochId)
+  isTransactionRowsAffectedQuery(queryKey, epochId)
   || (queryKey[0] === 'reports' && queryKey[1] === epochId)
 )
 

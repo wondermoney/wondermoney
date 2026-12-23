@@ -1,5 +1,6 @@
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
 import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
+import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
 
 import type { InstallmentDto } from './installments-contract'
 
@@ -23,7 +24,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const amountTolerance = (amount: number): number => Math.max(1, Math.abs(amount) * 0.1)
 
 const dayNumber = (value: string): number => Math.round(Date.parse(`${value.slice(0, 10)}T00:00:00.000Z`) / DAY_MS)
-const cents = (amount: number): number => Math.round(Math.abs(amount) * 100)
+const cents = (amount: number): number => roundedHundredths(Math.abs(amount))
 const isoDay = (dayIndex: number): string => new Date(dayIndex * DAY_MS).toISOString().slice(0, 10)
 
 /** The transaction-list filters that search for an installment's charge. */

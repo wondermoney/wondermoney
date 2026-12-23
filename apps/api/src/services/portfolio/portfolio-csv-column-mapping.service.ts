@@ -9,6 +9,7 @@ import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { getLimitedCsvObjectText, parseCsvRows } from '@service/account/csv-upload-boundary.service';
 import type { AiNotUsedReason } from '@service/ai/ai-availability';
+import { logImportReadFailure } from '@service/analytics/import-diagnostics';
 import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -94,6 +95,7 @@ class PortfolioCsvColumnMappingService {
       parsed = await parseColumnMappingRows({ bucket: session.s3Bucket, key: session.s3Key, layout: input.layout }, deps);
     } catch (error) {
       if (error instanceof SpreadsheetBusyError) throw error;
+      logImportReadFailure({ error, format: 'broker_csv', importSessionId: session.portfolioImportSessionKey, kind: 'portfolio' });
       throw new BadRequestError('Invalid CSV layout');
     }
     const { rawRows, rows } = parsed;

@@ -1332,31 +1332,12 @@
     "accountsLoading": "Caricamento dei conti",
     "chooseAccount": "Scegli un conto",
     "noAccounts": "Nessun conto disponibile in cui importare",
-    "bankFormat": "Carica l'estratto conto esattamente come l'ha esportato {{bank}}, in CSV o Excel.",
-    "yourBank": "la tua banca",
-    "legacyFormat": "Carica un estratto conto bancario (CSV, XLS o XLSX).",
+    "hint": "Esporta l'estratto conto dal sito della tua banca in formato CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Alle colonne pensiamo noi.",
     "unknownFormat": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
-    "generic": {
-      "intro": "Non possiamo leggere direttamente gli estratti conto di questo conto, quindi il file deve essere un CSV con queste colonne, con i nomi nella prima riga, e nessun'altra.",
-      "optional": "facoltativa",
-      "columns": {
-        "date": "La data, nel formato AAAA-MM-GG.",
-        "amount": "Un importo con il punto per i decimali, come 23.40. Per la maggior parte dei tipi è il tipo a indicare se il denaro è uscito o entrato. Cambio valuta e Storno non hanno una direzione: scrivi il denaro in uscita come negativo (-23.40) e quello in entrata come positivo.",
-        "merchant": "Chi hai pagato o chi ti ha pagato.",
-        "internalTransactionId": "Un ID univoco per la riga. Una riga il cui ID è già stato importato in questo conto viene saltata.",
-        "transactionTypeKey": "Il codice del tipo, dall'elenco dei codici dei tipi.",
-        "description": "Una nota per la transazione."
-      },
-      "template": "Condividi il modello",
-      "templateSharing": "Preparazione del modello…",
-      "templateFailed": "Impossibile condividere il modello su questo dispositivo.",
-      "typeCodes": "Codici dei tipi",
-      "showTypeCodes": "Mostra i codici dei tipi",
-      "hideTypeCodes": "Nascondi i codici dei tipi"
-    },
     "chooseFile": "Scegli il file",
     "phases": {
       "uploading": "Caricamento del file…",
+      "reading": "Lettura del file…",
       "starting": "Avvio dell'importazione…"
     },
     "importAnother": "Importa un altro file",
@@ -1374,8 +1355,53 @@
       "unsupported-bank": "Il formato di questa banca non è ancora supportato.",
       "general": "Impossibile completare l'importazione. Controlla la connessione e riprova.",
       "unknown-format": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
-      "csv-only": "Questo conto importa un file CSV nel formato indicato. Scegli un file .csv, .ofx, .qfx, .qif o .xml.",
+      "pdf": "L'app non può importare un estratto conto in PDF. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+      "unsupported-type": "L'app non può importare questo tipo di file. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+      "too-large": "Questo file supera i 5 MB. Esporta un periodo più breve e riprova.",
+      "unreadable": "Non siamo riusciti ad aprire questo file. Scegli un'esportazione dell'estratto conto in CSV o Excel.",
+      "rate-limited": "Troppi tentativi. Riprova tra qualche minuto.",
       "conflict": "Questa importazione è cambiata nel frattempo. Controllala e riprova."
+    },
+    "pdfOnWeb": "L'app non può importare un estratto conto in PDF. Importalo dal web o scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+    "columns": {
+      "found_one": "{{count}} transazione",
+      "found_other": "{{count}} transazioni",
+      "range": "dal {{from}} al {{to}}",
+      "source": {
+        "bank": "Letto come estratto conto di {{bank}}.",
+        "template": "Letto come modello CSV di WonderMoney.",
+        "columns": "Colonne individuate dai nomi e dai valori del file.",
+        "model": "Colonne individuate con l'IA. Controlla le righe qui sotto.",
+        "person": "Letto con le colonne che hai scelto.",
+        "none": "Non siamo riusciti a capire quali colonne contengono data, descrizione e importo. Sceglile qui sotto."
+      },
+      "nothingRead": "Nessuna transazione leggibile con queste colonne. Controlla le colonne e i formati.",
+      "invalidRows_one": "{{count}} riga non è leggibile e verrà saltata.",
+      "invalidRows_other": "{{count}} righe non sono leggibili e verranno saltate.",
+      "ambiguousDates": {
+        "DMY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il giorno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+        "MDY": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con il mese per primo. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+        "YMD": "Queste date potrebbero avere prima il giorno o prima il mese. Le stiamo leggendo con l'anno per primo. Se sembrano sbagliate, cambia il formato della data qui sotto."
+      },
+      "adjust": "Modifica colonne",
+      "pick": "Scegli una colonna",
+      "none": "Nessuna",
+      "fields": {
+        "date": "Data",
+        "description": "Descrizione",
+        "amount": "Importo",
+        "debit": "Uscite",
+        "credit": "Entrate"
+      },
+      "amountLayout": "Importi",
+      "amountOne": "Una colonna, con segno",
+      "amountTwo": "Entrate e uscite",
+      "dateFormat": "Formato data",
+      "yearFirst": "Prima l'anno (2026-01-31)",
+      "numberFormat": "Formato numeri",
+      "invert": "Le spese sono indicate come importi positivi",
+      "continue": "Rivedi transazioni",
+      "chooseAnother": "Scegli un altro file"
     },
     "review": {
       "reading": "Lettura del file…",
@@ -4928,6 +4954,7 @@
     "emptyTitle": "Ancora nessun risultato"
   },
   "columnMatch": {
+    "failed": "Non siamo riusciti a individuare le colonne. Riprova tra poco o sceglile tu.",
     "allowance": {
       "title": "L'individuazione delle colonne con l'IA di oggi è esaurita",
       "body": "La tua famiglia ha esaurito il limite di oggi per l'individuazione delle colonne con l'IA. Il limite si azzera a mezzanotte UTC."

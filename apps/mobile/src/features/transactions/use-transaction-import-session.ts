@@ -117,11 +117,11 @@ export function useTransactionImportSessionActions(id: string) {
     }
   }, [mutateAsync])
   /** As `run`, but resolves with why the write failed instead of `null`. */
-  const attempt = useCallback(async (action: TransactionImportReviewAction): Promise<Readonly<{ failure: TransactionImportFailure }> | Readonly<{ session: TransactionImportSessionDto }>> => {
+  const attempt = useCallback(async (action: TransactionImportReviewAction): Promise<Readonly<{ error: unknown; failure: TransactionImportFailure }> | Readonly<{ session: TransactionImportSessionDto }>> => {
     try {
       return { session: await mutateAsync(action) }
     } catch (error) {
-      return { failure: classifyTransactionImportFailure(error) }
+      return { error, failure: classifyTransactionImportFailure(error) }
     }
   }, [mutateAsync])
 

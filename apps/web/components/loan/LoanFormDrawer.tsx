@@ -1,5 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { addMonths } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -50,6 +51,7 @@ import {
   parseDateInputValue,
 } from "@/lib/loans/calendar-day";
 import { LOAN_TYPE_LABEL_KEY } from "@/lib/loans/loan-labels";
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import {
   formatLocaleNumberInput,
   zLocaleNumber,
@@ -100,12 +102,7 @@ function computeMaturityDate(
   if (!termMonths) return undefined;
   const start = parseDateInputValue(openingBalanceDate);
   if (!start) return undefined;
-  const maturity = new Date(
-    start.getFullYear(),
-    start.getMonth() + termMonths,
-    start.getDate(),
-  );
-  return formatDateInputValue(maturity);
+  return formatDateInputValue(addMonths(start, termMonths));
 }
 
 /**
@@ -283,7 +280,7 @@ export default function LoanFormDrawer({
       // Percent -> basis points; the API stores an integer number of bps.
       annualInterestRateBps:
         values.interestRatePercent != null
-          ? Math.round(values.interestRatePercent * 100)
+          ? roundedHundredths(values.interestRatePercent)
           : undefined,
       rateType: values.rateType,
       termMonths: values.termMonths ?? undefined,
@@ -300,7 +297,7 @@ export default function LoanFormDrawer({
           }
         : {}),
       includeInNetWorth: values.includeInNetWorth,
-      notes: values.notes || undefined,
+      notes: loan ? values.notes : values.notes || undefined,
       // Sent only when it changes: a new loan sends the asset it is secured
       // against, an edit the new one or `null` to unlink. Leaving it out keeps
       // the link, which an edit that did not touch it must not resend.

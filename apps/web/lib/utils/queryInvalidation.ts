@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { creditCardStatementsRootKey } from "@/lib/api/account/creditCardStatementsKeys";
 import { creditCardSummariesRootKey } from "@/lib/api/account/creditCardSummariesKeys";
+import { installmentPlansRootKey } from "@/lib/api/installment-plans/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
 /**
@@ -12,6 +13,13 @@ import { reportsKeys } from "@/lib/api/reports/keys";
  * again, one wasted request per active query. Compose helpers instead of
  * calling two that overlap.
  */
+
+const TRANSACTION_LIST_KEYS = [
+  ["transactions"],
+  ["accounts-transactions"],
+  ["accounts-transactions-infinite"],
+  ["account-transactions"],
+] as const;
 
 /**
  * The recurring series and their projections. The API runs recurring detection
@@ -37,6 +45,8 @@ export const invalidateAccounts = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["account"] }),
     qc.invalidateQueries({ queryKey: ["accounts"] }),
+    // New card rows can match installments and change the suggested plans.
+    qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
     qc.invalidateQueries({ queryKey: ["categories"] }),
     ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     invalidateSpendingTotals(qc),
@@ -108,10 +118,7 @@ export const invalidateSpendingTotals = async (qc: QueryClient) => {
 export const invalidateTransactions = async (qc: QueryClient) => {
   await Promise.all(
     [
-      ["transactions"],
-      ["accounts-transactions"],
-      ["accounts-transactions-infinite"],
-      ["account-transactions"],
+      ...TRANSACTION_LIST_KEYS,
       // The home screen's "N to review" line.
       ["account-transaction-review-summary"],
       ["accounts-metrics"],
@@ -136,6 +143,8 @@ export const invalidateTransactions = async (qc: QueryClient) => {
 export const invalidateRecurring = async (qc: QueryClient) => {
   await Promise.all([
     ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
+    // Ledger rows carry the series type and status.
+    ...TRANSACTION_LIST_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // `["budget", budgetKey, "forecast", months]`: only the forecast, not the
     // rest of the budget.
     qc.invalidateQueries({

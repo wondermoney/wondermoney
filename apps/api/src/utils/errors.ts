@@ -331,6 +331,23 @@ export const ERROR_CODE = {
   DATA_RESTORE_NOT_READY: 'data_restore_not_ready',
   /** A restore file over the size limit (400). */
   DATA_RESTORE_TOO_LARGE: 'data_restore_too_large',
+  /**
+   * Previewing a file to import that could not be read (400), by what is wrong with it. A cause none
+   * of these names answers `bad_request`.
+   */
+  IMPORT_FILE_COLUMNS_NOT_FOUND: 'import_file_columns_not_found',
+  /** The file is over the size limit. */
+  IMPORT_FILE_TOO_LARGE: 'import_file_too_large',
+  /** The file has more columns than an import reads. */
+  IMPORT_FILE_TOO_MANY_COLUMNS: 'import_file_too_many_columns',
+  /** The file has more rows than an import reads. */
+  IMPORT_FILE_TOO_MANY_ROWS: 'import_file_too_many_rows',
+  /** The uploaded file could not be fetched from storage. */
+  IMPORT_FILE_UNAVAILABLE: 'import_file_unavailable',
+  /** The file is damaged, or not what its content says it is. */
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  /** The file is in a format an import does not read. */
+  IMPORT_FILE_UNSUPPORTED: 'import_file_unsupported',
   /** A PDF statement over `STATEMENT_IMPORT_MAX_BYTES` (400). */
   STATEMENT_TOO_LARGE: 'statement_too_large',
   /**

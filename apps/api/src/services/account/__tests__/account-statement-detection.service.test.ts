@@ -71,6 +71,18 @@ describe('working out how to read a statement', () => {
     expect(requestStatementMapping).not.toHaveBeenCalled();
   });
 
+  it('keeps saying the dates could be either order once the person set the columns, until a date settles it', async () => {
+    const read = async (dates: string[], dateFormat: 'DMY' | 'MDY') => {
+      const buffer = Buffer.from(['Date;Description;Amount', ...dates.map((date) => `${date};Shop;-1,00`)].join('\n'));
+      const mapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat, decimalSeparator: ',' as const, headerRowIndex: 0, invertAmounts: false };
+      return toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    };
+
+    expect(await read(['03/04/2026', '05/06/2026'], 'DMY')).toMatchObject({ ambiguousDateFormat: true, firstDate: '2026-04-03', source: 'person' });
+    expect(await read(['03/04/2026', '05/06/2026'], 'MDY')).toMatchObject({ ambiguousDateFormat: true, firstDate: '2026-03-04', mapping: { dateFormat: 'MDY' } });
+    expect(await read(['03/04/2026', '25/06/2026'], 'DMY')).toMatchObject({ ambiguousDateFormat: false });
+  });
+
   it('leaves the columns to the person when the account may not use AI', async () => {
     const spend = vi.fn().mockResolvedValue(true);
 

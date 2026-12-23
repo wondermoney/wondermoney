@@ -1,7 +1,9 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from 'pino';
 
+import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-due-reminder.service';
+import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 
@@ -106,7 +108,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['creditCardReminders', () => purgeCreditCardReminderDeliveries(em, now, limits)],
     ['analyticsEvents', () => purgeDeliveredAnalyticsEvents(em, now, limits)],
     ['receiptScans', () => purgeReceiptScans(em, now, storage, limits)],
-    ['portfolioImports', () => purgePortfolioImports(em, now, storage, limits)],
+    ['portfolioImports', () => purgePortfolioImports(em, now, storage, limits, input.logger)],
     ['attachmentUploads', () => purgeExpiredAttachmentUploads(em, now, storage, limits)],
   ];
   const result: RetentionPurgeResult = { failed: [], steps: {} };
@@ -336,25 +338,28 @@ export async function purgeReceiptScans(em: EntityManager, now: Date, storage: R
   return { ...result, more: true };
 }
 
+const COMMITTED_PORTFOLIO_IMPORT: ReadonlySet<PortfolioImportSessionStatus> = new Set([PortfolioImportSessionStatus.PARTIAL, PortfolioImportSessionStatus.SUCCEEDED]);
+
 /**
  * Portfolio file imports (`portfolio_import_session`, with its rows, asset groups and candidates,
  * which go with it), and the uploaded file, 30 days after the import last changed: when it
- * finished, failed, was cancelled or was left. A file another import still uses stays with it.
+ * finished, failed, was cancelled or was left. A file another import still uses stays with it. How
+ * many of them never imported anything is logged by last status.
  */
-export async function purgePortfolioImports(em: EntityManager, now: Date, storage: RetentionStorage, limits: Limits = defaultLimits()): Promise<FileBackedDelete> {
+export async function purgePortfolioImports(em: EntityManager, now: Date, storage: RetentionStorage, limits: Limits = defaultLimits(), logger?: Pick<Logger, 'info'>): Promise<FileBackedDelete> {
   const result: FileBackedDelete = { deleted: 0, fileErrors: 0, files: 0, more: false };
   for (let batch = 0; batch < limits.maxBatches; batch += 1) {
     const outcome = await em.fork().transactional(async (tx) => {
       const connection = tx.getConnection();
       const context = tx.getTransactionContext();
-      const sessions = await connection.execute<{ bucket: string; key: number; s3_key: string }[]>(
-        `select portfolio_import_session_key as key, s3_bucket as bucket, s3_key from portfolio_import_session
+      const sessions = await connection.execute<{ bucket: string; key: number; s3_key: string; status: PortfolioImportSessionStatus }[]>(
+        `select portfolio_import_session_key as key, s3_bucket as bucket, s3_key, status from portfolio_import_session
           where updated_at < ? order by portfolio_import_session_key limit ? for update skip locked`,
         [retentionCutoff(now), limits.batchSize],
         'all',
         context,
       );
-      if (sessions.length === 0) return { deleted: 0, fileErrors: 0, files: 0, scanned: 0 };
+      if (sessions.length === 0) return { deleted: 0, fileErrors: 0, files: 0, scanned: 0, statuses: [] };
       const keys = sessions.map((session) => session.key);
       const stillUsed = await connection.execute<{ s3_bucket: string; s3_key: string }[]>(
         `select distinct s3_bucket, s3_key from portfolio_import_session
@@ -373,11 +378,15 @@ export async function purgePortfolioImports(em: EntityManager, now: Date, storag
         if (removed === 'failed') failedFiles.add(id);
         if (removed === 'removed') files += 1;
       }
-      const gone = sessions.filter((session) => !failedFiles.has(`${session.bucket}\u0000${session.s3_key}`)).map((session) => session.key);
-      const deleted = gone.length === 0 ? 0 : affected(await connection.execute(`delete from portfolio_import_session where portfolio_import_session_key in (${placeholders(gone)})`, gone, 'run', context));
-      return { deleted, fileErrors: sessions.length - gone.length, files, scanned: sessions.length };
+      const gone = sessions.filter((session) => !failedFiles.has(`${session.bucket}\u0000${session.s3_key}`));
+      const goneKeys = gone.map((session) => session.key);
+      const deleted = gone.length === 0 ? 0 : affected(await connection.execute(`delete from portfolio_import_session where portfolio_import_session_key in (${placeholders(goneKeys)})`, goneKeys, 'run', context));
+      return { deleted, fileErrors: sessions.length - gone.length, files, scanned: sessions.length, statuses: gone.map((session) => session.status) };
     });
     result.deleted += outcome.deleted;
+    const uncommitted = new ImportSessionCounts();
+    for (const status of outcome.statuses) if (!COMMITTED_PORTFOLIO_IMPORT.has(status)) uncommitted.add('broker_csv', status);
+    logUncommittedImportsDeleted(uncommitted, 'portfolio', logger);
     result.fileErrors += outcome.fileErrors;
     result.files += outcome.files;
     if (outcome.scanned < limits.batchSize || outcome.deleted === 0) return result;

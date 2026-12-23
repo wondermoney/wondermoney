@@ -184,6 +184,22 @@ describe('positions import', () => {
     }
   });
 
+  it('sends how many rows were refused and mostly why, for an import that wrote only some', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    try {
+      await addAsset('EVT', 'US0000000066');
+      await addAsset('EVU', 'US0000000067');
+
+      const { result } = await importPositions(csvOf(['Symbol', 'ISIN', 'Quantity', 'Average cost', 'Currency', 'Acquired'], [['EVT', 'US0000000066', 1, 10, 'USD', '2024-01-02'], ['EVU', 'US0000000067', 0, 20, 'USD', '2024-01-02']]));
+
+      expect(result).toMatchObject({ importedRows: 1, invalidRows: 1 });
+      const outbox = await DI.em.fork().find(AnalyticsOutbox, { eventName: 'import_committed' });
+      expect(outbox.map((row) => row.properties)).toEqual([expect.objectContaining({ failed_rows: '1', failure_class: 'invalid_amount', result: 'partial' })]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('derives the unit cost from a total-cost column', async () => {
     const asset = await addAsset('TOT', 'US0000000077');
     const columnMapping: PortfolioColumnMapping = { currency: 'Currency', isin: 'ISIN', quantity: 'Shares', totalAmount: 'Total cost' };

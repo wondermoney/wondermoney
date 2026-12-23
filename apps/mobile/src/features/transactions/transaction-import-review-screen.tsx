@@ -20,6 +20,7 @@ import { usePalette } from '@/theme/use-palette'
 import { FormNotice } from './form-field'
 import { SelectField } from './select-field'
 import type { TransactionImportDecision } from './transaction-import-contract'
+import { formatImportDay } from './transaction-import-day'
 import {
   isDecidableFilter,
   isMappingComplete,
@@ -85,13 +86,6 @@ const READ_FAILURE_MESSAGES = {
   unreadable: 'transactionImport.review.readFailed',
 } as const
 
-/** A row date (an ISO timestamp) as its calendar day, wherever the reader is, with the year (web's review). */
-function formatDay(iso: string, locale: string): string {
-  const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
-  const date = new Date(year ?? Number.NaN, (month ?? 1) - 1, day ?? 1)
-  return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
-}
-
 /**
  * The review step of a staged import (web's TransactionImportReview at phone width): the file's
  * rows by status, each included or skipped, one by one or a whole status at once; an account per
@@ -114,7 +108,7 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
 
           {stage && props.createdAt !== null ? (
             <Text numberOfLines={1} testID="transaction-import-name" variant="metaStrong">
-              {props.fileName ?? t('transactionImport.review.unnamed', { date: formatDay(props.createdAt, locale) })}
+              {props.fileName ?? t('transactionImport.review.unnamed', { date: formatImportDay(props.createdAt, locale) })}
             </Text>
           ) : null}
 
@@ -314,7 +308,7 @@ function ReviewRow({ row, locale, disabled, onDecide }: { row: ReviewRowModel; l
         </Pressable>
       ) : <View style={styles.checkboxSpace} />}
       // A line that did not read is titled by its number; one that did shows its date.
-      meta={[row.date ? formatDay(row.date, locale) : row.title ? rowLabel : null, row.error]}
+      meta={[row.date ? formatImportDay(row.date, locale) : row.title ? rowLabel : null, row.error]}
       title={row.title ?? rowLabel}
     />
   )

@@ -283,6 +283,10 @@ export const portfolioImportPreviewResponseSchema = z.object({
     canConfirm: z.boolean(),
     duplicateRows: z.number().int().nonnegative(),
     failedRows: z.number().int().nonnegative(),
+    // Positions files: rows held back because their asset already has trades. Absent on an older API.
+    existingTradeSkippedRows: z.number().int().nonnegative().optional(),
+    // Of a failed import: why, as one of the API's fixed classes. Absent on an older API.
+    failureClass: z.string().optional(),
     failureReason: z.string().optional(),
     importableRows: z.number().int().nonnegative(),
     importedRows: z.number().int().nonnegative(),

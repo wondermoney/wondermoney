@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 // Follow-up jobs after a commit; they have no bearing on the stored rows.
@@ -26,6 +26,7 @@ import type { Enqueue } from '@service/queue/enqueue';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
+import logger from '@utils/logger';
 
 import { sweepTransactionImportSessions } from '../transaction-import-sweep';
 import { ACCOUNT_ACCESS_ERROR, type TransactionImportDeps, TransactionImportService, type TransactionImportStorage } from '../transaction-import.service';
@@ -156,6 +157,112 @@ describe('staged transaction import', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  describe('why an import did not finish', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+      warn = vi.spyOn(logger, 'warn');
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      warn.mockRestore();
+    });
+    /** `count` lines with a day that does not exist, among enough readable ones for the columns to be trusted. */
+    const withUnreadable = (count: number) => statement([
+      '02-09-2026;02-09-2026;PRIVATE FIRST SHOP;1,00;;1,00',
+      ...Array.from({ length: count }, () => '31-02-2026;31-02-2026;PRIVATE BROKEN;5,00;;1,00'),
+      ...Array.from({ length: count * 5 - 1 }, (_, index) => `02-09-2026;02-09-2026;PRIVATE SHOP ${index};${index + 2},00;;1,00`),
+    ]);
+    const committedEvents = async () => (await db.em().fork().find(AnalyticsOutbox, { eventName: 'import_committed' })).map((row) => ({ class: row.properties['failure_class'], failed: row.properties['failed_rows'], result: row.properties['result'] }));
+    const warnings = (message: string) => (warn.mock.calls as unknown[][]).filter((call) => call[1] === message).map((call) => call[0]);
+
+    it('sends how many rows failed as a range and mostly why, and nothing of the rows', async () => {
+      const ctx = setup();
+      const view = await staged(ctx, withUnreadable(2));
+      expect(view.session.counts).toMatchObject({ invalid: 2, new: 10 });
+      await commitAndRun(ctx, view.session.id);
+
+      expect(await committedEvents()).toEqual([{ class: 'invalid_date', failed: '2_9', result: 'partial' }]);
+      const logged = warnings('Import commit did not write every row');
+      expect(logged).toEqual([expect.objectContaining({ failedRows: '2_9', failureClass: 'invalid_date', format: 'statement', outcome: 'partial' })]);
+      expect(JSON.stringify(logged)).not.toContain('PRIVATE');
+    });
+
+    it('counts only the rows of its own import, not another household\'s', async () => {
+      const ctx = setup();
+      const other = await seedHousehold(db.em());
+      const theirs = await ctx.service().create({ appuserKey: other.appuser.appuserKey, tenantKey: other.tenant.tenantKey }, { accountId: other.account.accountKey, format: 'statement', key: ctx.upload(other.account, withUnreadable(12)) });
+      await ctx.runLastJob();
+      const theirCounts = (await ctx.service().get({ appuserKey: other.appuser.appuserKey, tenantKey: other.tenant.tenantKey }, theirs.id, {})).session.counts;
+      expect(theirCounts).toMatchObject({ invalid: 12 });
+
+      const view = await staged(ctx, withUnreadable(1));
+      await commitAndRun(ctx, view.session.id);
+      expect(await committedEvents()).toEqual([{ class: 'invalid_date', failed: '1', result: 'partial' }]);
+    });
+
+    it('sends neither when every row was written', async () => {
+      const ctx = setup();
+      const view = await staged(ctx, statement(lines.slice(0, 2)));
+      await commitAndRun(ctx, view.session.id);
+      expect(await committedEvents()).toEqual([{ class: undefined, failed: undefined, result: 'succeeded' }]);
+      expect(warnings('Import commit did not write every row')).toEqual([]);
+    });
+
+    it('logs the format and the class of a file it cannot read, not its text', async () => {
+      const ctx = setup();
+      const view = await staged(ctx, ['PRIVATE HEADER', ...Array.from({ length: 10_001 }, () => '02-09-2026;PRIVATE;1,00')].join('\n'));
+      expect(view.session).toMatchObject({ errorCode: 'too_many_rows', status: 'failed' });
+      const logged = warnings('Import file could not be read');
+      expect(logged).toEqual([expect.objectContaining({ failureClass: 'too_many_rows', format: 'statement', kind: 'transactions' })]);
+      expect(JSON.stringify(logged)).not.toContain('PRIVATE');
+    });
+
+    it('tells a file with too many columns from an unreadable one', async () => {
+      const wide = Array.from({ length: 300 }, () => 'x').join(';');
+      const view = await staged(setup(), [wide, wide].join('\n'));
+      expect(view.session).toMatchObject({ errorCode: 'too_many_columns', status: 'failed' });
+    });
+
+    it('keeps a fixed sentence for a row the database refused, and its class when the commit resumes', async () => {
+      const connection = db.em().getConnection();
+      await connection.execute(`create or replace function wm_test_refuse_row() returns trigger language plpgsql as $$ begin
+        if new.settlement_amount = -12.3 then raise exception 'PRIVATE row refused' using errcode = '23514', detail = 'PRIVATE detail'; end if;
+        return new; end $$`);
+      await connection.execute('create trigger wm_test_refuse_row before insert on "transaction" for each row execute function wm_test_refuse_row()');
+      try {
+        let stops = 1;
+        const ctx = setup({
+          chunkSize: 3,
+          onChunk: (index) => {
+            if (index === 1 && stops-- > 0) throw new Error('worker stopped');
+          },
+        });
+        const view = await staged(ctx, statement(lines));
+        await ctx.service().commit(ownerScope(), view.session.id);
+        await expect(ctx.runLastJob()).rejects.toThrow('worker stopped');
+        // Another job, with nothing in memory of the first, finishes it.
+        await expect(ctx.runLastJob()).resolves.toBe(true);
+
+        expect(await storedTransactions()).toHaveLength(4);
+        const refused = (await ctx.service().get(ownerScope(), view.session.id, {})).rows.items.filter((row) => row.status === 'failed');
+        expect(refused.map((row) => row.error)).toEqual(['This line breaks a rule for saved transactions']);
+        expect(await committedEvents()).toEqual([{ class: 'constraint', failed: '1', result: 'partial' }]);
+        expect(JSON.stringify(warn.mock.calls.map(([fields]: unknown[]) => { const { error } = fields as { error?: unknown }; return error instanceof Error ? [error.message, error.stack] : fields; }))).not.toContain('PRIVATE');
+      } finally {
+        await connection.execute('drop trigger wm_test_refuse_row on "transaction"');
+      }
+    });
+
+    it('finishes the import when the log cannot be written', async () => {
+      const ctx = setup();
+      const view = await staged(ctx, withUnreadable(1));
+      warn.mockImplementation(() => { throw new Error('log is gone'); });
+      await expect(commitAndRun(ctx, view.session.id)).resolves.toBe(true);
+      expect(await storedTransactions()).toHaveLength(5);
+    });
   });
 
   it('marks rows already on the account as duplicates, skipped unless the person includes them', async () => {
@@ -506,6 +613,8 @@ describe('staged transaction import', () => {
     });
 
     describe('when access goes while the commit is writing', () => {
+      afterEach(() => { vi.unstubAllEnvs(); });
+
       /** A member imports into the household owner's private account, shared with them for writing. */
       async function sharedForWriting() {
         const member = await addPartner(db.em(), household);
@@ -525,6 +634,7 @@ describe('staged transaction import', () => {
         ['the member is made a viewer', async ({ member }: Awaited<ReturnType<typeof sharedForWriting>>) => { await DI.em.fork().nativeUpdate(AppuserTenant, { appuserKey: { appuserKey: member.appuserKey }, tenantKey: { tenantKey: household.tenant.tenantKey } }, { role: HouseholdRole.VIEWER }) }],
         ['the account is closed', async ({ account }: Awaited<ReturnType<typeof sharedForWriting>>) => { await DI.em.fork().nativeUpdate(Account, { accountKey: account.accountKey }, { closed: true }) }],
       ])('stops at the next chunk when %s, keeping the chunks already written', async (_change, change) => {
+        vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
         const shared = await sharedForWriting();
         const ctx = setup({
           chunkSize: 2,
@@ -548,6 +658,8 @@ describe('staged transaction import', () => {
         expect(rows).toEqual(['imported', 'imported', 'skipped', 'skipped', 'skipped']);
         const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: session.correlationId! }, { filters: false });
         expect(operation).toMatchObject({ errorCode: `transaction-import:${ACCOUNT_ACCESS_ERROR}`, status: BackgroundOperationStatus.PARTIAL });
+        const [event] = await db.em().fork().find(AnalyticsOutbox, { eventName: 'import_committed' });
+        expect(event?.properties).toMatchObject({ failed_rows: '0', failure_class: 'account_access', result: 'partial' });
       });
 
       it('settles the chunks an earlier job wrote when access went before the job was handed back', async () => {

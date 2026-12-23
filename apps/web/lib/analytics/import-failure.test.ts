@@ -32,6 +32,28 @@ describe("importFailureReason", () => {
         },
         "presign",
       ),
-    ).toBe("unknown");
+    ).toBe("server_error");
   });
+
+  it.each([
+    ["presign", 403, "feature_disabled", "feature_disabled"],
+    ["presign", 403, "demo_read_only", "access_denied"],
+    ["presign", 501, undefined, "feature_disabled"],
+    ["presign", 418, "private.pdf", "unknown"],
+    ["read", 400, "import_file_too_large", "size_limit"],
+    ["read", 400, "import_file_unavailable", "storage"],
+    ["read", 400, "import_file_unreadable", "unreadable"],
+    ["read", 400, "bad_request", "unknown"],
+    ["mapping", 400, "bad_request", "invalid_mapping"],
+    ["review", 404, "not_found", "session_expired"],
+    ["commit", 409, "conflict", "conflict"],
+    ["commit", 429, undefined, "rate_limited"],
+  ] as const)(
+    "reduces a refusal at %s (%s %s) to its class",
+    (at, status, code, reason) => {
+      expect(importFailureReason({ response: { status, data: { code } } }, at)).toBe(
+        reason,
+      );
+    },
+  );
 });

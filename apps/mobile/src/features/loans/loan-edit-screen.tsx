@@ -154,14 +154,17 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
   const typed = { openingPrincipalBalance: decimal(openingPrincipalBalance), regularPaymentAmount: decimal(regularPaymentAmount), annualInterestRateBps: decimal(annualInterestRateBps), termMonths }
   const changes = createLoanMetadataChanges(saved, { name, providerName, notes, type, openingBalanceDate, securedAssetKey, ...typed })
   const inclusionDirty = includeInNetWorth !== saved.includeInNetWorth
-  const dirty = changes !== null || inclusionDirty
+  // Opening principal is required. A blank field is omitted from a sparse
+  // patch, which would otherwise let another edit silently keep the old value.
+  const missingPrincipal = openingPrincipalBalance.trim() === ''
+  const dirty = changes !== null || inclusionDirty || missingPrincipal
   const locked = pending || refreshingAuthoritative
   const inclusionLocked = locked || refreshRequired || stale
   const fieldsLocked = locked || refreshRequired
   const numbers = loanNumberErrors(typed)
   const nameError = name === '' ? t('loanCreate.fieldErrors.name') : null
   const dateError = parseIsoDate(openingBalanceDate) ? undefined : t('loanCreate.fieldErrors.startDate')
-  const valid = changes !== null && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
+  const valid = changes !== null && !missingPrincipal && !dateError && loanWriteSchema.safeParse(changes).success && !numbers.principal && !numbers.installment && !numbers.rate && !numbers.term
 
   const requestExit = async () => {
     if (locked) return
@@ -271,7 +274,7 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
             caption={t('loanEdit.principal')}
             currency={model.currencyCode ?? null}
             editable={!fieldsLocked}
-            error={numbers.principal ? t('loanCreate.fieldErrors.principal') : null}
+            error={missingPrincipal || numbers.principal ? t('loanCreate.fieldErrors.principal') : null}
             locale={locale}
             onChangeText={setOpeningPrincipalBalance}
             value={openingPrincipalBalance}

@@ -85,11 +85,13 @@ export default function StatementPreview({
         ) : null}
         {readFailed || (preview.source === "model" && aiHidden) ? null : (
           <p className="text-muted-foreground">
-            {preview.source === "bank"
-              ? t("import-statement-source-bank", {
-                  bank: preview.bankName ?? t("unknown"),
-                })
-              : t(`import-statement-source-${preview.source}`)}
+            {preview.format === "generic-csv"
+              ? t("import-statement-source-template")
+              : preview.source === "bank"
+                ? t("import-statement-source-bank", {
+                    bank: preview.bankName ?? t("unknown"),
+                  })
+                : t(`import-statement-source-${preview.source}`)}
           </p>
         )}
         {preview.invalidRows > 0 ? (
@@ -99,7 +101,13 @@ export default function StatementPreview({
         ) : null}
         {preview.ambiguousDateFormat && hasRows ? (
           <p className="text-muted-foreground">
-            {t("import-statement-ambiguous-dates")}
+            {t(
+              preview.mapping?.dateFormat === "MDY"
+                ? "import-statement-ambiguous-dates-mdy"
+                : preview.mapping?.dateFormat === "YMD"
+                  ? "import-statement-ambiguous-dates-ymd"
+                  : "import-statement-ambiguous-dates-dmy",
+            )}
           </p>
         ) : null}
       </div>

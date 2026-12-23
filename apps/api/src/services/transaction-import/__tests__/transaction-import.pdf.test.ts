@@ -10,8 +10,10 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { AiCompletionError } from '@service/ai/complete-json';
 import type { Enqueue } from '@service/queue/enqueue';
 import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
+import logger from '@utils/logger';
 
 import { syntheticPdf } from '../pdf-statement/__tests__/synthetic-pdf';
 import type { ReadStatementPage } from '../pdf-statement/pdf-statement-reader';
@@ -229,6 +231,19 @@ describe('staged PDF statement import', () => {
     expect(readPage).toHaveBeenCalledTimes(3);
     expect(ctx.deleted).toEqual([uploadKey(created)]);
     expect(view.rows.total).toBe(0);
+  });
+
+  it('logs the status of a model call that failed, and nothing the model or the statement said', async () => {
+    const warn = vi.spyOn(logger, 'warn');
+    try {
+      const ctx = setup({ readPage: () => Promise.reject(new AiCompletionError('PRIVATE message', { cause: new Error('PRIVATE cause'), empty: true, status: 503, text: 'PRIVATE answer' })) });
+      await ctx.importPdf();
+      const logged = warn.mock.calls.filter((call: unknown[]) => call[1] === 'PDF statement page could not be read');
+      expect(logged).toEqual([[expect.objectContaining({ cause: 'AiCompletionError', empty: true, status: 503 }), expect.any(String)]]);
+      expect(JSON.stringify(logged)).not.toContain('PRIVATE');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('deletes a file that is not a PDF at all', async () => {

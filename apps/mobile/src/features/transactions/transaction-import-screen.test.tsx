@@ -4,22 +4,18 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { TransactionImportScreen, type TransactionImportScreenProps } from './transaction-import-screen'
-import type { TransactionImportPhase } from './use-transaction-import'
 
 const accounts = [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }]
 
-async function renderScreen(state: TransactionImportPhase, overrides: Partial<TransactionImportScreenProps> = {}) {
-  const i18n = await initMobileI18n('en')
+async function renderScreen(state: TransactionImportScreenProps['state'], overrides: Partial<TransactionImportScreenProps> = {}, translations?: Awaited<ReturnType<typeof initMobileI18n>>) {
+  const i18n = translations ?? await initMobileI18n('en')
   const props: TransactionImportScreenProps = {
     state,
     accounts,
     accountsLoading: false,
     selectedAccountId: null,
-    flow: null,
-    bankName: null,
-    typeCodes: [],
-    templateStatus: 'idle',
-    onShareTemplate: jest.fn(),
+    formatUnknown: false,
+    pdfOnWeb: false,
     onSelectAccount: jest.fn(),
     onPickFile: jest.fn(),
     onReset: jest.fn(),
@@ -42,7 +38,7 @@ describe('TransactionImportScreen', () => {
 
   it('enables choose-file once an account is selected and invokes onPickFile', async () => {
     const onPickFile = jest.fn()
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'legacy', onPickFile })
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, onPickFile })
     const button = view.getByRole('button', { name: 'Choose file' })
     expect(button).not.toBeDisabled()
     await fireEvent.press(button)
@@ -60,52 +56,43 @@ describe('TransactionImportScreen', () => {
     expect(view.getByText('No accounts are available to import into')).toBeOnTheScreen()
   })
 
-  it.each(['uploading', 'starting'] as const)('announces the %s phase and disables back', async (phase) => {
+  it.each(['uploading', 'reading', 'starting'] as const)('announces the %s phase and disables back', async (phase) => {
     const { view } = await renderScreen({ phase })
     expect(view.getByRole('progressbar')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Back' })).toBeDisabled()
   })
 
-  it('explains the generic columns and shares the template for an account without a supported bank', async () => {
-    const onShareTemplate = jest.fn()
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'generic', onShareTemplate })
-    for (const column of ['date', 'amount', 'merchant', 'internalTransactionId', 'transactionTypeKey', 'description']) {
-      expect(view.getByText(new RegExp(`^${column}( \\(optional\\))?$`))).toBeOnTheScreen()
+  it('says which statement exports it takes, Excel included', async () => {
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7 })
+    expect(view.getByText(/as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML/)).toBeOnTheScreen()
+  })
+
+  it.each(['en', 'es', 'it', 'pt-PT'] as const)('refuses a file it cannot import by naming the types it takes, and sends a PDF to the web only where it works (%s)', async (locale) => {
+    const types = ['.csv', '.xls', '.xlsx', '.ofx', '.qfx', '.qif', '.xml']
+    const i18n = await initMobileI18n(locale)
+    const messageOf = async (reason: 'pdf' | 'unsupported-type', pdfOnWeb: boolean) => {
+      const { view } = await renderScreen({ phase: 'error', reason }, { pdfOnWeb }, i18n)
+      const message = String(view.getByRole('alert').props.accessibilityLabel ?? view.getByText(/\.csv/).props.children)
+      await view.unmount()
+      return message
     }
-    expect(view.getByRole('button', { name: 'Choose file' })).not.toBeDisabled()
-    await fireEvent.press(view.getByRole('button', { name: 'Share template' }))
-    expect(onShareTemplate).toHaveBeenCalled()
-  })
-
-  it('lists the type codes on request', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'generic', typeCodes: [{ code: 3, label: 'Payment' }] })
-    expect(view.queryByText('Payment')).not.toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Show type codes' }))
-    expect(view.getByText('3')).toBeOnTheScreen()
-    expect(view.getByText('Payment')).toBeOnTheScreen()
-  })
-
-  it('says when the template could not be shared', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'generic', templateStatus: 'error' })
-    expect(view.getByRole('alert')).toBeOnTheScreen()
-  })
-
-  it('asks for the bank\'s own export for an account at a supported bank, without the generic columns', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'bank', bankName: 'Millennium BCP' })
-    expect(view.getByText(/Millennium BCP/)).toBeOnTheScreen()
-    expect(view.queryByTestId('transaction-import-generic-format')).not.toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Share template' })).not.toBeOnTheScreen()
+    const other = await messageOf('unsupported-type', true)
+    const pdf = await messageOf('pdf', false)
+    const pdfOnWeb = await messageOf('pdf', true)
+    for (const message of [other, pdf, pdfOnWeb]) for (const type of types) expect(message).toContain(type)
+    expect(pdfOnWeb).toMatch(/\bweb\b/)
+    expect(pdf).not.toMatch(/\bweb\b/)
+    expect(other).not.toMatch(/\bweb\b/)
   })
 
   it('shows a safe message and no file picker for a format this build does not know', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'unknown' })
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, formatUnknown: true })
     expect(view.getByRole('alert')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Choose file' })).toBeDisabled()
-    expect(view.queryByTestId('transaction-import-generic-format')).not.toBeOnTheScreen()
   })
 
   it('keeps the file picker off while it looks for an unfinished import', async () => {
-    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, flow: 'legacy', checkingResume: true })
+    const { view } = await renderScreen({ phase: 'idle' }, { selectedAccountId: 7, checkingResume: true })
     expect(view.getByRole('button', { name: 'Choose file' })).toBeDisabled()
   })
 

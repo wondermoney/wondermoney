@@ -5,6 +5,7 @@ import portfolioImportFinalizeService from '@service/portfolio/portfolio-import-
 import portfolioImportMaintenanceService from '@service/portfolio/portfolio-import-maintenance.service';
 import portfolioImportSessionService from '@service/portfolio/portfolio-import-session.service';
 import type { Enqueue } from '@service/queue/enqueue';
+import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 
 import type { PortfolioCsvImportConfirmedJobPayload } from './portfolio-csv-import-confirmed.queue';
@@ -30,7 +31,7 @@ export const handlePortfolioCsvImportConfirmedJob = async (
       { triggerMaintenance: (input) => maintenanceService.triggerPostImportMaintenance(input, { enqueue: deps.enqueue }) },
     );
   } catch (error) {
-    logger.error({ error, importSessionId, jobId: job.id }, 'Portfolio CSV import confirmed worker failed');
+    logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id }, 'Portfolio CSV import confirmed worker failed');
     try {
       await portfolioImportSessionService.markWorkerFailure({
         error,
@@ -39,7 +40,7 @@ export const handlePortfolioCsvImportConfirmedJob = async (
         summaryKey: 'importWorkerError',
       });
     } catch (markError) {
-      logger.error({ error, importSessionId, jobId: job.id, markError }, 'Failed to mark portfolio CSV import confirmed worker failure');
+      logger.error({ error: scrubDatabaseError(error), importSessionId, jobId: job.id, markError: scrubDatabaseError(markError) }, 'Failed to mark portfolio CSV import confirmed worker failure');
     }
     throw error;
   }

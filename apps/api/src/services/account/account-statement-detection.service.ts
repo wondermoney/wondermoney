@@ -45,6 +45,7 @@ export interface NativeBankRow {
 export interface StatementDetection {
   /** With `source` `none`: what kept the model from being asked, when it would have been. */
   aiNotUsedReason?: AiNotUsedReason;
+  /** Every date could be day first or month first; `mapping.dateFormat` is the order they are read in. */
   ambiguousDateFormat: boolean;
   /** The file's transactions under `mapping`; absent when the bank parser read it. */
   applied?: AppliedStatement;
@@ -64,7 +65,15 @@ const MIN_VALID_SHARE = 0.8;
 export async function detectStatement(input: DetectStatementInput): Promise<StatementDetection> {
   if (input.mapping) {
     const grid = await readStatementGrid(input.buffer);
-    return { ambiguousDateFormat: false, applied: applyStatementMapping(grid, input.mapping), headers: statementHeaders(grid, input.mapping.headerRowIndex), mapping: input.mapping, source: 'person' };
+    const { columns, headerRowIndex } = input.mapping;
+    return {
+      // Choosing a column is not choosing the date order: it stays in question while the dates allow both.
+      ambiguousDateFormat: inferFormats(grid, headerRowIndex, columns, input.language).ambiguousDateFormat,
+      applied: applyStatementMapping(grid, input.mapping),
+      headers: statementHeaders(grid, headerRowIndex),
+      mapping: input.mapping,
+      source: 'person',
+    };
   }
 
   if (input.bankName) {

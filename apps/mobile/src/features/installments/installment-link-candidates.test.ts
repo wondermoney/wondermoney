@@ -15,6 +15,12 @@ const installment = { amount: 25, scheduledDate: '2026-11-05' }
 describe('installment link candidates', () => {
   inTimeZone('UTC')
 
+  it('matches half-cent bank charges to the exact rounded installment', () => {
+    const matches = linkCandidates([row(1, '2026-11-05', -10.075)], { ...installment, amount: 10.08 })
+    expect(matches).toMatchObject([{ amount: 10.08, amountDifference: 0 }])
+  })
+
+
   it('offers positive statement payments only when requested, comparing their magnitude', () => {
     const rows = [
       row(1, '2026-11-05', -935),
