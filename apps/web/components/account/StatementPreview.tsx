@@ -34,6 +34,8 @@ interface StatementPreviewProps {
   mapping?: StatementMapping;
   onMappingChange: (mapping: StatementMapping) => void;
   disabled?: boolean;
+  /** The last read with these columns failed: nothing was read, and the pickers stay open. */
+  readFailed?: boolean;
   /**
    * The person hid AI. A preview cached from before the switch may still say the
    * columns were found with AI; hide that hint rather than name a feature they turned off.
@@ -52,6 +54,7 @@ export default function StatementPreview({
   mapping,
   onMappingChange,
   disabled,
+  readFailed,
   aiHidden,
 }: StatementPreviewProps) {
   const t = useTranslations();
@@ -80,7 +83,7 @@ export default function StatementPreview({
               : null}
           </p>
         ) : null}
-        {preview.source === "model" && aiHidden ? null : (
+        {readFailed || (preview.source === "model" && aiHidden) ? null : (
           <p className="text-muted-foreground">
             {preview.source === "bank"
               ? t("import-statement-source-bank", {
@@ -137,7 +140,10 @@ export default function StatementPreview({
       ) : null}
 
       {mapping ? (
-        <details className="group" open={preview.source === "none"}>
+        <details
+          className="group"
+          open={readFailed || preview.source === "none"}
+        >
           <summary className="text-foreground cursor-pointer font-medium">
             {t("import-statement-adjust")}
           </summary>

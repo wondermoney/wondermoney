@@ -171,6 +171,7 @@ const AccountTransactionImportModal: React.FC<
     { mapping?: StatementMapping; problem: ColumnMatchProblem } | undefined
   >();
   // The file could not be read with the columns as set; they stay, and the read can be repeated.
+  // Holds until a read or a match gets through.
   const [readFailed, setReadFailed] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const [readError, setReadError] = useState<string | undefined>();
@@ -230,7 +231,6 @@ const AccountTransactionImportModal: React.FC<
     const sequence = ++readSequenceRef.current;
     setIsReading(true);
     setReadError(undefined);
-    setReadFailed(false);
     try {
       const response = await previewMutation.mutateAsync({
         accountId,
@@ -239,6 +239,7 @@ const AccountTransactionImportModal: React.FC<
       });
       if (sequence !== readSequenceRef.current) return;
       setPreview(response.data);
+      setReadFailed(false);
       if (!nextMapping) {
         const { mapping: read } = response.data;
         const problem = knownAiNotUsedReason(response.data.aiNotUsedReason);
@@ -317,6 +318,7 @@ const AccountTransactionImportModal: React.FC<
     setMapping(kept);
     if (kept === match.mapping) {
       setPreview(match);
+      setReadFailed(false);
       return undefined;
     }
     setPreview({ ...preview, headers: match.headers });
@@ -416,7 +418,6 @@ const AccountTransactionImportModal: React.FC<
 
   const onMappingChange = (nextMapping: StatementMapping) => {
     if (fileFormat) return;
-    setReadFailed(false);
     setMapping(nextMapping);
     if (uploadedKey && isStatementMappingComplete(nextMapping)) {
       void readFile(selectedAccountId, uploadedKey, nextMapping);
@@ -824,7 +825,7 @@ const AccountTransactionImportModal: React.FC<
               {readError}
             </p>
           ) : null}
-          {preview && readFailed ? (
+          {preview && readFailed && isStatementMappingComplete(mapping) ? (
             <ColumnMatchNotice
               problem="read_failed"
               isRetrying={isReading}
@@ -841,6 +842,7 @@ const AccountTransactionImportModal: React.FC<
             <StatementPreview
               aiHidden={aiHidden}
               disabled={isReading || isLoading}
+              readFailed={readFailed}
               mapping={mapping}
               onMappingChange={onMappingChange}
               preview={preview}

@@ -709,6 +709,19 @@ test("a match whose read fails is kept, and only the read is repeated", async ()
 
   await user.click(screen.getByRole("button", { name: "Match again" }));
   await screen.findByText(messages["import-columns-read-failed"]);
+  assert.equal(
+    screen.queryByText(messages["import-statement-source-person"]) === null,
+    true,
+    "nothing was read, so it does not say it was",
+  );
+  assert.equal(
+    screen
+      .getByText(messages["import-statement-adjust"])
+      .closest("details")
+      ?.hasAttribute("open"),
+    true,
+    "the pickers stay open",
+  );
   assert.match(
     screen.getByRole("combobox", {
       name: messages["import-statement-column-amount"],
