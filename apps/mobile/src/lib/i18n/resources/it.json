@@ -1330,12 +1330,10 @@
     "accountsLoading": "Caricamento dei conti",
     "chooseAccount": "Scegli un conto",
     "noAccounts": "Nessun conto disponibile in cui importare",
-    "bankFormat": "Carica l'estratto conto esattamente come l'ha esportato {{bank}}, in CSV o Excel.",
-    "yourBank": "la tua banca",
-    "legacyFormat": "Carica un estratto conto bancario (CSV, XLS o XLSX).",
+    "hint": "Esporta l'estratto conto dal sito della tua banca in formato CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Alle colonne pensiamo noi.",
     "unknownFormat": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
     "generic": {
-      "intro": "Non possiamo leggere direttamente gli estratti conto di questo conto, quindi il file deve essere un CSV con queste colonne, con i nomi nella prima riga, e nessun'altra.",
+      "intro": "Non hai un estratto conto da esportare? Compila un CSV con queste colonne, con i nomi nella prima riga, e nessun'altra.",
       "optional": "facoltativa",
       "columns": {
         "date": "La data, nel formato AAAA-MM-GG.",
@@ -1355,6 +1353,7 @@
     "chooseFile": "Scegli il file",
     "phases": {
       "uploading": "Caricamento del file…",
+      "reading": "Lettura del file…",
       "starting": "Avvio dell'importazione…"
     },
     "importAnother": "Importa un altro file",
@@ -1372,8 +1371,48 @@
       "unsupported-bank": "Il formato di questa banca non è ancora supportato.",
       "general": "Impossibile completare l'importazione. Controlla la connessione e riprova.",
       "unknown-format": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
-      "csv-only": "Questo conto importa un file CSV nel formato indicato. Scegli un file .csv, .ofx, .qfx, .qif o .xml.",
+      "pdf": "L'app non può importare un estratto conto in PDF. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+      "unsupported-type": "L'app non può importare questo tipo di file. Scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+      "too-large": "Questo file supera i 5 MB. Esporta un periodo più breve e riprova.",
+      "unreadable": "Non siamo riusciti ad aprire questo file. Scegli un'esportazione dell'estratto conto in CSV o Excel.",
+      "rate-limited": "Troppi tentativi. Riprova tra qualche minuto.",
       "conflict": "Questa importazione è cambiata nel frattempo. Controllala e riprova."
+    },
+    "pdfOnWeb": "L'app non può importare un estratto conto in PDF. Importalo dal web o scegli un file .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif o .xml.",
+    "columns": {
+      "found_one": "{{count}} transazione",
+      "found_other": "{{count}} transazioni",
+      "range": "dal {{from}} al {{to}}",
+      "source": {
+        "bank": "Letto come estratto conto di {{bank}}.",
+        "columns": "Colonne individuate dai nomi e dai valori del file.",
+        "model": "Colonne individuate con l'IA. Controlla le righe qui sotto.",
+        "person": "Letto con le colonne che hai scelto.",
+        "none": "Non siamo riusciti a capire quali colonne contengono data, descrizione e importo. Sceglile qui sotto."
+      },
+      "nothingRead": "Nessuna transazione leggibile con queste colonne. Controlla le colonne e i formati.",
+      "invalidRows_one": "{{count}} riga non è leggibile e verrà saltata.",
+      "invalidRows_other": "{{count}} righe non sono leggibili e verranno saltate.",
+      "ambiguousDates": "Queste date potrebbero avere prima il giorno o prima il mese. Se sembrano sbagliate, cambia il formato della data qui sotto.",
+      "adjust": "Modifica colonne",
+      "pick": "Scegli una colonna",
+      "none": "Nessuna",
+      "fields": {
+        "date": "Data",
+        "description": "Descrizione",
+        "amount": "Importo",
+        "debit": "Uscite",
+        "credit": "Entrate"
+      },
+      "amountLayout": "Importi",
+      "amountOne": "Una colonna, con segno",
+      "amountTwo": "Entrate e uscite",
+      "dateFormat": "Formato data",
+      "yearFirst": "Prima l'anno (2026-01-31)",
+      "numberFormat": "Formato numeri",
+      "invert": "Le spese sono indicate come importi positivi",
+      "continue": "Rivedi transazioni",
+      "chooseAnother": "Scegli un altro file"
     },
     "review": {
       "reading": "Lettura del file…",

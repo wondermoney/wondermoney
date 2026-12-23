@@ -28,6 +28,22 @@ const supportedUpload = { key: 'account-7-k1', presignedUrl: 'https://s3.example
 const unsupportedUpload = { key: 'account-7-k1', presignedUrl: 'https://s3.example/upload', isSupportedBank: false }
 const genericUpload = { ...unsupportedUpload, csvImportFormat: 'generic' as const }
 const file = { uri: 'file:///picked.csv', name: 'picked.csv' }
+const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY' as const, decimalSeparator: ',' as const, headerRowIndex: 0, invertAmounts: false }
+const preview = {
+  ambiguousDateFormat: false,
+  firstDate: '2026-01-02',
+  headers: ['Data', 'Texto', 'Valor'],
+  invalidRows: 0,
+  lastDate: '2026-01-31',
+  mapping,
+  sample: [{ amount: -5, currency: 'EUR', date: '2026-01-02', description: 'Coffee' }],
+  source: 'columns' as const,
+  totalRows: 12,
+}
+const notFound = { ...preview, firstDate: undefined, lastDate: undefined, mapping: { ...mapping, columns: { date: 0 } }, sample: [], source: 'none' as const, totalRows: 0 }
+const paths = () => mockWrite.mock.calls.map((call) => call[0].path)
+const PREVIEW_PATH = '/v1/account/7/transaction/import/preview'
+const SESSIONS_PATH = '/v1/transaction-import-sessions'
 const session = {
   accountId: 7,
   accountMapping: {},
@@ -58,11 +74,12 @@ describe('useTransactionImport', () => {
       const { client, wrapper } = setup()
       const hook = await renderHook(() => useTransactionImport(), { wrapper })
       await act(async () => { await hook.result.current.start(7, file) })
+      await act(async () => { await hook.result.current.confirmColumns() })
       await hook.unmount(); client.clear()
     }
 
     it('records the file chosen, then staged for review, with the format the session read', async () => {
-      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce({ session: { ...session, format: 'generic-csv' } })
+      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview).mockResolvedValueOnce({ session: { ...session, format: 'generic-csv' } })
       mockUpload.mockResolvedValue(undefined)
       await run()
       expect(captured.mock.calls).toEqual([
@@ -75,7 +92,7 @@ describe('useTransactionImport', () => {
       ['presigning', 'upload', 'presign', 'network', () => { mockWrite.mockRejectedValueOnce(new ApiError('network')) }],
       ['the upload', 'upload', 'file_put', 'unknown', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new Error('private file.csv https://storage.example/secret balance=100')) }],
       ['storage rejection', 'upload', 'file_put', 'storage', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new ApiError('http', 403)) }],
-      ['staging', 'read', 'import_start', 'network', () => { mockWrite.mockResolvedValueOnce(supportedUpload).mockRejectedValueOnce(new ApiError('network')); mockUpload.mockResolvedValue(undefined) }],
+      ['staging', 'read', 'import_start', 'network', () => { mockWrite.mockResolvedValueOnce(supportedUpload).mockResolvedValueOnce(preview).mockRejectedValueOnce(new ApiError('network')); mockUpload.mockResolvedValue(undefined) }],
       ['verification', 'upload', 'presign', 'verification_required', () => { mockWrite.mockRejectedValueOnce(new ApiError('email-verification-required', 403)) }],
       ['allowance', 'upload', 'presign', 'allowance_exhausted', () => { mockWrite.mockRejectedValueOnce(new ApiError('ai-allowance-exhausted', 403)) }],
       ['size', 'upload', 'presign', 'size_limit', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'statement_too_large' })) }],
@@ -90,6 +107,26 @@ describe('useTransactionImport', () => {
       ])
     })
 
+    it('records a statement that could not be read, as web does', async () => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockRejectedValueOnce(new ApiError('http', 400))
+      mockUpload.mockResolvedValue(undefined)
+      await run()
+      expect(captured.mock.calls).toEqual([
+        ['import_started', { kind: 'transactions', format: 'statement' }],
+        ['import_failed', { kind: 'transactions', format: 'statement', step: 'read' }],
+      ])
+    })
+
+    it('does not count columns the person has to pick as a failure', async () => {
+      mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(notFound)
+      mockUpload.mockResolvedValue(undefined)
+      const { client, wrapper } = setup()
+      const hook = await renderHook(() => useTransactionImport(), { wrapper })
+      await act(async () => { await hook.result.current.start(7, file) })
+      expect(captured.mock.calls).toEqual([['import_started', { kind: 'transactions', format: 'statement' }]])
+      await hook.unmount(); client.clear()
+    })
+
     it('does not count a request the person cancelled as a failure', async () => {
       mockWrite.mockRejectedValueOnce(new ApiError('cancelled'))
       await run()
@@ -97,24 +134,28 @@ describe('useTransactionImport', () => {
     })
   })
 
-  it('uploads the file and stages it as a session for review, without committing anything', async () => {
-    mockWrite.mockResolvedValueOnce(supportedUpload).mockResolvedValueOnce({ session })
+  it('uploads the file, shows how it reads, and stages it with the confirmed columns, committing nothing', async () => {
+    mockWrite.mockResolvedValueOnce(supportedUpload).mockResolvedValueOnce(preview).mockResolvedValueOnce({ session })
     mockUpload.mockResolvedValue(undefined)
 
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const hook = await renderHook(() => useTransactionImport(), { wrapper })
 
-    let staged: unknown
+    let staged: unknown = 'unset'
     await act(async () => { staged = await hook.result.current.start(7, file) })
 
-    expect(mockWrite.mock.calls[0]?.[0].path).toBe('/v1/account/7/transaction/upload')
+    expect(staged).toBeNull()
     expect(mockUpload).toHaveBeenCalledWith('file:///picked.csv', 'https://s3.example/upload')
-    expect(mockWrite.mock.calls[1]?.[0]).toMatchObject({ method: 'POST', path: '/v1/transaction-import-sessions' })
+    expect(paths()).toEqual(['/v1/account/7/transaction/upload', PREVIEW_PATH])
+    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ key: 'account-7-k1' })
+    expect(hook.result.current.state).toEqual({ phase: 'columns', fileName: 'picked.csv', preview, mapping, busy: null, failure: null })
+
+    await act(async () => { staged = await hook.result.current.confirmColumns() })
+    expect(mockWrite.mock.calls[2]?.[0]).toMatchObject({ method: 'POST', path: SESSIONS_PATH })
     // The name the file had stays with the import; no autoCommit, so the session waits for review.
-    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, fileName: 'picked.csv', format: 'statement', key: 'account-7-k1' })
-    expect(mockWrite).toHaveBeenCalledTimes(2)
-    expect(mockWrite.mock.calls.map((call) => call[0].path)).not.toContain('/v1/account/7/transaction/import')
+    expect(mockWrite.mock.calls[2]?.[1].body).toEqual({ accountId: 7, fileName: 'picked.csv', format: 'statement', key: 'account-7-k1', options: { mapping } })
+    expect(mockWrite).toHaveBeenCalledTimes(3)
     expect(staged).toMatchObject({ id: session.id, status: 'parsing' })
     expect(hook.result.current.state).toMatchObject({ phase: 'staged', session: { id: session.id } })
     // Nothing was written to the account yet.
@@ -122,7 +163,94 @@ describe('useTransactionImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('reads an OFX file in its own format, as web does', async () => {
+  it('sends no columns when the bank\'s own parser read the file', async () => {
+    mockWrite.mockResolvedValueOnce(supportedUpload).mockResolvedValueOnce({ ...preview, bankName: 'Sample Bank', headers: [], mapping: undefined, source: 'bank' }).mockResolvedValueOnce({ session })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    await act(async () => { await hook.result.current.confirmColumns() })
+    expect(mockWrite.mock.calls[2]?.[1].body).not.toHaveProperty('options')
+    await hook.unmount(); client.clear()
+  })
+
+  it.each(['statement.xls', 'statement.xlsx'])('imports %s, whose columns were not found, with the columns the person picks', async (name) => {
+    const read = { ...preview, source: 'person' as const }
+    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(notFound).mockResolvedValueOnce(read).mockResolvedValueOnce({ session })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, { uri: `file:///${name}`, name }) })
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', preview: { source: 'none' } })
+
+    // Still missing the amount: nothing to read yet.
+    const partial = { ...mapping, columns: { date: 0, description: 1 } }
+    await act(async () => { await hook.result.current.changeMapping(partial) })
+    expect(mockWrite).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', mapping: partial, busy: null })
+
+    await act(async () => { await hook.result.current.changeMapping(mapping) })
+    expect(mockWrite.mock.calls[2]?.[0].path).toBe(PREVIEW_PATH)
+    expect(mockWrite.mock.calls[2]?.[1].body).toEqual({ key: 'account-7-k1', mapping })
+    expect(hook.result.current.state).toMatchObject({ preview: read, mapping, busy: null, failure: null })
+
+    await act(async () => { await hook.result.current.confirmColumns() })
+    expect(mockWrite.mock.calls[3]?.[1].body).toMatchObject({ fileName: name, format: 'statement', options: { mapping } })
+    expect(hook.result.current.state.phase).toBe('staged')
+    await hook.unmount(); client.clear()
+  })
+
+  it('keeps the chosen columns when reading with them fails, and reads again on request', async () => {
+    const other = { ...mapping, dateFormat: 'MDY' as const }
+    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview).mockRejectedValueOnce(new ApiError('http', 429)).mockResolvedValueOnce(preview)
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    await act(async () => { await hook.result.current.changeMapping(other) })
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', mapping: other, busy: null, failure: { step: 'read', reason: 'rate-limited' } })
+
+    await act(async () => { await hook.result.current.retryRead() })
+    expect(mockWrite.mock.calls[3]?.[1].body).toEqual({ key: 'account-7-k1', mapping: other })
+    expect(hook.result.current.state).toMatchObject({ mapping: other, failure: null })
+    await hook.unmount(); client.clear()
+  })
+
+  it('keeps the columns when staging fails, so the person can try again', async () => {
+    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview).mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ session })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    await act(async () => { await hook.result.current.confirmColumns() })
+    expect(hook.result.current.state).toMatchObject({ phase: 'columns', mapping, failure: { step: 'start', reason: 'network' } })
+    expect(mockBlockAccess).not.toHaveBeenCalled()
+    await act(async () => { await hook.result.current.confirmColumns() })
+    expect(hook.result.current.state.phase).toBe('staged')
+    await hook.unmount(); client.clear()
+  })
+
+  it('leaves a read behind once the person chose another file', async () => {
+    let land: (value: unknown) => void = () => undefined
+    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce(preview).mockReturnValueOnce(new Promise((resolve) => { land = resolve }))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    let reading: Promise<void> = Promise.resolve()
+    await act(async () => { reading = hook.result.current.changeMapping({ ...mapping, invertAmounts: true }) })
+    expect(hook.result.current.state).toMatchObject({ busy: 'reading' })
+    await act(async () => { hook.result.current.reset() })
+    await act(async () => { land(preview); await reading })
+    expect(hook.result.current.state).toEqual({ phase: 'idle' })
+    await hook.unmount(); client.clear()
+  })
+
+  it('says when the file could not be opened', async () => {
+    mockWrite.mockResolvedValueOnce(genericUpload).mockRejectedValueOnce(new ApiError('http', 400))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionImport(), { wrapper })
+    await act(async () => { await hook.result.current.start(7, file) })
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'unreadable' })
+    await hook.unmount(); client.clear()
+  })
+
+  it('stages an OFX file in its own format, without a column step, as web does', async () => {
     mockWrite.mockResolvedValueOnce(supportedUpload).mockResolvedValueOnce({ session })
     mockUpload.mockResolvedValue(undefined)
 
@@ -130,19 +258,7 @@ describe('useTransactionImport', () => {
     const hook = await renderHook(() => useTransactionImport(), { wrapper })
     await act(async () => { await hook.result.current.start(7, { uri: 'file:///bank.qfx', name: 'bank.qfx' }) })
 
-    expect(mockWrite.mock.calls[1]?.[1].body).toMatchObject({ fileName: 'bank.qfx', format: 'ofx' })
-    await hook.unmount(); client.clear()
-  })
-
-  it('stages a generic CSV for an account without a supported bank', async () => {
-    mockWrite.mockResolvedValueOnce(genericUpload).mockResolvedValueOnce({ session })
-    mockUpload.mockResolvedValue(undefined)
-
-    const { client, wrapper } = setup()
-    const hook = await renderHook(() => useTransactionImport(), { wrapper })
-    await act(async () => { await hook.result.current.start(7, file) })
-
-    expect(mockWrite.mock.calls[1]?.[0].path).toBe('/v1/transaction-import-sessions')
+    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, fileName: 'bank.qfx', format: 'ofx', key: 'account-7-k1' })
     expect(hook.result.current.state.phase).toBe('staged')
     await hook.unmount(); client.clear()
   })
@@ -174,16 +290,22 @@ describe('useTransactionImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('refuses a non-CSV file for the generic format before uploading it', async () => {
-    mockWrite.mockResolvedValueOnce(genericUpload)
-
+  it.each([
+    ['a PDF', { name: 'statement.pdf' }, 'pdf'],
+    ['a picture', { name: 'photo.jpg' }, 'unsupported-type'],
+    ['a file over 5 MB', { name: 'statement.xlsx', size: 6 * 1024 * 1024 }, 'too-large'],
+  ])('refuses %s before any request', async (_case, picked, reason) => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactionImport(), { wrapper })
-    await act(async () => { await hook.result.current.start(7, { uri: 'file:///statement.xlsx', name: 'statement.xlsx' }) })
+    await act(async () => { await hook.result.current.start(7, { uri: 'file:///picked', ...picked }) })
 
-    expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'csv-only' })
+    expect(hook.result.current.state).toEqual({ phase: 'error', reason })
+    expect(mockWrite).not.toHaveBeenCalled()
     expect(mockUpload).not.toHaveBeenCalled()
-    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(captured.mock.calls).toEqual([
+      ['import_started', { kind: 'transactions', format: 'statement' }],
+      ['import_failed', { kind: 'transactions', format: 'statement', step: 'upload' }],
+    ])
     await hook.unmount(); client.clear()
   })
 
@@ -221,19 +343,6 @@ describe('useTransactionImport', () => {
 
     expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'mfa' })
     expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
-    await hook.unmount(); client.clear()
-  })
-
-  it('classifies a network error while staging without blocking access', async () => {
-    mockWrite.mockResolvedValueOnce(supportedUpload).mockRejectedValueOnce(new ApiError('network'))
-    mockUpload.mockResolvedValue(undefined)
-
-    const { client, wrapper } = setup()
-    const hook = await renderHook(() => useTransactionImport(), { wrapper })
-    await act(async () => { await hook.result.current.start(7, file) })
-
-    expect(hook.result.current.state).toEqual({ phase: 'error', reason: 'network' })
-    expect(mockBlockAccess).not.toHaveBeenCalled()
     await hook.unmount(); client.clear()
   })
 

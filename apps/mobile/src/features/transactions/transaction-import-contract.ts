@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { csvImportFormatSchema, isValidAccountId } from '../accounts/accounts-contract'
-import { isCamtFileName, isOfxFileName, isQifFileName } from './generic-csv-format'
+import type { TransactionImportFileFormat } from './transaction-import-file'
 
 // csvImportFormat: see accounts-contract. On an older API it is missing and
 // isSupportedBank decides, as it did before.
@@ -24,6 +24,63 @@ export function createTransactionImportUploadEndpoint(accountId: number) {
   })
 }
 
+/** Which column holds each field, by position. */
+const columnIndex = z.number().int().min(0)
+const statementColumnsSchema = z.object({
+  amount: columnIndex.optional(),
+  balance: columnIndex.optional(),
+  /** Money in, when the file splits the amount into two columns. */
+  credit: columnIndex.optional(),
+  currency: columnIndex.optional(),
+  date: columnIndex.optional(),
+  /** Money out, when the file splits the amount into two columns. */
+  debit: columnIndex.optional(),
+  description: columnIndex.optional(),
+  /** A debit/credit marker beside an unsigned amount. */
+  direction: columnIndex.optional(),
+  reference: columnIndex.optional(),
+})
+export type StatementColumns = z.infer<typeof statementColumnsSchema>
+export type StatementColumnField = keyof StatementColumns
+
+/** How to read a statement: its columns, and how its dates and amounts are written. Incomplete while the person still has columns to pick. */
+const statementMappingSchema = z.object({
+  columns: statementColumnsSchema,
+  dateFormat: z.enum(['DMY', 'MDY', 'YMD']),
+  decimalSeparator: z.enum(['.', ',']),
+  /** -1 when the file has no row of column names. */
+  headerRowIndex: z.number().int(),
+  /** Spending is written as a positive amount (credit card statements). */
+  invertAmounts: z.boolean(),
+})
+export type StatementMapping = z.infer<typeof statementMappingSchema>
+
+const statementPreviewSchema = z.object({
+  ambiguousDateFormat: z.boolean(),
+  bankName: z.string().optional(),
+  firstDate: z.string().optional(),
+  headers: z.array(z.string()),
+  invalidRows: z.number().int(),
+  lastDate: z.string().optional(),
+  /** Absent when the bank's own parser read the file. */
+  mapping: statementMappingSchema.optional(),
+  sample: z.array(z.object({ amount: z.number(), currency: z.string(), date: z.string(), description: z.string() })),
+  /** How the columns were found: the bank's parser, their names, the model, the person, or not at all (`none`). */
+  source: tolerantEnum(['bank', 'columns', 'model', 'person', 'none'], 'unknown'),
+  totalRows: z.number().int(),
+})
+export type StatementPreviewDto = z.infer<typeof statementPreviewSchema>
+
+/** How the uploaded statement reads before anything is staged (web's usePreviewAccountCsvImport). Body: `{ key, mapping? }`, the mapping as the person corrected it. */
+export function createStatementPreviewEndpoint(accountId: number) {
+  if (!isValidAccountId(accountId)) throw new Error('A positive safe account id is required.')
+  return writeEndpoint({
+    method: 'POST',
+    path: `/v1/account/${accountId}/transaction/import/preview`,
+    schema: statementPreviewSchema,
+  })
+}
+
 /*
  * Staged imports (`/v1/transaction-import-sessions`, the API's transaction-import service): the
  * uploaded file is read into rows, each classified against the account; the person includes or
@@ -38,16 +95,6 @@ export const TRANSACTION_IMPORT_SESSION_STATUSES = ['waiting_for_upload', 'parsi
 
 export type TransactionImportDecision = 'import' | 'skip'
 
-/** How the session reads a file, by its name, as web's import dialog picks it. `statement` also recognises OFX, QIF, CAMT.053 and the generic CSV template by their content. */
-export type TransactionImportFileFormat = 'statement' | 'ofx' | 'qif' | 'camt053'
-
-export function importFormatForFileName(name: string): TransactionImportFileFormat {
-  if (isOfxFileName(name)) return 'ofx'
-  if (isQifFileName(name)) return 'qif'
-  if (isCamtFileName(name)) return 'camt053'
-  return 'statement'
-}
-
 /** The API's `importFileNameInput` bound; it cleans and shortens the name itself. */
 const MAX_FILE_NAME_LENGTH = 2048
 
@@ -56,20 +103,23 @@ export type CreateTransactionImportSessionBody = Readonly<{
   fileName?: string
   format: TransactionImportFileFormat
   key: string
+  options?: Readonly<{ mapping: StatementMapping }>
 }>
 
 /**
  * The file, uploaded for `accountId`, staged as a session that waits for review: no `autoCommit`
  * (that is the one-step import), so nothing is written until the person commits. The name it
- * had on the device stays with the import's history.
+ * had on the device stays with the import's history. `mapping` is the columns confirmed in the
+ * preview; absent when the bank's own parser reads the file or its format has no columns.
  */
-export function buildCreateTransactionImportSessionBody(input: Readonly<{ accountId: number; fileName: string; key: string }>): CreateTransactionImportSessionBody {
+export function buildCreateTransactionImportSessionBody(input: Readonly<{ accountId: number; fileName: string; format: TransactionImportFileFormat; key: string; mapping?: StatementMapping }>): CreateTransactionImportSessionBody {
   const fileName = input.fileName.trim().slice(0, MAX_FILE_NAME_LENGTH)
   return {
     accountId: input.accountId,
     ...(fileName ? { fileName } : {}),
-    format: importFormatForFileName(input.fileName),
+    format: input.format,
     key: input.key,
+    ...(input.mapping ? { options: { mapping: input.mapping } } : {}),
   }
 }
 

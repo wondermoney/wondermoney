@@ -41,7 +41,7 @@ A QIF file whose dates could be day first or month first shows the choice in the
 
 An import you don't finish expires after seven days. Seven days after an import, WonderMoney deletes the file you uploaded and its row-by-row list; the import keeps only the file's name and how many transactions were imported and skipped, and the imported transactions stay in the account.
 
-The mobile app has the same review before anything is imported: rows are listed by kind, possible duplicates are skipped unless you include them, a QIF file with ambiguous dates asks for the order, and a file with several accounts asks where each one goes. It has no column preview: an account at one of the banks listed above takes that bank's own CSV or Excel export; for any other account, the app asks for a CSV in the WonderMoney template, which the import screen describes and shares. OFX/QFX, QIF and CAMT.053 files work in both cases.
+The mobile app has the same review before anything is imported: rows are listed by kind, possible duplicates are skipped unless you include them, a QIF file with ambiguous dates asks for the order, and a file with several accounts asks where each one goes. It takes the same files, and shows the same column preview for a CSV or Excel file: how many transactions it found, the dates they cover and the first few rows, with **Adjust columns** to pick the columns, the date format or the number format. When it can't tell which columns hold the date, description and amount, it asks you to pick them. YNAB and Actual Budget exports and PDF statements are imported on the web.
 
 <DocsImage
   src="/images/docs/accounts-transactions/import-transactions-csv-import-modal.png"
