@@ -1332,24 +1332,6 @@
     "noAccounts": "No hay cuentas disponibles para importar",
     "hint": "Exporta el extracto desde la web de tu banco, en CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Nosotros identificamos las columnas.",
     "unknownFormat": "Esta versión de la app no puede importar en esta cuenta. Actualiza la app o importa en la web.",
-    "generic": {
-      "intro": "¿No tienes un extracto que exportar? Rellena un CSV con estas columnas, con sus nombres en la primera fila, y ninguna otra.",
-      "optional": "opcional",
-      "columns": {
-        "date": "La fecha, con el formato AAAA-MM-DD.",
-        "amount": "Un importe con punto para los decimales, por ejemplo 23.40. En la mayoría de los tipos es el tipo el que indica si el dinero salió o entró. Cambio de divisa y Reversión no tienen dirección: escribe el dinero que sale como negativo (-23.40) y el que entra como positivo.",
-        "merchant": "A quién pagaste, o quién te pagó.",
-        "internalTransactionId": "Un ID único para la fila. Se omite una fila cuyo ID ya se importó en esta cuenta.",
-        "transactionTypeKey": "El código del tipo, de la lista de códigos de tipo.",
-        "description": "Una nota para la transacción."
-      },
-      "template": "Compartir plantilla",
-      "templateSharing": "Preparando plantilla…",
-      "templateFailed": "No se pudo compartir la plantilla en este dispositivo.",
-      "typeCodes": "Códigos de tipo",
-      "showTypeCodes": "Mostrar códigos de tipo",
-      "hideTypeCodes": "Ocultar códigos de tipo"
-    },
     "chooseFile": "Elegir archivo",
     "phases": {
       "uploading": "Subiendo archivo…",

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -29,8 +28,6 @@ export type TransactionImportScreenProps = Readonly<{
   formatUnknown: boolean
   /** The person can import a PDF statement on the web. */
   pdfOnWeb: boolean
-  /** The CSV template, for an account whose bank has no statement parser. */
-  template?: ReactNode
   /** Looking for an unfinished import to resume; no new file until it is known. */
   checkingResume?: boolean
   onSelectAccount: (accountId: number) => void
@@ -49,7 +46,6 @@ export function TransactionImportScreen({
   selectedAccountId,
   formatUnknown,
   pdfOnWeb,
-  template,
   checkingResume = false,
   onSelectAccount,
   onPickFile,
@@ -83,7 +79,6 @@ export function TransactionImportScreen({
                 />
               ) : null}
               {formatUnknown ? <FormNotice tone="destructive">{t('transactionImport.unknownFormat')}</FormNotice> : accounts.length > 0 ? <Text tone="muted" variant="meta">{t('transactionImport.hint')}</Text> : null}
-              {template}
               <Button block icon="upload" label={t('transactionImport.chooseFile')} onPress={onPickFile} disabled={selectedAccountId === null || formatUnknown || checkingResume} />
             </View>
           ) : null}

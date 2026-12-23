@@ -1332,24 +1332,6 @@
     "noAccounts": "Nessun conto disponibile in cui importare",
     "hint": "Esporta l'estratto conto dal sito della tua banca in formato CSV, Excel, OFX, QFX, QIF o CAMT.053 XML. Alle colonne pensiamo noi.",
     "unknownFormat": "Questa versione dell'app non può importare in questo conto. Aggiorna l'app o importa dal web.",
-    "generic": {
-      "intro": "Non hai un estratto conto da esportare? Compila un CSV con queste colonne, con i nomi nella prima riga, e nessun'altra.",
-      "optional": "facoltativa",
-      "columns": {
-        "date": "La data, nel formato AAAA-MM-GG.",
-        "amount": "Un importo con il punto per i decimali, come 23.40. Per la maggior parte dei tipi è il tipo a indicare se il denaro è uscito o entrato. Cambio valuta e Storno non hanno una direzione: scrivi il denaro in uscita come negativo (-23.40) e quello in entrata come positivo.",
-        "merchant": "Chi hai pagato o chi ti ha pagato.",
-        "internalTransactionId": "Un ID univoco per la riga. Una riga il cui ID è già stato importato in questo conto viene saltata.",
-        "transactionTypeKey": "Il codice del tipo, dall'elenco dei codici dei tipi.",
-        "description": "Una nota per la transazione."
-      },
-      "template": "Condividi il modello",
-      "templateSharing": "Preparazione del modello…",
-      "templateFailed": "Impossibile condividere il modello su questo dispositivo.",
-      "typeCodes": "Codici dei tipi",
-      "showTypeCodes": "Mostra i codici dei tipi",
-      "hideTypeCodes": "Nascondi i codici dei tipi"
-    },
     "chooseFile": "Scegli il file",
     "phases": {
       "uploading": "Caricamento del file…",

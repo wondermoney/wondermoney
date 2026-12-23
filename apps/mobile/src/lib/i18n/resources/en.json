@@ -1332,24 +1332,6 @@
     "noAccounts": "No accounts are available to import into",
     "hint": "Export the statement from your bank's website as CSV, Excel, OFX, QFX, QIF or CAMT.053 XML. We'll work out the columns.",
     "unknownFormat": "This version of the app can't import into this account. Update the app, or import on the web.",
-    "generic": {
-      "intro": "No statement to export? Fill in a CSV with these columns, named in the first row, and no others.",
-      "optional": "optional",
-      "columns": {
-        "date": "The date, as YYYY-MM-DD.",
-        "amount": "An amount with a dot for decimals, such as 23.40. For most types the type says whether the money left or arrived. Currency exchange and Reversal have no direction: write money out as negative (-23.40) and money in as positive.",
-        "merchant": "Who you paid, or who paid you.",
-        "internalTransactionId": "A unique ID for the row. A row whose ID was already imported into this account is skipped.",
-        "transactionTypeKey": "The type's code, from the list of type codes.",
-        "description": "A note for the transaction."
-      },
-      "template": "Share template",
-      "templateSharing": "Preparing template…",
-      "templateFailed": "Could not share the template on this device.",
-      "typeCodes": "Type codes",
-      "showTypeCodes": "Show type codes",
-      "hideTypeCodes": "Hide type codes"
-    },
     "chooseFile": "Choose file",
     "phases": {
       "uploading": "Uploading file…",

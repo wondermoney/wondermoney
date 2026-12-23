@@ -12,7 +12,6 @@ import { useAiHiddenPreference } from '@/features/preferences/use-ai-hidden'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
-import { GenericCsvTemplatePanel } from './generic-csv-template-panel'
 import { TransactionImportColumnsScreen } from './transaction-import-columns-screen'
 import type { TransactionImportSessionDto } from './transaction-import-contract'
 import { IMPORT_PICKER_MIME_TYPES } from './transaction-import-file'
@@ -118,7 +117,6 @@ export function TransactionImportRoute() {
       selectedAccountId={selectedAccount?.accountId ?? null}
       formatUnknown={formatUnknown}
       pdfOnWeb={readsPdf && !aiHidden}
-      template={selectedAccount?.csvImportFormat === 'generic' ? <GenericCsvTemplatePanel /> : undefined}
       checkingResume={resume.checking}
       onSelectAccount={setSelectedAccountId}
       onPickFile={pickFile}
