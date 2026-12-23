@@ -752,7 +752,7 @@ function TransactionsContent({
   }
 
   const canEditAmount = Boolean(onEditAmount)
-  const canEditTags = Boolean(onSetTags && onCreateTag) && tags.status === 'loaded'
+  const canEditTags = Boolean(onSetTags && onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)))
   const renderRow = ({ item, index }: ListRenderItemInfo<TransactionViewModel>) => (
     <TransactionRow
       item={item}

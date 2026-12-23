@@ -57,6 +57,21 @@ describe('template editor sheet', () => {
     })
   })
 
+  it('keeps the draft open during a write and allows dismissal after failure', async () => {
+    const { view, onSave, onClose } = await renderSheet()
+    let rejectSave!: (error: Error) => void
+    onSave.mockImplementation(() => new Promise<void>((_resolve, reject) => { rejectSave = reject }))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Bus ticket')
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    expect(onClose).not.toHaveBeenCalled()
+    rejectSave(new Error('offline'))
+    expect(await view.findByRole('alert')).toBeOnTheScreen()
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Bus ticket')
+    await fireEvent.press(view.getAllByRole('button', { name: 'Close' })[0]!)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the saved fields and deletes the template', async () => {
     const { view, onDelete } = await renderSheet({ current: template })
 
