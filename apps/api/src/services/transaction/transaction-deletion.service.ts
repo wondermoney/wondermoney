@@ -84,6 +84,16 @@ export function isBankSyncedTransaction(transaction: Pick<Transaction, 'accountK
     || Boolean(historyThrough && transaction.transactionDate && transaction.transactionDate.toISOString().slice(0, 10) <= historyThrough);
 }
 
+/**
+ * {@link isBankSyncedTransaction} as SQL, for hand-written queries: change the two together. The
+ * arguments are the aliases of the transaction and of its account (left joined), code literals.
+ */
+export function bankSyncedTransactionSql(transaction: string, account: string): string {
+  return `(${transaction}.enable_banking_transaction_id is not null or coalesce(${transaction}.nordigen_internal_transaction_id is not null and (
+    starts_with(${transaction}.nordigen_internal_transaction_id, '${SIMPLEFIN_ID_PREFIX}:') or ${account}.nordigen_requisition_key is not null
+    or (${transaction}.transaction_date at time zone 'UTC')::date <= ${account}.legacy_bank_history_through), false))`;
+}
+
 const ascending = (a: number, b: number) => a - b;
 const amount = (value: null | number | string | undefined) => (value == null ? null : Number(value));
 

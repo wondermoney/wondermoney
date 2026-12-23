@@ -18,6 +18,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserAccountPosition } from '@entity/AppuserAccountPosition';
 import { AppuserMerchantCategory, Source as MerchantSource } from '@entity/AppuserMerchantCategory';
 import { AppuserTenant } from '@entity/AppuserTenant';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
@@ -256,6 +257,13 @@ export async function linkToBank(em: EntityManager, household: Household, accoun
   const connection = em.create(EnableBankingConnection, { appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Bank', authorizationId: 'AUTH', enableBankingCredentialKey: credential, sessionId: 'SESSION', state: 'STATE', tenantKey: household.tenant }, { partial: true });
   await em.flush();
   await em.getConnection().execute('update account set enable_banking_connection_key = ? where account_key = ?', [connection.enableBankingConnectionKey, accountKey]);
+}
+
+/** Make `account` look like it was linked through SimpleFIN, which sets only the provider-agnostic connection. */
+export async function linkToSimplefin(em: EntityManager, household: Household, accountKey: number): Promise<void> {
+  const connection = em.create(BankConnection, { appuserKey: household.appuser, externalId: `simplefin:${randomUUID()}`, provider: 'simplefin', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+  await em.flush();
+  await em.getConnection().execute('update account set bank_connection_key = ? where account_key = ?', [connection.bankConnectionKey, accountKey]);
 }
 
 /** The household's export as zip bytes. */

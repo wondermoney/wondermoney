@@ -34,7 +34,8 @@ import { userPreferencesSchema } from '@validators/preferences';
  * other. 1.15 adds recurring detection
  * scores and version, which use the entity defaults for older exports. 1.18 adds the member's app
  * preferences document to `data/preferences.json`; an older export has none, and the restoring member
- * keeps their own. Another major version is refused.
+ * keeps their own. 1.19 corrected `bankLinked` and `bankSynced`; how a restore reads an older export's
+ * is in `household-restore.ts` (`bankAccounts`). Another major version is refused.
  */
 export const RESTORE_MAJOR_VERSION = 1;
 
@@ -61,6 +62,12 @@ export const RESTORE_LIMITS: RestoreLimits = {
 };
 
 const DECIMAL = /^-?\d{1,18}(\.\d{1,12})?$/u;
+/**
+ * A decimal from a `numeric` column with no scale (override rates and prices), which keeps every
+ * digit of the number the app was given: 100/3 has 15 decimals, and no JavaScript number, however
+ * small, has more than 324.
+ */
+const UNSCALED_DECIMAL = /^-?\d{1,18}(\.\d{1,324})?$/u;
 
 const id = z.number().int().positive().max(2_147_483_647);
 const ref = id.nullable();
@@ -77,6 +84,7 @@ const flag = z.boolean().nullable();
 
 const RECURRENCY = ['ANNUALLY', 'BI_ANNUALLY', 'MONTHLY', 'MONTHLY_14', 'QUARTERLY'] as const;
 const positiveDecimal = decimal.refine((value) => Number(value) > 0, 'a positive amount');
+const positiveUnscaledDecimal = z.string().regex(UNSCALED_DECIMAL, 'a decimal number as a string').refine((value) => Number(value) > 0, 'a positive amount');
 /** A day an override may be set for: no later than tomorrow in UTC, as when it is set in the app (`validators/currency.ts`). */
 const overrideDay = day.refine((value) => value <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), 'not in the future');
 
@@ -100,6 +108,7 @@ const preferences = z.object({
 const account = z.object({
   accountNumber: text(255),
   balance: optionalDecimal,
+  /** Before 1.19, false for a SimpleFIN account. */
   bankLinked: z.boolean(),
   closed: z.boolean(),
   createdAt: optionalTimestamp,
@@ -176,6 +185,7 @@ const transaction = z.object({
   balance: optionalDecimal,
   /** The bank's own merchant name (1.17), independent of a rule's or person's choice. */
   bankMerchantName: text(255).optional(),
+  /** Before 1.19, true for a row imported from a statement file too. */
   bankSynced: z.boolean(),
   createdAt: optionalTimestamp,
   date: optionalTimestamp,
@@ -499,14 +509,14 @@ const priceOverride = z.object({
   currency,
   date: overrideDay.refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE),
   note: z.string().trim().max(500).nullable(),
-  price: positiveDecimal.refine((value) => Number(value) <= 1_000_000_000_000, 'at most 1000000000000'),
+  price: positiveUnscaledDecimal.refine((value) => Number(value) <= 1_000_000_000_000, 'at most 1000000000000'),
 });
 /** A household's own exchange rate for a pair on a day (1.8), as `validators/currency.ts` accepts one. */
 const exchangeRateOverride = z.object({
   createdByMemberId: ref,
   date: overrideDay,
   fromCurrency: currency,
-  rate: positiveDecimal.refine((value) => Number(value) <= 1_000_000_000, 'at most 1000000000'),
+  rate: positiveUnscaledDecimal.refine((value) => Number(value) <= 1_000_000_000, 'at most 1000000000'),
   toCurrency: currency,
 }).refine((row) => row.fromCurrency !== row.toCurrency, { message: 'two different currencies', path: ['toCurrency'] });
 
@@ -559,8 +569,14 @@ export const DATA_FILES = {
 } as const;
 
 export type AssetRef = z.output<typeof assetSchema>;
+/** Whether two securities' ISINs are both known and differ: not the same security, whatever their symbols say. */
 export type DataFileName = keyof typeof DATA_FILES;
+
 export type DataRows = { [Name in DataFileName]: z.output<(typeof DATA_FILES)[Name]>[] };
+export function isinsDiffer(a: null | string | undefined, b: null | string | undefined): boolean {
+  const [first, second] = [a?.trim().toUpperCase(), b?.trim().toUpperCase()];
+  return Boolean(first && second && first !== second);
+}
 
 /**
  * The references between files: `field` of each row of `file` names a row `id` of `target` (an
