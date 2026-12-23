@@ -44,7 +44,7 @@ const buildSchema = (
     zLocaleNumber(locale, invalidAmount).pipe(z.number().min(0));
   return z
     .object({
-      total: amount(),
+      total: zLocaleNumber(locale, invalidAmount).pipe(z.number().positive(invalidAmount)),
       principal: amount(),
       interest: amount(),
       fees: amount(),
@@ -118,9 +118,11 @@ export default function RepaymentAllocationForm({
     resolver: zodResolver(schema),
     defaultValues,
   });
+  const { isDirty } = form.formState;
+  const { reset } = form;
   useEffect(() => {
-    form.reset(defaultValues);
-  }, [defaultValues, form]);
+    if (!isDirty) reset(defaultValues);
+  }, [defaultValues, isDirty, reset]);
   const submit = async (values: z.output<Schema>) => {
     const payload = {
       totalPaymentAmount: values.total,

@@ -29,9 +29,9 @@ jest.mock('./budgets-screen', () => ({
   },
 }))
 jest.mock('./budget-month-screen', () => ({
-  BudgetMonthScreen: ({ state, onPrevious, onNext, onSaveCategory, onRemoveCategory }: { state: { status: string; budget?: { year: number; month: number } }; onPrevious: () => void; onNext: () => void; onSaveCategory: (id: number, value: { amount: number; recurrency: 'MONTHLY'; applyToFollowingMonths: boolean }) => Promise<void>; onRemoveCategory: (id: number, scope: 'month' | 'forward') => Promise<void> }) => {
+  BudgetMonthScreen: ({ state, onPrevious, onNext, onAddCategory, onSaveCategory, onRemoveCategory }: { state: { status: string; budget?: { year: number; month: number } }; onPrevious: () => void; onNext: () => void; onAddCategory: () => void; onSaveCategory: (id: number, value: { amount: number; recurrency: 'MONTHLY'; applyToFollowingMonths: boolean }) => Promise<void>; onRemoveCategory: (id: number, scope: 'month' | 'forward') => Promise<void> }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`${state.status}:${state.budget?.year ?? '-'}:${state.budget?.month ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Previous" onPress={onPrevious}><Native.Text>Previous</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext}><Native.Text>Next</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Remove child route" onPress={() => void onRemoveCategory(11, 'forward')} /></>
+    return <><Native.Text>{`${state.status}:${state.budget?.year ?? '-'}:${state.budget?.month ?? '-'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Previous" onPress={onPrevious}><Native.Text>Previous</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext}><Native.Text>Next</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Add category" onPress={onAddCategory} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Save child route" onPress={() => void onSaveCategory(11, { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false })} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Remove child route" onPress={() => void onRemoveCategory(11, 'forward')} /></>
   },
 }))
 
@@ -72,6 +72,14 @@ describe('budget routes', () => {
     const view = await render(<BudgetMonthRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Save child route' }))
     expect(mockCategoryMutation.mutateAsync).toHaveBeenCalledWith({ budgetId: 7, year: 2028, month: 4, categoryId: 11, value: { amount: 90, recurrency: 'MONTHLY', applyToFollowingMonths: false } })
+  })
+
+  it('carries the viewed period when opening Add category', async () => {
+    mockParams = { budgetId: '7', year: '2028', month: '4' }
+    mockUseBudgetMonth.mockReturnValue({ data: { budget: budgetFixture, hasPreviousMonth: true, hasNextMonth: true } })
+    const view = await render(<BudgetMonthRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Add category' }))
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/budgets/[budgetId]/categories/add', params: { budgetId: '7', year: '2028', month: '4' } })
   })
 
   it('blocks navigator back removal while the guarded category write is pending', async () => {

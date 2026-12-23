@@ -135,6 +135,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const summaryCurrencies = activeCurrencyTotals.map((total) => total.currency).filter(isCurrency)
   const hasUnknownCurrency = activeCurrencyTotals.some((total) => !isCurrency(total.currency))
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
+  const canRetryRead = state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
   const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
@@ -190,13 +191,14 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
           title={title}
         />
 
-        {state.status === 'refresh-error' || demoReadOnly || scanNeedsRefresh || state.itemsUnavailable || state.summaryUnavailable || scanResult || (result && result !== 'success') ? (
+        {canRetryRead || demoReadOnly || scanNeedsRefresh || scanResult || (result && result !== 'success') ? (
           <View style={styles.notices}>
-            {state.status === 'refresh-error' ? <Notice action={<Button label={t('common.retry')} onPress={onRefresh} size="sm" variant="outline" />} message={t('recurring.stale')} /> : null}
+            {state.status === 'refresh-error' ? <Notice message={t('recurring.stale')} /> : null}
             {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
             {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
             {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
             {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
+            {canRetryRead ? <Button label={t('common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
             {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
             {result && result !== 'success' ? <Notice message={t(`recurring.actionResult.${result}`)} tone="destructive" /> : null}
           </View>
@@ -205,11 +207,11 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
         {rows.length === 0 ? (
           <>
             {agenda}
-            <EmptyState
+            {state.itemsUnavailable ? null : <EmptyState
               action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
               message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
               title={t('recurring.emptyTitle')}
-            />
+            />}
           </>
         ) : (
           <>

@@ -117,6 +117,7 @@ describe('BudgetAccountsRoute', () => {
     mockParams = { budgetId: ['7'] }
     const view = await render(<BudgetAccountsRoute />)
     expect(mockUseBudgetAccounts).toHaveBeenCalledWith(null)
-    expect(view.getByText(/^loading:/)).toBeOnTheScreen()
+    expect(view.getByText(/^not-found:/)).toBeOnTheScreen()
+    expect(mockMutation.mutateAsync).not.toHaveBeenCalled()
   })
 })

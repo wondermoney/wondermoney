@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
@@ -36,21 +37,35 @@ const BudgetDeleteModal: React.FC<BudgetDeleteModalProps> = ({
   const deleteBudgetMutation = useDeleteBudget();
   const qc = useQueryClient();
   const router = useRouter();
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const deleting = useRef(false);
 
-  const onDeleteBudget = () => {
-    deleteBudgetMutation.mutate(
-      { budgetKey },
-      {
-        onSuccess: async () => {
-          await invalidateBudgets(qc, { refresh: () => router.refresh() });
-          closeModal();
-        },
-      },
-    );
+  const dismiss = () => {
+    if (deleting.current) return;
+    setFailed(false);
+    closeModal();
+  };
+
+  const onDeleteBudget = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
+    setPending(true);
+    setFailed(false);
+    try {
+      await deleteBudgetMutation.mutateAsync({ budgetKey });
+      await invalidateBudgets(qc, { refresh: () => router.refresh() });
+      closeModal();
+    } catch {
+      setFailed(true);
+    } finally {
+      deleting.current = false;
+      setPending(false);
+    }
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={closeModal}>
+    <AlertDialog open={isOpen} onOpenChange={(next) => { if (!next) dismiss(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -75,13 +90,15 @@ const BudgetDeleteModal: React.FC<BudgetDeleteModalProps> = ({
             {t("delete-budget-description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {failed ? <p role="alert" className="text-destructive-text text-sm">{t("server-error")}</p> : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
           <Button
             variant="destructive"
+            loading={pending}
             onClick={(e) => {
               e.stopPropagation();
-              onDeleteBudget();
+              void onDeleteBudget();
             }}
           >
             {t("delete")}

@@ -69,6 +69,14 @@ describe('RecurringScreen', () => {
     expect(stale.getByRole('alert')).toBeOnTheScreen()
     await stale.unmount()
   })
+  it('offers a retry instead of saying the recurring list is empty when it failed to load', async () => {
+    const i18n = await initMobileI18n('en')
+    const onRefresh = jest.fn()
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: [], summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false, itemsUnavailable: true }} onBack={jest.fn()} onRefresh={onRefresh} /></I18nextProvider>)
+    expect(view.queryByText('No recurring payments detected yet')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+  })
   it('requires an accessible explanation before dismissing', async () => {
     const i18n = await initMobileI18n('en')
     const row = { ...recurringItemFixture, status: 'candidate' as const }
