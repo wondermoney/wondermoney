@@ -113,7 +113,8 @@ describe('useTransactionImport', () => {
     it.each([
       [new ApiError('http', 400, { serverCode: 'import_file_too_many_rows' }), 'too_many_rows'],
       [new ApiError('http', 400, { serverCode: 'import_file_unsupported' }), 'unsupported_file'],
-      [new ApiError('http', 400), 'unreadable'],
+      [new ApiError('http', 400, { serverCode: 'import_file_unreadable' }), 'unreadable'],
+      [new ApiError('http', 400, { serverCode: 'bad_request' }), 'unknown'],
       [new ApiError('http', 429), 'rate_limited'],
       [new ApiError('http', 503), 'server_error'],
     ])('records a statement that could not be read, and why (%#)', async (error, reason) => {

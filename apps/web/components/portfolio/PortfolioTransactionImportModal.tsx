@@ -303,13 +303,24 @@ const PortfolioTransactionImportModal: React.FC<
   >();
   // What analytics was told of the active import session so far.
   const [funnel, setFunnel] = useState<ImportFunnel | undefined>();
-  const startFunnel = () => {
+  // The same for the file chosen last: kept while the file is, however often it is tried.
+  const fileFunnelRef = useRef<{ file: File; funnel: ImportFunnel } | null>(
+    null,
+  );
+  const newFunnel = () => {
     const started = new ImportFunnel({
       format: "broker_csv",
       kind: "portfolio",
       send: track,
     });
     started.started();
+    return started;
+  };
+  const funnelFor = (file: File): ImportFunnel => {
+    const last = fileFunnelRef.current;
+    if (last?.file === file && !last.funnel.hasEnded) return last.funnel;
+    const started = newFunnel();
+    fileFunnelRef.current = { file, funnel: started };
     return started;
   };
   const activeRunTokenRef = useRef(0);
@@ -454,6 +465,7 @@ const PortfolioTransactionImportModal: React.FC<
 
   const clearTransientState = () => {
     activeRunTokenRef.current += 1;
+    fileFunnelRef.current = null;
     setPendingFinalizationSessionId(undefined);
     setInvalidatedFinalizationSessionId(undefined);
     setObservedImportingFinalizationSessionId(undefined);
@@ -511,7 +523,7 @@ const PortfolioTransactionImportModal: React.FC<
         };
 
         const runToken = ++activeRunTokenRef.current;
-        const run = startFunnel();
+        const run = funnelFor(file);
         /** An import the person has left meanwhile did not fail them. */
         const failed = (stop: Parameters<ImportFunnel["failed"]>[0]) => {
           if (activeRunTokenRef.current === runToken) run.failed(stop);
@@ -770,11 +782,13 @@ const PortfolioTransactionImportModal: React.FC<
     if (funnel && preview && preview.importSessionId === activeImportSessionId)
       recordPortfolioImportState(funnel, preview);
   }, [activeImportSessionId, funnel, preview]);
-  // The import cannot go on without its session, wherever it was.
+  // Nothing can be shown without a first read. A later one that fails is read again by the next poll,
+  // and the person sees none of it.
+  const hasPreview = preview !== undefined;
   useEffect(() => {
-    if (previewError)
+    if (previewError && !hasPreview)
       funnel?.failed({ reason: importFailureReason(previewError, "review") });
-  }, [funnel, previewError]);
+  }, [funnel, hasPreview, previewError]);
 
   useEffect(() => {
     if (pendingFinalizationSessionId !== activeImportSessionId) return;
@@ -897,7 +911,7 @@ const PortfolioTransactionImportModal: React.FC<
         }}
         onFileChange={setFiles}
         onFileReject={(reason) =>
-          startFunnel().failed({ reason, step: "upload" })
+          newFunnel().failed({ reason, step: "upload" })
         }
         recovery={
           stepRecovery?.step === "upload" ? (

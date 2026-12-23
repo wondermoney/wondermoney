@@ -1011,7 +1011,7 @@ export const ANALYTICS_EVENTS = {
         values: ANALYTICS_IMPORT_FAILURE_REASONS,
         optional: true,
         description:
-          'Allowlisted classification only when known; otherwise unknown. The file: `unsupported_file`, `unreadable`, `empty_file`, `columns_not_found`, `too_many_*`, `size_limit`, `mixed_number_formats`, `extraction_failed` (the model could not read a page). Its content: `invalid_mapping`, `unsupported_assets`, `duplicates_only`, `rows_rejected`. The person or server: `access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients.',
+          'Allowlisted classification only when known; otherwise unknown. The file: `unsupported_file`, `unreadable`, `empty_file`, `columns_not_found`, `too_many_*`, `size_limit`, `mixed_number_formats`, `extraction_failed` (the model could not read a page). `empty_file` is a file with no transactions, also one that was read and holds only a balance (`step: review`). A file the server refuses without saying why is `unknown`. Its content: `invalid_mapping`, `unsupported_assets`, `duplicates_only`, `rows_rejected`. The person or server: `access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients.',
       },
     },
   },

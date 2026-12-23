@@ -104,7 +104,9 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   when no row had failed.
 - **Every stop has a reason (#1698).** From the web and mobile releases with #1698, each way an
   import can stop sends one `import_failed` with the step that failed and a `reason`, portfolio
-  imports included; `unknown` means the cause is not known. The same stop is sent once until
+  imports included; `unknown` means the cause is not known. An API older than #1698 (a self-hosted
+  server behind its apps) refuses every unreadable file with a plain `bad_request`, so its failed
+  previews are `unknown` too, not `unreadable`. The same stop is sent once until
   something goes through, so failures are lower for the same trouble than before. `import_mapped`
   moved too: a statement import sends it once the file has been read, not when it is handed over,
   so `mapped` drops by the files that cannot be read. Compare across that release with care; an

@@ -487,10 +487,18 @@ describe('TransactionImportReviewRoute', () => {
       client.clear()
     })
 
-    it('says an import that is gone expired', async () => {
+    it('says an import that is gone expired when the person is told so', async () => {
       mockRead.mockRejectedValue(new ApiError('http', 404))
-      const { client } = await renderReview()
+      const { client } = await renderReview({ expiresAt: '2026-11-11T10:00:00.000Z' })
       await waitFor(() => expect(failures()).toEqual([['review', 'session_expired']]))
+      client.clear()
+    })
+
+    it('says nothing of an import let go of silently, gone before it expired', async () => {
+      mockRead.mockRejectedValue(new ApiError('http', 404))
+      const { props, client } = await renderReview()
+      await waitFor(() => expect(props.onGone).toHaveBeenCalled())
+      expect(captured).not.toHaveBeenCalled()
       client.clear()
     })
   })

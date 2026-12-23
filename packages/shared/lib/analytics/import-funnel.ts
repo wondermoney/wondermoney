@@ -57,6 +57,11 @@ export class ImportFunnel {
     return this.step;
   }
 
+  /** Nothing is told after it: importing the same file again is a new import. */
+  get hasEnded(): boolean {
+    return this.isOver;
+  }
+
   get wasMapped(): boolean {
     return this.isMapped;
   }
@@ -152,8 +157,8 @@ export function importReasonFromReadCode(code: unknown): AnalyticsImportFailureR
 export function importReasonFromStatus(status: number | undefined, step: ImportStep): AnalyticsImportFailureReason | undefined {
   if (status === undefined) return undefined;
   if (status === 400 || status === 422) {
-    // Only the file, or the columns given for it, can be wrong there.
-    if (step === 'read') return 'unreadable';
+    // Only the columns can be wrong there. A file the API could not read has a code of its own; without
+    // one the cause is not known, and neither is it for an API older than those codes.
     return step === 'mapping' ? 'invalid_mapping' : undefined;
   }
   // A staged import that is gone was deleted after it expired; before that, it is the account that is out of reach.
@@ -205,9 +210,11 @@ export function recordTransactionImportState(
     case 'needs_mapping':
     case 'ready': {
       funnel.mapped();
-      // Read, but every row was refused: the review can only say why.
-      const { duplicate, invalid, new: fresh, possible_duplicate: possible } = session.counts ?? {};
-      if (invalid && !duplicate && !fresh && !possible) funnel.failed({ reason: 'rows_rejected', step: 'review' });
+      if (!session.counts) return;
+      // Read, but with no transaction in it (a file with only a balance), or none that could be read.
+      const rows = Object.values(session.counts).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+      if (rows === 0) funnel.failed({ reason: 'empty_file', step: 'review' });
+      else if (session.counts.invalid === rows) funnel.failed({ reason: 'rows_rejected', step: 'review' });
       return;
     }
     case 'parsing':

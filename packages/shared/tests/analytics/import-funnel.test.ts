@@ -100,6 +100,15 @@ describe('recordTransactionImportState', () => {
     expect(some.failures()).toEqual([]);
   });
 
+  it.each(['ready', 'needs_mapping'])('tells once that a file read has no transactions (%s)', (status) => {
+    const { failures, names, subject } = funnel({ format: 'ofx' });
+    const empty = session(status, { counts: { duplicate: 0, failed: 0, imported: 0, invalid: 0, new: 0, possible_duplicate: 0, skipped: 0 }, format: 'ofx' });
+    recordTransactionImportState(subject, empty);
+    recordTransactionImportState(subject, empty);
+    expect(names()).toEqual(['import_mapped', 'import_failed']);
+    expect(failures()).toEqual([['review', 'empty_file']]);
+  });
+
   it('puts a commit that wrote nothing at the commit', () => {
     const { failures, subject } = funnel();
     recordTransactionImportState(subject, session('ready'));
@@ -200,7 +209,8 @@ describe('recordPortfolioImportState', () => {
 
 describe('request reasons', () => {
   it('reads a status by the step it was refused at', () => {
-    expect(importReasonFromStatus(400, 'read')).toBe('unreadable');
+    // The API names a file it could not read with a code; a plain refusal does not say.
+    expect(importReasonFromStatus(400, 'read')).toBeUndefined();
     expect(importReasonFromStatus(400, 'mapping')).toBe('invalid_mapping');
     expect(importReasonFromStatus(400, 'commit')).toBeUndefined();
     expect(importReasonFromStatus(404, 'commit')).toBe('session_expired');

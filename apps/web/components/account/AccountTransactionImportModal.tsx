@@ -144,13 +144,12 @@ const AccountTransactionImportModal: React.FC<
   >(null);
 
   const [isSubmitButtonLoading, setIsSubmitButtonLoading] = useState(false);
-  // The staged import the file became: once set, the dialog shows its review.
   // The staged import under review, with what analytics was told of it so far.
   const [staged, setStaged] = useState<
     { funnel: ImportFunnel; id: string } | undefined
   >();
-  // The import of the file chosen last, from its choice on.
-  const funnelRef = useRef<ImportFunnel | null>(null);
+  // What analytics was told of the chosen file's import: kept while the file is, however often it is tried.
+  const funnelRef = useRef<{ file: File; funnel: ImportFunnel } | null>(null);
   const methods = useForm<FormProps>({
     defaultValues: {
       accountId: accounts[0]?.accountKey.toString() ?? "",
@@ -218,6 +217,7 @@ const AccountTransactionImportModal: React.FC<
 
   const clearFile = () => {
     readSequenceRef.current += 1;
+    funnelRef.current = null;
     setFiles([]);
     setUploadedKey(undefined);
     setFileFormat(null);
@@ -231,7 +231,7 @@ const AccountTransactionImportModal: React.FC<
   };
 
   /** Analytics for a file just chosen. */
-  const startFunnel = (
+  const newFunnel = (
     format: ConstructorParameters<typeof ImportFunnel>[0]["format"],
   ) => {
     const funnel = new ImportFunnel({
@@ -239,8 +239,19 @@ const AccountTransactionImportModal: React.FC<
       kind: "transactions",
       send: track,
     });
-    funnelRef.current = funnel;
     funnel.started();
+    return funnel;
+  };
+
+  /** The file's own analytics: trying it again, or for another account, is the same import. */
+  const funnelFor = (
+    file: File,
+    format: Parameters<typeof newFunnel>[0],
+  ): ImportFunnel => {
+    const last = funnelRef.current;
+    if (last?.file === file && !last.funnel.hasEnded) return last.funnel;
+    const funnel = newFunnel(format);
+    funnelRef.current = { file, funnel };
     return funnel;
   };
 
@@ -251,7 +262,7 @@ const AccountTransactionImportModal: React.FC<
     nextMapping?: StatementMapping,
   ) => {
     const sequence = ++readSequenceRef.current;
-    const funnel = funnelRef.current;
+    const funnel = funnelRef.current?.funnel;
     setIsReading(true);
     setReadError(undefined);
     try {
@@ -398,7 +409,7 @@ const AccountTransactionImportModal: React.FC<
     setReadFailed(false);
     setUploadedKey(undefined);
     setFileFormat(kind);
-    const funnel = startFunnel(kind ?? "statement");
+    const funnel = funnelFor(file, kind ?? "statement");
     useCreateAccountTransactionsCsvUrlMutation.mutate(
       { accountId },
       {
@@ -496,7 +507,7 @@ const AccountTransactionImportModal: React.FC<
    * the model reads it.
    */
   const startPdfImport = async (accountId: string, file: File) => {
-    const funnel = startFunnel("pdf");
+    const funnel = funnelFor(file, "pdf");
     let session: TransactionImportSession;
     try {
       session = await createPdfImport.mutateAsync({
@@ -565,7 +576,7 @@ const AccountTransactionImportModal: React.FC<
     }
     if (!canImport || !uploadedKey) return;
 
-    const funnel = funnelRef.current ?? startFunnel(fileFormat ?? "statement");
+    const funnel = funnelFor(files[0], fileFormat ?? "statement");
     setIsSubmitButtonLoading(true);
     try {
       const session = await createImport.mutateAsync({
@@ -766,7 +777,7 @@ const AccountTransactionImportModal: React.FC<
                           uploadAndRead(nextFiles[0], selectedAccountId);
                       }}
                       onReject={(reason) =>
-                        startFunnel(source).failed({ reason, step: "upload" })
+                        newFunnel(source).failed({ reason, step: "upload" })
                       }
                       accept={
                         isAppSource(source)

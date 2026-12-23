@@ -87,10 +87,12 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
     if (funnel.wasMapped && !wasMapped && !finished) onMapped?.()
   }, [finished, funnel, onMapped, session, stageKind])
   const { error: loadError, isNotFound } = query
+  const shownExpired = missing !== null
   useEffect(() => {
-    if (isNotFound) funnel.ended('session_expired', funnel.wasMapped ? 'review' : 'read')
-    else if (loadError && classifyTransactionImportFailure(loadError) !== 'cancelled') funnel.failed({ reason: importFailureReason(loadError, 'review') })
-  }, [funnel, isNotFound, loadError])
+    if (shownExpired) funnel.ended('session_expired', funnel.wasMapped ? 'review' : 'read')
+    // An import gone before it expired is let go of without a word (`onGone`).
+    else if (!isNotFound && loadError && classifyTransactionImportFailure(loadError) !== 'cancelled') funnel.failed({ reason: importFailureReason(loadError, 'review') })
+  }, [funnel, isNotFound, loadError, shownExpired])
 
   // Once per session: the outcome is seen (not resumed again), and an import that wrote rows
   // refreshes what it changed.

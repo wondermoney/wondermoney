@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
@@ -14,6 +14,10 @@ const server = vi.hoisted(() => ({
   suggestions: [] as Record<string, unknown>[],
   suggestion: undefined as unknown,
   posts: [] as string[],
+  /** Every POST, refused or not. */
+  attempts: 0,
+  /** Set while the preview cannot be read, with the HTTP status. */
+  previewRefusal: undefined as number | undefined,
   uploads: 0,
   /** Requests that fail, by the end of their path (`upload` for the file itself), with the HTTP status. */
   refusals: {} as Record<string, number>,
@@ -43,6 +47,8 @@ vi.mock("@/lib/api/api", () => ({
     get: async (url: string) => {
       if (!url.includes("/portfolio-import-sessions/11"))
         return { data: { brokers: [], portfolios: [] } };
+      if (server.previewRefusal)
+        throw { response: { data: {}, status: server.previewRefusal } };
       const outcome =
         server.skipMapping ||
         server.posts.some((post) => post.endsWith("/column-mapping"))
@@ -75,6 +81,7 @@ vi.mock("@/lib/api/api", () => ({
       };
     },
     post: async (url: string) => {
+      server.attempts += 1;
       refuse(url);
       server.posts.push(url);
       if (url === SUGGEST) {
@@ -133,6 +140,9 @@ beforeAll(() => {
 });
 beforeEach(() => {
   server.posts = [];
+  server.attempts = 0;
+  server.previewRefusal = undefined;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   server.suggestion = undefined;
   server.suggestions = [];
   server.uploads = 0;
@@ -145,10 +155,12 @@ afterEach(cleanup);
 
 const m = messages as unknown as Record<string, string>;
 
+let client: QueryClient;
+
 /** Picks a file and sends it. */
 async function analyze(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <PortfolioTransactionImportModal
           defaultPortfolioId="7"
@@ -320,6 +332,60 @@ test.each([
     ]),
   );
   assert.deepEqual(events(), ["import_started", "import_failed"]);
+});
+
+test("trying the same file again is the same import, told once", async () => {
+  server.refusals = { "/import-sessions": 503 };
+  const user = await analyze();
+  const retry = () =>
+    screen.findByRole("button", {
+      name: m["portfolio-import-upload-error-retry"],
+    });
+  await user.click(await retry());
+  await waitFor(() => assert.equal(server.attempts, 2));
+  await retry();
+  assert.deepEqual(server.track.mock.calls, [
+    ["import_started", source],
+    [
+      "import_failed",
+      { ...source, step: "upload", phase: "presign", reason: "server_error" },
+    ],
+  ]);
+});
+
+test("a poll that fails while the file is read is no failure: the person sees none of it", async () => {
+  server.skipMapping = true;
+  server.outcome = { status: "parsing" };
+  await analyze();
+  const read = () =>
+    client
+      .getQueryCache()
+      .getAll()
+      .find((query) => query.queryKey.some((part) => part === 11));
+  await waitFor(() => assert.ok(read()?.state.data));
+
+  server.previewRefusal = 503;
+  await act(() => read()!.fetch().then(undefined, () => undefined));
+  assert.equal(read()?.state.status, "error");
+  server.previewRefusal = undefined;
+  server.outcome = {
+    status: "ready_to_import",
+    summary: { canConfirm: true, readyRows: 1 },
+  };
+  await act(() => read()!.fetch().then(() => undefined));
+  await waitFor(() =>
+    assert.deepEqual(events(), ["import_started", "import_mapped"]),
+  );
+});
+
+test("an import whose preview never loads is one failed read", async () => {
+  server.previewRefusal = 503;
+  await analyze();
+  await waitFor(() =>
+    assert.deepEqual(failures(), [
+      ["import_failed", { ...source, step: "read", reason: "server_error" }],
+    ]),
+  );
 });
 
 test("a file read by its own layout is mapped once it is read", async () => {

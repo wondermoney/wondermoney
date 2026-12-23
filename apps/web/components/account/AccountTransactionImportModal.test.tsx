@@ -946,6 +946,41 @@ test("a PDF statement the upload fails for closes its import and says so", async
   ]);
 });
 
+test("trying the same PDF again is the same import, and another file a new one", async () => {
+  mocks.statementImport = STATEMENT_IMPORT;
+  const refused = { response: { status: 503, data: {} } };
+  mocks.createPdfImport
+    .mockRejectedValueOnce(refused)
+    .mockRejectedValueOnce(refused);
+  renderModal(manualAccount);
+  const user = userEvent.setup();
+  await user.click(pdfEntry()!);
+  await pickPdf(user);
+  const press = () =>
+    user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+  const names = () => mocks.track.mock.calls.map(([event]) => event);
+  await press();
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  await press();
+  await waitFor(() =>
+    assert.equal(mocks.createPdfImport.mock.calls.length, 2),
+  );
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  assert.deepEqual(names(), ["import_started", "import_failed"]);
+
+  await user.click(screen.getByRole("button", { name: /remove file/i }));
+  await pickPdf(user);
+  await press();
+  await screen.findByTestId("review");
+  assert.deepEqual(names(), [
+    "import_started",
+    "import_failed",
+    "import_started",
+  ]);
+});
+
 test("a PDF session without an upload link reports storage without uploading or starting its read", async () => {
   mocks.statementImport = STATEMENT_IMPORT;
   mocks.createPdfImport.mockResolvedValueOnce({
@@ -1259,7 +1294,8 @@ const importFailures = () =>
 test.each([
   [400, "import_file_too_many_rows", "too_many_rows"],
   [400, "import_file_unsupported", "unsupported_file"],
-  [400, "bad_request", "unreadable"],
+  [400, "import_file_unreadable", "unreadable"],
+  [400, "bad_request", "unknown"],
   [403, "forbidden", "access_denied"],
   [503, undefined, "server_error"],
 ])(
