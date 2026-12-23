@@ -31,6 +31,7 @@ import { findActiveMembership } from '@service/household/household-membership.se
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
+import { loadChainRows } from '@service/transaction/balance-chain.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTransactionId } from '@service/transaction/transaction-dedup.service';
@@ -1112,6 +1113,9 @@ export class TransactionImportService {
    * categories over the rows this session wrote, the rows not written marked `skipped`, and the
    * session's outcome. A commit `stoppedFor` lost access ends `partial` (or `failed`, when no row
    * was written) with that code. Null when another job has taken the session over.
+   *
+   * Each account is locked before its rows are read, as deleting and recalculating do, so
+   * two imports into one account settle one after the other.
    */
   private async settle(sessionKey: number, correlationId: string, stoppedFor?: typeof ACCOUNT_ACCESS_ERROR): Promise<null | { accounts: { account: Account; dates: Date[] }[]; committed?: { format: transactionImport.ImportFormat; importer: null | number; importId: string; partial: boolean }; totals: CommitTotals }> {
     return this.em.fork().transactional(async (tx) => {
@@ -1119,12 +1123,15 @@ export class TransactionImportService {
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return null;
       const importedRows = await tx.find(TransactionImportRow, { status: ROW_STATUS.IMPORTED, transactionImportSessionKey: bySession(sessionKey) }, { fields: ['importedTransactionKey', 'normalized', 'targetAccountKey'] });
       const importedKeys = new Set(importedRows.flatMap((row) => (keyOf(row.importedTransactionKey, 'transactionKey') === null ? [] : [keyOf(row.importedTransactionKey, 'transactionKey')!])));
-      const accountKeys = [...new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])))];
+      // In key order, so two imports over the same accounts lock them in the same order.
+      const accountKeys = [...new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])))].sort((left, right) => left - right);
       const accounts: { account: Account; dates: Date[] }[] = [];
       const written: Transaction[] = [];
       for (const accountKey of accountKeys) {
-        const account = await tx.findOneOrFail(Account, { accountKey }, { filters: false, populate: ['accountOwnerAppuserKey.currencyKey', 'currencyKey', 'tenantKey'] });
-        const all = await tx.find(Transaction, { accountKey: { accountKey }, deletedAt: null });
+        const account = await tx.findOneOrFail(Account, { accountKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+        await tx.populate(account, ['accountOwnerAppuserKey.currencyKey', 'currencyKey', 'tenantKey'], { filters: false });
+        const unsettled = await this.unsettledTransactions(tx, sessionKey, accountKey);
+        const all = (await loadChainRows(tx, account, { transactionDate: { $ne: null } })).filter((transaction) => !unsettled.has(transaction.transactionKey));
         const imported = all.filter((transaction) => importedKeys.has(transaction.transactionKey));
         const existing = all.filter((transaction) => !importedKeys.has(transaction.transactionKey));
         await settleStatementImport(tx, account, existing, imported);
@@ -1385,6 +1392,20 @@ export class TransactionImportService {
       await backgroundOperationService.markFailed(correlationId, `${TRANSACTION_IMPORT_OPERATION}:enqueue-failed`);
       throw error;
     }
+  }
+
+  /**
+   * The transactions other imports have written to the account and not settled yet. They have no
+   * balance, so a chain cannot be anchored on them; their own import adds them when it settles. Call
+   * it under the account's lock, which also holds back any further row.
+   */
+  private async unsettledTransactions(tx: EntityManager, sessionKey: number, accountKey: number): Promise<Set<number>> {
+    const rows = await tx.find(TransactionImportRow, {
+      importedTransactionKey: { accountKey: { accountKey } },
+      status: ROW_STATUS.IMPORTED,
+      transactionImportSessionKey: { status: SESSION_STATUS.IMPORTING, transactionImportSessionKey: { $ne: sessionKey } },
+    }, { fields: ['importedTransactionKey'], filters: false });
+    return new Set(rows.flatMap((row) => keyOf(row.importedTransactionKey, 'transactionKey') ?? []));
   }
 
   /**
