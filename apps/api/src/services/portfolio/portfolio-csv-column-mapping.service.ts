@@ -3,7 +3,6 @@ import { format } from 'date-fns';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
-import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
@@ -22,6 +21,7 @@ import { applyPortfolioCsvLayout, normalizeCsvHeader, parseRawCsvRowsForLayout }
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
 import portfolioImportParserSpecService, { buildPortfolioImportParserSpecPayload, hashPortfolioImportParserSpecPayload, parsePortfolioImportParserSpecPayload, portfolioImportSpecSuggestionValues, resolveSpecColumnMapping } from './portfolio-import-parser-spec.service';
 import { buildPositionsHeuristicSuggestion, isPositionsSession, OPENING_POSITION_NOTE, validateConfirmedPositionsColumnMapping } from './portfolio-import-positions';
+import { identifyImportRows, type ImportedTradeRow } from './portfolio-import-row-identity';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
 
@@ -107,7 +107,7 @@ class PortfolioCsvColumnMappingService {
 
     const persistedRows: PortfolioImportRow[] = [];
     const invalidRowSummaries: { failureReason: string; rowNumber: number }[] = [];
-    const seenInternalTransactionIds = new Set<string>();
+    const trades: (ImportedTradeRow & { row: PortfolioImportRow })[] = [];
     let readyRows = 0; let duplicateRows = 0; let invalidRows = 0; let skippedRows = 0;
     const skippedRowKinds = new Map<NonTradeRowKind, number>();
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
@@ -127,22 +127,25 @@ class PortfolioCsvColumnMappingService {
         const normalized = positions
           ? this.normalizeConfirmedPositionRow(rawRow, confirmed.columnMapping, effectiveTransformations, context, confirmed.fixedValues, input.asOfDate)
           : this.normalizeConfirmedRow(rawRow, confirmed.columnMapping, effectiveTransformations, context, confirmed.fixedValues, confirmed.derivedValues);
-        const internalTransactionId = normalized['internalTransactionId'] as string;
-        if (seenInternalTransactionIds.has(internalTransactionId)) {
-          duplicateRows++;
-          persistedRows.push(Object.assign(new PortfolioImportRow(), { internalTransactionId, normalizedJson: normalized, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, skipReason: 'Duplicate internalTransactionId', status: PortfolioImportRowStatus.DUPLICATE }));
-          continue;
-        }
-        seenInternalTransactionIds.add(internalTransactionId);
-        const existing = await DI.em.findOne(FinancialTransaction, { deletedAt: undefined, internalTransactionId });
-        const row = Object.assign(new PortfolioImportRow(), { internalTransactionId, normalizedJson: normalized, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber });
-        if (existing) { row.status = PortfolioImportRowStatus.DUPLICATE; row.skipReason = 'Duplicate internalTransactionId'; duplicateRows++; } else { row.status = PortfolioImportRowStatus.READY; readyRows++; }
+        const row = Object.assign(new PortfolioImportRow(), { portfolioImportSessionKey: session, rawJson: rawRow, rowNumber });
+        trades.push({ normalized, raw: rawRow, row, sharedId: normalized['internalTransactionId'] as string });
         persistedRows.push(row);
       } catch (error) {
         invalidRows++;
         invalidRowSummaries.push({ failureReason: error instanceof Error ? error.message : 'Unknown error', rowNumber });
         persistedRows.push(Object.assign(new PortfolioImportRow(), { failureReason: error instanceof Error ? error.message : 'Unknown error', normalizedJson, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, status: PortfolioImportRowStatus.INVALID }));
       }
+    }
+
+    // Several rows can be trades of one order, or alike, so their ids are settled together.
+    const identities = await identifyImportRows(DI.em, trades);
+    for (const [index, { normalized, row }] of trades.entries()) {
+      const identity = identities[index];
+      if (!identity) continue;
+      const { internalTransactionId } = identity;
+      row.internalTransactionId = internalTransactionId;
+      row.normalizedJson = { ...normalized, internalTransactionId };
+      if (identity.repeatsEarlierRow || identity.stored) { row.status = PortfolioImportRowStatus.DUPLICATE; row.skipReason = 'Duplicate internalTransactionId'; duplicateRows++; } else { row.status = PortfolioImportRowStatus.READY; readyRows++; }
     }
 
     if (invalidRows > 0) {
@@ -361,6 +364,9 @@ class PortfolioCsvColumnMappingService {
     if (!transactionType) throw new Error('Unable to derive transaction type');
     normalized['transactionType'] = transactionType;
     normalized['quantity'] = Math.abs(quantity);
+    // The date is kept to the day, so the time some brokers write beside it only orders the day's trades.
+    const tradeTime = /^\d{8};(\d{6})$/.exec(transactionDate.trim())?.[1];
+    if (tradeTime) normalized['tradeTime'] = tradeTime;
     const internalTransactionId = generatePortfolioImportInternalTransactionId({
       assetIdentity: { assetName, assetSymbol: normalized['assetSymbol'] as string | undefined, isin, ticker },
       brokerId: context.brokerId,
