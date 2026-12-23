@@ -18,11 +18,18 @@ describe('isStatementMappingComplete', () => {
 
 describe('canImportPreview', () => {
   it('needs rows, and the columns unless the bank\'s own parser read the file', () => {
-    expect(canImportPreview({ source: 'bank', totalRows: 3 }, undefined)).toBe(true)
-    expect(canImportPreview({ source: 'columns', totalRows: 3 }, mapping({ date: 0, description: 1, amount: 2 }))).toBe(true)
-    expect(canImportPreview({ source: 'person', totalRows: 0 }, mapping({ date: 0, description: 1, amount: 2 }))).toBe(false)
-    expect(canImportPreview({ source: 'none', totalRows: 0 }, mapping({}))).toBe(false)
-    expect(canImportPreview({ source: 'person', totalRows: 3 }, mapping({ date: 0, description: 1 }))).toBe(false)
+    expect(canImportPreview({ source: 'bank', invalidRows: 1, totalRows: 3 }, undefined)).toBe(true)
+    expect(canImportPreview({ source: 'columns', invalidRows: 1, totalRows: 3 }, mapping({ date: 0, description: 1, amount: 2 }))).toBe(true)
+    expect(canImportPreview({ source: 'person', invalidRows: 1, totalRows: 0 }, mapping({ date: 0, description: 1, amount: 2 }))).toBe(false)
+    expect(canImportPreview({ source: 'none', invalidRows: 1, totalRows: 0 }, mapping({}))).toBe(false)
+    expect(canImportPreview({ source: 'person', invalidRows: 1, totalRows: 3 }, mapping({ date: 0, description: 1 }))).toBe(false)
+  })
+
+  it('lets the WonderMoney template go on to the review when none of its rows could be read, but not when it has none', () => {
+    const template = { format: 'generic-csv', source: 'bank', totalRows: 0 } as const
+    expect(canImportPreview({ ...template, invalidRows: 1 }, undefined)).toBe(true)
+    expect(canImportPreview({ ...template, invalidRows: 0 }, undefined)).toBe(false)
+    expect(canImportPreview({ ...template, format: 'statement', invalidRows: 1 }, undefined)).toBe(false)
   })
 })
 

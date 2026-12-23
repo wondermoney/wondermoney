@@ -13,8 +13,13 @@ export function isStatementMappingComplete(mapping: StatementMapping | undefined
   return date !== undefined && description !== undefined && (amount !== undefined || debit !== undefined || credit !== undefined)
 }
 
-/** Whether the file, read as previewed, has something to import. */
-export function canImportPreview(preview: Pick<StatementPreviewDto, 'source' | 'totalRows'>, mapping: StatementMapping | undefined): boolean {
+/**
+ * Whether the file, read as previewed, can go on to the review: it has something to import, or it is
+ * the WonderMoney CSV template, which has no columns to correct here, so the review says why its
+ * rows could not be read.
+ */
+export function canImportPreview(preview: Pick<StatementPreviewDto, 'format' | 'invalidRows' | 'source' | 'totalRows'>, mapping: StatementMapping | undefined): boolean {
+  if (preview.format === 'generic-csv') return preview.totalRows + preview.invalidRows > 0
   return preview.totalRows > 0 && (preview.source === 'bank' || isStatementMappingComplete(mapping))
 }
 

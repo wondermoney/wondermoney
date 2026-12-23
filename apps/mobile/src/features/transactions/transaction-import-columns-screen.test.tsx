@@ -180,6 +180,13 @@ describe('TransactionImportColumnsScreen', () => {
     expect(view.getByRole('button', { name: 'Review transactions' })).not.toBeDisabled()
   })
 
+  it('goes on to the review, which says why, when no row of the template could be read', async () => {
+    const { view, props } = await renderScreen({ preview: { ...notFound, format: 'generic-csv', headers: [], invalidRows: 1, mapping: undefined, source: 'bank' }, mapping: undefined })
+    expect(view.getByText(/1 row couldn't be read/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Review transactions' }))
+    expect(props.onContinue).toHaveBeenCalledTimes(1)
+  })
+
   describe('when AI did not match the columns', () => {
     const unmatched = { problem: 'email_verification_required', initial: missing, retried: false } as const
 

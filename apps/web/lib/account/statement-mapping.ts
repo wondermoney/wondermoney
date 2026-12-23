@@ -1,6 +1,7 @@
 import type {
   StatementColumns,
   StatementMapping,
+  StatementPreview,
 } from "@/lib/api/account/usePreviewAccountCsvImport";
 
 /** Whether a mapping names every column the import needs. */
@@ -13,6 +14,23 @@ export const isStatementMappingComplete = (
   (mapping.columns.amount !== undefined ||
     mapping.columns.debit !== undefined ||
     mapping.columns.credit !== undefined);
+
+/**
+ * Whether the file, read as previewed, can go on to the review: it has
+ * something to import, or it is the WonderMoney CSV template, which has no
+ * columns to correct here, so the review says why its rows could not be read.
+ */
+export const canImportPreview = (
+  preview: Pick<
+    StatementPreview,
+    "format" | "invalidRows" | "source" | "totalRows"
+  >,
+  mapping: StatementMapping | undefined,
+): boolean =>
+  preview.format === "generic-csv"
+    ? preview.totalRows + preview.invalidRows > 0
+    : preview.totalRows > 0 &&
+      (preview.source === "bank" || isStatementMappingComplete(mapping));
 
 const AMOUNT_FIELDS = ["amount", "debit", "credit", "direction"] as const;
 
@@ -60,10 +78,7 @@ export function keepPickedColumns(
     if (field in picked || pickedColumns.includes(columns[field]))
       delete columns[field];
   }
-  if (
-    picked.amount !== undefined &&
-    picked.amount !== matched.columns.amount
-  ) {
+  if (picked.amount !== undefined && picked.amount !== matched.columns.amount) {
     delete columns.debit;
     delete columns.credit;
     columns.direction = current.columns.direction;

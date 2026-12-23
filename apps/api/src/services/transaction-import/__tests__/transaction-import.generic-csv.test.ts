@@ -152,6 +152,17 @@ describe('staged generic CSV import', () => {
     expect([preview.firstDate, preview.lastDate]).toEqual([stored[0]?.date, stored.at(-1)?.date]);
   });
 
+  it('previews a template from another instance as unreadable rows, and the review says why', async () => {
+    const ctx = setup();
+    const file = ['date,amount,merchant,internalTransactionId,transactionTypeKey', '2026-01-15,23.40,Shop,other-1,999977'].join('\n');
+
+    expect(await previewImportFile(db.em(), { accountCurrency: 'EUR', buffer: Buffer.from(file) })).toMatchObject({ format: 'generic-csv', invalidRows: 1, source: 'bank', totalRows: 0 });
+
+    const view = await staged(ctx, file, 'statement');
+    expect(view.session).toMatchObject({ counts: { invalid: 1, new: 0 }, status: 'ready' });
+    expect(view.rows.items.map((row) => row.error)).toEqual(['Unknown transaction type: 999977']);
+  });
+
   it('reads the date formats, the currency column and the quoted fields the one-step import read', async () => {
     const ctx = setup();
     const file = [

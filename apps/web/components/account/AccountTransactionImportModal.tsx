@@ -24,6 +24,7 @@ import {
   columnlessFormat,
 } from "@/lib/account/columnless-format";
 import {
+  canImportPreview,
   isStatementMappingComplete,
   keepPickedColumns,
 } from "@/lib/account/statement-mapping";
@@ -455,10 +456,7 @@ const AccountTransactionImportModal: React.FC<
       : !!uploadedKey &&
         !isReading &&
         (fileFormat !== null ||
-          (!!preview &&
-            preview.totalRows > 0 &&
-            (preview.source === "bank" ||
-              isStatementMappingComplete(mapping))));
+          (!!preview && canImportPreview(preview, mapping)));
 
   /**
    * A PDF statement: start its import (which spends one of the household's statement imports),
