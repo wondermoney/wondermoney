@@ -33,7 +33,7 @@ import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
-import { findImportedTransactionIds } from '@service/transaction/transaction-dedup.service';
+import { findDeletedTransactionIds, findImportedTransactionIds, releaseDeletedTransactionId } from '@service/transaction/transaction-dedup.service';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { applyUserCategorization, learnMerchantCategories, type MerchantCategoryChoice } from '@service/transaction/user-categorization.service';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
@@ -1070,7 +1070,9 @@ export class TransactionImportService {
         contexts.set(accountKey, context);
       }
       const unmatched = (row: TransactionImportRow) => row.status === ROW_STATUS.NEW || row.status === ROW_STATUS.POSSIBLE_DUPLICATE;
-      const stored = await findImportedTransactionIds(tx, accountKey, accountRows.filter(unmatched).map((row) => row.normalized!.externalId));
+      const ids = accountRows.filter(unmatched).map((row) => row.normalized!.externalId);
+      const stored = await findImportedTransactionIds(tx, accountKey, ids);
+      const heldByDeleted = await findDeletedTransactionIds(tx, accountKey, ids);
       for (const row of accountRows) {
         const normalized = row.normalized!;
         const arrived = unmatched(row) ? stored.get(normalized.externalId) : undefined;
@@ -1082,6 +1084,7 @@ export class TransactionImportService {
         try {
           const trustedId = unmatched(row) && normalized.externalIdTrusted !== false;
           const transaction = await buildStatementTransaction(tx, context, toStatementLine(normalized, row.sourceRow, context.account.currencyKey.code), { trustedId, trustedType: normalized.typeIsUserSet === true });
+          if (trustedId && heldByDeleted.has(normalized.externalId)) await releaseDeletedTransactionId(tx, accountKey, normalized.externalId);
           tx.persist(transaction);
           const category = normalized.categoryLabel === undefined ? undefined : categories.get(normalized.categoryLabel);
           if (category) categorized.push({ ...category, transaction });
