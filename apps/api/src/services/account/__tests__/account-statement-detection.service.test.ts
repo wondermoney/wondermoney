@@ -14,7 +14,7 @@ vi.mock('@service/account/account-statement-reader', async (importOriginal) => {
 });
 
 import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
-import { detectStatement } from '@service/account/account-statement-detection.service';
+import { detectStatement, toStatementPreview } from '@service/account/account-statement-detection.service';
 import { readStatementGrid } from '@service/account/account-statement-reader';
 import { parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
 
@@ -67,7 +67,7 @@ describe('working out how to read a statement', () => {
   it('leaves the columns to the person when the allowance is used up', async () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(false) } });
 
-    expect(detection.source).toBe('none');
+    expect(toStatementPreview(detection, 'EUR')).toMatchObject({ aiNotUsedReason: 'ai_allowance_exhausted', source: 'none' });
     expect(requestStatementMapping).not.toHaveBeenCalled();
   });
 
@@ -77,7 +77,29 @@ describe('working out how to read a statement', () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: false, spend } });
 
     expect(detection.source).toBe('none');
+    expect(detection.aiNotUsedReason).toBeUndefined();
     expect(spend).not.toHaveBeenCalled();
+  });
+
+  it('says a verified email is needed only when the model would have been asked', async () => {
+    const model = { allowed: false, notUsedReason: 'email_verification_required' as const, spend: vi.fn() };
+
+    const unnamed = toStatementPreview(await detectStatement({ buffer: UNNAMED, model }), 'EUR');
+    const named = toStatementPreview(await detectStatement({ buffer: NAMED, model }), 'EUR');
+
+    expect(unnamed).toMatchObject({ aiNotUsedReason: 'email_verification_required', source: 'none' });
+    expect(named).toMatchObject({ source: 'columns' });
+    expect(named.aiNotUsedReason).toBeUndefined();
+    expect(model.spend).not.toHaveBeenCalled();
+  });
+
+  it('gives no reason when the model was asked and its answer could not be used', async () => {
+    requestStatementMapping.mockRejectedValue(new Error('provider down'));
+
+    const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
+
+    expect(detection.source).toBe('none');
+    expect(detection.aiNotUsedReason).toBeUndefined();
   });
 
   it('corrects a model answer that the values contradict, keeping its choice of amount over balance', async () => {

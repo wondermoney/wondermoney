@@ -4,12 +4,11 @@ import type { NextFunction, Request, Response } from 'express';
 import { loadDotenv } from '@config/load-dotenv';
 import { Account } from '@entity/Account';
 import { authedContext } from '@middleware/authed-context';
-import { canUseAi } from '@middleware/email-verification';
+import { modelAccess } from '@middleware/email-verification';
 import { resolveAccountCsvImportFormat } from '@service/account/account-csv-import-format';
 import { detectStatement, toStatementPreview } from '@service/account/account-statement-detection.service';
 import { getLimitedCsvObjectBuffer, SpreadsheetBusyError, validateCsvObjectKey } from '@service/account/csv-upload-boundary.service';
 import { spendAiAllowance } from '@service/ai/ai-allowance.service';
-import { isAiAllowedFor } from '@service/ai/ai-availability';
 import s3Service from '@service/storage/s3';
 import { assertOpenForImport } from '@service/transaction-import/import-account';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
@@ -101,7 +100,8 @@ export async function startAccountCsvImport(req: Request, res: Response, next: N
  * How the uploaded file reads before anything is imported: which columns were found (by the bank's
  * parser, by their names, or by the model), how many transactions, over which dates, and the first
  * few. With a `mapping`, the file read the way the person corrected it. The import then takes the
- * same mapping, so what was previewed is what is stored.
+ * same mapping, so what was previewed is what is stored. `aiNotUsedReason` is set when the model
+ * would have been asked for the columns but was not; the same `key` can be read again afterwards.
  */
 export async function previewAccountCsvImport(req: Request, res: Response, next: NextFunction) {
   const { tenant } = authedContext(req);
@@ -137,7 +137,7 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
       buffer,
       language: req.user?.language,
       mapping,
-      model: { allowed: canUseAi(req) && isAiAllowedFor(req.user, 'csvMapping'), spend: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping') },
+      model: { ...modelAccess(req, 'csvMapping'), spend: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping') },
     });
     res.json(toStatementPreview(detection, account.currencyKey.code));
   } catch (error) {

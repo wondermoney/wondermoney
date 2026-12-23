@@ -8,7 +8,8 @@ import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioI
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { getLimitedCsvObjectText, parseCsvRows } from '@service/account/csv-upload-boundary.service';
-import { BadRequestError, ConflictError } from '@utils/errors';
+import type { AiNotUsedReason } from '@service/ai/ai-availability';
+import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { requestPortfolioColumnMappingSuggestion, sanitizePortfolioColumnMappingPromptInput } from './portfolio-csv-column-mapping-openai';
@@ -52,12 +53,16 @@ export interface SuggestPortfolioColumnMappingInput {
   allowModel?: boolean;
   appuser: Appuser;
   importSessionId: number;
+  /** With `allowModel` false: why, when the model would otherwise have been asked. */
+  modelNotUsedReason?: AiNotUsedReason;
   /** Spends one call of the household's daily CSV-mapping allowance; false when it is used up. */
   spendModelCall?: () => Promise<boolean>;
   tenant: { tenantKey: number };
 }
 
 export interface SuggestPortfolioColumnMappingResult {
+  /** Without a suggestion: what kept the model from being asked, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
   importSessionId: number;
   mappingSource?: 'disabled' | 'llm' | 'local_heuristic' | 'saved_spec';
@@ -221,14 +226,14 @@ class PortfolioCsvColumnMappingService {
       }
     }
 
-    const leaveToUser = async () => {
+    const leaveToUser = async (aiNotUsedReason?: AiNotUsedReason) => {
       session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       session.summaryJson = { ...(session.summaryJson ?? {}), columnMappingWarning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       await DI.em.persist(session).flush();
-      return { importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
+      return { aiNotUsedReason, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
     };
-    if (input.allowModel === false) return leaveToUser();
-    if (input.spendModelCall && !(await input.spendModelCall())) return leaveToUser();
+    if (input.allowModel === false) return leaveToUser(input.modelNotUsedReason);
+    if (input.spendModelCall && !(await input.spendModelCall())) return leaveToUser(ERROR_CODE.AI_ALLOWANCE_EXHAUSTED);
 
     try {
       const promptInput = sanitizePortfolioColumnMappingPromptInput(buildPortfolioColumnMappingPromptInput({ rawRows, rows }));

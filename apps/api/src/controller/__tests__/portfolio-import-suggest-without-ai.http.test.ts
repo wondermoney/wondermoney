@@ -1,9 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocked = vi.hoisted(() => ({ completeJson: vi.fn(), csvText: '' }));
+const mocked = vi.hoisted(() => ({ completeJson: vi.fn(), csvText: '', emailVerified: true }));
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
-vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
+vi.mock('@service/auth/better-auth', async () => {
+  const double = (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession();
+  return {
+    ...double,
+    getAuthSession: async (headers: Record<string, string | string[] | undefined>) => {
+      const session = await double.getAuthSession(headers);
+      return session && { ...session, user: { ...session.user, emailVerified: mocked.emailVerified } };
+    },
+  };
+});
 // The uploaded file, without object storage.
 vi.mock('@service/account/csv-upload-boundary.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@service/account/csv-upload-boundary.service')>()),
@@ -49,6 +58,7 @@ describe('POST /v1/portfolio-import-sessions/:id/column-mapping/suggest without 
 
   beforeEach(() => {
     mocked.completeJson.mockReset().mockResolvedValue({ object: MODEL_ANSWER, tokens: { completionTokens: 1, promptTokens: 1, totalTokens: 2 } });
+    mocked.emailVerified = true;
     vi.stubEnv('AI_BASE_URL', '');
     vi.stubEnv('AI_MODEL', '');
     vi.stubEnv('AI_DAILY_LIMIT_CSV_MAPPING', '');
@@ -151,8 +161,46 @@ describe('POST /v1/portfolio-import-sessions/:id/column-mapping/suggest without 
 
     expect(first.body).toMatchObject({ mappingSource: 'llm' });
     expect(second.status).toBe(200);
-    expect(second.body).toMatchObject({ mappingSource: 'disabled', warning: expect.any(String) });
+    expect(first.body.aiNotUsedReason).toBeUndefined();
+    expect(second.body).toMatchObject({ aiNotUsedReason: 'ai_allowance_exhausted', mappingSource: 'disabled', warning: expect.any(String) });
     expect(mocked.completeJson).toHaveBeenCalledTimes(1);
+  });
+
+  describe('for an account that has to verify its email first', () => {
+    beforeEach(() => {
+      vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+      mocked.emailVerified = false;
+    });
+
+    it('says so, and suggests for the same session once the email is verified', async () => {
+      withProvider();
+      const { household, importSessionId } = await seedSession({ csv: UNNAMED_COLUMNS_CSV });
+
+      const before = await suggest(household, importSessionId);
+      mocked.emailVerified = true;
+      const after = await suggest(household, importSessionId);
+
+      expect(before.status).toBe(200);
+      expect(before.body).toMatchObject({ aiNotUsedReason: 'email_verification_required', mappingSource: 'disabled', status: 'needs_column_mapping' });
+      expect(after.body).toMatchObject({ columnMapping: { columnMapping: { ticker: 'Paper' } }, mappingSource: 'llm' });
+      expect(after.body).not.toHaveProperty('aiNotUsedReason');
+      expect(mocked.completeJson).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['the column names answer', { csv: NAMED_COLUMNS_CSV }, true],
+      ['the person hid AI', { aiHidden: true, csv: UNNAMED_COLUMNS_CSV }, true],
+      ['the server has no AI provider', { csv: UNNAMED_COLUMNS_CSV }, false],
+    ])('gives no reason when %s', async (_when, input, provider) => {
+      if (provider) withProvider();
+      const { household, importSessionId } = await seedSession(input);
+
+      const response = await suggest(household, importSessionId);
+
+      expect(response.status).toBe(200);
+      expect(response.body).not.toHaveProperty('aiNotUsedReason');
+      expect(mocked.completeJson).not.toHaveBeenCalled();
+    });
   });
 
   it('spends none of the allowance when the column names answer', async () => {

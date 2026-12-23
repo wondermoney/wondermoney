@@ -82,6 +82,20 @@ describe('account CSV preview with AI hidden', () => {
     expect(json).toHaveBeenCalledWith({ source: 'none', totalRows: 0 });
   });
 
+  it('tells an unverified account why AI was not asked, but not one that hid AI', async () => {
+    vi.stubEnv('AI_REQUIRES_VERIFIED_EMAIL', 'true');
+    const unverified = (preferences: Record<string, unknown>) => ({ ...request(preferences), authUser: { user: { emailVerified: false } } }) as unknown as Request;
+    const response = { json: vi.fn() } as unknown as Response;
+
+    await previewAccountCsvImport(unverified({ aiHidden: false }), response, vi.fn());
+    await previewAccountCsvImport(unverified({ aiHidden: true }), response, vi.fn());
+
+    const [visible, hidden] = mocks.detectStatement.mock.calls.map(([input]) => (input as { model: { allowed: boolean; notUsedReason?: string } }).model);
+    expect(visible).toMatchObject({ allowed: false, notUsedReason: 'email_verification_required' });
+    expect(hidden).toMatchObject({ allowed: false });
+    expect(hidden?.notUsedReason).toBeUndefined();
+  });
+
   it('answers busy as a 429 to retry, not as an unreadable file', async () => {
     const { SpreadsheetBusyError } = await import('@service/account/csv-upload-boundary.service');
     mocks.detectStatement.mockRejectedValue(new SpreadsheetBusyError());
