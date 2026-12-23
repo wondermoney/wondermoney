@@ -252,24 +252,26 @@ export function MoreScreen({
           </View>
         </View>
       </ScrollView>
-      <FeedbackDialog
-        visible={feedbackOpen}
-        pending={feedbackPending}
-        failed={feedbackFailed}
-        onCancel={() => { setFeedbackOpen(false); setFeedbackFailed(false) }}
-        onSubmit={async (input) => {
-          setFeedbackPending(true)
-          setFeedbackFailed(false)
-          try {
-            await onSubmitFeedback?.(input)
-            setFeedbackOpen(false)
-          } catch {
-            setFeedbackFailed(true)
-          } finally {
-            setFeedbackPending(false)
-          }
-        }}
-      />
+      {feedbackOpen ? (
+        <FeedbackDialog
+          visible
+          pending={feedbackPending}
+          failed={feedbackFailed}
+          onCancel={() => { setFeedbackOpen(false); setFeedbackFailed(false) }}
+          onSubmit={async (input) => {
+            setFeedbackPending(true)
+            setFeedbackFailed(false)
+            try {
+              await onSubmitFeedback?.(input)
+              setFeedbackOpen(false)
+            } catch {
+              setFeedbackFailed(true)
+            } finally {
+              setFeedbackPending(false)
+            }
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   )
 }

@@ -326,6 +326,7 @@
   "privacy-data-export-description": "Descarga todo lo que ves en tu hogar (cuentas, transacciones, categorías, reglas, presupuestos, objetivos, préstamos e inversiones) en un zip con archivos JSON y CSV. Las cuentas privadas de los demás miembros no se incluyen.",
   "privacy-data-export-cta": "Exportar todos los datos",
   "privacy-data-export-download": "Descargar exportación",
+  "privacy-data-export-download-unavailable": "Esa exportación ya no está disponible para descargar.",
   "privacy-data-export-preparing": "Preparando tu exportación. Te enviaremos un email cuando esté lista y podrás descargarla aquí.",
   "privacy-data-export-downloading": "Creando tu exportación. La descarga empieza cuando esté completa.",
   "privacy-data-export-ready-until": "Disponible para descargar hasta el {date}.",

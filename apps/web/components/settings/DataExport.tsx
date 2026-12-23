@@ -104,6 +104,8 @@ export default function DataExport() {
         current.downloadUrl
       ) {
         downloadFile(current.downloadUrl, current.fileName);
+      } else {
+        toast.error(t("privacy-data-export-download-unavailable"));
       }
     } catch {
       toast.error(t("privacy-data-export-failed"));
