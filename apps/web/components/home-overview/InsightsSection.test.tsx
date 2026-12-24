@@ -107,7 +107,8 @@ test("renders a spending card with its sentence, figures and filtered transactio
   const link = screen.getByRole("link", { name: "View transactions" });
   assert.match(link.getAttribute("href") ?? "", /^\/accounts\/transactions\?/);
   assert.match(link.getAttribute("href") ?? "", /categoryKeys=10%2C11/);
-  assert.match(link.getAttribute("href") ?? "", /direction=out/);
+  // The figure is net of refunds, so the list keeps the money that came back.
+  assert.doesNotMatch(link.getAttribute("href") ?? "", /direction=/);
 });
 
 test("renders a budget card with its projection and budget link", () => {

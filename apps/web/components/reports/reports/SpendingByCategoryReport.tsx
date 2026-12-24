@@ -35,7 +35,7 @@ import useSpendingByCategory, {
   getSpendingByCategory,
 } from "@/lib/api/reports/spendingByCategory";
 import type { SpendingByCategoryRow } from "@/lib/api/reports/types";
-import { periodTrend } from "@/lib/reports/period-trend";
+import { arePeriodsComparable, periodTrend } from "@/lib/reports/period-trend";
 import {
   getAllCategories,
   getCategoryTranslationKey,
@@ -126,7 +126,10 @@ export function SpendingByCategoryReport() {
     [priorData],
   );
 
-  const trend = data && !isPlaceholderData && !error && priorSucceeded
+  // A total that leaves unconverted rows out is not the period's spending, so a change against it
+  // (or from it) would be made up of the missing rows.
+  const trend = data && !isPlaceholderData && !error && priorSucceeded &&
+    arePeriodsComparable(data.completeness, priorData?.completeness)
     ? periodTrend(currentTotal, priorTotal)
     : null;
   const transactionsHref = useMemo(() => {

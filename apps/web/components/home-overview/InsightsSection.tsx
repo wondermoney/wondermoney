@@ -109,10 +109,10 @@ function InsightCard({
   if (insight.type === "spending_vs_normal") {
     const facts = insight.facts;
     const percent = Math.round(Math.abs(Number(facts.deviationPercent)));
+    // No direction: the figure is net of refunds, so the list must hold them.
     const href = transactionReportScopeHref({
       accountKeys: [],
       categoryKeys: facts.categoryKeys.map(String),
-      direction: "out",
       excludeNonSpending: true,
       excludeTransfers: true,
       fromDate: facts.fromDate,

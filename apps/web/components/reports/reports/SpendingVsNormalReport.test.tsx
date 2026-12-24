@@ -18,6 +18,8 @@ import reportsMessages from "../../../messages/en/reports.json";
 import { SpendingVsNormalReport } from "./SpendingVsNormalReport";
 
 const state = vi.hoisted(() => ({
+  categories: [] as { categoryKey: number; childCategory: { categoryKey: number }[] }[],
+  filters: {} as Record<string, unknown>,
   response: undefined as ReportResponse<SpendingVsNormalData> | undefined,
 }));
 
@@ -31,7 +33,7 @@ vi.mock("@/lib/api/reports/spendingVsNormal", () => ({
   getSpendingVsNormal: vi.fn(),
 }));
 vi.mock("@/lib/api/category/useCategories", () => ({
-  default: () => ({ data: { categories: [] } }),
+  default: () => ({ data: { categories: state.categories } }),
 }));
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
   useReportFilters: () => ({
@@ -45,6 +47,7 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
       tagKeys: [],
       timezone: "Europe/Lisbon",
       toDate: "2026-11-30T23:59:59.999Z",
+      ...state.filters,
     },
   }),
 }));
@@ -118,6 +121,8 @@ function tableRow(name: string): HTMLElement {
 
 afterEach(() => {
   cleanup();
+  state.categories = [];
+  state.filters = {};
   state.response = undefined;
   setStoredPrivacyMode(false);
 });
@@ -181,9 +186,11 @@ test("each row links to the transactions behind its amount", () => {
   const url = new URL(link.getAttribute("href") ?? "", "https://app.example");
   assert.match(url.pathname, /\/accounts\/transactions$/);
   assert.equal(url.searchParams.get("fromDate"), "2026-11-01T00:00:00.000Z");
-  assert.equal(url.searchParams.get("toDate"), "2026-11-30T23:59:59.999Z");
+  // The month so far: the figure stops at the moment it was read.
+  assert.equal(url.searchParams.get("toDate"), "2026-11-10T00:00:00.000Z");
   assert.equal(url.searchParams.get("categoryKeys"), "10");
-  assert.equal(url.searchParams.get("direction"), "out");
+  // The figure is net of refunds, so the list keeps the money that came back.
+  assert.equal(url.searchParams.get("direction"), null);
   // The report counts a pending row as committed and never counts a transfer.
   assert.equal(url.searchParams.get("statuses"), "BOOKED,PENDING");
   assert.equal(url.searchParams.get("excludeTransfers"), "true");
@@ -200,6 +207,75 @@ test("a top-level row's link asks for the subcategories its money sits in", () =
   });
   const url = new URL(link.getAttribute("href") ?? "", "https://app.example");
   assert.equal(url.searchParams.get("categoryKeys"), "9,10,11");
+});
+
+/** The query of the link on the amount of the row called `name`. */
+function linkParams(name: string): URLSearchParams {
+  const link = within(tableRow(name)).getByRole("link", {
+    name: /See the transactions behind this amount/,
+  });
+  return new URL(link.getAttribute("href") ?? "", "https://app.example").searchParams;
+}
+
+test("a link leaves out the filters the figure ignores and keeps the ones it uses", () => {
+  state.filters = {
+    accountKeys: ["3"],
+    currencyKey: "USD",
+    includeTransfers: true,
+    memberKeys: ["8"],
+    merchantKeys: ["77"],
+    tagKeys: ["5"],
+  };
+  state.response = respond({ month: "2026-11", rows });
+
+  renderReport();
+
+  const params = linkParams("Groceries");
+  assert.deepEqual(
+    [params.get("merchantKeys"), params.get("tagKeys"), params.get("memberCurrency")],
+    [null, null, null],
+  );
+  assert.equal(params.get("accountKeys"), "3");
+  assert.equal(params.get("member"), "8");
+  assert.equal(params.get("excludeTransfers"), "true");
+});
+
+test("a past month's link covers the whole month", () => {
+  state.response = {
+    ...respond({ month: "2026-11", rows }),
+    generatedAt: "2026-12-24T10:00:00.000Z",
+  };
+
+  renderReport();
+
+  assert.equal(linkParams("Groceries").get("toDate"), "2026-11-30T23:59:59.999Z");
+});
+
+test("a top-level link includes a subcategory whose refunds outweigh its spending", () => {
+  // Takeaway (12) only got money back: it has no row, but its refund is in Food's total.
+  state.categories = [
+    { categoryKey: 9, childCategory: [{ categoryKey: 10 }, { categoryKey: 11 }, { categoryKey: 12 }] },
+  ];
+  state.response = respond({ month: "2026-11", rows });
+
+  renderReport();
+
+  assert.equal(linkParams("Food").get("categoryKeys"), "9,10,11,12");
+});
+
+test("under a category filter a top-level link asks only for the categories counted", () => {
+  state.categories = [
+    { categoryKey: 9, childCategory: [{ categoryKey: 10 }, { categoryKey: 11 }] },
+  ];
+  state.filters = { categoryKeys: ["10"] };
+  state.response = respond({
+    month: "2026-11",
+    rows: rows.filter((row) => row.categoryKey === "9" || row.categoryKey === "10"),
+  });
+
+  renderReport();
+
+  assert.equal(linkParams("Food").get("categoryKeys"), "10");
 });
 
 test("the report says how many rows it could not value", () => {
