@@ -130,6 +130,8 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
   }
 
   const ROWS = 1000;
+  /** Ten rounds take about ten seconds on a laptop, and over a minute on a busy CI runner. */
+  const RACE_TIMEOUT_MS = 180_000;
 
   it.each([['matches nothing', 'zzz'], ['matches every row', 'Shop']])('a rule run that %s and a deleted row', async (_label, value) => {
     const seeded = await seed();
@@ -138,7 +140,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     await addRule(seeded, seeded.dining, value);
 
     expect(await race(10, 100, (round) => [() => runRules(household), () => removeRows(household, [keys[ROWS - 1 - round]!])])).toEqual([]);
-  }, 60_000);
+  }, RACE_TIMEOUT_MS);
 
   it('a rule run and a balance rebuild', async () => {
     const seeded = await seed();
@@ -147,7 +149,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     await addRule(seeded, seeded.dining, 'zzz');
 
     expect(await race(10, 100, (round) => [() => runRules(household), () => rebuildChain(household.account.accountKey, 1000 + round)])).toEqual([]);
-  }, 60_000);
+  }, RACE_TIMEOUT_MS);
 
   it('a bulk edit and a balance rebuild', async () => {
     const seeded = await seed();
@@ -155,7 +157,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     const keys = await store(seeded, household.account, ROWS);
 
     expect(await race(10, 150, (round) => [() => bulkCategorize(household, round % 2 ? seeded.dining : seeded.travel, keys), () => rebuildChain(household.account.accountKey, 1000 + round)])).toEqual([]);
-  }, 60_000);
+  }, RACE_TIMEOUT_MS);
 
   it('a rule run and a bulk edit over two accounts, the edit naming them the other way round', async () => {
     const seeded = await seed();
@@ -171,7 +173,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
       () => rebuildChain(second.accountKey, 1000 + round),
       () => rebuildChain(household.account.accountKey, 1000 + round),
     ])).toEqual([]);
-  }, 60_000);
+  }, RACE_TIMEOUT_MS);
 
   it('a rule run and a deletion of rows with and without an account', async () => {
     const seeded = await seed();
@@ -275,7 +277,7 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     expect(result?.rowsRemoved).toBeGreaterThan(0);
     const live = await db.em().find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { transactionKey: kept } }, { filters: false });
     expect(live.map((assignment) => assignment.categoryKey.categoryKey)).toEqual([dining.categoryKey]);
-  }, 60_000);
+  }, RACE_TIMEOUT_MS);
 
   /** The row a repair of `copies` keeps, from its dry run. */
   async function keptRow(household: Household, copies: Transaction[]): Promise<number> {

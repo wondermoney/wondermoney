@@ -5,10 +5,11 @@ import type { EntityManager } from '@mikro-orm/core';
  * writer follows it, skipping what it doesn't need, so no two can wait for each other in a circle:
  *
  * 1. the transfer-matching advisory lock (`lockTransferMatching`);
- * 2. the accounts, in key order;
- * 3. their transactions;
- * 4. the transactions' category rows;
- * 5. the category.
+ * 2. the expense group (`expense-group.service.ts`);
+ * 3. the accounts, in key order;
+ * 4. their transactions;
+ * 5. the transactions' category rows;
+ * 6. the category.
  *
  * Whoever locks more than one transaction locks their accounts first, because a balance rebuild
  * writes an account's rows in an order of its own, not by key. Holding the account, it can. Two
