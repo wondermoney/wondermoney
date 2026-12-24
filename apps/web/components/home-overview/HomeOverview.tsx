@@ -18,6 +18,7 @@ import { SetupChecklistCard } from "@/components/activation/SetupChecklistCard";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
+import { SectionRow } from "@/components/ui/RuledSection";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import useAccounts from "@/lib/api/account/useAccounts";
 import useTransactions from "@/lib/api/account/useTransactions";
@@ -72,6 +73,30 @@ function HomeActivation() {
   );
 }
 
+type HomeSectionId = Exclude<DashboardSectionId, "net-worth">;
+
+/** Sections that share a row when the second directly follows the first in the person's order. */
+const PAIRS: readonly (readonly [HomeSectionId, HomeSectionId])[] = [
+  ["latest-transactions", "this-month"],
+  ["credit-cards", "loans"],
+  ["loans", "credit-cards"],
+];
+
+/** The visible sections in the person's order, one or two to a row. */
+function homeRows(ids: HomeSectionId[]): HomeSectionId[][] {
+  const rows: HomeSectionId[][] = [];
+  for (const id of ids) {
+    const last = rows.at(-1);
+    if (
+      last?.length === 1 &&
+      PAIRS.some(([first, second]) => first === last[0] && second === id)
+    )
+      last.push(id);
+    else rows.push([id]);
+  }
+  return rows;
+}
+
 /**
  * The home screen. Net worth leads, with its trend, because it is the one
  * figure that sums up the household; the rest follow in the person's own order
@@ -97,10 +122,7 @@ export function HomeOverview() {
   // The no-accounts card offers the ways in, so the net worth's own "Add an account" steps aside.
   const noAccounts = useNoAccountsCardShown();
 
-  const sections: Record<
-    Exclude<DashboardSectionId, "net-worth">,
-    ReactNode
-  > = {
+  const sections: Record<HomeSectionId, ReactNode> = {
     insights: <InsightsSection />,
     "this-month": <ThisMonthSection />,
     "credit-cards": <CreditCardsSection member={member} />,
@@ -111,7 +133,7 @@ export function HomeOverview() {
   };
 
   return (
-    <div className="flex flex-col gap-8 sm:gap-12 lg:gap-16">
+    <div className="flex flex-col gap-8 sm:gap-12">
       {hydrated ? <BankAlertsBanner /> : null}
       {hydrated ? <BankKeyWaitingCard /> : null}
       {hydrated ? <ExistingAccountOffers /> : null}
@@ -140,13 +162,29 @@ export function HomeOverview() {
         {hydrated ? <HomeActivation /> : null}
       </div>
 
-      {layout
-        .filter((entry) => entry.id !== "net-worth" && !entry.hidden)
-        .map((entry) => (
-          <Fragment key={entry.id}>
-            {sections[entry.id as Exclude<DashboardSectionId, "net-worth">]}
-          </Fragment>
-        ))}
+      {homeRows(
+        layout
+          .filter((entry) => entry.id !== "net-worth" && !entry.hidden)
+          .map((entry) => entry.id as HomeSectionId),
+      ).map((row) => {
+        const [first, second] = row;
+        if (second === undefined)
+          return <Fragment key={first}>{sections[first]}</Fragment>;
+        if (first === "latest-transactions")
+          return (
+            <LatestTransactionsSection
+              key={first}
+              member={member}
+              aside={sections["this-month"]}
+            />
+          );
+        return (
+          <SectionRow key={first}>
+            {sections[first]}
+            {sections[second]}
+          </SectionRow>
+        );
+      })}
 
       <CustomizeHomeSheet open={customizing} onOpenChange={setCustomizing} />
       {hydrated ? (

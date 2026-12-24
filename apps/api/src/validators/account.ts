@@ -345,7 +345,7 @@ export const putAccountOwnershipRequestSchema = z.object({
   body: z.array(z.object({ appuserKey: positiveIntId, percent: z.number().min(0).max(100) })).max(50),
   params: z.object({ accountId: positiveIntId }),
 });
-export const getAccountsCashflowRequestSchema = z.object({ query: z.object({ fromDate: validDate.optional(), memberKeys: csvMemberList, timezone: viewerTimeZone, toDate: validDate.optional() }) });
+export const getAccountsCashflowRequestSchema = z.object({ query: z.object({ fromDate: validDate.optional(), groupBy: z.enum(['day', 'month']).default('month'), memberKeys: csvMemberList, timezone: viewerTimeZone, toDate: validDate.optional() }) });
 /**
  * `GET /v1/account/forecast`: the next `days` days of projected balances. The window is bounded
  * (30..90) so one request cannot expand years of a weekly series; `accountKeys` is filtered by the

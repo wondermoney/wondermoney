@@ -1,6 +1,14 @@
 "use client";
 
-import { Briefcase, Building2, ReceiptText } from "lucide-react";
+import {
+  Briefcase,
+  Building2,
+  ChevronRight,
+  Landmark,
+  type LucideIcon,
+  ReceiptText,
+  Wallet,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -16,14 +24,35 @@ import {
   type BalanceSheetGroup,
   type BalanceSheetRow,
   type BalanceSheetType,
+  totalOf,
 } from "@/lib/home/month-overview";
 import type { MemberFilter } from "@/lib/household/member-attribution";
 
 import { PortfolioLinkSuggestion } from "./PortfolioLinkSuggestion";
 
+const GROUP_ICON: Record<BalanceSheetType, LucideIcon> = {
+  accounts: Landmark,
+  portfolios: Briefcase,
+  manualAssets: Building2,
+  loans: ReceiptText,
+  other: Wallet,
+};
+
 type MarkFor = (type: BalanceSheetType, row: BalanceSheetRow) => ReactNode;
 /** The name of the account a portfolio row is already counted in. */
 type CountedInName = (accountKey: number) => string | undefined;
+
+function GroupTile({ type }: { type: BalanceSheetType }) {
+  const Icon = GROUP_ICON[type];
+  return (
+    <span
+      aria-hidden="true"
+      className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
+    >
+      <Icon className="size-4.5" />
+    </span>
+  );
+}
 
 function Side({
   id,
@@ -47,22 +76,35 @@ function Side({
 
   return (
     <section aria-labelledby={id} className="min-w-0">
-      <h3 id={id} className="text-foreground mb-2 text-base font-semibold">
-        {title}
-      </h3>
+      <div className="text-foreground mb-3 flex items-baseline justify-between gap-4 text-base font-semibold">
+        <h3 id={id}>{title}</h3>
+        <Amount value={total} currency={currency} className="font-mono" />
+      </div>
       {groups.length === 0 ? (
         <p className="text-muted-foreground py-2 text-sm">{t("side-empty")}</p>
       ) : (
         groups.map((group) => (
-          <div key={group.type}>
-            <h4 className="text-muted-foreground mt-4 mb-1 text-sm font-medium">
-              {t(`groups.${group.type}`)}
-            </h4>
-            <dl>
+          <details key={group.type} className="group border-border border-b">
+            <summary className="flex cursor-pointer list-none items-center gap-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
+              <GroupTile type={group.type} />
+              <span className="text-foreground flex min-w-0 flex-1 items-center gap-1 font-medium">
+                {t(`groups.${group.type}`)}
+                <ChevronRight
+                  aria-hidden="true"
+                  className="text-muted-foreground size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                />
+              </span>
+              <Amount
+                value={totalOf(group.rows)}
+                currency={currency}
+                className="font-mono"
+              />
+            </summary>
+            <dl className="pb-2 pl-12">
               {group.rows.map((row) => (
                 <div
                   key={row.key}
-                  className="border-border flex justify-between gap-4 border-b py-2 text-sm"
+                  className="flex justify-between gap-4 py-2 text-sm"
                 >
                   <dt className="flex min-w-0 items-center gap-3">
                     {markFor(group.type, row)}
@@ -103,24 +145,16 @@ function Side({
                 </div>
               ))}
             </dl>
-          </div>
+          </details>
         ))
       )}
-      <dl>
-        <div className="flex justify-between gap-4 pt-3 text-sm font-semibold">
-          <dt>{t("total")}</dt>
-          <dd>
-            <Amount value={total} currency={currency} className="font-mono" />
-          </dd>
-        </div>
-      </dl>
     </section>
   );
 }
 
 /**
- * What makes up net worth: each side of the balance sheet itemised by kind,
- * with its total. The hero above carries the two totals and the net figure.
+ * What makes up net worth: each side of the balance sheet by kind, with its
+ * total; a kind opens to the accounts, assets or loans in it.
  */
 export function BalanceSheetSection({
   member = null,
@@ -208,8 +242,8 @@ export function BalanceSheetSection({
         variant="note"
         className="mb-4"
       />
-      <div className="grid grid-cols-1 sm:grid-cols-2">
-        <div className="sm:pr-6">
+      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className="min-w-0">
           <Side
             id="sheet-own"
             title={t("own")}
@@ -220,7 +254,7 @@ export function BalanceSheetSection({
             countedInName={countedInName}
           />
         </div>
-        <div className="border-foreground mt-6 border-t pt-4 sm:mt-0 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+        <div className="min-w-0">
           <Side
             id="sheet-owe"
             title={t("owe")}

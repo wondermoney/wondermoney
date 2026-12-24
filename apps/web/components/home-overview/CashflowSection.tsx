@@ -1,22 +1,30 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { MonthBars } from "@/components/ui/MonthBars";
 import {
   RowsSkeleton,
   Section,
   SectionEmpty,
+  SectionRow,
 } from "@/components/ui/RuledSection";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useAccountsCashflow, {
   type AccountCashflow,
 } from "@/lib/api/account/useAccountsCashflow";
 import useNetWorth from "@/lib/api/net-worth/useNetWorth";
 import {
-  cashflowScale,
   formatMonthName,
   monthComparisonRange,
   type SavingsSummary,
@@ -117,10 +125,50 @@ function RateChange({
   );
 }
 
+/** One figure of the month: its name, its value and how it changed. */
+function MonthRow({
+  label,
+  hint,
+  value,
+  change,
+}: {
+  label: string;
+  hint?: string;
+  value: ReactNode;
+  change: ReactNode;
+}) {
+  const t = useTranslations();
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-3 first:pt-0">
+      <dt className="text-foreground flex items-center gap-1.5 text-sm">
+        {label}
+        {hint ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                aria-label={t("metric-help-label", { metric: label })}
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 shrink-0 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <CircleHelp className="size-4" aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-70">{hint}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
+      </dt>
+      <dd className="flex flex-col items-end gap-1 text-right">
+        <span className="text-foreground font-mono text-lg">{value}</span>
+        {change}
+      </dd>
+    </div>
+  );
+}
+
 /**
- * This month's income, spending and savings rate, each beside the same figure
- * for the comparison period. While the month is running the comparison is the
- * same number of days last month, so a part is never set against a whole.
+ * This month's income, spending and savings rate, each with its change from
+ * the comparison period. While the month is running the comparison is the same
+ * number of days last month, so a part is never set against a whole.
  */
 function ThisMonthSummary({
   summary,
@@ -140,70 +188,56 @@ function ThisMonthSummary({
     : null;
 
   return (
-    <div className="border-border mb-6 border-b pb-4">
-      <h3 className="text-foreground mb-3 text-base font-medium">
-        {t("this-month")}
-      </h3>
-      <dl className="grid gap-4 sm:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-muted-foreground text-sm">{t("income")}</dt>
-          <dd className="text-foreground font-mono text-lg">
-            <Amount value={summary.income} currency={currency} />
-          </dd>
-          <dd>
-            <SummaryChange
-              delta={summary.incomeDelta}
-              currency={currency}
-              goodWhenNegative={false}
-              vs={vs}
-            />
-          </dd>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-muted-foreground text-sm">{t("spending")}</dt>
-          <dd className="text-foreground font-mono text-lg">
-            <Amount value={summary.spending} currency={currency} />
-          </dd>
-          <dd>
-            <SummaryChange
-              delta={summary.spendingDelta}
-              currency={currency}
-              goodWhenNegative
-              vs={vs}
-            />
-          </dd>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <dt className="text-muted-foreground text-sm">{t("savings-rate")}</dt>
-          <dd className="text-foreground font-mono text-lg">
-            {summary.savingsRate === null
-              ? "—"
-              : formatPercentageForLocale(summary.savingsRate, locale, {
-                  maximumFractionDigits: 0,
-                })}
-          </dd>
-          <dd>
-            <RateChange
-              delta={summary.savingsRateDelta}
-              vs={vs}
-              locale={locale}
-            />
-          </dd>
-        </div>
-      </dl>
-      <p className="text-muted-foreground mt-3 max-w-prose text-sm">
-        {t("formula")}
-      </p>
-    </div>
+    <dl className="divide-border divide-y">
+      <MonthRow
+        label={t("income")}
+        value={<Amount value={summary.income} currency={currency} />}
+        change={
+          <SummaryChange
+            delta={summary.incomeDelta}
+            currency={currency}
+            goodWhenNegative={false}
+            vs={vs}
+          />
+        }
+      />
+      <MonthRow
+        label={t("spending")}
+        value={<Amount value={summary.spending} currency={currency} />}
+        change={
+          <SummaryChange
+            delta={summary.spendingDelta}
+            currency={currency}
+            goodWhenNegative
+            vs={vs}
+          />
+        }
+      />
+      <MonthRow
+        label={t("savings-rate")}
+        hint={t("formula")}
+        value={
+          summary.savingsRate === null
+            ? "—"
+            : formatPercentageForLocale(summary.savingsRate, locale, {
+                maximumFractionDigits: 0,
+              })
+        }
+        change={
+          <RateChange
+            delta={summary.savingsRateDelta}
+            vs={vs}
+            locale={locale}
+          />
+        }
+      />
+    </dl>
   );
 }
 
 /**
- * Net cash flow per month as bars diverging from one zero line, the current
- * month in the chart's lead colour and every other month neutral. Each bar
- * carries its signed figure, so direction never rests on colour or side alone.
- * Above them, this month's income, spending and savings rate, each with its
- * change from the comparison period.
+ * What was left each month, and beside it this month's income, spending and
+ * savings rate with their change from the comparison period.
  */
 export function CashflowSection({
   member = null,
@@ -260,9 +294,7 @@ export function CashflowSection({
     );
   }
 
-  const scale = cashflowScale(data.cashflow);
-
-  if (scale.bars.length === 0) {
+  if (data.cashflow.length === 0) {
     return (
       <Section id="cashflow-heading" title={t("title")}>
         {data.completeness?.isComplete === false ? (
@@ -286,85 +318,44 @@ export function CashflowSection({
     comparisonRange,
   );
 
-  const monthLabel = (iso: string) =>
-    formatMonthName(new Date(iso), locale, { short: true, utc: true });
-
   return (
-    <Section id="cashflow-heading" title={t("title")}>
-      {summary ? (
-        <ThisMonthSummary
-          summary={summary}
-          currency={currency}
-          locale={locale}
-        />
-      ) : null}
-      <ul
-        aria-label={t("list-label", {
-          from: monthLabel(scale.bars[0].date),
-          to: monthLabel(scale.bars[scale.bars.length - 1].date),
-        })}
+    <SectionRow>
+      <Section
+        id="cashflow-heading"
+        title={t("title")}
+        aside={
+          data.cashflow.length > 1
+            ? t("last-months", { count: data.cashflow.length })
+            : null
+        }
       >
-        {scale.bars.map((bar) => {
-          const current = isSameUtcMonth(bar.date, today);
-          return (
-            <li
-              key={bar.date}
-              className="border-border grid min-h-11 grid-cols-[3rem_minmax(0,1fr)_7.5rem] items-center gap-4 border-b"
-            >
-              <span
-                className={cn(
-                  "text-sm",
-                  current
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground",
-                )}
-              >
-                {monthLabel(bar.date)}
-              </span>
-              <span className="relative h-4" aria-hidden="true">
-                <span
-                  className="bg-foreground/60 absolute -inset-y-2.5 w-px"
-                  style={{ left: `${scale.zero}%` }}
-                />
-                <span
-                  className={cn(
-                    "absolute inset-y-0.5",
-                    bar.amount < 0 ? "bg-destructive-text" : "bg-success-text",
-                    // Earlier months recede; this month is the one to read.
-                    !current && "opacity-60",
-                    bar.amount >= 0 ? "rounded-r-sm" : "rounded-l-sm",
-                  )}
-                  style={
-                    bar.amount >= 0
-                      ? { left: `${scale.zero}%`, width: `${bar.width}%` }
-                      : {
-                          right: `${100 - scale.zero}%`,
-                          width: `${bar.width}%`,
-                        }
-                  }
-                />
-              </span>
-              <Amount
-                value={bar.amount}
-                currency={currency}
-                tone="delta"
-                signed
-                className={cn(
-                  "text-right font-mono text-sm",
-                  current && "font-semibold",
-                )}
-              />
-            </li>
-          );
-        })}
-      </ul>
-      <UnconvertedAmountsNotice
-        completeness={data.completeness}
-        className="mt-3 max-w-prose"
-      />
-      <p className="text-muted-foreground mt-3 max-w-prose text-sm">
-        {t("caption")}
-      </p>
-    </Section>
+        <MonthBars
+          months={data.cashflow}
+          currency={currency}
+          today={today}
+          label={t("title")}
+        />
+        <UnconvertedAmountsNotice
+          completeness={data.completeness}
+          className="mt-3 max-w-prose"
+        />
+      </Section>
+      {summary ? (
+        <Section
+          id="cashflow-month-heading"
+          title={
+            <span className="inline-block first-letter:uppercase">
+              {formatMonthName(today, locale)}
+            </span>
+          }
+        >
+          <ThisMonthSummary
+            summary={summary}
+            currency={currency}
+            locale={locale}
+          />
+        </Section>
+      ) : null}
+    </SectionRow>
   );
 }

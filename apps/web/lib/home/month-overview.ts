@@ -165,7 +165,7 @@ export interface BalanceSheetRow {
 }
 
 const counted = (row: BalanceSheetRow) => row.countedInAccountId === undefined;
-const totalOf = (rows: BalanceSheetRow[]) =>
+export const totalOf = (rows: BalanceSheetRow[]) =>
   rows.filter(counted).reduce((sum, row) => sum + row.amount, 0);
 
 export interface BalanceSheetGroup {

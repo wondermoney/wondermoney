@@ -77,7 +77,7 @@ describe('expense groups', () => {
       rows: { params: [household.tenant.tenantKey], sql: 't.tenant_key = ? and t.deleted_at is null' },
       tenantKey: household.tenant.tenantKey,
     });
-    const total = sql.months.get('')!;
+    const total = sql.periods.get('')!;
     return { budget, byCategory, expenses: month?.expenses, income: month?.income, sqlIn: total.moneyIn, sqlOut: total.moneyOut };
   }
 

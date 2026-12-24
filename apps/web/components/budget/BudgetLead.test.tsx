@@ -67,7 +67,7 @@ test("the current month marks today and says how much of the plan and the month 
   on("2026-11-15");
   const { container, line } = lead({ spent: 40, period: november });
 
-  assert.equal(line, "left to spend in November, 16 days to go");
+  assert.equal(line, "left to spend in November, 15 days to go");
   assert.ok(screen.getByText("Today, 15"));
   assert.match(container.textContent ?? "", /40% of the plan spent/);
   assert.match(container.textContent ?? "", /50% of the month gone/);

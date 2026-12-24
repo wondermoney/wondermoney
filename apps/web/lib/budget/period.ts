@@ -90,7 +90,7 @@ export function budgetYearViewMonth(
 
 /** Where `today` falls in a budget period. */
 export interface BudgetPace {
-  /** Days still to go, today included. */
+  /** Days still to go after today, as `daysLeftInBudgetPeriod` counts them. */
   daysLeft: number;
   /** How much of the period has gone, today included (0 to 1). */
   passed: number;
@@ -118,5 +118,5 @@ export function budgetPace(
   if (!(first <= now && now <= last)) return null;
   const days = Math.round((last - first) / DAY) + 1;
   const gone = Math.round((now - first) / DAY) + 1;
-  return { daysLeft: days - gone + 1, passed: gone / days, today: new Date(now) };
+  return { daysLeft: days - gone, passed: gone / days, today: new Date(now) };
 }
