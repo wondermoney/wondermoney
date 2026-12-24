@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface ReportTrendIndicatorProps {
   value: number;
@@ -21,6 +22,7 @@ export function ReportTrendIndicator({
   className,
 }: ReportTrendIndicatorProps) {
   const t = useTranslations("reports.trend");
+  const formatPercentage = useFormatPercentage();
 
   let isPositive: boolean;
   if (direction === "positive-is-up") {
@@ -42,7 +44,7 @@ export function ReportTrendIndicator({
   const signedPercentage =
     percentage === undefined
       ? undefined
-      : `${isFlat ? "" : isRising ? "+" : "\u2212"}${Math.abs(percentage)}%`;
+      : `${isFlat ? "" : isRising ? "+" : "\u2212"}${formatPercentage(Math.abs(percentage) / 100, { maximumFractionDigits: 1 })}`;
 
   const colorClass = isFlat
     ? "text-muted-foreground"

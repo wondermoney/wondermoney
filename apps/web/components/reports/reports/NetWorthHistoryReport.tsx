@@ -18,6 +18,7 @@ import {
 import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
+import { LeadStat } from "@/components/ui/PageLead";
 import useNetWorthHistory, {
   getNetWorthHistory,
 } from "@/lib/api/reports/netWorthHistory";
@@ -89,17 +90,16 @@ export function NetWorthHistoryReport() {
   return (
     <ReportCard
       title={t("title")}
-      subtitle={t("subtitle")}
       headerActions={
         <>
+          {trend ? (
+            <ReportTrendIndicator value={trend.delta} percentage={trend.percent} />
+          ) : null}
           <ExportCsvButton
             requestFn={requestCsv}
             filename={filename}
             format="blob"
           />
-          {trend ? (
-            <ReportTrendIndicator value={trend.delta} percentage={trend.percent} />
-          ) : null}
         </>
       }
       data-testid="net-worth-history-report"
@@ -128,7 +128,7 @@ export function NetWorthHistoryReport() {
             xKey="month"
             series={[{ key: "netWorth", type: "area" }]}
             config={chartConfig}
-            className="h-[420px]"
+            className="h-64 md:h-80"
             yFormatter={(value) =>
               formatAmountText(value, currencyKey, {
                 notation: "compact",
@@ -142,28 +142,20 @@ export function NetWorthHistoryReport() {
             )}
           />
           {latestBreakdown ? (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-6 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="bg-chart-2 size-2 rounded-full" />
-                <span className="text-muted-foreground">{t("assets")}</span>
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
+              <LeadStat label={t("assets")}>
                 <ReportAmount
                   value={latestBreakdown.assets}
                   currencyKey={currencyKey}
-                  className="font-medium"
                 />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="bg-chart-3 size-2 rounded-full" />
-                <span className="text-muted-foreground">
-                  {t("liabilities")}
-                </span>
+              </LeadStat>
+              <LeadStat label={t("liabilities")}>
                 <ReportAmount
                   value={latestBreakdown.liabilities}
                   currencyKey={currencyKey}
-                  className="font-medium"
                 />
-              </div>
-            </div>
+              </LeadStat>
+            </dl>
           ) : null}
         </>
       )}

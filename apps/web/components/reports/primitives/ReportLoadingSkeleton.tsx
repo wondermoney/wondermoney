@@ -12,7 +12,7 @@ export function ReportLoadingSkeleton({
 }: ReportLoadingSkeletonProps) {
   if (kind === "stat") {
     return (
-      <div className={cn("space-y-4 p-6", className)}>
+      <div className={cn("space-y-4", className)}>
         <div className="flex items-end justify-between gap-4">
           <div className="space-y-2">
             <Skeleton className="h-4 w-32" />
@@ -32,7 +32,7 @@ export function ReportLoadingSkeleton({
 
   if (kind === "line" || kind === "area-line") {
     return (
-      <div className={cn("space-y-4 p-6", className)}>
+      <div className={cn("space-y-4", className)}>
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-4 w-24" />
@@ -44,7 +44,7 @@ export function ReportLoadingSkeleton({
 
   if (kind === "table") {
     return (
-      <div className={cn("space-y-3 p-6", className)}>
+      <div className={cn("space-y-3", className)}>
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-8 w-24" />
@@ -60,7 +60,7 @@ export function ReportLoadingSkeleton({
 
   if (kind === "sankey") {
     return (
-      <div className={cn("space-y-4 p-6", className)}>
+      <div className={cn("space-y-4", className)}>
         <div className="flex items-center justify-between">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-4 w-24" />
@@ -106,7 +106,7 @@ export function ReportLoadingSkeleton({
   }
 
   return (
-    <div className={cn("space-y-4 p-6", className)}>
+    <div className={cn("space-y-4", className)}>
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-4 w-24" />
