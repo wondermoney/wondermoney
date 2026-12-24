@@ -120,10 +120,10 @@ export default function PortfolioRealizedGains({
               <Button
                 key={option ?? "all"}
                 size="xs"
-                variant={option === year ? "default" : "outline"}
+                variant={option === year ? "secondary" : "ghost"}
                 aria-pressed={option === year}
                 onClick={() => setYear(option)}
-                className="font-mono tabular-nums"
+                className={option === null ? undefined : "font-mono tabular-nums"}
               >
                 {option ?? t("realized-gains-all-years")}
               </Button>
@@ -152,12 +152,12 @@ export default function PortfolioRealizedGains({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="bg-muted/30 rounded-lg p-3">
-              <dt className="text-muted-foreground text-xs font-medium">
+          <dl className="flex flex-wrap gap-x-8 gap-y-4">
+            <div>
+              <dt className="text-muted-foreground text-sm">
                 {t("realized-gains-gain")}
               </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
+              <dd className="mt-1 font-mono text-lg tabular-nums">
                 <Amount
                   value={data.totals.realizedGain}
                   currency={currency}
@@ -166,34 +166,34 @@ export default function PortfolioRealizedGains({
                 />
               </dd>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3">
-              <dt className="text-muted-foreground text-xs font-medium">
+            <div>
+              <dt className="text-muted-foreground text-sm">
                 {t("realized-gains-proceeds")}
               </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
+              <dd className="mt-1 font-mono text-lg tabular-nums">
                 <Amount value={data.totals.proceeds} currency={currency} />
               </dd>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3">
-              <dt className="text-muted-foreground text-xs font-medium">
+            <div>
+              <dt className="text-muted-foreground text-sm">
                 {t("realized-gains-cost-basis")}
               </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
+              <dd className="mt-1 font-mono text-lg tabular-nums">
                 <Amount value={data.totals.costBasis} currency={currency} />
               </dd>
             </div>
-            <div className="bg-muted/30 rounded-lg p-3">
-              <dt className="text-muted-foreground text-xs font-medium">
+            <div>
+              <dt className="text-muted-foreground text-sm">
                 {t("realized-gains-sales-label")}
               </dt>
-              <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
+              <dd className="mt-1 font-mono text-lg tabular-nums">
                 {data.totals.sales}
               </dd>
             </div>
           </dl>
 
           {disposals.length === 0 ? (
-            <div className="flex items-center justify-center rounded-lg border border-dashed p-6 text-center">
+            <div>
               <Text variant="smallText" className="text-muted-foreground">
                 {t("realized-gains-empty-year")}
               </Text>
