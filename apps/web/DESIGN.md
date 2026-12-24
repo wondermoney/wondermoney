@@ -243,10 +243,11 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 Every page behind the navigation is built from the same parts, in this order. Use the shared component; a page-local version of one of them is drift.
 - **Header:** the title on the left; on the right the filter (period, member), then secondary actions, then at most one primary action, last. An action that belongs to one section goes in that section's head as a text link.
 - **Lead** (`PageLead`): the main figure, what it covers and how it moved, up to three supporting figures, and the one chart or bar that explains it beside them.
-- **Sections** (`Section`): a 1px hairline, the section title, an optional text link or muted note opposite it. Never a black rule, never a box around the section. Two sections side by side share one row.
+- **Sections** (`Section`): a 1px hairline, the section title, an optional text link or muted note opposite it. Never a black rule, never a box around the section. Two sections side by side share one hairline (`SectionRow`).
 - **Rows:** a 36px mark, a name over a muted detail, and the figure on the right, separated by hairlines. A dated row starts with `DateBlock` (the day large, the short month under it).
 - **Tables:** no header fill, 12px column heads, a hairline under them and between rows, outer cells on the page margin (`variant="ledger"`; the default variant keeps a gutter for a table inside a bordered box). Numbers and their heads are right-aligned.
 - **Categories** always show their icon on their own colour beside their name (`CategoryTile`), 36px in a row and 24px in a line of text. A row with no category shows the dashed tile.
+- **Months** of money left over are upright bars on one zero line (`MonthBars`): this month solid violet, earlier months pale violet, each with its figure.
 - **Bars** that show a share or progress are violet on the muted track. A category's colour belongs to its tile, not to its bar.
 
 ### Navigation

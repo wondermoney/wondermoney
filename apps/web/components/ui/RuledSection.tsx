@@ -45,6 +45,19 @@ export function Section({
   );
 }
 
+/**
+ * Sections side by side under one hairline, equal halves of the page. Stacked
+ * on a narrow screen, where each gets its own rule again. A column that holds
+ * more than one section is a `div` around them.
+ */
+export function SectionRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="border-border grid gap-12 border-t pt-6 sm:pt-8 lg:grid-cols-2 lg:gap-16 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0 max-lg:[&>*+*]:border-border max-lg:[&>*+*]:border-t! max-lg:[&>*+*]:pt-6! sm:max-lg:[&>*+*]:pt-8!">
+      {children}
+    </div>
+  );
+}
+
 /** What belongs in a section, and the one action that fills it. */
 export function SectionEmpty({
   title,

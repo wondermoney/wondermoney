@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
 import commonMessages from "../../../../../messages/en/common.json";
+import navigationMessages from "../../../../../messages/en/navigation.json";
 import AccountsClient from "../accounts-client";
 
 /*
@@ -66,7 +67,6 @@ const h = vi.hoisted(() => ({
   metricsRange: vi.fn(),
   cashflow: { cashflow: [] } as Record<string, unknown>,
   metrics: { metrics: [] } as Record<string, unknown>,
-  metricsCardsProps: null as null | Record<string, unknown>,
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
@@ -176,12 +176,6 @@ vi.mock("@/components/account/AccountsList", () => ({ default: () => null }));
 vi.mock("@/components/account/TransactionsList", () => ({
   default: () => null,
 }));
-vi.mock("@/components/account/MetricsCards", () => ({
-  default: (props: Record<string, unknown>) => {
-    h.metricsCardsProps = props;
-    return null;
-  },
-}));
 vi.mock("@/components/dashboard/TimeframeSelect", () => ({
   default: ({ setTimeframe }: { setTimeframe: (timeframe: string) => void }) => (
     <button onClick={() => setTimeframe("ALL")}>All Time</button>
@@ -210,7 +204,6 @@ afterEach(() => {
   h.chartProps = [];
   h.cashflow = { cashflow: [] };
   h.metrics = { metrics: [] };
-  h.metricsCardsProps = null;
   h.push.mockClear();
   h.replace.mockClear();
   h.metricsRange.mockClear();
@@ -228,7 +221,10 @@ test("All Time asks for metrics through today with no lower date bound", async (
 
 function renderPage() {
   return render(
-    <NextIntlClientProvider locale="en" messages={commonMessages}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...commonMessages, ...navigationMessages }}
+    >
       <AccountsClient
         serverRenderedAt={0}
         initialAccountsData={{ accounts: h.accounts, ...h.accountsSummary } as never}
@@ -526,7 +522,7 @@ test("a total whose response names no currency is a plain figure, not in the fir
   assert.doesNotMatch(container.textContent ?? "", /€/);
 });
 
-test("the cash-flow chart is in the currency the cash-flow response names", () => {
+test("the months are in the currency the cash-flow response names", () => {
   h.accounts = partnerFirst;
   h.cashflow = {
     cashflow: [
@@ -546,28 +542,30 @@ test("the cash-flow chart is in the currency the cash-flow response names", () =
   };
   renderPage();
 
-  const cashflowChart = h.chartProps.find(
-    (props) => Array.isArray(props.data) && "currencyCode" in props,
-  );
-  assert.equal(cashflowChart?.currencyCode, "USD");
+  const months = screen.getByRole("list", { name: "What was left" });
+  assert.match(months.textContent ?? "", /\$120/);
+  assert.match(months.textContent ?? "", /Nov/);
 });
 
-test("the flow cards and the change beside the total are in the metrics response's currency", () => {
+test("the flows and the change beside the total are in the metrics response's currency", () => {
   h.accounts = partnerFirst;
   h.accountsSummary = { currencyCode: "USD", totalBalance: 1750 };
   h.metrics = { currencyCode: "USD", metrics: [metric(300, 100)] };
   const { container } = renderPage();
 
-  assert.equal(h.metricsCardsProps?.userCurrency, "USD");
-  // The change over the period (+200) sits beside the total.
-  assert.match(container.textContent ?? "", /\+\$200\.00/);
+  assert.match(container.textContent ?? "", /Inflow\$300\.00/);
+  assert.match(container.textContent ?? "", /Outflow\$100\.00/);
+  assert.match(container.textContent ?? "", /Saved\$200\.00/);
+  // The change over the period (+200) sits under the total, named for its period.
+  assert.match(container.textContent ?? "", /\+\$200\.00this year/);
   assert.doesNotMatch(container.textContent ?? "", /€/);
 });
 
-test("flow cards from a metrics response that names no currency show plain figures", () => {
+test("flows from a metrics response that names no currency are plain figures", () => {
   h.accounts = partnerFirst;
   h.metrics = { metrics: [metric(300, 100)] };
-  renderPage();
+  const { container } = renderPage();
 
-  assert.equal(h.metricsCardsProps?.userCurrency, null);
+  assert.match(container.textContent ?? "", /Inflow300\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /[€$]/);
 });
