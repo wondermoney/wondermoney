@@ -52,3 +52,8 @@ describe('net-worth history report view model', () => {
     expect(result.dates.at(-1)).toBe('2026-12-01')
   })
 })
+
+it('keeps a five-cent movement on 100 at the tenth-percent rounding boundary', () => {
+  const result = mapNetWorthHistoryReport({ data: [point('2026-06-01', 100), point('2026-07-01', 100.05)] })
+  expect(result.trend).toEqual({ delta: 0.05, percent: 0.1 })
+})
