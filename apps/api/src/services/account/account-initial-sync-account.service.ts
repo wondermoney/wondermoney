@@ -509,11 +509,15 @@ function getAppuserKey(appuserKey?: unknown): number {
  * Whether the person connected the bank again after deleting the account, which brings it back with
  * its history. A sync over a connection they already had, or the one the account was deleted on,
  * never does: the bank lists the account on every sync, deleted here or not.
+ *
+ * Both times are whole milliseconds, so a connection made right after the deletion can carry the
+ * same one. It counts as a reconnect: the account comes back, where it can be deleted again,
+ * instead of staying missing from a bank the person just connected.
  */
 async function isReconnectedSinceDeletion(em: NonNullable<Deps['em']>, account: Account, connection: BankConnectionRef): Promise<boolean> {
   if (account.bankConnectionKey?.bankConnectionKey === connection.bankConnectionKey) return false;
   const stored = await em.findOne(BankConnection, { bankConnectionKey: connection.bankConnectionKey }, { filters: false });
-  return Boolean(stored?.createdAt && account.deletedAt && stored.createdAt.getTime() > account.deletedAt.getTime());
+  return Boolean(stored?.createdAt && account.deletedAt && stored.createdAt.getTime() >= account.deletedAt.getTime());
 }
 
 function isUniqueConstraintError(error: unknown) {
