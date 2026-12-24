@@ -5073,6 +5073,18 @@
     "searching": "A pesquisar…",
     "noResults": "Nenhum símbolo correspondente encontrado"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "É mais do que os {{amount}} de capital que o portefólio tem.",
+    "holdingsUnavailable": "Não foi possível carregar os teus certificados de aforro, por isso não aparecem aqui. Volta atrás e tenta de novo.",
+    "principal": "Capital resgatado",
+    "amountReceived": "Montante recebido",
+    "amountError": "Introduz um montante superior a 0.",
+    "estimating": "A estimar o montante…",
+    "estimate": "Estimativa: {{amount}}. Introduz o que recebeste; o ganho é esse montante menos o capital.",
+    "noEstimate": "Sem estimativa disponível. Introduz o que recebeste. Se deixares vazio, não fica registado nenhum ganho.",
+    "useEstimate": "Usar a estimativa",
+    "unsupported": "O teu servidor ainda não guarda o montante recebido. Atualiza o servidor para o registares."
+  },
   "portfolioTransactionCreate": {
     "back": "Voltar",
     "title": "Adicionar transação",

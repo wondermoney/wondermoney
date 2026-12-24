@@ -447,6 +447,13 @@ describe('portfolio endpoint contracts', () => {
       })
     })
 
+    it('carries what a certificate redemption paid', () => {
+      expect(freezePortfolioTransactionCreate({ ...draft, amountReceived: '10500.50' }, now)).toMatchObject({ amountReceived: '10500.50' })
+      expect(() => freezePortfolioTransactionCreate({ ...draft, amountReceived: '0' }, now)).toThrow()
+      expect(freezePortfolioTransactionEdit({ amountReceived: '10500.50', settlementCurrencyId: 1 }, now)).toEqual({ amountReceived: '10500.50', settlementCurrencyId: 1 })
+      expect(freezePortfolioTransactionEdit({ amountReceived: null }, now)).toEqual({ amountReceived: null })
+    })
+
     it('keeps a trimmed, non-blank note', () => {
       expect(freezePortfolioTransactionCreate({ ...draft, notes: '  Bought the dip  ' }, now)).toMatchObject({ notes: 'Bought the dip' })
     })

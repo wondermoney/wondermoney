@@ -16,6 +16,8 @@ import { importCommittedEventId, recordServiceEvent } from '@service/analytics/s
 import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service';
+import { certificateImportAmounts } from './certificate-import-amounts';
 import portfolioImportParserSpecService from './portfolio-import-parser-spec.service';
 import { identifyImportRows, type ImportedTradeRow, orderSharedId } from './portfolio-import-row-identity';
 import { buysNeededBySale, inTradeOrder, toDate } from './portfolio-import-row-order';
@@ -36,6 +38,7 @@ export interface FinalizePortfolioImportSessionResult {
 }
 interface FinalizeDeps {
   createPortfolioTransaction?: (appuser: Appuser, params: {
+    amountReceived?: number;
     assetSymbol: string;
     brokerId?: number;
     externalTransactionId?: string;
@@ -76,7 +79,7 @@ class PortfolioImportFinalizeService {
       if (!session) throw new NotFoundError('Import session not found');
       if (session.status !== PortfolioImportSessionStatus.IMPORTING) throw new ConflictError('Import session cannot be finalized');
 
-      const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey', 'importedFinancialTransactionKey'] });
+      const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey.financialAssetTypeKey', 'importedFinancialTransactionKey'] });
       await settleOrderRowIds(em, session, rows);
       const queue = inTradeOrder(rows);
 
@@ -110,7 +113,7 @@ class PortfolioImportFinalizeService {
         const transactionType = typeof normalized['transactionType'] === 'string' ? normalized['transactionType'] : undefined;
         const transactionTypeId = normalized['transactionTypeId'];
         const quantity = normalized['quantity'];
-        const unitPrice = normalized['unitPrice'];
+        const fileUnitPrice = normalized['unitPrice'];
         const settlementCurrencyCode = typeof normalized['settlementCurrencyCode'] === 'string' ? normalized['settlementCurrencyCode'] : undefined;
         const settlementCurrencyId = normalized['settlementCurrencyId'];
         const externalTransactionId = normalized['externalTransactionId'];
@@ -124,7 +127,7 @@ class PortfolioImportFinalizeService {
         if (!transactionType && typeof transactionTypeId !== 'number') throw new Error('Invalid transaction type');
         if (transactionType && !['BUY', 'DIVIDEND', 'SELL'].includes(transactionType)) throw new Error('Invalid transaction type');
         if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) throw new Error('Invalid quantity');
-        if (typeof unitPrice !== 'number' || !Number.isFinite(unitPrice) || unitPrice <= 0) throw new Error('Invalid unitPrice');
+        if (typeof fileUnitPrice !== 'number' || !Number.isFinite(fileUnitPrice) || fileUnitPrice <= 0) throw new Error('Invalid unitPrice');
         if (settlementCurrencyCode === undefined && typeof settlementCurrencyId !== 'number') throw new Error('Invalid settlementCurrency');
 
         const type = typeof transactionTypeId === 'number'
@@ -137,9 +140,15 @@ class PortfolioImportFinalizeService {
           : await em.findOne(Currency, { code: settlementCurrencyCode });
         if (!currency) throw new Error(`Currency not found: ${settlementCurrencyCode ?? settlementCurrencyId}`);
 
+        // An opening position's total is its cost, which the file's unit cost goes before.
+        const isCertificate = row.financialAssetKey.financialAssetTypeKey?.name === SAVINGS_CERTIFICATE_TYPE_NAME && normalized['openingPosition'] !== true;
+        const { amountReceived, problem, unitPrice } = isCertificate
+          ? certificateImportAmounts(normalized, type.name)
+          : { amountReceived: undefined, problem: undefined, unitPrice: fileUnitPrice };
+
         const existing = await em.findOne(FinancialTransaction, { internalTransactionId: row.internalTransactionId }, { populate: ['portfolioKey', 'financialAssetKey', 'financialTransactionTypeKey', 'settlementCurrencyKey'] });
         if (existing) {
-          if (existing.deletedAt == null && matchesImportedTransaction(existing, session, row, transactionDate, type, currency, externalTransactionId, feeAmount, feeCurrencyId, originalCurrencyId, originalUnitPrice, quantity, unitPrice)) {
+          if (existing.deletedAt == null && !problem && matchesImportedTransaction(existing, session, row, transactionDate, type, currency, externalTransactionId, feeAmount, feeCurrencyId, originalCurrencyId, originalUnitPrice, quantity, unitPrice, amountReceived)) {
             row.status = PortfolioImportRowStatus.IMPORTED;
             row.importedFinancialTransactionKey = existing;
             row.failureReason = undefined;
@@ -156,7 +165,10 @@ class PortfolioImportFinalizeService {
           continue;
         }
 
+        if (problem) throw new Error(problem);
+
         await create(session.appuserKey, {
+          amountReceived,
           assetSymbol: row.financialAssetKey.symbol,
           brokerId: session.financialBrokerKey?.financialBrokerKey,
           externalTransactionId: typeof externalTransactionId === 'string' ? externalTransactionId : undefined,
@@ -373,7 +385,7 @@ function isStalePromotionMarker(marker: Record<string, unknown>) {
   return !Number.isFinite(timestamp) || Date.now() - timestamp >= 15 * 60 * 1000;
 }
 
-function matchesImportedTransaction(existing: FinancialTransaction, session: PortfolioImportSession, row: PortfolioImportRow, transactionDate: Date, type: FinancialTransactionType, currency: Currency, externalTransactionId: unknown, feeAmount: unknown, feeCurrencyId: unknown, originalCurrencyId: unknown, originalUnitPrice: unknown, quantity: unknown, unitPrice: unknown) {
+function matchesImportedTransaction(existing: FinancialTransaction, session: PortfolioImportSession, row: PortfolioImportRow, transactionDate: Date, type: FinancialTransactionType, currency: Currency, externalTransactionId: unknown, feeAmount: unknown, feeCurrencyId: unknown, originalCurrencyId: unknown, originalUnitPrice: unknown, quantity: unknown, unitPrice: unknown, amountReceived: number | undefined) {
   return existing.portfolioKey?.portfolioKey === session.portfolioKey.portfolioKey
     && existing.financialAssetKey?.financialAssetKey === row.financialAssetKey?.financialAssetKey
     && existing.financialTransactionTypeKey?.financialTransactionTypeKey === type.financialTransactionTypeKey
@@ -385,6 +397,7 @@ function matchesImportedTransaction(existing: FinancialTransaction, session: Por
     && existing.feeCurrencyKey?.currencyKey === (typeof feeAmount === 'number' ? (typeof feeCurrencyId === 'number' ? feeCurrencyId : currency.currencyKey) : undefined)
     && existing.originalCurrencyKey?.currencyKey === (typeof originalCurrencyId === 'number' ? originalCurrencyId : undefined)
     && existing.originalUnitAmount === (typeof originalUnitPrice === 'number' ? originalUnitPrice : undefined)
+    && (amountReceived === undefined || existing.settlementAmount === -amountReceived)
     && existing.settlementUnitAmount === (typeof unitPrice === 'number' ? unitPrice : undefined);
 }
 

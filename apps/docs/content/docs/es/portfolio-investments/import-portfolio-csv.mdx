@@ -37,6 +37,28 @@ El extracto de la cuenta de acciones de Revolut (un CSV con las columnas Date, T
 - Un importe escrito con su moneda, como `EUR 12.5`, se lee en esa moneda. Si es distinta de la columna Currency de la fila, la fila aparece como inválida. La columna FX Rate no se usa: los importes ya están en la moneda de la columna Currency.
 - Si cambias las columnas completadas y la importación no tiene filas no válidas, tu versión es la que llega completada en tu próximo extracto de Revolut.
 
+### Certificados de ahorro
+
+Un archivo puede traer tus Certificados de Aforro, con una fila por suscripción o reembolso. Esto incluye el CSV de transacciones de cartera de una exportación de WonderMoney.
+
+| Campo | Suscripción | Reembolso |
+| --- | --- | --- |
+| Tipo | buy | sell |
+| Símbolo | `CA-SERIE-F`, con la letra de tu serie en lugar de la F | El mismo |
+| Cantidad | El importe suscrito | El capital reembolsado, sin intereses |
+| Precio unitario | 1, o deja el campo sin asociar | 1, o deja el campo sin asociar |
+| Importe total | Vacío, o el importe suscrito | El importe recibido |
+| Moneda | `EUR` | `EUR` |
+
+Por ejemplo, un reembolso de 10.000 € de capital que pagó 10.500,50 €:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Si el archivo no tiene columna de precio unitario, todas las filas necesitan un importe total. Un reembolso con el total vacío o igual a su capital se registra sin ganancia. Cualquier otra fila de certificados cuyo total sea distinto de la cantidad se rechaza, igual que un precio unitario distinto de 1. Un reembolso que ya importaste se queda como está cuando vuelves a importar el archivo: edítalo para añadir el importe recibido.
+
 ## Importar posiciones actuales
 
 Usa este modo cuando partes de lo que tienes hoy y no de años de historial. Cada fila es una posición:

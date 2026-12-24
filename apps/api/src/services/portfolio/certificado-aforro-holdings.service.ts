@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/app';
+import { SAVINGS_CERTIFICATE_TYPE_NAME } from '@app/constants/savings-certificate';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
 import logger from '@utils/logger';
 import { big, roundDisplay } from '@utils/money';
@@ -19,7 +20,7 @@ import {
 import { roundCurrency } from './portfolio-currency.utils';
 import type { CertificadoAforroLotDetail, HoldingBatch, PortfolioHolding } from './portfolio-holdings.utils';
 
-export const SAVINGS_CERTIFICATE_TYPE_NAME = 'Savings Certificate';
+export { SAVINGS_CERTIFICATE_TYPE_NAME };
 
 /** What the accrual of a set of lots reads: the series' published rates and premiums, and each subscription's tax status. */
 export interface CertificateTerms {
