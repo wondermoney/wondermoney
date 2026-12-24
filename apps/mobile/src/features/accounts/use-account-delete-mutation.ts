@@ -1,9 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
-import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
-import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-transaction-transfer'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import { createDeleteAccountEndpoint, isValidAccountId } from './accounts-contract'
@@ -22,17 +20,6 @@ export function classifyAccountDeleteFailure(error: unknown): AccountDeleteFailu
   if (error.code === 'invalid-response') return 'invalid'
   return 'general'
 }
-
-/**
- * What deleting an account changes: its rows leave every list, total and report (net worth and its
- * history, the review count, budgets, cash flow, recurring), home's insights, and the goals it
- * counted towards.
- */
-export const isAccountDeleteAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
-  isTransferEditAffectedQuery(queryKey, epochId)
-  || isInsightsQueryForEpoch(queryKey, epochId)
-  || isGoalProgressQueryForEpoch(queryKey, epochId)
-)
 
 /**
  * The deleted account's own queries (its detail, forecast, statements and shares, its transaction
@@ -57,7 +44,7 @@ export function useAccountDeleteMutation() {
       return runtime.apiClient.write(createDeleteAccountEndpoint(accountId), {
         commit: () => {
           queryClient.removeQueries({ predicate: (query) => isDeletedAccountQuery(query.queryKey, runtime.epochId, accountId) })
-          void queryClient.invalidateQueries({ predicate: (query) => isAccountDeleteAffectedQuery(query.queryKey, runtime.epochId) })
+          refreshAfterTransactionChange(queryClient, runtime.epochId, 'money')
         },
       })
     },

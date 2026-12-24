@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
 export const isAccessError = (error: unknown): boolean => error instanceof ApiError
   && error.code === 'mfa-required'
@@ -26,7 +27,7 @@ export function useReportAccessErrors(
 export const conservativeReportQueryOptions = {
   retry: false,
   refetchInterval: false,
-  refetchOnMount: false,
+  refetchOnMount: refetchOnMountWhenInvalidated,
   refetchOnReconnect: false,
   refetchOnWindowFocus: false,
   staleTime: 30_000,

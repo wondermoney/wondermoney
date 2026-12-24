@@ -1,8 +1,8 @@
-import { type QueryKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isSplitAffectedQuery } from '@/features/transactions/use-transaction-splits'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import {
@@ -132,16 +132,12 @@ export function useSettlementSuggestions(groupId: number, query: Readonly<{ from
 }
 
 /**
- * Every group write can move a balance; a share or a linked settlement also changes what the
- * household spent or earned, so the ledger, budgets and reports go stale with it.
+ * One mutation shape for every group write, one at a time. A `share` write (an expense shared, a
+ * settlement, or either removed) also changes what the household spent or earned; a `group` write
+ * (the group itself or its members) only changes the groups, since the API refuses to remove a
+ * group or a member with money in it.
  */
-export const isExpenseGroupAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
-  (queryKey[0] === expenseGroupsRootKey(epochId)[0] && queryKey[1] === epochId)
-  || isSplitAffectedQuery(queryKey, epochId)
-)
-
-/** One mutation shape for every group write: one at a time, then everything it touches refreshes. */
-function useGroupWrite<Input, Value>(name: string, run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
+function useGroupWrite<Input, Value>(name: string, changes: 'group' | 'share', run: (runtime: NonNullable<ReturnType<typeof useProductRuntime>['runtime']>, input: Input, commit: () => void) => Promise<Value>) {
   const { runtime, blockAccess } = useRuntime(name)
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
@@ -152,7 +148,8 @@ function useGroupWrite<Input, Value>(name: string, run: (runtime: NonNullable<Re
       inFlight.current = true
       try {
         return await run(runtime, input, () => {
-          void queryClient.invalidateQueries({ predicate: (query) => isExpenseGroupAffectedQuery(query.queryKey, runtime.epochId) })
+          if (changes === 'share') refreshAfterTransactionChange(queryClient, runtime.epochId, 'group-share')
+          else void queryClient.invalidateQueries({ queryKey: expenseGroupsRootKey(runtime.epochId) })
         })
       } finally {
         inFlight.current = false
@@ -165,56 +162,56 @@ function useGroupWrite<Input, Value>(name: string, run: (runtime: NonNullable<Re
 }
 
 export function useCreateExpenseGroup() {
-  return useGroupWrite('useCreateExpenseGroup', (runtime, draft: CreateGroupDraft, commit) => (
+  return useGroupWrite('useCreateExpenseGroup', 'group', (runtime, draft: CreateGroupDraft, commit) => (
     runtime.apiClient.write(createExpenseGroupEndpoint, { body: freezeCreateGroup(draft), commit })
   ))
 }
 
 export function useUpdateExpenseGroup() {
-  return useGroupWrite('useUpdateExpenseGroup', (runtime, input: Readonly<{ groupId: number; archived?: boolean } & UpdateGroupPayload>, commit) => {
+  return useGroupWrite('useUpdateExpenseGroup', 'group', (runtime, input: Readonly<{ groupId: number; archived?: boolean } & UpdateGroupPayload>, commit) => {
     const { groupId, ...body } = input
     return runtime.apiClient.write(createUpdateExpenseGroupEndpoint(groupId), { body, commit })
   })
 }
 
 export function useDeleteExpenseGroup() {
-  return useGroupWrite('useDeleteExpenseGroup', (runtime, groupId: number, commit) => (
+  return useGroupWrite('useDeleteExpenseGroup', 'group', (runtime, groupId: number, commit) => (
     runtime.apiClient.write(createDeleteExpenseGroupEndpoint(groupId), { commit })
   ))
 }
 
 export function useAddGroupMember() {
-  return useGroupWrite('useAddGroupMember', (runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, commit) => (
+  return useGroupWrite('useAddGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; member: MemberPayload }>, commit) => (
     runtime.apiClient.write(createAddGroupMemberEndpoint(input.groupId), { body: input.member, commit })
   ))
 }
 
 export function useRemoveGroupMember() {
-  return useGroupWrite('useRemoveGroupMember', (runtime, input: Readonly<{ groupId: number; memberId: number }>, commit) => (
+  return useGroupWrite('useRemoveGroupMember', 'group', (runtime, input: Readonly<{ groupId: number; memberId: number }>, commit) => (
     runtime.apiClient.write(createRemoveGroupMemberEndpoint(input.groupId, input.memberId), { commit })
   ))
 }
 
 export function useShareExpense() {
-  return useGroupWrite('useShareExpense', (runtime, input: Readonly<{ groupId: number; share: ShareExpensePayload }>, commit) => (
+  return useGroupWrite('useShareExpense', 'share', (runtime, input: Readonly<{ groupId: number; share: ShareExpensePayload }>, commit) => (
     runtime.apiClient.write(createShareExpenseEndpoint(input.groupId), { body: freezeShareExpense(input.share), commit })
   ))
 }
 
 export function useUnshareExpense() {
-  return useGroupWrite('useUnshareExpense', (runtime, input: Readonly<{ groupId: number; transactionId: number }>, commit) => (
+  return useGroupWrite('useUnshareExpense', 'share', (runtime, input: Readonly<{ groupId: number; transactionId: number }>, commit) => (
     runtime.apiClient.write(createUnshareExpenseEndpoint(input.groupId, input.transactionId), { commit })
   ))
 }
 
 export function useRecordSettlement() {
-  return useGroupWrite('useRecordSettlement', (runtime, input: Readonly<{ groupId: number; settlement: RecordSettlementDraft }>, commit) => (
+  return useGroupWrite('useRecordSettlement', 'share', (runtime, input: Readonly<{ groupId: number; settlement: RecordSettlementDraft }>, commit) => (
     runtime.apiClient.write(createRecordSettlementEndpoint(input.groupId), { body: freezeRecordSettlement(input.settlement), commit })
   ))
 }
 
 export function useDeleteSettlement() {
-  return useGroupWrite('useDeleteSettlement', (runtime, input: Readonly<{ groupId: number; settlementId: number }>, commit) => (
+  return useGroupWrite('useDeleteSettlement', 'share', (runtime, input: Readonly<{ groupId: number; settlementId: number }>, commit) => (
     runtime.apiClient.write(createDeleteSettlementEndpoint(input.groupId, input.settlementId), { commit })
   ))
 }

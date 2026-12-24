@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { useAiHiddenPreferenceState } from '@/features/preferences/use-ai-hidden'
-import { transactionsRootKey } from '@/features/transactions/query-keys'
+import { refreshAfterTransactionChange, type TransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
@@ -82,10 +81,13 @@ export function classifyProposalDecisionFailure(error: unknown): ProposalDecisio
   return 'general'
 }
 
-/**
- * Applying a proposal refreshes affected transaction views. Recategorization also
- * changes budget and report totals. A failed decision refetches the proposal list.
- */
+/** What applying a proposal changes. A kind this build doesn't know may have moved money. */
+const changedBy = (kind: string): TransactionChange => {
+  if (kind === 'mark_transactions_reviewed') return 'reviewed'
+  return kind === 'update_transaction_note' ? 'labels' : 'category'
+}
+
+/** Applies or rejects a proposal. A failed decision refetches the proposal list. */
 export function useDecideProposal() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useDecideProposal requires an authenticated runtime')
@@ -104,17 +106,7 @@ export function useDecideProposal() {
             }))
           }
           void invalidateProposals()
-          if (decision === 'apply') {
-            void queryClient.invalidateQueries({ queryKey: transactionsRootKey(runtime.epochId) })
-            void queryClient.invalidateQueries({ queryKey: ['account-insights', runtime.epochId] })
-            void queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId] })
-            if (saved.kind === 'categorize_transactions') {
-              void queryClient.invalidateQueries({
-                predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId),
-              })
-              void queryClient.invalidateQueries({ queryKey: ['reports', runtime.epochId] })
-            }
-          }
+          if (decision === 'apply') refreshAfterTransactionChange(queryClient, runtime.epochId, changedBy(saved.kind))
         },
       })
       return proposal

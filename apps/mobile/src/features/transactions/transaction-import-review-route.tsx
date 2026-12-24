@@ -23,7 +23,7 @@ import {
   type ReviewFilter,
   toReviewRow,
 } from './transaction-import-review-view-model'
-import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
+import { refreshAfterTransactionChange } from './transaction-changes'
 import { classifyTransactionImportFailure } from './use-transaction-import'
 import { type TransactionImportReviewAction, useTransactionImportSession, useTransactionImportSessionActions } from './use-transaction-import-session'
 
@@ -101,7 +101,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, mapped = fa
   useEffect(() => {
     if (!finished || finishedRef.current) return
     finishedRef.current = true
-    if (wroteRows && runtime) void queryClient.invalidateQueries({ predicate: (cached) => isManualTransactionAffectedQuery(cached.queryKey, runtime.epochId) })
+    if (wroteRows && runtime) refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
     onFinished()
   }, [finished, onFinished, queryClient, runtime, wroteRows])
 
