@@ -70,7 +70,8 @@ export type PendingMatchOutcome<T> =
   | { candidates: T[]; pass: PendingMatchPass; status: 'ambiguous' }
   | { status: 'no_match' };
 
-const DEFAULT_DATE_WINDOW_DAYS = 5;
+/** How many days apart a pending row and its booked version may be dated. */
+export const DEFAULT_DATE_WINDOW_DAYS = 5;
 const DEFAULT_LOOSE_ABSOLUTE_MARGIN = 1;
 const DEFAULT_LOOSE_AMOUNT_PERCENT = 0.2;
 const DEFAULT_MINOR_UNIT_DECIMALS = 2;

@@ -8,20 +8,13 @@ import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
-import { isDateOnlyTransactionDate } from '@service/transaction/transaction-date-range';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 import { big, roundMoney, toNumber } from '@utils/money';
 
 import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
+import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from './recurring-next-date';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from './recurring-types';
-
-/**
- * How far back recurrence detection looks. Bounds what was an unbounded whole-tenant
- * scan. Annual detection needs three charges, with room for two 385-day
- * intervals and the time since the most recent charge.
- */
-const RECURRING_DETECTION_LOOKBACK_MONTHS = 28;
 
 export interface RecurringCandidate {
   accountKey?: number;
@@ -114,9 +107,7 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
     const displayName = getMerchantLabel(firstTransaction) ?? normalizedMerchantKey;
     const firstSeenAt = firstTransaction.transactionDate;
     const lastSeenAt = lastTransaction.transactionDate;
-    const largestDay = dates.reduce((largest, date) => Math.max(largest, date.getUTCDate()), 1);
-    // Infer a clipped monthly payment day only when every observed booking fits that pattern.
-    const preferredDayOfMonth = dates.every((date) => date.getUTCDate() === Math.min(largestDay, getDaysInMonth(date))) ? largestDay : lastSeenAt.getUTCDate();
+    const preferredDayOfMonth = preferredPaymentDay(dates, lastSeenAt);
     const transactionKeys = sorted.map((transaction) => transaction.transactionKey);
     const seenRecently = referenceDate.getTime() - lastSeenAt.getTime() <= RECENT_DAYS_THRESHOLD * DAY_MS;
     const confidenceScore = scoreRecurringCandidate({
@@ -169,7 +160,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     // recent history, so a lookback window loses no signal: a series whose last occurrence
     // predates the window is not "recurring" in any useful sense, and `next_expected_at`
     // is driven by the recent occurrences anyway.
-    const lookbackStart = addMonths(referenceDate, -RECURRING_DETECTION_LOOKBACK_MONTHS);
+    const lookbackStart = recurringLookbackStart(referenceDate);
     // A pending charge can book in place. Retracted charges and transfers cannot be bill payments.
     const transactions = await em.find(Transaction, excludeExpired({
       deletedAt: null,
@@ -321,14 +312,6 @@ async function acquireRecurringDetectionLock(tenantKey: number, em: EntityManage
   await em.execute('select pg_advisory_xact_lock(?)', [tenantKey]);
 }
 
-function addMonths(date: Date, months: number, dayOfMonth = date.getUTCDate()): Date {
-  const next = new Date(date);
-  next.setUTCDate(1);
-  next.setUTCMonth(next.getUTCMonth() + months);
-  next.setUTCDate(Math.min(dayOfMonth, getDaysInMonth(next)));
-  return next;
-}
-
 function getAccountKey(transaction?: TransactionLike): number | undefined {
   const accountKey = transaction?.accountKey;
   return typeof accountKey === 'number' ? accountKey : accountKey?.accountKey;
@@ -358,10 +341,6 @@ function getCurrencyRefOrNull(currencyKey: number | undefined, em = DI.em): null
   return getCurrencyRef(currencyKey, em);
 }
 
-function getDaysInMonth(date: Date): number {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-}
-
 function getGroupKey(transaction: TransactionLike, normalizedMerchantKey: string): string {
   const resolution = resolveAmountCurrency(transaction);
   return [normalizedMerchantKey, getAccountKey(transaction) ?? '', resolution.currencyKey ?? ''].join('|');
@@ -372,40 +351,6 @@ function getMerchantLabel(transaction: TransactionLike): string | undefined {
   if (description) return description;
   const merchantName = transaction.transactionMerchantKey?.name?.trim();
   return merchantName || undefined;
-}
-
-function getNextCadenceDate(lastSeenAt: Date, cadence: RecurringCadence, dayOfMonth: number): Date {
-  const next = new Date(lastSeenAt);
-  switch (cadence) {
-    case RecurringCadence.biweekly:
-      next.setUTCDate(next.getUTCDate() + 14);
-      return next;
-    case RecurringCadence.monthly:
-      return addMonths(next, 1, dayOfMonth);
-    case RecurringCadence.quarterly:
-      return addMonths(next, 3, dayOfMonth);
-    case RecurringCadence.weekly:
-      next.setUTCDate(next.getUTCDate() + 7);
-      return next;
-    case RecurringCadence.yearly:
-      return addMonths(next, 12, dayOfMonth);
-  }
-}
-
-/**
- * The first cadence date after `lastSeenAt` that is not over at `referenceDate`. A date-only
- * booking (UTC midnight, see `transaction-date-range.ts`) recurs as a date: the cadence steps in
- * UTC days and months, so it stays on its date, and an expected date stays the next one until that
- * whole date has passed (in UTC: detection runs with no viewer's calendar), not from its first
- * instant. Any other date is over once its instant has passed.
- */
-function getNextExpectedAt(lastSeenAt: Date, cadence: RecurringCadence, referenceDate: Date, dayOfMonth: number): Date {
-  const isOver = (date: Date) => (isDateOnlyTransactionDate(date) ? date.getTime() + DAY_MS <= referenceDate.getTime() : date.getTime() < referenceDate.getTime());
-  let next = getNextCadenceDate(lastSeenAt, cadence, dayOfMonth);
-  while (isOver(next)) {
-    next = getNextCadenceDate(next, cadence, dayOfMonth);
-  }
-  return next;
 }
 
 function getResolvedCurrencyKey(currencyLike?: null | number | { currencyKey?: number }): number | undefined {

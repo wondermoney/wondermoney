@@ -354,7 +354,8 @@ export function mapAccountSummary(account: Account, syncContext?: AccountSyncCon
     : currencyCode;
   const institution = account.accountFinancialInstitutionKey;
   const source = account.nordigenRequisitionKey || account.accountId ? ('open_banking' as const) : ('manual' as const);
-  const pending = syncContext?.pendingSumsByAccount?.get(account.accountKey);
+  // A bank balance that already counts its pending payments is the available one.
+  const pending = account.balanceIncludesPending ? undefined : syncContext?.pendingSumsByAccount?.get(account.accountKey);
   const requisitionId = accountRequisitionId(account);
   const ownerBalance = ownerless ? account.balance : account.appuserCurrencyBalance;
   const ownerPending = ownerless ? pending?.settlement : pending?.appuserSettlement;

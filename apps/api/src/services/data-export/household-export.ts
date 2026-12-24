@@ -228,6 +228,8 @@ class HouseholdExport {
       order by (au.appuser_key = ${appuserKey}) desc, at.appuser_tenant_key`);
     for (const row of this.memberRows) this.members.add(row['appuser_key']);
 
+    // Not `balance_includes_pending`: a restored account has no bank connection, so nothing would keep
+    // it current. Without it a pending bill counts as paid there (`balanceExcludesPending`).
     this.accountRows = await rowsOf(db, sql`
       select a.account_key, a.account_name, a.account_number, a.holder_name, a.account_owner_appuser_key, a.is_private, a.is_joint, a.closed,
         a.balance::text as balance, a.opening_balance::text as opening_balance, ${sql.raw(tsx('a.opening_balance_date'))} as opening_balance_date,

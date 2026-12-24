@@ -113,6 +113,18 @@ export function expandRecurringSchedule(
 }
 
 /**
+ * The expected date of the cycle a payment on `paidOn` settles: the nearest one within the matching
+ * window, the earlier of two equally near. Null when the payment is near none.
+ */
+export function expectedDateSettledBy(series: Pick<RecurringScheduleSeries, 'cadence' | 'firstSeenAt' | 'lastSeenAt' | 'nextExpectedAt'>, paidOn: Date): Date | null {
+  const day = startOfUtcDay(paidOn).getTime();
+  const window = matchWindowDays(series.cadence) * DAY_MS;
+  const distance = (date: Date) => Math.abs(date.getTime() - day);
+  return expandRecurringSchedule({ ...series, firstSeenAt: null }, new Date(day - window), new Date(day + window))
+    .reduce<Date | null>((nearest, date) => (nearest === null || distance(date) < distance(nearest) ? date : nearest), null);
+}
+
+/**
  * The calendar entries for a set of series: a paid entry on the day each matched payment landed,
  * and due, overdue or projected entries for expected dates with no payment. A payment is matched
  * to the nearest expected date within a cadence-sized window, so a bill paid a few days late is
@@ -213,7 +225,7 @@ function isPaid(occurrence: RecurringScheduleOccurrence): boolean {
 }
 
 /** Half a cadence, capped so a monthly bill paid ten days late still settles its own cycle. */
-function matchWindowDays(cadence: RecurringCadence): number {
+export function matchWindowDays(cadence: RecurringCadence): number {
   switch (cadence) {
     case RecurringCadence.biweekly:
       return 7;
