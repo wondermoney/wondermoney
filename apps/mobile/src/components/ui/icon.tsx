@@ -101,6 +101,8 @@ const ICONS = {
   eye: { ios: 'eye', android: 'visibility', web: 'visibility' },
   'eye-off': { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' },
   users: { ios: 'person.2', android: 'group', web: 'group' },
+  'user-round': { ios: 'person', android: 'person', web: 'person' },
+  'graduation-cap': { ios: 'graduationcap', android: 'school', web: 'school' },
   // The signed-out intro and the self-hosting screen (#799).
   'qr-code': { ios: 'qrcode', android: 'qr_code', web: 'qr_code' },
   code: { ios: 'chevron.left.forwardslash.chevron.right', android: 'code', web: 'code' },

@@ -10,6 +10,9 @@ import { Card } from '@/components/ui/card'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
+import type { IconName } from '@/components/ui/icon'
+import { LeadProgress } from '@/components/ui/lead-progress'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { ObjectHeader, PageHeader } from '@/components/ui/page-header'
@@ -17,14 +20,13 @@ import { PreviewLabel } from '@/components/ui/preview-label'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider } from '@/components/ui/section'
-import { StatCell, StatColumns } from '@/components/ui/stat'
 import { Text } from '@/components/ui/text'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { LoanOverviewDto } from './loans-contract'
-import type { LoanViewModel } from './loans-view-model'
+import { loansProgress, type LoanViewModel } from './loans-view-model'
 
 export type LoansViewState =
   | { status: 'loading' }
@@ -35,11 +37,9 @@ export type LoansViewState =
   | { status: 'refresh-error'; loans: readonly LoanViewModel[]; refreshing?: boolean }
 
 /**
- * Web's Loans page (`loans/loans-client.tsx`) at phone width, in the calm structure: title and
- * description; Outstanding debt, Monthly repayments, Interest & fees and Net worth impact as a
- * stat list; then the loans. Web draws them as a sideways-scrolling table; here each loan is a
- * flat row led by its mark, carrying the same columns (loan and type, outstanding principal,
- * progress, next payment and rate). Adding a loan is the floating "+".
+ * Web's Loans page (`loans/loans-client.tsx`) at phone width: what is still owed, what leaves each
+ * month and how much of what was borrowed is repaid; then each loan as a row with its balance,
+ * how far along it is and its next payment. Adding a loan is the floating "+".
  */
 export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onCreateLoan }: {
   state: LoansViewState
@@ -77,8 +77,10 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
             </View>
           ) : (
             <>
-              <PageHeader title={t('loans.title')} description={t('loans.description')} />
-              {overview ? <LoansSummary overview={overview} locale={locale} /> : null}
+              <View style={styles.lead}>
+                <PageHeader title={t('loans.title')} />
+                {overview ? <LoansLead loans={state.loans} overview={overview} locale={locale} /> : null}
+              </View>
               <List>
                 {state.loans.map((loan, index) => <LoanRow key={loan.id} loan={loan} locale={locale} onPress={() => onOpenLoan(loan.id)} separated={index > 0} />)}
               </List>
@@ -93,58 +95,77 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
   )
 }
 
-/** Web `LoansSummaryCards`, in the API's single currency. */
-function LoansSummary({ overview, locale }: { overview: LoanOverviewDto; locale: string }) {
+/** Web's `LoansLead`: the API's totals, in the one currency its response names. */
+function LoansLead({ overview, loans, locale }: { overview: LoanOverviewDto; loans: readonly LoanViewModel[]; locale: string }) {
+  const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const currency = overview.currency ?? null
-  const outstanding = overview.totalOutstandingAmount ?? overview.totalOutstandingDebt
-  // One headline (the debt still owed), then the month's figures as columns.
+  const progress = loansProgress(loans, currency)
+  const unconverted = overview.unconvertedLoanCount ?? 0
   return (
     <View style={styles.summary} testID="loans-summary">
-      <HeadlineFigure currency={currency} label={t('loans.summary.outstandingDebt')} locale={locale} value={outstanding} />
-      <StatColumns>
-        <StatCell key="monthly" currency={currency} label={t('loans.summary.monthlyRepayments')} locale={locale} value={overview.monthlyRepaymentTotal} />
-        <StatCell key="interest" currency={currency} label={t('loans.summary.interestFees')} locale={locale} value={overview.interestFeesThisMonth} />
-        <StatCell key="impact" currency={currency} label={t('loans.summary.netWorthImpact')} locale={locale} value={overview.netWorthImpact} />
+      <View style={styles.figure}>
+        <HeadlineFigure currency={currency} locale={locale} value={overview.totalOutstandingAmount ?? overview.totalOutstandingDebt} />
+        <Text tone="muted" variant="meta">{t('loans.summary.outstandingDebt')}</Text>
+        {/* A partial total never reads as a whole one. */}
+        {unconverted > 0 ? <Text tone="muted" variant="meta">{t('loans.summary.unconverted', { count: unconverted })}</Text> : null}
+      </View>
+      <LeadStats>
+        <LeadStat currency={currency} label={t('loans.summary.monthlyRepayments')} locale={locale} value={overview.monthlyRepaymentTotal} />
+        <LeadStat currency={currency} label={t('loans.summary.interestFees')} locale={locale} value={overview.interestFeesThisMonth} />
         {overview.repaymentsNeedingReviewCount > 0 ? (
-          <StatCell key="review" label={t('loans.summary.needReview')} locale={locale}>{String(overview.repaymentsNeedingReviewCount)}</StatCell>
+          <LeadStat label={t('loans.summary.needReview')}><Text variant="amountLarge">{String(overview.repaymentsNeedingReviewCount)}</Text></LeadStat>
         ) : null}
-      </StatColumns>
+      </LeadStats>
+      {progress && currency ? (
+        <LeadProgress
+          end={t('loans.summary.repaidOf', { repaid: formatMoney(progress.repaid, { locale, currency }), borrowed: formatMoney(progress.borrowed, { locale, currency }) })}
+          start={t('loans.progressRepaid', { value: Math.round(progress.percent) })}
+          testID="loans-progress"
+          value={progress.percent}
+        />
+      ) : null}
     </View>
   )
 }
 
-function formatRate(percent: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(percent / 100)
+const TYPE_GLYPHS: Partial<Record<LoanViewModel['type'], IconName>> = {
+  AUTO_LOAN: 'car',
+  MORTGAGE: 'home',
+  PERSONAL_LOAN: 'user-round',
+  STUDENT_LOAN: 'graduation-cap',
 }
 
-/** One loan: web's Loan, Outstanding principal, Progress, Next payment and Rate columns. */
+/** One loan as web's phone row: what is owed, how much is repaid and what is paid next. */
 function LoanRow({ loan, locale, onPress, separated }: { loan: LoanViewModel; locale: string; onPress: () => void; separated: boolean }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const money = (value: number) => formatMoney(value, { locale, currency: loan.currencyCode })
-  const payment = loan.regularPayment === null ? t('loans.paymentUnavailable') : t('loans.paymentValue', { value: money(loan.regularPayment), frequency: t(`loans.frequency.${loan.paymentFrequency}`) })
-  const next = loan.nextPaymentDate ? formatDate(loan.nextPaymentDate, locale) : null
-  const descriptor = [t(`loans.type.${loan.type}`), loan.providerName].filter(Boolean).join(', ')
+  const type = t(`loans.type.${loan.type}`)
+  const status = loan.status === 'ACTIVE' ? null : t(`loans.status.${loan.status}`)
   const repaid = t('loans.progressRepaid', { value: Math.round(loan.meterPercentage) })
-  const nextLine = [next ? `${t('loans.nextPayment')} ${next}` : loan.paymentDay ? t('loans.paymentDayValue', { day: loan.paymentDay }) : null, loan.annualRatePercent !== null ? `${t('loans.rate')} ${formatRate(loan.annualRatePercent, locale)}` : null].filter(Boolean).join(' · ')
-  const label = [loan.name, descriptor, t(`loans.status.${loan.status}`), `${t('loans.outstanding')}, ${money(loan.outstanding)}, ${loan.currencyCode}`, repaid, payment, nextLine].filter(Boolean).join(', ')
+  const next = loan.nextPaymentDate ? `${t('loans.nextPayment')} ${formatDate(loan.nextPaymentDate, locale)}` : null
+  const payment = next && loan.regularPayment !== null ? money(loan.regularPayment) : null
   return (
     <ListRow
-      accessibilityLabel={label}
-      badge={loan.status !== 'ACTIVE' ? <Badge label={t(`loans.status.${loan.status}`)} tone="muted" /> : undefined}
+      accessibilityLabel={[loan.name, type, status, `${t('loans.outstanding')}, ${money(loan.outstanding)}, ${loan.currencyCode}`, repaid, next, payment].filter(Boolean).join(', ')}
+      badge={status ? <Badge label={status} tone="muted" /> : undefined}
       density="comfortable"
       figure={<Amount currency={loan.currencyCode} locale={locale} size="amountBase" value={loan.outstanding} />}
-      figureMeta={<Text tone="muted" variant="meta">{t('loans.outstanding')}</Text>}
-      leading={<EntityMark glyph="receipt-text" />}
-      meta={[descriptor]}
+      leading={<EntityMark glyph={TYPE_GLYPHS[loan.type] ?? 'landmark'} />}
+      meta={[type]}
       onPress={onPress}
       separated={separated}
       title={loan.name}
     >
       <View style={styles.rowExtra}>
         <LoanProgress value={loan.meterPercentage} label={repaid} />
-        <Text tone="muted" variant="meta">{payment}{nextLine ? ` · ${nextLine}` : ''}</Text>
+        {next ? (
+          <View style={styles.nextPayment}>
+            <Text style={styles.shrink} tone="muted" variant="meta">{next}</Text>
+            {payment ? <Text variant="amount">{payment}</Text> : null}
+          </View>
+        ) : null}
       </View>
     </ListRow>
   )
@@ -152,11 +173,10 @@ function LoanRow({ loan, locale, onPress, separated }: { loan: LoanViewModel; lo
 
 /** Web `LoanProgressIndicator`: an 8pt bar with "N% repaid" beside it. */
 export function LoanProgress({ value, label, testID }: { value: number; label: string; testID?: string }) {
-  const palette = usePalette()
   const width = Math.max(0, Math.min(100, value))
   return (
     <View style={styles.progress}>
-      <ProgressBar color={palette.primary} testID={testID} track="border" style={styles.track} value={width} />
+      <ProgressBar testID={testID} track="border" style={styles.track} value={width} />
       <Text style={styles.progressLabel} tone="muted" variant="label">{label}</Text>
     </View>
   )
@@ -250,7 +270,11 @@ const styles = StyleSheet.create({
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
   header: { gap: themeTokens.spacing[4] },
-  summary: { gap: themeTokens.spacing[6] },
+  lead: { gap: themeTokens.spacing[4] },
+  summary: { gap: themeTokens.spacing[5] },
+  figure: { gap: themeTokens.spacing[1] },
+  nextPayment: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  shrink: { flexShrink: 1 },
   hug: { alignSelf: 'flex-start' },
   rowExtra: { gap: themeTokens.spacing[2], paddingTop: themeTokens.spacing[2] },
   progress: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
