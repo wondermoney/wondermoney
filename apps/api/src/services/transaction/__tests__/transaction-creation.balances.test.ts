@@ -30,6 +30,9 @@ const create = (state: State, date: number, amount: number) => transactionCreati
 function setup(db: ReturnType<typeof useTestDatabase>) {
   const state = {} as State;
   beforeEach(async () => {
+    // The root EM, as in the API: only that one gives each `RequestContext` its own fork. The
+    // harness's default is a plain fork, which two "requests" would share, transaction and all.
+    DI.em = db.orm.em;
     const em = db.em();
     state.household = await seedHousehold(em);
     const type = em.create(TransactionType, { displayName: 'Card payment', name: 'CARD_PAYMENT' }, { partial: true });
@@ -76,6 +79,11 @@ describe('an entry typed while an import has rows still to settle', () => {
 describe.runIf(process.env['TEST_POSTGRES_URL'])('two entries typed at once', () => {
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   const { enter, stored } = setup(db);
+
+  it('runs each entry on its own unit of work, as two requests do', async () => {
+    const [first, second] = await Promise.all([1, 2].map(() => RequestContext.create(DI.em, () => Promise.resolve(DI.em.getUnitOfWork()))));
+    expect(first).not.toBe(second);
+  });
 
   it('counts both in the running balances and in the account', async () => {
     await enter(1, -40);

@@ -33,6 +33,8 @@ describe('changing an account while an import has rows still to settle', () => {
   let typeKey: number;
 
   beforeEach(async () => {
+    // The root EM, as in the API, so each `RequestContext` below is its own fork.
+    DI.em = db.orm.em;
     const em = db.em();
     household = await seedHousehold(em);
     const [type] = ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT'].map((name) => em.create(TransactionType, { displayName: name, name }, { partial: true }));
