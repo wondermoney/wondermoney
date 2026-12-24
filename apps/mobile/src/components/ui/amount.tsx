@@ -35,6 +35,8 @@ export type AmountProps = {
    * takes the success tone. Ignored in privacy mode, where the mask has no tone.
    */
   toneValue?: number
+  /** Red ink for an amount past its limit. The words or sign beside it must say so too. */
+  tone?: 'destructive'
   align?: TextStyle['textAlign']
   /**
    * Sets the fraction (".67") smaller on the same baseline, about 55% of the
@@ -78,6 +80,7 @@ export function Amount({
   size = 'amount',
   delta = false,
   toneValue,
+  tone: ownTone,
   align,
   split = false,
   fit = false,
@@ -132,7 +135,7 @@ export function Amount({
   // semantic ink — and it takes an explicit sign alongside it, because colour
   // never acts alone. `toneValue` lets spending read a fall as the good news.
   const direction = toneValue ?? value
-  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : 'default'
+  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : ownTone ?? 'default'
 
   return (
     <View style={[styles.row, align === 'right' ? styles.right : null]} testID={testID}>

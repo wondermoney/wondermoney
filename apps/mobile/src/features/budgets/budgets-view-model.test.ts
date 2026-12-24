@@ -1,7 +1,7 @@
 import { initMobileI18n } from '@/lib/i18n'
 
 import { budgetCategoryRowSchema, budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
-import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
+import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPace, budgetPeriodLabel, budgetsLead, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const child = (
@@ -325,5 +325,36 @@ describe('a budget spent exactly to its plan', () => {
   it('is over it by the smallest amount of its currency', () => {
     expect(spentTo(100.01, 100, 'EUR').totals.overspent).toBe(true)
     expect(spentTo(100.001, 100, 'KWD').totals.overspent).toBe(true)
+  })
+})
+
+describe('budgetPace', () => {
+  const december = { firstDay: '2026-12-01', lastDay: '2026-12-31' }
+
+  it('counts today as gone, by UTC days', () => {
+    expect(budgetPace(december, new Date('2026-12-24T23:30:00Z'))).toMatchObject({ daysLeft: 7, passed: 24 / 31 })
+    expect(budgetPace(december, new Date('2026-12-31T00:00:00Z'))).toMatchObject({ daysLeft: 0, passed: 1 })
+  })
+
+  it('has no today outside the period, or without one', () => {
+    expect(budgetPace(december, new Date('2026-11-30T23:59:00Z'))).toBeNull()
+    expect(budgetPace(december, new Date('2027-01-01T00:00:00Z'))).toBeNull()
+    expect(budgetPace(null)).toBeNull()
+  })
+})
+
+describe('budgetsLead', () => {
+  const budget = (extra: Partial<Parameters<typeof mapBudget>[0]> = {}) => mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: 120 }, rolloverChildRow(40, { category_amount: 120 })], ...extra }, fixtureT)
+  const other = { budgetKey: 8, accounts: [{ accountKey: 5, accountName: null }] }
+
+  it('adds the budgets up, the plan apart from what carried in', () => {
+    expect(budgetsLead([budget(), budget(other)])).toEqual({ planned: 200, available: 280, spent: 240 })
+  })
+
+  it('gives no total across currencies, periods or a shared account', () => {
+    expect(budgetsLead([])).toBeNull()
+    expect(budgetsLead([budget(), budget({ ...other, currencyCode: 'USD' })])).toBeNull()
+    expect(budgetsLead([budget(), budget({ ...other, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' } })])).toBeNull()
+    expect(budgetsLead([budget(), budget({ budgetKey: 8 })])).toBeNull()
   })
 })

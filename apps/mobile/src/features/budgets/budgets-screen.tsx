@@ -8,22 +8,26 @@ import { Card } from '@/components/ui/card'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
-import { List, ListGroupHeading, ListRow } from '@/components/ui/list-row'
+import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewLabel } from '@/components/ui/preview-label'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { Section } from '@/components/ui/section'
 import { Text as UiText } from '@/components/ui/text'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
+import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 
-import { formatPercent, shareOf } from './budget-parts'
-import { budgetedLineCount, groupBudgetsByVisibility, monthlyIncome, type BudgetViewModel } from './budgets-view-model'
+import { BudgetLead } from './budget-lead'
+import { FigurePhrase, formatPercent, shareOf } from './budget-parts'
+import { BudgetGoalsSection, BudgetsNearLimit } from './budget-sections'
+import { budgetedLineCount, budgetsLead, groupBudgetsByVisibility, monthlyIncome, type BudgetViewModel } from './budgets-view-model'
 
 export type BudgetsViewState =
   | { status: 'loading' }
@@ -40,6 +44,9 @@ export type BudgetsScreenProps = {
   onRefresh: () => void | Promise<void>
   onBack: () => void
   onCreateBudget?: () => void
+  goals?: readonly GoalListItemViewModel[]
+  onOpenGoal?: (goalId: number) => void
+  onOpenGoals?: () => void
   /**
    * Whose part of each budget: everyone, one member or Shared. It never changes which budgets are
    * listed. Omitted (a household of one), not shown; nor on an empty list, which it could not fill.
@@ -48,7 +55,7 @@ export type BudgetsScreenProps = {
 }
 
 
-export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, memberFilter }: BudgetsScreenProps) {
+export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, onBack, onCreateBudget, goals = [], onOpenGoal, onOpenGoals, memberFilter }: BudgetsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -68,6 +75,9 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
   }
 
   const empty = state.budgets.length === 0
+  const [first] = state.budgets
+  const totals = budgetsLead(state.budgets)
+  const monthName = first ? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(first.year, first.month - 1, 15))) : ''
   // The empty state's own "Create your first budget" is the one add there.
   const showCreate = Boolean(onCreateBudget) && !empty
   return (
@@ -81,14 +91,18 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
             <BudgetsEmpty locale={locale} onCreateBudget={onCreateBudget} stale={state.status === 'refresh-error'} />
           ) : (
             <View style={[styles.page, styles.listPage]}>
-              <PageHeader title={t('budgets.overviewTitle')} />
-              {memberFilter ? (
-                <View style={styles.memberFilter}>
-                  <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} />
-                </View>
-              ) : null}
-              {state.status === 'refresh-error' ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
+              <View style={styles.leadBlock}>
+                <PageHeader action={memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined} title={t('navigation.budgets')} />
+                {state.status === 'refresh-error' ? <StaleBanner label={t('budgets.stale')} palette={palette} /> : null}
+                {first && totals ? (
+                  <BudgetLead {...totals} currency={first.currencyCode} locale={locale} name={monthName} period={first.period}>
+                    {state.budgets.some((budget) => budget.rolloverIncomplete) ? <UiText tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</UiText> : null}
+                  </BudgetLead>
+                ) : null}
+              </View>
               <BudgetsList budgets={state.budgets} locale={locale} onEditBudget={onEditBudget} onOpenBudget={onOpenBudget} />
+              <BudgetsNearLimit budgets={state.budgets} locale={locale} monthName={monthName} onOpenBudget={onOpenBudget} />
+              {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
             </View>
           )}
         </ScrollView>
@@ -99,26 +113,21 @@ export function BudgetsScreen({ state, onOpenBudget, onEditBudget, onRefresh, on
 }
 
 /**
- * The budgets as flat rows separated by hairlines, the same treatment as a budget's lines. With
- * both household and personal budgets, each kind is its own group under a heading, which then
- * labels the personal rows; otherwise each personal row carries its own badge.
+ * The budgets as flat rows. With both household and personal budgets each kind is its own section,
+ * household first, whose heading then labels the personal rows; otherwise it is the one list and
+ * each personal row carries its own badge.
  */
 function BudgetsList({ budgets, locale, onOpenBudget, onEditBudget }: { budgets: readonly BudgetViewModel[]; locale: string; onOpenBudget: BudgetsScreenProps['onOpenBudget']; onEditBudget?: (budgetId: number) => void }) {
   const { t } = useTranslation()
-  return (
-    <View>
-      {groupBudgetsByVisibility(budgets).map((group, groupIndex) => (
-        <View key={group.visibility ?? 'all'}>
-          {group.visibility ? <ListGroupHeading first={groupIndex === 0} title={t(group.visibility === 'personal' ? 'budgets.groupPersonal' : 'budgets.groupHousehold')} variant="heading" /> : null}
-          <List>
-            {group.budgets.map((budget, index) => (
-              <BudgetRow key={budget.id} budget={budget} grouped={group.visibility !== null} locale={locale} separated={index > 0} onPress={() => onOpenBudget(budget.id, budget.year, budget.month)} onEdit={onEditBudget ? () => onEditBudget(budget.id) : undefined} />
-            ))}
-          </List>
-        </View>
-      ))}
-    </View>
-  )
+  return groupBudgetsByVisibility(budgets).map((group) => (
+    <Section key={group.visibility ?? 'all'} title={t(group.visibility === null ? 'budgetPage.yourBudgets' : group.visibility === 'personal' ? 'budgetPage.personalBudgets' : 'budgetPage.householdBudgets')} variant="open">
+      <List>
+        {group.budgets.map((budget, index) => (
+          <BudgetRow key={budget.id} budget={budget} grouped={group.visibility !== null} locale={locale} separated={index > 0} onPress={() => onOpenBudget(budget.id, budget.year, budget.month)} onEdit={onEditBudget ? () => onEditBudget(budget.id) : undefined} />
+        ))}
+      </List>
+    </Section>
+  ))
 }
 
 function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { budget: BudgetViewModel; grouped: boolean; locale: string; separated: boolean; onPress: () => void; onEdit?: () => void }) {
@@ -131,8 +140,7 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
     t('budgets.rowCategoryCount', { count: budgetedLineCount(budget.categories) }),
     budget.accounts.length === 1 ? budget.accounts[0]!.name ?? t('budgetMonth.unnamedAccount') : budget.accounts.length > 1 ? t('budgets.rowAccountCount', { count: budget.accounts.length }) : null,
   ].filter((fact): fact is string => Boolean(fact))
-  const { planned, spent, overspent, meterPercentage } = budget.totals
-  const budgeted = budget.categories.reduce((sum, category) => sum + category.budgeted, 0)
+  const { planned, budgeted, spent, remaining, overspent, meterPercentage } = budget.totals
   const share = shareOf(spent, planned)
   // Web's rule. A carried overspend can use a plan up: there is then no share to print, so the
   // words take its place beside a full bar; a net refund within the limit leaves the bar empty.
@@ -144,19 +152,21 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
     budget.name,
     personal ? t('budgets.personal') : null,
     ...facts,
-    `${t('budgets.planned')}, ${money(planned)}`,
+    `${t('budgets.planned')}, ${money(budgeted)}`,
     `${t('budgets.spent')}, ${money(spent)}`,
     `${t('budgets.progress')}, ${progressText}`,
+    plain === null ? t(overspent ? 'budgetPage.amountOver' : 'budgetPage.amountLeft', { money: money(Math.abs(remaining)) }) : null,
     overspent && progressText !== t('budgets.overspent') ? t('budgets.overspent') : null,
   ].filter(Boolean).join(', ')
   const hasProgress = plain === null
+  const leftPhrase = (slot: string) => t(overspent ? 'budgetPage.amountOver' : 'budgetPage.amountLeft', { money: slot })
   return (
     <ListRow
       accessibilityLabel={label}
       badge={personal && !grouped ? <Badge label={t('budgets.personal')} testID={`budget-personal-${budget.id}`} tone="outline" /> : undefined}
       density="comfortable"
-      figure={hasProgress ? <UiText tone={overspent ? 'destructive' : 'default'} variant="amount">{progressText}</UiText> : undefined}
-      leading={<EntityMark glyph="wallet-cards" />}
+      figure={hasProgress ? <FigurePhrase figure={money(Math.abs(remaining))} over={overspent} phrase={leftPhrase} /> : undefined}
+      leading={<EntityMark glyph="pie-chart" />}
       // Web's desktop-only row menu (Edit, Delete); the phone keeps Edit behind "…".
       moreAccessibilityLabel={t('budgets.actionsFor', { name: budget.name })}
       onMorePress={onEdit ? () => Alert.alert(budget.name, undefined, [{ text: t('budgets.edit'), onPress: onEdit }, { text: t('common.cancel'), style: 'cancel' }], { cancelable: true }) : undefined}
@@ -165,7 +175,12 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
       title={budget.name}
     >
       <View style={styles.rowBody}>
-        <ProgressBar color={overspent ? palette.destructive : palette.primary} height={6} testID={`budget-progress-${budget.id}`} value={!hasProgress ? 0 : usedUp ? 100 : meterPercentage} />
+        {hasProgress ? (
+          <View style={styles.progress}>
+            <ProgressBar color={overspent ? palette.destructive : palette.chart1} style={styles.progressTrack} testID={`budget-progress-${budget.id}`} track="border" value={usedUp ? 100 : meterPercentage} />
+            <UiText align="right" style={usedUp ? undefined : styles.progressShare} tone={overspent ? 'destructive' : 'muted'} variant={usedUp ? 'meta' : 'amount'}>{progressText}</UiText>
+          </View>
+        ) : null}
         {/* Facts set apart by space, not joined with middle dots (web's comment). */}
         <UiText numberOfLines={1} tone="muted" variant="meta">{hasProgress ? facts.join('   ') : [progressText, ...facts].join('   ')}</UiText>
       </View>
@@ -251,13 +266,15 @@ export function Action({ label, onPress, palette, primary = false, disabled = fa
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  // The member filter sits under the title, at the start of the row, sized to its label.
-  memberFilter: { flexDirection: 'row' },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[6] },
-  listPage: { gap: themeTokens.spacing[4] },
+  listPage: { gap: themeTokens.spacing[10] },
+  leadBlock: { gap: themeTokens.spacing[4] },
   rowBody: { gap: 6, paddingTop: themeTokens.spacing[2] },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  progressTrack: { flex: 1 },
+  progressShare: { minWidth: 48 },
   emptyHead: { gap: 2 },
   emptyAction: { flexDirection: 'row' },
   previewCard: { padding: 0 },
