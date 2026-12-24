@@ -1616,6 +1616,7 @@
   "original-settlement-amount": "Importo di regolamento originale",
   "edit-transaction-description": "Modifica i dati della transazione. Fai clic su Salva quando hai finito.",
   "linked-loan-repayment-context": "Collegata a {loanName}, rata <figure>{expense}</figure> di <figure>{total}</figure>",
+  "linked-loan-repayment-context-unnamed": "Rimborso del prestito, rata <figure>{expense}</figure> di <figure>{total}</figure>",
   "linked-loan-repayment-details": "Dettagli del pagamento del prestito",
   "is-recurrent-income": "È un'entrata ricorrente?",
   "budget-insights": "Approfondimenti sul budget",

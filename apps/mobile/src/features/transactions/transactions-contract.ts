@@ -140,6 +140,8 @@ export const aggregateTransactionSchema = z.object({
     loanKey: positiveId,
     loanKeys: z.array(positiveId).min(1),
     loanName: z.string().min(1).max(1000),
+    // The loan is another member's, so `loanName` is a neutral label. Optional: an older API omits it.
+    loanNameHidden: z.boolean().optional(),
     principalAmount: money,
     interestAmount: money,
     feeAmount: money,

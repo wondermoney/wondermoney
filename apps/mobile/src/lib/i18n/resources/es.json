@@ -910,6 +910,7 @@
     "convertedBalanceAfter": "Saldo en la moneda principal tras la transacción",
     "recurring": "Contexto recurrente",
     "repayment": "Contexto del pago de préstamo",
+    "repaymentUnnamed": "Pago de préstamo",
     "repaymentValue": "{{name}} · {{amount}} en intereses y comisiones",
     "unavailable": "No disponible",
     "markReviewed": "Marcar como revisada",

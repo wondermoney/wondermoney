@@ -910,6 +910,7 @@
     "convertedBalanceAfter": "Saldo nella valuta principale dopo la transazione",
     "recurring": "Contesto ricorrente",
     "repayment": "Contesto del rimborso del prestito",
+    "repaymentUnnamed": "Rimborso del prestito",
     "repaymentValue": "{{name}} · {{amount}} di interessi e commissioni",
     "unavailable": "Non disponibile",
     "markReviewed": "Segna come rivista",

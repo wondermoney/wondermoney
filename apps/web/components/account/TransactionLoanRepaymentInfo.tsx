@@ -40,20 +40,25 @@ export function TransactionLoanRepaymentInfo({
           <Info className="size-4" aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent className="max-w-64 font-sans text-xs whitespace-normal">
-          {t.rich("linked-loan-repayment-context", {
-            figure: (chunks) => (
-              <span className="font-mono whitespace-nowrap">{chunks}</span>
-            ),
-            loanName: repayment.loanName,
-            expense: formatCurrency(
-              repayment.spendingAmount,
-              transaction.appuserCurrencyKey.code,
-            ),
-            total: formatCurrency(
-              transaction.appuserSettlementAmount ?? 0,
-              transaction.appuserCurrencyKey.code,
-            ),
-          })}
+          {t.rich(
+            repayment.loanNameHidden
+              ? "linked-loan-repayment-context-unnamed"
+              : "linked-loan-repayment-context",
+            {
+              figure: (chunks) => (
+                <span className="font-mono whitespace-nowrap">{chunks}</span>
+              ),
+              loanName: repayment.loanName,
+              expense: formatCurrency(
+                repayment.spendingAmount,
+                transaction.appuserCurrencyKey.code,
+              ),
+              total: formatCurrency(
+                transaction.appuserSettlementAmount ?? 0,
+                transaction.appuserCurrencyKey.code,
+              ),
+            },
+          )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

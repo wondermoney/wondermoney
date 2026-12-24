@@ -910,6 +910,7 @@
     "convertedBalanceAfter": "Saldo na moeda principal após a transação",
     "recurring": "Contexto recorrente",
     "repayment": "Contexto do reembolso de empréstimo",
+    "repaymentUnnamed": "Reembolso de empréstimo",
     "repaymentValue": "{{name}} · {{amount}} em juros e comissões",
     "unavailable": "Indisponível",
     "markReviewed": "Marcar como revista",
