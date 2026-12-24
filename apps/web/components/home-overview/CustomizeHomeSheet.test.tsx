@@ -94,12 +94,12 @@ test("moves a section down and saves the whole layout", async () => {
       dashboardLayout: [
         { id: "net-worth", hidden: false },
         { id: "insights", hidden: false },
-        { id: "credit-cards", hidden: false },
+        { id: "latest-transactions", hidden: false },
+        { id: "cashflow", hidden: false },
         { id: "this-month", hidden: false },
         { id: "balance-sheet", hidden: false },
-        { id: "cashflow", hidden: false },
+        { id: "credit-cards", hidden: false },
         { id: "loans", hidden: false },
-        { id: "latest-transactions", hidden: false },
       ],
     },
   ]);
@@ -115,12 +115,12 @@ test("hides a section with its visibility switch", async () => {
       dashboardLayout: [
         { id: "net-worth", hidden: false },
         { id: "insights", hidden: false },
-        { id: "this-month", hidden: false },
-        { id: "credit-cards", hidden: false },
-        { id: "balance-sheet", hidden: false },
-        { id: "cashflow", hidden: false },
-        { id: "loans", hidden: true },
         { id: "latest-transactions", hidden: false },
+        { id: "this-month", hidden: false },
+        { id: "cashflow", hidden: false },
+        { id: "balance-sheet", hidden: false },
+        { id: "credit-cards", hidden: false },
+        { id: "loans", hidden: true },
       ],
     },
   ]);

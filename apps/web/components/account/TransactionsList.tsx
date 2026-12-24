@@ -20,13 +20,14 @@ import { transactionDisplayDate } from "@/lib/utils/transaction-date";
  */
 export default function TransactionsList({
   transactions,
+  limit = 8,
 }: {
   transactions: Transaction[];
+  limit?: number;
 }) {
   const t = useTranslations();
 
-  // Show at most 8 recent transactions
-  const recentTxs = transactions.slice(0, 8);
+  const recentTxs = transactions.slice(0, limit);
 
   return (
     <ul className="divide-border divide-y">

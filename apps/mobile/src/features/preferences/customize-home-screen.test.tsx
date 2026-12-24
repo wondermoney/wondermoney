@@ -87,7 +87,7 @@ describe('CustomizeHomeScreen', () => {
     const { view } = await renderScreen()
 
     expect(view.getByTestId('customize-up-insights').props.accessibilityState.disabled).toBe(true)
-    expect(view.getByTestId('customize-down-latest-transactions').props.accessibilityState.disabled).toBe(true)
+    expect(view.getByTestId('customize-down-loans').props.accessibilityState.disabled).toBe(true)
   })
 
   it('resets to the default order', async () => {

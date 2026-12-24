@@ -23,6 +23,8 @@ export interface AccountCashflow {
 export interface GetAccountsCashflowRequest {
   fromDate?: Date;
   toDate?: Date;
+  /** One entry per month (the default), or per day with a transaction. */
+  groupBy?: "day" | "month";
   /** The member filter (`lib/household/member-attribution.ts`); absent for everyone. */
   memberKeys?: string[];
 }
@@ -43,6 +45,7 @@ export async function getAccountsCashflow(
       fromDate: params.fromDate,
       toDate: params.toDate,
     }),
+    ...(params.groupBy ? { groupBy: params.groupBy } : {}),
     ...(params.memberKeys?.length
       ? { memberKeys: params.memberKeys.join(",") }
       : {}),

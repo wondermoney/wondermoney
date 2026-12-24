@@ -10,9 +10,9 @@
         "this-month": "Este mes",
         "credit-cards": "Tarjetas de crédito",
         "balance-sheet": "Balance",
-        "cashflow": "Flujo de caja neto",
+        "cashflow": "Cuánto sobró",
         "loans": "Préstamos",
-        "latest-transactions": "Últimas transacciones"
+        "latest-transactions": "Flujo de caja"
       },
       "moveUp": "Mover {section} hacia arriba",
       "moveDown": "Mover {section} hacia abajo",
@@ -26,10 +26,6 @@
     },
     "insights": {
       "title": "Información",
-      "empty": {
-        "title": "Nada fuera de lo normal este mes",
-        "body": "El gasto sigue su ritmo habitual y ningún presupuesto va camino de superar su límite."
-      },
       "severity": {
         "critical": "Requiere atención",
         "warning": "Vale la pena mirar",
@@ -38,8 +34,6 @@
       "spending": {
         "above": "{category} está un {percent}% por encima de su ritmo habitual.",
         "below": "{category} está un {percent}% por debajo de su ritmo habitual.",
-        "figures": "<current></current> hasta ahora, normalmente <baseline></baseline> a estas alturas.",
-        "link": "Ver transacciones",
         "status": {
           "above": "{percent}% por encima de su ritmo habitual.",
           "below": "{percent}% por debajo de su ritmo habitual."
@@ -47,8 +41,6 @@
       },
       "budget": {
         "pace": "{category} va camino de superar su presupuesto.",
-        "figures": "<projected></projected> previstos frente a <budgeted></budgeted> planificados.",
-        "link": "Ver presupuesto",
         "status": "Va camino de superar su presupuesto."
       },
       "ask": {
@@ -98,7 +90,7 @@
     "month": {
       "title": "Este mes",
       "days-left": "{days, plural, =0 {Último día de {month}} one {Queda # día de {month}} other {Quedan # días de {month}}}",
-      "left": "disponible para gastar",
+      "left": "por gastar",
       "overspent": "por encima del plan",
       "spent-of": "<spent></spent> gastados de <planned></planned> previstos",
       "over-plan": "{count, plural, one {# categoría por encima del plan} other {# categorías por encima del plan}}",
@@ -115,7 +107,6 @@
       "title": "Balance",
       "own": "Lo que tienes",
       "owe": "Lo que debes",
-      "total": "Total",
       "side-empty": "Nada aquí.",
       "groups": {
         "accounts": "Cuentas",
@@ -128,12 +119,9 @@
       "share-of-account": "{percent} de esta cuenta"
     },
     "cashflow": {
-      "title": "Flujo de caja neto por mes",
-      "list-label": "Flujo de caja neto, de {from} a {to}",
-      "caption": "Entradas menos salidas en todas tus cuentas.",
+      "title": "Cuánto sobró",
       "empty-title": "Aún no hay flujo de caja",
       "empty-body": "Aparece cuando tus cuentas tengan transacciones.",
-      "this-month": "Este mes",
       "income": "Ingresos",
       "spending": "Gastos",
       "savings-rate": "Tasa de ahorro",
@@ -142,7 +130,8 @@
       "points": "{points} p.p.",
       "vs": "vs {month}",
       "vs-same-point": "vs el mismo punto del mes pasado",
-      "formula": "La tasa de ahorro es los ingresos menos los gastos, dividido por los ingresos. Es — cuando los ingresos son cero."
+      "formula": "La tasa de ahorro es los ingresos menos los gastos, dividido por los ingresos. Es — cuando los ingresos son cero.",
+      "last-months": "Últimos {count} meses"
     },
     "creditCards": {
       "title": "Tarjetas de crédito",
@@ -164,18 +153,9 @@
       "action": "Ver préstamos"
     },
     "latest": {
-      "title": "Últimas transacciones",
       "review-summary": "{count, plural, one {# transacción por revisar} other {# transacciones por revisar}} · {amount} en total",
       "review-now": "Revisar ahora",
-      "all-caught-up": "Todo al día",
       "all": "Todas las transacciones",
-      "caption": "{count, plural, one {La transacción más reciente} other {Las # transacciones más recientes}}",
-      "date": "Fecha",
-      "description": "Descripción",
-      "category": "Categoría",
-      "amount": "Importe",
-      "uncategorised": "Sin categoría",
-      "needs-review": "Por revisar",
       "empty-title": "Aún no hay transacciones",
       "empty-body": "Conecta un banco o añade una transacción para verla aquí.",
       "action": "Ver cuentas"
@@ -193,6 +173,28 @@
       "body": "Activa la aplicación en Enable Banking y pega su ID para conectar tu banco. La clave espera hasta el {date}.",
       "bodyNoDate": "Activa la aplicación en Enable Banking y pega su ID para conectar tu banco.",
       "continue": "Continuar"
+    },
+    "timeline": {
+      "title": "Flujo de caja",
+      "in": "Entró",
+      "out": "Salió",
+      "due": "Por pagar",
+      "today": "Hoy, {day}",
+      "until-today": "Hasta hoy",
+      "next": "Próximos pagos",
+      "next-empty": "Nada por pagar en las próximas semanas.",
+      "next-partial": "No se cargaron algunos pagos.",
+      "all-bills": "Facturas y suscripciones",
+      "list-label": "Entradas y salidas por día",
+      "day-in": "entraron {amount}",
+      "day-out": "salieron {amount}",
+      "day-due": "{amount} por pagar",
+      "kind": {
+        "bill": "Factura o suscripción",
+        "loan": "Cuota del préstamo",
+        "card": "Extracto de la tarjeta"
+      },
+      "amount-unknown": "Importe sin conocer"
     }
   }
 }

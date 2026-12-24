@@ -56,11 +56,11 @@ describe('mergeDashboardLayout', () => {
       'net-worth',
       'insights',
       'cashflow',
-      'this-month',
-      'credit-cards',
-      'balance-sheet',
-      'loans',
       'latest-transactions',
+      'this-month',
+      'balance-sheet',
+      'credit-cards',
+      'loans',
     ]);
   });
 
@@ -74,11 +74,11 @@ describe('mergeDashboardLayout', () => {
       'net-worth',
       'cashflow',
       'insights',
-      'this-month',
-      'credit-cards',
-      'balance-sheet',
-      'loans',
       'latest-transactions',
+      'this-month',
+      'balance-sheet',
+      'credit-cards',
+      'loans',
     ]);
     expect(merged.find((entry) => entry.id === 'this-month')?.hidden).toBe(false);
   });
@@ -115,10 +115,10 @@ describe('mergeDashboardLayout', () => {
       'loans',
       'cashflow',
       'insights',
-      'this-month',
-      'credit-cards',
-      'balance-sheet',
       'latest-transactions',
+      'this-month',
+      'balance-sheet',
+      'credit-cards',
     ]);
     expect(merged.find((entry) => entry.id === 'loans')?.hidden).toBe(true);
   });
@@ -153,22 +153,22 @@ describe('moveDashboardSection', () => {
     expect(ids(moveDashboardSection(layout, 'cashflow', 'up'))).toEqual([
       'net-worth',
       'insights',
-      'this-month',
-      'credit-cards',
-      'cashflow',
-      'balance-sheet',
-      'loans',
       'latest-transactions',
+      'cashflow',
+      'this-month',
+      'balance-sheet',
+      'credit-cards',
+      'loans',
     ]);
     expect(ids(moveDashboardSection(layout, 'this-month', 'down'))).toEqual([
       'net-worth',
       'insights',
-      'credit-cards',
+      'latest-transactions',
+      'cashflow',
       'this-month',
       'balance-sheet',
-      'cashflow',
+      'credit-cards',
       'loans',
-      'latest-transactions',
     ]);
   });
 
@@ -182,7 +182,7 @@ describe('moveDashboardSection', () => {
   it('does nothing at the ends or for an unknown id', () => {
     const layout = defaultDashboardLayout();
 
-    expect(ids(moveDashboardSection(layout, 'latest-transactions', 'down'))).toEqual(ids(layout));
+    expect(ids(moveDashboardSection(layout, 'loans', 'down'))).toEqual(ids(layout));
     expect(ids(moveDashboardSection(layout, 'review-status', 'up'))).toEqual(ids(layout));
   });
 });
@@ -224,12 +224,12 @@ describe('dashboardLayoutForGoals', () => {
     ],
     [
       'investments_net_worth',
-      ['net-worth', 'balance-sheet', 'insights', 'cashflow', 'this-month', 'credit-cards', 'loans', 'latest-transactions'],
+      ['net-worth', 'balance-sheet', 'insights', 'cashflow', 'latest-transactions', 'this-month', 'credit-cards', 'loans'],
       [],
     ],
     [
       'financial_freedom',
-      ['net-worth', 'balance-sheet', 'cashflow', 'insights', 'this-month', 'credit-cards', 'loans', 'latest-transactions'],
+      ['net-worth', 'balance-sheet', 'cashflow', 'insights', 'latest-transactions', 'this-month', 'credit-cards', 'loans'],
       [],
     ],
   ])('leads with what %s asks for, below net worth', (goal, order, hiddenIds) => {

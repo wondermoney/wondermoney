@@ -1,9 +1,9 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { type ReactNode, useMemo } from "react";
 
-import { TransactionAmount } from "@/components/account/TransactionAmount";
+import TransactionsList from "@/components/account/TransactionsList";
 import { buttonVariants } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Link } from "@/components/ui/Link";
@@ -12,94 +12,37 @@ import {
   Section,
   SectionEmpty,
 } from "@/components/ui/RuledSection";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
+import useAccountsCashflow from "@/lib/api/account/useAccountsCashflow";
+import useCreditCardSummaries from "@/lib/api/account/useCreditCardSummaries";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
-import useTransactions, {
-  type Transaction,
-} from "@/lib/api/account/useTransactions";
-import { type MemberFilter, memberKeysFor } from "@/lib/household/member-attribution";
-import { cn } from "@/lib/utils";
-import { getCategoryDisplayName } from "@/lib/utils/categories";
-import { transactionDisplayDate } from "@/lib/utils/transaction-date";
+import useTransactions from "@/lib/api/account/useTransactions";
+import useLoans from "@/lib/api/loan/useLoans";
+import useRecurringOccurrences from "@/lib/api/recurring/useRecurringOccurrences";
+import {
+  dayKey,
+  DAYS_AHEAD,
+  DAYS_BACK,
+  timelineDays,
+  upcomingPayments,
+} from "@/lib/home/timeline";
+import {
+  type MemberFilter,
+  memberKeysFor,
+} from "@/lib/household/member-attribution";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
+
+import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
+import { UpcomingSection } from "./UpcomingSection";
 
 const SHOWN = 6;
 const LATEST = { limit: SHOWN } as const;
 
-function TransactionRow({ transaction }: { transaction: Transaction }) {
-  const t = useTranslations();
-  const formatShortDate = useFormatShortDate();
-  const category = transaction.appuserTransactionCategories?.[0];
-  const needsReview = transaction.reviewed === false;
-
-  return (
-    <tr
-      role="row"
-      className="border-border grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-b py-3 md:table-row md:py-0"
-    >
-      <td
-        role="cell"
-        className="text-muted-foreground hidden py-3 pr-4 text-sm whitespace-nowrap md:table-cell"
-      >
-        {formatShortDate(transactionDisplayDate(transaction.transactionDate))}
-      </td>
-      <th
-        role="rowheader"
-        scope="row"
-        className="min-w-0 py-0 text-left font-normal md:py-3 md:pr-4"
-      >
-        <span className="text-foreground block truncate text-sm font-medium">
-          {transaction.description}
-        </span>
-        <span className="text-muted-foreground block truncate text-sm">
-          <span className="md:hidden">
-            {formatShortDate(
-              transactionDisplayDate(transaction.transactionDate),
-            )}
-            ,{" "}
-          </span>
-          {transaction.accountKey.accountName ?? t("unknown")}
-        </span>
-      </th>
-      <td
-        role="cell"
-        className="col-start-1 row-start-2 py-0 text-sm md:py-3 md:pr-4"
-      >
-        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {category ? (
-            <span className="text-muted-foreground">
-              {getCategoryDisplayName(t, category.name)}
-            </span>
-          ) : (
-            <span className="border-muted-foreground text-muted-foreground rounded-sm border border-dashed px-1.5 text-xs">
-              {t("homeOverview.latest.uncategorised")}
-            </span>
-          )}
-          {needsReview ? (
-            <span className="text-warning-text text-xs font-medium">
-              {t("homeOverview.latest.needs-review")}
-            </span>
-          ) : null}
-        </span>
-      </td>
-      <td
-        role="cell"
-        className="col-start-2 row-span-2 row-start-1 self-center py-0 text-right md:py-3"
-      >
-        <TransactionAmount
-          transaction={transaction}
-          signed
-          className="font-mono text-sm md:text-base"
-        />
-      </td>
-    </tr>
-  );
-}
-
 /**
  * The review inbox at a glance, above the latest transactions: how many rows are
- * waiting, what they add up to, and the way in. With nothing waiting it says so
- * instead of showing an empty action. It is not a dashboard section of its own —
+ * waiting, what they add up to, and the way in. With nothing waiting it is not
+ * there. It is not a dashboard section of its own —
  * it belongs to the latest-transactions block, so hiding that block hides it too.
  *
  * The amount goes through `useFormatCurrency()`, which masks it in privacy mode.
@@ -110,17 +53,8 @@ function ReviewStatusRow() {
   const summary = useTransactionReviewSummary();
   const review = summary.data;
 
-  // Still loading, or the summary failed: the section's rows stand on their own.
-  if (!review) return null;
-
-  if (review.count === 0) {
-    return (
-      <p className="border-border text-success-text mb-4 flex items-center gap-2 border-b pb-4 text-sm">
-        <Check aria-hidden className="size-4" />
-        {t("all-caught-up")}
-      </p>
-    );
-  }
+  // Loading, failed or nothing waiting: the section's rows stand on their own.
+  if (!review || review.count === 0) return null;
 
   return (
     <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-4">
@@ -140,21 +74,52 @@ function ReviewStatusRow() {
   );
 }
 
+const addDaysTo = (date: Date, days: number) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
+/**
+ * Money by day: what moved and what comes next on one line, then the latest
+ * transactions beside the next payments. One section of the home, so it moves
+ * and hides as one. `aside` is the section that shares its right column.
+ *
+ * With a member's filter it only looks back: bills and loans are the
+ * household's and do not take the filter.
+ */
 export function LatestTransactionsSection({
   member = null,
+  aside,
 }: {
   /** One member's transactions, or Shared's; null for everyone's. */
   member?: MemberFilter;
+  aside?: ReactNode;
 } = {}) {
   const t = useTranslations("homeOverview.latest");
+  const tTimeline = useTranslations("homeOverview.timeline");
+  const today = useMemo(() => new Date(), []);
   const memberKeys = memberKeysFor(member);
+  const household = !memberKeys;
   const latest = useTransactions(
     memberKeys ? { ...LATEST, memberKeys } : LATEST,
   );
 
+  const back = household ? DAYS_BACK : DAYS_BACK + DAYS_AHEAD;
+  const ahead = household ? DAYS_AHEAD : 0;
+  const until = addDaysTo(today, DAYS_AHEAD);
+  const daily = useAccountsCashflow({
+    fromDate: addDaysTo(today, -back),
+    toDate: today,
+    groupBy: "day",
+    ...(memberKeys ? { memberKeys } : {}),
+  });
+  const bills = useRecurringOccurrences(dayKey(today), dayKey(until), {
+    enabled: household,
+  });
+  const loans = useLoans({ enabled: household });
+  const cards = useCreditCardSummaries(null, { enabled: household });
+
   if (latest.isPending) {
     return (
-      <Section id="latest-heading" title={t("title")} busy>
+      <Section id="latest-heading" title={tTimeline("title")} busy>
         <RowsSkeleton rows={SHOWN} />
       </Section>
     );
@@ -162,7 +127,7 @@ export function LatestTransactionsSection({
 
   if (latest.error) {
     return (
-      <Section id="latest-heading" title={t("title")}>
+      <Section id="latest-heading" title={tTimeline("title")}>
         <DataLoadError
           error={latest.error}
           onRetry={() => void latest.refetch()}
@@ -178,66 +143,103 @@ export function LatestTransactionsSection({
   const hasTransactions = transactions.some(
     (transaction) => transaction.transactionKey > 0,
   );
+  const upcomingBusy =
+    household && (bills.isPending || loans.isPending || cards.isPending);
+  const payments = household
+    ? upcomingPayments({
+        bills: bills.data?.items ?? [],
+        loans: loans.data?.loans ?? [],
+        cards: cards.data?.creditCards ?? [],
+        today,
+        until,
+      })
+    : [];
 
-  if (transactions.length === 0) {
+  if (transactions.length === 0 && payments.length === 0) {
     return (
-      <Section id="latest-heading" title={t("title")}>
-        <SectionEmpty
-          title={t("empty-title")}
-          body={t("empty-body")}
-          action={
-            <Link
-              href="/accounts"
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {t("action")}
-            </Link>
-          }
-        />
-      </Section>
+      <>
+        <Section id="latest-heading" title={tTimeline("title")}>
+          <SectionEmpty
+            title={t("empty-title")}
+            body={t("empty-body")}
+            action={
+              <Link
+                href="/accounts"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                {t("action")}
+              </Link>
+            }
+          />
+        </Section>
+        {aside}
+      </>
     );
   }
 
+  const currency = daily.data?.completeness?.currencyCode;
+  const days = timelineDays({
+    cashflow: daily.data?.cashflow ?? [],
+    payments,
+    currency,
+    today,
+    back,
+    ahead,
+  });
+  const drawn = days.some(
+    (day) => day.moneyIn > 0 || day.moneyOut > 0 || day.due > 0,
+  );
+
   return (
-    <Section id="latest-heading" title={t("title")}>
-      {hasTransactions ? <ReviewStatusRow /> : null}
-      <table className="w-full border-collapse">
-        <caption className="sr-only">
-          {t("caption", { count: transactions.length })}
-        </caption>
-        <thead className="hidden md:table-header-group">
-          <tr className="border-border text-muted-foreground border-b text-left text-xs">
-            <th scope="col" className="pr-4 pb-2 font-medium">
-              {t("date")}
-            </th>
-            <th scope="col" className="pr-4 pb-2 font-medium">
-              {t("description")}
-            </th>
-            <th scope="col" className="pr-4 pb-2 font-medium">
-              {t("category")}
-            </th>
-            <th scope="col" className="pb-2 text-right font-medium">
-              {t("amount")}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="grid md:table-row-group">
-          {transactions.map((transaction) => (
-            <TransactionRow
-              key={transaction.transactionKey}
-              transaction={transaction}
-            />
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-4">
-        <Link
-          href="/accounts/transactions"
-          className={cn(buttonVariants({ variant: "link" }), "h-auto p-0")}
+    <Section
+      id="timeline-heading"
+      title={tTimeline("title")}
+      aside={
+        drawn ? <TimelineKey withDue={days.some((day) => day.due > 0)} /> : null
+      }
+    >
+      {daily.isPending ? (
+        <Skeleton className="h-56" aria-hidden="true" />
+      ) : daily.error ? (
+        <DataLoadError
+          error={daily.error}
+          onRetry={() => void daily.refetch()}
+        />
+      ) : drawn ? (
+        <>
+          <CashflowTimeline days={days} currency={currency} />
+          <UnconvertedAmountsNotice
+            completeness={daily.data.completeness}
+            className="mt-3 max-w-prose"
+          />
+        </>
+      ) : null}
+      <div className="mt-8 grid gap-12 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0">
+        <Section
+          id="latest-heading"
+          title={tTimeline("until-today")}
+          aside={<Link href="/accounts/transactions">{t("all")}</Link>}
         >
-          {t("all")}
-        </Link>
-      </p>
+          {hasTransactions ? <ReviewStatusRow /> : null}
+          {transactions.length > 0 ? (
+            <TransactionsList transactions={transactions} limit={SHOWN} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("empty-body")}</p>
+          )}
+        </Section>
+        {household || aside ? (
+          <div className="flex flex-col gap-12">
+            {household ? (
+              <UpcomingSection
+                payments={payments}
+                busy={upcomingBusy}
+                failed={Boolean(bills.error || loans.error || cards.error)}
+              />
+            ) : null}
+            {aside}
+          </div>
+        ) : null}
+      </div>
     </Section>
   );
 }

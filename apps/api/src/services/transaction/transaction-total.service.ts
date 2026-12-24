@@ -239,6 +239,6 @@ export async function getTransactionTotal(filters: TransactionFilterInput, viewe
     rows: { params: [...listed.getParams()], sql: `t.transaction_key in (${listed.getQuery()})` },
     tenantKey: viewer.tenantKey,
   });
-  const total = totals.months.get('') ?? { amount: 0, moneyIn: 0, moneyOut: 0 };
+  const total = totals.periods.get('') ?? { amount: 0, moneyIn: 0, moneyOut: 0 };
   return { ...total, completeness: totals.completeness, count: totals.count };
 }

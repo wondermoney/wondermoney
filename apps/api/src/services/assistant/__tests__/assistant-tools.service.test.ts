@@ -91,7 +91,7 @@ describe('AssistantToolsService', () => {
     mocked.services.listGoals.mockResolvedValue([]);
     mocked.services.recurringSchedule.mockResolvedValue([]);
     mocked.services.viewerAmounts.mockResolvedValue({ amountOf: () => null });
-    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, months: new Map() });
+    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, periods: new Map() });
     mocked.services.spendingLines.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [] });
     mocked.services.budgetSpending.mockResolvedValue({ spent: new Map(), unconverted: [] });
   });

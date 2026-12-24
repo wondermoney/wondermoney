@@ -102,14 +102,14 @@ function BudgetMonthRow({
   );
 
   return (
-    <li className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-2 border-b py-4 first:pt-0">
+    <li className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-2 border-b py-4 first:pt-0 last:border-b-0">
       {name}
       <p className="flex items-baseline gap-2 text-right">
         <Amount
           value={summary.left}
           currency={currency}
           tone="threshold"
-          className="font-mono text-lg font-medium"
+          className="font-mono text-2xl font-medium"
         />
         <span className="text-muted-foreground text-sm">
           {summary.isOverspent ? t("overspent") : t("left")}
@@ -119,7 +119,6 @@ function BudgetMonthRow({
         className="col-span-2"
         spent={summary.spent}
         planned={summary.planned}
-        scaleMax={Math.max(summary.spent, summary.planned)}
         label={t("measure-label", {
           name: budget.name,
           spent: formatCurrency(summary.spent, currency),
