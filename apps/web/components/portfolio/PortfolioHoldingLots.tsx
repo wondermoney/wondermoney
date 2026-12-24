@@ -95,7 +95,7 @@ export function PortfolioHoldingLots({
                 <Amount
                   value={data.averageUnitCost}
                   currency={costCurrency}
-                  {...unitPriceDigits(data.averageUnitCost)}
+                  {...unitPriceDigits(data.averageUnitCost, costCurrency)}
                 />
               </dd>
             </div>
@@ -174,7 +174,7 @@ export function PortfolioHoldingLots({
                         <Amount
                           value={lot.unitCost}
                           currency={costCurrency}
-                          {...unitPriceDigits(lot.unitCost)}
+                          {...unitPriceDigits(lot.unitCost, costCurrency)}
                         />
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">

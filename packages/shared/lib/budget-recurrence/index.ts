@@ -27,8 +27,22 @@ export function roundToCurrency(amount: number, currency: string): number {
   return Math.round(amount * scale) / scale;
 }
 
-/** How many decimals a currency has: 2 for EUR, 0 for JPY. An unknown code counts as 2. */
-function currencyDecimals(currency: string): number {
+const decimalsByCurrency = new Map<string, number>();
+
+/**
+ * How many decimals a currency has: 2 for EUR, 0 for JPY, 3 for KWD. An unknown code counts as 2.
+ * The one source of it for amounts the clients round or show; remembered per code, since a screen
+ * formats hundreds of amounts.
+ */
+export function currencyDecimals(currency: string): number {
+  const known = decimalsByCurrency.get(currency);
+  if (known !== undefined) return known;
+  const decimals = readCurrencyDecimals(currency);
+  decimalsByCurrency.set(currency, decimals);
+  return decimals;
+}
+
+function readCurrencyDecimals(currency: string): number {
   try {
     return new Intl.NumberFormat('en', { currency, style: 'currency' }).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {

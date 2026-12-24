@@ -48,31 +48,6 @@ export function monthSummary(rows: BudgetRow[]): MonthSummary {
   };
 }
 
-export interface MonthPosition {
-  day: number;
-  daysInMonth: number;
-  /** Days after today; today itself counts as gone. */
-  daysLeft: number;
-  /** 0..1, the end of today within the month. */
-  fraction: number;
-}
-
-export function monthPosition(today: Date): MonthPosition {
-  const daysInMonth = new Date(
-    today.getFullYear(),
-    today.getMonth() + 1,
-    0,
-  ).getDate();
-  const day = today.getDate();
-
-  return {
-    day,
-    daysInMonth,
-    daysLeft: daysInMonth - day,
-    fraction: day / daysInMonth,
-  };
-}
-
 export interface MeasureGeometry {
   /** Where the plan ends, as a percentage of the scale. */
   plan: number;

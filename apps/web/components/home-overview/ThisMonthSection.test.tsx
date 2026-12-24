@@ -284,3 +284,59 @@ test("a budget that leaves out unconverted rows says how many and in which curre
   );
   assert.equal(within(holiday).queryByRole("note"), null);
 });
+
+/* ---------- the days left are the budget month's own ---------- */
+
+const december25 = {
+  month: 12,
+  period: { firstDay: "2026-11-25", lastDay: "2026-12-24" },
+  periodStartDay: 25,
+};
+const january25 = {
+  month: 1,
+  year: 2027,
+  period: { firstDay: "2026-12-25", lastDay: "2027-01-24" },
+  periodStartDay: 25,
+};
+
+const sectionText = () =>
+  screen.getByRole("region", { name: "This month" }).textContent ?? "";
+
+test.each([
+  ["the day before it ends", "2026-12-23T12:00:00Z", december25, /1 day of December to go/],
+  ["on its last day", "2026-12-24T12:00:00Z", december25, /Last day of December/],
+  ["on its first day", "2026-12-25T12:00:00Z", january25, /30 days of January to go/],
+])(
+  "a payday budget counts the days of its own month %s",
+  (_label, now, current, expected) => {
+    vi.setSystemTime(new Date(now));
+    state.budgets = [{ ...budget(5, "Payday"), ...current }];
+    state.months.set(5, [category(3, "Travel", 1000, 250)]);
+
+    renderSection();
+
+    assert.match(sectionText(), expected);
+    assert.equal(sectionText().match(/to go|Last day/g)?.length, 1);
+  },
+);
+
+test("budgets in different months each say their own days left", () => {
+  vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+  state.budgets = [
+    {
+      ...budget(2, "Household"),
+      month: 12,
+      period: { firstDay: "2026-12-01", lastDay: "2026-12-31" },
+    },
+    { ...budget(5, "Payday"), ...january25 },
+  ];
+  state.months.set(2, [category(1, "Food", 500, 320)]);
+  state.months.set(5, [category(3, "Travel", 1000, 250)]);
+
+  renderSection();
+
+  const [household, payday] = screen.getAllByRole("listitem");
+  assert.match(household.textContent ?? "", /5 days of December to go/);
+  assert.match(payday.textContent ?? "", /29 days of January to go/);
+  assert.equal(sectionText().match(/to go/g)?.length, 2);
+});

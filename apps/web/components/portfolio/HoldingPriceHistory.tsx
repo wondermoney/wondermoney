@@ -164,10 +164,11 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
                 className="h-[200px]"
                 xFormatter={(value) => axisFormatter.format(new Date(`${String(value)}T00:00:00Z`))}
                 yFormatter={(value) => {
-                  const digits = unitPriceDigits(value);
+                  // Only a tiny price needs more than the compact form.
+                  const digits = unitPriceDigits(value, null);
                   return digits.maximumFractionDigits ? formatCurrency(value, currency ?? undefined, digits) : formatCompactCurrency(value, currency ?? undefined);
                 }}
-                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined, unitPriceDigits(Number(value)))}
+                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined, unitPriceDigits(Number(value), currency))}
               >
                 {/* Markers only: the manual series is null except on manual days. */}
                 <Line
@@ -196,7 +197,7 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
                           <span className="text-muted-foreground">{t("holding-price-manual")}</span>
                         </span>
                         <span className="flex items-center gap-2">
-                          <Amount value={point.price} currency={currency ?? undefined} {...unitPriceDigits(point.price)} />
+                          <Amount value={point.price} currency={currency ?? undefined} {...unitPriceDigits(point.price, currency)} />
                           <Button type="button" variant="ghost" className="min-h-11" onClick={() => openForm(point.date)}>{t("edit")}</Button>
                         </span>
                       </li>

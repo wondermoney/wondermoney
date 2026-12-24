@@ -10,6 +10,7 @@ import {
   getBudgetRowProgress,
   getBudgetRowRemaining,
   getMonthlyAvailableValue,
+  shareOf,
 } from "./budget";
 
 test("budget row totals include top-level rows without children", () => {
@@ -126,7 +127,7 @@ test("planned and spent totals avoid NaN percentages when nothing is budgeted", 
 
   assert.equal(totals.totalPlanned, 0);
   assert.equal(totals.totalSpent, 0);
-  assert.equal(totals.totalPercentage, 0);
+  assert.equal(totals.totalPercentage, null);
 });
 
 test("budget row monthly total normalizes standalone mixed recurrencies", () => {
@@ -283,7 +284,8 @@ test("without rollover, available is the plan as the Planned column shows it", (
   const yearly = { budgeted: 1200, spent: 50, recurrency: 1 };
   assert.equal(getMonthlyAvailableValue(yearly), 100);
   assert.equal(getBudgetRowRemaining(yearly), 50);
-  assert.equal(getBudgetRowProgress({ budgeted: 0, spent: 10 }), 0);
+  assert.equal(getBudgetRowProgress({ budgeted: 0, spent: 10 }), null);
+  assert.equal(getBudgetRowProgress({ budgeted: 100, spent: 0 }), 0);
 });
 
 test("the API's rollover fields reach the rows, and a parent keeps its subcategories' summed carry", () => {
@@ -360,4 +362,12 @@ test("month totals keep the plan as planned and measure remaining against plan p
   assert.equal(totals.totalAvailable, 315);
   assert.equal(totals.totalSpent, 330);
   assert.equal(totals.totalPercentage, ((315 - 330) / 315) * 100);
+});
+
+test("a share needs something to be a share of", () => {
+  assert.equal(shareOf(25, 100), 0.25);
+  assert.equal(shareOf(0, 100), 0);
+  assert.equal(shareOf(-90, 100), -0.9);
+  for (const base of [0, -50, 0.1 + 0.2 - 0.3, Number.NaN, undefined, null])
+    assert.equal(shareOf(25, base), null);
 });

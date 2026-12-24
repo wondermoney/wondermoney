@@ -139,12 +139,12 @@ test("the categories step without a budget sends the user to the wizard start", 
   );
 });
 
-function renderWithRent(rent: number, recurrency: string | null = null) {
+function renderWithRent(rent: number, recurrency: string | null = null, income = 1000) {
   useBudgetWizardStore.getState().setBudgetId(12);
   queries.template = {
     data: {
       budget: {
-        incomes: [{ amount: 1000 }],
+        incomes: [{ amount: income }],
         categories: [category(1, "HOUSING", null, rent), { ...category(2, "HOUSING", "RENT_MORTGAGE", rent), category_recurrency: recurrency }],
         currencyCode: "EUR",
       },
@@ -224,4 +224,15 @@ test("a starter suggestion for a yearly category shows and saves a year's amount
   const [saved] = queries.edit.mutateAsync.mock.calls[0] as [{ categoryKey: number; amount: number }];
   assert.equal(saved.amount, 4200);
   await vi.waitFor(() => assert.equal(rentRow(), "2:4200"));
+});
+
+test("the share of income planned is shown only when there is income", () => {
+  const label = enMessages["budget-utilization"].toLowerCase();
+
+  renderWithRent(250);
+  assert.ok(screen.getByText(`25% ${label}`));
+  cleanup();
+
+  renderWithRent(250, null, 0);
+  assert.equal(screen.queryAllByText(new RegExp(label)).length, 0);
 });

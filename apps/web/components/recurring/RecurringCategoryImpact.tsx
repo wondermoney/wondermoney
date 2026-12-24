@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import { cn } from "@/lib/utils";
+import { isCurrencyCode } from "@/lib/utils/formatCurrency";
 import {
   useFormatCurrency,
   useFormatCurrencyForScreenReader,
@@ -55,7 +56,9 @@ type FormatSpoken = ReturnType<typeof useFormatCurrencyForScreenReader>;
 
 // A non-ISO code formats as a plain number with two decimals.
 const formatMoney = (format: FormatMoney, value: number, currencyCode?: string) =>
-  format(value, currencyCode ?? "", { minimumFractionDigits: 2 });
+  isCurrencyCode(currencyCode)
+    ? format(value, currencyCode)
+    : format(value, "", { minimumFractionDigits: 2 });
 
 const getRecurringRange = (item: ImpactItem) => {
   const multiplier = cadenceMonthlyMultiplier[item.cadence];

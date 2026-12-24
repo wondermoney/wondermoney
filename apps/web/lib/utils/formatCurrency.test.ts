@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { formatCurrencyForLocale } from "./formatCurrency";
+import {
+  formatCurrencyForLocale,
+  formatCurrencyForScreenReader,
+} from "./formatCurrency";
+import { unitPriceDigits } from "./unitPriceDigits";
 
 /**
  * Always pass a locale: without one `Intl` falls back to whatever locale the
@@ -37,4 +41,58 @@ test("an unknown currency code falls back to a plain decimal rather than throwin
   assert.doesNotThrow(() =>
     formatCurrencyForLocale(1234.56, "NOTACODE", "en"),
   );
+});
+
+const plain = (text: string) => text.replace(/\s/gu, " ");
+
+test("money shows the decimals its currency has", () => {
+  const format = (value: number, currency: string) =>
+    plain(formatCurrencyForLocale(value, currency, "en"));
+
+  assert.equal(format(1250.4, "JPY"), "¥1,250");
+  assert.equal(format(12.345, "KWD"), "KWD 12.345");
+  assert.equal(format(12.3, "KWD"), "KWD 12.300");
+  assert.equal(format(12.345, "USD"), "$12.35");
+});
+
+test("the spoken form has the same decimals", () => {
+  const speak = (value: number, currency: string) =>
+    plain(formatCurrencyForScreenReader(value, currency, "en"));
+
+  assert.equal(speak(1250, "JPY"), "1,250 Japanese yen");
+  assert.equal(speak(12.345, "KWD"), "12.345 Kuwaiti dinars");
+  assert.equal(speak(12.5, "EUR"), "12.50 euros");
+});
+
+test("whole and compact figures stay as asked", () => {
+  const format = (currency: string, options: Intl.NumberFormatOptions) =>
+    plain(formatCurrencyForLocale(12345.678, currency, "en", options));
+
+  assert.equal(format("KWD", { maximumFractionDigits: 0 }), "KWD 12,346");
+  assert.equal(
+    format("KWD", { maximumFractionDigits: 1, notation: "compact" }),
+    "KWD 12.3K",
+  );
+  assert.equal(
+    format("JPY", { maximumFractionDigits: 1, notation: "compact" }),
+    "¥12.3K",
+  );
+});
+
+test("a unit price keeps decimals its currency does not have", () => {
+  const price = (value: number, currency: string) =>
+    plain(
+      formatCurrencyForLocale(
+        value,
+        currency,
+        "en",
+        unitPriceDigits(value, currency),
+      ),
+    );
+
+  assert.equal(price(3250.5, "JPY"), "¥3,250.5");
+  assert.equal(price(3250, "JPY"), "¥3,250");
+  assert.equal(price(1.234, "KWD"), "KWD 1.234");
+  assert.equal(price(12.5, "EUR"), "€12.50");
+  assert.equal(price(0.000012, "JPY"), "¥0.000012");
 });

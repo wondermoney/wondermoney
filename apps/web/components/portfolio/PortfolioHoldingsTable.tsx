@@ -282,7 +282,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
-                  {...unitPriceDigits(info.getValue())}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ),
@@ -305,7 +308,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
-                  {...unitPriceDigits(info.getValue())}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ) : info.row.original.symbolUnrecognised ? (

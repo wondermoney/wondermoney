@@ -4,7 +4,7 @@ import { useLocale } from "next-intl";
 import { useMemo } from "react";
 
 import type { Currency } from "@/lib/api/account/useCurrencies";
-import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
+import { amountDecimals, normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
 
 /**
  * Options for the currency picker that sits inside a money field.
@@ -37,17 +37,19 @@ export const CURRENCY_TRIGGER_CLASS =
  *
  * Every amount field hardcoded "00.00", which is not a number in any locale —
  * Portuguese and Spanish write 0,00, and the leading pair of zeroes is not a
- * shape money takes anywhere.
+ * shape money takes anywhere. It has the decimals of `currency`, or two when
+ * the field does not know it.
  */
-export function useAmountPlaceholder() {
+export function useAmountPlaceholder(currency?: string) {
   const locale = useLocale();
+  const decimals = amountDecimals(currency);
 
   return useMemo(
     () =>
       new Intl.NumberFormat(normalizeFinancialLocale(locale) ?? locale, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
       }).format(0),
-    [locale],
+    [decimals, locale],
   );
 }

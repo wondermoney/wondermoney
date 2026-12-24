@@ -12,6 +12,7 @@ import useTickerFundamentals from "@/lib/api/financial-markets/useTickerFundamen
 import useTickerInfo from "@/lib/api/financial-markets/useTickerInfo";
 import useTickerPriceStatistics from "@/lib/api/financial-markets/useTickerPriceStatistics";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
@@ -114,15 +115,27 @@ const FinancialMarketsTickerFundamentals: React.FC<
         <CardContent className="flex flex-col gap-3">
           <MetricRow
             label={t("last-close")}
-            value={<Amount value={statistics.lastClose} currency={currency} />}
+            value={<Amount
+                  value={statistics.lastClose}
+                  currency={currency}
+                  {...unitPriceDigits(statistics.lastClose, currency)}
+                />}
           />
           <MetricRow
             label={t("52-week-range")}
             value={
               <>
-                <Amount value={statistics.yearLow} currency={currency} />
+                <Amount
+                  value={statistics.yearLow}
+                  currency={currency}
+                  {...unitPriceDigits(statistics.yearLow, currency)}
+                />
                 {" – "}
-                <Amount value={statistics.yearHigh} currency={currency} />
+                <Amount
+                  value={statistics.yearHigh}
+                  currency={currency}
+                  {...unitPriceDigits(statistics.yearHigh, currency)}
+                />
               </>
             }
           />
@@ -219,7 +232,11 @@ const FinancialMarketsTickerFundamentals: React.FC<
           label={t("eps-ttm")}
           value={
             metrics?.epsTtm != null
-              ? formatCurrency(metrics.epsTtm, currency)
+              ? formatCurrency(
+                  metrics.epsTtm,
+                  currency,
+                  unitPriceDigits(metrics.epsTtm, currency),
+                )
               : "-"
           }
         />

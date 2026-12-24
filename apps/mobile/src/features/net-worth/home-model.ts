@@ -1,3 +1,4 @@
+import type { BudgetPeriodDays } from '@wondermoney/shared/budget-period'
 import type { TFunction } from 'i18next'
 
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
@@ -207,10 +208,10 @@ export function measureGeometry(spent: number, planned: number): MeasureGeometry
   return { plan, fill, over }
 }
 
-/** Days after today in this month; today itself counts as gone. */
-export function daysLeftInMonth(today: Date): number {
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-  return daysInMonth - today.getDate()
+/** The days calendar month `year`-`month` covers, for a server that does not send a budget month's days. */
+export function calendarMonthDays(year: number, month: number): BudgetPeriodDays {
+  const day = (date: number) => new Date(date).toISOString().slice(0, 10)
+  return { firstDay: day(Date.UTC(year, month - 1, 1)), lastDay: day(Date.UTC(year, month, 0)) }
 }
 
 // ── Cash flow ──────────────────────────────────────────────────────────────

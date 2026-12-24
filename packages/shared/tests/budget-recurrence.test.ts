@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence } from '../lib/budget-recurrence';
+import { amountPerOccurrence, currencyDecimals } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -21,5 +21,19 @@ describe('amountPerOccurrence', () => {
 
   it('counts two decimals for a code it cannot read', () => {
     expect(amountPerOccurrence(100, 14, '')).toBe(85.71);
+  });
+});
+
+describe('currencyDecimals', () => {
+  it.each([
+    ['EUR', 2],
+    ['JPY', 0],
+    ['KWD', 3],
+    ['', 2],
+    ['NOTACODE', 2],
+  ])('reads %s as %i', (currency, expected) => {
+    expect(currencyDecimals(currency)).toBe(expected);
+    // The second read is remembered.
+    expect(currencyDecimals(currency)).toBe(expected);
   });
 });

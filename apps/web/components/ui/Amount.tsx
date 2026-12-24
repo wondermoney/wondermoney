@@ -6,10 +6,12 @@ import { maskMoneyParts } from "@/lib/privacy/mask";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { cn } from "@/lib/utils";
 import {
+  amountDecimals,
   FINANCIAL_VALUE_LAYOUT,
   getAmountClassName,
   getDeltaClassName,
   getThresholdClassName,
+  isCurrencyCode,
   normalizeFinancialLocale,
 } from "@/lib/utils/formatCurrency";
 import { TRUE_MINUS } from "@/lib/utils/formatPercentage";
@@ -73,17 +75,15 @@ export interface AmountProps {
   /** Overrides the locale from context. Mostly for tests. */
   locale?: string;
   /**
-   * Fraction digits, when a surface genuinely wants something other than 2 —
-   * whole-euro budget columns are the usual case. Both default to 2; passing
-   * only `maximumFractionDigits: 0` also pulls the minimum down, since asking
-   * for no decimals and getting `€1,250.00` is never what was meant.
+   * Fraction digits, when a surface genuinely wants something other than the
+   * currency's own (2 for EUR, 0 for JPY, 3 for KWD): whole-euro budget columns
+   * and unit prices are the usual cases. Passing only
+   * `maximumFractionDigits: 0` also pulls the minimum down, since asking for no
+   * decimals and getting `€1,250.00` is never what was meant.
    */
   minimumFractionDigits?: number;
   maximumFractionDigits?: number;
 }
-
-const isCurrencyCode = (currency: string | null): currency is string =>
-  currency !== null && /^[A-Z]{3}$/.test(currency);
 
 export function Amount({
   value,
@@ -136,7 +136,11 @@ export function Amount({
     );
   }
 
-  const fractionDigits = maximumFractionDigits ?? 2;
+  const ownDigits = amountDecimals(currency);
+  const fractionDigits = amountDecimals(currency, {
+    minimumFractionDigits,
+    maximumFractionDigits,
+  });
   // A zero shown with a minus ("−€0.00") reads as money out: a negated 0, or an
   // amount smaller than the last digit shown, displays as an unsigned zero.
   const shown =
@@ -147,7 +151,7 @@ export function Amount({
       ? { style: "currency" as const, currency }
       : { style: "decimal" as const }),
     minimumFractionDigits:
-      minimumFractionDigits ?? Math.min(2, fractionDigits),
+      minimumFractionDigits ?? Math.min(ownDigits, fractionDigits),
     maximumFractionDigits: fractionDigits,
     signDisplay: signed ? ("exceptZero" as const) : ("auto" as const),
   }).formatToParts(shown);

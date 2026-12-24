@@ -137,9 +137,7 @@ export function NetWorthHistoryReport() {
             }
             tooltipValueFormatter={(value) => (
               <span className="font-mono whitespace-nowrap tabular-nums">
-                {formatAmountText(Number(value), currencyKey, {
-                  maximumFractionDigits: 2,
-                })}
+                {formatAmountText(Number(value), currencyKey)}
               </span>
             )}
           />

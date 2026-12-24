@@ -11,7 +11,6 @@ import {
   cashflowScale,
   measureGeometry,
   monthComparisonRange,
-  monthPosition,
   monthSummary,
   netWorthChanges,
   overPlanLines,
@@ -109,25 +108,6 @@ test("a month with no categories plans and spends nothing", () => {
     { planned: 0, spent: 0, left: 0 },
   );
   assert.equal(summary.isOverspent, false);
-});
-
-/* ---------- where today sits in the month ---------- */
-
-test("today's position counts the whole of today as gone", () => {
-  const position = monthPosition(new Date(2026, 9, 25, 9, 30));
-
-  assert.equal(position.day, 25);
-  assert.equal(position.daysInMonth, 31);
-  assert.equal(position.daysLeft, 6);
-  close(position.fraction, 25 / 31, "fraction");
-});
-
-test("today's position knows a leap February", () => {
-  const position = monthPosition(new Date(2028, 1, 29));
-
-  assert.equal(position.daysInMonth, 29);
-  assert.equal(position.daysLeft, 0);
-  close(position.fraction, 1, "fraction");
 });
 
 /* ---------- the measure ---------- */

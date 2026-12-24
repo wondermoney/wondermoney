@@ -4,7 +4,6 @@ import {
   balanceSheet,
   cashflowScale,
   chartScale,
-  daysLeftInMonth,
   formatCompactMoney,
   formatPercentagePoints,
   formatSavingsRate,
@@ -159,12 +158,11 @@ describe('home model', () => {
     expect(due.map((item: { loanKey: number }) => item.loanKey)).toEqual([3, 1])
   })
 
-  it('reports the oldest refresh and counts the days left', () => {
+  it('reports the oldest refresh', () => {
     const now = new Date('2026-11-05T12:00:00.000Z')
     const oldest = oldestRefresh([{ refreshedAt: '2026-11-04T10:00:00.000Z' }, { refreshedAt: null }, { refreshedAt: '2026-11-05T11:00:00.000Z' }], now)
     expect(oldest?.toISOString()).toBe('2026-11-04T10:00:00.000Z')
     expect(oldestRefresh([{ refreshedAt: null }], now)).toBeNull()
-    expect(daysLeftInMonth(today)).toBe(25)
   })
   it('tolerates partial or missing data instead of throwing', () => {
     expect(balanceSheet(undefined)).toEqual({ own: [], owe: [], ownTotal: 0, oweTotal: 0 })

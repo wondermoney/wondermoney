@@ -142,7 +142,6 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
-        maximumFractionDigits: 2,
       },
       changeValue: isAggregate
         ? t("portfolio-count", { count: summary.portfolioCount ?? 0 })
@@ -155,7 +154,6 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
-        maximumFractionDigits: 2,
         signDisplay: "always",
       },
       changeType: gainLossChangeType,
@@ -171,7 +169,6 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
-        maximumFractionDigits: 2,
         signDisplay: "always",
       },
       changeType: unrealizedGainsChangeType,
@@ -183,7 +180,6 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
-        maximumFractionDigits: 2,
         signDisplay: "always",
       },
       changeType: realizedGainsChangeType,

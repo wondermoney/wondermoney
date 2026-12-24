@@ -22,7 +22,8 @@ export type OverviewRow = {
   spent: number;
   budgeted: number;
   remaining: number;
-  remainingPercentage: number;
+  /** Null when there is no plan to measure against: the amount shows alone. */
+  remainingPercentage: number | null;
 };
 
 interface BudgetOverviewTableProps {
@@ -91,8 +92,10 @@ const BudgetOverviewTable: React.FC<BudgetOverviewTableProps> = ({
       ),
       cell: ({ row, getValue }) => (
         <CellNumeric>
-          <Amount value={getValue()} currency={currency} /> (
-          {formatPercentage(row.original.remainingPercentage)})
+          <Amount value={getValue()} currency={currency} />
+          {row.original.remainingPercentage === null
+            ? null
+            : ` (${formatPercentage(row.original.remainingPercentage)})`}
         </CellNumeric>
       ),
     }),

@@ -1,3 +1,5 @@
+import { amountDecimals } from "@/lib/utils/formatCurrency";
+
 function normalizeGoalLocale(locale: string): string {
   return locale === "pt" ? "pt-PT" : locale;
 }
@@ -7,10 +9,11 @@ export function formatGoalCurrency(
   currency: null | string | undefined,
   locale: string,
 ): string {
+  const decimals = amountDecimals(currency);
   return new Intl.NumberFormat(normalizeGoalLocale(locale), {
     currency: currency ?? undefined,
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
     style: currency ? "currency" : "decimal",
   }).format(value);
 }

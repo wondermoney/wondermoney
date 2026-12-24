@@ -20,9 +20,10 @@ import { cn } from "@/lib/utils";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
+  shareOf,
 } from "@/lib/utils/budget";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+import { useFormatShare } from "@/lib/utils/useFormatShare";
 import { useBreakpoint } from "@/lib/utils/useTailwindBreakpoints";
 
 import { Button } from "../ui/button";
@@ -60,7 +61,7 @@ const monthlyIncomeOf = (budget: BudgetFull) =>
 
 const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const t = useTranslations();
-  const formatPercentage = useFormatPercentage();
+  const formatShare = useFormatShare();
   const formatCurrency = useFormatCurrency();
   const locale = useLocale();
   const router = useRouter();
@@ -118,13 +119,13 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         const { totalPlanned, totalAvailable, totalSpent } =
           calculatePlannedAndSpentValue(rows);
         // Spent against what the month may spend: plan plus rollover.
-        const progress =
-          totalAvailable > 0 ? (totalSpent / totalAvailable) * 100 : 0;
+        const progress = shareOf(totalSpent, totalAvailable);
 
         return {
           totalSpent,
           totalBudgeted: totalPlanned,
           progress,
+          isOverBudget: totalSpent > totalAvailable,
         };
       }),
     [budgets],
@@ -293,7 +294,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
         header: t("progress"),
         id: "progress",
         cell: ({ row }) => {
-          const { progress, totalSpent, totalBudgeted } =
+          const { progress, isOverBudget, totalSpent, totalBudgeted } =
             budgetStats[row.index];
 
           // At 0% this was an empty grey track with `0%` floated off to its
@@ -322,8 +323,10 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             );
           }
 
-          const progressCapped = Math.min(progress, 100);
-          const isOverBudget = progress > 100;
+          // With nothing left to spend by a carried overspend there is no
+          // share to print, only a full bar and the words.
+          const progressCapped =
+            progress === null ? 100 : Math.min(progress * 100, 100);
           return (
             <div className="flex items-center gap-2">
               {/* The bar restates the percentage beside it, so it is hidden
@@ -341,7 +344,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
                   isOverBudget && "text-destructive-text",
                 )}
               >
-                {formatPercentage(progress / 100)}
+                {formatShare(progress)}
                 {/* Over budget was carried by the red fill alone. The figure
                     passing 100% is the visible non-colour cue; this is the
                     audible one. */}
@@ -356,7 +359,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       ...(isDesktop ? desktopColumns : []),
     ],
     [
-      formatPercentage,
+      formatShare,
       columnHelper,
       t,
       budgetStats,

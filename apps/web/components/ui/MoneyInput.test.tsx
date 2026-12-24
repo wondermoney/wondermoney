@@ -39,6 +39,24 @@ function renderMoneyInput(node: React.ReactElement, locale = "en") {
 }
 
 describe("MoneyInput", () => {
+  it("hints the decimals of its currency, and leaves a stored amount as it is", () => {
+    renderMoneyInput(
+      <>
+        <MoneyInput aria-label="Yen" currency="JPY" />
+        <MoneyInput aria-label="Dinars" currency="KWD" />
+        <MoneyInput aria-label="Euros" currency="EUR" />
+        <MoneyInput aria-label="Stored" currency="JPY" value={12.345} readOnly />
+      </>,
+    );
+
+    const field = (label: string) =>
+      screen.getByLabelText<HTMLInputElement>(label);
+    expect(field("Yen").placeholder).toBe("0");
+    expect(field("Dinars").placeholder).toBe("0.000");
+    expect(field("Euros").placeholder).toBe("0.00");
+    expect(field("Stored").value).toBe("12.345");
+  });
+
   it("shows the quiet result while the text is an expression", async () => {
     const user = userEvent.setup();
     renderMoneyInput(<ControlledMoneyInput onEvaluated={() => {}} />);

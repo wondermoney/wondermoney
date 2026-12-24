@@ -1,4 +1,27 @@
-const isCurrencyCode = (currency: string) => /^[A-Z]{3}$/.test(currency);
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
+
+export const isCurrencyCode = (
+  currency: string | null | undefined,
+): currency is string =>
+  typeof currency === "string" && /^[A-Z]{3}$/.test(currency);
+
+/**
+ * The most decimals an amount shows: the caller's when it asks for some (a
+ * whole or compact figure, a unit price), else as many as its currency has
+ * (none for JPY, three for KWD). Two when the currency is not known.
+ */
+export const amountDecimals = (
+  currency: string | null | undefined,
+  options: Pick<
+    Intl.NumberFormatOptions,
+    "minimumFractionDigits" | "maximumFractionDigits"
+  > = {},
+) =>
+  options.maximumFractionDigits ??
+  Math.max(
+    isCurrencyCode(currency) ? currencyDecimals(currency) : 2,
+    options.minimumFractionDigits ?? 0,
+  );
 
 export const normalizeFinancialLocale = (locale?: string) =>
   locale === "pt" ? "pt-PT" : locale;
@@ -86,9 +109,9 @@ const formatCurrencyValue = (
   return new Intl.NumberFormat(normalizeFinancialLocale(locale), {
     style: "currency",
     notation: "standard",
-    maximumFractionDigits: 2,
     currency,
     ...options,
+    maximumFractionDigits: amountDecimals(currency, options),
   }).format(val);
 };
 
@@ -108,10 +131,11 @@ export const formatCurrencyForScreenReader = (
   const style: Intl.NumberFormatOptions = isCurrencyCode(currency)
     ? { style: "currency", currency, currencyDisplay: "name" }
     : {};
+  const decimals = amountDecimals(currency, options);
   return new Intl.NumberFormat(normalizeFinancialLocale(locale), {
     ...style,
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
+    minimumFractionDigits: decimals,
     ...options,
+    maximumFractionDigits: decimals,
   }).format(val);
 };

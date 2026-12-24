@@ -42,6 +42,7 @@ import {
   convertBudgetTemplatesIntoRows,
   getBudgetRowMonthlyBudgetedTotal,
   getMonthlyBudgetedValue,
+  shareOf,
 } from "@/lib/utils/budget";
 import {
   applyBudgetAmountSuggestionsToBudgetRows,
@@ -169,10 +170,7 @@ export default function CategoriesPage() {
   }, [currentBudgetRows]);
 
   const budgetRemaining = averageMonthlyIncome - totalMonthlyExpenses;
-  const budgetUtilization =
-    averageMonthlyIncome > 0
-      ? (totalMonthlyExpenses / averageMonthlyIncome) * 100
-      : 0;
+  const budgetUtilization = shareOf(totalMonthlyExpenses, averageMonthlyIncome);
 
   const topCategories = useMemo(() => {
     if (!currentBudgetRows) return { highest: [], lowest: [] };
@@ -474,9 +472,13 @@ export default function CategoriesPage() {
               // A remaining budget is a level that means something different
               // once it goes negative, so it is marked on the breach side only.
               tone="threshold"
-              helper={`${formatPercentage(budgetUtilization / 100, {
-                maximumFractionDigits: 1,
-              })} ${t("budget-utilization").toLowerCase()}`}
+              helper={
+                budgetUtilization === null
+                  ? undefined
+                  : `${formatPercentage(budgetUtilization, {
+                      maximumFractionDigits: 1,
+                    })} ${t("budget-utilization").toLowerCase()}`
+              }
               help={{
                 tooltip:
                   getBudgetRemainingStatus() === "negative"
