@@ -15,7 +15,7 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h2 className="text-foreground text-sm font-medium">{title}</h2>
+      <h2 className="text-foreground text-lg font-semibold tracking-tight">{title}</h2>
       {actions ? (
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       ) : null}

@@ -10,7 +10,7 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn("bg-muted/50 [&_tr]:border-b", className)}
+    className={cn("[&_tr]:border-b", className)}
     {...props}
   />
 ));

@@ -146,7 +146,7 @@ const PortfolioMetrics: React.FC<PortfolioMetricsProps> = ({ metrics }) => {
   };
 
   return (
-    <section className="border-foreground border-t-2 pt-4">
+    <section className="border-border border-t pt-6 sm:pt-8">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-foreground text-lg font-semibold tracking-tight">

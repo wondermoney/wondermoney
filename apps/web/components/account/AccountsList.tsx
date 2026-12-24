@@ -535,7 +535,7 @@ export default function AccountsList({
         )}
       </div>
       {/* Total footer */}
-      <div className="border-foreground flex items-center justify-between border-t py-3">
+      <div className="border-border flex items-center justify-between border-t py-3">
         <span className="text-muted-foreground text-sm font-medium">
           {t("total")}
         </span>

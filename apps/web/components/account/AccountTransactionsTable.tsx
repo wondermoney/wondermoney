@@ -1767,7 +1767,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               <div
                 className={cn(
                   "my-2 hidden flex-col gap-2 md:flex",
-                  isLedger && "border-foreground my-0 border-t-2 pt-3 pb-1",
+                  isLedger && "border-border my-0 border-t pt-3 pb-1",
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -1826,7 +1826,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               <div
                 className={cn(
                   "flex flex-col gap-2 md:hidden",
-                  isLedger && "border-foreground border-t-2 pt-3",
+                  isLedger && "border-border border-t pt-3",
                 )}
               >
                 <div className="flex flex-row items-center gap-2">

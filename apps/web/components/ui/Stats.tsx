@@ -146,7 +146,7 @@ export default function Stats({
                   primaryOnMobile && "max-sm:order-2 max-sm:mt-1",
                 )}
               >
-                <div className="text-foreground font-mono text-xl font-medium tracking-tight whitespace-nowrap sm:text-2xl">
+                <div className="text-foreground font-mono text-lg whitespace-nowrap">
                   {item.value != null ? (
                     <NumberFlow
                       locales={numberLocale}

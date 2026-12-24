@@ -206,7 +206,7 @@ export function LatestTransactionsSection({
           {t("caption", { count: transactions.length })}
         </caption>
         <thead className="hidden md:table-header-group">
-          <tr className="border-foreground text-muted-foreground border-b text-left text-xs">
+          <tr className="border-border text-muted-foreground border-b text-left text-xs">
             <th scope="col" className="pr-4 pb-2 font-medium">
               {t("date")}
             </th>

@@ -24,7 +24,7 @@ export default function GoalFundingPanel({
   const c = currencyFor(goal);
 
   return (
-    <section className="border-foreground space-y-4 border-t-2 pt-4">
+    <section className="border-border space-y-4 border-t pt-6 sm:pt-8">
       <h2 className="text-foreground text-lg font-semibold tracking-tight">
         {t("goals.monthly-contribution")}
       </h2>

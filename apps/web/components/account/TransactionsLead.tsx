@@ -125,7 +125,7 @@ export function TransactionsLead({
           )}
         >
           <dt className="text-muted-foreground text-sm">{t("money-in")}</dt>
-          <dd className="mt-1 text-2xl font-medium tracking-tight">
+          <dd className="mt-1 text-lg">
             {figure(
               flows.isPending,
               <Amount
@@ -145,7 +145,7 @@ export function TransactionsLead({
           )}
         >
           <dt className="text-muted-foreground text-sm">{t("money-out")}</dt>
-          <dd className="mt-1 text-2xl font-medium tracking-tight">
+          <dd className="mt-1 text-lg">
             {figure(
               flows.isPending,
               <Amount

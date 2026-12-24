@@ -117,7 +117,7 @@ export function GoalsClient() {
 
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-1">
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+          <h1 className="text-foreground text-base font-medium">
             {t("goals.title")}
           </h1>
           <p className="text-muted-foreground max-w-2xl text-sm">
@@ -179,7 +179,7 @@ export function GoalsClient() {
               ) : null}
               {/* A ruled ledger of goals, one per row, each drawn against
                   its own target. */}
-              <ul className="border-foreground divide-border divide-y border-t-2">
+              <ul className="border-border divide-border divide-y border-t">
                 {goals.map((goal) => (
                   <li key={goal.goalKey}>
                     <GoalCard goal={goal} />

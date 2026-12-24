@@ -92,7 +92,7 @@ export default function DebtPayoffPanel({
   ];
 
   return (
-    <section className="border-foreground space-y-5 border-t-2 pt-4">
+    <section className="border-border space-y-5 border-t pt-6 sm:pt-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-foreground text-lg font-semibold tracking-tight">
           {t("goals.debt-payoff-plan")}

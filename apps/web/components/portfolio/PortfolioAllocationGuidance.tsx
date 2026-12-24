@@ -19,7 +19,7 @@ const PortfolioAllocationGuidance: React.FC<
   }
 
   return (
-    <section className="border-foreground flex flex-col gap-1 border-t-2 pt-4">
+    <section className="border-border flex flex-col gap-1 border-t pt-6 sm:pt-8">
       <Text className="text-sm">{guidanceText}</Text>
       <Text className="text-muted-foreground text-xs">
         {t("portfolio-allocation-guidance-disclaimer")}

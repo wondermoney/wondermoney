@@ -166,6 +166,12 @@ export function Amount({
           <span key={index} className="text-muted-foreground">
             {part.value}
           </span>
+        ) : part.type === "group" && part.value.trim() === "" ? (
+          // A space between thousands takes a whole character in the mono face
+          // and splits the figure in two; tightened, it reads as one number.
+          <span key={index} className="tracking-[-0.35em]">
+            {part.value}
+          </span>
         ) : (
           part.value
         ),

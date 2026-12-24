@@ -33,7 +33,7 @@ export function ReportCard({
       role="region"
       aria-labelledby={titleId}
       className={cn(
-        "border-foreground flex min-w-0 flex-col border-t-2 pt-4",
+        "border-border flex min-w-0 flex-col border-t pt-6 sm:pt-8",
         className,
       )}
       {...props}

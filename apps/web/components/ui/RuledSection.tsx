@@ -4,8 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
- * A ruled block: a heavy rule above the head instead of a card around the
- * content, so the page reads as one statement rather than a wall of boxes.
+ * A section of a page: one hairline above its title instead of a card around
+ * its content, so the page reads as one statement rather than a wall of boxes.
  */
 export function Section({
   id,
@@ -27,7 +27,7 @@ export function Section({
     <section
       aria-labelledby={id}
       aria-busy={busy || undefined}
-      className={cn("border-foreground min-w-0 border-t-2 pt-4", className)}
+      className={cn("border-border min-w-0 border-t pt-6 sm:pt-8", className)}
     >
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <h2

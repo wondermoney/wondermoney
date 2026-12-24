@@ -210,7 +210,7 @@ export default function BudgetMonthClient({
         ) : null}
       </div>
       <div className="flex flex-col gap-4">
-        <div className="border-foreground flex min-h-96 flex-col justify-center gap-3 border-t-2 pt-2">
+        <div className="border-border flex min-h-96 flex-col justify-center gap-3 border-t pt-2">
           <BudgetTableMonth
             budget={data ?? []}
             budgetKey={budgetKey}

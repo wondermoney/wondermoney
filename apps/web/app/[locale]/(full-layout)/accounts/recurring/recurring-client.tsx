@@ -333,7 +333,7 @@ export default function RecurringClient({
   const calendar = (
     <section className="space-y-3">
       <div className="space-y-1">
-        <Heading variant="h2" className="text-xl">
+        <Heading variant="h2" className="text-lg">
           {t("calendar")}
         </Heading>
         <Text variant="mutedText" className="text-muted-foreground">
@@ -405,7 +405,7 @@ export default function RecurringClient({
           <div className="space-y-2">
             <Heading
               variant="h1"
-              className="text-3xl font-semibold lg:text-3xl"
+              className="text-base font-medium lg:text-base"
             >
               {t("title")}
             </Heading>
@@ -467,7 +467,7 @@ export default function RecurringClient({
           {reviewItems.length > 0 ? (
             <section id="recurring-review" className="scroll-mt-6 space-y-3">
               <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
+                <Heading variant="h2" className="text-lg">
                   {t("needsReview")}
                 </Heading>
                 <Text variant="mutedText" className="text-muted-foreground">
@@ -534,7 +534,7 @@ export default function RecurringClient({
           <div className="grid gap-6 xl:grid-cols-2">
             <section className="space-y-3">
               <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
+                <Heading variant="h2" className="text-lg">
                   {t("upcoming")}
                 </Heading>
                 <Text variant="mutedText" className="text-muted-foreground">
@@ -558,7 +558,7 @@ export default function RecurringClient({
 
             <section className="space-y-3">
               <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
+                <Heading variant="h2" className="text-lg">
                   {t("categoryImpact")}
                 </Heading>
                 <Text variant="mutedText" className="text-muted-foreground">
@@ -585,7 +585,7 @@ export default function RecurringClient({
           {tableItems.length > 0 ? (
             <section className="space-y-3">
               <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
+                <Heading variant="h2" className="text-lg">
                   {t("paymentHistory")}
                 </Heading>
                 <Text variant="mutedText" className="text-muted-foreground">
