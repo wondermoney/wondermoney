@@ -36,7 +36,10 @@ import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
-import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
+import {
+  editedAmount,
+  effectiveAmount,
+} from "@/lib/account/transaction-reimbursement";
 import { amountToUnits, toSplitRequest } from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
@@ -168,10 +171,10 @@ export function AccountTransactionEditSheet({
         : Number(watchedAmount ?? rowAmount);
     return amountToUnits(
       typed !== null && Number.isFinite(typed) && typed !== 0
-        ? typed
+        ? editedAmount(transaction, typed)
         : rowAmount,
     );
-  }, [locale, rowAmount, watchedAmount]);
+  }, [locale, rowAmount, transaction, watchedAmount]);
   const split = useSplitDraft(transaction, splitTotalUnits);
   const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
@@ -200,7 +203,8 @@ export function AccountTransactionEditSheet({
   const [isTransfer, setIsTransfer] = useState(initialTransfer);
   const [transferDestination, setTransferDestination] =
     useState<TransferDestination | null>(initialDestination);
-  // The row's direction is its stored amount's sign: an amount edit cannot flip it.
+  // The row's direction is its stored amount's sign. An amount edit keeps the direction from before
+  // any edit, so it changes this one only on a row an earlier edit, or the bank, turned around.
   const transferEdit = buildTransferEdit(
     {
       amount: rowAmount,
@@ -234,7 +238,8 @@ export function AccountTransactionEditSheet({
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     // Only what changed is sent: an unchanged amount or tag list is no request.
-    const amountChanged = data.updatedAmount !== rowAmount;
+    const updatedAmount = editedAmount(transaction, data.updatedAmount);
+    const amountChanged = updatedAmount !== rowAmount;
     const dateChanged =
       savedDate !== undefined && data.transactionDate !== savedDate;
     const notes = data.notes?.trim() || null;
@@ -252,7 +257,7 @@ export function AccountTransactionEditSheet({
       if (amountChanged) {
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
-          updatedAmount: data.updatedAmount,
+          updatedAmount,
         });
         saved.amount = true;
       }

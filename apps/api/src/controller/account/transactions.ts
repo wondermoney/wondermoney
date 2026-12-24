@@ -456,7 +456,7 @@ async function applyLockedTransactionUpdate(transaction: Transaction, body: Para
 
 async function applyTransactionUpdate(
   initialTransaction: Transaction,
-  { attributedAppuserKey, categoryKey, description, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { attributedAppuserKey, categoryKey, description, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
   { tenant, tenantKey, user }: AuthedContext,
   amountEditEm?: EntityManager,
 ) {
@@ -466,6 +466,7 @@ async function applyTransactionUpdate(
   if (amountEditEm && (transactionType !== undefined || transferDestination !== undefined || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
+  const updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
   if (updatedAmount !== undefined) {
     if (exceedsUneditedAmount(transaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
     const repayments = await em.find(
@@ -826,7 +827,17 @@ export async function deleteTransaction(req: Request, res: Response) {
   return res.sendStatus(204);
 }
 
-/** The amount before any user edit bounds an edit: same sign, no larger in magnitude. */
+/**
+ * An edit never changes a transaction's direction: the amount takes the sign it had before any
+ * edit. Released mobile versions send the size alone, "45" for an expense of 50. A row that had no
+ * amount has no direction to keep.
+ */
+function withUneditedSign(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, amount: number): number {
+  const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? 0;
+  return unedited * amount < 0 ? -amount : amount;
+}
+
+/** The amount before any user edit bounds an edit, which has its sign ({@link withUneditedSign}): no larger in magnitude. */
 function exceedsUneditedAmount(transaction: Pick<Transaction, 'settlementAmount' | 'uneditedSettlementAmount'>, updatedAmount: number): boolean {
   const unedited = transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
   if (unedited == null) return false;

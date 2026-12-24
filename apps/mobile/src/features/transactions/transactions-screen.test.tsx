@@ -478,7 +478,35 @@ describe('TransactionsScreen', () => {
       expect(input.props.value).toBe('12,5')
       await fireEvent.changeText(input, '-1.234,56')
       await fireEvent.press(view.getByRole('button', { name: i18n.t('transactions.saveAmount') }))
-      expect(editAmount).toHaveBeenCalledWith(41, '-1234.56', undefined)
+      expect(editAmount).toHaveBeenCalledWith(41, '1234.56', undefined)
+    })
+
+    const expense = { ...transactionFixture, appuserSettlementAmount: -50, settlementAmount: -50 }
+    it.each([
+      { name: 'an expense typed as shown', item: expense, typed: '45', sent: '-45' },
+      { name: 'an expense typed with its sign', item: expense, typed: '-45', sent: '-45' },
+      { name: 'an expense brought to zero', item: expense, typed: '-0', sent: '0' },
+      { name: 'income typed with a minus', item: transactionFixture, typed: '-9.99', sent: '9.99' },
+      { name: 'an expense an earlier edit turned into income', item: { ...expense, appuserSettlementAmount: 45, editedSettlementAmount: 45, settlementAmount: 45, uneditedSettlementAmount: -50 }, typed: '-45', sent: '-45' },
+      { name: 'a row that had no amount', item: { ...transactionFixture, appuserSettlementAmount: 0, settlementAmount: 0 }, typed: '-3', sent: '-3' },
+    ])('sends $name with the direction of the transaction', async ({ item, typed, sent }) => {
+      const { view, editAmount } = await renderLoaded([item])
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), typed)
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, sent, undefined)
+    })
+
+    it('sends nothing when the amount typed is the one stored, with its sign or without', async () => {
+      const { view, editAmount } = await renderLoaded([expense])
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      expect(view.getByLabelText('Transaction amount').props.value).toBe('50')
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '-50')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).not.toHaveBeenCalled()
+      expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
     })
 
     it('evaluates an expression typed into the amount editor', async () => {
