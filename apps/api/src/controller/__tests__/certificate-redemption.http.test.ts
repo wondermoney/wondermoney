@@ -69,7 +69,7 @@ describe('recording a savings certificate redemption over HTTP', () => {
     expect(gains.body.disposals).toMatchObject([{ costBasis: 10_000, proceeds: 10_500.5, realizedGain: 500.5 }]);
   });
 
-  it.each([0, -5, 'ten'])('refuses %s as the amount received', async (amountReceived) => {
+  it.each([0, -5, 'ten', 0.00001, 1e14])('refuses %s as the amount received', async (amountReceived) => {
     expect((await record({ amountReceived })).status).toBe(400);
   });
 

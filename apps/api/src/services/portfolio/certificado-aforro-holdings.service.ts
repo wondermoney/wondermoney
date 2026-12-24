@@ -128,8 +128,9 @@ function accrueCertificateLot(lot: HoldingBatch, terms: CertificateTerms, until:
 /**
  * What `principal` of `lots` (oldest first, as a sale takes them) is worth in euros on the day of
  * `asOfDate`, to the cent, from the accrual the holdings show ({@link accrueCertificateLot}). A
- * static series is worth its principal, as there. Null when the lots hold less than `principal`,
- * or when one of them can't be valued.
+ * static series has no estimate: its interest isn't worked out, and its principal alone would pass
+ * for a redemption that earned nothing. Null too when the lots hold less than `principal`, or when
+ * one of them can't be valued.
  */
 export async function estimateCertificateLotsValue(lots: HoldingBatch[], principal: number, asOfDate: Date, em: EntityManager): Promise<null | number> {
   const taken: HoldingBatch[] = [];
@@ -142,11 +143,11 @@ export async function estimateCertificateLotsValue(lots: HoldingBatch[], princip
     taken.push({ ...lot, remaining_batch: Number(consumed) });
     left = left.minus(consumed);
   }
-  if (taken.length === 0 || left.gt(0)) return null;
+  if (taken.length === 0 || left.gt(0) || taken.some((lot) => isStaticSeries(lot.financial_asset_symbol))) return null;
 
   const terms = await loadCertificateTerms(taken, em);
   try {
-    const value = taken.reduce((sum, lot) => sum.plus(isStaticSeries(lot.financial_asset_symbol) ? big(lot.remaining_batch) : big(accrueCertificateLot(lot, terms, asOfDate).accruedValue)), big(0));
+    const value = taken.reduce((sum, lot) => sum.plus(big(accrueCertificateLot(lot, terms, asOfDate).accruedValue)), big(0));
     return roundDisplay(value);
   } catch (error) {
     logger.warn({ error, symbol: taken[0]?.financial_asset_symbol }, 'Could not estimate what redeeming a Savings Certificate pays');

@@ -146,6 +146,23 @@ describe('redeeming a savings certificate', () => {
       await expect(stored(sale)).resolves.toMatchObject({ quantity: -4000, settlementAmount: -4000 });
     });
 
+    it('refuses another currency for an amount in euros, given now or before', async () => {
+      const before = await stored(sale);
+      await expect(edit(sale, { settlementCurrencyId: setup.usd.currencyKey })).rejects.toThrow(/euros/);
+      await expect(edit(sale, { amountReceived: 10_400, settlementCurrencyId: setup.usd.currencyKey })).rejects.toThrow(/euros/);
+      await expect(stored(sale)).resolves.toEqual(before);
+      await expect(trade(TYPES.SELL, '2026-12-18', 10, { amountReceived: 10.5, settlementCurrencyId: setup.usd.currencyKey })).rejects.toThrow(/euros/);
+    });
+
+    it('still saves a redemption kept in another currency for an app that gives no amount', async () => {
+      await edit(sale, { amountReceived: null, settlementCurrencyId: setup.usd.currencyKey });
+      await edit(sale, { financialTransactionTypeId: TYPES.SELL, notes: 'older app', quantity: 4000, settlementCurrencyId: setup.usd.currencyKey, unitPrice: 1 });
+      await expect(stored(sale)).resolves.toEqual({ quantity: -4000, settlementAmount: -4000, settlementUnitAmount: 1 });
+      await expect(edit(sale, { amountReceived: 4200.2 })).rejects.toThrow(/euros/);
+      await edit(sale, { amountReceived: 4200.2, settlementCurrencyId: eur.currencyKey });
+      await expect(stored(sale)).resolves.toMatchObject({ settlementAmount: -4200.2 });
+    });
+
     it('is a subscription at its principal when it turns into a purchase', async () => {
       await edit(sale, { financialTransactionTypeId: TYPES.BUY });
       await expect(stored(sale)).resolves.toEqual({ quantity: 10_000, settlementAmount: 10_000, settlementUnitAmount: 1 });
@@ -179,6 +196,11 @@ describe('redeeming a savings certificate', () => {
       await expect(estimate(10_000, '2026-12-18')).resolves.toMatchObject({ estimatedAmount: null });
       await expect(estimate(10_000, '2026-12-18', { transactionId: sale })).resolves.toEqual(whole);
       await expect(estimate(10_000, '2026-12-17')).resolves.toEqual(whole);
+    });
+
+    it.each(['CA-SERIE-A', 'CA-SERIE-B'])('is unknown for %s, whose interest the app does not work out', async (symbol) => {
+      await trade(TYPES.BUY, '2008-01-10', 1000, { financialAsset: await certificate(symbol) });
+      await expect(estimate(1000, '2026-12-18', { assetSymbol: symbol })).resolves.toEqual({ currencyCode: 'EUR', estimatedAmount: null });
     });
 
     it('is unknown for a certificate the app cannot value, or one not held', async () => {

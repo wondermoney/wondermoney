@@ -26,7 +26,10 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
         { financialTransactionTypeKey: 6, name: "OFFER" },
       ],
       brokers: [],
-      currencies: [{ currencyKey: 151, code: "EUR", description: "Euro" }],
+      currencies: [
+        { currencyKey: 151, code: "EUR", description: "Euro" },
+        { currencyKey: 152, code: "USD", description: "US Dollar" },
+      ],
     },
   }),
 }));
@@ -280,4 +283,10 @@ test("a subscription has no amount received", async () => {
   renderEditor({ ...redemption, financialTransactionTypeId: 1, quantity: "10000", settlementAmount: "10000" });
   assert.equal(screen.queryByLabelText("Amount received"), null);
   assert.ok(!Object.hasOwn(await savedBody(), "amountReceived"));
+});
+
+test("a redemption kept in another currency is saved in euros, as its amount is labelled", async () => {
+  estimateRedemptions(10344.6);
+  renderEditor({ ...redemption, settlementAmount: "-10000", settlementCurrencyId: 152 });
+  assert.equal(Number((await savedBody()).settlementCurrencyId), 151);
 });

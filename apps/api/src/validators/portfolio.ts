@@ -5,6 +5,7 @@ import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolio
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, FUTURE_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay, isTodayOrEarlierSomewhere } from '@service/portfolio/portfolio-date-bounds';
 import { parsePortfolioTransactionCursor, PORTFOLIO_TRANSACTION_CURSOR_PATTERN } from '@service/portfolio/portfolio-transaction-cursor';
 import { isSupportedTimeZone } from '@service/reports/report-months';
+import { roundMoney } from '@utils/money';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
 import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
@@ -39,12 +40,15 @@ export const getAssetPriceHistoryRequestSchema = z.object({
   query: z.object({ from: isoCalendarDate.optional(), to: isoCalendarDate.optional() }).strict(),
 });
 
+/** Well within the columns that hold a price or a trade's amount. */
+const MAX_PORTFOLIO_AMOUNT = 1_000_000_000_000;
+
 export const putAssetPriceOverrideRequestSchema = z.object({
   body: z.object({
     /** Must be the security's own currency; checked against the catalogue. */
     currency: z.string().trim().regex(/^[a-z]{3}$/i, 'Currency must be a three-letter code').transform((value) => value.toUpperCase()),
     note: z.string().trim().max(500).nullable().optional(),
-    price: z.number().positive('Price must be greater than zero').max(1_000_000_000_000),
+    price: z.number().positive('Price must be greater than zero').max(MAX_PORTFOLIO_AMOUNT),
   }).strict(),
   params: z.object({ date: priceOverrideDay, financialAssetKey: positiveIntId }),
 });
@@ -350,8 +354,10 @@ export const getPortfolioHistoryStatusRequestSchema = z.object({
   }),
 });
 
-/** What redeeming a savings certificate paid, in the settlement currency; `quantity` is the principal. */
-const amountReceived = finiteAmount.refine((value) => value > 0, 'Must be greater than zero');
+/** What redeeming a savings certificate paid, in euros, checked as it is stored; `quantity` is the principal. */
+const amountReceived = finiteAmount
+  .transform((value) => roundMoney(value))
+  .pipe(z.number().positive('Must be greater than zero').max(MAX_PORTFOLIO_AMOUNT));
 
 export const getCertificateRedemptionEstimateRequestSchema = z.object({
   params: z.object({

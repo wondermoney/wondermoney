@@ -31,15 +31,37 @@ export async function getRedemptionEstimate(
   return data;
 }
 
-/** Asks nothing while `request` is null. Never retried: the form waits for it, and works without. */
+/** How long the form waits for an estimate before going on without one. */
+const ESTIMATE_TIMEOUT_MS = 4_000;
+
+/** Rejects when the estimate takes too long, whatever the request is waiting on. */
+function getEstimateInTime(request: RedemptionEstimateRequest) {
+  let timer: ReturnType<typeof setTimeout>;
+  const tooLate = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("The redemption estimate took too long")),
+      ESTIMATE_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([getRedemptionEstimate(request), tooLate]).finally(() =>
+    clearTimeout(timer),
+  );
+}
+
+/**
+ * Asks nothing while `request` is null. Never asked again on its own (a retry, a return to the
+ * tab): the form waits for it, and works without.
+ */
 export default function useRedemptionEstimate(
   request: RedemptionEstimateRequest | null,
 ) {
   return useQuery({
     // Under "portfolio", which every trade refreshes.
     queryKey: ["portfolio", "redemption-estimate", request],
-    queryFn: () => getRedemptionEstimate(request!),
+    queryFn: () => getEstimateInTime(request!),
     enabled: request !== null,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 }

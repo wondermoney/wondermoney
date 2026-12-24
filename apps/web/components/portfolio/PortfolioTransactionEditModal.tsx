@@ -150,6 +150,9 @@ const PortfolioTransactionEditModal = (
     configsData?.financialTransactionTypes.find(
       (type) => Number(type.financialTransactionTypeKey) === Number(typeId),
     )?.name;
+  const euroCurrencyId = configsData?.currencies
+    .find((currency) => currency.code === "EUR")
+    ?.currencyKey.toString();
   // A redemption saved at its principal is one whose amount received was never given.
   const savedPrincipal = Math.abs(Number(data.quantity));
   const savedAmount = Math.abs(Number(data.settlementAmount ?? data.quantity));
@@ -242,7 +245,10 @@ const PortfolioTransactionEditModal = (
       quantity: formData.quantity,
       unitPrice: formData.unitPrice,
       financialTransactionTypeId: formData.financialTransactionTypeId,
-      settlementCurrencyId: formData.settlementCurrencyId,
+      // A redemption's amount is in euros, and its form offers no other currency.
+      settlementCurrencyId:
+        (isRedemption ? euroCurrencyId : undefined) ??
+        formData.settlementCurrencyId,
       brokerId: formData.brokerId
         ? Number.parseInt(formData.brokerId, 10)
         : null,

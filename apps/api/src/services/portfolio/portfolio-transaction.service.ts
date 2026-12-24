@@ -57,8 +57,8 @@ export interface CertificateRedemptionEstimate {
 
 interface CreateTransactionParams {
   /**
-   * What the redemption (SELL) of a savings certificate paid, in the settlement currency; its
-   * `quantity` is the principal redeemed. Absent: not known, recorded as the principal.
+   * What the redemption (SELL) of a savings certificate paid, in euros, which the settlement
+   * currency must then be; its `quantity` is the principal redeemed. Absent: not known, recorded as the principal.
    */
   amountReceived?: number;
   assetSymbol: string;
@@ -130,6 +130,7 @@ export const TRANSACTION_TYPE_CHANGE_MESSAGE =
   'A transaction can only change between buy and sell. To turn a trade into a dividend or back, delete it and record a new transaction.';
 
 const AMOUNT_RECEIVED_MESSAGE = 'amountReceived is only for the redemption (SELL) of a savings certificate';
+const AMOUNT_RECEIVED_CURRENCY_MESSAGE = 'The amount received for a savings certificate is in euros, so its settlement currency must be EUR';
 
 const TRADE_TYPE_NAMES: ReadonlySet<string | undefined> = new Set(['BUY', 'SELL']);
 
@@ -615,6 +616,7 @@ class PortfolioTransactionService {
     if (!settlementCurrency) {
       throw new NotFoundError('Currency not found');
     }
+    if (amountReceived !== undefined && settlementCurrency.code !== 'EUR') throw new BadRequestError(AMOUNT_RECEIVED_CURRENCY_MESSAGE);
 
     // Create transaction
     const financialTransaction = new FinancialTransaction();
@@ -787,7 +789,7 @@ class PortfolioTransactionService {
     // a valid Savings Certificate transaction (e.g. `{quantity: 5000, unitPrice: 1}`) could be
     // edited to `{quantity: 1, unitPrice: 5000}`, reproducing the same silent-wrong-valuation bug
     // via the update path.
-    const changesAmounts = [params.amountReceived, params.financialTransactionTypeId, params.quantity, params.unitPrice].some((value) => value !== undefined);
+    const changesAmounts = [params.amountReceived, params.financialTransactionTypeId, params.quantity, params.settlementCurrencyId, params.unitPrice].some((value) => value !== undefined);
     if (changesAmounts && transaction.financialAssetKey) await entityManager.populate(transaction.financialAssetKey, ['financialAssetTypeKey']);
     const isSavingsCertificate = changesAmounts && transaction.financialAssetKey?.financialAssetTypeKey?.name === SAVINGS_CERTIFICATE_TYPE_NAME;
     if (isSavingsCertificate && params.unitPrice !== undefined && params.unitPrice !== 1) {
@@ -819,6 +821,10 @@ class PortfolioTransactionService {
       }
       transaction.settlementCurrencyKey = currency;
     }
+    // An amount given now, or kept from before, is in euros. One at the principal was never given,
+    // and older apps may keep such a redemption in any currency.
+    const hasAmountReceived = isRedemption && (params.amountReceived != null || transaction.settlementAmount !== convertMoney(transaction.settlementUnitAmount, transaction.quantity));
+    if (hasAmountReceived && transaction.settlementCurrencyKey.code !== 'EUR') throw new BadRequestError(AMOUNT_RECEIVED_CURRENCY_MESSAGE);
 
     if (params.feeAmount !== undefined) {
       transaction.feeAmount = params.feeAmount ?? undefined;
