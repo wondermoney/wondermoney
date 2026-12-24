@@ -7995,12 +7995,16 @@
                 "type": "boolean",
                 "description": "True when none of the loans is yours, so `loanName` is a neutral label."
               },
+              "paused": {
+                "type": "boolean",
+                "description": "True while every repayment of the payment needs review: none reduces a loan, and the whole payment counts as spending."
+              },
               "principalAmount": {
                 "type": "number"
               },
               "spendingAmount": {
                 "type": "number",
-                "description": "Interest plus fees: the part that counts as spending."
+                "description": "The part that counts as spending: interest plus fees, or the whole payment while `paused` (0 when no exchange rate converts it; see `fxStatus`)."
               }
             },
             "required": [
@@ -8010,6 +8014,7 @@
               "loanKeys",
               "loanName",
               "loanNameHidden",
+              "paused",
               "principalAmount",
               "spendingAmount"
             ],

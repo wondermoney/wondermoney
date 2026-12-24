@@ -158,6 +158,7 @@
         "medium": "media",
         "manualAmount": "Inserisci gli importi dell’estratto del prestito in {currency}.",
         "abovePaymentAmount": "Il pagamento totale supera l’importo registrato dalla banca.",
+        "splitRefused": "Questa ripartizione non è compatibile con il prestito. Il capitale deve essere maggiore di zero e non può superare quanto è dovuto alla data del pagamento o in una data successiva.",
         "totalPayment": "Pagamento totale",
         "splitMismatch": "La somma di capitale, interessi e commissioni deve corrispondere al totale del pagamento.",
         "saveAllocation": "Salva ripartizione",

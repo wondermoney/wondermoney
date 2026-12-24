@@ -44,7 +44,8 @@ function account(accountKey: number, opts: { linked?: boolean; logoUrl?: null | 
 }
 
 function loanLink(transactionKey: number, loanKey: number, name: string, amounts: { feeAmount: number; interestAmount: number; principalAmount: number }) {
-  return { ...amounts, loanKey: { loanKey, name, ownerAppuserKey: { appuserKey: 1 } }, transactionKey: { transactionKey } };
+  const totalPaymentAmount = amounts.feeAmount + amounts.interestAmount + amounts.principalAmount;
+  return { ...amounts, loanKey: { currencyKey: eur, loanKey, name, ownerAppuserKey: { appuserKey: 1 } }, needsReview: false, totalPaymentAmount, transactionKey: { transactionKey } };
 }
 
 function request(overrides: Partial<TransactionListRequest> = {}): TransactionListRequest {
@@ -86,7 +87,7 @@ describe('listTransactions', () => {
   describe('loan repayments', () => {
     beforeEach(() => {
       db.many.set(Account, [account(1, { linked: true })]);
-      db.many.set(Transaction, [transaction(123, 1)]);
+      db.many.set(Transaction, [{ ...transaction(123, 1), settlementAmount: -500 }]);
     });
 
     it('attaches the repayment split of a live loan link', async () => {

@@ -158,6 +158,7 @@
         "medium": "média",
         "manualAmount": "Introduz os montantes do extrato do empréstimo em {currency}.",
         "abovePaymentAmount": "O pagamento total excede o montante registado pelo banco.",
+        "splitRefused": "Esta repartição não cabe no empréstimo. O capital tem de ser superior a zero e não pode exceder o que está em dívida na data do pagamento nem em qualquer data posterior.",
         "totalPayment": "Pagamento total",
         "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",

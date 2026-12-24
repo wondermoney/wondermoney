@@ -134,6 +134,17 @@ describe('TransactionsScreen', () => {
     expect(view.queryByText(/server label/)).not.toBeOnTheScreen()
   })
 
+  it.each([
+    ['in the reader’s currency', transactionFixture, 12.5, /^Car · needs review, all €12\.50 counts as spending$/],
+    ['in its own currency when no rate converts it', { ...unconvertedTransactionFixture, transactionMerchantKey: { name: 'Corner shop' } }, 0, /^Car · needs review, all ¥10,000 counts as spending$/],
+  ])('says the whole payment of a paused repayment counts as spending, %s', async (_case, transaction, spendingAmount, expected) => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'Car', paused: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount }
+    const { view } = await renderLoaded([{ ...transaction, loanRepayment } as typeof transactionFixture])
+    await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+    expect(view.getByText(expected)).toBeOnTheScreen()
+    expect(view.queryByText(/interest and fees/)).not.toBeOnTheScreen()
+  })
+
   it('opens the split editor from a row’s detail', async () => {
     const onSaveSplit = jest.fn().mockResolvedValue('success')
     const { view } = await renderLoaded([transactionFixture], {}, { onSaveSplit })

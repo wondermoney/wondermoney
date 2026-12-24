@@ -17,6 +17,7 @@ import { type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { accountAttributionDto, loadActiveMembers, transactionAttributionDto, type TransactionAttributionDto } from '@service/household/member-attribution';
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
+import { repaymentApplies } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
 import { awaitsAccountAmount } from '@service/transaction/balance-chain.service';
@@ -140,7 +141,7 @@ export async function listTransactions(request: TransactionListRequest) {
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
     };
-    const loanRepayment = summarizeLoanRepayments(loanRepayments.get(transaction.transactionKey) ?? [], viewer);
+    const loanRepayment = summarizeLoanRepayments(transaction, loanRepayments.get(transaction.transactionKey) ?? [], viewer);
     return loanRepayment ? { ...row, loanRepayment } : row;
   });
 
@@ -342,13 +343,20 @@ const UNNAMED_LOAN_REPAYMENT: Readonly<Record<AccountLocale, string>> = { en: 'L
  * stable name). Everyone who sees the transaction sees the split, which spending totals follow, but
  * a loan is its owner's alone: `loanName` names only the viewer's own loans. With none of theirs it
  * is a neutral label and `loanNameHidden` is true. The label and the keys are always sent, since
- * released apps refuse the whole page without a name and at least one key.
+ * released apps refuse the whole page without a name and at least one key. A payment whose repayments
+ * all need review is `paused` and spends its whole amount: 0 when no rate converts it, as in the
+ * totals, since the row's `fxStatus` tells a client to show the original amount.
  */
-function summarizeLoanRepayments(links: LoanRepaymentLink[], viewer: Appuser) {
+function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentLink[], viewer: Appuser) {
   if (links.length === 0) return null;
   const repayments = orderBy(links, [(repayment) => repayment.loanKey.loanKey]);
   const loanKeys = repayments.map((repayment) => repayment.loanKey.loanKey);
   const ownNames = repayments.filter((repayment) => repayment.loanKey.ownerAppuserKey.appuserKey === viewer.appuserKey).map((repayment) => repayment.loanKey.name);
+  const applied = repayments.filter((repayment) => repaymentApplies(repayment, transaction, repayment.loanKey));
+  const paused = applied.length === 0;
+  const spendingAmount = paused
+    ? Math.max(0, -(transaction.appuserSettlementAmount ?? 0))
+    : applied.reduce((sum, repayment) => sum + repayment.interestAmount + repayment.feeAmount, 0);
   const totals = repayments.reduce(
     (sum, repayment) => ({
       feeAmount: sum.feeAmount + repayment.feeAmount,
@@ -364,8 +372,9 @@ function summarizeLoanRepayments(links: LoanRepaymentLink[], viewer: Appuser) {
     loanKeys,
     loanName: ownNames.length > 0 ? ownNames.join(' | ') : UNNAMED_LOAN_REPAYMENT[accountLocale(viewer.language)],
     loanNameHidden: ownNames.length === 0,
+    paused,
     principalAmount: totals.principalAmount,
-    spendingAmount: totals.interestAmount + totals.feeAmount,
+    spendingAmount,
   };
 }
 

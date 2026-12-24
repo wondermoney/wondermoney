@@ -13,6 +13,8 @@ import {
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
+import { transactionDisplayAmount } from "./TransactionAmount";
+
 /** Loan context on hover, keyboard focus or tap, without increasing the row height. */
 export function TransactionLoanRepaymentInfo({
   transaction,
@@ -24,6 +26,8 @@ export function TransactionLoanRepaymentInfo({
   const [open, setOpen] = useState(false);
   const repayment = transaction.loanRepayment;
   if (!repayment) return null;
+  const { value, currency } = transactionDisplayAmount(transaction);
+  const total = formatCurrency(value ?? 0, currency);
 
   return (
     <TooltipProvider>
@@ -49,14 +53,14 @@ export function TransactionLoanRepaymentInfo({
                 <span className="font-mono whitespace-nowrap">{chunks}</span>
               ),
               loanName: repayment.loanName,
-              expense: formatCurrency(
-                repayment.spendingAmount,
-                transaction.appuserCurrencyKey.code,
-              ),
-              total: formatCurrency(
-                transaction.appuserSettlementAmount ?? 0,
-                transaction.appuserCurrencyKey.code,
-              ),
+              // A paused repayment spends the whole payment, in its own currency when no rate converts it.
+              expense: repayment.paused
+                ? formatCurrency(Math.abs(value ?? 0), currency)
+                : formatCurrency(
+                    repayment.spendingAmount,
+                    transaction.appuserCurrencyKey.code,
+                  ),
+              total,
             },
           )}
         </TooltipContent>
