@@ -34,6 +34,8 @@ export type GoalListItemViewModel = Readonly<{
   /** Web's `goalProgress`: the API's progress percentage, clamped 0..100; null when unknowable. */
   displayProgress: number | null
   fundedHistorically: number
+  /** What this month still lacks of the goal's contribution; null when unknown. */
+  monthlyShortfall: number | null
   /** The outstanding debt on a debt goal (projection, then the goal's own balance). */
   debtBalance: number | null
   /** The payoff projection on a debt goal, or null when the API sent none. */
@@ -86,6 +88,7 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
     isDebt: dto.type === 'debt_paydown',
     displayProgress: goalDisplayProgress(dto.targetAmount, dto.summary),
     fundedHistorically: dto.summary.fundedHistorically,
+    monthlyShortfall: dto.summary.monthlyShortfall,
     debtBalance: dto.summary.debtProjection?.currentBalance ?? dto.currentBalance ?? null,
     payoff: dto.summary.debtProjection
       ? { paysOff: dto.summary.debtProjection.paysOff, payoffDate: dto.summary.debtProjection.payoffDate }

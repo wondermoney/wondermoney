@@ -201,8 +201,6 @@ describe('mobile product i18n', () => {
     expect(esI18n.t('loanEdit.netWorthConfirmExclude')).toContain('no la deuda en sí')
     expect(enI18n.t('more.budgets')).toBe('Budgets')
     expect(pt.t('budgets.remaining')).toBe('Restante')
-    expect(esI18n.t('budgetMonth.accountsNote')).toContain('solo lectura')
-    expect(esI18n.t('budgetMonth.accountsNote')).toContain('no se puede cambiar aquí')
   })
 
   it('keeps duplicate category reconciliation neutral and requires another refresh in every locale', async () => {

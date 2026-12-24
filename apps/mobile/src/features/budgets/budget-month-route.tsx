@@ -1,6 +1,8 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 
+import { mapGoals } from '@/features/goals/goals-view-model'
+import { useGoals } from '@/features/goals/use-goals'
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetMonthScreen, type BudgetMonthViewState } from './budget-month-screen'
@@ -18,9 +20,10 @@ export function BudgetMonthRoute() {
   const year = parseBudgetPeriodPart(params.year)
   const month = parseBudgetPeriodPart(params.month)
   const query = useBudgetMonth(budgetId, year, month)
-  // Web's month page sets the month beside its year in an overview table; the year is the same
+  // Web's month page sets the whole year under the month; the year is the same
   // read the year route makes (shared query key), so switching views reuses it.
   const yearQuery = useBudgetYear(budgetId, year)
+  const goals = useGoals()
   const suggestionsQuery = useBudgetSuggestions(budgetId, year, month)
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
@@ -35,7 +38,7 @@ export function BudgetMonthRoute() {
   else if (query.data && year !== null && month !== null) {
     state = {
       status: query.isRefreshFailure ? 'refresh-error' : 'loaded',
-      budget: mapBudget(query.data.budget, t, { year, month }),
+      budget: mapBudget({ ...query.data.budget, rolloverComplete: query.data.rolloverComplete }, t, { year, month }),
       hasPrevious: query.data.hasPreviousMonth,
       hasNext: query.data.hasNextMonth,
       refreshing: query.isRefreshing,
@@ -56,12 +59,17 @@ export function BudgetMonthRoute() {
   return <BudgetMonthScreen
     state={state}
     yearTotals={yearTotals}
+    completeness={query.data?.completeness}
+    yearCompleteness={yearQuery.data?.completeness}
+    goals={goals.data ? mapGoals(goals.data) : undefined}
+    onOpenGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}
+    onOpenGoals={() => router.push('/goals')}
     suggestions={suggestions}
     categoryPending={anyCategoryMutationPending}
     onSaveCategory={async (categoryId, value) => { if (budgetId === null || year === null || month === null) return; await categoryMutation.mutateAsync({ budgetId, year, month, categoryId, value }) }}
     onRemoveCategory={async (categoryId, scope) => { if (budgetId === null || year === null || month === null) return; await categoryDeleteMutation.mutateAsync({ budgetId, categoryId, scope, year, month }) }}
      onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
-    onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch()]) }}
+    onRetry={async () => { await Promise.all([query.refetch(), yearQuery.refetch(), goals.refetch()]) }}
     onPrevious={() => navigate(-1)}
     onNext={() => navigate(1)}
     onAddCategory={() => {

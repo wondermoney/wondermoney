@@ -40,6 +40,7 @@ export function BudgetYearRoute() {
 
   return <BudgetYearScreen
     state={state}
+    startsWithTheYear={(detail.data?.budget.periodStartDay ?? 1) === 1}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
     onRetryToDate={async () => { if (hasToDate) await toDate.refetch() }}

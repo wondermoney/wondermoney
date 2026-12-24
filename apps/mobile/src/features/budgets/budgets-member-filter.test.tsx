@@ -20,6 +20,7 @@ const personalBudget: BudgetDto = { ...budgetFixture, budgetKey: 8, name: 'My pl
 /** The member each `useBudgets` call asked for, and what it answers. */
 const mockBudgetsCalls: (string | undefined)[] = []
 let mockBudgetsData: { budgets: BudgetDto[] } = { budgets: [budgetFixture, personalBudget] }
+jest.mock('@/features/goals/use-goals', () => ({ useGoals: () => ({ data: undefined, refetch: jest.fn() }) }))
 jest.mock('./use-budgets', () => ({
   useBudgets: (member?: string) => {
     mockBudgetsCalls.push(member)
@@ -91,8 +92,8 @@ describe('the budgets list member filter', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Bruno' }))
 
     expect(lastMember()).toBe('12')
-    expect(view.getByText('Household plan')).toBeOnTheScreen()
-    expect(view.getByText('My plan')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: /^Household plan,/ })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: /^My plan,/ })).toBeOnTheScreen()
   })
 
   it('has no filter to show on an empty list, which no member filter could fill', async () => {

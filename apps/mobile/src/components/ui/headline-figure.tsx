@@ -23,6 +23,8 @@ export type HeadlineFigureProps = {
   /** Gives the label the header role, when it names the page's lead block. */
   labelIsHeader?: boolean
   value: number | null
+  /** Red ink when the figure is an overrun; the line under it says so in words. */
+  tone?: 'destructive'
   currency?: string | null
   locale: string
   /** For a price per unit (`unitPriceDigits`): the figure's and its changes' decimals. */
@@ -68,6 +70,7 @@ export function HeadlineFigure({
   labelIsHeader = false,
   splitCents = true,
   value,
+  tone,
   currency,
   locale,
   maximumFractionDigits,
@@ -122,7 +125,7 @@ export function HeadlineFigure({
       {labelRow}
       <View accessibilityLabel={accessibilityLabel} accessible={accessibilityLabel ? true : undefined} style={styles.figureGroup}>
         <View style={styles.figureRow}>
-          <Amount currency={currency} locale={locale} maximumFractionDigits={maximumFractionDigits} size={size === 'lg' ? 'display' : 'figure'} split={splitCents} value={value} />
+          <Amount currency={currency} locale={locale} maximumFractionDigits={maximumFractionDigits} size={size === 'lg' ? 'display' : 'figure'} split={splitCents} tone={tone} value={value} />
           {secondary && secondary.value !== null ? (
             <Amount currency={secondary.currency} locale={locale} size="amount" value={secondary.value} />
           ) : null}

@@ -7,13 +7,13 @@ import { BudgetLine, BudgetOverviewTable } from './budget-parts'
 
 const line = (planned: number, spent: number) => ({
   id: 1, name: 'Food', icon: '', bgColor: null, textColor: null,
-  planned, spent, remaining: planned - spent, overspent: spent > planned,
+  planned, budgeted: planned, spent, remaining: planned - spent, overspent: spent > planned,
   rolledOver: 0, rolloverIncomplete: false,
 }) as unknown as Parameters<typeof BudgetLine>[0]['category']
 
 const renderLine = async (planned: number, spent: number) => {
   const i18n = await initMobileI18n('en')
-  return render(<I18nextProvider i18n={i18n}><BudgetLine category={line(planned, spent)} currency="EUR" locale="en" scaleMax={100} view="month" /></I18nextProvider>)
+  return render(<I18nextProvider i18n={i18n}><BudgetLine category={line(planned, spent)} currency="EUR" locale="en" view="month" /></I18nextProvider>)
 }
 const renderOverview = async (budgeted: number, spent: number) => {
   const i18n = await initMobileI18n('en')
