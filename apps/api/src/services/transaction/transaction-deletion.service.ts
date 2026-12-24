@@ -1,4 +1,4 @@
-import { type EntityManager, LockMode, wrap } from '@mikro-orm/core';
+import { type EntityManager, wrap } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -10,6 +10,7 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
 import { dropGroupShares } from './transaction-split.service';
 import { rematchTransfersAfterEdit } from './transfer-matching.service';
@@ -33,8 +34,8 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  *
  * ## What deleting does
  *
- * In one database transaction, account by account under the account's row lock (the lock bank
- * sync, amount edits and recalculation take):
+ * In one database transaction that holds every account and row first (`transaction-lock.ts`; bank
+ * sync, amount edits and recalculation take the account too), account by account:
  *
  * - the account's running balances are rebuilt without the rows (`removeFromChain`), so each later
  *   row's balance, and a manual account's own balance, is what it would have been had the rows
@@ -123,16 +124,16 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const now = new Date();
-    // Accounts in key order, then the rows without one (`transaction-lock.ts`).
+    await lockTransactionRows(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
     const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     for (const accountKey of accountKeys) {
       const keys = byAccount.get(accountKey) ?? [];
-      const account = accountKey === null ? null : await tx.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey: actor.tenantKey } }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      const account = accountKey === null ? null : await tx.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey: actor.tenantKey } }, { refresh: true });
       // Read again under the lock: a row deleted meanwhile is left out, never deleted twice.
       const rows = await tx.find(
         Transaction,
         { deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: keys } },
-        { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
+        { filters: { [HIDDEN_FILTER]: false }, refresh: true },
       );
       if (rows.length === 0) continue;
       // A person-typed pair may span distant dates. Its live half must be in the matching window

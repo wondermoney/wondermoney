@@ -1,4 +1,4 @@
-import { type EntityManager as CoreEntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
+import { type EntityManager as CoreEntityManager, type FilterQuery } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -302,7 +302,6 @@ class ChangeWriter {
     const written: PlannedChanges = {};
     const audit: AuditChanges = {};
 
-    if (changes.addTags && !this.dryRun) await this.em.lock(transaction, LockMode.PESSIMISTIC_WRITE);
     if (changes.category && (await this.writeCategory(transaction, changes.category, audit))) written.category = changes.category;
     if (changes.merchant && (await this.writeMerchant(transaction, changes.merchant, audit))) written.merchant = changes.merchant;
     if (changes.description) {
