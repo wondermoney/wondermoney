@@ -144,6 +144,16 @@ export function isBankLinkedAccount(account: Pick<Account, 'bankConnectionKey' |
   return !isManualAccount(account);
 }
 
+/**
+ * True when `account.balance` is known to leave the account's pending rows out, so they are still to
+ * come off it: the last sync took a booked figure (`Account.balanceIncludesPending`). An account with
+ * no bank keys gets no exception. Only a bank sends pending rows, so one that has any was linked or
+ * restored from an export, and its balance is still the bank's figure.
+ */
+export function balanceExcludesPending(account: Pick<Account, 'balanceIncludesPending'>): boolean {
+  return account.balanceIncludesPending === false;
+}
+
 /** True when a row's settlement has actually happened, so it belongs in the chain. */
 export function isSettledStatusName(name: string | undefined): boolean {
   return name !== undefined && (SETTLED_TRANSACTION_STATUSES as readonly string[]).includes(name);

@@ -1,4 +1,5 @@
 import { type FilterQuery, LockMode } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -12,7 +13,8 @@ import { loadUpcomingInstallments } from '@service/installment/installment-plan.
 import { startOfUtcDay } from '@service/installment/installment-schedule';
 import { detectRecurringCandidatesForTenant } from '@service/recurring/recurring-detection.service';
 import { isExpectedRecurring } from '@service/recurring/recurring-expectation';
-import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
+import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from '@service/recurring/recurring-next-date';
+import { loadPaidRecurringOccurrences, loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { BadRequestError, NotFoundError } from '@utils/errors';
@@ -182,7 +184,11 @@ export async function updateRecurringSeries(req: AuthedRequest, res: Response) {
         throw new BadRequestError('expectedAmountMin must be less than or equal to expectedAmountMax');
       }
     }
+    const cadenceChanged = updates.cadence !== undefined && updates.cadence !== series.cadence;
     Object.assign(series, updates);
+    if (cadenceChanged && (series.status === RecurringSeriesStatus.confirmed || series.status === RecurringSeriesStatus.candidate)) {
+      series.nextExpectedAt = await nextDateFromLastPayment(em, series, new Date()) ?? series.nextExpectedAt;
+    }
     if (categoryKey !== undefined) {
       series.categoryKey =
         categoryKey === null ? undefined : await loadRecurringCategoryOrFail(req, categoryKey, em);
@@ -315,6 +321,14 @@ function monthlyAmount(
     default:
       return amount;
   }
+}
+
+/** The next date the detector would give the series at its cadence; undefined when no payment is known. */
+async function nextDateFromLastPayment(em: EntityManager, series: RecurringSeries, now: Date): Promise<Date | undefined> {
+  const payments = await loadPaidRecurringOccurrences(em, [series], { from: recurringLookbackStart(now), to: now });
+  const dates = payments.map((payment) => payment.date);
+  const last = dates.at(-1) ?? series.lastSeenAt;
+  return last ? getNextExpectedAt(last, series.cadence, now, preferredPaymentDay(dates, last)) : undefined;
 }
 
 function recurringDto(series: RecurringSeries) {

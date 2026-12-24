@@ -3,11 +3,14 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Account } from '@entity/Account';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { visibleAccountWhere } from '@service/account/account-access';
+import { loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import { loadUpcomingInstallments } from '@service/installment/installment-plan.service';
-import { buildRecurringSchedule, type RecurringScheduleSeries } from '@service/recurring/recurring-schedule';
-import { loadRecurringScheduleOccurrences } from '@service/recurring/recurring-schedule.service';
+import { recurringLookbackStart } from '@service/recurring/recurring-next-date';
+import { buildRecurringSchedule, expectedDateSettledBy, type RecurringScheduleSeries } from '@service/recurring/recurring-schedule';
+import { loadPaidRecurringOccurrences, type PaidRecurringOccurrence, RECURRING_MATCH_MARGIN_MS } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringSeriesStatus } from '@service/recurring/recurring-types';
-import { big, roundDisplay } from '@utils/money';
+import { loadUnsettledPendingBills } from '@service/recurring/unsettled-pending-bills.service';
+import { big, convertMoney, roundDisplay, sumMoney, toNumber } from '@utils/money';
 
 const DAY_MS = 86_400_000;
 
@@ -136,9 +139,11 @@ export interface ProjectBalanceForecastInput {
  * today on, and the upcoming installments of card purchases (a paid installment is a posted
  * transaction, already in the balance). An occurrence already matched to a real transaction is dropped by
  * `buildRecurringSchedule`, so a bill paid early never counts twice. A variable bill uses its
- * average amount and a fixed one its expected amount. Each account's series stays in the account's
- * own currency; the household total is reported per currency and only collapsed to one figure when
- * every account and series shares it.
+ * average amount and a fixed one its expected amount, in its account's currency (`loadBillValues`).
+ * A bill whose payment is pending is still to be paid while the account's balance is known to leave
+ * that payment out (`loadUnsettledPendingBills`), at the pending amount. Each account's series stays in its own
+ * currency; the household total is reported per currency and only collapsed to one figure when every
+ * account and series shares it.
  *
  * Accounts are read with an explicit tenant and privacy predicate, so another household's account,
  * or the other member's private one, is never part of the caller's forecast.
@@ -173,10 +178,15 @@ export async function forecastBalances(em: EntityManager, request: BalanceForeca
       status: RecurringSeriesStatus.confirmed,
       tenantKey: { tenantKey: request.tenantKey },
     },
-    { populate: ['accountKey', 'currencyKey'] },
+    { populate: ['accountKey.currencyKey', 'currencyKey'] },
   );
 
-  const occurrences = await loadRecurringScheduleOccurrences(em, series, { from, to });
+  // Far enough back to value a bill from its charges, and past the window's ends to match them.
+  const occurrences = await loadPaidRecurringOccurrences(em, series, {
+    from: recurringLookbackStart(from),
+    to: new Date(to.getTime() + RECURRING_MATCH_MARGIN_MS),
+  });
+  const valueOf = await loadBillValues(em, { from, occurrences, series, tenantKey: request.tenantKey });
 
   const seriesByKey = new Map(series.map((item) => [item.recurringSeriesKey, item]));
   const entries = buildRecurringSchedule(
@@ -188,17 +198,32 @@ export async function forecastBalances(em: EntityManager, request: BalanceForeca
   // Only what is still to come: a paid occurrence is already in the current balance.
   const projected = entries
     .filter((entry) => entry.status === 'due' || entry.status === 'projected')
-    .map((entry) => {
-      const item = seriesByKey.get(entry.seriesKey);
-      return {
-        accountKey: item?.accountKey?.accountKey ?? null,
-        amount: entry.expectedAmount,
-        currency: entry.currency,
-        date: entry.date,
-        name: entry.name,
-        seriesKey: entry.seriesKey,
-      };
+    .map((entry): ForecastOccurrenceInput => ({
+      accountKey: seriesByKey.get(entry.seriesKey)?.accountKey?.accountKey ?? null,
+      ...(valueOf.get(entry.seriesKey) ?? { amount: null, currency: entry.currency }),
+      date: entry.date,
+      name: entry.name,
+      seriesKey: entry.seriesKey,
+    }));
+
+  // Except a pending payment the balance doesn't count yet: it settles its cycle above, and still
+  // has to come off, on the day the bill was expected or today when that has passed.
+  const accountByKey = new Map(accounts.map((account) => [account.accountKey, account]));
+  for (const payment of await loadUnsettledPendingBills(em, { accounts, occurrences, series, tenantKey: request.tenantKey, today: from })) {
+    const item = seriesByKey.get(payment.seriesKey);
+    const account = payment.accountKey === null ? undefined : accountByKey.get(payment.accountKey);
+    if (!item || !account) continue;
+    const expected = expectedDateSettledBy(scheduleSeries(item), payment.date) ?? startOfUtcDay(payment.date);
+    projected.push({
+      accountKey: account.accountKey,
+      ...(payment.accountAmount === null
+        ? (valueOf.get(payment.seriesKey) ?? { amount: null, currency: null })
+        : { amount: payment.accountAmount, currency: account.currencyKey.code }),
+      date: expected < from ? from : expected,
+      name: item.displayName,
+      seriesKey: item.recurringSeriesKey,
     });
+  }
 
   // A card's upcoming installments, on the accounts just read (the same privacy predicate).
   const installments = accounts.length === 0
@@ -217,6 +242,46 @@ export async function forecastBalances(em: EntityManager, request: BalanceForeca
     installments,
     occurrences: projected,
   });
+}
+
+/**
+ * What each bill takes from its account, in the account's currency.
+ *
+ * Detection stores a bill in its owner's currency, so on an account in another one the amount is read
+ * from the bill's own charges, by the rule detection summarises them with: the latest of a fixed
+ * bill, the average of a variable one. With no charge in the account's currency the stored amount is
+ * converted at the latest rate, and with no rate it keeps its own currency, which the projection
+ * leaves out and reports as incomplete.
+ */
+async function loadBillValues(
+  em: EntityManager,
+  { from, occurrences, series, tenantKey }: { from: Date; occurrences: PaidRecurringOccurrence[]; series: RecurringSeries[]; tenantKey: number },
+): Promise<Map<number, Pick<ForecastOccurrenceInput, 'amount' | 'currency'>>> {
+  const charges = new Map<number, number[]>();
+  for (const { accountAmount, seriesKey } of occurrences) {
+    if (accountAmount !== null) charges.set(seriesKey, [...(charges.get(seriesKey) ?? []), accountAmount]);
+  }
+  const bills = series.map((item) => {
+    const amount = forecastOccurrenceAmount(item);
+    const currency = item.currencyKey?.code ?? null;
+    const accountCurrency = item.accountKey?.currencyKey.code ?? currency;
+    return { accountCurrency, amount, currency, foreign: currency !== null && accountCurrency !== currency, item };
+  });
+  const pairs = bills.flatMap(({ accountCurrency, currency, foreign, item }) =>
+    foreign && currency && accountCurrency && !charges.has(item.recurringSeriesKey) ? [{ from: currency, to: accountCurrency }] : []);
+  const rates = pairs.length > 0 ? await loadRateTable(em, pairs, { from, to: from }, rateScope(tenantKey)) : null;
+
+  return new Map(bills.map(({ accountCurrency, amount, currency, foreign, item }) => {
+    const key = item.recurringSeriesKey;
+    if (!foreign || !currency || !accountCurrency) return [key, { amount, currency }];
+    const charged = charges.get(key);
+    if (charged) {
+      const value = item.amountType === RecurringAmountType.variable ? toNumber(big(sumMoney(charged)).div(charged.length)) : charged.at(-1);
+      return [key, { amount: value ?? null, currency: accountCurrency }];
+    }
+    const rate = rates?.rateOn(currency, accountCurrency, from) ?? null;
+    return [key, amount === null || rate === null ? { amount, currency } : { amount: convertMoney(amount, rate), currency: accountCurrency }];
+  }));
 }
 
 /** The forecast rule: a variable bill's average, a fixed bill's expected amount. */

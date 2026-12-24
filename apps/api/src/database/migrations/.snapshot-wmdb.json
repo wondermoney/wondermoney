@@ -178,6 +178,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "balance_includes_pending": {
+          "name": "balance_includes_pending",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "bank_connection_key": {
           "name": "bank_connection_key",
           "type": "int",

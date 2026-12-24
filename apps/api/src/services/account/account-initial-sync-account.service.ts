@@ -120,13 +120,23 @@ interface Deps {
  * reading it as zero would overwrite the real balance and mark the account fresh.
  */
 export function selectProviderBalanceAmount(response: AccountBalanceResponseLike): string | undefined {
+  return selectProviderBalance(response)?.balanceAmount?.amount;
+}
+
+/**
+ * Whether each balance type already counts pending payments (`Account.balanceIncludesPending`): a
+ * booked balance doesn't, an expected or available one does. Any other type says neither.
+ */
+const BALANCE_TYPE_INCLUDES_PENDING: Partial<Record<string, boolean>> = { closingBooked: false, expected: true, interimAvailable: true, interimBooked: false, openingBooked: false };
+
+function selectProviderBalance(response: AccountBalanceResponseLike) {
   const usable = (response.balances ?? []).filter((item) => item.balanceAmount?.amount != null);
   for (const balanceType of BALANCE_TYPE_PREFERENCE) {
     const match = usable.find((item) => item.balanceType === balanceType);
-    if (match?.balanceAmount?.amount != null) return match.balanceAmount.amount;
+    if (match) return match;
   }
   // Unknown or absent balanceType: fall back to the first usable entry, as before.
-  return usable[0]?.balanceAmount?.amount;
+  return usable[0];
 }
 
 const DUPLICATE_ERROR_CODES = new Set(['23505']);
@@ -265,7 +275,8 @@ class AccountInitialSyncAccountService {
       }
 
       // No usable amount is a failed fetch, not a zero balance: the account keeps the one it has.
-      const balanceAmount = balances ? selectProviderBalanceAmount({ balances }) : undefined;
+      const providerBalance = balances ? selectProviderBalance({ balances }) : undefined;
+      const balanceAmount = providerBalance?.balanceAmount?.amount;
       const parsedBalance = balanceAmount === undefined ? undefined : Number(balanceAmount);
       const balance = parsedBalance !== undefined && Number.isFinite(parsedBalance) ? parsedBalance : undefined;
       const balanceRefreshed = balance !== undefined;
@@ -310,6 +321,7 @@ class AccountInitialSyncAccountService {
           account.openingBalanceDate = balanceReferenceDate(balances ?? []) ?? new Date();
         }
         account.balance = balance;
+        account.balanceIncludesPending = BALANCE_TYPE_INCLUDES_PENDING[providerBalance?.balanceType ?? ''] ?? null;
         const converted = await resolveAppuserCurrencyBalance(em, currency, tenant, balance);
         account.appuserCurrencyBalance = converted.amount;
         account.fxStatus = converted.fxStatus;
@@ -345,6 +357,7 @@ class AccountInitialSyncAccountService {
         reloaded.accountTypeKey = account.accountTypeKey;
         if (balanceRefreshed) {
           reloaded.balance = account.balance;
+          reloaded.balanceIncludesPending = account.balanceIncludesPending;
           reloaded.appuserCurrencyBalance = account.appuserCurrencyBalance;
           reloaded.fxStatus = account.fxStatus;
           reloaded.refreshedAt = account.refreshedAt;
@@ -484,7 +497,7 @@ function balanceReferenceDate(balances: { referenceDate?: string }[]): Date | un
 }
 
 /** The fields the account phase writes from a provider balance. */
-type BalanceField = 'appuserCurrencyBalance' | 'balance' | 'balanceDerivedAt' | 'fxStatus' | 'openingBalance' | 'openingBalanceDate' | 'refreshedAt';
+type BalanceField = 'appuserCurrencyBalance' | 'balance' | 'balanceDerivedAt' | 'balanceIncludesPending' | 'fxStatus' | 'openingBalance' | 'openingBalanceDate' | 'refreshedAt';
 
 function getAppuserKey(appuserKey?: unknown): number {
   if (typeof appuserKey === 'number') return appuserKey;
@@ -518,6 +531,7 @@ function pickBalanceFields(account: Account): Pick<Account, BalanceField> {
     appuserCurrencyBalance: account.appuserCurrencyBalance,
     balance: account.balance,
     balanceDerivedAt: account.balanceDerivedAt,
+    balanceIncludesPending: account.balanceIncludesPending,
     fxStatus: account.fxStatus,
     openingBalance: account.openingBalance,
     openingBalanceDate: account.openingBalanceDate,
