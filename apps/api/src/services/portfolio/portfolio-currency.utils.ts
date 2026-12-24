@@ -1,9 +1,4 @@
-import type { Big } from 'big.js';
-
-import { big, DISPLAY_SCALE, roundDisplay, toNumber } from '@utils/money';
-
-/** What a price under 0.1 keeps at least, and what the clients show of one (`unitPriceDigits`). */
-const SMALL_PRICE_DIGITS = 4;
+import { big, roundDisplay } from '@utils/money';
 
 interface HoldingCurrentMetricsInput {
   assetType: string;
@@ -53,14 +48,14 @@ export function resolveHoldingCurrentMetrics({
   }
 
   const units = big(quantity);
-  const quote = big(effectiveRawPrice);
-  const convertedPrice = quote.times(big(conversionRate));
+  const convertedPrice = big(effectiveRawPrice).times(big(conversionRate));
   const currentValue = roundDisplay(convertedPrice.times(units));
   const initialInvestment = big(averageBuyPrice).times(units);
   const unrealizedGains = roundDisplay(big(currentValue).minus(initialInvestment));
 
   return {
-    currentPrice: toNumber(convertedPrice, unitPriceScale(quote, convertedPrice)),
+    // Not rounded: each client rounds it once, to what it shows (`unitPriceDigits`).
+    currentPrice: Number(convertedPrice),
     currentPriceInAssetCurrency: effectiveRawPrice,
     currentValue,
     unrealizedGains,
@@ -77,16 +72,4 @@ export function roundCurrency(value: number): number {
   // are stored negative, so income and expenses would round in opposite directions. Delegates
   // to the shared half-even helper.
   return roundDisplay(value);
-}
-
-/**
- * The decimals a price per unit is given with: as many as the market quotes it in, two at least. A
- * price under 0.1 keeps at least four significant digits, or converting a small quote (5 IDR, or a
- * coin at 0.000012) would leave nothing of it. Past those the product only holds the exchange
- * rate's decimals, which no market quoted. For a price per unit only: values round to cents.
- */
-function unitPriceScale(quote: Big, price: Big): number {
-  const quotedDecimals = quote.c.length - 1 - quote.e;
-  const smallPriceDecimals = price.e < -1 ? SMALL_PRICE_DIGITS - 1 - price.e : 0;
-  return Math.max(DISPLAY_SCALE, quotedDecimals, smallPriceDecimals);
 }

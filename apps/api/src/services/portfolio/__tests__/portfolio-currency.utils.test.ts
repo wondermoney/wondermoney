@@ -76,16 +76,19 @@ describe('portfolio currency utils', () => {
 
   it.each([
     { conversionRate: 1, expected: 0.000012, price: 0.000012, what: 'a coin far below a cent' },
-    { conversionRate: 0.943217, expected: 0.00001132, price: 0.000012, what: 'a converted coin, to four significant digits' },
+    { conversionRate: 0.943217, expected: 0.000011318604, price: 0.000012, what: 'a converted coin' },
+    { conversionRate: 0.943217, expected: 0.0000000011318604, price: 0.0000000012, what: 'a converted coin worth billionths' },
     { conversionRate: 0.000061, expected: 0.000305, price: 5, what: 'a small unit of another currency' },
     { conversionRate: 1, expected: 1.234, price: 1.234, what: 'a quote in thousandths' },
-    { conversionRate: 0.943217, expected: 1.164, price: 1.234, what: 'a converted quote in thousandths' },
+    { conversionRate: 0.943217, expected: 1.163929778, price: 1.234, what: 'a converted quote in thousandths' },
     { conversionRate: 1, expected: 130.25, price: 130.25, what: 'an ordinary quote' },
-    { conversionRate: 0.943217, expected: 122.85, price: 130.25, what: 'a converted ordinary quote, without the rate\'s decimals' },
+    { conversionRate: 0.943217, expected: 122.85401425, price: 130.25, what: 'a converted ordinary quote' },
+    // Rounded to thousandths first, it would show as 308.01.
+    { conversionRate: 1.145872, expected: 308.00466424, price: 268.795, what: 'a converted quote just under half a cent' },
     // As floats, 1.1 * 1.1 is 1.2100000000000002 and 0.07 * 1.1 is 0.07700000000000001.
     { conversionRate: 1.1, expected: 1.21, price: 1.1, what: 'a product floats cannot hold' },
     { conversionRate: 1.1, expected: 0.077, price: 0.07, what: 'a small product floats cannot hold' },
-  ])('keeps the decimals the market quotes: $what', ({ conversionRate, expected, price }) => {
+  ])('gives the price per unit without rounding it: $what', ({ conversionRate, expected, price }) => {
     expect(resolveHoldingCurrentMetrics({ assetType: 'Stock', averageBuyPrice: 0, conversionRate, quantity: 1, rawCurrentPrice: price }).currentPrice).toBe(expected);
   });
 

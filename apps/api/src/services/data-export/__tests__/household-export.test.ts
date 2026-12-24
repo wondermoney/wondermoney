@@ -691,6 +691,33 @@ describe('household export', () => {
       ]);
     });
 
+    it('writes a converted price with the decimals of the quote, and under 0.1 at least four significant digits, not the rate\'s', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      await seedPortfolio(em, owner);
+      const holding = { averageBuyPrice: 1, currency: 'EUR', currentValue: 1, financialAssetName: 'Asset', financialAssetSymbol: 'A', financialAssetType: 'Stock', quantity: 1 };
+      // [price in the reader's currency, price quoted, price written]
+      const prices = [
+        [122.85401425, 130.25, '122.85'],
+        [308.00466424, 268.795, '308.005'],
+        [4.95188925, 5.25, '4.95'],
+        [0.1234567, 1, '0.12'],
+        [0.1, 1, '0.1'],
+        [0.0943217, 1, '0.09432'],
+        [0.000011318604, 0.000012, '0.00001132'],
+        [0.000305, 5, '0.000305'],
+        [48213.4567, 52000, '48213.46'],
+        [0.123456, 0.123456, '0.123456'],
+        [0, 0, '0'],
+      ] as const;
+
+      const archive = await exportFor(scopeOf(owner), {
+        holdings: () => Promise.resolve(prices.map(([currentPrice, currentPriceInAssetCurrency]) => ({ ...holding, currentPrice, currentPriceInAssetCurrency }))),
+      });
+
+      expect(archive.csv['holdings']!.trim().split('\n').slice(1).map((line) => line.split(',')[6])).toEqual(prices.map(([, , written]) => written));
+    });
+
     it('leaves an average buy price whose trades miss an exchange rate empty, never a mixed figure', async () => {
       const em = db.em();
       const owner = await seedHousehold(em);
