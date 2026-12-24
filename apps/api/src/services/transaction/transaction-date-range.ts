@@ -27,6 +27,19 @@ import { type Expression, sql, type SqlBool } from 'kysely';
  * is what clients that send no time zone have always had.
  */
 
+/** One end of a range. */
+export interface DateRangeBound {
+  /** The bound a date-only row is compared with: UTC midnight of the viewer's calendar day. Absent when the days are unknown: every row is then compared with the instant. */
+  day?: Date;
+  /** The bound a row with a time is compared with. */
+  instant: Date;
+}
+
+export interface DateRangeBounds {
+  lower?: DateRangeBound;
+  upper?: DateRangeBound;
+}
+
 /** A range as a client sends it: instants, and the calendar the viewer picked the days in. */
 export interface TransactionDateRange {
   /** First instant counted (inclusive). */
@@ -37,17 +50,27 @@ export interface TransactionDateRange {
   to?: Date;
 }
 
-interface Bound {
-  /** The bound a date-only row is compared with: UTC midnight of the viewer's calendar day. */
-  day: Date;
-  /** The bound a row with a time is compared with. */
-  instant: Date;
+/** Which rows of a column are a date with no time, and how SQL tells. */
+interface DateOnlyRule {
+  /** The UTC midnight a date-only row is compared by. */
+  day: (column: string) => string;
+  isDateOnly: (column: string) => string;
+  /** The latest time of day a date-only row is stored at, in milliseconds. */
+  latestTime: number;
 }
 
-interface Bounds {
-  lower?: Bound;
-  upper?: Bound;
-}
+const BOOKING: DateOnlyRule = {
+  day: (column) => column,
+  isDateOnly: (column) => `${column} = date_trunc('day', ${column}, 'UTC')`,
+  latestTime: 0,
+};
+
+/** A portfolio trade is dated by day at 12:00 UTC too (`@wondermoney/shared/trade-date`). */
+const TRADE: DateOnlyRule = {
+  day: (column) => `date_trunc('day', ${column}, 'UTC')`,
+  isDateOnly: (column) => `(${column} at time zone 'UTC')::time in ('00:00', '12:00')`,
+  latestTime: 12 * 60 * 60 * 1000,
+};
 
 /** Whether a stored transaction date is a date with no time (UTC midnight). */
 export function isDateOnlyTransactionDate(date: Date): boolean {
@@ -68,7 +91,7 @@ export function transactionCalendarDay(date: Date, timeZone: string): string {
  */
 export function isInTransactionDateRange(date: Date, range: TransactionDateRange): boolean {
   const { lower, upper } = boundsOf(range);
-  const bound = (value: Bound) => (isDateOnlyTransactionDate(date) ? value.day : value.instant);
+  const bound = (value: DateRangeBound) => (isDateOnlyTransactionDate(date) ? value.day ?? value.instant : value.instant);
   return (!lower || date >= bound(lower)) && (!upper || date <= bound(upper));
 }
 
@@ -80,15 +103,16 @@ export function calendarDateRange(range: { end: Date; start: Date }, timeZone: s
   return { from: range.start, timeZone, to: new Date(range.end.getTime() - 1) };
 }
 
-function boundsOf(range: TransactionDateRange): Bounds {
+/** The range's ends, with the viewer's calendar days they fall on. */
+export function boundsOf(range: TransactionDateRange): DateRangeBounds {
   return {
     ...(range.from && { lower: { day: dayOf(range.from, range.timeZone), instant: range.from } }),
     ...(range.to && { upper: { day: dayOf(range.to, range.timeZone), instant: range.to } }),
   };
 }
 
-function dayOf(instant: Date, timeZone: string | undefined): Date {
-  if (!timeZone) return instant;
+function dayOf(instant: Date, timeZone: string | undefined): Date | undefined {
+  if (!timeZone) return undefined;
   return new Date(`${formatInTimeZone(instant, timeZone, 'yyyy-MM-dd')}T00:00:00.000Z`);
 }
 
@@ -103,24 +127,26 @@ interface SqlTemplate {
  * caller (e.g. `t.transaction_date`), never input. Each bound is an index-friendly instant
  * comparison widened to cover both kinds of row, then the exact rule per row.
  */
-function rangeTemplate(column: string, range: TransactionDateRange): null | SqlTemplate {
-  const { lower, upper } = boundsOf(range);
+function rangeTemplate(column: string, { lower, upper }: DateRangeBounds, rule: DateOnlyRule): null | SqlTemplate {
   if (!lower && !upper) return null;
   const tokens: (Date | string)[] = ['('];
-  const bound = (operator: '<=' | '>=', value: Bound, widest: Date) => {
+  const bound = (operator: '<=' | '>=', { day, instant }: DateRangeBound) => {
     if (tokens.length > 1) tokens.push(' and ');
-    if (value.day.getTime() === value.instant.getTime()) {
-      tokens.push(`${column} ${operator} `, value.instant);
+    // The latest a date-only row of the last day is stored at.
+    const lastOfDay = day && operator === '<=' ? new Date(day.getTime() + rule.latestTime) : day;
+    if (!day || !lastOfDay || lastOfDay.getTime() === instant.getTime()) {
+      tokens.push(`${column} ${operator} `, instant);
       return;
     }
+    const widest = (operator === '>=') === (lastOfDay < instant) ? lastOfDay : instant;
     tokens.push(
       `${column} ${operator} `, widest,
-      ` and (case when ${column} = date_trunc('day', ${column}, 'UTC') then ${column} ${operator} `, value.day,
-      ` else ${column} ${operator} `, value.instant, ' end)',
+      ` and (case when ${rule.isDateOnly(column)} then ${rule.day(column)} ${operator} `, day,
+      ` else ${column} ${operator} `, instant, ' end)',
     );
   };
-  if (lower) bound('>=', lower, lower.day < lower.instant ? lower.day : lower.instant);
-  if (upper) bound('<=', upper, upper.day > upper.instant ? upper.day : upper.instant);
+  if (lower) bound('>=', lower);
+  if (upper) bound('<=', upper);
   tokens.push(')');
   const parts: string[] = [];
   const values: Date[] = [];
@@ -140,13 +166,21 @@ function rangeTemplate(column: string, range: TransactionDateRange): null | SqlT
 
 /** The condition as SQL with `?` placeholders, for a hand-written query; `null` when the range has no bound. */
 export function transactionDateRangeSql(column: string, range: TransactionDateRange): null | { params: Date[]; sql: string } {
-  const template = rangeTemplate(column, range);
+  return placeholderSql(rangeTemplate(column, boundsOf(range), BOOKING));
+}
+
+/** {@link transactionDateRangeSql} for the trades of a portfolio, from the bounds `portfolio-trade-date-range.ts` reads. */
+export function tradeDateRangeSql(column: string, bounds: DateRangeBounds): null | { params: Date[]; sql: string } {
+  return placeholderSql(rangeTemplate(column, bounds, TRADE));
+}
+
+function placeholderSql(template: null | SqlTemplate): null | { params: Date[]; sql: string } {
   return template && { params: template.values, sql: template.parts.join('?') };
 }
 
 /** The condition as a Kysely expression; `true` when the range has no bound. */
 export function transactionDateRangeExpression(column: string, range: TransactionDateRange): Expression<SqlBool> {
-  const template = rangeTemplate(column, range);
+  const template = rangeTemplate(column, boundsOf(range), BOOKING);
   if (!template) return sql<SqlBool>`true`;
   const [first = '', ...rest] = template.parts;
   return sql<SqlBool>`${sql.join([sql.raw(first), ...rest.flatMap((part, index) => [sql`${template.values[index]}`, sql.raw(part)])], sql.raw(''))}`;

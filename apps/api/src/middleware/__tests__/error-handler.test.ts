@@ -1,3 +1,4 @@
+import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import express from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,5 +55,18 @@ describe('errorHandler', () => {
     expect(log.error).toHaveBeenCalledTimes(1);
     expect(sentry.captureException).toHaveBeenCalledTimes(1);
     expect(sentry.captureException).toHaveBeenCalledWith(err, expect.anything());
+  });
+
+  const uniqueViolation = () => Object.assign(new Error('duplicate key value violates unique constraint "tag_name_unique"'), { code: '23505', severity: 'ERROR' });
+
+  it.each([
+    ['wrapped by the ORM', () => new UniqueConstraintViolationException(uniqueViolation())],
+    ['as the driver threw it', uniqueViolation],
+  ])('never answers with the text or code of a database error %s', async (_, makeError) => {
+    const res = await request(appThrowing(makeError())).get('/boom');
+
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(res.body)).not.toMatch(/duplicate|constraint|23505|tag_name/u);
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
   });
 });

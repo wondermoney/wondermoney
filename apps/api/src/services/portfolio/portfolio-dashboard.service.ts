@@ -308,6 +308,25 @@ function netContributionsByDay(flows: PeriodCashFlow[]): Map<string, null | numb
   return byDay;
 }
 
+/**
+ * The charted portfolios as one return series, opened where `periodReturnsOf` opens the period's
+ * figure, so as of its last snapshot the chart shows the same return: at each one's snapshot
+ * before the period, or at 0 before its first buy. When the return up to `firstDay` is unknown
+ * (something held that no snapshot values, or a trade with no amount in the viewer's currency),
+ * the chart opens at the close of `firstDay` instead.
+ */
+function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
+  const opened = portfolios.map(({ flows, snapshots, startSnapshot }) => {
+    const last = snapshots.at(-1);
+    return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
+  });
+  if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return combineReturnSeries(portfolios, firstDay);
+  const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), '');
+  const combined = combineReturnSeries(opened, startDay);
+  const unknownFirstStep = combined.flows.some((flow) => flow.amount == null && utcDay(flow.date) <= firstDay);
+  return unknownFirstStep ? combineReturnSeries(portfolios, firstDay) : combined;
+}
+
 /** Prices as a % change since the first: the benchmark has no flows, so this is its return. */
 function normalizeToPercentReturns(dataPoints: PerformanceDataPoint[]): PerformanceDataPoint[] {
   if (!dataPoints.length) return [];
@@ -691,16 +710,18 @@ export class PortfolioDashboardService {
    * The portfolios' daily history in the viewer's currency, and its time-weighted return. Each
    * snapshot is read in the currency it was stored in (its owner's, or the portfolio's when no
    * owner-currency value was stored) and converted at its day's rate; see `historyInViewerCurrency`.
-   * The return is measured as the period returns are (`combineReturnSeries`), from the first day,
-   * with each portfolio's own buys and sales as flows; each day with a trade is marked.
+   * The return is measured as the period returns are, with each portfolio's own buys and sales as
+   * flows, and opens where they do (`openReturnSeries`): a first buy counts from the price paid,
+   * so the first day need not be 0. Each day with a trade is marked.
    */
   private async loadHistoryInViewerCurrency(appuser: Appuser, portfolioIds: number[], periodStartDate: Date, tenantKey?: number): Promise<{ completeness: PerformanceCompleteness; dataPoints: ValueDataPoint[]; normalizedDataPoints: PerformanceDataPoint[] }> {
     const viewerCurrency = await resolveViewerCurrency(appuser);
     if (portfolioIds.length === 0) return { completeness: { currencyCode: viewerCurrency, incompleteDates: [], isComplete: true }, dataPoints: [], normalizedDataPoints: [] };
 
     const window = { from: periodStartDate, to: new Date() };
-    const [snapshots, recordedFlows] = await Promise.all([
+    const [snapshots, startSnapshots, recordedFlows] = await Promise.all([
       loadPortfolioSnapshotValues(portfolioIds, periodStartDate, tenantKey),
+      Promise.all(portfolioIds.map((portfolioKey) => findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency))),
       Promise.all(portfolioIds.map((portfolioKey) => portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey))),
     ]);
     const rates = await loadRateTable(DI.em, historyRatePairs(snapshots, viewerCurrency), window, FEED_RATES_ONLY);
@@ -709,11 +730,16 @@ export class PortfolioDashboardService {
     const firstDay = dataPoints[0]?.date;
     if (!firstDay) return { completeness, dataPoints, normalizedDataPoints: [] };
 
+    const periodStartDay = new Date(`${utcDay(periodStartDate)}T00:00:00.000Z`);
     const flowsByPortfolio = new Map(await Promise.all(portfolioIds.map(async (portfolioKey, index) =>
-      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, new Date(`${utcDay(periodStartDate)}T00:00:00.000Z`))] as const)));
+      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, startSnapshots[index] ?? null))] as const)));
     const valuesByPortfolio = await snapshotSeriesInViewerCurrency(snapshots, viewerCurrency, window);
-    const series: ReturnSeries[] = [...valuesByPortfolio].map(([portfolioKey, points]) => ({ flows: flowsByPortfolio.get(portfolioKey) ?? [], snapshots: points }));
-    const combined = combineReturnSeries(series, firstDay);
+    const startByPortfolio = new Map(portfolioIds.map((portfolioKey, index) => [portfolioKey, startSnapshots[index] ?? null]));
+    const combined = openReturnSeries([...valuesByPortfolio].map(([portfolioKey, points]) => ({
+      flows: flowsByPortfolio.get(portfolioKey) ?? [],
+      snapshots: points,
+      startSnapshot: startByPortfolio.get(portfolioKey) ?? null,
+    })), periodStartDay, firstDay);
     const days = new Set(dataPoints.map((point) => point.date));
     const normalizedDataPoints = calculateTimeWeightedReturn(combined.snapshots, combined.flows).index.filter((point) => days.has(point.date));
 

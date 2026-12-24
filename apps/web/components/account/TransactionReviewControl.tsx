@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -23,8 +23,12 @@ import {
   getApiErrorCode,
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
-import type { Tag } from "@/lib/api/tag/useTags";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+import { invalidateTags, type Tag } from "@/lib/api/tag/useTags";
+import {
+  invalidateHiddenTransactions,
+  invalidateRetypedTransactions,
+  invalidateTransactions,
+} from "@/lib/utils/queryInvalidation";
 import { useDisclosure } from "@/lib/utils/useDIsclosure";
 
 import CategorySelect from "../CategorySelect";
@@ -61,6 +65,16 @@ interface TransactionReviewControlProps {
 /** Real rows only: the synthetic "Initial balance" rows have negative keys. */
 const isPersisted = (transaction: Transaction) =>
   transaction.transactionKey > 0;
+
+type BulkChange = Omit<TransactionEditRequest, "filter" | "transactionIds">;
+
+/** One bulk change is one of a category, a hide, a tag or a review: refresh what that one moves. */
+const refreshAfter = (qc: QueryClient, change: BulkChange) => {
+  if (change.categoryId !== undefined) return invalidateRetypedTransactions(qc);
+  if (change.hidden !== undefined) return invalidateHiddenTransactions(qc);
+  if (change.addTagIds || change.removeTagIds) return invalidateTags(qc);
+  return invalidateTransactions(qc);
+};
 
 const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
   transactions,
@@ -120,10 +134,6 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
     useConfirmReplaceSplit();
   const [categoryPickerKey, setCategoryPickerKey] = useState(0);
 
-  // A category, a hide or a tag moves the totals, reports and budgets as well
-  // as the lists.
-  const refresh = () => invalidateSpendingTotals(queryClient);
-
   const showError = (error: unknown, fallback: string) => {
     if (isDemoReadOnlyError(error)) {
       toast.error(t("demo-read-only-title"), {
@@ -140,13 +150,13 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
 
   /** Send one bulk change for the current selection, then refresh and close the bar. */
   const run = async (
-    change: Omit<TransactionEditRequest, "filter" | "transactionIds">,
+    change: BulkChange,
     successMessage: string,
   ) => {
     setIsSubmitting(true);
     try {
       const response = await mutateAsync({ ...scope, ...change });
-      await refresh();
+      await refreshAfter(queryClient, change);
       onResetSelection();
       toast.success(successMessage);
       offerRuleSuggestion(response?.data);
@@ -186,7 +196,7 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
   const hideIds = async (ids: number[]) => {
     try {
       await mutateAsync({ transactionIds: ids, hidden: true });
-      await refresh();
+      await refreshAfter(queryClient, { hidden: true });
       toast.success(t("transaction-hidden-toast"));
     } catch (error) {
       showError(error, t("toast-edit-transaction-error"));

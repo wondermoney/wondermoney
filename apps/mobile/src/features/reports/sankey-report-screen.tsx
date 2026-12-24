@@ -102,8 +102,7 @@ export function SankeyReportBody({ state, currencyCode, exportState, onExport, o
 
   return (
     <ReportSection
-      actions={<ReportExportButton onExport={onExport} status={exportState.status} />}
-      description={t('reports.sankey.subtitle')}
+      action={<ReportExportButton onExport={onExport} status={exportState.status} />}
       testID="sankey-report"
       title={t('reports.sankey.title')}
     >

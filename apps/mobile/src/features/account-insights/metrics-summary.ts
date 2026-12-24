@@ -10,8 +10,8 @@ export type MetricsSummary = Readonly<{
   outflowPct: number
   netSavings: number
   netSavingsPast: number
-  /** Net savings over inflow, 0 when there was no inflow. */
-  savingsRate: number
+  /** Net savings over inflow, or null when there was no inflow. */
+  savingsRate: number | null
 }>
 
 const n = (value: number | null | undefined) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
@@ -40,6 +40,6 @@ export function summarizeMetrics(metrics: readonly AccountMetricDto[]): MetricsS
     outflowPct: change(outflowCurrent, outflowPast),
     netSavings,
     netSavingsPast: inflowPast - outflowPast,
-    savingsRate: inflowCurrent > 0 ? netSavings / inflowCurrent : 0,
+    savingsRate: inflowCurrent > 0 ? netSavings / inflowCurrent : null,
   }
 }

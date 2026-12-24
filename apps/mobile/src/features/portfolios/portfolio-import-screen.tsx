@@ -5,6 +5,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { ColumnMatchNotice } from '@/features/imports/column-match-notice'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -19,6 +20,8 @@ export type PortfolioImportScreenProps = Readonly<{
   onPickFile: () => void | Promise<void>
   onConfirm: () => void | Promise<void>
   onReset: () => void
+  /** Asks for the columns again on the same upload. */
+  onRetryMatch: () => void | Promise<void>
   onBack: () => void
   onResolveAssetGroups: (decisions: readonly PortfolioImportAssetMappingDecision[]) => void | Promise<void>
   resolvingAssetGroups: boolean
@@ -29,7 +32,7 @@ export type PortfolioImportScreenProps = Readonly<{
 
 const IN_PROGRESS_PHASES: ReadonlySet<PortfolioImportPhase['phase']> = new Set(['uploading', 'parsing', 'mapping', 'confirming'])
 
-export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
+export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, onRetryMatch, onBack, onResolveAssetGroups, resolvingAssetGroups, existingAssets = [], palette }: PortfolioImportScreenProps) {
   const { t } = useTranslation()
   const busy = IN_PROGRESS_PHASES.has(state.phase)
   const reviewGroups = state.phase === 'review' ? groupsNeedingReview(state.preview.assetGroups) : []
@@ -97,7 +100,18 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
               <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
                 {t(`portfolioImport.failures.${state.reason}`)}
               </Text>
-              <PortfolioButton label={t('portfolioImport.tryAgain')} onPress={onReset} palette={palette} />
+              {state.aiNotUsedReason ? (
+                <>
+                  <ColumnMatchNotice
+                    reason={state.aiNotUsedReason}
+                    onRetry={onRetryMatch}
+                    stillUnverified={state.matchRetried}
+                  />
+                  <PortfolioButton label={t('portfolioImport.startOver')} onPress={onReset} palette={palette} secondary />
+                </>
+              ) : (
+                <PortfolioButton label={t('portfolioImport.tryAgain')} onPress={onReset} palette={palette} />
+              )}
             </View>
           ) : null}
         </View>

@@ -118,6 +118,7 @@ function ElectricityIndex() {
             onChange={(value) => update("consumption", value)}
             min={0}
             max={input.period === "month" ? ELECTRICITY_BILL_LIMITS.maxMonthlyKwh : ELECTRICITY_BILL_LIMITS.maxAnnualKwh}
+            kind="whole"
             step={10}
             suffix="kWh"
             helpText={t(k("help.consumption"))}

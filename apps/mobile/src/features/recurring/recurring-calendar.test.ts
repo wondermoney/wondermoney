@@ -1,4 +1,4 @@
-import { calendarRange, groupAgenda, monthKey, shiftMonth } from './recurring-calendar'
+import { calendarDays, calendarRange, dayTotal, groupAgenda, monthKey, shiftMonth } from './recurring-calendar'
 import type { RecurringAgendaEntry } from './recurring-view-model'
 
 const entry = (overrides: Partial<RecurringAgendaEntry> = {}): RecurringAgendaEntry => ({
@@ -19,9 +19,21 @@ describe('recurring calendar', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01')
   })
 
-  it('includes the UTC days that can overlap either end of the selected local month', () => {
-    expect(calendarRange('2026-03')).toEqual({ from: '2026-02-28', to: '2026-04-01' })
-    expect(calendarRange('2028-02')).toEqual({ from: '2028-01-31', to: '2028-03-01' })
+  it('fills six weeks from the Monday on or before the 1st', () => {
+    const days = calendarDays('2026-03')
+    expect(days).toHaveLength(42)
+    expect([days[0], days[41]]).toEqual(['2026-02-23', '2026-04-05'])
+  })
+
+  it('includes the UTC days that can overlap either end of the grid', () => {
+    expect(calendarRange('2026-03')).toEqual({ from: '2026-02-22', to: '2026-04-06' })
+  })
+
+  it('totals a day only when its payments share a currency and all have an amount', () => {
+    expect(dayTotal([entry(), entry({ amount: 5.5 })])).toEqual({ amount: 25.5, currency: 'EUR' })
+    expect(dayTotal([entry(), entry({ currency: 'USD' })])).toBeNull()
+    expect(dayTotal([entry(), entry({ amount: null })])).toBeNull()
+    expect(dayTotal([])).toBeNull()
   })
 
   it('groups entries by day, days and entries in date order', () => {

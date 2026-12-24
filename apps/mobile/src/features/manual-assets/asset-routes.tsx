@@ -186,6 +186,7 @@ export function AssetCreateRoute() {
     pending={mutation.isPending}
     outcome={outcome}
     onBack={() => router.replace('/assets' as Href)}
+    onRetryMetadata={() => { void currencies.refetch() }}
     onCreate={async (value) => {
       setOutcome(null)
       try {

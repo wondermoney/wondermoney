@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 
+import type { EntityMarkCategory } from '@/components/ui/entity-mark'
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
 import type { CategoriesResponse, CategoryDto } from '@/features/categories/categories-contract'
@@ -20,6 +21,18 @@ export const mapCategoryFilterOptions = (response: CategoriesResponse, t: TFunct
     ...(category.childCategory ?? []).flatMap(flatten),
   ]
   return response.categories.flatMap(flatten)
+}
+
+/** Each category's icon and colours, by the key the reports give it. */
+export type ReportCategoryMarks = ReadonlyMap<string, EntityMarkCategory>
+
+/** A subcategory without an icon of its own borrows its parent's, as on web. */
+export const mapCategoryMarks = (response: CategoriesResponse): ReportCategoryMarks => {
+  const mark = (category: CategoryDto, parent?: CategoryDto) => [
+    String(category.categoryKey),
+    { name: category.icon ?? parent?.icon ?? null, bgColor: category.bgColor, textColor: category.textColor },
+  ] as const
+  return new Map(response.categories.flatMap((parent) => [mark(parent), ...parent.childCategory.map((child) => mark(child, parent))]))
 }
 
 export const mapMerchantFilterOptions = (merchants: readonly TransactionMerchant[]): readonly ReportFilterOption[] => (

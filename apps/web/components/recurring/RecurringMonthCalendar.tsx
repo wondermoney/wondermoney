@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type {
   InstallmentOccurrence,
   RecurringOccurrence,
@@ -132,6 +131,12 @@ export function RecurringMonthCalendar({
     new Intl.DateTimeFormat(locale, options).format(
       new Date(`${day}T00:00:00`),
     );
+  const totalLabelOf = (dayItems: CalendarItem[]) => {
+    const total = dayTotal(dayItems);
+    return total.amount !== null && isCurrencyCode(total.currency)
+      ? formatMoney(total.amount, total.currency)
+      : labels.paymentCount(total.count);
+  };
   const selectedLabel = formatDay(selectedDay, {
     day: "numeric",
     month: "long",
@@ -139,186 +144,150 @@ export function RecurringMonthCalendar({
   });
 
   return (
-    <Card className={cn("overflow-hidden", className)}>
-      <CardContent className="p-0">
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 sm:size-9"
-            aria-label={labels.previousMonth}
-            onClick={() => onMonthChange(shiftMonth(month, -1))}
-          >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </Button>
-          <p className="text-sm font-medium">{monthLabel(month, locale)}</p>
-          <div className="flex items-center gap-1">
-            <Button
+    <div className={className}>
+      <div className="mb-2 flex items-center gap-1">
+        <p className="mr-auto text-sm font-medium">
+          {monthLabel(month, locale)}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 sm:min-h-9"
+          onClick={onToday}
+        >
+          {labels.today}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 sm:size-9"
+          aria-label={labels.previousMonth}
+          onClick={() => onMonthChange(shiftMonth(month, -1))}
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-11 sm:size-9"
+          aria-label={labels.nextMonth}
+          onClick={() => onMonthChange(shiftMonth(month, 1))}
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="text-muted-foreground grid grid-cols-7 text-xs">
+        {weekdayLabels(locale).map((weekday) => (
+          <span key={weekday} className="truncate py-2 text-center">
+            {weekday}
+          </span>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7">
+        {days.map((day) => {
+          const dayItems = grouped.get(day) ?? [];
+          const inMonth = day.slice(0, 7) === month;
+          const isSelected = day === selectedDay;
+          const isToday = day === today;
+          const hasOverdue = dayItems.some((item) => item.status === "overdue");
+          const hasDue = dayItems.some((item) => item.status === "due");
+
+          return (
+            <button
+              key={day}
               type="button"
-              variant="ghost"
-              size="sm"
-              className="min-h-11 sm:min-h-9"
-              onClick={onToday}
+              aria-label={`${formatDay(day, { day: "numeric", month: "long", year: "numeric" })}${dayItems.length ? `: ${labels.paymentCount(dayItems.length)}, ${totalLabelOf(dayItems)}` : ""}`}
+              aria-current={isToday ? "date" : undefined}
+              aria-pressed={isSelected}
+              title={dayItems.map((item) => item.name).join(", ") || undefined}
+              className={cn(
+                "flex h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-lg text-sm tabular-nums transition-colors",
+                "hover:bg-muted focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden",
+                inMonth ? "text-foreground" : "text-muted-foreground",
+                dayItems.length > 0 && inMonth && "font-semibold",
+                isToday && "text-primary font-semibold",
+                isSelected && "bg-primary/10",
+              )}
+              onClick={() => onSelectDay(day)}
             >
-              {labels.today}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11 sm:size-9"
-              aria-label={labels.nextMonth}
-              onClick={() => onMonthChange(shiftMonth(month, 1))}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="bg-muted/40 text-muted-foreground grid grid-cols-7 border-b text-xs">
-          {weekdayLabels(locale).map((weekday) => (
-            <span key={weekday} className="px-2 py-2 text-center">
-              {weekday}
-            </span>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 [&>*:nth-child(7n)]:border-r-0">
-          {days.map((day) => {
-            const dayItems = grouped.get(day) ?? [];
-            const total = dayTotal(dayItems);
-            const inMonth = day.slice(0, 7) === month;
-            const isSelected = day === selectedDay;
-            const isToday = day === today;
-            const hasOverdue = dayItems.some(
-              (item) => item.status === "overdue",
-            );
-            const hasDue = dayItems.some((item) => item.status === "due");
-            const totalLabel =
-              total.amount !== null && isCurrencyCode(total.currency)
-                ? formatMoney(total.amount, total.currency, {
-                    maximumFractionDigits: 2,
-                  })
-                : labels.paymentCount(total.count);
-
-            return (
-              <button
-                key={day}
-                type="button"
-                aria-label={`${formatDay(day, { day: "numeric", month: "long", year: "numeric" })}${dayItems.length ? `: ${labels.paymentCount(dayItems.length)}, ${totalLabel}` : ""}`}
-                aria-current={isToday ? "date" : undefined}
-                aria-pressed={isSelected}
+              {dayNumber(day)}
+              {/* The dot's place is kept on every day, so the numbers line up. */}
+              <span
+                aria-hidden="true"
                 className={cn(
-                  "relative flex min-h-16 min-w-0 flex-col items-start gap-1 border-r border-b p-1.5 text-left transition-colors",
-                  "hover:bg-muted/60 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden",
-                  inMonth ? "text-foreground" : "text-muted-foreground/60",
-                  isSelected && "bg-primary/10",
+                  "size-1.5 rounded-full",
+                  dayItems.length === 0
+                    ? "bg-transparent"
+                    : hasOverdue
+                      ? "bg-destructive-text"
+                      : hasDue
+                        ? "bg-warning-text"
+                        : "bg-primary",
                 )}
-                onClick={() => onSelectDay(day)}
-              >
-                <span className="flex w-full items-center justify-between">
-                  <span
-                    className={cn(
-                      "font-mono text-xs tabular-nums",
-                      isToday && "text-primary font-semibold",
-                    )}
-                  >
-                    {dayNumber(day)}
-                  </span>
-                  {dayItems.length > 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "hidden size-1.5 rounded-full sm:block",
-                        hasOverdue
-                          ? "bg-destructive-text"
-                          : hasDue
-                            ? "bg-warning-text"
-                            : "bg-primary",
-                      )}
-                    />
-                  ) : null}
-                </span>
-                {dayItems.length > 0 ? (
-                  <Receipt
-                    className="text-primary size-4 sm:hidden"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                {dayItems.length > 0 ? (
-                  <span
-                    className="hidden w-full truncate text-xs lg:block"
-                    title={dayItems.map((item) => item.name).join(", ")}
-                  >
-                    {dayItems[0].name}
-                    {dayItems.length > 1 ? ` +${dayItems.length - 1}` : ""}
-                  </span>
-                ) : null}
-                {dayItems.length > 0 ? (
-                  <span className="text-muted-foreground hidden w-full truncate font-mono text-xs tabular-nums sm:block">
-                    {totalLabel}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+              />
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="px-4 py-4">
+      <div className="border-border mt-4 border-t pt-4">
+        <div className="flex items-baseline justify-between gap-4">
           <h3 className="text-sm font-medium">{selectedLabel}</h3>
-          {isLoading ? (
-            <p className="text-muted-foreground mt-2 text-sm">
-              {labels.loading}
-            </p>
-          ) : selectedItems.length === 0 ? (
-            <p className="text-muted-foreground mt-2 text-sm">
-              {labels.emptyDay}
-            </p>
-          ) : (
-            <ul className="mt-2">
-              {selectedItems.map((item) => (
-                <li
-                  key={item.key}
-                  className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-sm">{item.name}</span>
-                    {item.installment ? (
-                      <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
-                        <span
-                          aria-hidden={labels.installment ? true : undefined}
-                        >
-                          {item.installment.number}/{item.installment.count}
-                        </span>
-                        {labels.installment ? (
-                          <span className="sr-only">
-                            {labels.installment(
-                              item.installment.number,
-                              item.installment.count,
-                            )}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                    <Badge variant={badgeVariants[item.status]}>
-                      {labels.status[item.status]}
-                    </Badge>
-                  </div>
-                  <span className="font-mono text-sm tabular-nums">
-                    {item.expectedAmount !== null &&
-                    isCurrencyCode(item.currency)
-                      ? formatMoney(item.expectedAmount, item.currency, {
-                          minimumFractionDigits: 2,
-                        })
-                      : "—"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {!isLoading && selectedItems.length > 1 ? (
+            <span className="text-muted-foreground text-sm">
+              {totalLabelOf(selectedItems)}
+            </span>
+          ) : null}
         </div>
-      </CardContent>
-    </Card>
+        {isLoading ? (
+          <p className="text-muted-foreground mt-2 text-sm">{labels.loading}</p>
+        ) : selectedItems.length === 0 ? (
+          <p className="text-muted-foreground mt-2 text-sm">
+            {labels.emptyDay}
+          </p>
+        ) : (
+          <ul className="divide-border divide-y">
+            {selectedItems.map((item) => (
+              <li
+                key={item.key}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm">{item.name}</span>
+                  {item.installment ? (
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+                      <span aria-hidden={labels.installment ? true : undefined}>
+                        {item.installment.number}/{item.installment.count}
+                      </span>
+                      {labels.installment ? (
+                        <span className="sr-only">
+                          {labels.installment(
+                            item.installment.number,
+                            item.installment.count,
+                          )}
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                  <Badge variant={badgeVariants[item.status]}>
+                    {labels.status[item.status]}
+                  </Badge>
+                </div>
+                <span className="shrink-0 font-mono text-sm tabular-nums">
+                  {item.expectedAmount !== null && isCurrencyCode(item.currency)
+                    ? formatMoney(item.expectedAmount, item.currency)
+                    : "—"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

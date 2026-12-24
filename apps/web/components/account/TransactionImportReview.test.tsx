@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ImportFunnel } from "@wondermoney/shared/analytics";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   parse: vi.fn(async () => ({})),
   view: { current: undefined as TransactionImportView | undefined },
   error: { current: false },
+  loadError: { current: { response: { status: 503 } } as unknown },
   placeholder: { current: false },
   refetch: vi.fn(),
   queries: [] as unknown[],
@@ -53,6 +55,7 @@ vi.mock("@/lib/api/transaction-import/useTransactionImport", () => {
       mocks.queries.push(query);
       return {
         data: mocks.view.current,
+        error: mocks.error.current ? mocks.loadError.current : null,
         isError: mocks.error.current,
         isPlaceholderData: mocks.placeholder.current,
         refetch: mocks.refetch,
@@ -187,18 +190,46 @@ function renderReview(
   accounts: Account[] = [],
 ) {
   mocks.view.current = view;
-  render(
+  const tree = () => (
     <NextIntlClientProvider locale="en" messages={messages}>
       <TransactionImportReview
         accounts={accounts}
+        funnel={funnel}
         importId="import-1"
         onCancelled={vi.fn()}
         onFinished={onFinished}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+  const { rerender } = render(tree());
+  poll = (next) => {
+    if (next) mocks.view.current = next;
+    rerender(tree());
+  };
   return onFinished;
 }
+
+/** Reads the session again, as polling does. */
+let poll: (next?: TransactionImportView) => void = () => {};
+/** The import the modal just staged. */
+let funnel: ImportFunnel;
+const track = vi.fn();
+beforeEach(() => {
+  track.mockClear();
+  funnel = new ImportFunnel({
+    format: "statement",
+    kind: "transactions",
+    send: track,
+  });
+  funnel.moveTo("read");
+});
+const failures = () =>
+  track.mock.calls
+    .filter(([event]) => event === "import_failed")
+    .map(([, { reason, step }]) => [step, reason]);
+const refused = (status: number, code?: string) => ({
+  response: { data: { code, message: "private.csv" }, status },
+});
 
 test("a failed review request gives the user a retry", async () => {
   mocks.error.current = true;
@@ -1104,4 +1135,95 @@ test("a register with conflicting number formats asks for a consistent export", 
     }),
   });
   assert.ok(screen.getByText(/Export it with one decimal separator/));
+});
+
+test("counts a file as mapped once it is read, and once however often it is polled", async () => {
+  renderReview({ rows, session: session({ status: "parsing" }) });
+  assert.deepEqual(track.mock.calls, []);
+  poll({ rows, session: session({ format: "generic-csv" }) });
+  poll({ rows, session: session({ format: "generic-csv" }) });
+
+  assert.deepEqual(track.mock.calls, [
+    ["import_mapped", { kind: "transactions", format: "generic-csv" }],
+  ]);
+});
+
+test.each([
+  ["columns_not_found", "columns_not_found"],
+  ["too_many_rows", "too_many_rows"],
+  ["no_rows", "empty_file"],
+  ["a_newer_code", "unknown"],
+])(
+  "a file that ends with %s is a failed read, never a mapped import",
+  (errorCode, reason) => {
+    renderReview({ rows, session: session({ status: "parsing" }) });
+    poll({ rows, session: session({ errorCode, status: "failed" }) });
+    poll({ rows, session: session({ errorCode, status: "failed" }) });
+
+    assert.deepEqual(track.mock.calls, [
+      [
+        "import_failed",
+        { kind: "transactions", format: "statement", step: "read", reason },
+      ],
+    ]);
+  },
+);
+
+test("a commit that wrote nothing is told at the commit", async () => {
+  renderReview({ rows, session: session() });
+  await userEvent.click(screen.getByRole("button", { name: /^import 2/i }));
+  poll({ rows, session: session({ canCommit: false, status: "failed" }) });
+
+  assert.deepEqual(
+    track.mock.calls.map(([event]) => event),
+    ["import_mapped", "import_reviewed", "import_failed"],
+  );
+  assert.deepEqual(failures(), [["commit", "rows_rejected"]]);
+});
+
+test("a refused commit says why once, and the expiry behind it is not a second stop", async () => {
+  mocks.commit.mockRejectedValue(refused(409));
+  const expiresAt = "2020-01-01T00:00:00Z";
+  renderReview({ rows, session: session({ expiresAt }) });
+  const commit = screen.getByRole("button", { name: /^import 2/i });
+  await userEvent.click(commit);
+  await userEvent.click(commit);
+  await waitFor(() =>
+    assert.deepEqual(failures(), [["commit", "session_expired"]]),
+  );
+  poll({ rows, session: session({ expiresAt, status: "expired" }) });
+  assert.equal(failures().length, 1);
+  mocks.commit.mockImplementation(async () => ({}));
+});
+
+test("a refused row choice stops the review, a refused cancel is not a failure", async () => {
+  mocks.decide.mockRejectedValueOnce(refused(403));
+  mocks.cancel.mockRejectedValueOnce(refused(503));
+  renderReview({ rows, session: session() });
+  await userEvent.click(screen.getAllByRole("checkbox")[0]);
+  await waitFor(() =>
+    assert.deepEqual(failures(), [["review", "access_denied"]]),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: messages["import-review-cancel"] }),
+  );
+  await waitFor(() => assert.equal(mocks.cancel.mock.calls.length, 1));
+  assert.equal(failures().length, 1);
+});
+
+test("a review that cannot be loaded is told once, and nothing private with it", () => {
+  mocks.error.current = true;
+  renderReview(undefined);
+  mocks.loadError.current = refused(503);
+  poll();
+  mocks.loadError.current = refused(503);
+  poll();
+
+  assert.deepEqual(failures(), [["read", "server_error"]]);
+  assert.ok(!JSON.stringify(track.mock.calls).includes("private"));
+});
+
+test("a cancelled import is not a failure", () => {
+  renderReview({ rows, session: session({ status: "cancelled" }) });
+  assert.deepEqual(track.mock.calls, []);
 });

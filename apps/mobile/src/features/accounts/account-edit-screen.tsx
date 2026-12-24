@@ -60,7 +60,8 @@ type Props = Readonly<{
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveAccount: (value: AccountUpdateWrite) => Promise<void>
-  onSaveCreditCard: (value: CreditCardWrite) => Promise<void>
+  /** `cycleChanged`: the closing or due day differs from the saved one. */
+  onSaveCreditCard: (value: CreditCardWrite, cycleChanged: boolean) => Promise<void>
   onDeleteAccount: () => Promise<void>
   pending: boolean
   creditCardPending: boolean
@@ -148,7 +149,7 @@ export function AccountEditScreen(props: Props) {
   return <AccountEditForm key={props.state.model.id} {...props} model={props.state.model} stale={props.state.status === 'refresh-error'} palette={palette} />
 }
 
-function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state' | 'onRetry'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
+function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveCreditCard, onDeleteAccount, pending, creditCardPending, deletePending, sharing = { status: 'unsupported' }, onSaveSharing, onRetrySharing, sharingPending = false, multiMember = false, palette }: Omit<Props, 'state'> & { model: AccountEditModel; stale: boolean; palette: Palette }) {
   const { i18n, t } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   // A member who can only view the account sees its sharing and nothing to change on it.
@@ -184,6 +185,9 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
   const dirty = changes !== null || cardChanges !== null || sharingChanges !== null
   const locked = pending || creditCardPending || deletePending || sharingPending
   const saving = pending || creditCardPending || sharingPending
+  const refreshNotice = stale ? (
+    <Notice action={<Button disabled={locked} label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} message={t('accountEdit.stale')} />
+  ) : null
 
   const deleteAccount = async () => {
     if (locked) return
@@ -217,7 +221,9 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
     setSharingFailure(null)
     try {
       if (cardChanges) {
-        await onSaveCreditCard(cardChanges)
+        const cycleChanged = saved.creditCard?.statementCloseDay !== cardChanges.statementCloseDay
+          || saved.creditCard.paymentDueDay !== cardChanges.paymentDueDay
+        await onSaveCreditCard(cardChanges, cycleChanged)
         setSaved((current) => ({
           ...current,
           creditCard: {
@@ -282,7 +288,7 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.page}>
             <Notice message={t('common.accountReadOnly')} testID="account-edit-read-only" />
-            {stale ? <Notice message={t('accountEdit.stale')} /> : null}
+            {refreshNotice}
             {sharingFailureNotice}
             {sharingSection}
           </View>
@@ -306,7 +312,7 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
       <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <UiText tone="muted" variant="meta">{t('accountEdit.helper')}</UiText>
-          {stale ? <Notice message={t('accountEdit.stale')} /> : null}
+          {refreshNotice}
           {failure ? <Notice message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
           {deleteFailure ? <Notice message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
           {sharingFailureNotice}

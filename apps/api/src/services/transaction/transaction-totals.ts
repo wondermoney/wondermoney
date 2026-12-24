@@ -10,16 +10,19 @@ import { categoryLinesSql } from './category-lines';
 import { netOfReimbursementsSql, reimbursedAmountsSql } from './reimbursement-sql';
 import type { SqlCondition } from './transaction-scope';
 
+/** How Postgres writes the key of each period. */
+const PERIOD_FORMAT = { day: 'YYYY-MM-DD', month: 'YYYY-MM' } as const;
+
 export interface TransactionTotals {
   completeness: ReportCompleteness;
   /** Rows totalled, those left out of the amount included. */
   count: number;
-  /** By `YYYY-MM`, newest first; one entry keyed `''` without `byMonth`. */
-  months: Map<string, TransactionMonthTotal>;
+  /** By `YYYY-MM` or `YYYY-MM-DD`, newest first; one entry keyed `''` without `groupBy`. */
+  periods: Map<string, TransactionPeriodTotal>;
 }
 
 /** In the total's currency, to 4 decimals. */
-export interface TransactionMonthTotal {
+export interface TransactionPeriodTotal {
   /** Money in less money out. */
   amount: number;
   /** What the rows that add more than they take add up to. */
@@ -54,13 +57,13 @@ export interface TransactionMonthTotal {
  *   transaction list) every row adds its own amount.
  * - **In and out.** A row is money in when what it adds (its lines that pass) is positive, money
  *   out when it is negative, as the cash flow report reads income and expenses.
- * - **Months.** With `byMonth`, rows are grouped by the month they fall in on the viewer's
- *   calendar: a bank booking (a date with no time) in the month of its own date, any other row in
- *   the month of its instant in `timeZone` (UTC when there is none), as `transactionCalendarDay`.
+ * - **Periods.** With `groupBy`, rows are grouped by the day or month they fall in on the viewer's
+ *   calendar: a bank booking (a date with no time) by its own date, any other row by its instant
+ *   in `timeZone` (UTC when there is none), as `transactionCalendarDay`.
  */
 export interface TransactionTotalsQuery {
-  byMonth?: { timeZone?: string };
   currency: { code: string; currencyKey: number };
+  groupBy?: { timeZone?: string; unit: keyof typeof PERIOD_FORMAT };
   lines?: { categoryKeys?: { includeUncategorized: boolean; keys: readonly number[] }; spendingOnly?: boolean };
   /** The rows to total, as a condition on the transaction aliased `t`. */
   rows: SqlCondition;
@@ -77,7 +80,7 @@ interface TotalGroup {
   /** The UTC day, only for rows that need a rate. */
   day: null | string;
   missing: boolean;
-  month: null | string;
+  period: null | string;
   /**
    * The key of a payment linked to loans in more than one currency, whose parts are grouped on
    * their own: it is left out whole, and counted once, when any part has no rate. Null otherwise.
@@ -91,13 +94,13 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
   const source = rowSourceSql(currency.currencyKey, lines?.spendingOnly === true);
   const amount = netOfReimbursementsSql('t', source.amount, 'reimbursed.reimbursed_amount');
   const leftOut = leftOutLinesSql(tenantKey, source.amount, lines);
-  const month = query.byMonth
-    ? `to_char(case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then t.transaction_date at time zone 'UTC' else t.transaction_date at time zone ? end, 'YYYY-MM')`
+  const period = query.groupBy
+    ? `to_char(case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then t.transaction_date at time zone 'UTC' else t.transaction_date at time zone ? end, '${PERIOD_FORMAT[query.groupBy.unit]}')`
     : 'null::text';
-  const params = [...(query.byMonth ? [query.byMonth.timeZone ?? 'UTC'] : []), ...rows.params];
+  const params = [...(query.groupBy ? [query.groupBy.timeZone ?? 'UTC'] : []), ...rows.params];
 
   const groups = await em.getConnection().execute<TotalGroup[]>(
-    `select ${month} as month,
+    `select ${period} as period,
        ${source.missing} as missing,
        case when ${source.missing} then settlement_currency.code when ${source.needsRate} then ${source.currencyCode} end as "currencyCode",
        case when ${source.needsRate} then ${transactionDaySql('t')} end as day,
@@ -111,7 +114,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
      cross join lateral (select ${amount} - ${leftOut} as amount) kept
      left join "currency" member_currency on member_currency.currency_key = t.appuser_currency_key
      left join "currency" settlement_currency on settlement_currency.currency_key = t.settlement_currency_key
-     where ${rows.sql}${query.byMonth ? ' and t.transaction_date is not null' : ''}
+     where ${rows.sql}${query.groupBy ? ' and t.transaction_date is not null' : ''}
      group by 1, 2, 3, 4, 8
      order by 1 desc`,
     params,
@@ -120,10 +123,10 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
   const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing);
   const converted = groups.filter((group: TotalGroup) => !group.missing);
   const rateFor = await loadDailyRates(em, currency.code, converted, rateScope(tenantKey));
-  // Insertion order keeps the query's newest-month-first order.
+  // Insertion order keeps the query's newest-first order.
   const totals = new Map<string, { in: Big; out: Big }>();
   const add = (group: TotalGroup, rate: number) => {
-    const key = group.month ?? '';
+    const key = group.period ?? '';
     const total = totals.get(key) ?? { in: big(0), out: big(0) };
     totals.set(key, { in: total.in.plus(big(group.amountIn ?? 0).times(big(rate))), out: total.out.plus(big(group.amountOut ?? 0).times(big(rate))) });
   };
@@ -133,7 +136,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
   let count = 0;
   for (const group of groups) {
     count += Number(group.transactions);
-    const key = group.month ?? '';
+    const key = group.period ?? '';
     if (!totals.has(key)) totals.set(key, { in: big(0), out: big(0) });
     if (group.missing) continue;
     if (group.payment != null) {
@@ -144,7 +147,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
     }
     const rate = rateFor(group);
     if (rate == null) {
-      // No rate converts this member's currency on that day: the month keeps its other rows.
+      // No rate converts this member's currency on that day: the period keeps its other rows.
       unconverted.push({ currencyCode: group.currencyCode, transactions: group.transactions });
       continue;
     }
@@ -163,13 +166,13 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
     }
     for (const [index, part] of parts.entries()) add(part, rates[index] ?? 1);
   }
-  if (!query.byMonth && totals.size === 0) totals.set('', { in: big(0), out: big(0) });
+  if (!query.groupBy && totals.size === 0) totals.set('', { in: big(0), out: big(0) });
 
   const completeness = completenessFromCounts(currency.code, unconverted);
   return {
     completeness: { ...completeness, unconvertedCurrencies: [...new Set([...(completeness.unconvertedCurrencies ?? []), ...alsoUnconverted])].sort() },
     count,
-    months: new Map([...totals.entries()].map(([key, total]) => [key, { amount: toNumber(total.in.minus(total.out)), moneyIn: toNumber(total.in), moneyOut: toNumber(total.out) }])),
+    periods: new Map([...totals.entries()].map(([key, total]) => [key, { amount: toNumber(total.in.minus(total.out)), moneyIn: toNumber(total.in), moneyOut: toNumber(total.out) }])),
   };
 }
 

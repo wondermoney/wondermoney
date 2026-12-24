@@ -42,7 +42,9 @@ export const cashflowResponseSchema = z.object({ cashflow: z.array(z.object({
   savingsRate: money,
 })),
 // Names the currency the months are summed in, the viewer's own; absent from an older API.
-completeness: amountsCompletenessSchema.optional() })
+completeness: amountsCompletenessSchema.optional(),
+// How the rows are grouped. A server from before daily rows sends none and answers by month.
+groupBy: z.enum(['day', 'month']).optional().catch(undefined) })
 
 const categoryShape = {
   amount: z.number().finite(),
@@ -90,12 +92,12 @@ export type CashflowDto = z.infer<typeof cashflowResponseSchema>['cashflow'][num
 export type CategorySpendingDto = z.infer<typeof categorySpendingSchema>
 
 /** `fromDate` is absent for web's "All Time": the API then reads from the first transaction. */
-export type DateScope = Readonly<{ fromDate?: string; toDate: string }>
+export type DateScope = Readonly<{ fromDate?: string; toDate: string; /** The calendar the period was counted in; absent, the device's. */ timeZone?: string }>
 /**
  * The period's query. A dated period goes with the device's time zone, so the API counts a bank
  * booking (a date with no time) on the calendar day it falls on for this viewer.
  */
-const dateQuery = (scope: DateScope, includeTo = true, timeZone = deviceTimeZone()) => {
+const dateQuery = (scope: DateScope, includeTo = true, timeZone = scope.timeZone ?? deviceTimeZone()) => {
   const values: string[] = []
   if (scope.fromDate) values.push(`fromDate=${Date.parse(scope.fromDate)}`)
   if (includeTo) values.push(`toDate=${Date.parse(scope.toDate)}`)
@@ -122,5 +124,6 @@ export const createBalanceSeriesEndpoint = (scope: Readonly<{ fromDate?: string;
   )
   return readEndpoint({ method: 'GET', path: withQuery(accountId === undefined ? '/v1/account/balance-series' : `/v1/account/${accountId}/balance-series`, query), schema: balanceSeriesResponseSchema })
 }
-export const createCashflowEndpoint = (scope: DateScope, memberKeys?: string) => readEndpoint({ method: 'GET', path: withQuery('/v1/account/cashflow', joinQuery(dateQuery(scope), memberQuery(memberKeys))), schema: cashflowResponseSchema })
+/** By month, or with `groupBy` one row per day with a transaction (check the response's `groupBy`). */
+export const createCashflowEndpoint = (scope: DateScope, memberKeys?: string, groupBy?: 'day') => readEndpoint({ method: 'GET', path: withQuery('/v1/account/cashflow', joinQuery(dateQuery(scope), groupBy ? `groupBy=${groupBy}` : '', memberQuery(memberKeys))), schema: cashflowResponseSchema })
 export const createCategorySpendingEndpoint = (scope: DateScope, limit: number, memberKeys?: string) => readEndpoint({ method: 'GET', path: `/v1/account/transaction/category-spending?${joinQuery(dateQuery(scope), `limit=${limit}`, memberQuery(memberKeys))}`, schema: categorySpendingResponseSchema })

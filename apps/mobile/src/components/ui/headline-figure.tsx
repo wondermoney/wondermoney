@@ -23,8 +23,12 @@ export type HeadlineFigureProps = {
   /** Gives the label the header role, when it names the page's lead block. */
   labelIsHeader?: boolean
   value: number | null
+  /** Red ink when the figure is an overrun; the line under it says so in words. */
+  tone?: 'destructive'
   currency?: string | null
   locale: string
+  /** For a price per unit (`unitPriceDigits`): the figure's and its changes' decimals. */
+  maximumFractionDigits?: number
   /** `lg` 48pt (page lead, web `text-5xl`), `md` 36pt (object header, web `text-4xl`). */
   size?: 'lg' | 'md'
   /**
@@ -66,8 +70,10 @@ export function HeadlineFigure({
   labelIsHeader = false,
   splitCents = true,
   value,
+  tone,
   currency,
   locale,
+  maximumFractionDigits,
   size = 'lg',
   deltas,
   deltaSize = 'amount',
@@ -119,7 +125,7 @@ export function HeadlineFigure({
       {labelRow}
       <View accessibilityLabel={accessibilityLabel} accessible={accessibilityLabel ? true : undefined} style={styles.figureGroup}>
         <View style={styles.figureRow}>
-          <Amount currency={currency} locale={locale} size={size === 'lg' ? 'display' : 'figure'} split={splitCents} value={value} />
+          <Amount currency={currency} locale={locale} maximumFractionDigits={maximumFractionDigits} size={size === 'lg' ? 'display' : 'figure'} split={splitCents} tone={tone} value={value} />
           {secondary && secondary.value !== null ? (
             <Amount currency={secondary.currency} locale={locale} size="amount" value={secondary.value} />
           ) : null}
@@ -133,7 +139,7 @@ export function HeadlineFigure({
                 {delta.trend ? (
                   <Icon color={up ? palette.successText : palette.destructiveText} name={up ? 'trending-up' : 'trending-down'} size={14} />
                 ) : null}
-                <Amount currency={currency} delta locale={locale} size={deltaSize} value={delta.value} />
+                <Amount currency={currency} delta locale={locale} maximumFractionDigits={maximumFractionDigits} size={deltaSize} value={delta.value} />
                 <Text tone="muted" variant={delta.trend ? 'label' : 'meta'}>
                   {delta.label}
                 </Text>

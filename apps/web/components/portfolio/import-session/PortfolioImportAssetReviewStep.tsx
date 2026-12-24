@@ -1,5 +1,6 @@
 "use client";
 
+import type { ImportFunnel } from "@wondermoney/shared/analytics";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
-import { track } from "@/lib/analytics/track";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import type {
   PortfolioImportAssetGroupPreview,
   PortfolioImportPreviewRow,
@@ -33,6 +34,8 @@ import { PortfolioImportStatusBadge } from "./PortfolioImportStatusBadge";
 import { PortfolioImportStepRecoveryAlert } from "./PortfolioImportStepRecoveryAlert";
 
 interface PortfolioImportAssetReviewStepProps {
+  /** What analytics was told of this import so far. */
+  funnel?: ImportFunnel;
   importSessionId: number;
   onPreviewRefetch: () => Promise<unknown>;
   preview?: PortfolioImportSessionPreviewResponse;
@@ -89,6 +92,7 @@ function withRecommendedDecisions(
 }
 
 export function PortfolioImportAssetReviewStep({
+  funnel,
   importSessionId,
   onPreviewRefetch,
   preview,
@@ -147,12 +151,12 @@ export function PortfolioImportAssetReviewStep({
         decisions: payload,
       });
 
+      funnel?.progressed();
       setDecisions({});
       await onPreviewRefetch();
-    } catch {
-      track("import_failed", {
-        kind: "portfolio",
-        format: "broker_csv",
+    } catch (error) {
+      funnel?.failed({
+        reason: importFailureReason(error, "review"),
         step: "review",
       });
       // Earlier batches may have reached the server. Re-read the preview so

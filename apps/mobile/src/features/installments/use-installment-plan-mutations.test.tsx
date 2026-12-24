@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import {
   classifyInstallmentLinkFailure,
@@ -28,6 +29,21 @@ const setup = () => {
 const payload = { accountKey: 7, description: 'Phone shop', purchaseDate: '2026-09-15', totalAmount: 300, installmentCount: 6, links: [{ transactionKey: 901, installmentNumber: 1 }] }
 
 describe('installment plan mutations', () => {
+  it('a linked plan refreshes the scheduled budget month and calendar occurrences', async () => {
+    const { client, wrapper } = setup()
+    const affected = [
+      ['budgets', 'month', 8, 2, 2026, 9], ['reports', 8, 'budget-vs-actual'],
+      ['recurring', 8, 'occurrences', '2026-09-01', '2026-09-30'],
+    ]
+    const keys = [...affected, ['recurring', 8, 'items'], ['recurring', 7, 'occurrences'], ['budgets', 'month', 7, 2]]
+    seedQueries(client, keys)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return planDetailFixture })
+    const hook = await renderHook(() => useCreateInstallmentPlan(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync(payload) })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
+    await hook.unmount(); client.clear()
+  })
+
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('posts the plan with its links and refreshes plans, commitments, suggestions, transactions and the forecast', async () => {

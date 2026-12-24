@@ -100,7 +100,7 @@ export function AssetDetailRoute() {
         if (isWatchlisted) removeMutation.mutate(symbol)
         else addMutation.mutate(symbol)
       }}
-      priceChart={{ state: priceChartState, period: pricePeriod, onSelectPeriod: setPricePeriod }}
+      priceChart={{ state: priceChartState, period: pricePeriod, onSelectPeriod: setPricePeriod, onRetry: () => { void priceHistory.refetch() } }}
       fundamentals={fundamentalsState}
       financials={financialsState}
       earnings={earningsState}

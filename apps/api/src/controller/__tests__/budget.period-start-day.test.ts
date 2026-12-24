@@ -166,6 +166,22 @@ describe('budget month start day', () => {
     expect(suggestion).toMatchObject({ average: 100, monthsWithData: 3 });
   });
 
+  it('leaves the running budget month out of the suggestions for later months', async () => {
+    // 26 November is in December for a budget that starts on the 25th.
+    vi.setSystemTime(new Date('2026-11-26T09:00:00Z'));
+    const { budget, em, groceries, household } = await setup(25);
+    await spend(em, household, groceries, -100, at('2026-09-01'));
+    await spend(em, household, groceries, -100, at('2026-10-01'));
+    await spend(em, household, groceries, -100, at('2026-11-24'));
+    await spend(em, household, groceries, -20, at('2026-11-25'));
+
+    const response = await http.as(household.appuser).get(`/v1/budget/${budget.budgetKey}/suggestions?year=2027&month=2&months=3`);
+
+    expect(response.status).toBe(200);
+    const [suggestion] = (response.body as { categories: { average: number; monthsWithData: number }[] }).categories;
+    expect(suggestion).toMatchObject({ average: 100, monthsWithData: 3 });
+  });
+
   it('forecasts from the budget month today is in, with its spending so far', async () => {
     vi.setSystemTime(new Date('2026-11-26T09:00:00Z'));
     const { budget, em, groceries, household } = await setup(25);

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
+import type { TransactionDateRangeParams } from "@/lib/api/date-range";
 import type { ReportFilters } from "@/lib/api/reports/types";
 import { MEMBER_FILTER_PARAM } from "@/lib/household/member-attribution";
+import {
+  REPORT_DEFAULT_TIME_ZONE,
+  toReportTimeZone,
+} from "@/lib/reports/viewer-timezone";
 
 /**
  * The rows behind a report total, as the transaction list asks the API for them.
@@ -18,6 +23,12 @@ import { MEMBER_FILTER_PARAM } from "@/lib/household/member-attribution";
 export interface TransactionReportScope {
   fromDate: string;
   toDate: string;
+  /**
+   * The calendar the figure's days are on: a bank booking has a date and no time, so which days the
+   * instants cover depends on it. Absent, the viewer's.
+   */
+  timezone?: string;
+  /** Empty: every status but expired, rows with none included. */
   statuses: ("BOOKED" | "PENDING")[];
   excludeTransfers: boolean;
   excludeNonSpending: boolean;
@@ -48,6 +59,8 @@ export function reportTransactionScope(
   return {
     fromDate: filters.fromDate,
     toDate: filters.toDate,
+    // A report sent without a time zone was counted in the API's default one.
+    timezone: filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
     statuses: filters.includePending ? ["BOOKED", "PENDING"] : ["BOOKED"],
     excludeTransfers: !filters.includeTransfers,
     excludeNonSpending: true,
@@ -66,13 +79,14 @@ export function transactionReportScopeHref(scope: TransactionReportScope): strin
   const params = new URLSearchParams();
   params.set("fromDate", scope.fromDate);
   params.set("toDate", scope.toDate);
-  params.set("statuses", scope.statuses.join(","));
+  if (scope.timezone) params.set("timezone", scope.timezone);
   if (scope.excludeTransfers) params.set("excludeTransfers", "true");
   if (scope.excludeNonSpending) params.set("excludeNonSpending", "true");
   if (scope.direction) params.set("direction", scope.direction);
   const list = (name: string, values: string[]) => {
     if (values.length > 0) params.set(name, values.join(","));
   };
+  list("statuses", scope.statuses);
   list("accountKeys", scope.accountKeys);
   list("categoryKeys", scope.categoryKeys);
   list("tagKeys", scope.tagKeys);
@@ -114,20 +128,27 @@ export function parseTransactionReportScope(
 ): TransactionReportScope | null {
   const fromDate = instant(first(params, "fromDate"));
   const toDate = instant(first(params, "toDate"));
-  const statuses = (first(params, "statuses") ?? "")
+  const statusParam = first(params, "statuses");
+  const excludeNonSpending = first(params, "excludeNonSpending") === "true";
+  const statuses = (statusParam ?? "")
     .split(",")
     .filter((status): status is "BOOKED" | "PENDING" =>
       status === "BOOKED" || status === "PENDING",
     );
-  if (!fromDate || !toDate || Date.parse(fromDate) > Date.parse(toDate) || statuses.length === 0) return null;
+  if (!fromDate || !toDate || Date.parse(fromDate) > Date.parse(toDate) ) return null;
+  // A link that names no status is a report's by its other options; one whose statuses are all
+  // unknown is not usable.
+  if (statuses.length === 0 && (statusParam !== undefined || !excludeNonSpending)) return null;
+  const timezone = toReportTimeZone(first(params, "timezone"));
   const direction = first(params, "direction");
   const memberCurrency = first(params, "memberCurrency");
   return {
     fromDate,
     toDate,
+    ...(timezone ? { timezone } : {}),
     statuses: [...new Set(statuses)],
     excludeTransfers: first(params, "excludeTransfers") === "true",
-    excludeNonSpending: first(params, "excludeNonSpending") === "true",
+    excludeNonSpending,
     direction: direction === "in" || direction === "out" ? direction : undefined,
     accountKeys: keys(params, "accountKeys"),
     categoryKeys: keys(params, "categoryKeys"),
@@ -138,4 +159,46 @@ export function parseTransactionReportScope(
         ? memberCurrency
         : undefined,
   };
+}
+
+/** Whether a scope's bound is an instant rather than a plain `yyyy-MM-dd`. */
+const isInstant = (value: string) => value.includes("T");
+
+/**
+ * The scope's range as the list request sends it: its instants unchanged, on its calendar, so the
+ * list stops where the figure did. A plain day is left out, for the request to widen to the
+ * viewer's whole day.
+ */
+export function reportScopeRange(
+  scope: TransactionReportScope,
+): TransactionDateRangeParams {
+  const { fromDate, timezone, toDate } = scope;
+  const instants = {
+    ...(isInstant(fromDate) ? { fromDate } : {}),
+    ...(isInstant(toDate) ? { toDate } : {}),
+  };
+  return Object.keys(instants).length > 0 && timezone
+    ? { ...instants, timezone }
+    : instants;
+}
+
+/** The scope's first and last day as the date filter shows them: the days on its own calendar. */
+export function reportScopeDays(scope: TransactionReportScope): {
+  from: Date;
+  to: Date;
+} {
+  const dayOf = (value: string) => {
+    const date = new Date(value);
+    if (!scope.timezone || !isInstant(value)) return date;
+    const parts = new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "numeric",
+      timeZone: scope.timezone,
+      year: "numeric",
+    }).formatToParts(date);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      Number(parts.find((candidate) => candidate.type === type)?.value);
+    return new Date(part("year"), part("month") - 1, part("day"));
+  };
+  return { from: dayOf(scope.fromDate), to: dayOf(scope.toDate) };
 }

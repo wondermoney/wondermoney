@@ -25,6 +25,8 @@ interface EditableCellProps<TData extends RowData> {
   inputPrefix?: string;
   isLoading?: boolean;
   className?: string;
+  /** Names the field for assistive tech when no visible label is tied to it. */
+  ariaLabel?: string;
   min?: number;
 }
 
@@ -37,6 +39,7 @@ function TableCellEditable<TData extends RowData>({
   inputPrefix,
   isLoading,
   className,
+  ariaLabel,
   min,
 }: EditableCellProps<TData>) {
   // A number is shown with the reader's decimal separator, so leaving the cell
@@ -81,6 +84,7 @@ function TableCellEditable<TData extends RowData>({
       wrapperClassName={cn(className)}
       className="pr-2 text-right font-mono"
       type="tel"
+      aria-label={ariaLabel}
       value={masked ? AMOUNT_MASK : value}
       onChange={onChange}
       onFocus={() => setFocused(true)}

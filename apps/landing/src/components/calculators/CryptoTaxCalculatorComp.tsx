@@ -84,7 +84,7 @@ function CryptoTaxCalculator() {
                   {(["acquisition", "proceeds", "purchaseFees", "saleFees"] as const).map((field) => (
                     <CalculatorInput key={field} id={`cryptoTax-${field}-${index}`} label={t(k(`fields.${field}`))}
                       value={sale[field]} onChange={(value) => setSale(index, { [field]: value })}
-                      prefix="€" min={0} max={CRYPTO_TAX.maxAmount} step={0.01} error={error(`${index}.${field}`)} />
+                      prefix="€" min={0} max={CRYPTO_TAX.maxAmount} kind="amount" step={0.01} error={error(`${index}.${field}`)} />
                   ))}
                 </div>
                 <Button type="button" variant="ghost" size="sm" onClick={() => setInput((current) => ({

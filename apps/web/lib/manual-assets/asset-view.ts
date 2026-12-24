@@ -24,6 +24,21 @@ export function splitAssets<T extends Pick<ManualAsset, "archived" | "name">>(
   };
 }
 
+/** What the assets that count are worth per kind, in the reader's currency, largest first. */
+export function valueByKind(
+  assets: Pick<ManualAsset, "kind" | "valueInUserCurrency">[],
+): { kind: ManualAsset["kind"]; value: number }[] {
+  const totals = new Map<ManualAsset["kind"], number>();
+  for (const { kind, valueInUserCurrency } of assets) {
+    // No rate, no value: it is out of the page's total too.
+    if (valueInUserCurrency === null) continue;
+    totals.set(kind, (totals.get(kind) ?? 0) + valueInUserCurrency);
+  }
+  return [...totals]
+    .map(([kind, value]) => ({ kind, value }))
+    .sort((a, b) => b.value - a.value);
+}
+
 /**
  * How far today's value is from the purchase price, in the asset's currency.
  * Null without both figures; `percent` is null for a purchase price of zero.

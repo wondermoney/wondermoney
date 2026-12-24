@@ -17,8 +17,8 @@ describe('mapPortfolioPerformance', () => {
       points: [{ x: 0, portfolio: 0, benchmark: 0 }, { x: 1, portfolio: 5, benchmark: null }, { x: 2, portfolio: 10, benchmark: 12 }],
     })
   })
-  it('converts raw data points to index-positioned chart points', () => {
-    expect(mapPortfolioPerformance(base).points).toEqual([{ x: 0, value: 1000, flow: null }, { x: 1, value: 1050, flow: null }, { x: 2, value: 1100, flow: null }])
+  it('keeps each value under its own date', () => {
+    expect(mapPortfolioPerformance(base).points).toEqual(base.dataPoints)
   })
 
   it('reads total return from the last normalized data point', () => {
@@ -51,7 +51,7 @@ describe('mapPortfolioPerformance', () => {
     expect(mapPortfolioPerformance(base).currencyIncomplete).toBe(false)
   })
 
-  it('marks each day money went in or out on the value line and lists it, the amount unsigned', () => {
+  it('lists each day money went in or out, the amount unsigned', () => {
     const result = mapPortfolioPerformance({
       ...base,
       dataPoints: [
@@ -62,7 +62,6 @@ describe('mapPortfolioPerformance', () => {
         { date: '2026-08-01', value: 1300, netContribution: null },
       ],
     })
-    expect(result.points.map((point) => point.flow)).toEqual([null, 1500, null, 1300, 1300])
     expect(result.flows).toEqual([
       { date: '2026-07-10', kind: 'deposit', amount: 500 },
       { date: '2026-07-20', kind: 'withdrawal', amount: 200 },

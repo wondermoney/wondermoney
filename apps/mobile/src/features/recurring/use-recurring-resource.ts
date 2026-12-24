@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 import type { ReadEndpoint } from '@/lib/api/runtime-schema'
+import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
 function useRecurringResource<Value>(endpoint: ReadEndpoint<Value>, key: (epochId: number) => readonly unknown[]) {
   const { runtime, blockAccess } = useProductRuntime()
@@ -14,7 +15,7 @@ function useRecurringResource<Value>(endpoint: ReadEndpoint<Value>, key: (epochI
     queryFn: () => runtime.apiClient.read(endpoint),
     retry: false,
     refetchInterval: false,
-    refetchOnMount: false,
+    refetchOnMount: refetchOnMountWhenInvalidated,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     staleTime: Number.POSITIVE_INFINITY,

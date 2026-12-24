@@ -271,3 +271,31 @@ test("a rule suggestion becomes a new rule's form that converts back to the sugg
     },
   });
 });
+
+test("literal validation message keys are valid rule text", () => {
+  const result = formToRule(
+    form({
+      conditions: [
+        { ...newCondition("description"), value: " value-required " },
+      ],
+      actions: [
+        { ...newAction("set_notes"), value: "value-too-long" },
+        { ...newAction("set_merchant"), merchant: "value-required" },
+      ],
+    }),
+    "en",
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.draft.conditions, [
+    {
+      field: "description",
+      operator: "contains",
+      source: "cleaned",
+      value: "value-required",
+    },
+  ]);
+  assert.deepEqual(result.draft.actions, [
+    { type: "set_notes", value: "value-too-long" },
+    { type: "set_merchant", merchantName: "value-required" },
+  ]);
+});

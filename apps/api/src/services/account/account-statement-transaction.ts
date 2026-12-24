@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { DI } from '@app/database/di';
 import type { Account } from '@entity/Account';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
@@ -19,10 +20,12 @@ import { applyRulesToNewTransactions } from '@service/rules/rule-application.ser
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { settleInAccountCurrency } from '@service/transaction/foreign-settlement.service';
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { transactionTypeForSignedAmount } from '@service/transaction/transaction-direction';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { scrubDatabaseError } from '@utils/database-error';
 import logger from '@utils/logger';
 
 /**
@@ -64,6 +67,9 @@ export const statementLineSchema = z.object({
   transactionType: z.string().trim().min(1).max(50),
 }).loose();
 
+/** `transaction.description_dirty` is a `varchar(255)`, which counts characters, not UTF-16 units. */
+const MAX_STORED_DESCRIPTION = 255;
+
 /** A line the statement reader read under a column mapping. Its type is a label the sign decides; transfer matching re-types own-account transfers. */
 export function statementRowToLine(row: StatementRow, accountCurrencyCode: string): StatementLine {
   return { descriptionDirty: row.description, internalTransactionId: row.internalTransactionId, settlementAmount: row.amount, settlementCurrency: row.currency ?? accountCurrencyCode, sourceRow: row.sourceRow, transactionDate: row.date, transactionMerchant: row.description.slice(0, 255), transactionType: row.amount < 0 ? 'PAYMENT' : 'DEPOSIT' };
@@ -90,6 +96,10 @@ export async function statementWriteContext(em: EM, account: Account): Promise<S
 /**
  * One statement line as an unsaved transaction. Throws, with the reason, on a line that does not
  * read (a missing merchant, an unknown currency).
+ *
+ * An amount in another currency than the account's is settled in the account's at the line's day
+ * (`foreign-settlement.service.ts`); with no rate the row stays as the file states it, marked not
+ * converted, and counts in no balance until one arrives.
  *
  * `trustedId: false` stores the line's id as its fingerprint only, not as its unique provider id:
  * for a line the person imports although the same id is already on the account (or earlier in the
@@ -128,7 +138,8 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
   transaction.appuserSettlementAmount = converted.amount;
   transaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
   transaction.fxStatus = converted.fxStatus;
-  transaction.descriptionDirty = validated.descriptionDirty;
+  // What the column holds. The line's id was made from the whole text, so it still matches.
+  transaction.descriptionDirty = validated.descriptionDirty === undefined ? undefined : Array.from(validated.descriptionDirty).slice(0, MAX_STORED_DESCRIPTION).join('');
   transaction.internalTransactionId = validated.internalTransactionId;
   transaction.nordigenInternalTransactionId = options.trustedId === false ? undefined : validated.internalTransactionId;
   if (validated.notes) transaction.notes = validated.notes;
@@ -141,7 +152,20 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
   transaction.transactionMerchantKey = merchant;
   transaction.transactionStatusKey = context.bookedStatus;
   transaction.transactionTypeKey = transactionType;
+  await settleInAccountCurrency(em, transaction, account.currencyKey, rateScope(account.tenantKey));
   return transaction;
+}
+
+/**
+ * Whether a sync will read the account's balance from the bank again: its connection is linked, not
+ * removed, and its consent has not ended. Otherwise (a GoCardless requisition, a disconnected or
+ * expired bank) the balance is the last one known, which imported rows move.
+ */
+async function isRefreshedByBank(em: EM, account: Account): Promise<boolean> {
+  const bankConnectionKey = account.bankConnectionKey?.bankConnectionKey;
+  if (bankConnectionKey === undefined) return false;
+  const connection = await em.findOne(BankConnection, { bankConnectionKey, deletedAt: null, status: BankConnectionStatus.LINKED }, { filters: false });
+  return connection !== null && (connection.accessValidUntil == null || connection.accessValidUntil > new Date());
 }
 
 /**
@@ -151,7 +175,7 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
  * failure never fails the import.
  */
 export async function settleStatementImport(em: EM, account: Account, existing: Transaction[], imported: Transaction[]): Promise<void> {
-  const plan = accountCsvBalanceRecalculationService.planBankBalances(account, existing, imported);
+  const plan = accountCsvBalanceRecalculationService.planBankBalances(account, existing, imported, { bankRefreshed: await isRefreshedByBank(em, account) });
   account.balance = plan.accountBalance;
   if (plan.accountAppuserBalance !== undefined) {
     account.appuserCurrencyBalance = plan.accountAppuserBalance;
@@ -203,7 +227,7 @@ export async function followUpStatementImport(em: EM, account: Account, imported
         if (assigned > 0) logger.info({ assigned, tenantKey }, 'Bayes categorized imported transactions');
       }
     } catch (error) {
-      logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Bayes categorization failed');
+      logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Bayes categorization failed');
     }
   }
   await triggerRecurringDetectionAfterTransactionIngestion(tenantKey, 'transaction-import');
@@ -224,7 +248,7 @@ export async function matchTransfersAfterImport(em: EM, account: Account, import
     const matched = await em.fork().transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, from, source: 'transfer-matching', tenantKey }));
     if (matched.rowsChanged > 0) logger.info({ ...matched, tenantKey }, 'Matched own-account transfers');
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Transfer matching failed');
+    logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Transfer matching failed');
   }
 }
 
@@ -240,7 +264,7 @@ export async function linkInstallmentsAfterImport(em: EM, account: Account, impo
     const linked = await em.fork().transactional((tx) => linkPostedInstallments(tx, { accountKeys: [account.accountKey], tenantKey }));
     if (linked > 0) logger.info({ linked, tenantKey }, 'Linked posted installments');
   } catch (error) {
-    logger.warn({ error: error instanceof Error ? error.message : String(error), tenantKey }, 'Installment linking failed');
+    logger.warn({ error: scrubDatabaseError(error), tenantKey }, 'Installment linking failed');
   }
 }
 

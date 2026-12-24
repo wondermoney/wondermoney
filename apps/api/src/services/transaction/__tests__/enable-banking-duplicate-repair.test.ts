@@ -14,6 +14,9 @@ import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCa
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { Loan } from '@entity/Loan';
+import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tag } from '@entity/Tag';
 import { CategorizationConfidence, FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -26,6 +29,8 @@ import { TransactionType } from '@entity/TransactionType';
 import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
 import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
+import { outstandingPrincipalsOn } from '@service/loan/loan-balance';
+import { LoanAdjustmentType, LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { AUDIT_SOURCE, repairEnableBankingDuplicates } from '@service/transaction/enable-banking-duplicate-repair.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -108,6 +113,24 @@ describe('repairing Enable Banking duplicates', () => {
     })]);
     expect(await rowsOf(household)).toEqual(before);
     expect(await db.em().fork().count(TransactionAuditLog, {})).toBe(auditsBefore);
+  });
+
+  it('marks a repayment for review when the date it takes from its booked copy no longer fits the loan', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { second } = await storedBeforeTheFix(em, household);
+    // On the pending's day the loan owes 30; from the booked copy's day on, the lender says 10.
+    const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: daysAgo(30), openingPrincipalBalance: 30, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
+    em.create(LoanAdjustment, { amount: 10, createdByAppuserKey: household.appuser, effectiveDate: daysAgo(1), loanKey: loan, tenantKey: household.tenant, type: LoanAdjustmentType.BALANCE_CORRECTION }, { partial: true });
+    em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: household.appuser, loanKey: loan, paymentDate: daysAgo(2), principalAmount: 30, tenantKey: household.tenant, totalPaymentAmount: 30, transactionKey: second }, { partial: true });
+    await em.flush();
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report).toMatchObject({ failures: [], rowsRemoved: 2 });
+    const [link] = await db.em().fork().find(LoanRepaymentLink, { loanKey: loan }, { filters: false });
+    expect(link).toMatchObject({ needsReview: true, principalAmount: 30, transactionKey: { transactionKey: second.transactionKey } });
+    expect((await outstandingPrincipalsOn(db.em().fork(), [loan], daysAgo(1))).get(loan.loanKey)).toBe(10);
   });
 
   it('keeps the pending a person categorized, with its note, tag and split, as the booked transaction', async () => {

@@ -99,6 +99,28 @@ describe('TransactionOcrScreen', () => {
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementAmount: '1234.56' }))
   })
 
+  it('asks what the account was charged when no rate converts the receipt, and sends it with the receipt\'s amount', async () => {
+    const i18n = await initMobileI18n('en')
+    const onConfirm = jest.fn()
+    const props = { ...(await renderScreen({ phase: 'review', scan })).props, currencies: [...currencies, { currencyKey: 4, code: 'USD', description: null }], onConfirm }
+    const dollars = { ...scan, transactionInfo: { ...scan.transactionInfo, settlementCurrencyId: 4 } }
+    const screen = (state: TransactionOcrPhase) => <I18nextProvider i18n={i18n}><TransactionOcrScreen {...props} state={state} /></I18nextProvider>
+    const view = await render(screen({ phase: 'review', scan: dollars }))
+    for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment']] as const) {
+      await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+      await fireEvent.press(view.getByRole('radio', { name: option }))
+    }
+    expect(view.queryByLabelText('Amount charged in EUR')).toBeNull()
+
+    await view.rerender(screen({ phase: 'review', scan: dollars, confirmError: 'charged-amount' }))
+
+    expect(view.getByText(/There is no exchange rate for this date/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), '11.20')
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementAmount: '12.5', settlementCurrencyId: 4, charged: { amount: '11.20', currencyId: 2 } }))
+  })
+
   it('shows an error and keeps confirm disabled for an amount it cannot read', async () => {
     const onConfirm = jest.fn()
     const { view } = await renderScreen({ phase: 'review', scan }, { onConfirm })
@@ -107,6 +129,45 @@ describe('TransactionOcrScreen', () => {
     expect(view.getByText('Enter an amount greater than zero, without a sign.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('keeps confirm disabled for a date that would be rejected by the write contract', async () => {
+    const onConfirm = jest.fn()
+    const { view, t } = await renderScreen({ phase: 'review', scan }, { onConfirm })
+    await chooseAccountTypeAndCurrency(view)
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-30')
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    expect(view.getByText(t('transactionCreate.errors.date'))).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Date'), '2999-01-01')
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Date'), '2026-02-28')
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ transactionDate: '2026-02-28' }))
+  })
+
+  it('requires a new currency if the scan names one the server cannot use', async () => {
+    const onConfirm = jest.fn()
+    const scanWithUnknownCurrency = { ...scan, transactionInfo: { ...scan.transactionInfo, settlementCurrencyId: 99 } }
+    const { view } = await renderScreen({ phase: 'review', scan: scanWithUnknownCurrency }, { onConfirm })
+    for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment']] as const) {
+      await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+      await fireEvent.press(view.getByRole('radio', { name: option }))
+    }
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    expect(onConfirm).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: /^Currency,/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'EUR' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementCurrencyId: 2 }))
+  })
+
+  it('lets the user retry required data while keeping the scanned receipt in review', async () => {
+    const onRetryMetadata = jest.fn()
+    const { view } = await renderScreen({ phase: 'review', scan }, { currencies: [], onRetryMetadata })
+    expect(view.getByLabelText('Amount')).toHaveDisplayValue('12.5')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Merchant')).toHaveDisplayValue('Corner shop')
   })
 
   it('submits newMerchantName when the merchant name is edited', async () => {
@@ -139,6 +200,19 @@ describe('TransactionOcrScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Scan another receipt' }))
     expect(onReset).toHaveBeenCalled()
     await fireEvent.press(view.getByRole('button', { name: 'Done' }))
+    expect(onBack).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['en', 'This receipt was already saved. If you changed anything since, edit the transaction.'],
+    ['es', 'Este recibo ya estaba guardado. Si has cambiado algo desde entonces, edita la transacción.'],
+    ['pt-PT', 'Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.'],
+    ['it', 'Questa ricevuta era già stata salvata. Se hai modificato qualcosa nel frattempo, modifica la transazione.'],
+  ])('says a receipt was already saved, and offers the same ways on: %s', async (language, message) => {
+    const onBack = jest.fn()
+    const { view } = await renderScreen({ phase: 'succeeded', alreadySaved: true }, { onBack }, language)
+    expect(view.getByRole('alert')).toHaveTextContent(message)
+    await fireEvent.press(view.getAllByRole('button').at(-2)!)
     expect(onBack).toHaveBeenCalled()
   })
 
@@ -204,4 +278,13 @@ describe('TransactionOcrScreen', () => {
       view.unmount()
     }
   })
+})
+
+it('blocks receipt confirmation after the recognized merchant has been cleared', async () => {
+  const { view } = await renderScreen({ phase: 'review', scan })
+  await chooseAccountTypeAndCurrency(view)
+  await fireEvent.changeText(view.getByLabelText('Merchant'), '   ')
+  expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+  await fireEvent.changeText(view.getByLabelText('Merchant'), 'Grocery')
+  expect(view.getByRole('button', { name: 'Confirm and record' })).toBeEnabled()
 })

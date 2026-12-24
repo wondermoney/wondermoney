@@ -7,6 +7,7 @@ import { afterEach, test, vi } from "vitest";
 
 import { runMutation } from "@/lib/query/mutation-test-utils";
 import {
+  EXPENSE_GROUP_SCREENS,
   inScreenOrder,
   screensRefetchedBy,
   SPENDING_SCREENS,
@@ -61,7 +62,7 @@ const MUTATIONS: [string, (client: QueryClient) => Promise<void>][] = [
   ],
 ];
 
-test("sharing or settling a transaction refreshes its history and every spending total, once each", async () => {
+test("sharing or settling a transaction refreshes the group, its history and every spending total, once each", async () => {
   apiMock.post.mockResolvedValue({ data: {} });
   apiMock.delete.mockResolvedValue({ data: {} });
 
@@ -71,7 +72,12 @@ test("sharing or settling a transaction refreshes its history and every spending
     assert.deepEqual(twice, [], `${name}: fetched twice`);
     assert.deepEqual(
       refetched,
-      inScreenOrder([...SPENDING_SCREENS, "transactionHistory"]),
+      inScreenOrder([
+        ...SPENDING_SCREENS,
+        ...EXPENSE_GROUP_SCREENS,
+        "loanRepaymentCandidates",
+        "transactionHistory",
+      ]),
       name,
     );
   }

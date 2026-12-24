@@ -125,7 +125,7 @@ export const getBudgetForecastRequestSchema = z.object({
   }),
 });
 
-/** Suggestions use complete months only: 3, 6 or 12 before the requested month. */
+/** Suggestions use complete months only: the last 3, 6 or 12 before the requested month. */
 export const getBudgetSuggestionsRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),

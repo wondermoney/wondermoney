@@ -130,13 +130,13 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
       // The home cash flow's own query (`controller/account/cashflow.ts`), over the same rows.
-      const { completeness, count, months } = await getTransactionTotals(DI.em, {
+      const { completeness, count, periods } = await getTransactionTotals(DI.em, {
         currency: { code: viewer.appuser.currencyKey.code, currencyKey: viewer.appuser.currencyKey.currencyKey },
         lines: { spendingOnly: true },
         rows: transactionScopeSql('t', viewerScope(viewer, resolved)),
         tenantKey: viewer.tenant.tenantKey,
       });
-      const total = months.get('') ?? { amount: 0, moneyIn: 0, moneyOut: 0 };
+      const total = periods.get('') ?? { amount: 0, moneyIn: 0, moneyOut: 0 };
       return result(
         // A row no rate converts adds nothing and is counted in `unconvertedTransactions`.
         { currency: baseCurrency(viewer, context), inflow: total.moneyIn, net: total.amount, outflow: total.moneyOut, unconvertedTransactions: completeness.unconvertedTransactions },

@@ -19,8 +19,10 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
+import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import { useFormatReportAmountForScreenReader } from "@/components/reports/primitives/useFormatReportAmount";
-import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
+import CategoryIcon from "@/components/ui/CategoryIcon";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   TreemapChartBase,
@@ -49,12 +51,13 @@ import type { SpendingVsNormalRow } from "@/lib/api/reports/types";
 import {
   spendingVsNormalChange,
   spendingVsNormalFill,
-  spendingVsNormalTextClass,
   spendingVsNormalTone,
 } from "@/lib/reports/spending-vs-normal";
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
-import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+
+import { useReportCategories } from "./useReportCategories";
 
 interface TreemapTile extends TreemapTileDatum {
   categoryKey: string;
@@ -88,27 +91,10 @@ export function SpendingVsNormalReport() {
     month,
   });
   const currencyKey = reportCurrencyCode(data);
+  const readAt = data?.generatedAt;
   const { data: categoriesData } = useCategories();
 
-  const categoryByKey = useMemo(
-    () =>
-      new Map(
-        (categoriesData?.categories ?? [])
-          .flatMap((category) => [category, ...(category.childCategory ?? [])])
-          .map((category) => [category.categoryKey.toString(), category]),
-      ),
-    [categoriesData],
-  );
-
-  const getCategoryName = useCallback(
-    (row: SpendingVsNormalRow) => {
-      const category = categoryByKey.get(row.categoryKey);
-      return category?.isSystemCategory
-        ? tRoot(getCategoryTranslationKey(category.name))
-        : row.name;
-    },
-    [categoryByKey, tRoot],
-  );
+  const { nameOf: getCategoryName, tileOf } = useReportCategories();
 
   const rows = useMemo(() => data?.data.rows ?? [], [data]);
   const topLevelRows = useMemo(
@@ -119,18 +105,23 @@ export function SpendingVsNormalReport() {
     () => rows.find((row) => row.categoryKey === activeKey) ?? null,
     [activeKey, rows],
   );
-  // A top-level row's total is the sum of its subcategories, and transactions are assigned to
-  // those, never to the parent. Its link must therefore ask for the children's keys too.
+  // A top-level row's total adds up its subcategories, so its link asks for their keys too: every
+  // one, since a subcategory whose refunds outweigh its spending lowers the total but has no row.
   const childKeysByParent = useMemo(() => {
-    const map = new Map<string, string[]>();
+    const map = new Map<string, Set<string>>();
+    const add = (parentKey: string, key: string) => {
+      map.set(parentKey, (map.get(parentKey) ?? new Set()).add(key));
+    };
     for (const row of rows) {
-      if (row.parentKey === null) continue;
-      const keys = map.get(row.parentKey) ?? [];
-      keys.push(row.categoryKey);
-      map.set(row.parentKey, keys);
+      if (row.parentKey !== null) add(row.parentKey, row.categoryKey);
+    }
+    for (const category of categoriesData?.categories ?? []) {
+      for (const child of category.childCategory ?? []) {
+        add(category.categoryKey.toString(), child.categoryKey.toString());
+      }
     }
     return map;
-  }, [rows]);
+  }, [categoriesData, rows]);
 
   const changeText = useCallback(
     (row: SpendingVsNormalRow) => {
@@ -163,25 +154,36 @@ export function SpendingVsNormalReport() {
 
   const transactionsHref = useCallback(
     (categoryKey: string) => {
-      const scope = reportTransactionScope(
-        {
-          ...filters,
-          ...monthKeyDateRange(month),
-          // The report counts a pending row as committed and never counts a transfer, exactly as
-          // the insight does; the list must count the same rows. A top-level row's money sits in
-          // its subcategories, so its link asks for their keys as well.
-          categoryKeys: [
-            categoryKey,
-            ...(childKeysByParent.get(categoryKey) ?? []),
-          ],
-          includePending: true,
-          includeTransfers: false,
-        },
-        "out",
+      const { fromDate, toDate } = monthKeyDateRange(
+        month,
+        filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
       );
-      return scope ? transactionReportScopeHref(scope) : null;
+      const counted = [
+        categoryKey,
+        ...(childKeysByParent.get(categoryKey) ?? []),
+      ].filter(
+        (key) =>
+          !filters.categoryKeys.length || filters.categoryKeys.includes(key),
+      );
+      // Only the filters the API applies to the figure (`spendingVsNormal.service.ts`), named one
+      // by one: it ignores the merchant, tag, currency, pending and transfer ones, counting a
+      // row of any status but expired and never a transfer. The figure is net of refunds, so the list is
+      // not limited to money out, and it stops at the moment the current month was read.
+      const scope = reportTransactionScope({
+        accountKeys: filters.accountKeys,
+        categoryKeys: counted,
+        fromDate,
+        includeTransfers: false,
+        memberKeys: filters.memberKeys,
+        timezone: filters.timezone,
+        toDate:
+          readAt && Date.parse(readAt) < Date.parse(toDate) ? readAt : toDate,
+      });
+      return scope
+        ? transactionReportScopeHref({ ...scope, statuses: [] })
+        : null;
     },
-    [childKeysByParent, filters, month],
+    [childKeysByParent, filters, month, readAt],
   );
 
   const tiles = useMemo<TreemapTile[]>(
@@ -198,7 +200,7 @@ export function SpendingVsNormalReport() {
           dashed: tone === "none",
           icon: (
             <CategoryIcon
-              icon={categoryByKey.get(row.categoryKey)?.icon ?? "folder"}
+              icon={tileOf(row)?.icon ?? "folder"}
               width="16px"
               height="16px"
               className="text-current"
@@ -207,12 +209,12 @@ export function SpendingVsNormalReport() {
           detail: changeText(row) ?? "—",
           fill: spendingVsNormalFill(tone),
           name,
-          textClassName: spendingVsNormalTextClass(tone),
+          textClassName: "text-foreground",
           value: row.total,
         };
       }),
     [
-      categoryByKey,
+      tileOf,
       changeLabel,
       changeText,
       currencyKey,
@@ -255,6 +257,7 @@ export function SpendingVsNormalReport() {
     return (
       <div className="flex flex-col gap-6">
         <TreemapChartBase
+          className="h-[240px] md:h-[300px]"
           config={chartConfig}
           data={tiles}
           isAnimationActive={!shouldReduceMotion}
@@ -301,7 +304,7 @@ export function SpendingVsNormalReport() {
         </div>
 
         <div className="overflow-x-auto">
-          <SimpleTable mobileCards>
+          <SimpleTable mobileCards className={REPORT_TABLE_CLASS}>
             <TableCaption className="sr-only">
               {t("tableCaption", { month: formatMonthLabel(month, locale) })}
             </TableCaption>
@@ -326,7 +329,7 @@ export function SpendingVsNormalReport() {
                   <TableRow key={row.categoryKey}>
                     <TableCell
                       className={cn(
-                        row.parentKey === null ? "font-medium" : "pl-6",
+                        row.parentKey === null ? "font-medium" : "sm:pl-8!",
                       )}
                     >
                       {parent ? (
@@ -337,20 +340,7 @@ export function SpendingVsNormalReport() {
                         </span>
                       ) : null}
                       <span className="inline-flex items-center gap-2">
-                        <span aria-hidden="true">
-                          <CategoryIcon
-                            icon={
-                              categoryByKey.get(row.categoryKey)?.icon ??
-                              "folder"
-                            }
-                            width="16px"
-                            height="16px"
-                            className="shrink-0"
-                            style={categoryIconStyle(
-                              categoryByKey.get(row.categoryKey)?.bgColor,
-                            )}
-                          />
-                        </span>
+                        <CategoryTile category={tileOf(row)} size="sm" />
                         {name}
                       </span>
                     </TableCell>
@@ -418,15 +408,17 @@ export function SpendingVsNormalReport() {
       data-testid="spending-vs-normal-report"
       subtitle={t("subtitle")}
       title={t("title")}
-    >
-      <div className="flex flex-col gap-6">
+      headerActions={
         <MonthPicker
-          className="max-w-xs"
+          className="w-48"
           id="spending-vs-normal-month"
           label={t("month")}
           onChange={setMonth}
           value={month}
         />
+      }
+    >
+      <div className="flex flex-col gap-6">
         {body}
         {!isPending && !error ? (
           <UnconvertedAmountsNotice

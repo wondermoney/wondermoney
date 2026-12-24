@@ -1,5 +1,7 @@
-import { type Dictionary, RequestContext } from '@mikro-orm/core';
+import { type Dictionary, raw, RequestContext } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+
+import { liveSplitLineSql } from '../../services/expense-group/expense-group-sql';
 
 /**
  * Request-scoped tenant filter.
@@ -160,9 +162,14 @@ export const HIDDEN_FILTER = 'hidden';
 export const hiddenTransactionCond = () => ({ hidden: false });
 
 /**
- * Removed split lines (`TransactionSplit`) are soft-deleted. Hidden everywhere, including when
+ * Removed split lines (`TransactionSplit`) are soft-deleted, and a share left in a deleted expense
+ * group is as good as removed (`liveSplitLineSql`). Hidden everywhere, including when
  * `Transaction.splits` is populated, so no reader can count a removed line next to its replacement.
  */
 export const LIVE_SPLIT_FILTER = 'liveSplit';
 
-export const liveSplitCond = () => ({ deletedAt: null });
+/** The group is checked on reads only: an update by query has no alias to name the line by. */
+export const liveSplitCond = (_args?: Dictionary, type: 'delete' | 'read' | 'update' = 'read'): Dictionary => ({
+  deletedAt: null,
+  ...(type === 'read' ? { [raw((alias) => liveSplitLineSql(`"${alias}"`))]: true } : {}),
+});

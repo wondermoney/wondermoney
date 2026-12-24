@@ -18,6 +18,7 @@ import type { JobLease } from '@service/operations/job-lease';
 import { finishLeasedJob } from '@service/operations/leased-job';
 import type { Enqueue } from '@service/queue/enqueue';
 import { isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { ERROR_CODE, TooManyRequestsError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -28,7 +29,8 @@ import logger from '@utils/logger';
  * It rebuilds the account's chain through the same code every writer uses
  * (`balance-chain.service.ts`), anchored where that module says: a manual or CSV account on its
  * opening balance, with `account.balance` then set to the chain's tail; a bank-synced account on
- * the provider's balance, which is never overwritten. Before that, rows stored without a usable
+ * the provider's balance, which is never overwritten. Before that, rows still in another currency
+ * than the account's are put in it (`foreign-settlement.service.ts`), and rows stored without a usable
  * rate are converted again where one now exists (the same pass as `fx-reconvert.service.ts`), and
  * afterwards the balance in the owner's currency is refreshed at the latest rate. Every row whose
  * stored balance moves gets a system `balance_recalc` audit entry, and the run reports how many
@@ -63,7 +65,7 @@ export interface AccountRecalculationScope {
 /** What a run changed: the operation's `progress` once it has finished. */
 export interface AccountRecalculationResult {
   accountKey: number;
-  /** Rows stored without a usable rate that a rate now converts. */
+  /** Rows put in the account's currency, and rows stored without a usable rate that a rate now converts. */
   amountsReconverted: number;
   /** The owner's currency, which `appuserCurrencyBalance*` are in. */
   appuserCurrency: null | string;
@@ -108,6 +110,7 @@ export async function recalculateAccount(
     const rows = await loadChainRows(tx, account, { transactionDate: { $ne: null } });
     const stored = new Map(rows.map((row) => [row.transactionKey, snapshot(row)]));
 
+    const settled = await restateForeignRows(tx, account, { now, rows: 'all', source: ACCOUNT_RECALCULATION_AUDIT_SOURCE });
     const { reconverted } = await reconvertAccountRows(tx, account, ACCOUNT_RECALCULATION_AUDIT_SOURCE);
 
     if (!isBankLinkedAccount(account)) {
@@ -150,7 +153,7 @@ export async function recalculateAccount(
 
     return {
       accountKey: account.accountKey,
-      amountsReconverted: reconverted,
+      amountsReconverted: settled + reconverted,
       appuserCurrency: account.accountOwnerAppuserKey?.currencyKey.code ?? null,
       appuserCurrencyBalanceAfter: account.appuserCurrencyBalance ?? null,
       appuserCurrencyBalanceBefore: before.appuserCurrencyBalance,

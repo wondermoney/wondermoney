@@ -17,7 +17,9 @@ import { eraseRows, ErasureRefused, type ErasureSchema, loadErasureSchema, type 
  *   every row that is the person's alone. When the person was a member of a household that goes
  *   on, the accounts and transactions they added stay with it and point at the record, so the
  *   record stays as that pointer: its key, the placeholder name and address, its language and
- *   currency. Its preferences and its sign-in and onboarding times are cleared.
+ *   currency. Its preferences and its sign-in and onboarding times are cleared, and the rows of
+ *   {@link OWN_ROWS}, which nobody else sees, are deleted in every household, the ones the person
+ *   had left included.
  *
  * One person per transaction, so a refusal or a failure for one leaves the others to go ahead.
  * Their files are removed before the transaction commits: when the store refuses one, the person
@@ -28,8 +30,9 @@ export interface DeletedAccountErasureInput {
   em: EntityManager;
   logger?: Pick<Logger, 'info' | 'warn'>;
   /**
-   * People whose erasure runs per run, erased, refused or failed (those only checked, with nothing
-   * to erase, do not count); the rest wait for the next run.
+   * People whose erasure runs per run, erased, refused or failed, and those whose record is kept
+   * but who had rows to erase (those only checked, with nothing to erase, do not count); the rest
+   * wait for the next run.
    */
   maxAccounts?: number;
   now: Date;
@@ -60,6 +63,23 @@ export interface DeletedAccountErasureResult {
  * not the deleted account; the deleted account's own go with it.
  */
 const PERSONAL_ROWS = [{ owner: 'appuser_key', table: 'enable_banking_credential' }] as const;
+
+/**
+ * Tables whose rows only the person they name ever sees, and nothing a household keeps depends on:
+ * no other member is shown them, and a row that names one (a proposal or an audit log row its API
+ * token) is set to null. They are deleted with the person's erasure even when the record stays.
+ */
+const OWN_ROWS = [
+  { owner: 'appuser_key', table: 'watchlist' },
+  { owner: 'owner_appuser_key', table: 'transaction_template' },
+  { owner: 'appuser_key', table: 'assistant_proposal' },
+  { owner: 'appuser_key', table: 'assistant_consent' },
+  { owner: 'appuser_key', table: 'api_token' },
+  { owner: 'appuser_key', table: 'mobile_pairing' },
+  { owner: 'appuser_key', table: 'appuser_account_position' },
+  { owner: 'appuser_key', table: 'appuser_onboarding' },
+  { owner: 'appuser_key', table: 'rule_suggestion_dismissal' },
+] as const;
 
 const DEFAULT_MAX_ACCOUNTS = 25;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -94,7 +114,7 @@ export async function eraseDeletedAccounts(input: DeletedAccountErasureInput): P
       result.files += outcome.files;
       if (outcome.account) result.accounts += 1;
       else result.keptAccounts += 1;
-      if (outcome.account || outcome.households > 0) attempted += 1;
+      if (outcome.rows > 0) attempted += 1;
     } catch (error) {
       attempted += 1;
       result.failed += 1;
@@ -142,6 +162,12 @@ async function eraseOne(em: EntityManager, schema: ErasureSchema, appuserKey: nu
       outcome.households += 1;
       outcome.rows += erased.rows;
       files.push(...erased.files);
+    }
+
+    // The person's alone: these go from the households that go on too.
+    for (const { owner, table } of OWN_ROWS) {
+      const deleted = await exec<{ affectedRows?: number }>(`delete from ${table} where ${owner} = ?`, [appuserKey], 'run');
+      outcome.rows += deleted.affectedRows ?? 0;
     }
 
     // Still a member of, or the owner of, a household that goes on: the record is its pointer.

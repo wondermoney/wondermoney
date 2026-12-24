@@ -27,6 +27,7 @@ export function LoanCreateRoute() {
     outcome={outcome}
     securedAssets={securedAssetOptions(assets.data?.assets, null)}
     onBack={back}
+    onRetryMetadata={async () => { await currencies.refetch() }}
     onCreate={async (value: LoanCreateWrite) => {
       setOutcome(null)
       try {

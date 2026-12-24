@@ -25,8 +25,8 @@ const savedRule = ruleSchema.parse({
   ownerAppuserKey: 2,
 })
 
-const renderSheet = async (props: { rule?: ReturnType<typeof ruleSchema.parse> | null; seed?: ReturnType<typeof seedRuleFromTransaction> | null; onSaved?: (rule: unknown) => void }) => {
-  const i18n = await initMobileI18n('en')
+const renderSheet = async (props: { language?: string; rule?: ReturnType<typeof ruleSchema.parse> | null; seed?: ReturnType<typeof seedRuleFromTransaction> | null; onSaved?: (rule: unknown) => void }) => {
+  const i18n = await initMobileI18n(props.language ?? 'en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   const view = await render(
     <QueryClientProvider client={client}>
@@ -93,6 +93,17 @@ describe('RuleEditorSheet', () => {
       conditions: [{ field: 'merchant', operator: 'equals', value: 'Corner shop' }],
       actions: [{ type: 'set_category', categoryId: 9 }],
     })
+  })
+
+  it('saves an unchanged Portuguese amount threshold at its original scale', async () => {
+    const rule = ruleSchema.parse({ ...savedRule, conditions: [{ field: 'amount', operator: 'gte', value: 1.234 }] })
+    mockWrite.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/rule/preview'
+      ? { matchCount: 0, changeCount: 0, transactions: [] }
+      : { rule })
+    const { view } = await renderSheet({ rule, language: 'pt-PT' })
+    expect(view.getByDisplayValue('1,234')).toBeOnTheScreen()
+    await fireEvent.press(view.getByTestId('rule-editor-save'))
+    await waitFor(() => expect(bodyOf('/v1/rule/11')).toMatchObject({ conditions: rule.conditions }))
   })
 
   it('edits a supported rule and keeps a merchant saved by id', async () => {

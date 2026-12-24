@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
 import type {
+  CurrencyBalances,
   ExpenseGroup,
   GroupSettlement,
 } from "@/lib/api/expense-group/types";
@@ -71,18 +72,20 @@ const trip: ExpenseGroup = {
 
 let group: ExpenseGroup;
 let settlements: GroupSettlement[];
+let balances: CurrencyBalances[];
 
 beforeEach(() => {
   vi.clearAllMocks();
   viewer.value = false;
   group = trip;
   settlements = [];
+  balances = [];
   apiMock.get.mockImplementation(async (url: string) => {
     switch (url) {
       case "/v1/expense-groups/4":
         return { data: { group } };
       case "/v1/expense-groups/4/balances":
-        return { data: { currencies: [] } };
+        return { data: { currencies: balances } };
       case "/v1/expense-groups/4/shares":
         return { data: { expenses: [] } };
       case "/v1/expense-groups/4/settlements":
@@ -195,3 +198,34 @@ test("a household viewer gets no edit action", async () => {
   await screen.findByRole("heading", { name: "Lisbon trip" });
   assert.equal(screen.queryByRole("button", { name: "Edit group" }), null);
 });
+
+test.each([
+  [2, false],
+  [0.4, true],
+])(
+  "everyone is settled up only when they are (owed %d yen, no payments)",
+  async (balance, settled) => {
+    const zero = { paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 };
+    balances = [
+      {
+        currencyCode: "JPY",
+        members: [
+          { ...zero, memberKey: 1, balance },
+          { ...zero, memberKey: 2, balance: -0.3 },
+        ],
+        payments: [],
+      },
+    ];
+    renderDetail();
+
+    await screen.findByText(settled ? "Everyone is settled up." : "Is owed");
+    assert.equal(
+      screen.queryAllByText("Everyone is settled up.").length,
+      settled ? 1 : 0,
+    );
+    assert.equal(
+      screen.queryAllByText("Suggested payments").length,
+      settled ? 1 : 0,
+    );
+  },
+);

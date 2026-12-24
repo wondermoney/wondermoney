@@ -11,11 +11,11 @@ export const DEPOSIT_RATES_SOURCE = {
   /** Series ids in the ECB Data Portal, by area. The maturity code replaces {m}. */
   seriesPortugal: "MIR.M.PT.B.L22.{m}.R.A.2250.EUR.N",
   seriesEuroArea: "MIR.M.U2.B.L22.{m}.R.A.2250.EUR.N",
-  retrievedOn: "2026-11-19",
+  retrievedOn: "2026-12-24",
   firstMonth: "2003-01",
-  lastMonth: "2026-09",
+  lastMonth: "2026-10",
   /** Recent months the ECB still flags as provisional. */
-  provisionalMonths: ["2026-09"] as readonly string[],
+  provisionalMonths: ["2026-10"] as readonly string[],
   /** Bump when the derivation changes, not when new months are appended. */
   version: 1,
 } as const;
@@ -322,4 +322,5 @@ export const DEPOSIT_RATES: readonly DepositRateRow[] = [
   ["2026-07", 1.59, 1.59, 1.32, 2.02, 2.14, 2.1, 2.4, 2.58],
   ["2026-08", 1.63, 1.62, 1.49, 2.04, 2.18, 2.13, 2.47, 2.61],
   ["2026-09", 1.82, 1.83, 1.71, 1.64, 2.37, 2.33, 2.63, 2.72],
+  ["2026-10", 2, 2.01, 1.99, 1.69, 2.53, 2.47, 2.86, 2.92],
 ];

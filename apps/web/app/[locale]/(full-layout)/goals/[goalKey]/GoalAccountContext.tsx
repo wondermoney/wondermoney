@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/Link";
+import { Section } from "@/components/ui/RuledSection";
 import {
   Select,
   SelectContent,
@@ -91,62 +92,60 @@ export default function GoalAccountContext({ goal }: { goal: Goal }) {
   };
 
   return (
-    <section className="border-foreground space-y-4 border-t-2 pt-4">
-      <h2 className="text-foreground text-lg font-semibold tracking-tight">
-        {t("goals.linked-account")}
-      </h2>
-      <p className="text-muted-foreground text-sm">
-        {t("goals.account-context-note")}
-      </p>
-      {accountLinks.map((account) => {
-        const key =
-          typeof account.accountKey === "object"
-            ? account.accountKey.accountKey
-            : account.accountKey;
-        return (
-          <div
-            key={account.goalAccountLinkKey ?? key}
-            className="flex items-center justify-between gap-3 rounded-md border p-3"
-          >
-            <span className="text-foreground text-sm">
-              {getAccountLabel(account) ?? t("goals.linked-account")}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={removeAccount.isPending}
-              onClick={() => unlinkAccount(key)}
+    <Section id="goal-account-heading" title={t("goals.linked-account")}>
+      <div className="space-y-4">
+        <p className="text-muted-foreground text-sm">
+          {t("goals.account-context-note")}
+        </p>
+        {accountLinks.map((account) => {
+          const key =
+            typeof account.accountKey === "object"
+              ? account.accountKey.accountKey
+              : account.accountKey;
+          return (
+            <div
+              key={account.goalAccountLinkKey ?? key}
+              className="border-border flex min-h-14 items-center justify-between gap-3 border-b"
             >
-              {t("goals.unlink-account")}
-            </Button>
-          </div>
-        );
-      })}
-      {availableAccounts.length > 0 ? (
-        <div className="space-y-2">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Select
-              value={selectedAccountKey}
-              onValueChange={setSelectedAccountKey}
-            >
-              <SelectTrigger ref={selectTriggerRef} className="w-full">
-                <SelectValue
-                  placeholder={t("goals.link-account-placeholder")}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {availableAccounts.map((account) => (
-                  <SelectItem
-                    key={account.accountKey}
-                    value={String(account.accountKey)}
-                  >
-                    {account.accountName ?? t("unknown")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {/*
+              <span className="text-foreground text-sm">
+                {getAccountLabel(account) ?? t("goals.linked-account")}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={removeAccount.isPending}
+                onClick={() => unlinkAccount(key)}
+              >
+                {t("goals.unlink-account")}
+              </Button>
+            </div>
+          );
+        })}
+        {availableAccounts.length > 0 ? (
+          <div className="space-y-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Select
+                value={selectedAccountKey}
+                onValueChange={setSelectedAccountKey}
+              >
+                <SelectTrigger ref={selectTriggerRef} className="w-full">
+                  <SelectValue
+                    placeholder={t("goals.link-account-placeholder")}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableAccounts.map((account) => (
+                    <SelectItem
+                      key={account.accountKey}
+                      value={String(account.accountKey)}
+                    >
+                      {account.accountName ?? t("unknown")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {/*
               This was `variant="outline"` with a real `disabled` attribute, and
               it read as an ordinary secondary action: violet text on the canvas
               at 50%, indistinguishable from a live tertiary button, so the
@@ -169,37 +168,38 @@ export default function GoalAccountContext({ goal }: { goal: Goal }) {
               `loading` still sets the real `disabled` + `aria-busy` while the
               mutation is in flight — busy and blocked are different states.
             */}
-            <Button
-              type="button"
-              aria-disabled={!canLink}
-              aria-describedby={canLink ? undefined : linkHintId}
-              loading={assignAccount.isPending}
-              onClick={linkAccount}
-              className="aria-disabled:hover:bg-primary aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100"
-            >
-              {t("goals.link-account")}
+              <Button
+                type="button"
+                aria-disabled={!canLink}
+                aria-describedby={canLink ? undefined : linkHintId}
+                loading={assignAccount.isPending}
+                onClick={linkAccount}
+                className="aria-disabled:hover:bg-primary shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100"
+              >
+                {t("goals.link-account")}
+              </Button>
+            </div>
+            {canLink ? null : (
+              <p
+                id={linkHintId}
+                className="text-muted-foreground flex items-center gap-1.5 text-sm"
+              >
+                <Info aria-hidden="true" className="size-3.5 shrink-0" />
+                {t("goals.link-account-disabled-hint")}
+              </p>
+            )}
+          </div>
+        ) : accountLinks.length === 0 ? (
+          <div className="space-y-2">
+            <p className="text-muted-foreground text-sm">
+              {t("goals.no-accounts-to-link")}
+            </p>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/accounts">{t("add-account")}</Link>
             </Button>
           </div>
-          {canLink ? null : (
-            <p
-              id={linkHintId}
-              className="text-muted-foreground flex items-center gap-1.5 text-sm"
-            >
-              <Info aria-hidden="true" className="size-3.5 shrink-0" />
-              {t("goals.link-account-disabled-hint")}
-            </p>
-          )}
-        </div>
-      ) : accountLinks.length === 0 ? (
-        <div className="space-y-2">
-          <p className="text-muted-foreground text-sm">
-            {t("goals.no-accounts-to-link")}
-          </p>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/accounts">{t("add-account")}</Link>
-          </Button>
-        </div>
-      ) : null}
-    </section>
+        ) : null}
+      </div>
+    </Section>
   );
 }

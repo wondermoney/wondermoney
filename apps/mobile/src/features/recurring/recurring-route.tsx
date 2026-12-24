@@ -32,25 +32,25 @@ export function RecurringRoute() {
   const invalid = [accounts.error, items.error, summary.error].some((error) => error instanceof ApiError && error.code === 'invalid-response')
 
   if (accounts.isAccessTransition || items.isAccessTransition || summary.isAccessTransition || occurrences.isAccessTransition || categories.isAccessTransition) state = { status: 'access-transition' }
-  else if (accounts.isLoading || items.isLoading || summary.isLoading) state = { status: 'loading' }
-  else if (invalid) state = { status: 'invalid-response' }
   else if (accounts.data && accounts.data.accounts.length === 0) state = { status: 'no-account' }
   else if (items.data || summary.data) {
-    const accountNames = new Map((accounts.data?.accounts ?? []).map((account) => [account.accountKey, account.accountName] as const))
-    const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data).filter((entry) => entry.day.startsWith(`${agendaMonth}-`)) : []
+    const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data) : []
     state = {
-      status: accounts.isRefreshFailure || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
-       rows: items.data ? mapRecurringItems(items.data, accountNames) : [],
+      status: accounts.error || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
+       rows: items.data ? mapRecurringItems(items.data) : [],
        summary: summary.data ? mapRecurringSummary(summary.data) : null,
        refreshing: accounts.isRefreshing || items.isRefreshing || summary.isRefreshing || occurrences.isRefreshing,
-       itemsUnavailable: !items.data,
-       summaryUnavailable: !summary.data,
+       itemsLoading: items.isLoading,
+       itemsUnavailable: !items.data && !items.isLoading,
+       summaryLoading: summary.isLoading,
+       summaryUnavailable: !summary.data && !summary.isLoading,
        agenda: groupAgenda(agenda),
        agendaMonth,
        agendaLoading: occurrences.isLoading,
        agendaUnavailable: occurrences.isInitialFailure,
     }
-  } else state = { status: 'error' }
+  } else if (accounts.isLoading || items.isLoading || summary.isLoading) state = { status: 'loading' }
+  else state = { status: invalid ? 'invalid-response' : 'error' }
 
   const classify = (error: unknown, input: RecurringMutation): RecurringActionResult => {
     if (!(error instanceof ApiError)) return 'error'

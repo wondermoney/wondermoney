@@ -1,8 +1,7 @@
 {
   "expenseGroups": {
     "page": {
-      "title": "Grupos",
-      "description": "Partilha despesas com as pessoas com quem gastas, vê quem deve a quem e acerta contas."
+      "title": "Grupos"
     },
     "new": "Novo grupo",
     "archived-heading": "Arquivados",
@@ -13,6 +12,9 @@
       "description": "Cria um grupo para uma viagem, uma casa partilhada ou um grupo de jantares, e depois divide transações com ele."
     },
     "your-balance": {
+      "title": "O teu saldo",
+      "owed-label": "Devem-te",
+      "owes-label": "Deves",
       "owed": "Devem-te <amount></amount>",
       "owes": "Deves <amount></amount>",
       "settled": "Contas acertadas",

@@ -2,10 +2,12 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
+
+import api from "@/lib/api/api";
 
 import messages from "../../messages/en/common.json";
 import PortfolioTransactionAddModal from "./PortfolioTransactionAddModal";
@@ -217,4 +219,229 @@ test("records a dividend using the share count and dividend per share", async ()
   assert.equal(payload.financialTransactionTypeId, "3");
   assert.equal(payload.quantity, 10);
   assert.equal(payload.unitPrice, 0.25);
+});
+
+test("an enabled fee must have an amount before recording the transaction", async () => {
+  const user = userEvent.setup();
+  renderModal();
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["financial-transaction-type-DIVIDEND"],
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Select ABC" }));
+  await user.type(screen.getByLabelText(/Quantity/), "10");
+  await user.type(screen.getByLabelText(/Dividend per share/), "0.25");
+  const fees = screen.getByRole("switch", { name: messages["add-fees"] });
+  await user.click(fees);
+  const submit = screen.getByRole("button", { name: messages["add-transaction"] });
+  await user.click(submit);
+  assert.ok(await screen.findByText(messages["invalid-amount"]));
+  assert.equal(mutateAsync.mock.calls.length, 0);
+
+  await user.click(fees);
+  await user.click(submit);
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  const payload = mutateAsync.mock.calls[0][0];
+  assert.ok(payload && typeof payload === "object");
+  assert.ok(!Object.hasOwn(payload, "feeAmount"));
+});
+
+for (const [zone, now, picked, sent] of [
+  ["Europe/Madrid", "2026-01-15T12:00:00Z", "1", "2026-01-01T12:00:00.000Z"],
+  ["America/Sao_Paulo", "2026-01-15T12:00:00Z", "1", "2026-01-01T12:00:00.000Z"],
+  // Just after midnight in Madrid: the form opens on today, still yesterday in UTC.
+  ["Europe/Madrid", "2026-01-14T23:30:00Z", undefined, "2026-01-15T12:00:00.000Z"],
+] as const) {
+  test(`sends the ${picked ? "picked day" : "day the form opens on"} at noon UTC from ${zone} at ${now}`, async () => {
+    const systemZone = process.env.TZ;
+    process.env.TZ = zone;
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    try {
+      const user = userEvent.setup();
+      renderModal();
+      await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+      await user.click(
+        await screen.findByRole("option", {
+          name: messages["financial-transaction-type-SELL"],
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Select ABC" }));
+      await user.type(screen.getByLabelText(/Quantity/), "10");
+      await user.type(
+        document.querySelector<HTMLInputElement>('input[name="unitPrice"]')!,
+        "5",
+      );
+      if (picked) {
+        await user.click(
+          screen
+            .getAllByRole("button")
+            .find((button) => /2026/.test(button.textContent ?? ""))!,
+        );
+        await user.click(
+          [...document.querySelectorAll<HTMLButtonElement>("td button")].find(
+            (button) => button.textContent === picked,
+          )!,
+        );
+      }
+      await user.click(
+        screen.getByRole("button", { name: messages["add-transaction"] }),
+      );
+      await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+      const body = JSON.parse(
+        JSON.stringify(mutateAsync.mock.calls[0]?.[0]),
+      ) as { transactionDate: string };
+      assert.equal(body.transactionDate, sent);
+    } finally {
+      vi.useRealTimers();
+      if (systemZone === undefined) delete process.env.TZ;
+      else process.env.TZ = systemZone;
+    }
+  });
+}
+
+/** The API's answer for each principal asked about. */
+function estimateRedemptions(estimates: Record<number, number | null>) {
+  return vi.spyOn(api, "get").mockImplementation(async (_url, config) => ({
+    data: {
+      currencyCode: "EUR",
+      estimatedAmount: estimates[(config?.params as { quantity: number }).quantity] ?? null,
+    },
+  }));
+}
+
+async function fillRedemption(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["financial-transaction-type-SELL"],
+    }),
+  );
+  await user.click(
+    screen.getByRole("tab", {
+      name: messages["portfolio-ca-asset-kind-certificado-aforro"],
+    }),
+  );
+  await user.click(selectTrigger(messages["portfolio-ca-series-label"]));
+  await user.click(
+    await screen.findByRole("option", {
+      name: messages["portfolio-ca-series-f-description"],
+    }),
+  );
+}
+
+const principalInput = () =>
+  screen.getByLabelText<HTMLInputElement>(/Principal redeemed/);
+const receivedInput = () =>
+  screen.getByLabelText<HTMLInputElement>("Amount received");
+const submitted = () => mutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
+
+test("a certificate redemption is filled in with the estimate for its principal, and records it", async () => {
+  const user = userEvent.setup();
+  estimateRedemptions({ 4000: 4200.2, 10000: 10500.5 });
+  renderModal();
+  await fillRedemption(user);
+  await user.type(principalInput(), "10000");
+  await waitFor(() => assert.equal(receivedInput().value, "10500.5"));
+
+  await user.clear(principalInput());
+  await user.type(principalInput(), "4000");
+  // The last principal's figure can't be saved with this one.
+  assert.equal(receivedInput().value, "");
+  assert.ok(
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: messages["add-transaction"],
+    }).disabled,
+  );
+  await waitFor(() => assert.equal(receivedInput().value, "4200.2"));
+
+  await user.click(
+    screen.getByRole("button", { name: messages["add-transaction"] }),
+  );
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  assert.equal(submitted().quantity, 4000);
+  assert.equal(submitted().unitPrice, 1);
+  assert.equal(submitted().amountReceived, 4200.2);
+});
+
+test("an amount typed for a redemption stands when the estimate changes", async () => {
+  const user = userEvent.setup();
+  estimateRedemptions({ 1000: 1050, 10000: 10500.5 });
+  renderModal();
+  await fillRedemption(user);
+  await user.type(principalInput(), "1000");
+  await waitFor(() => assert.equal(receivedInput().value, "1050"));
+  await user.clear(receivedInput());
+  await user.type(receivedInput(), "10499.99");
+  await user.type(principalInput(), "0");
+  await user.click(
+    await screen.findByRole("button", {
+      name: messages["portfolio-ca-amount-received-use-estimate"],
+    }),
+  );
+  assert.equal(receivedInput().value, "10500.5");
+  await user.clear(receivedInput());
+  await user.type(receivedInput(), "10499.99");
+  await user.click(
+    screen.getByRole("button", { name: messages["add-transaction"] }),
+  );
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  assert.equal(submitted().amountReceived, 10499.99);
+});
+
+test("a redemption with no estimate can be recorded without an amount received", async () => {
+  const user = userEvent.setup();
+  estimateRedemptions({});
+  renderModal();
+  await fillRedemption(user);
+  await user.type(principalInput(), "1000");
+  assert.ok(
+    await screen.findByText(messages["portfolio-ca-amount-received-no-estimate"]),
+  );
+  await user.click(
+    screen.getByRole("button", { name: messages["add-transaction"] }),
+  );
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  assert.equal(submitted().amountReceived, undefined);
+});
+
+test("a redemption can be saved when the estimate fails", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(api, "get").mockRejectedValue(new Error("Network Error"));
+  renderModal();
+  await fillRedemption(user);
+  await user.type(principalInput(), "1000");
+  assert.ok(
+    await screen.findByText(messages["portfolio-ca-amount-received-no-estimate"]),
+  );
+  await user.type(receivedInput(), "1050");
+  await user.click(
+    screen.getByRole("button", { name: messages["add-transaction"] }),
+  );
+  await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+  assert.equal(submitted().amountReceived, 1050);
+});
+
+test("a redemption stops waiting for an estimate that never comes", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const get = vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
+    renderModal();
+    await fillRedemption(user);
+    await user.type(principalInput(), "1000");
+    const save = screen.getByRole<HTMLButtonElement>("button", {
+      name: messages["add-transaction"],
+    });
+    await waitFor(() => assert.equal(get.mock.calls.length, 1));
+    assert.ok(save.disabled);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    assert.ok(!save.disabled);
+    assert.ok(
+      screen.getByText(messages["portfolio-ca-amount-received-no-estimate"]),
+    );
+  } finally {
+    vi.useRealTimers();
+  }
 });

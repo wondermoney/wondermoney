@@ -183,6 +183,7 @@ function ApplianceCostCalculator() {
               onChange={(watts) => setPower({ watts })}
               min={0}
               max={APPLIANCE_LIMITS.watts}
+              kind="whole"
               step={10}
               suffix="W"
               error={errorFor("watts")}
@@ -229,6 +230,7 @@ function ApplianceCostCalculator() {
               onChange={(figure) => setLabel({ figure })}
               min={0}
               max={APPLIANCE_LIMITS.figure[unit]}
+              kind="whole"
               step={1}
               suffix={t(k(`units.${unit}`))}
               error={errorFor("figure")}

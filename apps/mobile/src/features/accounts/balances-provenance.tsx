@@ -11,7 +11,7 @@ import type { Freshness } from './account-freshness'
  * refresh glyph, amber when a connection is stale, destructive with its own
  * message when one is broken. Nothing without a sync time.
  */
-export function BalancesProvenance({ freshness, testID }: { freshness: Freshness | null; testID?: string }) {
+export function BalancesProvenance({ freshness, variant, testID }: { freshness: Freshness | null; variant?: 'label' | 'meta'; testID?: string }) {
   const { t } = useTranslation()
   if (!freshness) return null
   return (
@@ -19,9 +19,9 @@ export function BalancesProvenance({ freshness, testID }: { freshness: Freshness
       errorLabel={freshness.hasError ? t('accountsOverview.balancesStale') : undefined}
       isStale={freshness.isStale}
       label={(time) => t('accountsOverview.balancesUpdated', { time })}
-      style={{ marginTop: 4 }}
       testID={testID}
       updatedAt={freshness.updatedAt}
+      variant={variant}
     />
   )
 }

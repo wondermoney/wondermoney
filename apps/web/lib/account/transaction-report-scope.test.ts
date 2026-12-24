@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import {
   parseTransactionReportScope,
+  reportScopeRange,
   reportTransactionScope,
   transactionReportScopeHref,
 } from "./transaction-report-scope";
@@ -22,6 +23,7 @@ test("a report with default switches counts posted spending lines and no transfe
 
   assert.deepEqual(scope, {
     ...JULY,
+    timezone: "Europe/Lisbon",
     statuses: ["BOOKED"],
     excludeTransfers: true,
     excludeNonSpending: true,
@@ -32,6 +34,16 @@ test("a report with default switches counts posted spending lines and no transfe
     merchantKeys: [],
     memberCurrency: undefined,
   });
+});
+
+test("a report read without the viewer's time zone links to the days the API counted", () => {
+  const scope = reportTransactionScope({ ...JULY });
+  assert.ok(scope);
+
+  const link = parseTransactionReportScope(searchParamsOf(transactionReportScopeHref(scope)));
+  assert.ok(link);
+  // With no zone the list would compare a bank booking's UTC midnight as an instant.
+  assert.deepEqual(reportScopeRange(link), { ...JULY, timezone: "Europe/Lisbon" });
 });
 
 test("the pending and transfer switches widen the scope", () => {
@@ -58,6 +70,7 @@ test("the link carries the scope under the API's parameter names, and reads back
       currencyKey: "USD",
       merchantKeys: ["9"],
       tagKeys: ["2"],
+      timezone: "America/New_York",
     },
     "out",
   );
@@ -76,6 +89,7 @@ test("the link carries the scope under the API's parameter names, and reads back
     merchantKeys: "9",
     statuses: "BOOKED",
     tagKeys: "2",
+    timezone: "America/New_York",
   });
   assert.deepEqual(parseTransactionReportScope(searchParamsOf(href)), scope);
 });
@@ -118,11 +132,13 @@ test("values the API would refuse are dropped from a hand-edited link", () => {
     accountKeys: "4,abc,-1",
     direction: "sideways",
     memberCurrency: "dollars",
+    timezone: "Middle/Earth",
     statuses: "BOOKED,BOOKED,NONSENSE",
   });
 
   assert.deepEqual(scope?.accountKeys, ["4"]);
   assert.equal(scope?.direction, undefined);
   assert.equal(scope?.memberCurrency, undefined);
+  assert.equal(scope?.timezone, undefined);
   assert.deepEqual(scope?.statuses, ["BOOKED"]);
 });

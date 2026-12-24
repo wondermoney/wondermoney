@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isAccountDeleteAffectedQuery } from '@/features/accounts/use-account-delete-mutation'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import {
@@ -68,7 +68,7 @@ export function useDecideExistingAccountOffer() {
         commit: () => {
           void queryClient.invalidateQueries({ queryKey: existingAccountOffersKey(runtime.epochId), exact: true })
           void queryClient.invalidateQueries({ queryKey: bankConnectionsKey(runtime.epochId), exact: true })
-          void queryClient.invalidateQueries({ predicate: (query) => isAccountDeleteAffectedQuery(query.queryKey, runtime.epochId) })
+          refreshAfterTransactionChange(queryClient, runtime.epochId, 'money')
         },
       })
     },

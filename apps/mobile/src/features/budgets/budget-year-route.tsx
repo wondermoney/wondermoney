@@ -24,23 +24,26 @@ export function BudgetYearRoute() {
   const { t } = useTranslation()
 
   let state: BudgetYearViewState
-  if (full.isInvalidRoute || detail.isInvalidRoute || (hasToDate && toDate.isInvalidRoute)) state = { status: 'invalid-route' }
+  if (full.isInvalidRoute || detail.isInvalidRoute) state = { status: 'invalid-route' }
   else if (full.isAccessTransition || detail.isAccessTransition || (hasToDate && toDate.isAccessTransition)) state = { status: 'access-transition' }
-  else if (full.isLoading || detail.isLoading || (hasToDate && toDate.isLoading)) state = { status: 'loading' }
-  else if (full.data && detail.data && (!hasToDate || toDate.data) && year !== null) {
+  else if (full.isLoading || detail.isLoading) state = { status: 'loading' }
+  else if (full.data && detail.data && year !== null) {
     state = {
       status: full.isRefreshFailure || detail.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
       year: mapBudgetYear(full.data.budget, t, year),
       toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, t, year) : null,
+      toDateStatus: hasToDate && !toDate.data ? (toDate.isLoading ? 'loading' : 'error') : undefined,
       refreshing: full.isRefreshing || detail.isRefreshing || (hasToDate && toDate.isRefreshing),
     }
-  } else if (full.isNotFound || detail.isNotFound || (hasToDate && toDate.isNotFound)) state = { status: 'not-found' }
+  } else if (full.isNotFound || detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }
 
   return <BudgetYearScreen
     state={state}
+    startsWithTheYear={(detail.data?.budget.periodStartDay ?? 1) === 1}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
+    onRetryToDate={async () => { if (hasToDate) await toDate.refetch() }}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     // Web's layout keeps the selected month (the current one) when switching back to Month. The
     // current one is the budget month, which the start day decides; the switch shows only once

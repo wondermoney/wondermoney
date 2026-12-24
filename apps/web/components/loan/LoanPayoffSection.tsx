@@ -38,7 +38,7 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   const { formatCompactCurrency } = useChartFormatters();
   const [extraText, setExtraText] = useState("");
 
-  const parsedExtra = extraText.trim() === "" ? 0 : parseAmountInput(extraText, locale);
+  const parsedExtra = extraText.trim() === "" ? 0 : parseAmountInput(extraText, locale, loan.currency.code);
   const invalidExtra = parsedExtra === null || parsedExtra < 0;
   const extra = Math.max(0, parsedExtra ?? 0);
   // Typing a figure should not fire a request per keystroke; the deferred value lets

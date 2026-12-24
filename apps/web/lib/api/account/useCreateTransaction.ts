@@ -68,6 +68,8 @@ export const buildCreateTransactionPayload = ({
 
 const useCreateTransaction = () => {
   return useMutation({
+    // Offline it fails at once: a paused request would be sent later, after the form is gone.
+    networkMode: "always",
     mutationFn: ({ accountId, ...request }: CreateTransactionRequest) =>
       api.post(
         `/v1/account/${accountId}/transaction`,

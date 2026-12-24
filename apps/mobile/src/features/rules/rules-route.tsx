@@ -6,6 +6,7 @@ import { Alert } from 'react-native'
 import { mapCategories } from '@/features/categories/categories-view-model'
 import { useCategories } from '@/features/categories/use-categories'
 import { ApiError } from '@/lib/api/errors'
+import { useFormatMoney } from '@/lib/formatters/money-display'
 
 import type { RuleDto } from './rules-contract'
 import { RuleApplyOffer } from './rule-apply-offer'
@@ -22,6 +23,7 @@ export function RulesRoute() {
   const remove = useDeleteRule()
   const router = useRouter()
   const { t, i18n } = useTranslation()
+  const formatMoney = useFormatMoney()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [editing, setEditing] = useState<RuleDto | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
@@ -32,7 +34,7 @@ export function RulesRoute() {
   const categoryOptions = categoryViews.flatMap((category) => [category, ...category.children]).map((category) => ({ id: category.id, name: category.name }))
   const lookups: RuleSummaryLookups = {
     category: (categoryKey) => categoryOptions.find((category) => category.id === categoryKey)?.name,
-    amount: (value) => new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(value),
+    amount: (value) => formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 4 }),
   }
 
   let state: RulesViewState

@@ -8,6 +8,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { changeTransactionTags } from '@service/tag/tag.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { lockAccountsOf, lockTransactionRows } from '@service/transaction/transaction-lock';
 import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import logger from '@utils/logger';
@@ -58,6 +59,7 @@ export async function applyBulkTransactionChange(
   const tags = { add: change.addTagIds ?? [], remove: change.removeTagIds ?? [] };
   const tagChanges = tags.add.length > 0 || tags.remove.length > 0
     ? await em.transactional(async (tx) => {
+        await lockTransactionRows(tx, tenant.tenantKey, selectedKeys);
         const applied = await changeTransactionTags(tx, { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey }, transactions, tags);
         await tx.flush();
         return applied;
@@ -81,22 +83,25 @@ export async function applyBulkTransactionChange(
   if (shouldSetReviewed) transactionUpdate.reviewed = true;
   if (hidden !== undefined) transactionUpdate.hidden = hidden;
   if (Object.keys(transactionUpdate).length > 0 && selectedKeys.length > 0) {
-    await em.nativeUpdate(
-      Transaction,
-      {
-        deletedAt: undefined,
-        tenantKey: tenant,
-        transactionKey: { $in: selectedKeys },
-      },
-      transactionUpdate,
-      // The selected rows may be hidden ones (to unhide them); the keys already scope the update.
-      { filters: { [HIDDEN_FILTER]: false } },
-    );
+    await em.transactional(async (tx) => {
+      await lockTransactionRows(tx, tenant.tenantKey, selectedKeys);
+      await tx.nativeUpdate(
+        Transaction,
+        {
+          deletedAt: undefined,
+          tenantKey: tenant,
+          transactionKey: { $in: selectedKeys },
+        },
+        transactionUpdate,
+        // The selected rows may be hidden ones (to unhide them); the keys already scope the update.
+        { filters: { [HIDDEN_FILTER]: false } },
+      );
+    });
   }
 
   // Best-effort audit of the bulk review/category/hidden/tag change (one row per transaction),
   // written in one flush rather than one per row: a filter can select thousands.
-  let audited = 0;
+  const entries: Parameters<typeof TransactionAuditService.log>[1][] = [];
   for (const transaction of transactions) {
     const changes: Record<string, { from: unknown; to: unknown }> = {};
     const tagChange = tagChanges.get(transaction.transactionKey);
@@ -112,7 +117,7 @@ export async function applyBulkTransactionChange(
       changes['categoryKey'] = { from: currentCategory ? currentCategory.categoryKey : null, to: category.categoryKey };
     }
     if (Object.keys(changes).length === 0) continue;
-    const logged = await TransactionAuditService.log(em, {
+    entries.push({
       actorAppuserKey: appuser.appuserKey,
       actorType: TransactionAuditActorType.USER,
       appuserKey: appuser.appuserKey,
@@ -121,15 +126,19 @@ export async function applyBulkTransactionChange(
       source: options.auditSource ?? MANUAL_CATEGORIZATION_SOURCE.BULK_UPDATE,
       tenantKey: tenant.tenantKey,
       transactionKey: transaction.transactionKey,
-    }, { flush: false });
-    if (logged) audited += 1;
+    });
   }
-  if (audited > 0) {
+  if (entries.length > 0) {
     // Best-effort, as each entry always was: a failed audit write does not undo or fail the change.
     try {
-      await em.flush();
+      await em.transactional(async (tx) => {
+        // The entries hold their rows in the order selected, which a matching run may be pairing.
+        await lockAccountsOf(tx, tenant.tenantKey, entries.map((entry) => entry.transactionKey));
+        for (const entry of entries) await TransactionAuditService.log(tx, entry, { flush: false });
+        await tx.flush();
+      });
     } catch (error) {
-      logger.warn({ audited, errorMessage: error instanceof Error ? error.message : 'Unknown error' }, 'Bulk update audit log write failed');
+      logger.warn({ audited: entries.length, errorMessage: error instanceof Error ? error.message : 'Unknown error' }, 'Bulk update audit log write failed');
     }
   }
   const recategorized = category

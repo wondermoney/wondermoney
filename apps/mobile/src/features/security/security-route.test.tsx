@@ -299,6 +299,19 @@ describe('SecurityRoute', () => {
       expect(mockOpenURL).toHaveBeenCalledTimes(1)
     })
 
+    it('explains why a download cannot open when its export is gone from the refreshed list', async () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { Alert } = require('react-native') as typeof import('react-native')
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      mockLatestExport = { id: 'e1', status: 'ready', delivery: 'storage', downloadUrl: EXPORT_LINK, expiresAt: '2026-11-09T10:00:00.000Z', fileName: 'wondermoney-export.zip' }
+      mockRefetchExport.mockResolvedValue({ data: null })
+      const view = await renderRoute()
+      await fireEvent.press(view.getByRole('button', { name: 'Download export' }))
+      expect(alert).toHaveBeenCalledWith('Could not open the download')
+      expect(mockOpenURL).not.toHaveBeenCalled()
+      alert.mockRestore()
+    })
+
     it('opens a refused export link in the in-app browser, and shows its address when that fails too', async () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { Alert } = require('react-native') as typeof import('react-native')

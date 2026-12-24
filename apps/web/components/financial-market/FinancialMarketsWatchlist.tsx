@@ -136,7 +136,7 @@ export default function FinancialMarketsWatchlist() {
       ) : isError && !symbols ? (
         <DataLoadError error={error} onRetry={() => void refetch()} />
       ) : !symbols?.length ? (
-        <section className="border-foreground flex flex-col items-start gap-3 border-t-2 pt-6">
+        <section className="border-border flex flex-col items-start gap-3 border-t pt-6">
           <Text className="text-foreground font-medium">
             {t("financial-markets-watchlist-empty-title")}
           </Text>
@@ -150,7 +150,7 @@ export default function FinancialMarketsWatchlist() {
           </Button>
         </section>
       ) : (
-        <section className="border-foreground border-t-2">
+        <section className="border-border border-t">
           {symbols.map((symbol) => (
             <WatchlistRow key={symbol} symbol={symbol} />
           ))}

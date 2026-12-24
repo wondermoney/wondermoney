@@ -2,7 +2,7 @@ import { parse } from 'csv-parse/sync';
 
 import { type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
 import { roundAmount } from './amount';
-import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount } from './register-csv';
+import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount, undecidedBudgetSeparator } from './register-csv';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportSourceCategory, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -21,6 +21,7 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportSourc
  *
  * The amount is `Inflow - Outflow`. Both are written in the budget's own number format, with its
  * currency symbol (`$1,234.56`, `1.234,56 €`), read as `register-csv.ts` reads any register amount.
+ * The separator is settled once, from every inflow and outflow in the file.
  *
  * ## Dates
  *
@@ -40,6 +41,8 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportSourc
  */
 
 export interface YnabAdapterOptions {
+  /** The target account's currency, for a file that names none: whether its amounts may have three decimals. */
+  accountCurrency?: string;
   /** How an ambiguous date reads. Absent, the file's own dates decide, and the reader asks. */
   dateOrder?: DateOrder;
 }
@@ -153,7 +156,8 @@ function buildResult(records: { info: { lines: number }; record: string[] }[], c
   const warnings: ImportParseResult['warnings'] = [];
   const { order, warning } = resolveDateOrder(lines.flatMap((line) => (line.date ? [line.date] : [])), options.dateOrder);
   if (warning) warnings.push(warning);
-  const decimal = decimalSeparatorOf(lines.flatMap((line) => [line.inflow, line.outflow]));
+  const amounts = lines.flatMap((line) => [line.inflow, line.outflow]);
+  const decimal = decimalSeparatorOf(amounts, undecidedBudgetSeparator(amounts, options.accountCurrency));
 
   const occurrences = new Map<string, Map<string, number>>();
   const accounts = new Map<string, ImportSourceAccount>();
@@ -201,6 +205,7 @@ function rowFor(line: YnabLine, context: RowContext): ParsedImportRow {
   if (!context.label) return { error: 'Missing account', raw, sourceRow };
   const date = line.date ? parseOrderedDate(line.date, context.order) : undefined;
   if (!date) return { error: 'Unreadable date', raw, sourceRow };
+  if (!line.inflow && !line.outflow) return { error: 'Unreadable amount', raw, sourceRow };
   const inflow = parseRegisterAmount(line.inflow, context.decimal);
   const outflow = parseRegisterAmount(line.outflow, context.decimal);
   if (inflow === undefined || outflow === undefined) return { error: 'Unreadable amount', raw, sourceRow };

@@ -214,3 +214,14 @@ test("discards the previous asset's draft when the holding changes", () => {
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   assert.equal(screen.getByLabelText<HTMLInputElement>("Price (USD)").value, "12");
 });
+
+test("reads out a low manual price", () => {
+  const { prices } = state.history;
+  state.history.prices = [{ date: "2026-01-02", price: 0.000012, provider: null, source: "manual" }];
+  try {
+    const { container } = mount();
+    assert.match(container.textContent ?? "", /\$0\.000012/);
+  } finally {
+    state.history.prices = prices;
+  }
+});

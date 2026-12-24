@@ -67,8 +67,8 @@ the `release` skill's.
    |---|---|---|
    | API and worker | `api-production.yml`, on changes under `apps/api`, `packages` or the lockfile | routes, jobs, queues and schedules, integrations |
    | Database | the API applies pending migrations when it starts | each new file under `apps/api/src/database/migrations`: read its SQL and class it **additive**, **constraint-changing** or **destructive** |
-   | Web | `web-production.yml`, on changes under `apps/web` or the lockfile | pages and flows changed |
-   | Docs and landing | their Vercel projects, when their directory changed | pages changed, in every locale |
+   | Web | `web-image.yml`, on the paths it lists (`apps/web` and what it builds from) | pages and flows changed |
+   | Docs, landing and PostHog proxy | `docs-image.yml`, `landing-image.yml` and `posthog-proxy-image.yml`, on the paths each lists | pages changed, in every locale |
    | Mobile | a store release, separately | whether released clients still work against the new API |
    | Self-hosters | the next tag: images, Helm chart, `render.yaml` | new required settings, upgrade steps |
    | Data contracts | with the API | export format version, API response shapes, emails, push notifications |

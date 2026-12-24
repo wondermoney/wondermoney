@@ -1,3 +1,6 @@
+import { formatTransactionDate, localCalendarDay } from '@/lib/dates/transaction-date'
+import { inTimeZone } from '@/test/time-zone'
+
 import {
   createManualTransactionEndpoint,
   createTransactionMerchantsEndpoint,
@@ -28,7 +31,7 @@ describe('manual transaction contract', () => {
     expect(frozen).toEqual({
       accountId: 7,
       payload: {
-        transactionDate: '2026-07-19T12:00:00.000Z',
+        transactionDate: '2026-07-19T00:00:00.000Z',
         transactionTypeId: '3',
         settlementAmount: '12.50',
         settlementCurrencyId: '151',
@@ -53,6 +56,26 @@ describe('manual transaction contract', () => {
     ['missing merchant', { ...valid, existingMerchantId: null, newMerchantName: '   ' }],
   ])('rejects %s before dispatch', (_label, draft) => {
     expect(() => freezeManualTransaction(draft, new Date('2026-07-20T10:00:00Z'))).toThrow()
+  })
+
+  describe.each(['Pacific/Honolulu', 'America/St_Johns', 'UTC', 'Asia/Kolkata', 'Pacific/Tongatapu'])('with the phone in %s', (zone) => {
+    inTimeZone(zone)
+
+    it('stores an entry of the last day of July on that day, for the list and the month', () => {
+      const { payload } = freezeManualTransaction({ ...valid, transactionDate: '2026-07-31' }, new Date(2026, 6, 31, 23, 30))
+      expect(localCalendarDay(payload.transactionDate)).toBe('2026-07-31')
+      expect(formatTransactionDate(payload.transactionDate, 'en-US')).toBe('Jul 31, 2026')
+    })
+
+    it('takes today from the first minute of the day, and never tomorrow', () => {
+      const now = new Date(2026, 6, 31, 0, 1)
+      expect(localCalendarDay(freezeManualTransaction({ ...valid, transactionDate: '2026-07-31' }, now).payload.transactionDate)).toBe('2026-07-31')
+      expect(() => freezeManualTransaction({ ...valid, transactionDate: '2026-08-01' }, now)).toThrow('nonfuture')
+    })
+  })
+
+  it('refuses a day that is not on the calendar', () => {
+    expect(() => freezeManualTransaction({ ...valid, transactionDate: '2026-02-30' }, new Date('2026-07-20T10:00:00Z'))).toThrow('nonfuture')
   })
 
   it('uses tolerant metadata schemas and bounded encoded merchant search', () => {

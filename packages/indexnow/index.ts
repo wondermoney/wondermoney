@@ -171,6 +171,8 @@ export interface RunIndexNowOptions {
   sitemapUrl: string;
   /** Reads the sitemap the build just wrote. */
   readBuiltSitemap: () => Promise<SitemapEntries>;
+  /** Reads the sitemap to compare it with. The live one by default. */
+  readPreviousSitemap?: () => Promise<SitemapEntries>;
   /** Sent with every request, naming the build that sends it. */
   userAgent: string;
   env?: Env;
@@ -185,6 +187,7 @@ export async function runIndexNow({
   site,
   sitemapUrl,
   readBuiltSitemap,
+  readPreviousSitemap,
   userAgent,
   env = process.env,
   fetchImpl = fetch,
@@ -215,7 +218,7 @@ export async function runIndexNow({
     }
 
     const built = await readBuiltSitemap();
-    const live = await fetchLiveSitemap(fetchImpl, sitemapUrl, userAgent);
+    const live = await (readPreviousSitemap?.() ?? fetchLiveSitemap(fetchImpl, sitemapUrl, userAgent));
     const { added, changed, removed } = changedUrls(built, live);
     const urls = [...added, ...changed, ...removed];
     const summary = `${added.length} added, ${changed.length} changed, ${removed.length} removed`;

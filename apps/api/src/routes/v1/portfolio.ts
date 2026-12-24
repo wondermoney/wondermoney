@@ -12,6 +12,7 @@ import {
   getAssetPriceHistory,
   getAssetPriceOverride,
   getBrokers,
+  getCertificateRedemptionEstimate,
   getDividendIncome,
   getHoldingAnalystData,
   getHoldingTotals,
@@ -98,6 +99,8 @@ router.put('/:portfolioId/transaction/:transactionId', updatePortfolioTransactio
 router.delete('/:portfolioId/transaction/:transactionId', deletePortfolioTransaction);
 router.get('/:portfolioId/holdings', marketDataLimiter, getPortfolioHoldings);
 router.get('/:portfolioId/holding/:financialAssetKey/lots', getPortfolioHoldingLots);
+// What redeeming a savings certificate would pay, for the transaction form to fill in
+router.get('/:portfolioId/redemption-estimate', getCertificateRedemptionEstimate);
 router.get('/:portfolioId/dividend-income', marketDataLimiter, getPortfolioDividendIncome);
 router.post('/', createPortfolio);
 

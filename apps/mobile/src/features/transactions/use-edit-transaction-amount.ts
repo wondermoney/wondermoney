@@ -4,8 +4,8 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
+import { refreshAfterTransactionChange } from './transaction-changes'
 import { createEditTransactionAmountEndpoint, freezeEditTransactionAmount, type EditTransactionAmountDraft } from './transactions-contract'
-import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
 
 export function useEditTransactionAmount() {
   const { runtime, blockAccess } = useProductRuntime()
@@ -22,8 +22,8 @@ export function useEditTransactionAmount() {
         return await runtime.apiClient.write(createEditTransactionAmountEndpoint(frozen.transactionId), {
           body: frozen.payload,
           commit: () => {
-            void queryClient.invalidateQueries({ predicate: ({ queryKey }) => isManualTransactionAffectedQuery(queryKey, runtime.epochId)
-              || (frozen.payload.transactionDate !== undefined && queryKey[0] === 'loans' && queryKey[2] === runtime.epochId) })
+            const { transactionDate, updatedAmount } = frozen.payload
+            refreshAfterTransactionChange(queryClient, runtime.epochId, transactionDate === undefined && updatedAmount === undefined ? 'description' : 'money')
           },
         })
       } finally {

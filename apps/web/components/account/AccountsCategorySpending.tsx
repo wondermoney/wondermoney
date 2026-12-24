@@ -4,14 +4,20 @@ import { useTranslations } from "next-intl";
 
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Amount } from "@/components/ui/Amount";
-import CategoryIcon from "@/components/ui/CategoryIcon";
-import { Section } from "@/components/ui/RuledSection";
-import { Spinner } from "@/components/ui/Spinner";
+import { CategoryTile } from "@/components/ui/CategoryTile";
+import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
+import {
+  SimpleTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/Table";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useTransactionsCategorySpending from "@/lib/api/account/useTransactionsCategorySpending";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { resolveCategoryColor } from "@/lib/utils/categoryColor";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface AccountsCategorySpendingProps {
@@ -64,81 +70,69 @@ export default function AccountsCategorySpending({
     >
       <div>
         {isLoadingCategorySpending ? (
-          <div className="flex h-30 items-center justify-center">
-            <Spinner />
-          </div>
+          <RowsSkeleton rows={6} />
         ) : categories.length > 0 ? (
-          <div className="divide-border divide-y">
-            {categories.map((cat, catIndex) => {
-              const pct =
-                totalSpending > 0
-                  ? (Math.abs(cat.amount) / totalSpending) * 100
-                  : 0;
+          <SimpleTable>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-0 lg:pl-0">{t("category")}</TableHead>
+                <TableHead className="w-2/5 max-sm:sr-only">
+                  {t("accounts-overview-lead.share")}
+                </TableHead>
+                <TableHead className="pr-0 text-right lg:pr-0">
+                  {t("accounts-overview-lead.spent")}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {categories.map((cat, index) => {
+                const share =
+                  totalSpending > 0 ? Math.abs(cat.amount) / totalSpending : 0;
 
-              return (
-                <div
-                  key={cat.categoryKey}
-                  className="flex items-center gap-3 py-3 first:pt-0"
-                >
-                  <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                    style={{
-                      backgroundColor: `color-mix(in oklch, ${resolveCategoryColor(cat.bgColor, catIndex)} 15%, transparent)`,
-                      // The API's category colours are pastels: painted
-                      // straight onto their own 15% tint they measured well
-                      // under 3:1 on the light canvas. Mixing toward the
-                      // foreground keeps the hue and clears 3:1 in both themes.
-                      color: `color-mix(in oklch, ${resolveCategoryColor(cat.bgColor, catIndex)} 45%, var(--foreground))`,
-                    }}
-                  >
-                    <CategoryIcon
-                      icon={cat.icon}
-                      category={!cat.icon ? cat.name : undefined}
-                      width="16px"
-                      height="16px"
-                      className="text-current"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground truncate text-sm">
-                        {t(getCategoryTranslationKey(cat.name))}
+                return (
+                  <TableRow key={cat.categoryKey} className="last:border-b-0">
+                    <TableCell className="py-3 pl-0 lg:pl-0">
+                      <span className="flex items-center gap-3">
+                        <CategoryTile category={cat} index={index} />
+                        <span className="text-foreground font-medium">
+                          {t(getCategoryTranslationKey(cat.name))}
+                        </span>
                       </span>
-                      <span className="text-foreground shrink-0 font-mono text-sm font-medium">
-                        <Amount
-                          value={Math.abs(cat.amount)}
-                          currency={cat.currency ?? responseCurrency}
-                        />
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <span className="flex items-center justify-end gap-4">
+                        <span
+                          aria-hidden="true"
+                          className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full max-sm:hidden"
+                        >
+                          <span
+                            className="bg-primary block h-full rounded-full"
+                            style={{ width: `${share * 100}%` }}
+                          />
+                        </span>
+                        <span className="text-muted-foreground w-10 shrink-0 text-right font-mono text-sm">
+                          {formatPercentage(share)}
+                        </span>
                       </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: resolveCategoryColor(
-                              cat.bgColor,
-                              catIndex,
-                            ),
-                          }}
-                        />
-                      </div>
-                      <span className="text-muted-foreground w-10 text-right font-mono text-xs">
-                        {formatPercentage(pct / 100)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    </TableCell>
+                    <TableCell
+                      variant="numeric"
+                      className="py-3 pr-0 text-right whitespace-nowrap lg:pr-0"
+                    >
+                      <Amount
+                        value={Math.abs(cat.amount)}
+                        currency={cat.currency ?? responseCurrency}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </SimpleTable>
         ) : (
-          <div className="flex h-30 items-center justify-center">
-            <p className="text-muted-foreground text-sm">
-              {t("empty-category-spending-description")}
-            </p>
-          </div>
+          <p className="text-muted-foreground text-sm">
+            {t("empty-category-spending-description")}
+          </p>
         )}
         {!isLoadingCategorySpending && (
           <UnconvertedAmountsNotice

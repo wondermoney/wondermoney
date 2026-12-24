@@ -87,9 +87,35 @@ describe('useTransactionOcr', () => {
     await act(async () => { await hook.result.current.confirm(confirmDraft) })
 
     expect(mockWrite.mock.calls[1]?.[0].path).toBe('/v1/account/transaction/ocr/5/confirm')
-    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, transactionTypeId: 3, transactionDate: '2026-07-18T12:00:00.000Z', settlementAmount: '12.50', settlementCurrencyId: 2, transactionMerchantId: 9 })
+    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, transactionTypeId: 3, transactionDate: '2026-07-18T00:00:00.000Z', settlementAmount: '12.50', settlementCurrencyId: 2, transactionMerchantId: 9 })
     expect(hook.result.current.state).toEqual({ phase: 'succeeded' })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
+    await hook.unmount(); client.clear()
+  })
+
+  // A confirm whose answer was lost: the transaction is there, so asking again would only fail again.
+  it.each(['confirm', 'reject'] as const)('a %s of a receipt already saved ends as saved, and refreshes what it added', async (action) => {
+    mockWrite.mockResolvedValueOnce(scanResult).mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'receipt_already_confirmed' }))
+    const { client, wrapper } = setup()
+    const accounts = ['accounts', 9]
+    client.setQueryData(accounts, {})
+    const hook = await renderHook(() => useTransactionOcr(), { wrapper })
+    await act(async () => { await hook.result.current.scan(file) })
+
+    await act(async () => { await (action === 'confirm' ? hook.result.current.confirm(confirmDraft) : hook.result.current.reject()) })
+
+    expect(hook.result.current.state).toEqual({ phase: 'succeeded', alreadySaved: true })
+    expect(client.getQueryState(accounts)?.isInvalidated).toBe(true)
+    await hook.unmount(); client.clear()
+  })
+
+  it('another conflict stays an error on the review', async () => {
+    mockWrite.mockResolvedValueOnce(scanResult).mockRejectedValueOnce(new ApiError('http', 409, { serverCode: 'conflict' }))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactionOcr(), { wrapper })
+    await act(async () => { await hook.result.current.scan(file) })
+    await act(async () => { await hook.result.current.confirm(confirmDraft) })
+    expect(hook.result.current.state).toEqual({ phase: 'review', scan: scanResult, confirmError: 'general' })
     await hook.unmount(); client.clear()
   })
 

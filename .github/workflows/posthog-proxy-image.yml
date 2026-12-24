@@ -26,6 +26,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      tag: build-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: docker/setup-buildx-action@v4.4.1
@@ -49,3 +51,27 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=posthog-proxy
           cache-to: type=gha,scope=posthog-proxy,mode=max
+
+  # Runs the image built above in production. The job does nothing until the repository variable
+  # COOLIFY_PRD_POSTHOG_PROXY_UUID holds the Coolify application's UUID.
+  deploy:
+    needs: image
+    if: >-
+      github.repository == 'wondermoney/wondermoney' && github.ref == 'refs/heads/main'
+      && github.event_name != 'pull_request' && vars.COOLIFY_PRD_POSTHOG_PROXY_UUID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy via Coolify
+        env:
+          DEPLOY_API_BASE: ${{ secrets.DEPLOY_API_BASE }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_PRD_POSTHOG_PROXY_UUID }}
+          IMAGE_TAG: ${{ needs.image.outputs.tag }}
+        run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" "PostHog proxy"

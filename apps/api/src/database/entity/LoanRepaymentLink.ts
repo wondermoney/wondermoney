@@ -32,6 +32,7 @@ export class LoanRepaymentLink extends Base {
   @PrimaryKey()
   loanRepaymentLinkKey!: number;
 
+  /** The loan had no room when the bank brought the payment back: the split counts for nothing until a person saves it. */
   @Property({ default: false })
   needsReview = false;
 

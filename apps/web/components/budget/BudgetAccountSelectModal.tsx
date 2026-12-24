@@ -121,7 +121,7 @@ const BudgetAccountSelectModal = ({
   };
 
   const triggerButton = (
-    <Button loading={!accounts || !budgetAccounts}>
+    <Button variant="outline" loading={!accounts || !budgetAccounts}>
       {!!budgetAccounts
         ? budgetAccounts.length === 0
           ? t("link-account")

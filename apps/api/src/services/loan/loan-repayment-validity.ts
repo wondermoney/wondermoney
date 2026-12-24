@@ -1,12 +1,16 @@
+import type { EntityManager } from '@mikro-orm/core';
 import { Big } from 'big.js';
 
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Loan } from '@entity/Loan';
-import type { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import type { Transaction } from '@entity/Transaction';
 import { effectiveSettlementAmount } from '@service/transaction/transaction-split.service';
+import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { big } from '@utils/money';
 
 import { exceedsRepaymentLimit, REPAYMENT_LIMIT_TOLERANCE } from './loan-calculation.service';
+import { LINK_LOAN, liveLoanLinkSql, liveLoanLinkWhere } from './loan-link';
 
 type Payment = Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementCurrencyKey' | 'uneditedSettlementAmount'>;
 
@@ -32,6 +36,30 @@ export function repaymentPaymentMaximum(transaction: Payment, loanCurrencyKey: n
   return big(-original).times(amount).div(settlement).round(4, Big.roundHalfUp).toNumber();
 }
 
+/**
+ * Refuse an edit after which the payment no longer covers the loan repayments linked to it: they
+ * would stop counting, and the loan would owe more. `editedAmount` is the amount it would get;
+ * without it, the payment is taken as it now stands.
+ */
+export async function assertRepaymentsStayCovered(em: EntityManager, transaction: Transaction, tenantKey: number, editedAmount?: number): Promise<void> {
+  const repayments = await em.find(
+    LoanRepaymentLink, { ...liveLoanLinkWhere(), tenantKey: { tenantKey }, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
+  );
+  if (repayments.length === 0) return;
+  const byCurrency = new Map<number, ReturnType<typeof big>>();
+  for (const repayment of repayments) {
+    const currency = repayment.loanKey.currencyKey.currencyKey;
+    byCurrency.set(currency, big(byCurrency.get(currency)).plus(repayment.totalPaymentAmount));
+  }
+  const underfunded = [...byCurrency].some(([currency, allocated]) => {
+    const maximum = repaymentPaymentMaximum(transaction, currency, editedAmount);
+    return maximum !== null && exceedsRepaymentLimit(allocated, maximum);
+  });
+  if (fundingSettlementAmount(transaction, editedAmount) >= 0 || underfunded) {
+    throw new ConflictError('Adjust the loan repayment before changing this transaction', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
+  }
+}
+
 /** A provider correction can invalidate a saved split without deleting the user's allocation. */
 export function repaymentFitsTransaction(
   link: Pick<LoanRepaymentLink, 'totalPaymentAmount'>,
@@ -42,7 +70,16 @@ export function repaymentFitsTransaction(
   return fundingSettlementAmount(transaction) < 0 && (maximum === null || !exceedsRepaymentLimit(link.totalPaymentAmount, maximum));
 }
 
-/** SQL form of {@link repaymentFitsTransaction}. Callers scope the transaction and its status. */
+/**
+ * Whether the saved split counts: toward the loan's balance, and as interest and fees instead of the
+ * whole payment. One in review (`needsReview`: the bank brought it back when the loan had no room
+ * for it, `loan-balance-guard.ts`) does not, though the payment covers it, until a person saves it.
+ */
+export function repaymentApplies(link: Pick<LoanRepaymentLink, 'needsReview' | 'totalPaymentAmount'>, transaction: Payment, loan: Pick<Loan, 'currencyKey'>): boolean {
+  return !link.needsReview && repaymentFitsTransaction(link, transaction, loan);
+}
+
+/** SQL form of {@link repaymentApplies}, for a link to a live loan. Callers scope the transaction and its status. */
 export function appliedRepaymentSql(linkAlias: string, transactionAlias: string): string {
   const link = `"${linkAlias}"`;
   const tx = `"${transactionAlias}"`;
@@ -50,16 +87,12 @@ export function appliedRepaymentSql(linkAlias: string, transactionAlias: string)
   const currency = `coalesce(${tx}."settlement_currency_key", ${tx}."original_currency_key")`;
   const bankSettlement = `coalesce(${tx}."unedited_settlement_amount", ${tx}."settlement_amount")`;
   const maximum = `case
-    when ${currency} is null or ${currency} = repayment_loan."currency_key" then -${amount}
-    when ${tx}."original_currency_key" = repayment_loan."currency_key" and ${tx}."original_amount" < 0 and ${bankSettlement} < 0
+    when ${currency} is null or ${currency} = ${LINK_LOAN}."currency_key" then -${amount}
+    when ${tx}."original_currency_key" = ${LINK_LOAN}."currency_key" and ${tx}."original_amount" < 0 and ${bankSettlement} < 0
       then round(-${tx}."original_amount" * ${amount} / ${bankSettlement}, 4)
     end`;
-  return `${link}."deleted_at" is null
-    and ${link}."tenant_key" = ${tx}."tenant_key"
+  return `${link}."tenant_key" = ${tx}."tenant_key"
+    and not ${link}."needs_review"
     and ${amount} < 0
-    and exists (
-      select 1 from "loan" as repayment_loan
-      where repayment_loan."loan_key" = ${link}."loan_key" and repayment_loan."tenant_key" = ${link}."tenant_key"
-        and coalesce(${link}."total_payment_amount" <= (${maximum}) + ${REPAYMENT_LIMIT_TOLERANCE}, true)
-    )`;
+    and ${liveLoanLinkSql(linkAlias, `coalesce(${link}."total_payment_amount" <= (${maximum}) + ${REPAYMENT_LIMIT_TOLERANCE}, true)`)}`;
 }

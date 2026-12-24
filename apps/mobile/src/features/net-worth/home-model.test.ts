@@ -4,7 +4,6 @@ import {
   balanceSheet,
   cashflowScale,
   chartScale,
-  daysLeftInMonth,
   formatCompactMoney,
   formatPercentagePoints,
   formatSavingsRate,
@@ -23,14 +22,30 @@ describe('home model', () => {
 
   it('measures net worth against the close of last month and of the oldest month', () => {
     const changes = netWorthChanges([
-      { date: '2025-12-31', value: 100 },
-      { date: '2026-10-15', value: 180 },
+      { date: '2026-08-31', value: 100 },
+      { date: '2026-09-30', value: 180 },
       { date: '2026-10-31', value: 200 },
       { date: '2026-11-05', value: 210 },
     ], 210, today)
     expect(changes.lastMonth).toEqual({ delta: 10, since: '2026-10-31' })
-    expect(changes.overHistory).toEqual({ delta: 110, since: '2025-12-31' })
+    expect(changes.overHistory).toEqual({ delta: 110, since: '2026-08-31' })
     expect(netWorthChanges([{ date: '2026-10-31', value: 200 }], 210, today).overHistory).toBeNull()
+  })
+
+  it('measures no change from or across a month known only in part', () => {
+    const months = [
+      { date: '2026-07-31', value: 90, isComplete: true },
+      { date: '2026-08-31', value: 100, isComplete: false },
+      { date: '2026-09-30', value: 190, isComplete: true },
+      { date: '2026-10-31', value: 200, isComplete: true },
+    ]
+    expect(netWorthChanges(months, 210, today)).toEqual({ lastMonth: { delta: 10, since: '2026-10-31' }, overHistory: { delta: 20, since: '2026-09-30' } })
+    expect(netWorthChanges(months.slice(0, 2), 210, today)).toEqual({ lastMonth: null, overHistory: null })
+  })
+
+  it('measures no change across a month in which nothing is known', () => {
+    const months = [{ date: '2026-08-31', value: 100 }, { date: '2026-10-31', value: 200 }, { date: '2026-11-05', value: 210 }]
+    expect(netWorthChanges(months, 210, today)).toEqual({ lastMonth: { delta: 10, since: '2026-10-31' }, overHistory: null })
   })
 
   it('scales the axis from zero in two-significant-digit steps', () => {
@@ -159,12 +174,11 @@ describe('home model', () => {
     expect(due.map((item: { loanKey: number }) => item.loanKey)).toEqual([3, 1])
   })
 
-  it('reports the oldest refresh and counts the days left', () => {
+  it('reports the oldest refresh', () => {
     const now = new Date('2026-11-05T12:00:00.000Z')
     const oldest = oldestRefresh([{ refreshedAt: '2026-11-04T10:00:00.000Z' }, { refreshedAt: null }, { refreshedAt: '2026-11-05T11:00:00.000Z' }], now)
     expect(oldest?.toISOString()).toBe('2026-11-04T10:00:00.000Z')
     expect(oldestRefresh([{ refreshedAt: null }], now)).toBeNull()
-    expect(daysLeftInMonth(today)).toBe(25)
   })
   it('tolerates partial or missing data instead of throwing', () => {
     expect(balanceSheet(undefined)).toEqual({ own: [], owe: [], ownTotal: 0, oweTotal: 0 })

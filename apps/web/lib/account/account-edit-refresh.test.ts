@@ -5,9 +5,9 @@ import { test } from "vitest";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
+  MEMBER_SPENDING_SCREENS,
   type Screen,
   screensRefetchedBy,
-  SPENDING_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import {
@@ -17,6 +17,7 @@ import {
 
 const nothing: AccountEditSaved = {
   account: false,
+  cardCycle: false,
   joint: false,
   sharing: false,
   ownership: false,
@@ -38,7 +39,24 @@ const ROW: Screen[] = [
   "cardSummaries",
 ];
 
-test("a rename or a card setting refreshes the accounts list, the account, its statements and Home's cards", async () => {
+const INSTALLMENTS: Screen[] = [
+  "installmentPlans",
+  "billsCalendar",
+  "accountForecast",
+];
+
+test("a new card cycle also refreshes the card's installments wherever they are projected", async () => {
+  await assertRefreshesOnce({ ...nothing, account: true, cardCycle: true }, [
+    ...ROW,
+    ...INSTALLMENTS,
+  ]);
+  await assertRefreshesOnce(
+    { ...nothing, account: true, cardCycle: true, joint: true },
+    [...ROW, ...MEMBER_SPENDING_SCREENS, "netWorthHistory", ...INSTALLMENTS],
+  );
+});
+
+test("a rename or another card setting refreshes the accounts list, the account, its statements and Home's cards", async () => {
   await assertRefreshesOnce({ ...nothing, account: true }, ROW);
 });
 
@@ -46,10 +64,10 @@ test("a failed save still refreshes the account, in case a step before it went t
   await assertRefreshesOnce(nothing, ROW);
 });
 
-test("the joint flag moves every spending total, net worth among them", async () => {
+test("the joint flag moves every total read per member, net worth among them, not Home's insights", async () => {
   await assertRefreshesOnce({ ...nothing, account: true, joint: true }, [
     ...ROW,
-    ...SPENDING_SCREENS,
+    ...MEMBER_SPENDING_SCREENS,
     "netWorthHistory",
   ]);
 });
@@ -68,14 +86,14 @@ test("ownership shares move net worth today and over time", async () => {
 
 test("the joint flag and ownership together refresh each screen once", async () => {
   await assertRefreshesOnce(
-    { account: true, joint: true, sharing: false, ownership: true },
-    [...ROW, ...SPENDING_SCREENS],
+    { ...nothing, account: true, joint: true, ownership: true },
+    [...ROW, ...MEMBER_SPENDING_SCREENS],
   );
 });
 
 test("sharing moves everything an account feeds, each screen once, whatever else saved", async () => {
   await assertRefreshesOnce(
-    { account: true, joint: true, sharing: true, ownership: true },
+    { account: true, cardCycle: true, joint: true, sharing: true, ownership: true },
     ACCOUNT_SCREENS,
   );
 });

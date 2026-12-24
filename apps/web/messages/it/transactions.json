@@ -5,14 +5,13 @@
     "money-out": "Uscite",
     "needs-review": "Da rivedere",
     "review-link": "Rivedile",
-    "flows-caption": "Entrate e uscite includono tutti i conti nel periodo selezionato, indipendentemente dai filtri, esclusi i trasferimenti tra i tuoi conti e le categorie che non contano come spesa.",
+    "flows-caption": "Tutti i conti in queste date, senza i trasferimenti tra i tuoi conti né le categorie che non contano come spesa.",
     "report-scope": {
       "title": "Transazioni dietro il totale di un report",
       "description": "Le transazioni conteggiate da questo report, con i suoi filtri. I tuoi filtri le restringono ulteriormente.",
       "sum": "Il totale è",
       "show-all": "Mostra tutte le transazioni"
     },
-    "view-count": "<value></value> {count, plural, one {transazione visualizzata} other {transazioni visualizzate}}",
     "review-count": "{count, plural, one {# transazione da rivedere} other {# transazioni da rivedere}}"
   },
   "transactionTags": {

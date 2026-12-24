@@ -1,4 +1,8 @@
-import type { AnalyticsEventProperties } from "@wondermoney/shared/analytics";
+import {
+  type AnalyticsEventProperties,
+  importReasonFromReadCode,
+  importReasonFromStatus,
+} from "@wondermoney/shared/analytics";
 
 import {
   API_ERROR_CODE,
@@ -10,22 +14,30 @@ import { classifyAppError, getErrorStatusCode } from "@/lib/errors/app-error";
 
 type Failure = AnalyticsEventProperties<"import_failed">;
 
-/** Lossy by design: nothing from the error itself reaches analytics. */
+/**
+ * Why a request of an import failed, by the phase or step it belongs to. Lossy by design: nothing
+ * from the error itself reaches analytics, only its status and the codes the API fixes.
+ */
 export function importFailureReason(
   error: unknown,
-  phase: NonNullable<Failure["phase"]>,
+  at: NonNullable<Failure["phase"]> | Exclude<Failure["step"], "upload">,
 ): NonNullable<Failure["reason"]> {
   const status = getErrorStatusCode(error);
   if (status === 413) return "size_limit";
-  if (phase !== "file_put") {
+  if (at !== "file_put") {
     if (isEmailVerificationRequiredError(error)) return "verification_required";
     if (isAiAllowanceExhaustedError(error)) return "allowance_exhausted";
-    if (getApiErrorCode(error) === API_ERROR_CODE.STATEMENT_TOO_LARGE)
-      return "size_limit";
+    const code = getApiErrorCode(error);
+    if (code === API_ERROR_CODE.STATEMENT_TOO_LARGE) return "size_limit";
+    if (code === API_ERROR_CODE.FEATURE_DISABLED) return "feature_disabled";
+    const stated = importReasonFromReadCode(code);
+    if (stated) return stated;
   }
   const category = classifyAppError(error);
   if (category === "rate-limit") return "rate_limited";
   if (category === "network") return "network";
-  if (phase === "file_put" && status !== undefined) return "storage";
-  return "unknown";
+  // Storage answers a file PUT, not the API: any refusal there is storage's.
+  if (at === "file_put") return status === undefined ? "unknown" : "storage";
+  const step = at === "presign" || at === "import_start" ? "upload" : at;
+  return importReasonFromStatus(status, step) ?? "unknown";
 }

@@ -111,6 +111,11 @@ describe('buildWatchlistRows', () => {
     expect(rows).toEqual([{ symbol: 'AAPL', quote, quoteStatus: 'loaded' }])
   })
 
+  it('identifies the failed symbol instead of displaying a cached quote as current after a refresh error', () => {
+    const rows = buildWatchlistRows(['AAPL'], [{ data: quote, isPending: false, isError: true }])
+    expect(rows).toEqual([{ symbol: 'AAPL', quote: null, quoteStatus: 'error' }])
+  })
+
   it('marks a row errored (degraded, still present) when its quote query fails without data', () => {
     const rows = buildWatchlistRows(['ZZZZ'], [{ data: undefined, isPending: false, isError: true }])
     expect(rows).toEqual([{ symbol: 'ZZZZ', quote: null, quoteStatus: 'error' }])
@@ -178,6 +183,10 @@ describe('mapScreenerResults', () => {
 describe('formatScreenerPrice', () => {
   it('formats a price with two fraction digits using the given locale', () => {
     expect(formatScreenerPrice(232.5, 'en', 'Unavailable')).toBe('232.50')
+  })
+
+  it('keeps the digits of a very low price', () => {
+    expect(formatScreenerPrice(0.0042, 'en', 'Unavailable')).toBe('0.0042')
   })
 
   it('falls back to the unavailable label for null', () => {

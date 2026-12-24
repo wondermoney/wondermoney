@@ -35,7 +35,8 @@ export function calculateMoneyWeightedAnnualYield(
   currentValue: number,
   asOf: Date,
 ): null | number {
-  const flows = cashFlows.map(({ amount, date }) => ({ amount, time: date.getTime() }));
+  // The value holds a trade dated later than `asOf` too, for people ahead of UTC: it counts at `asOf`.
+  const flows = cashFlows.map(({ amount, date }) => ({ amount, time: Math.min(date.getTime(), asOf.getTime()) }));
   if (currentValue > 0) flows.push({ amount: currentValue, time: asOf.getTime() });
   const rate = solveNetXirr(annualCashFlows(flows));
   return rate === null ? null : rate * 100;

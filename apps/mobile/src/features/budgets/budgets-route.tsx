@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { mapGoals } from '@/features/goals/goals-view-model'
+import { useGoals } from '@/features/goals/use-goals'
 import { ApiError } from '@/lib/api/errors'
 
 import { BudgetsScreen, type BudgetsViewState } from './budgets-screen'
@@ -17,6 +19,7 @@ export function BudgetsRoute() {
   const [memberChoice, setMemberChoice] = useState<MemberFilter>(null)
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const query = useBudgets(memberKeysParam(memberFilter))
+  const goals = useGoals()
   const router = useRouter()
   const { t } = useTranslation()
   let state: BudgetsViewState
@@ -31,5 +34,5 @@ export function BudgetsRoute() {
   } else if (query.error instanceof ApiError && query.error.code === 'invalid-response') state = { status: 'invalid-response' }
   else state = { status: 'error' }
 
-  return <BudgetsScreen state={state} memberFilter={members.multiMember ? { model: members, value: memberFilter, onChange: setMemberChoice } : undefined} onBack={() => router.replace('/more')} onCreateBudget={() => router.push('/budgets/create')} onRefresh={async () => { await query.refetch() }} onEditBudget={(budgetId) => router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } })} onOpenBudget={(budgetId, year, month) => router.push({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })} />
+  return <BudgetsScreen state={state} memberFilter={members.multiMember ? { model: members, value: memberFilter, onChange: setMemberChoice } : undefined} onBack={() => router.replace('/more')} onCreateBudget={() => router.push('/budgets/create')} onRefresh={async () => { await Promise.all([query.refetch(), goals.refetch()]) }} goals={goals.data ? mapGoals(goals.data) : undefined} onOpenGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })} onOpenGoals={() => router.push('/goals')} onEditBudget={(budgetId) => router.push({ pathname: '/budgets/[budgetId]/edit', params: { budgetId: String(budgetId) } })} onOpenBudget={(budgetId, year, month) => router.push({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })} />
 }

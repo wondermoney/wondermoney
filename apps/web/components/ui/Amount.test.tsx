@@ -172,3 +172,49 @@ test("a missing value is still an em-dash in privacy mode", () => {
   );
   assert.equal(container.textContent, "—");
 });
+
+test("an amount shows the decimals its currency has", () => {
+  const text = (props: AmountProps) => {
+    const content = renderAmount(props).textContent ?? "";
+    cleanup();
+    return content.replace(/\s/gu, " ");
+  };
+
+  assert.equal(text({ value: 1250, currency: "JPY" }), "¥1,250");
+  assert.equal(text({ value: 12.345, currency: "KWD" }), "KWD 12.345");
+  assert.equal(text({ value: 12.3, currency: "KWD" }), "KWD 12.300");
+  assert.equal(text({ value: 1250.5, currency: "EUR" }), "€1,250.50");
+  // No currency to ask: two decimals.
+  assert.equal(text({ value: 1250.5, currency: null }), "1,250.50");
+});
+
+test("an amount too small for its currency's decimals is an unsigned zero", () => {
+  assert.equal(renderAmount({ value: -0.4, currency: "JPY" }).textContent, "¥0");
+  cleanup();
+  assert.match(
+    renderAmount({ value: -0.004, currency: "KWD" }).textContent ?? "",
+    /−.*0\.004/,
+  );
+});
+
+test("a caller that asks for more or fewer decimals still gets them", () => {
+  const digits = (maximumFractionDigits: number, currency: string) => {
+    const content =
+      renderAmount({ value: 1234.5678, currency, maximumFractionDigits })
+        .textContent ?? "";
+    cleanup();
+    return content.replace(/\s/gu, " ");
+  };
+
+  assert.equal(digits(4, "EUR"), "€1,234.5678");
+  assert.equal(digits(4, "JPY"), "¥1,234.5678");
+  assert.equal(digits(0, "EUR"), "€1,235");
+  assert.equal(digits(0, "KWD"), "KWD 1,235");
+});
+
+test("decimals follow ISO 4217, not what the runtime's Intl shows", () => {
+  assert.match(
+    renderAmount({ value: 1250.5, currency: "HUF" }).textContent ?? "",
+    /1,250\.50/,
+  );
+});

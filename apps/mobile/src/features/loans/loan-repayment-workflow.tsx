@@ -23,6 +23,8 @@ type Props = Readonly<{
   candidates: CandidateState
   repayments: readonly LoanRepaymentViewModel[]
   pending: boolean
+  /** The repayments or candidates shown are being read again: none can be opened until they are. */
+  refreshing: boolean
   refreshRequired: boolean
   onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>
   onRefreshCandidates: () => Promise<void> | void
@@ -38,7 +40,7 @@ const inputStrings = (locale: string, principal: number, interest: number, fee: 
   principal: formatNumberInput(principal, locale), interest: formatNumberInput(interest, locale), fee: formatNumberInput(fee, locale), total: formatNumberInput(total, locale),
 })
 
-export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, refreshRequired, onWrite, onRefreshCandidates, onResolveUnknown }: Props) {
+export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, refreshing, refreshRequired, onWrite, onRefreshCandidates, onResolveUnknown }: Props) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -49,7 +51,7 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
   const [failure, setFailure] = useState<RepaymentWriteFailure | null>(null)
   const [failureAction, setFailureAction] = useState<FrozenRepaymentWrite['type'] | null>(null)
   const [validation, setValidation] = useState(false)
-  const locked = pending || refreshRequired
+  const locked = pending || refreshing || refreshRequired
 
   const updateInput = (key: keyof RepaymentAllocationInputs, value: string) => {
     setEditor((current) => current ? { ...current, inputs: { ...current.inputs, [key]: value } } : current)

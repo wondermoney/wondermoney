@@ -1,3 +1,4 @@
+import { daysLeftInBudgetPeriod, type BudgetPeriodDays } from '@wondermoney/shared/budget-period'
 import type { TFunction } from 'i18next'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,43 +7,31 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark, portfolioMark, type EntityMarkSource } from '@/components/ui/entity-mark'
-import { FxStatusLabel } from '@/components/ui/fx-status-label'
 import { Icon } from '@/components/ui/icon'
-import { List, ListRow } from '@/components/ui/list-row'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
-import type { InsightDto, SpendingVsNormalFactsDto } from '@/features/insights/insights-contract'
+import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
-import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
-import { hasRealTransaction } from '@/features/transactions/real-transactions'
-import { transactionMark, transactionMerchantAvatar } from '@/features/transactions/transaction-mark'
-import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
-import { resolveFxState } from '@/lib/api/fx-status'
-import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import {
   calendarDay,
-  daysLeftInMonth,
+  calendarMonthDays,
   formatMonthName,
-  formatPercentagePoints,
-  formatSavingsRate,
   formatShortDate,
   insightCategoryName,
   measureGeometry,
   type BalanceSheet,
   type BalanceSheetGroup,
   type BalanceSheetRow,
-  type CashflowView,
   type MonthSummary,
-  type SavingsSummary,
 } from './home-model'
+import { spendingInsightHref } from './spending-insight-link'
 
 /** A Home section loads, fails and retries on its own, as on web. */
 export type SectionState<T> =
@@ -181,6 +170,11 @@ export type BudgetMonthRow = Readonly<{
   id: number
   name: string
   href: string
+  /** The budget's own current month, which its start day decides. */
+  year: number
+  month: number
+  /** The days that month covers; null from a server that does not send them. */
+  period: BudgetPeriodDays | null
   state: SectionState<{ summary: MonthSummary; currency: string }>
   onRetry: () => void
 }>
@@ -211,21 +205,26 @@ export function ThisMonthSection({ state, today, locale, onNavigate, onRetry }: 
       </Section>
     )
   }
-  const days = daysLeftInMonth(today)
-  const month = formatMonthName(today, locale)
-  const aside = days === 0 ? t('home.month.lastDay', { month }) : t('home.month.daysLeft', { count: days, month })
+  // Budgets that start on different days are in different months, so each row says its own days
+  // left; when all agree the section says it once.
+  const daysLeft = state.data.map((row) => {
+    const days = daysLeftInBudgetPeriod(row.period ?? calendarMonthDays(row.year, row.month), today)
+    const month = formatMonthName(new Date(Date.UTC(row.year, row.month - 1, 1)), locale, { utc: true })
+    return days === 0 ? t('home.month.lastDay', { month }) : t('home.month.daysLeft', { count: days, month })
+  })
+  const aside = new Set(daysLeft).size === 1 ? daysLeft[0] : undefined
   return (
     <Section aside={aside} title={title} variant="open" testID="home-this-month">
       <View>
         {state.data.map((row, index) => (
-          <BudgetMonthItem key={row.id} first={index === 0} locale={locale} onNavigate={onNavigate} row={row} />
+          <BudgetMonthItem key={row.id} daysLeft={aside === undefined ? daysLeft[index] : undefined} first={index === 0} locale={locale} onNavigate={onNavigate} row={row} />
         ))}
       </View>
     </Section>
   )
 }
 
-function BudgetMonthItem({ row, first, locale, onNavigate }: { row: BudgetMonthRow; first: boolean; locale: string; onNavigate: Navigate }) {
+function BudgetMonthItem({ row, daysLeft, first, locale, onNavigate }: { row: BudgetMonthRow; /** Said here only when the section does not say it for all. */ daysLeft?: string; first: boolean; locale: string; onNavigate: Navigate }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -284,6 +283,7 @@ function BudgetMonthItem({ row, first, locale, onNavigate }: { row: BudgetMonthR
           <Amount currency={currency} locale={locale} size="amountSmall" value={summary.planned} />
           <Text tone="muted" variant="meta">{t('home.month.planned')}</Text>
         </View>
+        {daysLeft ? <Text tone="muted" variant="meta">{daysLeft}</Text> : null}
         {summary.overPlanCount > 0 ? (
           <Text tone="destructive" variant="meta">{t('home.month.overPlan', { count: summary.overPlanCount })}</Text>
         ) : null}
@@ -396,129 +396,6 @@ function SheetSide({ title, groups, total, currency, locale, liability = false, 
   )
 }
 
-// ── Net cash flow by month (web CashflowSection) ──────────────────────────
-
-function CashflowSummary({ summary, currency, locale }: { summary: SavingsSummary; currency: string; locale: string }) {
-  const { t } = useTranslation()
-  const palette = usePalette()
-  const comparison = summary.comparison
-  const vs = comparison
-    ? comparison.samePoint
-      ? t('home.cashflow.vsSamePoint')
-      : t('home.cashflow.vs', { month: formatMonthName(comparison.month, locale) })
-    : null
-  const change = (delta: number | null, goodWhenNegative: boolean) =>
-    delta === null || vs === null ? null : (
-      <View style={styles.summaryChange}>
-        <Amount currency={currency} delta locale={locale} size="amountSmall" toneValue={goodWhenNegative ? -delta : delta} value={delta} />
-        <Text tone="muted" variant="label">{vs}</Text>
-      </View>
-    )
-  const rateTone = summary.savingsRateDelta === null
-    ? 'muted'
-    : summary.savingsRateDelta > 0
-      ? 'success'
-      : summary.savingsRateDelta < 0
-        ? 'destructive'
-        : 'muted'
-
-  return (
-    <View style={[styles.summary, { borderBottomColor: palette.border }]}>
-      <Text accessibilityRole="header" variant="bodyStrong">{t('home.cashflow.thisMonth')}</Text>
-      <View style={styles.summaryRow}>
-        <Text tone="muted" variant="meta">{t('home.cashflow.income')}</Text>
-        <View style={styles.summaryFigure}>
-          <Amount currency={currency} locale={locale} size="amountLarge" value={summary.income} />
-          {change(summary.incomeDelta, false)}
-        </View>
-      </View>
-      <View style={styles.summaryRow}>
-        <Text tone="muted" variant="meta">{t('home.cashflow.spending')}</Text>
-        <View style={styles.summaryFigure}>
-          <Amount currency={currency} locale={locale} size="amountLarge" value={summary.spending} />
-          {change(summary.spendingDelta, true)}
-        </View>
-      </View>
-      <View style={styles.summaryRow}>
-        <Text tone="muted" variant="meta">{t('home.cashflow.savingsRate')}</Text>
-        <View style={styles.summaryFigure}>
-          <Text variant="amountLarge">{formatSavingsRate(summary.savingsRate, locale)}</Text>
-          {summary.savingsRateDelta === null || vs === null ? null : (
-            <View style={styles.summaryChange}>
-              <Text tone={rateTone} variant="label">
-                {t('home.cashflow.points', { points: formatPercentagePoints(summary.savingsRateDelta, locale) })}
-              </Text>
-              <Text tone="muted" variant="label">{vs}</Text>
-            </View>
-          )}
-        </View>
-      </View>
-      <Text style={styles.caption} tone="muted" variant="meta">{t('home.cashflow.formula')}</Text>
-    </View>
-  )
-}
-
-export function CashflowSection({ state, currency, today, locale, onRetry }: {
-  state: SectionState<CashflowView>
-  currency: string
-  today: Date
-  locale: string
-  onRetry: () => void
-}) {
-  const moneyLabel = useMoneyLabel()
-  const { t } = useTranslation()
-  const palette = usePalette()
-  const title = t('home.cashflow.title')
-  if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={title} rows={6} /></Section>
-  if (state.status === 'error') return <Section title={title} variant="open"><SectionError onRetry={onRetry} /></Section>
-  const { bars, zero, summary, completeness } = state.data
-  const completenessNote = <UnconvertedAmountsNote completeness={completeness} testID="home-cashflow-unconverted" />
-  if (bars.length === 0) {
-    return (
-      <Section title={title} variant="open">
-        {completenessNote}
-        {completeness?.isComplete !== false ? <SectionEmpty body={t('home.cashflow.emptyBody')} title={t('home.cashflow.emptyTitle')} /> : null}
-      </Section>
-    )
-  }
-  const label = (iso: string) => formatMonthName(new Date(iso), locale, { short: true, utc: true })
-  const isCurrent = (iso: string) => {
-    const date = new Date(iso)
-    return date.getUTCFullYear() === today.getFullYear() && date.getUTCMonth() === today.getMonth()
-  }
-  return (
-    <Section title={title} variant="open" testID="home-cashflow">
-      {completenessNote}
-      {summary ? <CashflowSummary currency={currency} locale={locale} summary={summary} /> : null}
-      <View accessibilityLabel={t('home.cashflow.listLabel', { from: label(bars[0].date), to: label(bars[bars.length - 1].date) })}>
-        {bars.map((bar) => {
-          const current = isCurrent(bar.date)
-          const ink = bar.amount < 0 ? palette.destructiveText : palette.successText
-          return (
-            <View key={bar.date} accessible accessibilityLabel={`${label(bar.date)}, ${moneyLabel(bar.amount, { locale, currency })}`} style={[styles.cashRow, { borderBottomColor: palette.border }]}>
-              <Text style={styles.cashMonth} tone={current ? 'default' : 'muted'} variant={current ? 'metaStrong' : 'meta'}>{label(bar.date)}</Text>
-              <View style={styles.cashTrack}>
-                <View style={[styles.cashZero, { left: `${zero}%`, backgroundColor: palette.mutedForeground }]} />
-                <View
-                  style={[
-                    styles.cashBar,
-                    { backgroundColor: ink, opacity: current ? 1 : 0.6, width: `${bar.width}%` },
-                    bar.amount >= 0 ? { left: `${zero}%` } : { right: `${100 - zero}%` },
-                  ]}
-                />
-              </View>
-              <View style={styles.cashAmount}>
-                <Amount align="right" currency={currency} delta locale={locale} value={bar.amount} />
-              </View>
-            </View>
-          )
-        })}
-        <Text style={styles.caption} tone="muted" variant="meta">{t('home.cashflow.caption')}</Text>
-      </View>
-    </Section>
-  )
-}
-
 // ── Next loan payments (web LoansSection) ─────────────────────────────────
 
 export function LoansSection({ state, locale, onNavigate, onRetry }: {
@@ -562,7 +439,7 @@ export function LoansSection({ state, locale, onNavigate, onRetry }: {
             onPress={() => onNavigate(`/loans/${loan.loanKey}`)}
             style={({ pressed }) => [styles.loanRow, { borderBottomColor: palette.border }, pressed && { backgroundColor: palette.muted }]}
           >
-            <Text style={styles.loanDate} variant="metaStrong">{formatShortDate(calendarDay(loan.nextPaymentDate ?? ''), locale)}</Text>
+            <DateBlock date={calendarDay(loan.nextPaymentDate ?? '')} />
             <View style={styles.loanMain}>
               <View style={styles.loanTitle}>
                 <Text numberOfLines={1} style={styles.flex} variant="bodyStrong">{loan.name}</Text>
@@ -655,127 +532,6 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
             </Pressable>
           )
         })}
-      </View>
-    </Section>
-  )
-}
-
-// ── Latest transactions (web LatestTransactionsSection) ───────────────────
-
-/**
- * The review inbox at a glance, above the latest transactions: how many rows are
- * waiting, what they add up to, and the way in. With nothing waiting it says so.
- * It belongs to the latest-transactions section, not to the customizable layout.
- */
-function ReviewStatusRow({ review, locale, onNavigate }: {
-  review: TransactionReviewSummaryDto
-  locale: string
-  onNavigate: Navigate
-}) {
-  const { t } = useTranslation()
-  const palette = usePalette()
-  const formatMoney = useFormatMoney()
-  if (review.count === 0) {
-    return (
-      <View style={[styles.reviewStatus, { borderBottomColor: palette.border }]}>
-        <View style={styles.reviewCaughtUp}>
-          <Icon color={palette.successText} name="check" size={16} />
-          <Text tone="success" variant="meta">{t('home.latest.allCaughtUp')}</Text>
-        </View>
-      </View>
-    )
-  }
-  return (
-    <View style={[styles.reviewStatus, { borderBottomColor: palette.border }]}>
-      <Text style={styles.flex} tone="muted" variant="meta">
-        {t('home.latest.reviewSummary', { amount: formatMoney(review.totalAbs, { currency: review.currency, locale }), count: review.count })}
-      </Text>
-      <Button label={t('home.latest.reviewNow')} onPress={() => onNavigate('/accounts/transactions?filter=unreviewed')} variant="secondary" />
-    </View>
-  )
-}
-
-export function LatestTransactionsSection({ state, locale, onNavigate, onRetry }: {
-  state: SectionState<{ review: TransactionReviewSummaryDto | null; transactions: readonly TransactionDto[] }>
-  locale: string
-  onNavigate: Navigate
-  onRetry: () => void
-}) {
-  const { t } = useTranslation()
-  const palette = usePalette()
-  const title = t('home.latest.title')
-  if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={title} rows={6} /></Section>
-  if (state.status === 'error') return <Section title={title} variant="open"><SectionError onRetry={onRetry} /></Section>
-  const { review, transactions } = state.data
-  if (transactions.length === 0) {
-    return (
-      <Section title={title} variant="open">
-        <SectionEmpty
-          action={<Button label={t('home.latest.action')} onPress={() => onNavigate('/accounts')} variant="secondary" />}
-          body={t('home.latest.emptyBody')}
-          title={t('home.latest.emptyTitle')}
-        />
-      </Section>
-    )
-  }
-  // An offline account with only its opening balance has no real transaction (that row's key is
-  // negative), so the review status stays out of it, exactly as for an empty account.
-  const hasTransactions = hasRealTransaction(transactions)
-  return (
-    <Section title={title} variant="open" testID="home-latest-transactions">
-      <View>
-        {hasTransactions && review ? <ReviewStatusRow locale={locale} onNavigate={onNavigate} review={review} /> : null}
-        <List divided>
-          {transactions.map((transaction) => {
-            const category = transaction.appuserTransactionCategories[0]
-            const merchantAvatar = transactionMerchantAvatar({
-              synthetic: transaction.transactionKey < 0,
-              type: transaction.transactionTypeKey?.name,
-              merchant: transaction.transactionMerchantKey,
-            })
-            const fx = resolveFxState({
-              fxStatus: transaction.fxStatus,
-              fxRateDate: transaction.fxRateDate,
-              converted: transaction.appuserSettlementAmount,
-              original: transaction.editedSettlementAmount ?? transaction.settlementAmount,
-              fromCurrency: transaction.settlementCurrencyKey?.code,
-              toCurrency: transaction.appuserCurrencyKey?.code,
-            })
-            // With no exchange rate the row shows its original amount, marked "Not converted".
-            const amount = fx.status === 'missing' ? fx.amount : transaction.appuserSettlementAmount ?? null
-            const currency = fx.status === 'missing' ? fx.currency : transaction.appuserCurrencyKey?.code
-            return (
-              <ListRow
-                key={transaction.transactionKey}
-                density="comfortable"
-                figure={<Amount currency={currency} locale={locale} size="amountBase" value={amount} />}
-                leading={merchantAvatar ? <MerchantAvatar {...merchantAvatar} testID="home-transaction-merchant-avatar" /> : <EntityMark {...transactionMark({
-                  synthetic: transaction.transactionKey < 0,
-                  type: transaction.transactionTypeKey?.name,
-                  category: category ? { name: category.icon, bgColor: category.bgColor, textColor: category.textColor } : null,
-                  institutionLogoUrl: transaction.accountKey.accountFinancialInstitutionKey?.logoUrl,
-                })} testID="home-transaction-mark" />}
-                meta={[[formatShortDate(transactionDisplayDate(transaction.transactionDate), locale), transaction.accountKey.accountName].filter(Boolean).join(', ')]}
-                title={transaction.description ?? transaction.transactionMerchantKey?.name ?? '—'}
-              >
-                <View style={styles.categoryLine}>
-                  {category ? (
-                    <Text tone="muted" variant="meta">{translateCategoryName(category.name, t)}</Text>
-                  ) : (
-                    <View style={[styles.uncategorised, { borderColor: palette.mutedForeground }]}>
-                      <Text tone="muted" variant="label">{t('home.latest.uncategorised')}</Text>
-                    </View>
-                  )}
-                  {transaction.reviewed === false ? <Text tone="warning" variant="label">{t('home.latest.needsReview')}</Text> : null}
-                  <FxStatusLabel locale={locale} state={fx} testID="home-transaction-fx-status" />
-                </View>
-              </ListRow>
-            )
-          })}
-        </List>
-        <View style={styles.allLink}>
-          <Button label={t('home.latest.all')} onPress={() => onNavigate('/accounts/transactions')} variant="link" />
-        </View>
       </View>
     </Section>
   )
@@ -886,16 +642,6 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
   )
 }
 
-/** The ledger opened on exactly the rows the card counted. */
-function spendingInsightHref(facts: SpendingVsNormalFactsDto): string {
-  const params = [
-    `fromDate=${encodeURIComponent(facts.fromDate)}`,
-    `toDate=${encodeURIComponent(facts.toDate)}`,
-    `categoryKeys=${encodeURIComponent(facts.categoryKeys.join(','))}`,
-  ]
-  return `/accounts/transactions?${params.join('&')}`
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   skeletonRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
@@ -939,23 +685,11 @@ const styles = StyleSheet.create({
   sheetLabel: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   sheetTotal: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingTop: themeTokens.spacing[3] },
 
-  summary: { gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[4], marginBottom: themeTokens.spacing[4], borderBottomWidth: 1 },
-  summaryRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[4] },
-  summaryFigure: { alignItems: 'flex-end', gap: 2, flexShrink: 1 },
-  summaryChange: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: themeTokens.spacing[1] },
 
-  cashRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[4], borderBottomWidth: 1 },
-  cashMonth: { width: 48 },
-  cashTrack: { flex: 1, height: 16, position: 'relative' },
-  cashZero: { position: 'absolute', top: -10, bottom: -10, width: 1, opacity: 0.6 },
-  cashBar: { position: 'absolute', top: 2, bottom: 2, borderRadius: 2 },
-  cashAmount: { width: 112 },
-  caption: { marginTop: themeTokens.spacing[3] },
 
   cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   overdueLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
-  loanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
-  loanDate: { width: 56 },
+  loanRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   loanMain: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   loanTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[4] },
 
@@ -963,9 +697,4 @@ const styles = StyleSheet.create({
   insightHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   insightAction: { alignItems: 'flex-start' },
 
-  categoryLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
-  uncategorised: { borderWidth: 1, borderStyle: 'dashed', borderRadius: themeTokens.radius.sm, paddingHorizontal: 6 },
-  reviewStatus: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[4], marginBottom: themeTokens.spacing[4], borderBottomWidth: 1 },
-  reviewCaughtUp: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  allLink: { marginTop: themeTokens.spacing[4], alignItems: 'flex-start' },
 })

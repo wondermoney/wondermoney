@@ -79,6 +79,10 @@ const budget: Insight = {
   type: "budget_pace",
 };
 
+vi.mock("@/lib/api/category/useCategories", () => ({
+  default: () => ({ data: undefined }),
+}));
+
 function renderSection() {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -93,7 +97,7 @@ afterEach(() => {
   state.assistantAvailable = true;
 });
 
-test("renders a spending card with its sentence, figures and filtered transactions link", () => {
+test("renders a spending card with its sentence and filtered transactions link", () => {
   state.query = {
     data: { insights: [spending] },
     error: null,
@@ -104,29 +108,41 @@ test("renders a spending card with its sentence, figures and filtered transactio
   assert.ok(screen.getByRole("heading", { level: 3, name: "Food" }));
   assert.ok(screen.getByText("50% above its usual pace."));
   assert.ok(screen.getByRole("img", { name: "Worth a look" }));
-  const link = screen.getByRole("link", { name: "View transactions" });
+  const link = screen.getByRole("link", { name: "Food" });
   assert.match(link.getAttribute("href") ?? "", /^\/accounts\/transactions\?/);
   assert.match(link.getAttribute("href") ?? "", /categoryKeys=10%2C11/);
-  assert.match(link.getAttribute("href") ?? "", /direction=out/);
+  const params = new URL(link.getAttribute("href") ?? "", "https://app.example")
+    .searchParams;
+  // The insight is read on Lisbon's calendar, up to but not including its end, and counts every
+  // row but an expired one.
+  assert.equal(params.get("timezone"), "Europe/Lisbon");
+  assert.equal(params.get("fromDate"), spending.facts.fromDate);
+  assert.equal(
+    Date.parse(params.get("toDate") ?? ""),
+    Date.parse(spending.facts.toDate) - 1,
+  );
+  assert.equal(params.get("statuses"), null);
+  // The figure is net of refunds, so the list keeps the money that came back.
+  assert.doesNotMatch(link.getAttribute("href") ?? "", /direction=/);
 });
 
-test("renders a budget card with its projection and budget link", () => {
+test("renders a budget card with its warning and budget link", () => {
   state.query = { data: { insights: [budget] }, error: null, isPending: false };
   renderSection();
 
   assert.ok(screen.getByText("On course to overrun its budget."));
   assert.ok(screen.getByRole("img", { name: "Needs attention" }));
   assert.equal(
-    screen.getByRole("link", { name: "View budget" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Groceries" }).getAttribute("href"),
     "/budgets/4/2026/11",
   );
 });
 
-test("shows an empty state when nothing fires", () => {
+test("takes no room when nothing fires", () => {
   state.query = { data: { insights: [] }, error: null, isPending: false };
-  renderSection();
+  const { container } = renderSection();
 
-  assert.ok(screen.getByText("Nothing unusual this month"));
+  assert.equal(container.textContent, "");
 });
 
 test("shows a retry when the request fails", () => {

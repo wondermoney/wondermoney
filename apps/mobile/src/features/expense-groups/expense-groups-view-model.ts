@@ -1,5 +1,7 @@
+import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared/budget-recurrence'
+
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
-import { amountToUnits, decimalToUnits, formatUnitsForInput, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
+import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
@@ -22,8 +24,6 @@ import type {
  * hundredths of a percent (100% is 10000), so "remaining" is never off by a float.
  */
 
-const UNIT = 10_000n
-const CENT = UNIT / 100n
 /** 100% in hundredths of a percent. */
 export const WHOLE_PERCENT = 10_000n
 
@@ -60,11 +60,11 @@ export type SharePreview = Readonly<{
   problem: SharePreviewProblem | null
 }>
 
-/** A magnitude typed in the reader's format, in units; a leading sign is ignored. */
-function readMagnitude(text: string, locale: string, { positiveOnly = false } = {}): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
+/** A magnitude typed in the reader's format, in units; a leading sign is ignored. A percentage has no `currency`. */
+function readMagnitude(text: string, locale: string, currency: string | null, { positiveOnly = false } = {}): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
   const trimmed = text.trim()
   if (trimmed === '') return { units: null, error: null }
-  const parsed = parseAmountInput(trimmed, locale)
+  const parsed = parseAmountInput(trimmed, locale, currency)
   if (parsed === null || (positiveOnly && (parsed.startsWith('-') || trimmed.endsWith('%')))) return { units: null, error: 'invalid' }
   const units = decimalToUnits(parsed.replace(/^[-+]/, ''))
   if (units === null) return { units: null, error: 'too-precise' }
@@ -73,38 +73,24 @@ function readMagnitude(text: string, locale: string, { positiveOnly = false } = 
 }
 
 /**
- * Shares `magnitude` by `weights` as the API does (`allocateProRata`): each share rounded half up
- * to cents, and the remainder on the largest weight, the first of equals.
- */
-export function allocateByWeights(magnitude: bigint, weights: readonly bigint[]): bigint[] {
-  const total = weights.reduce((sum, weight) => sum + weight, 0n)
-  if (weights.length === 0 || total === 0n) return weights.map(() => 0n)
-  const shares = weights.map((weight) => roundDiv(magnitude * weight, total * CENT) * CENT)
-  let largest = 0
-  weights.forEach((weight, index) => { if (weight > weights[largest]!) largest = index })
-  const others = shares.reduce((sum, share, index) => (index === largest ? sum : sum + share), 0n)
-  shares[largest] = magnitude - others
-  return shares
-}
-
-/**
  * The live preview of sharing `totalUnits` (the transaction's signed amount) between `lines`:
  *
- * - **equal**: the amount over the people, rounded to cents, the remainder on the first person;
+ * - **equal**: the amount over the people, rounded to `currency`'s smallest amount, the
+ *   difference handed out one at a time from the first person;
  * - **amounts**: positive amounts, at most four decimals, adding up to the whole amount;
  * - **percentages**: each more than 0 with at most two decimals, together exactly 100; each share
- *   rounded to cents and the remainder on the largest percentage.
+ *   rounded the same way, the difference handed out from the largest percentage.
  *
  * No share may come out at zero.
  */
-export function previewShares(method: SplitMethod, totalUnits: bigint | null, lines: readonly ShareDraftLine[], locale: string): SharePreview {
+export function previewShares(method: SplitMethod, totalUnits: bigint | null, lines: readonly ShareDraftLine[], locale: string, currency: string | null): SharePreview {
   const magnitude = totalUnits === null ? 0n : abs(totalUnits)
   const empty = (problem: SharePreviewProblem): SharePreview => ({ lines: lines.map(() => ({ units: null, percent: null, error: null })), remaining: 0n, problem })
   if (magnitude === 0n) return empty('no-amount')
   if (lines.length === 0) return empty('no-people')
 
   if (method === 'equal') {
-    const units = allocateByWeights(magnitude, lines.map(() => 1n))
+    const units = shareInSmallestAmounts(magnitude, lines.map(() => 1n), currencyDecimals(currency ?? ''))
     return {
       lines: units.map((value) => ({ units: value, percent: null, error: null })),
       remaining: 0n,
@@ -114,7 +100,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
 
   if (method === 'amounts') {
     const results = lines.map((line) => {
-      const read = readMagnitude(line.value, locale)
+      const read = readMagnitude(line.value, locale, currency)
       return { units: read.units, percent: null, error: read.error }
     })
     const assigned = results.reduce((sum, line) => sum + (line.units ?? 0n), 0n)
@@ -123,7 +109,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   }
 
   const percents = lines.map((line): Readonly<{ percent: bigint | null; error: ShareLineError | null }> => {
-    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale)
+    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale, null, { positiveOnly: true })
     if (read.units === null) return { percent: null, error: read.error }
     // Two decimals at most: 12.345% is refused, as the API refuses it.
     if (read.units % 100n !== 0n) return { percent: null, error: 'too-precise' }
@@ -133,10 +119,11 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   })
   const assigned = percents.reduce((sum, line) => sum + (line.percent ?? 0n), 0n)
   const remaining = WHOLE_PERCENT - assigned
+  const step = smallestAmount(currency ?? '')
   const readable = percents.every((line) => line.percent !== null)
   const units = readable && remaining === 0n
-    ? allocateByWeights(magnitude, percents.map((line) => line.percent!))
-    : percents.map((line) => (line.percent === null ? null : roundDiv(magnitude * line.percent, WHOLE_PERCENT * CENT) * CENT))
+    ? shareInSmallestAmounts(magnitude, percents.map((line) => line.percent!), currencyDecimals(currency ?? ''))
+    : percents.map((line) => (line.percent === null ? null : roundDiv(magnitude * line.percent, WHOLE_PERCENT * step) * step))
   const results = percents.map((line, index) => ({ units: units[index] ?? null, percent: line.percent, error: line.error }))
   return { lines: results, remaining, problem: problemOf(results, remaining) }
 }
@@ -264,11 +251,16 @@ export function draftFromExpense(expense: GroupExpenseDto, locale: string): Shar
 
 export type BalanceStanding = 'owed' | 'owes' | 'settled'
 
-/** Positive: the group owes them; negative: they owe; under a cent either way reads as settled. */
-export function balanceStanding(balance: number): BalanceStanding {
+/** Positive: the group owes them; negative: they owe; less than the currency's smallest amount reads as settled. */
+export function balanceStanding(balance: number, currency: string): BalanceStanding {
   const units = amountToUnits(balance)
-  if (abs(units) < CENT) return 'settled'
+  if (abs(units) < smallestAmount(currency)) return 'settled'
   return units > 0n ? 'owed' : 'owes'
+}
+
+/** Whether every member reads as settled in this currency. */
+export function everyoneSettled({ currencyCode, members }: Readonly<{ currencyCode: string; members: readonly Readonly<{ balance: number }>[] }>): boolean {
+  return members.every(({ balance }) => balanceStanding(balance, currencyCode) === 'settled')
 }
 
 export type PaymentWording = Readonly<{
@@ -295,9 +287,30 @@ export type YourBalance = Readonly<{ currencyCode: string; amount: number; stand
 /** The reader's standing per currency in a group, leaving out currencies they are square in. */
 export function yourBalances(group: Pick<ExpenseGroupDto, 'yourBalances'>): YourBalance[] {
   return group.yourBalances.flatMap((entry) => {
-    const standing = balanceStanding(entry.amount)
+    const standing = balanceStanding(entry.amount, entry.currencyCode)
     return standing === 'settled' ? [] : [{ currencyCode: entry.currencyCode, amount: Math.abs(entry.amount), standing }]
   })
+}
+
+export type YourTotal = Readonly<{
+  currencyCode: string
+  /** What groups owe the reader, and what the reader owes groups; both positive. */
+  owed: number
+  owes: number
+  /** `owed` less `owes`. */
+  net: number
+}>
+
+/** The reader's balances across groups, per currency; a currency square in every group is left out. */
+export function yourTotals(groups: readonly Pick<ExpenseGroupDto, 'yourBalances'>[]): YourTotal[] {
+  const totals = new Map<string, { owed: bigint; owes: bigint }>()
+  for (const { currencyCode, amount, standing } of groups.flatMap(yourBalances)) {
+    const total = totals.get(currencyCode) ?? { owed: 0n, owes: 0n }
+    total[standing] += amountToUnits(amount)
+    totals.set(currencyCode, total)
+  }
+  const number = (units: bigint) => Number(unitsToDecimal(units))
+  return [...totals].map(([currencyCode, { owed, owes }]) => ({ currencyCode, owed: number(owed), owes: number(owes), net: number(owed - owes) }))
 }
 
 /** A settlement can name a transaction only between someone of the household and someone outside it. */
@@ -313,8 +326,8 @@ export type SettlementAmountError = 'invalid' | 'too-precise' | 'zero' | 'over'
 export type SettlementAmountResult = Readonly<{ units: bigint | null; error: SettlementAmountError | null }>
 
 /** Reads a settlement's amount as a positive magnitude; more than `capUnits` (a linked transaction's remainder) is over. */
-export function readSettlementAmount(input: string, locale: string, capUnits: bigint | null = null): SettlementAmountResult {
-  const read = readMagnitude(input, locale, { positiveOnly: true })
+export function readSettlementAmount(input: string, locale: string, currency: string, capUnits: bigint | null = null): SettlementAmountResult {
+  const read = readMagnitude(input, locale, currency, { positiveOnly: true })
   if (read.error === 'over-100') return { units: null, error: 'invalid' }
   if (read.error) return { units: null, error: read.error }
   if (read.units === null) return { units: null, error: null }

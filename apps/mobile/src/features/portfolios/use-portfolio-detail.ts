@@ -9,6 +9,7 @@ import {
   createPortfolioHoldingsEndpoint,
   isValidPortfolioId,
   LEGACY_DASHBOARD_INCLUDE,
+  type PortfolioPerformancePeriod,
   readDashboard,
 } from './portfolios-contract'
 import {
@@ -16,19 +17,21 @@ import {
   isAccessError,
   isInvalidResponse,
   isNotFound,
+  keepWhilePeriodChanges,
   usePortfolioAccessErrors,
 } from './query-state'
 import { portfolioDashboardKey, portfolioHoldingsKey, portfolioKey } from './query-keys'
 
-export function usePortfolioDetail(portfolioId: number | null) {
+/** `period` is what the dashboard's returns cover; changing it keeps the page on screen until the new figures arrive. */
+export function usePortfolioDetail(portfolioId: number | null, period: PortfolioPerformancePeriod = 'YTD') {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
   if (!runtime) throw new Error('usePortfolioDetail requires an authenticated runtime')
   const validId = portfolioId !== null && isValidPortfolioId(portfolioId)
   const keyId = validId ? portfolioId : 0
   const readPortfolioDashboard = () => readDashboard(
-    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!)),
-    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, LEGACY_DASHBOARD_INCLUDE)),
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, period)),
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, period, LEGACY_DASHBOARD_INCLUDE)),
   )
 
   const metadata = useQuery({
@@ -39,9 +42,10 @@ export function usePortfolioDetail(portfolioId: number | null) {
   })
   const canLoadFinancialData = validId && metadata.data !== undefined
   const dashboard = useQuery({
-    queryKey: portfolioDashboardKey(runtime.epochId, keyId),
+    queryKey: portfolioDashboardKey(runtime.epochId, keyId, period),
     queryFn: () => readPortfolioDashboard(),
     enabled: canLoadFinancialData,
+    placeholderData: keepWhilePeriodChanges(portfolioDashboardKey(runtime.epochId, keyId, period)),
     ...conservativePortfolioQueryOptions,
   })
   const holdings = useQuery({
@@ -81,7 +85,7 @@ export function usePortfolioDetail(portfolioId: number | null) {
         // rendered the new metadata state.
         await Promise.all([
           queryClient.fetchQuery({
-            queryKey: portfolioDashboardKey(runtime.epochId, keyId),
+            queryKey: portfolioDashboardKey(runtime.epochId, keyId, period),
             queryFn: () => readPortfolioDashboard(),
             ...conservativePortfolioQueryOptions,
             staleTime: 0,

@@ -17,9 +17,8 @@ const useDeleteLoanRepayment = () => {
       repaymentLinkId,
     }: DeleteLoanRepaymentMutationRequest) =>
       api.delete(`/v1/loan/${loanId}/repayments/${repaymentLinkId}`),
-    onSuccess: (_data, variables) => {
-      void invalidateAfterLoanChange(queryClient, variables.loanId);
-    },
+    onSuccess: (_data, variables) =>
+      invalidateAfterLoanChange(queryClient, variables.loanId, { repaymentChanged: true }),
   });
 };
 

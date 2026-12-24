@@ -1,4 +1,4 @@
-import { type EntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
+import { type EntityManager, type FilterQuery, LockMode, type RequiredEntityData } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -11,14 +11,15 @@ import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { type CreditCardCycle, toCalendarDate, utcDayNumber } from '@service/account/credit-card-cycle';
 import { fundedSettlementAmount } from '@service/transaction/funded-settlement';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { isExpiredStatusName, isPendingStatusName, isPostedStatusName, onlyPosted } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { addMoney, DISPLAY_SCALE, roundDisplay, sumMoney, toNumber } from '@utils/money';
+import { addMoney, DISPLAY_SCALE, roundDisplay, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
-import { buildInstallmentSchedule, installmentStatus, type InstallmentStatus, startOfUtcDay } from './installment-schedule';
-import { canSplitInstallments, totalInCents } from './installment-split';
+import { buildInstallmentSchedule, type InstallmentDates, installmentStatus, type InstallmentStatus, rescheduleInstallments, startOfUtcDay } from './installment-schedule';
+import { canSplitInstallments, splitInstallmentAmounts, totalInCents } from './installment-split';
 import { buildInstallmentSuggestions, type InstallmentSuggestion } from './installment-suggestions';
 
 /**
@@ -33,6 +34,10 @@ import { buildInstallmentSuggestions, type InstallmentSuggestion } from './insta
  * **Scoping.** Every read goes through the request's tenant filter: a plan follows its card, so the
  * other member's private card's plans, like another household's, do not exist for the caller.
  * Account and transaction lookups go through the same filter.
+ *
+ * **Locking.** Every write to a plan, its schedule or its links takes its card's row lock first
+ * ({@link lockAccounts}), as a change of the card's cycle does (`credit-card-settings.service.ts`), so
+ * a schedule is never dated by a cycle that is being replaced.
  */
 
 const DAY_MS = 86_400_000;
@@ -137,8 +142,15 @@ function assertSplittable(totalAmount: number, installmentCount: number): void {
 }
 
 async function cycleFor(em: EntityManager, accountKey: number): Promise<CreditCardCycle | null> {
-  const detail = await em.findOne(CreditCardDetail, { accountKey: { accountKey }, deletedAt: null });
+  const detail = await em.findOne(CreditCardDetail, { accountKey: { accountKey }, deletedAt: null }, { refresh: true });
   return detail ? { paymentDueDay: detail.paymentDueDay, statementCloseDay: detail.statementCloseDay } : null;
+}
+
+/** Lock a plan's card, then read the plan again: a 404 when it was deleted meanwhile. */
+async function lockPlan(em: EntityManager, plan: InstallmentPlan): Promise<void> {
+  await lockAccounts(em, plan.tenantKey.tenantKey, [plan.accountKey.accountKey]);
+  const current = await em.refresh(plan, { populate: PLAN_POPULATE });
+  if (!current || current.deletedAt) throw new NotFoundError(`Installment plan not found: ${plan.installmentPlanKey}`);
 }
 
 /** The live posted rows linked to these plans, by plan. */
@@ -263,7 +275,7 @@ async function findCategoryOrFail(em: EntityManager, categoryKey: number, tenant
   return category;
 }
 
-/** Rewrite a plan's schedule from its amount, count, purchase date and its card's cycle. */
+/** Create a plan with its schedule, link the given transactions, then the posted ones that match. */
 export async function createInstallmentPlan(em: EntityManager, input: CreateInstallmentPlanInput, context: InstallmentPlanContext): Promise<InstallmentPlan> {
   const account = await findAccountOrFail(em, input.accountKey, context.tenantKey);
   const category = input.categoryKey == null ? null : await findCategoryOrFail(em, input.categoryKey, context.tenantKey);
@@ -273,6 +285,7 @@ export async function createInstallmentPlan(em: EntityManager, input: CreateInst
   if (new Set(links.map((link) => link.transactionKey)).size !== links.length) throw new BadRequestError('Each transaction can pay one installment');
 
   return em.transactional(async (tx) => {
+    await lockAccounts(tx, context.tenantKey, [account.accountKey]);
     const plan = tx.create(InstallmentPlan, {
       accountKey: account,
       categoryKey: category,
@@ -292,36 +305,129 @@ export async function createInstallmentPlan(em: EntityManager, input: CreateInst
   });
 }
 
-export async function updateInstallmentPlan(em: EntityManager, plan: InstallmentPlan, input: UpdateInstallmentPlanInput, context: InstallmentPlanContext): Promise<void> {
-  if (input.description !== undefined) plan.description = input.description;
-  if (input.categoryKey !== undefined) plan.categoryKey = input.categoryKey === null ? null : await findCategoryOrFail(em, input.categoryKey, context.tenantKey);
-
+export async function updateInstallmentPlan(em: EntityManager, plan: InstallmentPlan, input: UpdateInstallmentPlanInput, context: InstallmentPlanContext, today = new Date()): Promise<void> {
+  const category = input.categoryKey == null ? null : await findCategoryOrFail(em, input.categoryKey, context.tenantKey);
   const reschedules = input.installmentCount !== undefined || input.purchaseDate !== undefined || input.totalAmount !== undefined;
-  if (!reschedules) {
-    await em.flush();
-    return;
-  }
 
-  const count = input.installmentCount ?? plan.installmentCount;
   await em.transactional(async (tx) => {
+    await lockPlan(tx, plan);
+    if (input.description !== undefined) plan.description = input.description;
+    if (input.categoryKey !== undefined) plan.categoryKey = category;
+    if (!reschedules) {
+      await tx.persist(plan).flush();
+      return;
+    }
+
+    const count = input.installmentCount ?? plan.installmentCount;
     if (count < plan.installmentCount) {
       await releaseUnfundedLinks(tx, plan, { installmentNumber: { $gt: count } });
     }
-    const posted = (await loadPostedRows(tx, [plan.installmentPlanKey])).get(plan.installmentPlanKey) ?? [];
-    const highestPaid = Math.max(0, ...posted.map((row) => row.installmentNumber));
-    if (count < highestPaid) throw new BadRequestError(`Installment ${highestPaid} is already paid; the plan cannot have fewer installments`);
-    assertSplittable(input.totalAmount ?? toNumber(plan.totalAmount), count);
-
-    plan.installmentCount = count;
-    if (input.purchaseDate !== undefined) plan.purchaseDate = startOfUtcDay(input.purchaseDate);
-    if (input.totalAmount !== undefined) plan.totalAmount = roundCents(input.totalAmount);
-    tx.persist(plan);
-    await tx.flush();
-    await writeSchedule(tx, plan);
+    const totalAmount = input.totalAmount ?? toNumber(plan.totalAmount);
+    assertSplittable(totalAmount, count);
+    await reviseSchedule(tx, plan, {
+      installmentCount: count,
+      purchaseDate: startOfUtcDay(input.purchaseDate ?? plan.purchaseDate),
+      totalAmount: roundCents(totalAmount),
+    }, today);
     await linkPostedInstallments(tx, { planKeys: [plan.installmentPlanKey], tenantKey: context.tenantKey });
   });
 }
 
+/**
+ * Date a card's open installments by its new cycle (`rescheduleInstallments`). Paid ones, and those
+ * whose stored statement closed before `today` (`statementStatus`: open through its close day), keep
+ * their dates; amounts never change. Run in the transaction that saves the cycle, holding the card's
+ * row lock.
+ *
+ * Accepted limit: a wrong closing day can put an unpaid installment on a statement that has already
+ * closed. Correcting the day then keeps that date, since nothing stored tells it from a statement
+ * that closed on the right cycle.
+ */
+export async function rescheduleOpenInstallments(em: EntityManager, input: { accountKey: number; cycle: CreditCardCycle; tenantKey: number; today: Date }): Promise<void> {
+  const plans = await em.find(InstallmentPlan, { accountKey: { accountKey: input.accountKey }, deletedAt: null, tenantKey: { tenantKey: input.tenantKey } }, { refresh: true });
+  if (plans.length === 0) return;
+  const planKeys = plans.map((plan) => plan.installmentPlanKey);
+  const schedule = await em.find(Installment, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }, { orderBy: { installmentNumber: 'asc' }, refresh: true });
+  const posted = await loadPostedRows(em, planKeys);
+
+  for (const plan of plans) {
+    const paid = new Set((posted.get(plan.installmentPlanKey) ?? []).map((row) => row.installmentNumber));
+    const rows = schedule.filter((row) => row.installmentPlanKey.installmentPlanKey === plan.installmentPlanKey);
+    const dates = rescheduleInstallments({
+      cycle: input.cycle,
+      installments: rows.map((row) => ({ ...datesOf(row), kept: isSettled(row, paid, input.today) })),
+      purchaseDate: plan.purchaseDate,
+    });
+    for (const [index, row] of rows.entries()) {
+      const own = dates[index];
+      if (own) em.assign(row, own);
+    }
+  }
+  await em.flush();
+}
+
+function datesOf(row: Installment): InstallmentDates {
+  return { dueDate: row.dueDate ?? null, scheduledDate: row.scheduledDate, statementDate: row.statementDate ?? null };
+}
+
+/**
+ * Give a plan its new count, purchase date and total. An installment that is paid, or whose statement
+ * has closed, keeps its number, dates and amount: only what is left of the total is split among the
+ * others, and only they are dated by the new purchase date. An edit the kept ones leave no room for
+ * is refused, as is a new purchase date when no other installment is left to follow it.
+ */
+async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { installmentCount: number; purchaseDate: Date; totalAmount: number }, today: Date): Promise<void> {
+  const rows = await em.find(Installment, { deletedAt: null, installmentPlanKey: plan }, { orderBy: { installmentNumber: 'asc' }, refresh: true });
+  const paid = new Set((await loadPostedRows(em, [plan.installmentPlanKey])).get(plan.installmentPlanKey)?.map((row) => row.installmentNumber));
+  const kept = rows.filter((row) => isSettled(row, paid, today));
+  const lastKept = kept.at(-1)?.installmentNumber ?? 0;
+  if (to.installmentCount < lastKept) {
+    throw new BadRequestError(`Installment ${lastKept} is already paid or on a closed statement; the plan cannot have fewer installments`);
+  }
+
+  const isMoved = utcDayNumber(to.purchaseDate) !== utcDayNumber(plan.purchaseDate);
+  if (isMoved && kept.length === to.installmentCount) {
+    throw new BadRequestError('Every installment is already paid or on a closed statement; the purchase date cannot change');
+  }
+
+  const amounts = new Map(rows.map((row) => [row.installmentNumber, toNumber(row.amount)]));
+  if (to.installmentCount !== plan.installmentCount || to.totalAmount !== toNumber(plan.totalAmount)) {
+    const keptNumbers = new Set(kept.map((row) => row.installmentNumber));
+    const open = Array.from({ length: to.installmentCount }, (_, index) => index + 1).filter((number) => !keptNumbers.has(number));
+    const keptAmount = sumMoney(kept.map((row) => row.amount));
+    const left = subtractMoney(to.totalAmount, keptAmount);
+    if (open.length === 0 ? left !== 0 : !canSplitInstallments(left, open.length)) {
+      throw new BadRequestError(`The paid installments and those on closed statements already add up to ${keptAmount}, which leaves ${left} of the total for ${open.length} open installments`);
+    }
+    const shares = open.length === 0 ? [] : splitInstallmentAmounts(left, open.length);
+    for (const [index, number] of open.entries()) amounts.set(number, shares[index] ?? 0);
+  }
+
+  // With the purchase where it was, only an installment that is new needs a date.
+  const byNumber = new Map(rows.map((row) => [row.installmentNumber, row]));
+  const planned = Array.from({ length: to.installmentCount }, (_, index) => byNumber.get(index + 1) ?? null);
+  const dates = rescheduleInstallments({
+    cycle: await cycleFor(em, plan.accountKey.accountKey),
+    installments: planned.map((row) => row && { ...datesOf(row), kept: !isMoved || kept.includes(row) }),
+    purchaseDate: to.purchaseDate,
+  });
+
+  em.assign(plan, to);
+  await em.nativeDelete(Installment, { installmentNumber: { $gt: to.installmentCount }, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: false });
+  for (const [index, row] of planned.entries()) {
+    const values = { amount: amounts.get(index + 1) ?? 0, ...dates[index] };
+    if (row) em.assign(row, values);
+    else em.create(Installment, { ...values, installmentNumber: index + 1, installmentPlanKey: plan, tenantKey: plan.tenantKey } as RequiredEntityData<Installment>, { partial: true });
+  }
+  await em.flush();
+}
+
+/** Whether an installment is paid, or on a statement that has closed: nothing changes it again. */
+function isSettled(row: Installment, paid: ReadonlySet<number>, today: Date): boolean {
+  return paid.has(row.installmentNumber) || (row.statementDate != null && utcDayNumber(row.statementDate) < utcDayNumber(today));
+}
+
+/** Rewrite a plan's schedule from its amount, count, purchase date and its card's cycle. */
 async function writeSchedule(em: EntityManager, plan: InstallmentPlan): Promise<void> {
   await em.nativeDelete(Installment, { installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: false });
   const cycle = await cycleFor(em, plan.accountKey.accountKey);
@@ -392,6 +498,7 @@ async function releaseUnfundedLinks(em: EntityManager, plan: InstallmentPlan, wh
 /** Delete a plan and its schedule. Its posted transactions stay, no longer linked, and forget being unlinked from it. */
 export async function deleteInstallmentPlan(em: EntityManager, plan: InstallmentPlan): Promise<void> {
   await em.transactional(async (tx) => {
+    await lockPlan(tx, plan);
     await tx.nativeUpdate(Transaction, { installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { installmentNumber: null, installmentPlanKey: null }, { filters: false });
     await tx.nativeUpdate(Transaction, { installmentUnlinkedPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { installmentUnlinkedPlanKey: null }, { filters: false });
     await tx.nativeDelete(Installment, { installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: false });
@@ -410,6 +517,7 @@ export async function deleteInstallmentPlan(em: EntityManager, plan: Installment
  */
 export async function linkInstallment(em: EntityManager, plan: InstallmentPlan, installmentNumber: number, transactionKey: number): Promise<void> {
   await em.transactional(async (tx) => {
+    await lockPlan(tx, plan);
     await assignTransaction(tx, plan, installmentNumber, transactionKey);
     await tx.flush();
   });
@@ -421,13 +529,16 @@ export async function linkInstallment(em: EntityManager, plan: InstallmentPlan, 
  * {@link linkInstallment} to the same plan clears that.
  */
 export async function unlinkInstallment(em: EntityManager, plan: InstallmentPlan, installmentNumber: number): Promise<void> {
-  const rows = await em.find(Transaction, { installmentNumber, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: { [HIDDEN_FILTER]: false } });
-  for (const row of rows) {
-    row.installmentPlanKey = null;
-    row.installmentNumber = null;
-    row.installmentUnlinkedPlanKey = plan;
-  }
-  await em.flush();
+  await em.transactional(async (tx) => {
+    await lockPlan(tx, plan);
+    const rows = await tx.find(Transaction, { installmentNumber, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: { [HIDDEN_FILTER]: false } });
+    for (const row of rows) {
+      row.installmentPlanKey = null;
+      row.installmentNumber = null;
+      row.installmentUnlinkedPlanKey = plan;
+    }
+    await tx.flush();
+  });
 }
 
 /** What is still to come on each card with a plan: the sum of the upcoming installments. */
@@ -521,20 +632,21 @@ export async function linkPostedInstallments(em: EntityManager, input: { account
 }
 
 async function matchPostedInstallments(em: EntityManager, input: { accountKeys?: number[]; planKeys?: number[]; tenantKey: number }): Promise<number> {
-  const plans = await em.find(
-    InstallmentPlan,
-    {
-      deletedAt: null,
-      tenantKey: { tenantKey: input.tenantKey },
-      ...(input.planKeys ? { installmentPlanKey: { $in: input.planKeys } } : {}),
-      ...(input.accountKeys ? { accountKey: { accountKey: { $in: input.accountKeys } } } : {}),
-    },
-  );
+  const where: FilterQuery<InstallmentPlan> = {
+    deletedAt: null,
+    tenantKey: { tenantKey: input.tenantKey },
+    ...(input.planKeys ? { installmentPlanKey: { $in: input.planKeys } } : {}),
+    ...(input.accountKeys ? { accountKey: { accountKey: { $in: input.accountKeys } } } : {}),
+  };
+  const cards = new Set((await em.find(InstallmentPlan, where)).map((plan) => plan.accountKey.accountKey));
+  await lockAccounts(em, input.tenantKey, [...cards]);
+  // Read again under the locks. A plan on a card that had none a moment ago waits for the next run.
+  const plans = (await em.find(InstallmentPlan, where, { refresh: true })).filter((plan) => cards.has(plan.accountKey.accountKey));
   if (plans.length === 0) return 0;
 
   const planKeys = plans.map((plan) => plan.installmentPlanKey);
   const [schedule, linkedPayments] = await Promise.all([
-    em.find(Installment, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }),
+    em.find(Installment, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }, { refresh: true }),
     em.find(Transaction, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }, {
       fields: ['editedSettlementAmount', 'installmentNumber', 'installmentPlanKey', 'settlementAmount', 'transactionKey', 'transactionStatusKey.name', 'uneditedSettlementAmount'],
       filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'],

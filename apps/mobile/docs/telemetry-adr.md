@@ -120,6 +120,25 @@ while anonymous sets nothing and is never kept for a later identity, which could
 person's. The upload after sign-in waits for the account's analytics answer, so it is identified
 by then. Nothing else is set on the person, and nothing is sent while analytics is off.
 
+**Record (2026-12-23, #1698):** the `reason` list on `import_failed`, shared with web, grows so
+that a stopped import can say why: the file (`unsupported_file`, `unreadable`, `empty_file`,
+`columns_not_found`, `too_many_columns`, `too_many_rows`, `too_many_pages`,
+`mixed_number_formats`, `extraction_failed`), its content (`invalid_mapping`,
+`unsupported_assets`, `duplicates_only`, `rows_rejected`), and the person's session or the server
+(`access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`).
+The seven earlier values, `phase` and `step` are unchanged. Each is a fixed classification taken
+from an error's type or code: no file name, header, cell value, amount, description, raw message
+or identifier. An installed version sends only the reasons it was built with. The server's own `import_committed` gains the failed rows as a range and one fixed
+failure class; the app does not send it.
+
+The app now sends one `import_failed` for every way a transaction or portfolio import can stop,
+with the step that failed and one of those reasons; `unknown` only when the cause is unknown.
+Cancelling, columns the person still has to pick and a new try at matching them send nothing, and
+the same stop met again by polling or trying again is sent once. `import_mapped` is sent once per
+import when the review finds the file read, no longer when it is staged. So that an import resumed
+after a restart does not send it twice, the unfinished import kept on the device notes whether it
+was sent; that note stays on the device. No new event, property or identifier.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

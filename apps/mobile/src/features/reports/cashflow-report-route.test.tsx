@@ -8,9 +8,7 @@ import { customReportDateRange } from './report-date-presets'
 import { CashflowReportRoute } from './cashflow-report-route'
 
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [] } }),
-  Line: () => null,
-  Scatter: () => null,
+  CartesianChart: () => null,
 }))
 
 const mockReplace = jest.fn()
@@ -52,7 +50,16 @@ describe('CashflowReportRoute', () => {
 
   it('maps a loaded response into the screen', async () => {
     const view = await renderRoute()
-    expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeTruthy()
+    expect(view.getByLabelText('Cash flow, €500.00')).toBeTruthy()
+  })
+
+  it('shows a retry alongside the previous figures after a cash flow refresh fails', async () => {
+    mockQuery = { ...mockQuery, error: new ApiError('network') }
+    const view = await renderRoute()
+    expect(view.getByLabelText('Cash flow, €500.00')).toBeOnTheScreen()
+    expect(view.getByText('Could not refresh. Showing previously loaded figures.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {

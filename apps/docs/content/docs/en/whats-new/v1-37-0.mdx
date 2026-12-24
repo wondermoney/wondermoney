@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.37.0
+description: Clearer imports when AI needs a verified email, and account balances that stay right while an import runs.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.0)
+
+## Upgrading
+
+Nothing to do: no migrations and no new settings.
+
+## New
+
+- **Imports say why AI did not match the columns.** When it needs a verified email, or the day's allowance is used up, the import tells you. Verify your email, then [match again](/en/docs/accounts-transactions/import-transactions-csv) without uploading the file twice.
+
+## Fixes
+
+- **Account balances:** they stay right when you add a transaction while an import is finishing, when two are added at once, and when an account has hidden transactions.
+- **Statement imports:** lines you deleted can be imported again, long descriptions are shortened instead of failing, and cancelling can no longer interrupt an import that is already saving.
+- **CSV, YNAB and Actual Budget files:** impossible dates and unreadable amounts are flagged for review instead of guessed.
+- **Budget wizard:** it no longer crashes when the browser is translating the page.
+- **Loans, trades, goals, budgets and installment plans:** your edits stay when the data refreshes, and only what you changed is saved.
+- **Reports and cash flow:** old figures no longer show while a new filter loads, and partial months are explained.
+- **Onboarding, backups, attachments and settings:** when something fails to load, you can try again in place.
+
+## Mobile app
+
+The fixes reach the iOS and Android app 1.0.22 as an automatic update. Saving a transaction by hand no longer shows an error after it was saved, and markets, assets, budgets, loans and reports keep the last figures on screen when a refresh fails.
+
+## Thanks to
+
+- @nip10

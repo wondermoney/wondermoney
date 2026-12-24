@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -91,6 +91,34 @@ describe('the daily sweep of expired imports', () => {
 
     // A second run finds nothing more to do.
     expect(await sweepTransactionImportSessions({ em: db.em(), now, storage: storage() })).toMatchObject({ files: 0, rows: 0, sessions: 0 });
+  });
+
+  it('logs how many uncommitted sessions it deleted, by format and last status, across households', async () => {
+    const ours = await seedHousehold(db.em());
+    const theirs = await seedHousehold(db.em());
+    await addSession(ours, { expiresAt: daysAgo(1), status: TransactionImportSessionStatus.READY });
+    await addSession(theirs, { expiresAt: daysAgo(1), status: TransactionImportSessionStatus.READY });
+    await addSession(theirs, { expiresAt: daysAgo(1), status: TransactionImportSessionStatus.FAILED });
+    await addSession(ours, { expiresAt: daysAgo(-6), status: TransactionImportSessionStatus.READY });
+    await addSession(ours, { committedAt: daysAgo(8), expiresAt: daysAgo(4), status: TransactionImportSessionStatus.SUCCEEDED });
+    const info = vi.fn();
+
+    await sweepTransactionImportSessions({ batchSize: 1, em: db.em(), logger: { info }, now, storage: storage() });
+
+    expect(info.mock.calls.map(([fields]: unknown[]) => fields)).toEqual([
+      { count: 2, format: 'statement', kind: 'transactions', status: 'ready' },
+      { count: 1, format: 'statement', kind: 'transactions', status: 'failed' },
+    ]);
+  });
+
+  it('deletes them all the same when the count cannot be logged', async () => {
+    const household = await seedHousehold(db.em());
+    await addSession(household, { expiresAt: daysAgo(1), status: TransactionImportSessionStatus.READY });
+    const info = vi.fn(() => { throw new Error('log is gone'); });
+
+    expect(await sweepTransactionImportSessions({ em: db.em(), logger: { info }, now, storage: storage() })).toMatchObject({ sessions: 1 });
+    expect(info).toHaveBeenCalledOnce();
+    expect(await remaining()).toEqual(new Set());
   });
 
   it('deletes an expired session stuck reading its file only once its job has stopped', async () => {

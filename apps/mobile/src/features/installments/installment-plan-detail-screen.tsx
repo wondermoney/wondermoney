@@ -33,7 +33,7 @@ export type InstallmentPlanDetailViewState =
   | { status: 'invalid-id' }
   | { status: 'invalid-response' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; plan: InstallmentPlanDetailDto; stale: boolean }
+  | { status: 'loaded'; plan: InstallmentPlanDetailDto; stale: boolean; refreshing?: boolean }
 
 export type InstallmentPlanDetailScreenProps = Readonly<{
   state: InstallmentPlanDetailViewState
@@ -41,6 +41,7 @@ export type InstallmentPlanDetailScreenProps = Readonly<{
   backHref: Href
   onBack?: () => void
   onRetry: () => void | Promise<void>
+  onRetryAccess?: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   /** Delete the plan, after the screen's confirmation. Omitted, deleting is not offered. */
   onDelete?: () => void | Promise<void>
@@ -55,7 +56,7 @@ export type InstallmentPlanDetailScreenProps = Readonly<{
  * installment with its scheduled day, the statement it falls on and its status. Upcoming
  * installments are projections: they are not transactions and no balance counts them.
  */
-export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, onLogout, onDelete, deleting = false, deleteFailure = null, linking }: InstallmentPlanDetailScreenProps) {
+export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, onRetryAccess, onLogout, onDelete, deleting = false, deleteFailure = null, linking }: InstallmentPlanDetailScreenProps) {
   const { t, i18n } = useTranslation()
   const [menuFor, setMenuFor] = useState<InstallmentDto | null>(null)
   const palette = usePalette()
@@ -120,7 +121,12 @@ export function InstallmentPlanDetailScreen({ state, backHref, onBack, onRetry, 
           </View>
 
           {deleteFailure ? <Notice message={t(`installments.failures.${deleteFailure}`)} testID="installment-plan-delete-failure" tone="destructive" /> : null}
-          {state.stale ? <Notice message={t('installments.detail.stale')} /> : null}
+          {state.stale ? (
+            <Notice action={<Button disabled={deleting || linking?.pending} label={t('common.retry')} loading={state.refreshing} onPress={onRetry} size="sm" variant="outline" />} message={t('installments.detail.stale')} />
+          ) : null}
+          {onRetryAccess ? (
+            <Notice action={<Button label={t('common.retry')} onPress={onRetryAccess} size="sm" variant="outline" />} message={t('installments.detail.accessUnavailable')} />
+          ) : null}
           {linking?.failure && linkTarget === null ? <Notice message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
 
           <View style={styles.lead}>

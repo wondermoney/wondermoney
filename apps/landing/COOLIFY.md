@@ -6,8 +6,7 @@ build sets the LANDING_DAILY_SNAPSHOTS build argument to 1; each source still ke
 its validated committed fallback when a fetch fails.
 
 The image uses Node 26 and the frozen pnpm lockfile. ASTRO_ADAPTER=node selects the
-standalone Node adapter only in this build. Vercel builds keep their adapter and
-output. nginx serves port 8080, proxies to the loopback Node server, and retains
+standalone Node adapter only in this build. nginx serves port 8080, proxies to the loopback Node server, and retains
 the existing host-scoped redirects, legacy slugs, Markdown content type and
 canonical headers. Redirects preserve the original query string.
 
@@ -27,9 +26,8 @@ bounds its local cache to 128 MB. Neither access nor upstream-error logs record
 location queries. A deployment starts with an empty cache.
 
 Set INDEXNOW_KEY at runtime to preserve the existing public verification route.
-Image builds do not notify search engines. For an approved production image,
-run scripts/indexnow-submit.mjs with INDEXNOW_SUBMIT=1 before replacing the old
-deployment, while its sitemap is still available for comparison.
+Image builds do not notify search engines. The workflow's deploy job submits the
+pages a deployment changed, once it is live (packages/indexnow/deploy.ts).
 
 ## Daily refresh and deployment
 
@@ -38,25 +36,24 @@ daily data and publish a unique tag containing the source commit, run ID and
 attempt, plus a moving main tag. Daily data can change without a new source commit,
 so a source-SHA tag alone would not identify an immutable build.
 
-The daily job runs at 05:23 UTC only when the repository variable
-LANDING_DEPLOY_PROVIDER is coolify. That same setting stops the prior Vercel
-deploy-hook job. Configure the production registry pull and deployment mechanism
-and test a refresh before changing this variable or moving DNS. Publishing an
-image alone does not update the running site.
+On `main`, the workflow's deploy job then points the Coolify application at that build's
+unique tag and waits for the deployment to finish (`.github/scripts/coolify-deploy.sh`, as
+the API does). It uses the production environment's `DEPLOY_API_BASE` and `COOLIFY_TOKEN`,
+and is skipped until the repository variable `COOLIFY_PRD_LANDING_UUID` holds the application's UUID.
 
-Scheduled runs explicitly check out main, even when the repository's default
-branch is develop. Their image tags identify that checked-out production commit.
-Until main includes the container, LANDING_CONTAINER_FALLBACK_REF may pin an
-approved full container-source commit. The schedule automatically follows main
-once its Dockerfile is released. Manual runs can refresh daily data and explicitly
-promote a verified candidate; ordinary candidate runs publish only their unique
-build tag. Publication tags the exact smoke-tested image without rebuilding it.
+The daily schedule (05:23 UTC) runs on the default branch, develop, which the production
+environment does not accept, so it only starts this workflow again on main. That run
+refreshes the daily data and deploys like any other main build.
 
-Station names are retained only in disposable deployment builders: VERCEL=1, or
-LANDING_EPHEMERAL_BUILD=1 set inside this Dockerfile. Local refreshes stay redacted
+Manual runs can refresh daily data and explicitly promote a verified candidate to the
+moving main tag; ordinary candidate runs publish only their unique build tag, and only runs
+on main deploy. Publication tags the exact smoke-tested image without rebuilding it.
+
+Station names are retained only in disposable deployment builders:
+LANDING_EPHEMERAL_BUILD=1, set inside this Dockerfile. Local refreshes stay redacted
 and the existing committed-snapshot tests remain in force.
 
 Before moving the hostname, verify all six locales, canonical redirects and query
 strings, static and social images, Markdown/LLM output, solar response/error/cache
-behavior, calculator hydration and navigation. Keep the prior image and Vercel
-deployment available for rollback.
+behavior, calculator hydration and navigation. Keep the prior image
+available for rollback.

@@ -35,18 +35,14 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
     supplier: "EDPC",
     product: "Eletricidade Indexada média",
     // The electricity-only offers and every dual and "Pack Funciona" offer built on it. Each one's
-    // ficha in the bundle (PDF page of its electricity K1 = 1.10) carries the same K1, K2, K3 and
-    // losses: EDPC_33 p. 15; _34 p. 43; _35 and _36 p. 75; _92 p. 31; _93 and _94 p. 91; _95 pp. 59
+    // ficha in the bundle (PDF page of its electricity K1 = 1.10, by the offer ids of the 17 November
+    // 2026 export) carries the same K1, K2, K3 and losses: EDPC_33 p. 15; _34 p. 43; _35 and _36 p. 75; _92 p. 31; _93 and _94 p. 91; _95 pp. 59
     // and 238; _114 p. 24; _115 p. 52; _116 and _117 p. 84; _141 p. 290; _142 p. 278; _143 and _144
     // p. 266; _160 p. 326; _161 p. 314; _162 and _163 p. 302; _179 p. 362; _180 p. 350; _181 and _182
     // p. 338. The bundle's other K1 values are not this product's: 1.08 is "Eletricidade Indexada
     // Horária" (quarter-hourly, not in ERSE's export), 1.09 the gas term of the dual offers (e.g.
     // p. 26). indexedPricing.test.ts checks every one of these offers against ERSE's figures.
-    offerIds: [
-      "EDPC_33", "EDPC_34", "EDPC_35", "EDPC_36", "EDPC_92", "EDPC_93", "EDPC_94", "EDPC_95",
-      "EDPC_114", "EDPC_115", "EDPC_116", "EDPC_117", "EDPC_141", "EDPC_142", "EDPC_143", "EDPC_144",
-      "EDPC_160", "EDPC_161", "EDPC_162", "EDPC_163", "EDPC_179", "EDPC_180", "EDPC_181", "EDPC_182",
-    ],
+    offerName: /Eletricidade Indexada média/,
     basis: "periodMean",
     // "POMIE i: ... preço médio do mercado ibérico ... apurado de acordo com a opção tarifária
     // contratada e para o período de consumo" (ficha, p. 15): a mean of the period's hours, which no
@@ -84,7 +80,7 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
   {
     supplier: "GOLD",
     product: "Tarifa Index 04/25",
-    offerIds: ["GOLD_41", "GOLD_42", "GOLD_77", "GOLD_78", "GOLD_85", "GOLD_86"],
+    offerName: /^Tarifa (Dual )?Index\b.*04\/25/,
     basis: "monthMean",
     // "Pomie = Valor médio do período de faturação" (ficha, p. 5): the month's mean.
     weighting: "none",
@@ -114,7 +110,7 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
   {
     supplier: "GOLD",
     product: "Tarifa Index 100% Online",
-    offerIds: ["GOLD_79", "GOLD_80", "GOLD_83", "GOLD_84", "GOLD_87", "GOLD_88"],
+    offerName: /^Tarifa (Dual )?Index\b.*100% Online/,
     basis: "monthMean",
     weighting: "none",
     losses: { kind: "monthly", factors: [1.29, 1.18, 1.18, 1.15, 1.11, 1.1, 1.15, 1.13, 1.1, 1.1, 1.16, 1.25] },
@@ -141,7 +137,7 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
   {
     supplier: "END",
     product: "Tarifa Indexada",
-    offerIds: ["END_86", "END_87", "END_90"],
+    offerName: /^Tarifa Indexada Endesa\b/,
     basis: "monthMean",
     // "B – ... Preço médio diário do OMIE em Portugal para o período de faturação" (p. 4).
     weighting: "none",
@@ -177,7 +173,7 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
   {
     supplier: "GALP",
     product: "Plano Flexível",
-    offerIds: ["GALP_170", "GALP_171"],
+    offerName: /^Plano Flexível\b/,
     basis: "quarterHour",
     // Billed on the profile, whatever the meter reads: "Q consumida perfilada i – Consumo perfilado
     // resulta da distribuição do consumo total em períodos ... de acordo com (i) perfil de consumo
@@ -212,7 +208,7 @@ export const INDEXED_FORMULAS: readonly IndexedFormula[] = [
   {
     supplier: "LOGICA",
     product: "Base Index S",
-    offerIds: ["LOGICA_02"],
+    offerName: /^Base Index S$/,
     basis: "quarterHour",
     // The ficha says "Custo da Energia horária" and "Valor unitário a aplicar sobre o consumo total"
     // without saying whose consumption weighs the hours (metered or profiled): left "actual".

@@ -58,6 +58,24 @@ describe('planPendingExpirations', () => {
   });
 });
 
+describe('a feed that covers only some days', () => {
+  const planFor = (age: number, coveredFrom?: Date) => planPendingExpirations(
+    [{ identities: ['hold'], transactionDate: daysAgo(age), transactionKey: 5 }],
+    new Set(),
+    { coveredFrom, graceDays: 7, now: NOW },
+  );
+
+  it.each([
+    { age: 9, covered: 9, expires: true, why: 'the feed covers its day' },
+    { age: 10, covered: 9, expires: false, why: 'the feed starts a day after it' },
+    { age: 30, covered: 9, expires: false, why: 'a sync still reaches back to it' },
+    { age: 31, covered: 9, expires: true, why: 'no sync asks about it any more' },
+    { age: 3, covered: 9, expires: false, why: 'it is within the grace window' },
+  ])('a pending $age days old, in a feed from $covered days ago: expires $expires, as $why', ({ age, covered, expires }) => {
+    expect(planFor(age, daysAgo(covered))).toEqual(expires ? [5] : []);
+  });
+});
+
 describe('logDryRunExpirations', () => {
   beforeEach(() => vi.restoreAllMocks());
 

@@ -218,6 +218,30 @@ describe('an Enable Banking bank that answers badly still syncs what it can', ()
   const bankFailed = () => enableBankingFailure(400, { code: 400, error: 'ASPSP_ERROR', message: 'Error interacting with ASPSP' });
   const balancesOk = (amount: string) => ({ data: { balances: [{ balance_amount: { amount, currency: 'EUR' }, balance_type: 'CLBD' }] }, status: 200 });
 
+  it.each([
+    ['CLBD', false],
+    ['ITBD', false],
+    ['XPCD', true],
+    ['ITAV', true],
+    ['OTHR', null],
+  ])('records whether a %s balance counts pending payments, and keeps it on a balance derived from the chain', async (type, includesPending) => {
+    const { account, connection, household } = await linkedBank();
+    const stored = async () => (await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false })).balanceIncludesPending ?? null;
+    const transactions = () => ({ data: { transactions: [booked('new-1', '2026-11-20', '12.50', 'DBIT')] }, status: 200 });
+    // Left by an earlier sync that got another type.
+    await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { balanceIncludesPending: includesPending !== true }, { filters: false });
+
+    stubEnableBanking({ balances: { data: { balances: [{ balance_amount: { amount: '487.50', currency: 'EUR' }, balance_type: type }] }, status: 200 }, transactions });
+    await sync(household, connection, 5);
+    await expect(stored()).resolves.toBe(includesPending);
+
+    stubEnableBanking({ balances: balancesRefused(), transactions });
+    await sync(household, connection, 5);
+    const derived = await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
+    expect(derived.balanceDerivedAt).toBeInstanceOf(Date);
+    expect(derived.balanceIncludesPending ?? null).toBe(includesPending);
+  });
+
   describe('when the balances call fails', () => {
     it.each([
       ['rejects it (400)', balancesRefused(), false],

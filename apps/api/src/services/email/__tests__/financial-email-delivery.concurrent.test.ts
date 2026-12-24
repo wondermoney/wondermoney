@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { SupportedLanguages } from '@entity/Appuser';
-import { budgetEnvelopeKey, type CrossingReservation, FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
+import { budgetCrossingKey, budgetEnvelopeKey, type CrossingReservation, FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
 
@@ -110,6 +110,21 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('financial email delivery acros
     await expect(service.recordProviderStart(previous.appuserKey, budgetEnvelopeKey(previous.localDate))).resolves.toBe(true);
     await expect(service.recordProviderStart(previous.appuserKey, budgetEnvelopeKey(other.localDate))).resolves.toBe(true);
     await expect(service.recordProviderStart(previous.appuserKey, budgetEnvelopeKey(replacement.localDate))).resolves.toBe(false);
+  });
+
+  it('sends each crossing once when jobs of two days run together after an unclear email', async () => {
+    const { appuser, tenant } = await seedHousehold(db.em());
+    const crossing = (budgetTemplateCategoryKey: number): CrossingReservation => ({ budgetKey: 1, budgetTemplateCategoryKey, month: 10, tenantKey: tenant.tenantKey, threshold: 80, year: 2026 });
+    const { appuserKey } = appuser;
+    const service = new FinancialEmailReservationService(db.em());
+    await service.reserveBudget({ appuserKey, crossings: [crossing(1)], localDate: '2026-10-27', snapshot: {} });
+    await service.recordProviderStart(appuserKey, budgetEnvelopeKey('2026-10-27'));
+    await service.transitionOutcome(appuserKey, budgetEnvelopeKey('2026-10-27'), { type: 'unknown' });
+
+    const claims = await Promise.all(['2026-10-28', '2026-10-29', '2026-10-28', '2026-10-29'].map((localDate) =>
+      new FinancialEmailReservationService(db.em()).reserveBudget({ appuserKey, crossings: [crossing(1), crossing(2), crossing(3)], localDate, snapshot: {} })));
+
+    expect(claims.flatMap((claim) => claim.result === 'reserved' ? claim.newlyAcquiredCrossingKeys : []).sort()).toEqual([budgetCrossingKey(crossing(2)), budgetCrossingKey(crossing(3))]);
   });
 
   it('sends one retry when workers retry the same refused monthly story together', async () => {

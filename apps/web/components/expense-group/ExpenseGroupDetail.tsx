@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  HandCoins,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { LinkedTransactionSummary } from "@/components/account/TransactionReimbursementBadge";
-import { PageHeader } from "@/components/layout/PageHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,15 +24,27 @@ import {
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { DateBlock } from "@/components/ui/DateBlock";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
-import { Link } from "@/components/ui/Link";
 import {
-  PageHeaderSkeleton,
-  TableSkeleton,
-} from "@/components/ui/PageSkeleton";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Link } from "@/components/ui/Link";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
+import { PageHeaderSkeleton } from "@/components/ui/PageSkeleton";
+import {
+  RowsSkeleton,
+  Section,
+  SectionRow,
+} from "@/components/ui/RuledSection";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { useRouter } from "@/i18n/navigation";
+import useCategories from "@/lib/api/category/useCategories";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import type {
   ExpenseGroup,
@@ -45,12 +61,14 @@ import {
 } from "@/lib/api/expense-group/useExpenseGroups";
 import {
   balanceStatus,
+  everyoneSettled,
   memberName,
   paymentPerspective,
 } from "@/lib/expense-group/expense-group";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { parseDateInputValue } from "@/lib/loans/calendar-day";
-import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
+import { getSelectableCategories } from "@/lib/utils/categories";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 import { ChooseGroupExpenseDialog } from "./ChooseGroupExpenseDialog";
 import { EditExpenseGroupForm } from "./EditExpenseGroupForm";
@@ -60,20 +78,7 @@ import {
   type SettlementPrefill,
 } from "./RecordSettlementForm";
 import { useGroupErrorToast } from "./shared";
-
-function SectionTitle({
-  id,
-  children,
-}: {
-  id: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <h2 id={id} className="text-base font-semibold">
-      {children}
-    </h2>
-  );
-}
+import { YourPositionLead } from "./YourPositionLead";
 
 /** Each person's balance per currency, and the payments that would clear them. */
 function BalancesSection({
@@ -97,35 +102,34 @@ function BalancesSection({
   };
 
   return (
-    <section className="space-y-3" aria-labelledby="group-balances">
-      <SectionTitle id="group-balances">{t("title")}</SectionTitle>
+    <Section id="group-balances" title={t("title")} busy={query.isPending}>
       {query.isPending ? (
-        <TableSkeleton rows={3} columns={2} />
+        <RowsSkeleton rows={3} />
       ) : query.isError ? (
         <DataLoadError onRetry={() => void query.refetch()} />
       ) : currencies.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
       ) : (
-        <Card>
-          {currencies.map((currency, index) => (
-            <div
-              key={currency.currencyCode}
-              className={index > 0 ? "border-border border-t" : undefined}
-            >
+        <div className="flex flex-col gap-8">
+          {currencies.map((currency) => (
+            <div key={currency.currencyCode}>
               {currencies.length > 1 ? (
-                <p className="text-muted-foreground px-4 pt-3 text-xs">
+                <p className="text-muted-foreground mb-2 text-sm">
                   {currency.currencyCode}
                 </p>
               ) : null}
               <ul className="divide-border divide-y">
                 {currency.members.map((balance) => {
-                  const status = balanceStatus(balance.balance);
+                  const status = balanceStatus(
+                    balance.balance,
+                    currency.currencyCode,
+                  );
                   return (
                     <li
                       key={balance.memberKey}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                      className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0"
                     >
-                      <span className="truncate">
+                      <span className="truncate font-medium">
                         {name(balance.memberKey)}
                       </span>
                       <span className="flex shrink-0 items-baseline gap-2">
@@ -144,67 +148,72 @@ function BalancesSection({
                   );
                 })}
               </ul>
-              <div className="bg-muted/40 space-y-2 px-4 py-3">
-                <h3 className="text-sm font-medium">{t("payments")}</h3>
-                {currency.payments.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">
-                    {t("payments-empty")}
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {currency.payments.map((payment) => {
-                      const from = memberName(
-                        group.members,
-                        payment.fromMemberKey,
-                      );
-                      const to = memberName(group.members, payment.toMemberKey);
-                      return (
-                        <li
-                          key={`${payment.fromMemberKey}-${payment.toMemberKey}`}
-                          className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                        >
-                          <span>
-                            {t(paymentPerspective(payment, group.members), {
-                              from,
-                              to,
-                            })}
-                          </span>
-                          <span className="flex items-center gap-2">
-                            <Amount
-                              value={payment.amount}
-                              currency={currency.currencyCode}
-                              className="font-mono"
-                            />
-                            {readOnly ? null : (
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="xs"
-                                aria-label={t("record-label", { from, to })}
-                                onClick={() =>
-                                  onRecord({
-                                    fromMemberKey: payment.fromMemberKey,
-                                    toMemberKey: payment.toMemberKey,
-                                    amount: payment.amount,
-                                    currencyCode: currency.currencyCode,
-                                  })
-                                }
-                              >
-                                {t("record")}
-                              </Button>
-                            )}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              {/* What is left can be too little to pay without everyone being square. */}
+              {currency.payments.length > 0 || everyoneSettled(currency) ? (
+                <div className="border-border space-y-2 border-t pt-4">
+                  <h3 className="text-muted-foreground text-sm">
+                    {t("payments")}
+                  </h3>
+                  {currency.payments.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                      {t("payments-empty")}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {currency.payments.map((payment) => {
+                        const from = memberName(
+                          group.members,
+                          payment.fromMemberKey,
+                        );
+                        const to = memberName(group.members, payment.toMemberKey);
+                        return (
+                          <li
+                            key={`${payment.fromMemberKey}-${payment.toMemberKey}`}
+                            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                          >
+                            <span>
+                              {t(paymentPerspective(payment, group.members), {
+                                from,
+                                to,
+                              })}
+                            </span>
+                            <span className="flex items-center gap-2">
+                              <Amount
+                                value={payment.amount}
+                                currency={currency.currencyCode}
+                                className="font-mono"
+                              />
+                              {readOnly ? null : (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="xs"
+                                  aria-label={t("record-label", { from, to })}
+                                  onClick={() =>
+                                    onRecord({
+                                      fromMemberKey: payment.fromMemberKey,
+                                      toMemberKey: payment.toMemberKey,
+                                      amount: payment.amount,
+                                      currencyCode: currency.currencyCode,
+                                    })
+                                  }
+                                >
+                                  {t("record")}
+                                </Button>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
             </div>
           ))}
-        </Card>
+        </div>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -213,46 +222,59 @@ function ExpensesSection({ group }: { group: ExpenseGroup }) {
   const t = useTranslations("expenseGroups.expenses");
   const query = useExpenseGroupExpenses(group.expenseGroupKey);
   const expenses = query.data ?? [];
+  const categories = getSelectableCategories(
+    useCategories().data?.categories ?? [],
+  );
 
   return (
-    <section className="space-y-3" aria-labelledby="group-expenses">
-      <SectionTitle id="group-expenses">{t("title")}</SectionTitle>
+    <Section id="group-expenses" title={t("title")} busy={query.isPending}>
       {query.isPending ? (
-        <TableSkeleton rows={3} columns={2} />
+        <RowsSkeleton rows={3} />
       ) : query.isError ? (
         <DataLoadError onRetry={() => void query.refetch()} />
       ) : expenses.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
       ) : (
-        <Card>
-          <ul className="divide-border divide-y">
-            {expenses.map((expense) => {
-              const currency =
-                expense.currencyCode ??
-                expense.transaction.currencyCode ??
-                group.currencyCode;
-              return (
-                <li
-                  key={expense.expenseGroupExpenseKey}
-                  className="space-y-2 px-4 py-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <LinkedTransactionSummary
-                      transaction={expense.transaction}
-                      extra={t("paid-by", {
+        <ul className="divide-border divide-y">
+          {expenses.map((expense) => {
+            const { transaction } = expense;
+            const currency =
+              expense.currencyCode ??
+              transaction.currencyCode ??
+              group.currencyCode;
+            return (
+              <li
+                key={expense.expenseGroupExpenseKey}
+                className="flex items-center gap-3 py-3 first:pt-0"
+              >
+                {transaction.transactionDate ? (
+                  <DateBlock
+                    date={transactionDisplayDate(transaction.transactionDate)}
+                  />
+                ) : null}
+                <CategoryTile
+                  category={categories.find(
+                    (category) => category.categoryKey === expense.categoryKey,
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-foreground truncate text-sm font-medium">
+                    {transaction.merchantName ?? transaction.description ?? "—"}
+                  </p>
+                  <p className="text-muted-foreground truncate text-xs">
+                    {[
+                      t("paid-by", {
                         name: memberName(
                           group.members,
                           expense.paidByMemberKey,
                         ),
-                      })}
-                    />
-                    <Amount
-                      value={expense.transaction.settlementAmount}
-                      currency={currency}
-                      className="shrink-0 font-mono text-sm"
-                    />
-                  </div>
-                  <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      }),
+                      transaction.accountName,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  <ul className="text-muted-foreground mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                     {expense.shares.map((share) => (
                       <li key={share.expenseGroupMemberKey}>
                         {memberName(group.members, share.expenseGroupMemberKey)}{" "}
@@ -264,13 +286,18 @@ function ExpensesSection({ group }: { group: ExpenseGroup }) {
                       </li>
                     ))}
                   </ul>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                </div>
+                <Amount
+                  value={transaction.settlementAmount}
+                  currency={currency}
+                  className="shrink-0 font-mono text-sm"
+                />
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -284,7 +311,6 @@ function SettlementsSection({
 }) {
   const t = useTranslations("expenseGroups.settlements");
   const tRoot = useTranslations();
-  const formatShortDate = useFormatShortDate();
   const notifyError = useGroupErrorToast();
   const query = useExpenseGroupSettlements(group.expenseGroupKey);
   const remove = useDeleteSettlement(group.expenseGroupKey);
@@ -309,91 +335,82 @@ function SettlementsSection({
   });
 
   return (
-    <section className="space-y-3" aria-labelledby="group-settlements">
-      <SectionTitle id="group-settlements">{t("title")}</SectionTitle>
+    <Section id="group-settlements" title={t("title")} busy={query.isPending}>
       {query.isPending ? (
-        <TableSkeleton rows={2} columns={2} />
+        <RowsSkeleton rows={2} />
       ) : query.isError ? (
         <DataLoadError onRetry={() => void query.refetch()} />
       ) : settlements.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
       ) : (
-        <Card>
-          <ul className="divide-border divide-y">
-            {settlements.map((settlement) => {
-              const settledOn = parseDateInputValue(settlement.settledOn);
-              const appliedAmount =
-                settlement.appliedAmount ?? settlement.amount;
-              const adjusted = appliedAmount !== settlement.amount;
-              return (
-                <li
-                  key={settlement.expenseGroupSettlementKey}
-                  className="flex items-start justify-between gap-3 px-4 py-3 text-sm"
-                >
-                  <span className="min-w-0 space-y-0.5">
-                    <span className="block">
-                      {t(
-                        adjusted ? "adjusted-line" : "line",
-                        names(settlement),
-                      )}
-                    </span>
-                    {adjusted ? (
-                      <span className="text-muted-foreground block text-xs">
-                        {t("recorded")}{" "}
-                        <Amount
-                          value={settlement.amount}
-                          currency={settlement.currencyCode}
-                        />
-                      </span>
-                    ) : null}
+        <ul className="divide-border divide-y">
+          {settlements.map((settlement) => {
+            const settledOn = parseDateInputValue(settlement.settledOn);
+            const appliedAmount = settlement.appliedAmount ?? settlement.amount;
+            const adjusted = appliedAmount !== settlement.amount;
+            return (
+              <li
+                key={settlement.expenseGroupSettlementKey}
+                className="flex items-center gap-3 py-3 text-sm first:pt-0"
+              >
+                {settledOn ? <DateBlock date={settledOn} /> : null}
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="block font-medium">
+                    {t(adjusted ? "adjusted-line" : "line", names(settlement))}
+                  </span>
+                  {adjusted ? (
                     <span className="text-muted-foreground block text-xs">
-                      {[
-                        settledOn ? formatShortDate(settledOn) : null,
-                        settlement.notes,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {t("recorded")}{" "}
+                      <Amount
+                        value={settlement.amount}
+                        currency={settlement.currencyCode}
+                      />
                     </span>
-                    {settlement.isLinked ? (
-                      settlement.transaction ? (
-                        <span className="text-muted-foreground block text-xs">
-                          {t("linked")}
-                          {": "}
-                          {settlement.transaction.merchantName ??
-                            settlement.transaction.description ??
-                            "—"}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground block text-xs">
-                          {t("linked-hidden")}
-                        </span>
-                      )
-                    ) : null}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <Amount
-                      value={appliedAmount}
-                      currency={settlement.currencyCode}
-                      className="font-mono"
-                    />
-                    {readOnly ? null : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        aria-label={t("delete-label", names(settlement))}
-                        disabled={remove.isPending}
-                        onClick={() => setRemoving(settlement)}
-                      >
-                        {t("delete")}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                  ) : null}
+                  {settlement.notes ? (
+                    <span className="text-muted-foreground block text-xs">
+                      {settlement.notes}
+                    </span>
+                  ) : null}
+                  {settlement.isLinked ? (
+                    settlement.transaction ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {t("linked")}
+                        {": "}
+                        {settlement.transaction.merchantName ??
+                          settlement.transaction.description ??
+                          "—"}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground block text-xs">
+                        {t("linked-hidden")}
+                      </span>
+                    )
+                  ) : null}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <Amount
+                    value={appliedAmount}
+                    currency={settlement.currencyCode}
+                    className="font-mono"
+                  />
+                  {readOnly ? null : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-label={t("delete-label", names(settlement))}
+                      disabled={remove.isPending}
+                      onClick={() => setRemoving(settlement)}
+                    >
+                      {t("delete")}
+                    </Button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       <AlertDialog
@@ -421,7 +438,7 @@ function SettlementsSection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Section>
   );
 }
 
@@ -462,7 +479,8 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
     return (
       <div className="flex flex-col gap-8">
         <PageHeaderSkeleton />
-        <TableSkeleton rows={4} columns={2} />
+        <PageLeadSkeleton withAside={false} />
+        <RowsSkeleton rows={4} />
       </div>
     );
   }
@@ -513,50 +531,80 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
   };
 
   const actions = readOnly ? null : (
-    <>
-      {!group.archived ? (
-        <Button onClick={() => setChoosingExpense(true)}>
-          {t("chooseExpense.action")}
-        </Button>
-      ) : null}
-      <Button
-        variant="secondary"
+    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <ToolbarAction
+        variant="outline"
+        label={t("edit.action")}
+        icon={<Pencil className="size-4" aria-hidden />}
+        onClick={() => setEditing(true)}
+      />
+      <ToolbarAction
+        variant="outline"
+        label={t("settlement.action")}
+        icon={<HandCoins className="size-4" aria-hidden />}
         onClick={() => setRecording({ prefill: null })}
-      >
-        {t("settlement.action")}
-      </Button>
-      <Button variant="secondary" onClick={() => setEditing(true)}>
-        {t("edit.action")}
-      </Button>
-      <Button
-        variant="secondary"
-        loading={update.isPending}
-        onClick={() => void setArchived(!group.archived)}
-      >
-        {group.archived ? t("detail.unarchive") : t("detail.archive")}
-      </Button>
-      <Button variant="ghost" onClick={() => setDeleting("confirm")}>
-        {t("detail.delete")}
-      </Button>
-    </>
+      />
+      {!group.archived ? (
+        <ToolbarAction
+          label={t("chooseExpense.action")}
+          icon={<Plus className="size-4" aria-hidden />}
+          onClick={() => setChoosingExpense(true)}
+        />
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 sm:size-10"
+            aria-label={tRoot("open-menu")}
+          >
+            <MoreHorizontal className="size-4" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            disabled={update.isPending}
+            onSelect={() => void setArchived(!group.archived)}
+          >
+            {group.archived ? t("detail.unarchive") : t("detail.archive")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive-text"
+            onSelect={() => setDeleting("confirm")}
+          >
+            {t("detail.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="space-y-3">
-        {back}
-        <PageHeader
-          title={group.name}
-          badge={
-            group.archived ? (
-              <Badge variant="muted" className="font-normal">
-                {t("archived-badge")}
-              </Badge>
-            ) : null
-          }
-          description={group.archived ? t("detail.archived-notice") : undefined}
-          actions={actions}
-        />
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          {back}
+          <header className="flex min-h-11 items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="text-foreground truncate text-base font-medium">
+                {group.name}
+              </h1>
+              {group.archived ? (
+                <Badge variant="muted" className="shrink-0 font-normal">
+                  {t("archived-badge")}
+                </Badge>
+              ) : null}
+            </div>
+            {actions}
+          </header>
+          {group.archived ? (
+            <p className="text-muted-foreground max-w-prose text-sm">
+              {t("detail.archived-notice")}
+            </p>
+          ) : null}
+        </div>
+        <YourPositionLead groups={[group]} />
       </div>
 
       {choosingExpense ? (
@@ -565,14 +613,18 @@ export function ExpenseGroupDetail({ groupId }: { groupId: number }) {
           onClose={() => setChoosingExpense(false)}
         />
       ) : null}
-      <BalancesSection
-        group={group}
-        readOnly={readOnly}
-        onRecord={(prefill) => setRecording({ prefill })}
-      />
-      <ExpensesSection group={group} />
-      <SettlementsSection group={group} readOnly={readOnly} />
-      <GroupMembersSection group={group} readOnly={readOnly} />
+      <SectionRow>
+        <BalancesSection
+          group={group}
+          readOnly={readOnly}
+          onRecord={(prefill) => setRecording({ prefill })}
+        />
+        <GroupMembersSection group={group} readOnly={readOnly} />
+      </SectionRow>
+      <SectionRow>
+        <ExpensesSection group={group} />
+        <SettlementsSection group={group} readOnly={readOnly} />
+      </SectionRow>
 
       <DrawerDialog
         open={recording !== null}

@@ -96,6 +96,7 @@ function TermDepositOffers() {
           onChange={(value) => update("amount", value)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={500}
           prefix="€"
           helpText={t(k("filters.amountHelp"))}

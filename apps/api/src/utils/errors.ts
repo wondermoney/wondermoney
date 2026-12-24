@@ -83,6 +83,8 @@ export const ERROR_CODE = {
   ACCOUNT_OWNERSHIP_INVALID: 'account_ownership_invalid',
   /** Changing whether a manual asset is private, by the member who does not own it (403). */
   MANUAL_ASSET_OWNER_REQUIRED: 'manual_asset_owner_required',
+  /** Confirming or rejecting a scanned receipt that already has its transaction (409). Nothing is left to do. */
+  RECEIPT_ALREADY_CONFIRMED: 'receipt_already_confirmed',
   /** Deleting the only valuation of a manual asset (409). An asset keeps one; delete the asset instead. */
   MANUAL_ASSET_LAST_VALUATION: 'manual_asset_last_valuation',
   /**
@@ -204,6 +206,13 @@ export const ERROR_CODE = {
    * It resets at midnight UTC; say so rather than offering a retry.
    */
   AI_ALLOWANCE_EXHAUSTED: 'ai_allowance_exhausted',
+  /**
+   * A new transaction is in another currency than its account, and no exchange rate is stored to
+   * convert it (422). Nothing was stored. Ask what the account was charged, and send that as the
+   * settlement amount in the account's currency, with the foreign amount as the original one.
+   * `details` has both currency codes: `accountCurrency` and `transactionCurrency`.
+   */
+  ACCOUNT_AMOUNT_REQUIRED: 'account_amount_required',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**
@@ -331,6 +340,23 @@ export const ERROR_CODE = {
   DATA_RESTORE_NOT_READY: 'data_restore_not_ready',
   /** A restore file over the size limit (400). */
   DATA_RESTORE_TOO_LARGE: 'data_restore_too_large',
+  /**
+   * Previewing a file to import that could not be read (400), by what is wrong with it. A cause none
+   * of these names answers `bad_request`.
+   */
+  IMPORT_FILE_COLUMNS_NOT_FOUND: 'import_file_columns_not_found',
+  /** The file is over the size limit. */
+  IMPORT_FILE_TOO_LARGE: 'import_file_too_large',
+  /** The file has more columns than an import reads. */
+  IMPORT_FILE_TOO_MANY_COLUMNS: 'import_file_too_many_columns',
+  /** The file has more rows than an import reads. */
+  IMPORT_FILE_TOO_MANY_ROWS: 'import_file_too_many_rows',
+  /** The uploaded file could not be fetched from storage. */
+  IMPORT_FILE_UNAVAILABLE: 'import_file_unavailable',
+  /** The file is damaged, or not what its content says it is. */
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  /** The file is in a format an import does not read. */
+  IMPORT_FILE_UNSUPPORTED: 'import_file_unsupported',
   /** A PDF statement over `STATEMENT_IMPORT_MAX_BYTES` (400). */
   STATEMENT_TOO_LARGE: 'statement_too_large',
   /**

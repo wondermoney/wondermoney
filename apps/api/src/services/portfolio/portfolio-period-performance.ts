@@ -310,8 +310,8 @@ function inflowsByDay(flows: PeriodCashFlow[], after: string, through: string): 
  *
  * A day with no snapshot is never read as zero: the last value is carried over it, its flows
  * count at the next snapshot (the two days are measured as one), and it is reported in
- * `missingDates`. Days next to a value of zero are not reported: the snapshot job writes nothing
- * for a portfolio that holds nothing, before its first buy or after its last sale. On a day that
+ * `missingDates`. Days next to a value of zero are not reported: a portfolio has no snapshot before
+ * its first buy, and one whose history was not rebuilt lately may have none after its last sale. On a day that
  * starts from nothing, the day's return is its close over the money put in.
  */
 export function calculateTimeWeightedReturn(snapshots: SnapshotPoint[], flows: PeriodCashFlow[]): TimeWeightedReturn {
@@ -498,9 +498,13 @@ export function periodReturnSeries({ end, flows, fromDate, now = new Date(), sna
   else if (end.kind === 'snapshot') last = { day: end.day, value: end.value };
   else last = { day: utcDay(end.toDate), value: heldBefore(new Date(end.toDate.getTime() + 1)) ? null : 0 };
   if (last.day <= start.day) return { flows, snapshots: [start] };
+  // The live value holds every trade, also one whose UTC day is still tomorrow: a trade is dated by
+  // the day of the person who made it, up to 14 hours ahead. It counts on the last day with it.
+  const lastDay = new Date(`${last.day}T00:00:00.000Z`);
+  const counted = end.kind === 'live' ? flows.map((flow) => (utcDay(flow.date) > last.day ? { ...flow, date: lastDay } : flow)) : flows;
 
   const between = snapshots.filter((snapshot) => snapshot.day > start.day && snapshot.day < last.day);
-  return { flows, snapshots: [start, ...between, last] };
+  return { flows: counted, snapshots: [start, ...between, last] };
 }
 
 /**
@@ -525,6 +529,8 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
     ])
     .where(anyOf('ps.portfolio_key', portfolioKeys))
     .where('ps.snapshot_date', '>=', from)
+    // A row with no value at all marks a day nothing held could be valued: a day without one.
+    .where((eb) => eb.or([eb('ps.appuser_currency_total_value', 'is not', null), eb('ps.total_value', 'is not', null)]))
     .where('ps.deleted_at', 'is', null)
     .where('p.deleted_at', 'is', null)
     .$if(tenantKey != null, (query) => query.where('p.tenant_key', '=', tenantKey))

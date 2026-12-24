@@ -6,7 +6,10 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { invalidateLinkChoices } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
+import { insightsRootKey } from "../insights/keys";
 
 /**
  * A reimbursement link ties money in (a refund, a friend paying back their share) to the
@@ -199,7 +202,7 @@ export function useUnlinkReimbursement() {
 /**
  * A link moves spending and income, not balances: after one changes, both transactions' links
  * and histories, every open suggestion list, the transaction lists (their badges), category
- * spending, cash flow, budgets and reports are stale.
+ * spending, cash flow, insights, budgets and reports, and the rows offered to link, are stale.
  */
 export const invalidateTransactionReimbursements = async (
   qc: QueryClient,
@@ -223,6 +226,8 @@ export const invalidateTransactionReimbursements = async (
     qc.invalidateQueries({ queryKey: ["accounts-metrics"] }),
     qc.invalidateQueries({ queryKey: ["account-metrics"] }),
     qc.invalidateQueries({ queryKey: ["reports"] }),
+    qc.invalidateQueries({ queryKey: insightsRootKey }),
+    invalidateLinkChoices(qc),
     qc.invalidateQueries({ queryKey: ["budgets"] }),
     qc.invalidateQueries({ queryKey: ["budget"] }),
     qc.invalidateQueries({ queryKey: ["budgets-full"] }),

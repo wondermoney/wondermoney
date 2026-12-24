@@ -90,6 +90,30 @@ describe('the generic CSV template', () => {
     ]);
   });
 
+  it('rejects rolled-over dates in the month-first template format', async () => {
+    const csv = [
+      'date,amount,merchant,internalTransactionId,transactionTypeKey',
+      '02/29/2026,23.4,Grocery store,wrong-day,3',
+      '4-31-2026,23.4,Grocery store,wrong-month,3',
+      '02/29/2024,23.4,Grocery store,leap-day,3',
+    ].join('\n');
+    const { rows } = await genericCsvImportAdapter.parse(new TextEncoder().encode(csv), options);
+    expect(rows.map((row) => row.error)).toEqual(['Unreadable date', 'Unreadable date', undefined]);
+    expect(rows[2]?.normalized?.date.slice(0, 10)).toBe('2024-02-29');
+  });
+
+  it('does not turn programming-language integer literals into payment amounts', async () => {
+    const amounts = ['0x20', '0b100', '0o10', '32.00', '3.2e1'];
+    const csv = [
+      'date,amount,merchant,internalTransactionId,transactionTypeKey',
+      ...amounts.map((amount, index) => `2026-01-15,${amount},Grocery store,payment-${index},3`),
+    ].join('\n');
+    const { rows } = await genericCsvImportAdapter.parse(new TextEncoder().encode(csv), options);
+    expect(rows.map((row) => row.normalized?.amount ?? row.error)).toEqual([
+      'Unreadable amount', 'Unreadable amount', 'Unreadable amount', -32, -32,
+    ]);
+  });
+
   it('keeps the file sign for a type with no direction', async () => {
     const csv = ['date,amount,merchant,internalTransactionId,transactionTypeKey', '2026-09-01,-50,Mix,ex-1,6', '2026-09-02,75,Mix,ex-2,6', '2026-09-03,-12.30,Back,rev-1,10'].join('\n');
 

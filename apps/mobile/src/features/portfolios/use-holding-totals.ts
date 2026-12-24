@@ -5,7 +5,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 
 import { createHoldingTotalsEndpoint, isValidPortfolioId } from './portfolios-contract'
 import { holdingTotalsKey } from './query-keys'
-import { conservativePortfolioQueryOptions, isAccessError, isInvalidResponse, usePortfolioAccessErrors } from './query-state'
+import { conservativePortfolioQueryOptions, isAccessError, isInvalidResponse, isNotFound, usePortfolioAccessErrors } from './query-state'
 
 /**
  * A holding's totals (bought, sold, dividends, net invested), summed by the API over every trade in
@@ -24,6 +24,6 @@ export function useHoldingTotals(portfolioId: number | null, financialAssetKey: 
   })
   const errors = useMemo(() => [query.error], [query.error])
   usePortfolioAccessErrors(errors, blockAccess)
-  const suppress = isAccessError(query.error) || isInvalidResponse(query.error)
+  const suppress = isAccessError(query.error) || isInvalidResponse(query.error) || isNotFound(query.error)
   return { ...query, data: suppress ? undefined : query.data }
 }

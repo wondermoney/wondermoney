@@ -9,6 +9,7 @@ import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Appuser } from '@entity/Appuser';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { Goal } from '@entity/Goal';
 import goalRoutes from '@route/goal';
 
 /*
@@ -68,6 +69,19 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     const movedOut = await as.post(`/v1/goals/${goalKey}/move-out`).send({ amount: 40 }).expect(200);
     expect(movedOut.body).toEqual(await read(partner, goalKey));
     expect((movedOut.body as { summary: { availableAmount: number } }).summary.availableAmount).toBe(60);
+  });
+
+  it('reads the day a debt balance is entered in the time zone the request names', async () => {
+    const { household } = await setUp();
+    const as = goals.as(household.appuser);
+    const debt = { annualInterestRatePercent: 10, currentBalance: 1000, minimumPayment: 50, name: 'Card', timezone: 'Pacific/Kiritimati', type: 'debt_paydown' };
+    const { goalKey } = ((await as.post('/v1/goals').send(debt).expect(201)).body as { goal: { goalKey: number } }).goal;
+    const stored = async () => (await db.em().findOneOrFail(Goal, { goalKey })).currentBalanceIncludesUntil;
+
+    await expect(stored()).resolves.toMatch(/T23:59:59\.999\+14:00$/);
+    await as.patch(`/v1/goals/${goalKey}`).send({ currentBalance: 900, timezone: 'Pacific/Pago_Pago' }).expect(200);
+    await expect(stored()).resolves.toMatch(/T23:59:59\.999-11:00$/);
+    await as.patch(`/v1/goals/${goalKey}`).send({ currentBalance: 900, timezone: 'Nowhere/Land' }).expect(400);
   });
 
   it('clears a saved target date when the edit explicitly sends null', async () => {

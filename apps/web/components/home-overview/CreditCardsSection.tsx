@@ -41,9 +41,9 @@ function CardRow({
   const date = (iso: string) => formatShortDate(calendarDay(iso));
 
   return (
-    <li className="border-border grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b py-3">
+    <li className="border-border grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 border-b py-3 first:pt-0 last:border-b-0">
       <AccountMark
-        className="size-6 self-center rounded-md"
+        className="row-span-2 size-9 self-center rounded-lg"
         logoUrl={logoUrl}
         label={institutionName ?? name}
         fallbackIcon={CreditCard}
@@ -60,14 +60,14 @@ function CardRow({
         currency={card.currency}
         className="font-mono text-sm"
       />
-      <span className="text-muted-foreground col-start-2 col-end-4 text-sm">
+      <span className="text-muted-foreground col-start-2 col-end-4 text-xs">
         {t("open", {
           close: date(openStatement.periodEnd),
           due: date(openStatement.dueDate),
         })}
       </span>
       {installments.count > 0 ? (
-        <span className="text-muted-foreground col-start-2 col-end-4 text-sm">
+        <span className="text-muted-foreground col-start-2 col-end-4 text-xs">
           {t.rich("installments", {
             count: installments.count,
             amount: () => (
@@ -84,8 +84,8 @@ function CardRow({
         <span
           className={
             unpaid.status === "overdue"
-              ? "text-destructive-text col-start-2 col-end-4 flex items-baseline gap-1 text-sm"
-              : "text-muted-foreground col-start-2 col-end-4 text-sm"
+              ? "text-destructive-text col-start-2 col-end-4 flex items-baseline gap-1 text-xs"
+              : "text-muted-foreground col-start-2 col-end-4 text-xs"
           }
         >
           {unpaid.status === "overdue" ? (

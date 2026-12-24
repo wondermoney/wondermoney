@@ -1,4 +1,5 @@
 import Big from 'big.js';
+import { tellRepeatedRowsApart } from './repeated-rows';
 import { type TransactionsParserResult, TransactionStatus } from './types';
 import { extractDataFromTransactionDescription } from '../../../entities/transactions/extract-description';
 import { generateInternalTransactionId } from '../../../entities/transactions/generate-internal-id';
@@ -21,7 +22,7 @@ const END_ROW = -2;
 const bankinterParser = (
   data: BankinterTransaction[]
 ): TransactionsParserResult => {
-  return data.slice(START_ROW, END_ROW).map((t) => {
+  return tellRepeatedRowsApart(data.slice(START_ROW, END_ROW).map((t) => {
     const descriptionDirty = t[2];
     const { merchant, type } = extractDataFromTransactionDescription(
       'bankinter',
@@ -51,7 +52,7 @@ const bankinterParser = (
       descriptionDirty,
       internalTransactionId,
     };
-  });
+  }));
 };
 
 export default bankinterParser;

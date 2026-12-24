@@ -70,6 +70,7 @@ function CarLoanCalculator() {
         onChange={(value) => setInput((current) => ({ ...current, [id]: value }))}
         min={countFields.has(id) ? 1 : 0}
         max={max}
+        kind={isMoney ? "amount" : "decimal"}
         step={percentFields.has(id) ? 0.01 : 1}
         prefix={isMoney ? "€" : undefined}
         suffix={percentFields.has(id) ? "%" : undefined}

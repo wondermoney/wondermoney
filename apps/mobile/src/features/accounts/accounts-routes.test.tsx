@@ -167,8 +167,8 @@ describe('accounts route adapters', () => {
     mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [partnerFirst] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
     await render(<AccountsRoute />)
 
-    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { status: string; data: { currency: string | null }[] } } } }).data.insights.cashflow
-    expect(cashflow.data.map((row) => row.currency)).toEqual(['USD'])
+    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { status: string; data: { currency: string | null } } } } }).data.insights.cashflow
+    expect(cashflow.data.currency).toBe('USD')
   })
 
   it('leaves cash-flow months from a response that names no currency unlabelled', async () => {
@@ -178,8 +178,8 @@ describe('accounts route adapters', () => {
     mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [partnerFirst] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
     await render(<AccountsRoute />)
 
-    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { data: { currency: string | null }[] } } } }).data.insights.cashflow
-    expect(cashflow.data.map((row) => row.currency)).toEqual([null])
+    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { data: { currency: string | null } } } } }).data.insights.cashflow
+    expect(cashflow.data.currency).toBeNull()
   })
 
   it('pushes numeric account 42 from the list presentation', async () => {

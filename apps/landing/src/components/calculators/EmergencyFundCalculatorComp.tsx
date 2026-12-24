@@ -108,6 +108,7 @@ function EmergencyFundCalculatorContent() {
           onChange={edit(setMonthlyExpenses)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={50}
           prefix={"€"}
           helpText={t("tools.emergencyFund.monthlyExpensesHelp")}
@@ -142,6 +143,7 @@ function EmergencyFundCalculatorContent() {
           onChange={edit(setCurrentSavings)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={100}
           prefix={"€"}
           helpText={t("tools.emergencyFund.currentSavingsHelp")}
@@ -153,6 +155,7 @@ function EmergencyFundCalculatorContent() {
           onChange={edit(setMonthlyContribution)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={25}
           prefix={"€"}
           helpText={t("tools.emergencyFund.monthlyContributionHelp")}

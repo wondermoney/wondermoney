@@ -6,11 +6,9 @@ import { useMemo } from "react";
 
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
+import { LeadStat } from "@/components/ui/PageLead";
 import type { Goal, GoalSummary } from "@/lib/api/goals/types";
-import {
-  formatGoalDate,
-  formatGoalInterestRate,
-} from "@/lib/goals/format";
+import { formatGoalDate, formatGoalInterestRate } from "@/lib/goals/format";
 import { buildPayoffSeries } from "@/lib/goals/payoff";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
@@ -92,7 +90,7 @@ export default function DebtPayoffPanel({
   ];
 
   return (
-    <section className="border-foreground space-y-5 border-t-2 pt-4">
+    <section className="border-border space-y-5 border-t pt-6 sm:pt-8">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-foreground text-lg font-semibold tracking-tight">
           {t("goals.debt-payoff-plan")}
@@ -118,14 +116,11 @@ export default function DebtPayoffPanel({
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="flex flex-wrap gap-x-8 gap-y-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-muted/40 rounded-lg p-3">
-            <dt className="text-muted-foreground text-xs">{stat.label}</dt>
-            <dd className="text-foreground mt-1 font-mono text-sm font-semibold">
-              {stat.value}
-            </dd>
-          </div>
+          <LeadStat key={stat.label} label={stat.label}>
+            {stat.value}
+          </LeadStat>
         ))}
       </dl>
 

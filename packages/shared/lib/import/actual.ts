@@ -102,7 +102,7 @@ export const actualImportAdapter: ImportAdapter<ActualAdapterOptions> = {
 // Lines
 // ---------------------------------------------------------------------------------------------
 
-type SplitMarker = { count: number; kind: 'parent' } | { kind: 'part'; of: number };
+type SplitMarker = { count: number; kind: 'parent' } | { index: number; kind: 'part'; of: number };
 
 interface ActualLine {
   account?: string;
@@ -127,7 +127,7 @@ function lineOf(record: string[], line: number, columns: Columns): ActualLine {
   const notes = cell(columns.notes);
   const parent = PARENT_MARKER.exec(notes ?? '');
   const part = parent ? null : PART_MARKER.exec(notes ?? '');
-  const split: SplitMarker | undefined = parent ? { count: Number(parent[1]), kind: 'parent' } : part ? { kind: 'part', of: Number(part[2]) } : undefined;
+  const split: SplitMarker | undefined = parent ? { count: Number(parent[1]), kind: 'parent' } : part ? { index: Number(part[1]), kind: 'part', of: Number(part[2]) } : undefined;
   const marker = parent ?? part;
   return {
     account: cell(columns.account),
@@ -181,7 +181,7 @@ function buildResult(records: { info: { lines: number }; record: string[] }[], c
   const warnings: ImportParseResult['warnings'] = [];
   const { order, warning } = resolveDateOrder(lines.flatMap((line) => (line.date ? [line.date] : [])), options.dateOrder);
   if (warning) warnings.push(warning);
-  const decimal = decimalSeparatorOf(lines.flatMap((line) => [line.amount, line.splitAmount]));
+  const decimal = decimalSeparatorOf(lines.flatMap((line) => [line.amount, line.splitAmount]), '.');
   const accountsByName = new Map<string, string>();
   for (const line of lines) {
     const label = line.account?.slice(0, 255);
@@ -270,8 +270,7 @@ function rowFor(line: ActualLine, parts: readonly ActualLine[], context: RowCont
 
 /**
  * The row's amount: a split parent's `Split_Amount` (Actual writes the parent's `Amount` as 0), or
- * the sum of its parts when the file has no total; any other row's `Amount`. A malformed total
- * is unreadable.
+ * the sum of its complete breakdown when the file has no total; any other row's `Amount`.
  */
 function amountOf(line: ActualLine, parts: readonly ActualLine[], decimal: DecimalSeparator): number | undefined {
   if (line.split?.kind === 'parent') {
@@ -281,8 +280,14 @@ function amountOf(line: ActualLine, parts: readonly ActualLine[], decimal: Decim
     const own = parseRegisterAmount(line.amount, decimal);
     if (own === undefined) return undefined;
     if (own !== 0) return roundAmount(own);
+    if (parts.length === 0 || parts.length !== line.split.count) return undefined;
+    const seen = new Set<number>();
     let sum = 0;
     for (const part of parts) {
+      if (part.split?.kind !== 'part') return undefined;
+      const { index } = part.split;
+      if (index < 1 || index > line.split.count || seen.has(index)) return undefined;
+      seen.add(index);
       const value = part.amount === '' ? undefined : parseRegisterAmount(part.amount, decimal);
       if (value === undefined) return undefined;
       sum += value;

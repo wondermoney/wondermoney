@@ -4,10 +4,11 @@ import { useCallback, useRef, useState } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
+import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { createLoanWriteEndpoint, loanWriteSchema, type LoanWrite } from './loans-contract'
-import { loanKey, loanOverviewKey, loansKey } from './query-keys'
+import { loanKey, loanProjectionKey, loanOverviewKey, loansKey } from './query-keys'
 
 export type LoanWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'invalid-response' | 'general'
 
@@ -55,7 +56,9 @@ export function useLoanMetadataMutation() {
               queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId), exact: true }),
+              queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId), exact: true }),
               queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
+              queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),
               // Linked debt and equity on the assets the loan secures.
               queryClient.invalidateQueries({ predicate: isManualAssetQueryOfEpoch(runtime.epochId) }),
             ])

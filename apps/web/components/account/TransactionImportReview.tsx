@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  type ImportFunnel,
+  importReviewReason,
+  recordTransactionImportState,
+} from "@wondermoney/shared/analytics";
 import { suggestCategory } from "@wondermoney/shared/name-match";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
-import { track } from "@/lib/analytics/track";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import type { Account } from "@/lib/api/account/useAccounts";
 import useCategories, { type Category } from "@/lib/api/category/useCategories";
 import {
@@ -84,6 +89,8 @@ const calendarDay = (iso: string) => {
 
 interface TransactionImportReviewProps {
   importId: string;
+  /** What analytics was told of this import so far; the review carries on from there. */
+  funnel: ImportFunnel;
   /** The accounts a file with several accounts can map to: the person's own. */
   accounts: Account[];
   /** Called once when the import ends, however it ended. */
@@ -105,6 +112,7 @@ interface TransactionImportReviewProps {
  */
 export default function TransactionImportReview({
   importId,
+  funnel,
   accounts,
   onFinished,
   onCancelled,
@@ -155,6 +163,17 @@ export default function TransactionImportReview({
       categoryOptions,
     );
 
+  // Every read of the session, polled or not: the funnel tells each thing once.
+  useEffect(() => {
+    if (session) recordTransactionImportState(funnel, session);
+  }, [funnel, session]);
+  // The review cannot go on without the session, wherever the import was.
+  const loadError = query.isError ? query.error : null;
+  useEffect(() => {
+    if (loadError)
+      funnel.failed({ reason: importFailureReason(loadError, "review") });
+  }, [funnel, loadError]);
+
   const finishedRef = useRef(false);
   useEffect(() => {
     if (!session || finishedRef.current) return;
@@ -185,10 +204,31 @@ export default function TransactionImportReview({
     parse.isPending ||
     commit.isPending ||
     cancel.isPending;
-  const onError = (error: unknown) => {
-    notifyIfRateLimited(error);
-  };
-  const run = (mutation: Promise<unknown>) => mutation.catch(onError);
+  const recordFailure = (error: unknown, step: "commit" | "read" | "review") =>
+    funnel.failed({
+      step,
+      // Past "read", a refusal is about the staged import, not about the file.
+      reason: importReviewReason(
+        importFailureReason(error, step === "commit" ? "commit" : "review"),
+        session.expiresAt,
+      ),
+    });
+  /** Cancelling is no step of the import: failing to is not one of its failures. */
+  const run = (
+    mutation: Promise<unknown>,
+    step: "cancel" | "commit" | "read" | "review",
+  ) =>
+    mutation.then(
+      () => {
+        if (step === "cancel") return;
+        funnel.progressed();
+      },
+      (error: unknown) => {
+        if (step === "read") funnel.moveTo("review");
+        if (step !== "cancel") recordFailure(error, step);
+        notifyIfRateLimited(error);
+      },
+    );
 
   if (session.status === "parsing" || session.status === "importing") {
     return (
@@ -198,7 +238,10 @@ export default function TransactionImportReview({
           session={session}
           disabled={busy}
           onRetry={() =>
-            void run(commit.mutateAsync({ id: importId, input: undefined }))
+            void run(
+              commit.mutateAsync({ id: importId, input: undefined }),
+              "commit",
+            )
           }
         />
         {/* A PDF statement is read page by page, and can be stopped between pages. */}
@@ -213,6 +256,7 @@ export default function TransactionImportReview({
                 cancel
                   .mutateAsync({ id: importId, input: undefined })
                   .then(onCancelled),
+                "cancel",
               )
             }
           >
@@ -243,8 +287,7 @@ export default function TransactionImportReview({
 
   /** Commit, with the category step's choices saved first: every file category, picked or as suggested. */
   const commitWithCategories = async () => {
-    const analytics = { kind: "transactions", format: session.format } as const;
-    track("import_reviewed", analytics);
+    funnel.reviewed();
     if (sourceCategories.length > 0) {
       try {
         await mapCategories.mutateAsync({
@@ -260,19 +303,18 @@ export default function TransactionImportReview({
           ),
         });
       } catch (error) {
-        track("import_failed", { ...analytics, step: "review" });
-        throw error;
+        recordFailure(error, "review");
+        notifyIfRateLimited(error);
+        return;
       }
     }
-    try {
-      await commit.mutateAsync({
+    await run(
+      commit.mutateAsync({
         id: importId,
         input: { acknowledgeMismatch: mismatch && mismatchAcknowledged },
-      });
-    } catch (error) {
-      track("import_failed", { ...analytics, step: "commit" });
-      throw error;
-    }
+      }),
+      "commit",
+    );
   };
   const reviewable =
     session.status === "ready" || session.status === "needs_mapping";
@@ -314,7 +356,10 @@ export default function TransactionImportReview({
           disabled={busy}
           session={session}
           onSave={(mapping) =>
-            void run(mapAccounts.mutateAsync({ id: importId, input: mapping }))
+            void run(
+              mapAccounts.mutateAsync({ id: importId, input: mapping }),
+              "review",
+            )
           }
         />
       ) : null}
@@ -336,9 +381,13 @@ export default function TransactionImportReview({
         <DateOrder
           disabled={busy}
           session={session}
-          onChoose={(dateOrder) =>
-            void run(parse.mutateAsync({ id: importId, input: { dateOrder } }))
-          }
+          onChoose={(dateOrder) => {
+            funnel.moveTo("read");
+            void run(
+              parse.mutateAsync({ id: importId, input: { dateOrder } }),
+              "read",
+            );
+          }}
         />
       ) : null}
 
@@ -389,6 +438,7 @@ export default function TransactionImportReview({
                   id: importId,
                   input: { decision: "import", status: filter },
                 }),
+                "review",
               )
             }
           >
@@ -405,6 +455,7 @@ export default function TransactionImportReview({
                   id: importId,
                   input: { decision: "skip", status: filter },
                 }),
+                "review",
               )
             }
           >
@@ -431,6 +482,7 @@ export default function TransactionImportReview({
                     id: importId,
                     input: { decision, rowIds: [row.id] },
                   }),
+                  "review",
                 )
               }
             />
@@ -474,6 +526,7 @@ export default function TransactionImportReview({
               cancel
                 .mutateAsync({ id: importId, input: undefined })
                 .then(onCancelled),
+              "cancel",
             )
           }
         >
@@ -486,7 +539,7 @@ export default function TransactionImportReview({
           disabled={
             busy || !session.canCommit || (mismatch && !mismatchAcknowledged)
           }
-          onClick={() => void run(commitWithCategories())}
+          onClick={() => void commitWithCategories()}
         >
           {t("import-review-commit", { count: session.decisions.import })}
         </Button>

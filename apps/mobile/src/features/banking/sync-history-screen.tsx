@@ -21,7 +21,7 @@ export type SyncHistoryScreenProps = {
   institutionName?: null | string
   refreshing?: boolean
   onBack: () => void
-  onRetry: () => void | Promise<void>
+  onRetry?: () => void | Promise<void>
   onRefresh?: () => void | Promise<void>
 }
 
@@ -60,7 +60,7 @@ export function SyncHistoryScreen({ state, institutionName, refreshing, onBack, 
             <Text accessibilityRole="alert" variant="metaStrong">
               {t(state.status === 'not-found' ? 'banking.connections.error.title' : 'bank-sync.history.error')}
             </Text>
-            <Button label={t('common.retry')} onPress={() => void onRetry()} size="sm" variant="outline" />
+            {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null}
           </View>
         ) : null}
 

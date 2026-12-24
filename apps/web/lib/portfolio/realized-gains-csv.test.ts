@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { parseDecimalNumber } from "@wondermoney/shared/decimal";
 import { describe, test } from "vitest";
 
 import type { RealizedDisposal } from "@/lib/api/portfolio/useRealizedGains";
@@ -108,4 +109,36 @@ test("omitted sales export unknown costs and gains as empty cells", () => {
   assert.equal(row![labels.costBasis], "");
   assert.equal(row![labels.realizedGain], "");
   assert.equal(row![labels.proceeds], "540.00");
+});
+
+test("fractional disposals export as plain decimals even below a millionth", () => {
+  const [row] = realizedGainsCsvRows([disposal({ quantity: 1e-8 })], labels);
+  assert.equal(row?.[labels.quantity], "0.00000001");
+});
+
+test.each([
+  ["JPY", { costBasis: 1200, proceeds: 3250.5, realizedGain: 2050.5 }, ["3251", "1200", "2051"]],
+  ["EUR", { costBasis: 1200, proceeds: 3250.5, realizedGain: 2050.5 }, ["3250.50", "1200.00", "2050.50"]],
+  ["KWD", { costBasis: 1.5, proceeds: 3.234, realizedGain: 1.734 }, ["3.234", "1.500", "1.734"]],
+  [null, { costBasis: 1.5, proceeds: 3.25, realizedGain: 1.75 }, ["3.25", "1.50", "1.75"]],
+])("amounts in %s have the decimals of the currency", (currencyCode, figures, expected) => {
+  const [row] = realizedGainsCsvRows([disposal({ currencyCode, ...figures })], labels);
+  const cells = [labels.proceeds, labels.costBasis, labels.realizedGain].map((label) => row![label]!);
+
+  assert.deepEqual(cells, expected);
+  // Still a plain dot decimal, which our own readers take.
+  assert.deepEqual(
+    cells.map((cell) => parseDecimalNumber(cell, { decimalSeparator: "." })),
+    expected.map(Number),
+  );
+});
+
+test.each([
+  ["JPY", -0.4, "0"],
+  ["EUR", -0.004, "0.00"],
+  ["KWD", -0.0004, "0.000"],
+])("a loss too small to show in %s is written without a sign", (currencyCode, realizedGain, expected) => {
+  const [row] = realizedGainsCsvRows([disposal({ currencyCode, realizedGain })], labels);
+
+  assert.equal(row![labels.realizedGain], expected);
 });

@@ -89,9 +89,14 @@ describe('account metadata editor', () => {
     expect(pending.view.getByRole('button', { name: 'Close' }).props.accessibilityState.disabled).toBe(true)
   })
 
-  it('shows stale authoritative details as an alert', async () => {
-    const { view } = await renderEditor({ state: { status: 'refresh-error', model: ownedModel } })
+  it('lets a failed refresh retry without discarding the account draft', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderEditor({ state: { status: 'refresh-error', model: ownedModel }, onRetry })
     expect(view.getByRole('alert')).toHaveTextContent(/previously loaded account details/i)
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Draft name')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Name')).toHaveDisplayValue('Draft name')
   })
 
   it.each([
@@ -326,8 +331,23 @@ describe('credit card settings in the editor', () => {
     await fireEvent.changeText(view.getByLabelText('Statement closes on (1–31)'), '31')
     await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '10')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(saveCard).toHaveBeenCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: null, minimumPaymentPercent: null }))
+    await waitFor(() => expect(saveCard).toHaveBeenCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: null, minimumPaymentPercent: null }, true))
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Credit limit', '2000', false],
+    ['Statement closes on (1–31)', '28', true],
+    ['Payment due on (1–31)', '12', true],
+  ])('says whether a new %s moves the cycle', async (label, value, cycleChanged) => {
+    const saveCard = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({
+      onSaveCreditCard: saveCard,
+      state: { status: 'loaded', model: { ...ownedModel, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null } } },
+    })
+    await fireEvent.changeText(view.getByLabelText(label), value)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(saveCard).toHaveBeenCalledWith(expect.anything(), cycleChanged))
   })
 
   it('retries only the account details after its card settings were saved', async () => {

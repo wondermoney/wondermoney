@@ -71,6 +71,15 @@ const cents = (text: string) =>
   Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
 
 describe("InstallmentPlanFormDialog", () => {
+  test("does not submit a total above the API limit", async () => {
+    renderForm({
+      ...createMode,
+      draft: { description: "Purchase", totalAmount: 1_000_000_000.01, installmentCount: 3 },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Create plan" }));
+    assert.ok(await screen.findByText("The total cannot exceed €1,000,000,000.00."));
+    assert.equal(state.create.mock.calls.length, 0);
+  });
   test("requires a cent per installment before creating a plan", async () => {
     const user = userEvent.setup();
     renderForm({
@@ -84,6 +93,22 @@ describe("InstallmentPlanFormDialog", () => {
       ),
     );
     assert.equal(state.create.mock.calls.length, 0);
+  });
+
+  test("plans a total typed as a sum in the decimals of the card's currency", async () => {
+    const user = userEvent.setup();
+    state.create.mockResolvedValue({});
+    renderForm({
+      ...createMode,
+      currency: "JPY",
+      draft: { description: "Phone", installmentCount: 3 },
+    });
+    await user.type(screen.getByLabelText(/Total/), "1000/3");
+    assert.ok(screen.getByText("= 333"));
+    assert.match(screen.getByTestId("installment-preview").textContent ?? "", /111/);
+    await user.click(screen.getByRole("button", { name: "Create plan" }));
+    await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
+    assert.equal(state.create.mock.calls[0]![0].totalAmount, 333);
   });
 
   test("keeps all linked suggestion rows inside the schedule", async () => {

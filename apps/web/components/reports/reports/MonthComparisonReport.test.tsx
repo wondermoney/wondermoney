@@ -115,7 +115,8 @@ test("each category links to that month's transactions", () => {
 
   renderReport();
 
-  const baseRange = monthKeyDateRange(THIS_MONTH);
+  // These filters name no time zone, so the API read the month in its default one.
+  const baseRange = monthKeyDateRange(THIS_MONTH, "Europe/Lisbon");
   const report = screen.getByTestId("month-comparison-report");
   const groceries = within(report)
     .getAllByRole("row")
@@ -127,6 +128,7 @@ test("each category links to that month's transactions", () => {
   assert.match(url.pathname, /\/accounts\/transactions$/);
   assert.equal(url.searchParams.get("fromDate"), baseRange.fromDate);
   assert.equal(url.searchParams.get("toDate"), baseRange.toDate);
+  assert.equal(url.searchParams.get("timezone"), "Europe/Lisbon");
   assert.equal(url.searchParams.get("categoryKeys"), "10");
   assert.equal(url.searchParams.get("direction"), "out");
 });

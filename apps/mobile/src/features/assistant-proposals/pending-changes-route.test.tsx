@@ -87,6 +87,8 @@ describe('PendingChangesRoute', () => {
       return { proposal: { ...categorize, status: 'applied' } }
     })
     const { client, view } = await renderRoute()
+    const list = ['transactions', 3, 'aggregate', {}]
+    client.setQueryData(list, {})
     const invalidate = jest.spyOn(client, 'invalidateQueries')
 
     await fireEvent.press(await view.findByRole('button', { name: 'Apply: Categorize 2 transactions as Groceries' }))
@@ -94,7 +96,22 @@ describe('PendingChangesRoute', () => {
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', path: '/v1/assistant/proposals/11/apply' }), expect.any(Object))
     await waitFor(() => expect(view.queryByText('Categorize 2 transactions as Groceries')).toBeNull())
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['assistant-proposals', 3, 'pending'] }))
-    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['transactions', 3] }))
+    expect(client.getQueryState(list)?.isInvalidated).toBe(true)
+  })
+
+  it('removes a confirmed decision even when refreshing the remaining proposals fails', async () => {
+    mockWrite.mockImplementation(async (_endpoint, options: { commit: (value: unknown) => void }) => {
+      mockRead.mockRejectedValue(new ApiError('network'))
+      const response = { proposal: { ...categorize, status: 'applied' } }
+      options.commit(response)
+      return response
+    })
+    const { view } = await renderRoute()
+    await fireEvent.press(await view.findByRole('button', { name: 'Apply: Categorize 2 transactions as Groceries' }))
+
+    expect(await view.findByRole('button', { name: 'Retry' })).toBeOnTheScreen()
+    expect(view.queryByText('Categorize 2 transactions as Groceries')).toBeNull()
+    expect(view.getByText('Update the note on a transaction')).toBeOnTheScreen()
   })
 
   it('dismisses a proposal without touching the transaction lists', async () => {
@@ -104,13 +121,14 @@ describe('PendingChangesRoute', () => {
       return { proposal: { ...note, status: 'rejected' } }
     })
     const { client, view } = await renderRoute()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const list = ['transactions', 3, 'aggregate', {}]
+    client.setQueryData(list, {})
 
     await fireEvent.press(await view.findByRole('button', { name: 'Dismiss: Update the note on a transaction' }))
 
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', path: '/v1/assistant/proposals/12/reject' }), expect.any(Object))
     await waitFor(() => expect(view.queryByText('Update the note on a transaction')).toBeNull())
-    expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['transactions', 3] }))
+    expect(client.getQueryState(list)?.isInvalidated).toBe(false)
   })
 
   it('says a change can no longer be applied on a 409 and refetches the list', async () => {

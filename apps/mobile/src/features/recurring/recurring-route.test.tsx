@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/errors'
 import { inTimeZone } from '@/test/time-zone'
 
 import { RecurringRoute } from './recurring-route'
-import { recurringSummaryFixture } from './test-fixtures'
+import { recurringItemFixture, recurringSummaryFixture } from './test-fixtures'
 
 const mockAccounts = jest.fn()
 const mockItems = jest.fn()
@@ -52,6 +52,30 @@ describe('RecurringRoute', () => {
     const view = await render(<RecurringRoute />)
     expect(view.getByText('refresh-error')).toBeOnTheScreen()
   })
+  it('renders payment rows while the independent summary is still loading', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, isLoading: true })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.state).toMatchObject({
+      status: 'loaded',
+      rows: [{ name: 'Music service' }],
+      summaryLoading: true,
+      summaryUnavailable: false,
+    })
+  })
+
+  it('keeps verified payments visible when the separate summary response is invalid', async () => {
+    mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...base, data: { items: [recurringItemFixture] } })
+    mockSummary.mockReturnValue({ ...base, error: new ApiError('invalid-response') })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.state).toMatchObject({
+      status: 'loaded',
+      rows: [{ name: 'Music service' }],
+      summaryUnavailable: true,
+    })
+  })
   it('shows when only the agenda failed to refresh while keeping its cached entries', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
     mockItems.mockReturnValue({ ...base, data: { items: [] } })
@@ -65,7 +89,7 @@ describe('RecurringRoute', () => {
   describe('in New York', () => {
     inTimeZone('America/New_York')
 
-    it('includes a March payment booked on April 1 UTC but excludes an April date-only payment', async () => {
+    it('puts each payment on its own day, on either side of the month end', async () => {
       mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
       mockItems.mockReturnValue({ ...base, data: { items: [] } })
       mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
@@ -84,8 +108,8 @@ describe('RecurringRoute', () => {
       const changeMonth = mockScreenProps.onAgendaMonthChange as (month: string) => void
       await act(() => changeMonth('2026-03'))
 
-      expect(mockOccurrences).toHaveBeenLastCalledWith('2026-02-28', '2026-04-01')
-      expect(mockScreenProps.state).toMatchObject({ agenda: [{ day: '2026-03-31', entries: [{ name: 'March payment' }] }] })
+      expect(mockOccurrences).toHaveBeenLastCalledWith('2026-02-22', '2026-04-06')
+      expect(mockScreenProps.state).toMatchObject({ agenda: [{ day: '2026-02-28' }, { day: '2026-03-31', entries: [{ name: 'March payment' }] }, { day: '2026-04-01', entries: [{ name: 'Rent' }] }] })
     })
   })
   it('retries categories when refreshing an agenda whose category picker is unavailable', async () => {

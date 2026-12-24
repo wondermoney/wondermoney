@@ -314,6 +314,7 @@ function AmountRow({
       <NumericInput
         min={0}
         max={BUDGET_MAX_AMOUNT}
+        kind="amount"
         step={10}
         value={amount}
         // An empty field stays empty (NaN); the budget counts it as 0.

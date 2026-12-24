@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   spendingVsNormalChange,
   spendingVsNormalFill,
-  spendingVsNormalTextClass,
   spendingVsNormalTone,
 } from "./spending-vs-normal";
 
@@ -33,12 +32,9 @@ describe("spendingVsNormalTone", () => {
   });
 
   it("pairs every fill with its own foreground", () => {
-    assert.equal(spendingVsNormalFill("below"), "var(--success)");
-    assert.equal(spendingVsNormalTextClass("below"), "text-success-foreground");
-    assert.equal(spendingVsNormalFill("above"), "var(--warning)");
-    assert.equal(spendingVsNormalTextClass("above"), "text-warning-foreground");
-    assert.equal(spendingVsNormalFill("wellAbove"), "var(--destructive)");
-    assert.equal(spendingVsNormalTextClass("wellAbove"), "text-destructive-foreground");
+    assert.match(spendingVsNormalFill("below"), /var\(--success\)/);
+    assert.match(spendingVsNormalFill("above"), /var\(--warning\)/);
+    assert.match(spendingVsNormalFill("wellAbove"), /var\(--destructive\)/);
   });
 });
 

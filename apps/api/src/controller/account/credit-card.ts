@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
-import { AccountType } from '@entity/AccountType';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { authedContext } from '@middleware/authed-context';
+import { saveCreditCardSettings } from '@service/account/credit-card-settings.service';
 import { findTenantCardAccount, getCreditCardStatementDetail, getCreditCardStatements, mapCreditCardDetail } from '@service/account/credit-card-statement.service';
 import { listCreditCardSummaries } from '@service/account/credit-card-summary.service';
 import { BadRequestError } from '@utils/errors';
@@ -12,8 +12,9 @@ import { zParse } from '@validators/parser';
 
 /**
  * `PUT /v1/account/:accountId/credit-card`: mark the account as a credit card and store its
- * cycle. Upserts, so the same call sets and edits the settings. The account is found through the
- * tenant filter, so another household's id is a 404.
+ * cycle. Upserts, so the same call sets and edits the settings; a new cycle also dates the card's
+ * open installments again. The account is found through the tenant filter, so another household's id
+ * is a 404.
  */
 export async function putCreditCardSettings(req: Request, res: Response) {
   const { tenantKey } = authedContext(req);
@@ -22,21 +23,15 @@ export async function putCreditCardSettings(req: Request, res: Response) {
     params: { accountId },
   } = await zParse(updateCreditCardRequestSchema, req);
 
-  const account = await findTenantCardAccount(DI.em, accountId, tenantKey);
-
-  let detail = await DI.em.findOne(CreditCardDetail, { accountKey: { accountKey: account.accountKey }, deletedAt: undefined });
-  detail ??= DI.em.create(CreditCardDetail, { accountKey: account, paymentDueDay, statementCloseDay, tenantKey: account.tenantKey }, { partial: true });
-  detail.statementCloseDay = statementCloseDay;
-  detail.paymentDueDay = paymentDueDay;
-  detail.creditLimit = creditLimit ?? null;
-  detail.minimumPaymentPercent = minimumPaymentPercent ?? null;
-
-  // Setting the cycle is what makes the account a credit card; the type drives the client's glyph
-  // and the account lists. A missing seeded type is not worth failing the save over.
-  const creditCardType = await DI.em.findOne(AccountType, { description: 'CREDIT_CARD' });
-  if (creditCardType) account.accountTypeKey = creditCardType;
-
-  await DI.em.persist(detail).flush();
+  const detail = await saveCreditCardSettings(DI.em, {
+    accountKey: accountId,
+    creditLimit: creditLimit ?? null,
+    minimumPaymentPercent: minimumPaymentPercent ?? null,
+    paymentDueDay,
+    statementCloseDay,
+    tenantKey,
+    today: new Date(),
+  });
   return res.json({ creditCard: mapCreditCardDetail(detail) });
 }
 

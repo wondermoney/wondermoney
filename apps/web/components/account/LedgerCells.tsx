@@ -2,15 +2,15 @@
 
 import { useLocale } from "next-intl";
 
+import { DateBlock } from "@/components/ui/DateBlock";
 import { cn } from "@/lib/utils";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
+
 /**
- * The ledger's date cell: the day large in the figure face, the weekday
- * under it, and the month named on the first row of each month so the list
- * reads in monthly blocks without breaking the table into groups. Only the
- * first row of a day carries the date; the rest of that day's rows leave it
- * blank, so a day reads as one group. A date-only bank booking shows on its
- * own date.
+ * The ledger's date cell: the same date block as every other list, on the
+ * first row of each day only, so a day reads as one group. The first row of a
+ * month in another year names the year too. A date-only bank booking shows on
+ * its own date.
  */
 export function LedgerDateCell({
   date,
@@ -23,42 +23,23 @@ export function LedgerDateCell({
   isDayStart: boolean;
   className?: string;
 }) {
-  const locale = useLocale();
   const value = transactionDisplayDate(date);
   if (Number.isNaN(value.getTime())) {
     return <span className="text-muted-foreground">—</span>;
   }
-  const isCurrentYear = value.getFullYear() === new Date().getFullYear();
-  const month = new Intl.DateTimeFormat(locale, {
-    month: "short",
-    ...(isCurrentYear ? {} : { year: "numeric" }),
-  }).format(value);
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
-    value,
-  );
-
   if (!isDayStart && !isMonthStart) {
-    return <span className={cn("block w-12", className)} />;
+    return <span className={cn("block w-9", className)} />;
   }
 
   return (
-    <time
-      dateTime={date}
-      aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(
-        value,
-      )}
-      className={cn("flex w-12 flex-col leading-tight", className)}
-    >
-      {isMonthStart ? (
-        <span className="text-foreground mb-1 text-xs font-semibold whitespace-nowrap">
-          {month}
+    <span className={cn("flex w-9 flex-col items-center", className)}>
+      <DateBlock date={value} />
+      {isMonthStart && value.getFullYear() !== new Date().getFullYear() ? (
+        <span className="text-muted-foreground text-xs">
+          {value.getFullYear()}
         </span>
       ) : null}
-      <span className="text-foreground font-mono text-base">
-        {value.getDate()}
-      </span>
-      <span className="text-muted-foreground text-xs">{weekday}</span>
-    </time>
+    </span>
   );
 }
 

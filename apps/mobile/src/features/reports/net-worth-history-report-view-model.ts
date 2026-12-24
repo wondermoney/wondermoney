@@ -1,5 +1,8 @@
-import { monthlyHistoryPoints } from '@/features/net-worth/net-worth-history-view-model'
+import { monthOrdinal } from '@/features/net-worth/home-model'
+import { isWholeMonth, monthlyHistoryPoints } from '@/features/net-worth/net-worth-history-view-model'
+import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
 
+import { reportChangePercent } from './report-change'
 import type { ReportNetWorthPoint } from './reports-contract'
 
 export type NetWorthHistoryChartPoint = Readonly<{ x: number; value: number }>
@@ -7,27 +10,23 @@ export type NetWorthHistoryChartPoint = Readonly<{ x: number; value: number }>
 export type NetWorthHistoryReportTrend = Readonly<{ delta: number; percent: number | null }>
 
 export type NetWorthHistoryReportViewModel = Readonly<{
+  /** Every month drawn, and whether it is known in full. */
+  months: readonly Readonly<{ date: string; isComplete?: boolean }>[]
   points: readonly NetWorthHistoryChartPoint[]
   dates: readonly string[]
-  trend: NetWorthHistoryReportTrend
+  trend: NetWorthHistoryReportTrend | null
   latestBreakdown: Readonly<{ assets: number; liabilities: number }> | null
 }>
 
-/** Month-over-month delta and percent change between the two most recent points.
- *
- * Web returns 0 for the percentage when there are fewer than two points or the
- * prior point was exactly zero, and the note here already said why that is
- * wrong: percent-of-zero is undefined, not "no change". This returns `null`
- * instead, matching the spending report — the two screens sat side by side in
- * the same hub and disagreed about how to say "there is nothing to compare".
- * A deliberate divergence from web; the delta is unchanged. */
-function computeTrend(points: readonly ReportNetWorthPoint[]): NetWorthHistoryReportTrend {
-  if (points.length < 2) return { delta: 0, percent: null }
-  const latest = points[points.length - 1]!
-  const previous = points[points.length - 2]!
-  const delta = latest.netWorth - previous.netWorth
-  const percent = previous.netWorth !== 0 ? Number(((delta / Math.abs(previous.netWorth)) * 100).toFixed(1)) : null
-  return { delta, percent }
+/** Compare adjacent months only, both known in full. When the prior value is zero, only the amount changed is defined. */
+function computeTrend(points: readonly ReportNetWorthPoint[]): NetWorthHistoryReportTrend | null {
+  const latest = points.at(-1)
+  const previous = points.at(-2)
+  if (!latest || !previous || monthOrdinal(latest.date) - monthOrdinal(previous.date) !== 1) return null
+  if (!isWholeMonth(latest) || !isWholeMonth(previous)) return null
+  const previousCents = roundedHundredths(previous.netWorth)
+  const deltaCents = roundedHundredths(latest.netWorth) - previousCents
+  return { delta: deltaCents / 100, percent: reportChangePercent(deltaCents, Math.abs(previousCents), 1) }
 }
 
 export function mapNetWorthHistoryReport(response: { data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {
@@ -35,6 +34,7 @@ export function mapNetWorthHistoryReport(response: { data: readonly ReportNetWor
   return {
     points: points.map((point, index) => ({ x: index, value: point.netWorth })),
     dates: points.map((point) => point.date),
+    months: points.map(({ date, isComplete }) => ({ date, isComplete })),
     trend: computeTrend(points),
     latestBreakdown: points.length > 0 ? points[points.length - 1]!.breakdown : null,
   }

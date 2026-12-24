@@ -114,6 +114,7 @@ function RemuneratedAccounts() {
             }}
             min={0}
             max={BANK_INTEREST_MAX_AMOUNT}
+            kind="amount"
             step={500}
             prefix="€"
             helpText={t(k("help.amount"))}
@@ -121,7 +122,7 @@ function RemuneratedAccounts() {
           />
         </div>
         <CalculatorInput id="remunerated-contribution" label={t(k("fields.contribution"))} value={schedule.contribution}
-          onChange={(value) => setScheduleField("contribution", value)} prefix="€" min={0} max={BANK_INTEREST_MAX_AMOUNT}
+          onChange={(value) => setScheduleField("contribution", value)} prefix="€" min={0} kind="amount" max={BANK_INTEREST_MAX_AMOUNT}
           error={scheduleError === "contribution" ? t(k("projection.errors.contribution"), { max: eur(BANK_INTEREST_MAX_AMOUNT) }) : undefined} />
         <CalculatorInput id="remunerated-period" label={t(k("fields.period"))} value={schedule.months}
           onChange={(value) => setScheduleField("months", value)} min={1} max={120}

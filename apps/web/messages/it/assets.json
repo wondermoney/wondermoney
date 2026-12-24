@@ -1,8 +1,7 @@
 {
   "assets": {
     "page": {
-      "title": "Beni",
-      "description": "Case, veicoli e altri beni di tua proprietà a cui nessuna banca o mercato dà un prezzo. Sei tu a stabilire quanto valgono."
+      "title": "Beni"
     },
     "actions": {
       "add": "Aggiungi bene",

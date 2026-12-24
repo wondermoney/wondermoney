@@ -1,7 +1,8 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert, StyleSheet } from 'react-native'
 
+import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { BudgetMonthScreen } from './budget-month-screen'
@@ -46,15 +47,42 @@ describe('budget screens', () => {
   it('lists budgets as flat rows: name, progress and the facts that tell them apart; opens the month', async () => {
     const onOpenBudget = jest.fn()
     const view = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT)] }} onOpenBudget={onOpenBudget} onRefresh={jest.fn()} onBack={jest.fn()} onCreateBudget={jest.fn()} />)
-    expect(view.getByRole('header', { name: 'Budgets overview' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Budgets' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Create budget' })).toBeOnTheScreen()
     expect(view.queryByText('Name')).not.toBeOnTheScreen()
     expect(view.getByText(/€2,000\.00 a month from Salary/)).toBeOnTheScreen()
-    expect(view.getByText('120%')).toBeOnTheScreen()
+    expect(view.getAllByText('120%').length).toBeGreaterThan(0)
     expect(StyleSheet.flatten(view.getByTestId('budget-progress-7').props.style).width).toBe('100%')
     const row = view.getByRole('button', { name: /Household plan.*Planned.*Spent.*Over budget/ })
     await fireEvent.press(row)
     expect(onOpenBudget).toHaveBeenCalledWith(7, 2026, 7)
+  })
+
+  describe('a budget with nothing available this month', () => {
+    const show = (spent: number, planned: number, rolledOver: number) => renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: spent }, rolloverChildRow(rolledOver, { category_amount: spent, category_budgeted_amount: planned })] }, fixtureT)] }} onOpenBudget={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} />)
+    type View = Awaited<ReturnType<typeof show>>
+    const width = (view: View) => StyleSheet.flatten(view.getByTestId('budget-progress-7').props.style).width
+
+    it.each([40, 0])('says over budget with a full bar when a carried overspend used up the plan (%i spent)', async (spent) => {
+      const view = await show(spent, 100, -150)
+      expect(view.getByText('Over budget')).toBeOnTheScreen()
+      expect(view.queryByText(/Nothing budgeted/)).toBeNull()
+      expect(width(view)).toBe('100%')
+      expect(view.getByRole('button', { name: /Progress, Over budget, €\d+\.00 over$/ })).toBeOnTheScreen()
+    })
+
+    it('leaves the bar empty when a net refund keeps it within the limit', async () => {
+      const view = await show(-60, 100, -150)
+      expect(view.queryByText(/Over budget|Nothing budgeted/)).toBeNull()
+      expect(view.getByText('—')).toBeOnTheScreen()
+      expect(width(view)).toBe('0%')
+    })
+
+    it('still says nothing is budgeted when there is no plan', async () => {
+      const view = await show(20, 0, 0)
+      expect(view.getByText(/Nothing budgeted yet/)).toBeOnTheScreen()
+      expect(view.queryByTestId('budget-progress-7')).toBeNull()
+    })
   })
 
   it('labels a personal budget and groups the list into household and personal only when both kinds exist', async () => {
@@ -64,8 +92,8 @@ describe('budget screens', () => {
     const props = { onOpenBudget: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }
     const mixed = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [personal, household] }} {...props} />)
     const headings = mixed.getAllByRole('header').map((node) => node.props.children)
-    expect(headings).toEqual(expect.arrayContaining([i18n.t('budgets.groupHousehold'), i18n.t('budgets.groupPersonal')]))
-    expect(headings.indexOf(i18n.t('budgets.groupHousehold'))).toBeLessThan(headings.indexOf(i18n.t('budgets.groupPersonal')))
+    expect(headings).toEqual(expect.arrayContaining([i18n.t('budgetPage.householdBudgets'), i18n.t('budgetPage.personalBudgets')]))
+    expect(headings.indexOf(i18n.t('budgetPage.householdBudgets'))).toBeLessThan(headings.indexOf(i18n.t('budgetPage.personalBudgets')))
     // The heading labels the group; each personal row still says so to a screen reader.
     expect(mixed.queryByTestId('budget-personal-8')).not.toBeOnTheScreen()
     expect(mixed.getByRole('button', { name: new RegExp(`^My plan, ${i18n.t('budgets.personal')},`) })).toBeOnTheScreen()
@@ -73,12 +101,12 @@ describe('budget screens', () => {
     mixed.unmount()
 
     const onlyPersonal = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [personal] }} {...props} />)
-    expect(onlyPersonal.queryByRole('header', { name: i18n.t('budgets.groupPersonal') })).not.toBeOnTheScreen()
+    expect(onlyPersonal.queryByRole('header', { name: i18n.t('budgetPage.personalBudgets') })).not.toBeOnTheScreen()
     expect(onlyPersonal.getByTestId('budget-personal-8')).toHaveTextContent(i18n.t('budgets.personal'))
     onlyPersonal.unmount()
 
     const onlyHousehold = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [household] }} {...props} />)
-    expect(onlyHousehold.queryByRole('header', { name: i18n.t('budgets.groupHousehold') })).not.toBeOnTheScreen()
+    expect(onlyHousehold.queryByRole('header', { name: i18n.t('budgetPage.householdBudgets') })).not.toBeOnTheScreen()
     expect(onlyHousehold.queryByTestId('budget-personal-7')).not.toBeOnTheScreen()
   })
 
@@ -127,24 +155,26 @@ describe('budget screens', () => {
 
   it('leads the month with what is left (or over), then spent, planned and over-plan lines', async () => {
     const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ planned: 1200, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
-    expect(view.getByLabelText('Over plan in July by, €20.00')).toBeOnTheScreen()
-    expect(view.getByLabelText('Over plan, 1 line')).toBeOnTheScreen()
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ budgeted: 1200, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    expect(view.getByLabelText(/^€20\.00 over plan in July/)).toBeOnTheScreen()
+    expect(view.getByTestId('budget-over-plan')).toHaveTextContent('Over plan1 line')
     expect(view.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true)
     expect(view.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(false)
-    expect(view.getByText('Overview')).toBeOnTheScreen()
-    expect(view.getByText('Year')).toBeOnTheScreen()
+    const year = within(view.getByTestId('budget-year-summary'))
+    expect(year.getByRole('header', { name: 'All of 2026' })).toBeOnTheScreen()
+    expect(year.getByText('50% left')).toBeOnTheScreen()
   })
 
   it('shows every subcategory directly with its figures, recurrence and measure', async () => {
     const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByText('Rent')).toBeOnTheScreen()
-    expect(view.getByText(/of .* spent · 12x per year/)).toBeOnTheScreen()
+    expect(view.getAllByText('€120.00 of €100.00')).toHaveLength(2)
+    // Monthly is the rule, so it is not said.
+    expect(view.queryByText(/12x per year/)).toBeNull()
     expect(view.getAllByText('120%').length).toBeGreaterThan(0)
     expect(view.getAllByText(/-€20\.00/).length).toBeGreaterThan(0)
     expect(view.getByTestId('budget-child-progress-11-over')).toBeOnTheScreen()
-    expect(view.getByText(/may not be exhaustive/)).toBeOnTheScreen()
   })
 
   it('shows normalized child planned, remaining, and progress values', async () => {
@@ -167,8 +197,9 @@ describe('budget screens', () => {
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(carried, fixtureT), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByTestId('budget-rollover-11')).toHaveTextContent('+€40.00 from last month')
     expect(view.getByTestId('budget-rollover-10')).toHaveTextContent('+€40.00 from last month')
-    expect(view.getAllByText('€120.00 of €140.00 spent · 12x per year').length).toBe(1)
-    expect(view.getByLabelText('Left in July, €20.00')).toBeOnTheScreen()
+    // The plan is the month's own; what carried in is said beside it and counts in what is left.
+    expect(view.getAllByText('€120.00 of €100.00')).toHaveLength(2)
+    expect(view.getByLabelText(/^€20\.00 left to spend in July/)).toBeOnTheScreen()
 
     const overspent = { ...budgetFixture, categories: [{ ...parentRow, category_amount: 0 }, { ...rolloverChildRow(-25, { category_amount: 0 }), category_rollover_incomplete: true }] }
     const second = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(overspent, fixtureT), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
@@ -219,17 +250,14 @@ describe('budget screens', () => {
     expect(view.getByRole('button', { name: 'Actions for Rent' }).props.accessibilityState.disabled).toBe(true)
   })
 
-  it('offers linked-account management only when a handler is provided, with the editable note', async () => {
+  it('offers linked-account management only when a handler is provided', async () => {
     const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
     const readOnly = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(readOnly.queryByRole('button', { name: 'Account linked' })).not.toBeOnTheScreen()
-    expect(readOnly.getByText(/cannot be changed here/)).toBeOnTheScreen()
     readOnly.unmount()
 
     const manage = jest.fn()
     const editable = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onManageAccounts={manage} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
-    expect(editable.queryByText(/cannot be changed here/)).not.toBeOnTheScreen()
-    expect(editable.getByText(/applies from the current month on/)).toBeOnTheScreen()
     await fireEvent.press(editable.getByRole('button', { name: 'Account linked' }))
     expect(manage).toHaveBeenCalledTimes(1)
   })
@@ -270,6 +298,38 @@ describe('budget screens', () => {
     expect(viewYear).not.toHaveBeenCalled()
     await fireEvent.press(withYear.getByRole('tab', { name: 'Year' }))
     expect(viewYear).toHaveBeenCalledTimes(1)
+  })
+
+  it('sets categories with no plan aside, and puts them back in the list on request', async () => {
+    const empty = { ...parentRow, category_key: 20, parent_category_name: 'Travel', category_amount: 0, category_budgeted_amount: 0 }
+    const value = mapBudget({ ...budgetFixture, categories: [...budgetFixture.categories, empty] }, fixtureT)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    expect(view.getByText('1 category, nothing spent')).toBeOnTheScreen()
+    expect(view.queryByText('€0.00 of €0.00')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Show in the table' }))
+    expect(view.getByText('€0.00 of €0.00')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Hide from the table' })).toBeOnTheScreen()
+  })
+
+  it('leads the overview with the month of every budget, the lines to watch and the goals', async () => {
+    const onOpenBudget = jest.fn()
+    const onOpenGoal = jest.fn()
+    const goal = { goalId: 3, name: 'Emergency fund', currencyCode: 'EUR', effectiveStatus: 'behind', monthlyShortfall: 50, availableAmount: 200, targetAmount: 1000, meterPercentage: 20 } as GoalListItemViewModel
+    const second = mapBudget({ ...budgetFixture, budgetKey: 8, name: 'Holidays', accounts: [{ accountKey: 5, accountName: null }], categories: [{ ...parentRow, category_amount: 10 }, { ...childRow, category_amount: 10 }] }, fixtureT)
+    const props = { onOpenBudget, onRefresh: jest.fn(), onBack: jest.fn(), goals: [goal], onOpenGoal, onOpenGoals: jest.fn() }
+    const view = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT), second] }} {...props} />)
+    // 200 planned, 130 spent.
+    expect(view.getByLabelText(/^€70\.00 left to spend in July/)).toBeOnTheScreen()
+    await fireEvent.press(within(view.getByTestId('budgets-near-limit')).getByRole('button', { name: 'Rent, Household plan, €20.00 over, 120%' }))
+    expect(onOpenBudget).toHaveBeenCalledWith(7, 2026, 7)
+    await fireEvent.press(view.getByRole('button', { name: 'Emergency fund, Behind, €50.00 short this month, €200.00 of €1,000.00' }))
+    expect(onOpenGoal).toHaveBeenCalledWith(3)
+    view.unmount()
+
+    // Two budgets on one account would count its spending twice: no total.
+    const shared = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT), { ...second, accounts: [{ id: 4, name: null }] }] }} {...props} goals={[]} />)
+    expect(shared.queryByTestId('budget-lead')).toBeNull()
+    expect(shared.queryByTestId('budget-goals')).toBeNull()
   })
 
   it('does not show a dead retry for an invalid route', async () => {

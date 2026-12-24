@@ -4,14 +4,12 @@ import { addMonths, format, subMonths } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
-import {
-  BudgetMonthLead,
-  MeasureKey,
-} from "@/components/budget/BudgetMonthLead";
+import { BudgetLead } from "@/components/budget/BudgetLead";
 import { BudgetMonthNavigator } from "@/components/budget/BudgetMonthNavigator";
-import BudgetOverviewTable from "@/components/budget/BudgetOverviewTable";
 import BudgetTableMonth from "@/components/budget/BudgetTable";
+import { BudgetYearSummary } from "@/components/budget/BudgetYearSummary";
 import GoalsBudgetSection from "@/components/goals/GoalsBudgetSection";
+import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
 import type { GetBudgetTemplateByYearResponse } from "@/lib/api/budget/useBudgetTemplateByYear";
@@ -23,7 +21,6 @@ import {
   convertBudgetTemplatesIntoRows,
 } from "@/lib/utils/budget";
 import { getDateFnsLocale } from "@/lib/utils/dateFnsLocale";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 interface BudgetMonthClientProps {
   budgetKey: number;
@@ -42,7 +39,6 @@ export default function BudgetMonthClient({
 }: BudgetMonthClientProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const formatCurrency = useFormatCurrency();
   const router = useRouter();
 
   const budgetDate = year && month ? new Date(year, month - 1, 1) : null;
@@ -75,6 +71,7 @@ export default function BudgetMonthClient({
     );
   }, [budgetCategoriesData]);
 
+  const currency = budgetCategoriesData?.budget.currencyCode ?? "";
   const {
     totalPlanned,
     totalAvailable,
@@ -84,12 +81,12 @@ export default function BudgetMonthClient({
     totalPlanned?: number;
     totalAvailable?: number;
     totalSpent?: number;
-    totalPercentage?: number;
+    totalPercentage?: number | null;
   } = useMemo(() => {
     if (!data) return {};
 
-    return calculatePlannedAndSpentValue(data);
-  }, [data]);
+    return calculatePlannedAndSpentValue(data, currency);
+  }, [currency, data]);
 
   const yearlyData = useMemo(() => {
     if (!budgetCategoriesYearlyData) return null;
@@ -106,12 +103,12 @@ export default function BudgetMonthClient({
   }: {
     totalPlanned?: number;
     totalSpent?: number;
-    totalPercentage?: number;
+    totalPercentage?: number | null;
   } = useMemo(() => {
     if (!yearlyData) return {};
 
-    return calculatePlannedAndSpentValue(yearlyData);
-  }, [yearlyData]);
+    return calculatePlannedAndSpentValue(yearlyData, currency);
+  }, [currency, yearlyData]);
 
   const isTotalsDataReady =
     totalSpent !== undefined &&
@@ -125,54 +122,21 @@ export default function BudgetMonthClient({
     ? totalAvailable - totalSpent
     : undefined;
 
-  const overviewData = useMemo(() => {
-    if (
-      !isTotalsDataReady ||
-      totalYearlyPlanned === undefined ||
-      totalYearlySpent === undefined
-    )
-      return;
-
-    return [
-      {
-        name: t("month"),
-        spent: totalSpent,
-        budgeted: totalPlanned,
-        remaining: totalAvailable - totalSpent,
-        remainingPercentage: (totalAvailable - totalSpent) / totalAvailable,
-      },
-      {
-        name: t("year"),
-        spent: totalYearlySpent,
-        budgeted: totalYearlyPlanned,
-        remaining: totalYearlyPlanned - totalYearlySpent,
-        remainingPercentage:
-          (totalYearlyPlanned - totalYearlySpent) / totalYearlyPlanned,
-      },
-    ];
-  }, [
-    isTotalsDataReady,
-    t,
-    totalAvailable,
-    totalPlanned,
-    totalSpent,
-    totalYearlyPlanned,
-    totalYearlySpent,
-  ]);
-
   if (totalMonthlySavings === undefined) {
     return null;
   }
 
+  const currencyCode = budgetCategoriesData.budget.currencyCode;
+  const monthName = budgetDate
+    ? format(budgetDate, "LLLL", { locale: getDateFnsLocale(locale) })
+    : "";
+  const overPlanCount = data ? overPlanLines(data, currencyCode).length : 0;
+
   return (
-    <>
-      <div className="my-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-4">
         <BudgetMonthNavigator
-          label={
-            budgetDate
-              ? `${format(budgetDate, "LLLL", { locale: getDateFnsLocale(locale) })} ${budgetDate.getFullYear()}`
-              : null
-          }
+          label={budgetDate ? `${monthName} ${budgetDate.getFullYear()}` : null}
           periodLabel={budgetPeriodLabel(
             budgetCategoriesData.budget.period,
             budgetCategoriesData.budget.periodStartDay,
@@ -183,70 +147,52 @@ export default function BudgetMonthClient({
           onPreviousMonth={navigateToPreviousMonth}
           onNextMonth={navigateToNextMonth}
         />
-        <BudgetMonthLead
-          monthName={
-            budgetDate
-              ? format(budgetDate, "LLLL", { locale: getDateFnsLocale(locale) })
-              : ""
-          }
+        <BudgetLead
+          name={monthName}
           // Both are defined here: the early return above covers undefined.
           planned={totalPlanned ?? 0}
           available={totalAvailable ?? 0}
           spent={totalSpent ?? 0}
-          overPlanCount={data ? overPlanLines(data).length : 0}
-          currency={budgetCategoriesData.budget.currencyCode}
-        />
-        <UnconvertedAmountsNotice
-          completeness={budgetCategoriesData.completeness}
-        />
-        {budgetCategoriesData.rolloverComplete === false ? (
-          <p role="note" className="text-muted-foreground text-sm">
-            {t("budgetPage.rollover-incomplete-month")}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className="border-foreground flex min-h-96 flex-col justify-center gap-3 border-t-2 pt-2">
-          <BudgetTableMonth
-            budget={data ?? []}
-            budgetKey={budgetKey}
-            // Edits and deletes apply to the month on screen, which can be in next year.
-            year={year}
-            month={month}
-            view="month"
-            currency={budgetCategoriesData.budget.currencyCode}
-            footerData={
-              isTotalsDataReady
-                ? {
-                    totalPlanned: formatCurrency(
-                      totalPlanned,
-                      budgetCategoriesData.budget.currencyCode,
-                    ),
-                    totalSpent: formatCurrency(
-                      totalSpent,
-                      budgetCategoriesData.budget.currencyCode,
-                    ),
-                    totalPercentage,
-                  }
-                : undefined
-            }
-          />
-          <MeasureKey />
-        </div>
-        <div className="bg-background flex min-h-36 flex-col justify-center">
-          {overviewData && budgetCategoriesData ? (
-            <BudgetOverviewTable
-              data={overviewData}
-              currency={budgetCategoriesData.budget.currencyCode}
-            />
-          ) : null}
+          period={budgetCategoriesData.budget.period}
+          overPlanCount={overPlanCount}
+          currency={currencyCode}
+        >
           <UnconvertedAmountsNotice
-            completeness={budgetCategoriesYearlyData?.completeness}
-            className="mt-2"
+            completeness={budgetCategoriesData.completeness}
           />
-        </div>
-        <GoalsBudgetSection />
+          {budgetCategoriesData.rolloverComplete === false ? (
+            <p role="note" className="text-muted-foreground text-sm">
+              {t("budgetPage.rollover-incomplete-month")}
+            </p>
+          ) : null}
+        </BudgetLead>
       </div>
-    </>
+      <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
+        <BudgetTableMonth
+          budget={data ?? []}
+          budgetKey={budgetKey}
+          // Edits and deletes apply to the month on screen, which can be in next year.
+          year={year}
+          month={month}
+          currency={currencyCode}
+        />
+      </Section>
+      <SectionRow>
+        {totalYearlyPlanned !== undefined && totalYearlySpent !== undefined ? (
+          <BudgetYearSummary
+            year={year}
+            planned={totalYearlyPlanned}
+            spent={totalYearlySpent}
+            currency={currencyCode}
+          >
+            <UnconvertedAmountsNotice
+              completeness={budgetCategoriesYearlyData?.completeness}
+              className="mt-4"
+            />
+          </BudgetYearSummary>
+        ) : null}
+        <GoalsBudgetSection />
+      </SectionRow>
+    </div>
   );
 }

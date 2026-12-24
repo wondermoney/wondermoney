@@ -27,6 +27,18 @@ interface CurrencyPicker {
   label: string;
 }
 
+/** A typed sum and the figure it settled to. */
+export interface SettledSum {
+  sum: string;
+  figure: string;
+}
+
+/** What `useState<SettledSum | null>(null)` returns. */
+export type SettledSumState = readonly [
+  SettledSum | null,
+  (next: SettledSum | null) => void,
+];
+
 export interface MoneyInputProps extends Omit<InputProps, "startAdornment"> {
   /** The currency code shown inside the field when it is fixed. */
   currency?: string;
@@ -38,13 +50,24 @@ export interface MoneyInputProps extends Omit<InputProps, "startAdornment"> {
    */
   currencySlot?: React.ReactElement;
   /**
+   * The amount's currency code where the field doesn't show it (`currencySlot`, or a label that
+   * already names it): what a typed sum rounds to, and the placeholder's decimals.
+   */
+  amountCurrency?: string;
+  /**
    * Turns on arithmetic in the field: while the text is an expression the field
    * shows its result quietly below ("= 15,55"), and on blur or Enter the text is
    * replaced by that result. Called with the locale-formatted result so the form
-   * can store it. Omit it for fields that are not money amounts (a quantity or a
-   * unit price), where rounding to cents would lose precision.
+   * can store it. The result has the decimals of the field's currency, two when
+   * none is given. Omit it for fields that are not money amounts (a quantity or a
+   * unit price), where that rounding would lose precision.
    */
   onEvaluated?: (value: string) => void;
+  /**
+   * Where the settled sum is kept, for a form that takes the field away and brings
+   * it back with its value (a folded section, a switch). The field keeps it otherwise.
+   */
+  settledSumState?: SettledSumState;
 }
 
 /**
@@ -59,6 +82,8 @@ export interface MoneyInputProps extends Omit<InputProps, "startAdornment"> {
  *
  * With `onEvaluated`, the field also accepts a small arithmetic expression
  * ("12.40+3.15"), the same parser mobile uses, and settles it on blur or Enter.
+ * When the currency changes while the field still holds that result, the sum is
+ * worked out again in the new currency's decimals.
  * A plain number behaves exactly as before.
  *
  * The picker is a plain Select rather than a form-bound combobox, so the
@@ -70,35 +95,55 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
       currency,
       currencyPicker,
       currencySlot,
+      amountCurrency,
       className,
       placeholder,
       value,
       onBlur,
+      onChange,
       onKeyDown,
       onEvaluated,
+      settledSumState,
       ...props
     },
     ref,
   ) => {
     const currencyErrorId = React.useId();
-    const amountPlaceholder = useAmountPlaceholder();
     const locale = useLocale();
-
-    // Only a string can be an expression; a stored number is already a figure.
-    const result =
-      onEvaluated && typeof value === "string"
-        ? amountExpressionResult(value, locale)
-        : null;
-
-    const settle = React.useCallback(() => {
-      if (!onEvaluated || result === null) return false;
-      onEvaluated(formatLocaleNumberInput(result, locale));
-      return true;
-    }, [locale, onEvaluated, result]);
 
     const selectedCurrency = currencyPicker?.options.find(
       (option) => option.value === currencyPicker.value,
     );
+    const currencyCode =
+      currency ?? amountCurrency ?? selectedCurrency?.shortLabel;
+
+    // Only a string can be an expression; a stored number is already a figure.
+    const result =
+      onEvaluated && typeof value === "string"
+        ? amountExpressionResult(value, locale, currencyCode)
+        : null;
+    // The sum behind the figure in the field, until something else is typed.
+    const ownState = React.useState<SettledSum | null>(null);
+    const [settledSum, setSettledSum] = settledSumState ?? ownState;
+
+    const settle = React.useCallback(() => {
+      if (!onEvaluated || result === null) return false;
+      const figure = formatLocaleNumberInput(result, locale);
+      setSettledSum({ sum: String(value), figure });
+      onEvaluated(figure);
+      return true;
+    }, [locale, onEvaluated, result, setSettledSum, value]);
+
+    React.useEffect(() => {
+      if (!onEvaluated || !settledSum || value !== settledSum.figure) return;
+      const again = amountExpressionResult(settledSum.sum, locale, currencyCode);
+      const figure = formatLocaleNumberInput(again, locale);
+      if (again === null || figure === settledSum.figure) return;
+      setSettledSum({ sum: settledSum.sum, figure });
+      onEvaluated(figure);
+    }, [currencyCode, locale, onEvaluated, setSettledSum, settledSum, value]);
+
+    const amountPlaceholder = useAmountPlaceholder(currencyCode);
     const adornment = currencySlot ? (
       currencySlot
     ) : currencyPicker ? (
@@ -139,6 +184,10 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           currencyPicker || currencySlot ? "pl-2" : undefined
         }
         {...props}
+        onChange={(event) => {
+          setSettledSum(null);
+          onChange?.(event);
+        }}
         onBlur={(event) => {
           onBlur?.(event);
           settle();
@@ -177,7 +226,11 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           </p>
         ) : null}
         {onEvaluated ? (
-          <AmountExpressionHint locale={locale} value={String(value ?? "")} />
+          <AmountExpressionHint
+            currency={currencyCode}
+            locale={locale}
+            value={String(value ?? "")}
+          />
         ) : null}
       </div>
     );
@@ -193,12 +246,15 @@ MoneyInput.displayName = "MoneyInput";
 function AmountExpressionHint({
   value,
   locale,
+  currency,
 }: {
   value: string;
   locale: string;
+  /** What the sum rounds to; must be the currency the amount is saved in. */
+  currency: string | null | undefined;
 }) {
   const t = useTranslations();
-  const result = amountExpressionResult(value, locale);
+  const result = amountExpressionResult(value, locale, currency);
   if (result === null) return null;
   const hint = formatLocaleNumberInput(result, locale);
   return (

@@ -12,10 +12,15 @@ import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn() }));
+const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn() }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
+}));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), Link: () => null }));
+vi.mock("@/lib/api/account/useTransactionSplits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/account/useTransactionSplits")>()),
+  useSetTransactionSplits: () => ({ mutateAsync: state.split }),
 }));
 vi.mock("./TransactionActivity", () => ({ default: () => null }));
 vi.mock("./TransactionAttachments", () => ({ TransactionAttachments: () => null }));
@@ -23,6 +28,7 @@ vi.mock("./TransactionReimbursementField", () => ({ TransactionReimbursementFiel
 vi.mock("./TransactionSpentByField", () => ({ TransactionSpentByField: () => null }));
 vi.mock("./TransactionTransferFields", () => ({ TransactionTransferFields: () => null }));
 vi.mock("@/components/expense-group/TransactionExpenseGroupField", () => ({ TransactionExpenseGroupField: () => null }));
+vi.mock("@/components/CategorySelect", async (load) => ({ ...(await load<object>()), default: () => null, CategorySelect: () => null }));
 vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: () => null }));
 
 afterEach(() => {
@@ -87,6 +93,96 @@ test("opens at the edited amount and can restore the original amount", async () 
   );
 });
 
+test.each([
+  { name: "an expense typed without its sign", row: transaction, typed: "45", sent: -45 },
+  { name: "income typed with a minus", row: { ...transaction, settlementAmount: 100 }, typed: "-45", sent: 45 },
+  {
+    name: "an expense an earlier edit turned into income",
+    row: { ...transaction, settlementAmount: 75, editedSettlementAmount: 75, uneditedSettlementAmount: -100 },
+    typed: "-75",
+    sent: -75,
+  },
+])("saves $name with the transaction's direction", async ({ row, typed, sent }) => {
+  renderEditor(row);
+  const user = userEvent.setup();
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, typed);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: sent }),
+  );
+});
+
+test("splits an expense whose new amount was typed without its sign", async () => {
+  renderEditor();
+  const user = userEvent.setup();
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, "50");
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  const line = (number: number) => screen.getByRole("textbox", { name: `Amount for line ${number}` });
+  await user.clear(line(1));
+  await user.type(line(1), "30");
+  await user.type(line(2), "20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(state.split).toHaveBeenCalledOnce());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -50 });
+  expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-30", "-20"]);
+});
+
+test("saves a sum in the decimals of the transaction's currency, and splits that", async () => {
+  const yen = { code: "JPY" as const };
+  renderEditor({
+    ...transaction,
+    accountKey: { ...transaction.accountKey, currencyKey: yen },
+    settlementCurrencyKey: yen,
+  });
+  const user = userEvent.setup();
+  const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, "200/3");
+  expect(screen.getByText("= 67")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  expect(amount.value).toBe("67");
+  const line = (number: number) => screen.getByRole<HTMLInputElement>("textbox", { name: `Amount for line ${number}` });
+  await user.clear(line(1));
+  await user.type(line(1), "100/3");
+  await user.type(line(2), "34");
+  expect(line(1).value).toBe("33");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(state.split).toHaveBeenCalledOnce());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -67 });
+  expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-33", "-34"]);
+});
+
+test("saves a sum typed as what the account was charged in the account's decimals", async () => {
+  renderEditor({
+    ...transaction,
+    accountKey: { ...transaction.accountKey, currencyKey: { code: "JPY" } },
+    appuserSettlementAmount: null,
+    fxStatus: "missing",
+  });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in JPY" }), "100/3");
+  expect(screen.getByText("= 33")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -33, settlementCurrency: "JPY" }),
+  );
+});
+
+test("leaves an amount alone that was not typed over", async () => {
+  renderEditor({ ...transaction, settlementAmount: 75, editedSettlementAmount: 75, uneditedSettlementAmount: -100 });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Notes" }), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]);
+});
+
 test("offers goal funding for the saved amount in the viewer's currency", async () => {
   renderEditor();
   await userEvent.click(screen.getByRole("button", { name: messages.goals["fund-transaction-action"] }));
@@ -115,4 +211,60 @@ test("does not close the transaction editor while a save is in flight", async ()
 
   await act(async () => finish());
   expect(state.close.mock.calls).toEqual([[false]]);
+});
+
+const inEuros: Transaction = {
+  ...transaction,
+  accountKey: { ...transaction.accountKey, currencyKey: { code: "EUR" } },
+};
+
+test("asks what the account was charged for a purchase that is not converted", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, fxStatus: "missing" });
+  const user = userEvent.setup();
+  expect(screen.queryByRole("textbox", { name: "Amount" })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in EUR" }), "91.20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -91.2, settlementCurrency: "EUR" }),
+  );
+});
+
+test("gives what was charged the direction a purchase had before an edit turned it into income", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, editedSettlementAmount: 75, fxStatus: "missing", settlementAmount: 75, uneditedSettlementAmount: -100 });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in EUR" }), "91.20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -91.2, settlementCurrency: "EUR" }),
+  );
+});
+
+test("changes nothing about the amount while what was charged is blank", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, fxStatus: "missing" });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Notes" }), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]);
+});
+
+test("saves an old purchase's amount and split together, the lines in the currency it was saved in", async () => {
+  state.edit.mockResolvedValueOnce({ data: { transaction: { settlementAmount: -72, settlementCurrencyKey: { code: "EUR" } } } });
+  renderEditor({
+    ...inEuros,
+    splits: [-60, -40].map((amount, index) => ({ splitKey: index + 1, amount, category: null, notes: null })),
+  } as unknown as Transaction);
+  const user = userEvent.setup();
+  const retype = async (field: HTMLElement, value: string) => {
+    await user.clear(field);
+    await user.type(field, value);
+  };
+  await retype(screen.getByRole("textbox", { name: "Amount" }), "-80");
+  const [first, second] = screen.getAllByDisplayValue(/^(60|40)/);
+  await retype(first!, "50");
+  await retype(second!, "30");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.split).toHaveBeenCalled());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -80, settlementCurrency: "USD" });
+  expect(state.split.mock.calls[0]![0].lines.map((line: { amount: string }) => line.amount)).toEqual(["-45", "-27"]);
 });

@@ -1,3 +1,5 @@
+import type { AmountsCompleteness } from "@/lib/api/completeness";
+
 /**
  * Change between two periods, for the reports' trend indicators.
  *
@@ -25,4 +27,18 @@ export function periodTrend(current: number, prior: number): PeriodTrend {
         ? Number(((delta / Math.abs(prior)) * 100).toFixed(1))
         : undefined,
   };
+}
+
+/**
+ * Whether two periods' totals can be compared: neither leaves out rows that could not be
+ * converted, and both are in one currency. The mobile report applies the same rule.
+ */
+export function arePeriodsComparable(
+  current: AmountsCompleteness | undefined,
+  prior: AmountsCompleteness | undefined,
+): boolean {
+  if (current?.isComplete === false || prior?.isComplete === false) return false;
+  const currency = current?.currencyCode;
+  const priorCurrency = prior?.currencyCode;
+  return !currency || !priorCurrency || currency === priorCurrency;
 }

@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -24,13 +25,14 @@ import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
+import { formatTradeDate } from './trade-date'
 
 export type HoldingDetailViewState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityLoading?: boolean; activityUnavailable?: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null; totalsUnavailable?: boolean }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityLoading?: boolean; activityUnavailable?: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null; totalsUnavailable?: boolean; totalsStale?: boolean }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
@@ -58,6 +60,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
 
   const { holding, activity } = state
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
+  const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(value, locale, { maximumFractionDigits: 1 })
 
   const value = (text: string, available: boolean) => <StatValue tone={available ? 'default' : 'muted'}>{text}</StatValue>
@@ -73,12 +76,12 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
     { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
-      key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null,
+      key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,
       helper: holding.currentPrice === null
         ? (holding.symbolUnrecognised === true ? t('holdingDetail.symbolUnrecognised') : undefined)
         : (holding.priceStale === true ? t('holdingDetail.priceStale') : undefined),
     },
-    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: money(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
+    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: unitPrice(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
   ]
 
   return (
@@ -128,8 +131,8 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
 
           <Section title={t('holdingDetail.activity')} variant="open">
             {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}
-            {state.totalsUnavailable ? (
-              <Notice action={onRetryTotals ? <Button label={t('common.retry')} onPress={() => { void onRetryTotals() }} size="sm" variant="outline" /> : null} message={t('holdingDetail.totalsError')} />
+            {state.totalsUnavailable || state.totalsStale ? (
+              <Notice action={onRetryTotals ? <Button label={t('common.retry')} onPress={() => { void onRetryTotals() }} size="sm" variant="outline" /> : null} message={t(state.totalsStale ? 'holdingDetail.totalsStale' : 'holdingDetail.totalsError')} />
             ) : null}
             {state.activityLoading ? (
               <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('portfolioActivity.loading')}</UiText>
@@ -142,7 +145,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
               <List divided>
-                {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} currency={holding.currency} />)}
+                {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} />)}
               </List>
             )}
             {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
@@ -180,12 +183,14 @@ function HoldingTotalsStats({ totals, locale }: { totals: HoldingTotalsDto; loca
   )
 }
 
-function ActivityRow({ row, locale, currency }: { row: PortfolioActivityRow; locale: string; currency: string }) {
+function ActivityRow({ row, locale }: { row: PortfolioActivityRow; locale: string }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
-  const date = row.timestamp ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.timestamp)) : t('holdingDetail.unavailable')
-  const amount = row.amount === null ? null : `${formatMoney(row.amount, { locale, currency: row.currency ?? currency })}`
+  const date = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('holdingDetail.unavailable')
+  const amount = row.amount === null ? null : formatMoney(row.amount, row.currency
+    ? { locale, currency: row.currency }
+    : { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
   const label = row.itemType === 'STOCK_SPLIT'
     ? t('holdingDetail.stockSplit')
     : row.type

@@ -6,6 +6,9 @@ export type CashflowReportViewModel = Readonly<{
   points: readonly CashflowSeriesPoint[]
   months: readonly string[]
   trailingNetAverage: number
+  totals: Readonly<{ income: number; expenses: number; net: number }>
+  /** Months the period, or the days gone by, cover only part of. */
+  partialMonths: readonly Readonly<{ month: string; current: boolean }>[]
 }>
 
 const TRAILING_MONTHS = 3
@@ -22,6 +25,7 @@ function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
 export function mapCashflowReport(
   response: { data: readonly CashflowPoint[] },
   range?: Pick<ReportFilters, 'fromDate' | 'toDate'>,
+  now: Date = new Date(),
 ): CashflowReportViewModel {
   const points: CashflowSeriesPoint[] = []
   const months: string[] = []
@@ -52,9 +56,19 @@ export function mapCashflowReport(
     months.push(point.month)
     previousMonth = month
   }
+  const sum = (key: 'income' | 'expenses' | 'net') => inPeriod.reduce((total, point) => total + point[key], 0)
+  const observedEnd = Math.min(to?.getTime() ?? Infinity, now.getTime())
+  const partialMonths = inPeriod.flatMap(({ month }) => {
+    const label = new Date(month)
+    const [year, index] = [label.getUTCFullYear(), label.getUTCMonth()]
+    const cutShort = (from?.getTime() ?? -Infinity) > new Date(year, index, 1).getTime() || observedEnd < new Date(year, index + 1, 1).getTime() - 1
+    return cutShort ? [{ month, current: year === now.getFullYear() && index === now.getMonth() }] : []
+  })
   return {
     points,
     months,
     trailingNetAverage: computeTrailingNetAverage(inPeriod),
+    totals: { income: sum('income'), expenses: sum('expenses'), net: sum('net') },
+    partialMonths,
   }
 }

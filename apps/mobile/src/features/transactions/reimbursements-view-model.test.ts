@@ -57,6 +57,11 @@ describe('which transactions take part in a reimbursement', () => {
 })
 
 describe('row badges', () => {
+  it('asks for review when a refund is linked but the original expense amount is unavailable', () => {
+    const row = expense({ reimbursements: [link()] })
+    expect(reimbursementBadge({ ...row, settlementAmount: null })).toBe('review')
+  })
+
   it('marks an expense reimbursed, fully or in part, and an incoming row as a reimbursement', () => {
     expect(reimbursementBadge(expense())).toBeNull()
     expect(reimbursementBadge(expense({ reimbursements: [link()] }))).toBe('partly-reimbursed')
@@ -90,16 +95,20 @@ describe('the link amount', () => {
   })
 
   it('reads the typed amount in the reader’s format and caps it at that default', () => {
-    expect(readLinkAmount('12,5', 200000n, 'pt-PT')).toEqual({ units: 125000n, error: null })
-    expect(readLinkAmount('12.5', 200000n, 'en')).toEqual({ units: 125000n, error: null })
-    expect(readLinkAmount('20', 200000n, 'en')).toEqual({ units: 200000n, error: null })
-    expect(readLinkAmount('20.01', 200000n, 'en')).toEqual({ units: 200100n, error: 'over' })
-    expect(readLinkAmount('', 200000n, 'en')).toEqual({ units: null, error: null })
-    expect(readLinkAmount('abc', 200000n, 'en')).toEqual({ units: null, error: 'invalid' })
-    expect(readLinkAmount('0', 200000n, 'en')).toEqual({ units: null, error: 'zero' })
-    expect(readLinkAmount('1.23456', 200000n, 'en')).toEqual({ units: null, error: 'too-precise' })
+    expect(readLinkAmount('12,5', 200000n, 'pt-PT', 'EUR')).toEqual({ units: 125000n, error: null })
+    expect(readLinkAmount('12.5', 200000n, 'en', 'EUR')).toEqual({ units: 125000n, error: null })
+    expect(readLinkAmount('20', 200000n, 'en', 'EUR')).toEqual({ units: 200000n, error: null })
+    expect(readLinkAmount('20.01', 200000n, 'en', 'EUR')).toEqual({ units: 200100n, error: 'over' })
+    expect(readLinkAmount('', 200000n, 'en', 'EUR')).toEqual({ units: null, error: null })
+    expect(readLinkAmount('abc', 200000n, 'en', 'EUR')).toEqual({ units: null, error: 'invalid' })
+    expect(readLinkAmount('0', 200000n, 'en', 'EUR')).toEqual({ units: null, error: 'zero' })
+    expect(readLinkAmount('1.23456', 200000n, 'en', 'EUR')).toEqual({ units: null, error: 'too-precise' })
+    // A sum takes the decimals of the currency.
+    expect(readLinkAmount('40/3', 200000n, 'en', 'EUR').units).toBe(133300n)
+    expect(readLinkAmount('40/3', 200000n, 'en', 'JPY').units).toBe(130000n)
+    expect(readLinkAmount('40/3', 200000n, 'en', 'KWD').units).toBe(133330n)
     // A sign is read as the magnitude: the link amount is always positive.
-    expect(readLinkAmount('-5', 200000n, 'en')).toEqual({ units: 50000n, error: null })
+    expect(readLinkAmount('-5', 200000n, 'en', 'EUR')).toEqual({ units: 50000n, error: null })
   })
 })
 

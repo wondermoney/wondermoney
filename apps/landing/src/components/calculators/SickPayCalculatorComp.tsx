@@ -62,6 +62,7 @@ function SickPayCalculator() {
           value={input.grossMonthly}
           onChange={(value) => update("grossMonthly", value)}
           min={0}
+          kind="amount"
           max={l.grossMonthly}
           prefix="€"
           helpText={t(k("help.gross"))}
@@ -81,6 +82,7 @@ function SickPayCalculator() {
           value={input.sickDays}
           onChange={(value) => update("sickDays", value)}
           min={1}
+          kind="whole"
           max={l.sickDays}
           helpText={t(k("help.sickDays"))}
           error={err("sickDays", { min: "1", max: String(l.sickDays) })}

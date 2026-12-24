@@ -9,10 +9,10 @@ export const FUEL_PRICES_SOURCE = {
   name: "DGEG, Preco Medio Diario dos combustiveis (Portugal continental)",
   url: "https://precoscombustiveis.dgeg.gov.pt/estatistica/preco-medio-diario/",
   /** The day of the newest prices: DGEG's own date, the "data as of" the page shows. */
-  asOf: "2026-11-18",
+  asOf: "2026-12-23",
   /** When this file was generated from the API. */
-  fetchedOn: "2026-11-19",
-  firstDate: "2021-11-24",
+  fetchedOn: "2026-12-24",
+  firstDate: "2021-12-29",
   /** Days between two rows. */
   stepDays: 7,
   /** Bump when the derivation changes, not when new weeks are appended. */
@@ -23,11 +23,6 @@ export const FUEL_PRICES_SOURCE = {
 export type FuelPriceRow = readonly [date: string, diesel: number, gasoline95: number, lpg: number];
 
 export const FUEL_PRICES: readonly FuelPriceRow[] = [
-  ["2021-11-24", 1.528, 1.714, 0.838],
-  ["2021-12-01", 1.528, 1.689, 0.842],
-  ["2021-12-08", 1.481, 1.645, 0.837],
-  ["2021-12-15", 1.503, 1.663, 0.839],
-  ["2021-12-22", 1.503, 1.666, 0.836],
   ["2021-12-29", 1.498, 1.665, 0.829],
   ["2022-01-05", 1.522, 1.704, 0.817],
   ["2022-01-12", 1.541, 1.7, 0.806],
@@ -284,4 +279,9 @@ export const FUEL_PRICES: readonly FuelPriceRow[] = [
   ["2026-11-04", 2.205, 2.001, 0.991],
   ["2026-11-11", 2.125, 1.911, 1.025],
   ["2026-11-18", 2.072, 1.882, 1.032],
+  ["2026-11-25", 2.035, 1.851, 1.034],
+  ["2026-12-02", 1.981, 1.819, 1.036],
+  ["2026-12-09", 1.98, 1.846, 1.036],
+  ["2026-12-16", 1.913, 1.835, 1.036],
+  ["2026-12-23", 1.914, 1.843, 1.058],
 ];

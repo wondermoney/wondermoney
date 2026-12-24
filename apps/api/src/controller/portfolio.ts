@@ -20,6 +20,7 @@ import {
   getAggregateTopMoversRequestSchema,
   getAssetPriceHistoryRequestSchema,
   getAssetPriceOverrideRequestSchema,
+  getCertificateRedemptionEstimateRequestSchema,
   getHoldingMarketDataRequestSchema,
   getHoldingTotalsRequestSchema,
   getPortfolioAllocationRequestSchema,
@@ -144,6 +145,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
   const { tenantKey, user } = authedContext(req);
   const {
     body: {
+      amountReceived,
       assetSymbol,
       brokerId,
       feeAmount,
@@ -162,6 +164,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
   } = await zParse(createPortfolioTransactionRequestSchema, req);
 
   const transaction = await portfolioTransactionService.createPortfolioTransaction(user, {
+    amountReceived,
     assetSymbol,
     brokerId,
     feeAmount,
@@ -253,6 +256,13 @@ export async function deletePortfolioTransaction(req: Request, res: Response) {
 export async function getBrokers(_req: Request, res: Response) {
   const brokers = await DI.em.find(FinancialBroker, {});
   return res.json({ brokers });
+}
+
+/** What a savings certificate redemption would pay, for the form that records it to fill in. */
+export async function getCertificateRedemptionEstimate(req: Request, res: Response) {
+  const { tenantKey, user } = authedContext(req);
+  const { params: { portfolioId }, query } = await zParse(getCertificateRedemptionEstimateRequestSchema, req);
+  return res.json(await portfolioTransactionService.estimateCertificateRedemption(user, { ...query, portfolioId }, tenantKey));
 }
 
 export async function getDividendIncome(req: Request, res: Response) {
@@ -410,9 +420,9 @@ export async function getPortfoliosMetrics(req: Request, res: Response) {
 export async function getPortfoliosTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
-    query: { assetId, cursor, fromDate, limit, portfolio, ticker, toDate, type },
+    query: { assetId, cursor, fromDate, limit, portfolio, ticker, timezone, toDate, type },
   } = await zParse(getPortfoliosTransactionRequestSchema, req);
-  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, toDate, types: type }));
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, timeZone: timezone, toDate, types: type }));
 }
 
 /** One portfolio's transactions, a keyset page at a time; another household's portfolio has none. */
@@ -420,9 +430,9 @@ export async function getPortfolioTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { portfolioId },
-    query: { assetId, cursor, fromDate, limit, portfolio, ticker, toDate, type },
+    query: { assetId, cursor, fromDate, limit, portfolio, ticker, timezone, toDate, type },
   } = await zParse(getPortfolioTransactionRequestSchema, req);
-  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioId, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, toDate, types: type }));
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioId, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, timeZone: timezone, toDate, types: type }));
 }
 
 /**

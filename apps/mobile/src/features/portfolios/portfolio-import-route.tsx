@@ -61,6 +61,7 @@ export function PortfolioImportRoute() {
       onPickFile={pickFile}
       onConfirm={importState.confirm}
       onReset={importState.reset}
+      onRetryMatch={importState.retryMatch}
       onBack={back}
       onResolveAssetGroups={importState.resolveAssetGroups}
       resolvingAssetGroups={importState.resolvingAssetGroups}

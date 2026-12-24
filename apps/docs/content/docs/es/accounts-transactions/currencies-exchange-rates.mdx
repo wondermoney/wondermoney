@@ -54,11 +54,27 @@ Cada importe en otra moneda se convierte al tipo de cambio de su fecha. Una tran
 
 En el móvil, las etiquetas aparecen en las mismas filas, y las pantallas de cuentas y transacciones las leen en voz alta con el importe.
 
+## Compras en una moneda distinta de la cuenta
+
+El saldo de una cuenta está en la moneda de la cuenta. Cuando añades, escaneas o importas una transacción en otra moneda, WonderMoney calcula lo que cuesta en la moneda de la cuenta al tipo de su fecha, mueve el saldo por ese importe y guarda al lado el importe de la compra como original. Una compra de 42,50 USD a un tipo de 0,90 resta 38,25 EUR de una cuenta en euros.
+
+Ese importe se calcula una sola vez y los tipos posteriores no lo cambian. La excepción es un importe marcado como **Estimado**, calculado a un tipo de más de una semana: se vuelve a calcular, y el saldo con él, cuando hay un tipo mejor para su día. Si tu banco cobró otra cantidad, edita la transacción e introduce el importe real, que después se mantiene. Al cambiar la fecha, un importe calculado por WonderMoney se convierte de nuevo al tipo de la nueva fecha; uno que introdujiste tú se mantiene. Si la nueva fecha no tiene tipo de cambio, el importe se mantiene y se marca como **Estimado**.
+
+Cuando no hay tipo de cambio para la fecha:
+
+- **Añadida a mano o desde un recibo.** WonderMoney pregunta cuánto se cobró en tu cuenta y no guarda nada hasta que lo indiques.
+- **Importada de un archivo.** La transacción se guarda en su moneda, marcada como **Sin convertir**, y no cuenta en el saldo. Cuando haya un tipo de cambio, se convierte y el saldo cambia. Para no esperar, edítala e indica cuánto se cobró en tu cuenta.
+
+Una cuenta conectada al banco mantiene el saldo que indica tu banco.
+
+Las transacciones guardadas antes de que esto funcionara así se corrigen al editar su importe o al [recalcular la cuenta](/es/docs/troubleshooting/wrong-balances). Hasta entonces mantienen el efecto que tenían en el saldo. Una sin tipo de cambio deja de contar en el saldo cuando haces cualquiera de las dos cosas, hasta que haya un tipo o indiques cuánto se cobró. Una vinculada a un reembolso, a un pago de préstamo o a un grupo de gastos compartidos conserva su moneda hasta que la desvincules.
+
 ## Totales que dejan importes fuera
 
 Cuando un total deja fuera importes que no pudo convertir, lo indica:
 
 - **Patrimonio neto.** Un signo de aviso junto a la cifra en Inicio abre una explicación de cuántas cuentas, préstamos o carteras quedaron fuera y qué monedas no tienen tipo de cambio. El balance de debajo la repite.
+- **Historial del patrimonio neto.** El gráfico de Inicio, la evolución en la aplicación móvil y el informe de patrimonio mantienen un mes en el que no se pudo valorar algo, por ejemplo una cartera cuyas posiciones nunca tuvieron precio. El mes muestra el total de todo lo demás, o el último total anterior a que se añadiera algo sin valor, y una nota bajo el gráfico lo señala como incompleto. No se cuenta ninguna variación desde un mes así, hasta él ni pasando por él, de modo que un primer precio no aparece como una ganancia. Un mes en el que no se pudo valorar nada queda fuera del gráfico, y tampoco se cuenta ninguna variación que pase por él. El CSV exportado tiene una columna `isComplete`, que es `false` en un mes incompleto.
 - **Cuentas.** El total de la página Cuentas aparece como no disponible, con un aviso que nombra las monedas sin tipo de cambio.
 - **Informes, presupuestos y flujo de caja.** Una nota bajo el total indica cuántas transacciones quedaron fuera y en qué monedas.
 

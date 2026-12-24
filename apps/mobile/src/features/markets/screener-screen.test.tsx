@@ -109,6 +109,24 @@ describe('ScreenerScreen', () => {
     expect(props.onApplyFilters).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { priceMoreThan: '120', priceLowerThan: '90' },
+    { marketCapMoreThan: '2400', marketCapLowerThan: '2000' },
+  ])('blocks an upper bound smaller than the minimum', async (bounds) => {
+    const { view, props } = await setup({ form: { ...emptyForm, ...bounds } })
+    expect(view.getByText('The maximum must be at least the minimum.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Apply filters' })).toBeDisabled()
+    await fireEvent.press(view.getByRole('button', { name: 'Apply filters' }))
+    expect(props.onApplyFilters).not.toHaveBeenCalled()
+  })
+
+  it('keeps filters editable after a failed search', async () => {
+    const { view, props } = await setup({ state: { status: 'error' }, form: { ...emptyForm, priceMoreThan: '50' } })
+    await fireEvent.changeText(view.getByDisplayValue('50'), '60')
+    expect(props.onFormChange).toHaveBeenCalledWith({ priceMoreThan: '60' })
+    expect(view.getByRole('button', { name: 'Retry' })).toBeOnTheScreen()
+  })
+
   it('retries the last request without submitting the staged form', async () => {
     const { view, props } = await setup({ state: { status: 'error' }, form: { ...emptyForm, priceMoreThan: 'bad input' } })
     await fireEvent.press(view.getByRole('button', { name: 'Retry' }))

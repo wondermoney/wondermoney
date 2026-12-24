@@ -134,6 +134,18 @@ describe.each(Object.entries(VIEWERS))('date-only bank rows for a viewer in %s',
     expect(body['cashflow']).toEqual([expect.objectContaining({ amount: -fromFirstDay })]);
   });
 
+  it('puts each row of the daily cash flow on the viewer\'s day', async () => {
+    const { household } = await seed();
+
+    const body = await call(getAccountsCashflow as Handler, household, { query: { ...range, groupBy: 'day' } });
+
+    const timedDay = new Intl.DateTimeFormat('en-CA', { timeZone: viewer.timeZone }).format(new Date(viewer.timedInside));
+    const spent = new Map<string, number>([['2026-06-10', AMOUNTS.firstDay], ['2026-06-12', AMOUNTS.lastDay]]);
+    spent.set(timedDay, (spent.get(timedDay) ?? 0) + AMOUNTS.timedInside);
+    const days = (body['cashflow'] as { date: string; expenses: number }[]).map(({ date, expenses }) => [date, expenses]);
+    expect(days).toEqual([...spent].sort().reverse().map(([day, expenses]) => [`${day}T00:00:00.000Z`, expenses]));
+  });
+
   it('applies the same days to the reports', async () => {
     const { household } = await seed();
 

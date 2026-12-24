@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Heading } from "@/components/ui/Typography";
 
 interface BudgetMonthNavigatorProps {
   label: string | null;
@@ -15,9 +14,6 @@ interface BudgetMonthNavigatorProps {
   onPreviousMonth: () => void;
   onNextMonth: () => void;
 }
-
-const arrowButtonClass =
-  "text-primary bg-primary/5 hover:bg-primary/10 hover:text-primary size-11 rounded-full md:size-8";
 
 /**
  * The month heading on a budget, between its previous/next arrows. The arrows
@@ -35,7 +31,7 @@ export function BudgetMonthNavigator({
   const t = useTranslations();
 
   return (
-    <div className="flex flex-row items-center gap-2 p-4 pl-0">
+    <div className="-ml-3 flex items-center gap-1">
       <Button
         type="button"
         variant="ghost"
@@ -43,18 +39,12 @@ export function BudgetMonthNavigator({
         aria-label={t("previous-month")}
         disabled={!hasPreviousMonth}
         onClick={onPreviousMonth}
-        className={arrowButtonClass}
+        className="size-11"
       >
-        <ArrowLeft className="size-6" aria-hidden="true" />
+        <ChevronLeft className="size-5" aria-hidden="true" />
       </Button>
-      <div className="flex flex-col">
-        <Heading
-          variant="h4"
-          as="h2"
-          className="text-xl font-semibold lg:text-2xl"
-        >
-          {label}
-        </Heading>
+      <div className="flex min-w-36 flex-col items-center">
+        <h2 className="text-foreground text-base font-medium">{label}</h2>
         {periodLabel ? (
           <p className="text-muted-foreground text-sm">{periodLabel}</p>
         ) : null}
@@ -66,9 +56,9 @@ export function BudgetMonthNavigator({
         aria-label={t("next-month")}
         disabled={!hasNextMonth}
         onClick={onNextMonth}
-        className={arrowButtonClass}
+        className="size-11"
       >
-        <ArrowRight className="size-6" aria-hidden="true" />
+        <ChevronRight className="size-5" aria-hidden="true" />
       </Button>
     </div>
   );

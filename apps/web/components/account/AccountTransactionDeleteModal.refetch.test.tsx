@@ -9,8 +9,9 @@ import { afterEach, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import {
-  ACCOUNT_SCREENS,
+  HIDDEN_SCREENS,
   inScreenOrder,
+  MOVED_SCREENS,
   screensRefetchedBy,
 } from "@/lib/query/refetch-test-utils";
 
@@ -29,17 +30,16 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-test("deleting from the modal refreshes the accounts and every list, total, report, budget and forecast, once each", async () => {
+/** What was refetched after pressing `button` in the modal of transaction 31. */
+async function refetchedByPressing(button: string, bankSynced: boolean) {
   const user = userEvent.setup();
-  apiMock.delete.mockResolvedValue({ data: undefined });
   const closeModal = vi.fn();
   const transaction = {
     transactionKey: 31,
     hidden: false,
-    bankSynced: false,
+    bankSynced,
   } as unknown as Transaction;
-
-  const { refetched, twice } = await screensRefetchedBy(async (client) => {
+  return screensRefetchedBy(async (client) => {
     render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider
@@ -55,13 +55,32 @@ test("deleting from the modal refreshes the accounts and every list, total, repo
         </NextIntlClientProvider>
       </QueryClientProvider>,
     );
-    await user.click(
-      screen.getByRole("button", { name: "Delete 1 transaction" }),
-    );
+    await user.click(screen.getByRole("button", { name: button }));
     await waitFor(() => assert.equal(closeModal.mock.calls.length, 1));
   });
+}
+
+test("deleting from the modal refreshes the accounts, the loans, the groups and every list, total, report, budget and forecast, once each", async () => {
+  apiMock.delete.mockResolvedValue({ data: undefined });
+
+  const { refetched, twice } = await refetchedByPressing(
+    "Delete 1 transaction",
+    false,
+  );
 
   assert.equal(apiMock.delete.mock.calls[0]?.[0], "/v1/account/transaction/31");
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(ACCOUNT_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
+});
+
+test("hiding a bank row from the modal refreshes the available balance, not the goals, bills or loans", async () => {
+  apiMock.patch.mockResolvedValue({ data: {} });
+
+  const { refetched, twice } = await refetchedByPressing(
+    "Hide it instead",
+    true,
+  );
+
+  assert.deepEqual(twice, []);
+  assert.deepEqual(refetched, inScreenOrder(HIDDEN_SCREENS));
 });

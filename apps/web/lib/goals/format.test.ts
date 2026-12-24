@@ -33,7 +33,7 @@ test("formats goal dates with the active locale", () => {
   // Then
   assert.notEqual(english, portuguese);
   assert.match(english, /Dec/);
-  assert.equal(portuguese, "31/12/2027");
+  assert.equal(portuguese, "31 de dez. de 2027");
 });
 
 test("formats goal percentages with locale-aware percent signs", () => {

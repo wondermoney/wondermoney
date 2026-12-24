@@ -79,8 +79,9 @@ export function TransactionTemplateDialog({
       setError(t("transactionTemplates.name-required"));
       return;
     }
+    // A template made here belongs to no account yet, so its currency is not known.
     const parsedAmount =
-      amount.trim() === "" ? null : parseAmountInput(amount, locale);
+      amount.trim() === "" ? null : parseAmountInput(amount, locale, null);
     if (
       amount.trim() !== "" &&
       (parsedAmount === null ||

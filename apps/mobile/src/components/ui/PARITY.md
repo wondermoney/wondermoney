@@ -158,6 +158,16 @@ dense summaries; `ObjectHeader leading` puts it before a detail title.
 <ListRow leading={<EntityMark {...assetMark(holding.symbol, holding.logoUrl)} />} title={holding.symbol} … />
 ```
 
+### `DateBlock` (`date-block`)
+Web's `DateBlock`: the day at 20/600 over its short month at 12 muted, 36pt wide, so a list of
+dated rows scans by day. `DateBlock({ date, tone?: default | overdue, testID? })`; `date` is local
+(`transactionDisplayDate`, `calendarDay`). Read out as one date. It leads a row before the mark:
+```tsx
+<ListRow leading={<View style={styles.lead}><DateBlock date={date} /><EntityMark … /></View>} … />
+```
+Use it on short lists that mix days (Home, the accounts overview, upcoming payments; both draw
+`features/transactions/latest-transaction-row`); the ledger groups by day instead.
+
 ### `MerchantAvatar` (`features/merchants/merchant-avatar`)
 Web's `MerchantAvatar`: the lead mark of a transaction row that has a merchant, in the same
 36pt column as `EntityMark` but a circle. `MerchantAvatar({ name, resolvedLogoUrl?, size?: md | sm })`
@@ -182,10 +192,10 @@ The secondary stats under a page's one `HeadlineFigure`: one row of 2–3 equal 
 on one line and shrinks to fit its column (`Amount fit`, down to 60%). Never stack summary
 figures full-width at a large size.
 ```tsx
-<HeadlineFigure label={t('goals.status.funded')} status={{ label: t('goals.ofAmount', { amount }) }} value={funded} currency={currency} locale={locale} />
+<HeadlineFigure label={t('x.value')} value={value} currency={currency} locale={locale} />
 <StatColumns>
-  <StatCell label={t('goals.target')} value={target} currency={currency} locale={locale} />
-  <StatCell label={t('goals.tabActive')} locale={locale}>{String(activeCount)}</StatCell>
+  <StatCell label={t('x.cost')} value={cost} currency={currency} locale={locale} />
+  <StatCell label={t('x.count')} locale={locale}>{String(count)}</StatCell>
 </StatColumns>
 ```
 
@@ -254,10 +264,8 @@ Props: `title`, `helpText?` (opens "(?) Help"), `helpLabel?` (default true; `fal
 icon-only hint), `description?` (only where web has one), `badge?`, `provenance?`,
 `actions?` (stacked full width, gap 8), `action?` (inline), `instruction?` (flows only).
 ```tsx
-<PageHeader title={t('accounts.overviewTitle')} helpText={t('accounts.help')}
-  actions={<><SelectTrigger accessibilityLabel={t('x.period')} value={periodLabel} onPress={openPicker} />
-    <Button label={t('x.addTransaction')} icon="plus" block onPress={add} />
-    <Button label={t('x.addAccount')} icon="plus" variant="outline" block onPress={addAccount} /></>} />
+<PageHeader title={t('navigation.accounts')}
+  action={<IconButton icon="calendar" accessibilityLabel={`${t('x.period')}, ${periodLabel}`} onPress={openPicker} />} />
 ```
 
 #### `ObjectHeader` (`page-header`): detail title (name, descriptor, badge, figure)
@@ -283,6 +291,20 @@ its own), `footer?`.
 <HeadlineFigure label={t('home.netWorth')} labelAside={updatedLabel} value={total} currency="EUR" locale={locale}
   deltas={[{ value: -539.02, label: t('home.sinceEndOf', { month }) }]} />
 ```
+
+#### `LeadStats`, `LeadStat` (`lead-stats`): web `LeadStat`
+Up to three supporting figures under a page's main one: label 14 muted over an 18pt mono figure,
+wrapping. `LeadStat` takes `label` and `locale` + `value` + `currency`, or children for a count, a
+percentage or a figure that can be unknown. `LeadStatsSkeleton({ label })` holds the place. An overview uses these; `Stat` is for
+a figure with its own comparison.
+```tsx
+<LeadStats><LeadStat label={t('x.inflow')} value={in_} currency="EUR" locale={locale} /></LeadStats>
+```
+
+#### `LeadProgress` (`lead-progress`): web `LeadProgress`
+How far along the page's main figure is (a loan paid down, goals filled): one 16pt bar under the
+`LeadStats`. `value` is 0 to 100; `start` and `end` say in words what it draws, with a figure in
+`CaptionFigure` where it should stand out.
 
 #### `Stat`, `StatList`, `StatValue` (`stat`): web StatCard / StatCardGrid
 `Stat` props: `label`, `icon?` (IconName), `value?`, `currency?`, `locale`, `signed?`,
@@ -314,7 +336,7 @@ Props: `value?`, `placeholder?`, `onPress` (you open the picker), `accessibility
 `block?` (default hugs, min 180), `icon?` (a muted leading glyph, e.g. `calendar`), `invalid?`,
 `disabled?`.
 
-#### `SegmentedControl` (`segmented-control`): web Tabs (Month | Year, Active | Archived)
+#### `SegmentedControl` (`segmented-control`): web Tabs (Month | Year)
 Props: `options: {value,label}[]`, `value`, `onChange`, `accessibilityLabel`, `scrollable?`. The
 track is muted and the selected segment is the canvas colour plus `shadow-xs`. No violet.
 

@@ -59,8 +59,8 @@ test("lists an excluded portfolio as outside the totals instead of giving it a w
     </NextIntlClientProvider>,
   );
 
-  const sidePot = screen.getByRole("row", { name: /Side pot/ });
-  const shares = screen.getByRole("row", { name: /Shares/ });
+  const sidePot = screen.getByRole("link", { name: /Side pot/ });
+  const shares = screen.getByRole("link", { name: /Shares/ });
   assert.ok(sidePot?.textContent?.includes("Excluded from totals"));
   assert.ok(!shares?.textContent?.includes("Excluded from totals"));
   assert.ok(
@@ -90,11 +90,7 @@ test("reads a portfolio's gain as unknown when a holding has no current price, n
     </NextIntlClientProvider>,
   );
 
-  for (const shown of [
-    screen.getByRole("row", { name: /Shares/ }),
-    screen.getByRole("link", { name: /Shares/ }),
-  ]) {
-    assert.ok(shown.textContent?.includes("—"));
-    assert.ok(!shown.textContent?.includes("25"));
-  }
+  const shares = screen.getByRole("link", { name: /Shares/ });
+  assert.ok(shares.textContent?.includes("—"));
+  assert.ok(!shares.textContent?.includes("25"));
 });

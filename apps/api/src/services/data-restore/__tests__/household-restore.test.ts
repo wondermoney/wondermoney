@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
+import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, linkToSimplefin, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
+import { DI } from '@app/database/di';
+import { Account } from '@entity/Account';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -13,14 +15,28 @@ import { Budget } from '@entity/Budget';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
+import { FinancialAsset } from '@entity/FinancialAsset';
+import { FinancialAssetPriceOverride } from '@entity/FinancialAssetPriceOverride';
 import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { Rule } from '@entity/Rule';
+import { Tenant } from '@entity/Tenant';
+import { FxStatus } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { Watchlist } from '@entity/Watchlist';
+import { recalculateAccount } from '@service/account/account-recalculation.service';
+import { reconvertFx } from '@service/currency/fx-reconvert.service';
+import { EXPORT_FORMAT_VERSION } from '@service/data-export/export-format';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
+import { getRef } from '@utils/em-helpers';
 
+import { resolveCatalogueAsset } from '../catalogue-asset';
 import { restoreHousehold } from '../household-restore';
 import { DATA_FILES, type DataFileName, REFERENCES } from '../restore-format';
 import { type ParsedExport, readRestoreArchive } from '../restore-reader';
+
+vi.mock('@service/market-data/registry', async (original) => ({ ...await original<object>(), isMarketDataEnabled: () => true }));
 
 /*
  * Restoring an export into a household: everything comes back, references and all, into the
@@ -297,6 +313,22 @@ describe('household restore', () => {
       expect(crossed[0]!.n).toBe(0);
     });
 
+    it('restores the watchlist of someone whose list in another household holds the same symbol', async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const target = await emptyHousehold(db.em());
+      const elsewhere = await emptyHousehold(db.em());
+      const em = db.em();
+      em.create(Watchlist, { appuserKey: getRef(em, Appuser, target.appuser.appuserKey), symbol: 'MSFT', tenantKey: getRef(em, Tenant, elsewhere.tenant.tenantKey) }, { partial: true });
+      await em.flush();
+
+      const { summary } = await restore(scopeOf(target), parsed);
+
+      expect(summary.counts.watchlist).toBe(1);
+      const lists = await db.em().find(Watchlist, { appuserKey: { appuserKey: target.appuser.appuserKey } }, { orderBy: { watchlistKey: 'asc' } });
+      expect(lists.map((row) => [row.tenantKey.tenantKey, row.symbol])).toEqual([[elsewhere.tenant.tenantKey, 'MSFT'], [target.tenant.tenantKey, 'MSFT']]);
+    });
+
     it('refuses a household that already has data, and writes nothing', async () => {
       const { owner } = await richHousehold(db.em());
       const parsed = await parsedExportOf(scopeOf(owner));
@@ -453,6 +485,181 @@ describe('household restore', () => {
       // The same schedule the app draws for the plan on that card.
       expect((await planRows(target.tenant.tenantKey))[0]!['schedule']).toBe((await planRows(owner.tenant.tenantKey))[0]!['schedule']);
     });
+  });
+
+  describe('the opening balance', () => {
+    /**
+     * An account linked when the bank said 1234.56, which it holds again now: 1200 before its oldest
+     * row, then -42.10 and +76.66. A pending and an undated row are no part of its balance.
+     */
+    async function syncedAccount(options: { currency?: string; rows?: boolean } = {}) {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const currency = await currencyFor(em, options.currency ?? 'EUR');
+      Object.assign(owner.account, { balance: 1234.56, currencyKey: currency, openingBalance: options.rows === false ? 900 : 1234.56, openingBalanceDate: new Date('2026-02-10T00:00:00Z') });
+      if (options.rows !== false) {
+        const booked = [[-42.1, 1157.9, '2026-02-01'], [76.66, 1234.56, '2026-02-03']] as const;
+        for (const [amount, balance, day] of booked) {
+          const row = await addTransaction(em, owner, { amount, currency, date: new Date(`${day}T00:00:00Z`), status: 'BOOKED' });
+          Object.assign(row, { appuserCurrencyKey: owner.currency, balance, nordigenInternalTransactionId: `simplefin:${day}` });
+          if (options.currency) row.appuserSettlementAmount = null;
+        }
+        await addTransaction(em, owner, { amount: -500, currency, date: new Date('2026-02-04T00:00:00Z'), status: 'PENDING' });
+        const undated = await addTransaction(em, owner, { amount: -300, currency, date: new Date('2026-02-05T00:00:00Z'), status: 'BOOKED' });
+        undated.transactionDate = null as unknown as undefined;
+      }
+      await em.flush();
+      await linkToSimplefin(em, owner, owner.account.accountKey);
+      return owner;
+    }
+
+    async function restored(tenantKey: number) {
+      const connection = db.em().getConnection();
+      const [account] = await connection.execute<{ balance: string; key: number; opening: string }[]>('select account_key as key, balance::text, opening_balance::text as opening from account where tenant_key = ?', [tenantKey]);
+      const rows = await connection.execute<{ balance: null | string }[]>('select balance::text from "transaction" where tenant_key = ? and balance is not null order by transaction_date', [tenantKey]);
+      return { ...account!, rows: rows.map((row) => row.balance) };
+    }
+
+    /** `parsed` as a server at `formatVersion` (before 1.19) wrote it: a SimpleFIN account not said to be linked. */
+    function asBefore119(parsed: ParsedExport, formatVersion: string): ParsedExport {
+      for (const account of parsed.rows.accounts) account.bankLinked = false;
+      return { ...parsed, manifest: { ...parsed.manifest, formatVersion } };
+    }
+
+    const reconnect = { code: 'bank_linked_accounts', count: 1, values: ['Current account'] };
+
+    it.each([
+      ['says it was linked', (parsed: ParsedExport) => parsed, [reconnect]],
+      ['is older, with a row only a sync writes', (parsed: ParsedExport) => {
+        parsed.rows.transactions[0]!.bankMerchantName = 'Corner Shop';
+        return asBefore119(parsed, '1.18');
+      }, [reconnect]],
+      // Nothing in it tells the account from a manual one with imported rows: no reconnect warning.
+      ['is older, and cannot tell', (parsed: ParsedExport) => asBefore119(parsed, '1.16'), []],
+    ])('keeps a formerly bank-linked account at its balance when it is recalculated, when the export %s', async (_label, version, warnings) => {
+      const owner = await syncedAccount();
+      const parsed = version(await parsedExportOf(scopeOf(owner)));
+      const target = await emptyHousehold(db.em());
+
+      const { summary } = await restore(scopeOf(target), parsed);
+      const before = await restored(target.tenant.tenantKey);
+      await recalculateAccount(db.em(), before.key);
+
+      expect(before).toMatchObject({ balance: '1234.5600', opening: '1200.0000', rows: ['1157.9000', '1234.5600'] });
+      expect(await restored(target.tenant.tenantKey)).toEqual(before);
+      expect(summary.warnings).toEqual(warnings);
+    });
+
+    it.each(['1.18', EXPORT_FORMAT_VERSION])("keeps a manual account's own when it holds imported rows and its balance has drifted (%s)", async (formatVersion) => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      Object.assign(owner.account, { balance: 1234.56, openingBalance: 1000, openingBalanceDate: new Date('2026-01-01T09:15:02.345Z') });
+      const row = await addTransaction(em, owner, { amount: -42.1, date: new Date('2026-02-01T00:00:00Z'), status: 'BOOKED' });
+      row.nordigenInternalTransactionId = 'statement-line-1';
+      await em.flush();
+      const parsed = await parsedExportOf(scopeOf(owner));
+      // Before 1.19 an imported row was said to be the bank's.
+      if (formatVersion === '1.18') parsed.rows.transactions[0]!.bankSynced = true;
+      const target = await emptyHousehold(db.em());
+
+      const { summary } = await restore(scopeOf(target), { ...parsed, manifest: { ...parsed.manifest, formatVersion } });
+
+      expect((await restored(target.tenant.tenantKey)).opening).toBe('1000.0000');
+      expect(summary.warnings).toEqual([]);
+    });
+
+    it('keeps when a person stated it, unless it was worked out here, and no later than the restore', async () => {
+      const at = new Date('2026-03-01T10:20:30.456Z');
+      const statedAt = async (account: Partial<Account>, linked: boolean, change: (parsed: ParsedExport) => void = () => undefined) => {
+        const em = db.em();
+        const owner = await seedHousehold(em);
+        Object.assign(owner.account, { balance: 500, openingBalance: 500, openingBalanceStatedAt: at, ...account });
+        await em.flush();
+        if (linked) await linkToSimplefin(em, owner, owner.account.accountKey);
+        const parsed = await parsedExportOf(scopeOf(owner));
+        change(parsed);
+        const target = await emptyHousehold(db.em());
+        await restore(scopeOf(target), parsed);
+        return (await db.em().findOneOrFail(Account, { tenantKey: { tenantKey: target.tenant.tenantKey } }, { filters: false })).openingBalanceStatedAt ?? null;
+      };
+
+      expect(await statedAt({}, false)).toEqual(at);
+      expect(await statedAt({}, true)).toBeNull();
+      expect(await statedAt({ openingBalanceStatedAt: undefined }, false)).toBeNull();
+      const claimed = await statedAt({}, false, (parsed) => { parsed.rows.accounts[0]!.openingBalanceStatedAt = '2999-01-01T00:00:00.000Z'; });
+      expect(claimed!.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
+    it('keeps the balance of one with no transactions', async () => {
+      const owner = await syncedAccount({ rows: false });
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+      const before = await restored(target.tenant.tenantKey);
+      await recalculateAccount(db.em(), before.key);
+
+      expect(await restored(target.tenant.tenantKey)).toMatchObject({ balance: '1234.5600', opening: '1234.5600' });
+    });
+
+    it('keeps the row balances of one in another currency when the exchange-rate job converts it', async () => {
+      const owner = await syncedAccount({ currency: 'USD' });
+      const em = db.em();
+      em.create(ExchangeRate, { date: new Date('2026-01-01T00:00:00Z'), fromCurrency: await currencyFor(em, 'USD'), rate: 0.9, toCurrency: await currencyFor(em, 'EUR') }, { partial: true });
+      await em.flush();
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+      const { accountsRebuilt } = await reconvertFx(db.em());
+
+      expect(accountsRebuilt).toBeGreaterThan(0);
+      expect(await restored(target.tenant.tenantKey)).toMatchObject({ balance: '1234.5600', rows: ['1157.9000', '1234.5600'] });
+    });
+  });
+
+  it('opens an account so a purchase in another currency counts what it cost, or nothing while not converted', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    // The bank said 961.75, after 42.50 USD that cost 38.25 EUR and 10 USD it gave no rate for.
+    Object.assign(owner.account, { balance: 961.75, openingBalance: 961.75, openingBalanceDate: new Date('2026-02-10T00:00:00Z') });
+    for (const [amount, converted, day] of [[-42.5, -38.25, '2026-02-01'], [-10, null, '2026-02-02']] as const) {
+      const row = await addTransaction(em, owner, { amount, currency: usd, date: new Date(`${day}T00:00:00Z`), status: 'BOOKED' });
+      Object.assign(row, { appuserCurrencyKey: owner.currency, appuserSettlementAmount: converted, balance: 961.75, fxStatus: converted === null ? FxStatus.MISSING : FxStatus.EXACT, nordigenInternalTransactionId: `simplefin:${day}` });
+    }
+    await em.flush();
+    await linkToSimplefin(em, owner, owner.account.accountKey);
+    const target = await emptyHousehold(db.em());
+
+    await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+    const account = await db.em().findOneOrFail(Account, { tenantKey: { tenantKey: target.tenant.tenantKey } }, { filters: false });
+    expect([account.balance, account.openingBalance]).toEqual([961.75, 1000]);
+    for (let run = 0; run < 2; run += 1) await recalculateAccount(db.em(), account.accountKey);
+    const after = await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
+    expect([after.balance, after.openingBalance]).toEqual([961.75, 1000]);
+  });
+
+  it('restores a rate and a price to the last decimal the server stored', async () => {
+    const { asset, owner } = await richHousehold(db.em());
+    const em = db.em();
+    const [usd, eur] = [await currencyFor(em, 'USD'), await currencyFor(em, 'EUR')];
+    const values = [1 / 0.9166, 1 / 8_100_001.7, Number.MIN_VALUE];
+    values.forEach((value, index) => {
+      const date = new Date(Date.UTC(2026, 4, index + 1));
+      em.create(ExchangeRateOverride, { date, fromCurrency: usd, rate: value, tenantKey: owner.tenant, toCurrency: eur }, { partial: true });
+      em.create(FinancialAssetPriceOverride, { currencyKey: usd, date, financialAssetKey: asset, price: index === 0 ? 100 / 3 : value, tenantKey: owner.tenant }, { partial: true });
+    });
+    await em.flush();
+    const target = await emptyHousehold(db.em());
+
+    await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+    const stored = async (tenantKey: number) => db.em().getConnection().execute<{ value: string }[]>(
+      `select date, rate::text as value from exchange_rate_override where tenant_key = ? union all
+       select date, price::text from financial_asset_price_override where tenant_key = ? order by date, value`, [tenantKey, tenantKey]);
+    const source = await stored(owner.tenant.tenantKey);
+    expect(source.map((row) => row.value)).toContain('33.333333333333336');
+    expect(await stored(target.tenant.tenantKey)).toEqual(source);
   });
 
   describe('exchange-rate and price overrides', () => {
@@ -822,6 +1029,76 @@ describe('household restore', () => {
       const rows = await db.em().getConnection().execute<{ financial_asset_key: number; symbol: string }[]>(
         'select fa.financial_asset_key, fa.symbol from financial_transaction ft join financial_asset fa using (financial_asset_key) where ft.tenant_key = ? order by ft.transaction_date', [target.tenant.tenantKey]);
       expect(rows).toEqual([{ financial_asset_key: asset.financialAssetKey, symbol: 'AAPL' }]);
+    });
+
+    it('keeps each holding on its own listing when another has the same ISIN', async () => {
+      const { asset, owner } = await richHousehold(db.em());
+      const em = db.em();
+      const eur = await em.findOneOrFail(Currency, { code: 'EUR' });
+      const second = em.create(FinancialAsset, { currencyKey: eur, financialAssetTypeKey: asset.financialAssetTypeKey, isin: asset.isin, name: 'Second listing', symbol: 'APC.XETRA' }, { partial: true });
+      await em.flush();
+      const connection = em.getConnection();
+      await connection.execute("update financial_transaction set financial_asset_key = ? where tenant_key = ? and quantity = 1", [second.financialAssetKey, owner.tenant.tenantKey]);
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      const listings = (tenantKey: number) => connection.execute<{ symbol: string }[]>(
+        'select fa.symbol, ft.quantity::text from financial_transaction ft join financial_asset fa using (financial_asset_key) where ft.tenant_key = ? order by ft.transaction_date, ft.quantity', [tenantKey]);
+      const source = await listings(owner.tenant.tenantKey);
+      expect(new Set(source.map((row) => row.symbol))).toEqual(new Set(['AAPL', 'APC.XETRA']));
+      expect(await listings(target.tenant.tenantKey)).toEqual(source);
+    });
+
+    describe("a symbol this server has for another security, by its ISIN", () => {
+      /** The export's AAPL trades, on a server where AAPL has another ISIN. */
+      async function reused() {
+        const { asset, owner } = await richHousehold(db.em());
+        const parsed = await parsedExportOf(scopeOf(owner));
+        const em = db.em();
+        const catalogued = await em.findOneOrFail(FinancialAsset, { financialAssetKey: asset.financialAssetKey });
+        catalogued.isin = 'US0000000002';
+        await em.flush();
+        return { asset: catalogued, parsed, target: await emptyHousehold(db.em()) };
+      }
+      const traded = (tenantKey: number) => db.em().getConnection().execute<{ symbol: string }[]>(
+        'select distinct fa.symbol from financial_transaction ft join financial_asset fa using (financial_asset_key) where ft.tenant_key = ?', [tenantKey]);
+
+      it('goes to the security with the ISIN', async () => {
+        const { asset, parsed, target } = await reused();
+        const em = db.em();
+        em.create(FinancialAsset, { currencyKey: asset.currencyKey, financialAssetTypeKey: asset.financialAssetTypeKey, isin: 'US0378331005', name: 'Renamed', symbol: 'RENAMED' }, { partial: true });
+        await em.flush();
+
+        await restore(scopeOf(target), parsed);
+
+        expect(await traded(target.tenant.tenantKey)).toEqual([{ symbol: 'RENAMED' }]);
+      });
+
+      it('is left out and listed when no security here has the ISIN, the market-data lookup included', async () => {
+        const { parsed, target } = await reused();
+        DI.em = db.orm.em.fork();
+
+        const { summary } = await restore(scopeOf(target), parsed, { deps: { resolveAsset: resolveCatalogueAsset } });
+
+        expect(await traded(target.tenant.tenantKey)).toEqual([]);
+        expect(summary.warnings).toContainEqual({ code: 'assets_left_out', count: 1, values: ['AAPL'] });
+      });
+    });
+
+    it('leaves out and lists a rule whose every account was deleted, rather than widening it', async () => {
+      const em = db.em();
+      const { dollars, owner } = await richHousehold(em);
+      const rule = await em.findOneOrFail(Rule, { name: 'Groceries rule', tenantKey: owner.tenant });
+      rule.conditions = [{ field: 'account', operator: 'in', values: [dollars.accountKey] }, { field: 'merchant', operator: 'contains', value: 'corner' }];
+      dollars.deletedAt = new Date();
+      await em.flush();
+      const target = await emptyHousehold(db.em());
+
+      const { summary } = await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Groceries rule'] });
+      expect((await db.em().find(Rule, { tenantKey: target.tenant })).map((row) => row.name)).toEqual(['Merchant rule']);
     });
 
     it('never adds to the shared asset catalogue from the file, so no other household sees anything new', async () => {

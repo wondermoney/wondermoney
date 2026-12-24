@@ -24,6 +24,15 @@ export type TransactionViewModel = Readonly<{
   currency: string | null
   settlementAmount: number | null
   settlementCurrency: string | null
+  /** `settlementAmount` with its sign. */
+  storedAmount: number | null
+  /** The amount before any edit, signed: an edit keeps its direction. Null when the row has none. */
+  uneditedAmount: number | null
+  /**
+   * The account's currency, when the row is in another one and could not be converted to it: the
+   * editor then asks what the account was charged.
+   */
+  chargedCurrency: string | null
   balance: number | null
   balanceCurrency: string | null
   convertedBalance: number | null
@@ -59,7 +68,7 @@ export type TransactionViewModel = Readonly<{
   synthetic: boolean
   /** The row's lead mark: category, transfer arrows, or the institution on the opening row. */
   mark?: EntityMarkSource
-  /** The merchant's avatar, which leads the row in place of `mark`; null keeps `mark`. */
+  /** The merchant's avatar, shown with the row's details; null when it has none. */
   merchantAvatar?: MerchantAvatarSource | null
   /**
    * How `amount` was converted. `missing`: there is no `amount`; show the original (signed) one it
@@ -84,6 +93,7 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       converted: primaryAmount,
       original: transaction.editedSettlementAmount ?? transaction.settlementAmount,
       fromCurrency: transaction.settlementCurrencyKey?.code,
+      isTransaction: true,
       toCurrency: transaction.appuserCurrencyKey?.code,
     })
     // A row with no converted amount still has a sign: its original amount's.
@@ -113,6 +123,10 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
         ? Math.abs(transaction.editedSettlementAmount)
         : transaction.settlementAmount == null ? null : Math.abs(transaction.settlementAmount),
       settlementCurrency: transaction.settlementCurrencyKey?.code ?? null,
+      storedAmount: transaction.editedSettlementAmount ?? transaction.settlementAmount ?? null,
+      uneditedAmount: transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? null,
+      chargedCurrency: transaction.fxStatus === 'missing' && transaction.bankSynced !== true && transaction.settlementCurrencyKey != null && transaction.settlementCurrencyKey.code !== transaction.accountKey.currencyKey.code
+        ? transaction.accountKey.currencyKey.code : null,
       balance: transaction.balance ?? null,
       balanceCurrency: transaction.accountKey.currencyKey.code,
       convertedBalance: transaction.appuserCurrencyBalance ?? null,

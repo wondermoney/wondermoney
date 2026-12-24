@@ -39,21 +39,36 @@ permissions:
   contents: read
 
 concurrency:
-  group: landing-image-${{ github.event_name == 'schedule' && 'refs/heads/main' || github.ref }}
+  group: landing-image-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Schedules run on the default branch (develop), but the daily refresh rebuilds released code and
+  # deploys it, and the production environment only accepts main. So the schedule starts this
+  # workflow again on main.
+  daily-refresh:
+    if: github.repository == 'wondermoney/wondermoney' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the daily build on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run landing-image.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   image:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          # Schedules run on the default branch (develop), but refresh released code.
-          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
       - name: Identify the checked-out source
         id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -70,7 +85,7 @@ jobs:
           load: true
           tags: landing-smoke:${{ steps.source.outputs.sha }}
           build-args: |
-            LANDING_DAILY_SNAPSHOTS=${{ github.event_name != 'pull_request' && (github.event_name == 'schedule' || github.ref == 'refs/heads/main' || inputs.refresh_daily) && '1' || '0' }}
+            LANDING_DAILY_SNAPSHOTS=${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || inputs.refresh_daily) && '1' || '0' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=landing
           cache-to: type=gha,scope=landing,mode=max
@@ -83,17 +98,58 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the verified build
+        id: publish
         if: github.event_name != 'pull_request'
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
           REGISTRY_IMAGE: ghcr.io/${{ github.repository_owner }}/wondermoney-landing
-          PUBLISH_MAIN: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/main' || inputs.promote }}
+          PUBLISH_MAIN: ${{ github.ref == 'refs/heads/main' || inputs.promote }}
         run: |
           set -euo pipefail
-          image="$REGISTRY_IMAGE:build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tag="build-${SOURCE_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          image="$REGISTRY_IMAGE:$tag"
           docker tag "landing-smoke:$SOURCE_SHA" "$image"
           docker push "$image"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [ "$PUBLISH_MAIN" = "true" ]; then
             docker tag "$image" "$REGISTRY_IMAGE:main"
             docker push "$REGISTRY_IMAGE:main"
           fi
+
+  # Runs the image built above in production. The job does nothing until the repository variable
+  # COOLIFY_PRD_LANDING_UUID holds the Coolify application's UUID.
+  deploy:
+    needs: image
+    if: >-
+      github.repository == 'wondermoney/wondermoney' && github.ref == 'refs/heads/main'
+      && github.event_name != 'pull_request' && vars.COOLIFY_PRD_LANDING_UUID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    env:
+      SITEMAP_URL: https://wonder.money/sitemap-index.xml
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # Search engines hear about the pages this deploy changes (packages/indexnow/deploy.ts).
+      # None of its steps can fail the deploy.
+      - uses: actions/setup-node@v7.2.0
+        continue-on-error: true
+        with:
+          node-version: 26.13.1
+      - name: Keep the live sitemap
+        continue-on-error: true
+        run: node packages/indexnow/deploy.ts save "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"
+      - name: Deploy via Coolify
+        env:
+          DEPLOY_API_BASE: ${{ secrets.DEPLOY_API_BASE }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ vars.COOLIFY_PRD_LANDING_UUID }}
+          IMAGE_TAG: ${{ needs.image.outputs.tag }}
+        run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" "landing site"
+      - name: Submit the changed pages to IndexNow
+        continue-on-error: true
+        run: node packages/indexnow/deploy.ts submit "$SITEMAP_URL" "$RUNNER_TEMP/sitemap.json"

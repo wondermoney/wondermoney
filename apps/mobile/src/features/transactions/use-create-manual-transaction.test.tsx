@@ -4,10 +4,11 @@ import type { ReactNode } from 'react'
 
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { createFetchTransport } from '@/lib/api/fetch-transport'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 
-import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, useCreateManualTransaction } from './use-create-manual-transaction'
+import { classifyManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -17,6 +18,22 @@ jest.mock('@/lib/telemetry/error-reporting', () => ({ captureError: jest.fn() })
 const frozen = { accountId: 7, payload: { transactionDate: '2026-07-19T12:00:00.000Z', transactionTypeId: '3', settlementAmount: '12.50', settlementCurrencyId: '151', transactionMerchantId: 9 } } as const
 
 describe('useCreateManualTransaction', () => {
+  it('refreshes linked goals, reports, insights and card matches after a new transaction', async () => {
+    const client = new QueryClient()
+    const affected = [
+      ['goals', 12], ['goal', 12, 4], ['insights', 12, 'current'], ['reports', 12, 'cashflow'],
+      ['reports', 12, 'budget-vs-actual'], ['installment-plans', 12, 'suggestions', 7],
+    ]
+    const keys = [...affected, ['goals', 11], ['reports', 11, 'cashflow'], ['installment-plans', 11, 'list', 7]]
+    seedQueries(client, keys)
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const hook = await renderHook(() => useCreateManualTransaction(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync(frozen) })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
+    await hook.unmount(); client.clear()
+  })
+
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it.each([
@@ -94,6 +111,10 @@ describe('useCreateManualTransaction', () => {
     expect(classifyManualTransactionFailure(new ApiError('http', 503))).toBe('unknown')
     expect(classifyManualTransactionFailure(new ApiError('http', 422))).toBe('validation')
     expect(classifyManualTransactionFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
-    expect(isManualTransactionAffectedQuery(['account', 11, 7], 12)).toBe(false)
+  })
+
+  it('tells an amount no exchange rate converts apart from other rejected details', () => {
+    expect(classifyManualTransactionFailure(new ApiError('http', 422, { serverCode: 'account_amount_required' }))).toBe('charged-amount')
+    expect(classifyManualTransactionFailure(new ApiError('http', 422))).toBe('validation')
   })
 })

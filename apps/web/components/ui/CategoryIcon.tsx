@@ -67,6 +67,7 @@ import {
   Receipt,
   Shield,
   ShieldCheck,
+  ShieldQuestionMark,
   Shirt,
   ShoppingBag,
   ShoppingCart,
@@ -218,6 +219,8 @@ export const getCategoryIconByIconName = (icon: string): LucideIcon => {
       return Flame;
     case "shield":
       return Shield;
+    case "shield-question":
+      return ShieldQuestionMark;
     case "shield-check":
       return ShieldCheck;
     case "zap":
@@ -225,6 +228,7 @@ export const getCategoryIconByIconName = (icon: string): LucideIcon => {
     case "phone":
       return Phone;
     case "droplet":
+    case "water":
       return Droplet;
     case "smile":
       return Smile;

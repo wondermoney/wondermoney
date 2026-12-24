@@ -67,6 +67,7 @@ function CategoryBRegimeCalculator() {
           onChange={(value) => update("revenue", value)}
           min={0}
           max={CATEGORY_B_MAX_AMOUNT}
+          kind="amount"
           step={500}
           prefix="€"
           error={errorFor("revenue")}
@@ -90,6 +91,7 @@ function CategoryBRegimeCalculator() {
           onChange={(value) => update("expenses", value)}
           min={0}
           max={CATEGORY_B_MAX_AMOUNT}
+          kind="amount"
           step={100}
           prefix="€"
           error={errorFor("expenses")}
@@ -118,6 +120,7 @@ function CategoryBRegimeCalculator() {
           onChange={(value) => update("accountant", value)}
           min={0}
           max={CATEGORY_B_MAX_AMOUNT}
+          kind="amount"
           step={50}
           prefix="€"
           error={errorFor("accountant")}

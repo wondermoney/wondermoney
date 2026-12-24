@@ -5,9 +5,13 @@ import { useMemo } from "react";
 
 import Text from "@/components/ui/Typography/Text";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
-import type { HoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
+import {
+  type HoldingPositionSummary,
+  isUnvaluedCertificate,
+} from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 export function HoldingPositionMetrics({
@@ -32,6 +36,10 @@ export function HoldingPositionMetrics({
   // Needs the active locale, so it lives inside the component.
   const formatMaybeCurrency = (value: number | null, currency: string) =>
     value === null ? "—" : formatCurrency(value, currency);
+  const formatMaybePrice = (value: number | null, currency: string) =>
+    value === null
+      ? "—"
+      : formatCurrency(value, currency, unitPriceDigits(value, currency));
   const isCash = summary.type.toLowerCase() === "cash";
   const isSavingsCertificate =
     summary.type.toLowerCase() === "savings certificate";
@@ -47,7 +55,13 @@ export function HoldingPositionMetrics({
             label: t("current-value"),
             value: formatMaybeCurrency(summary.currentValue, summary.currency),
             helper:
-              summary.currentValue === null ? t("position-data-pending") : null,
+              summary.currentValue === null
+                ? t(
+                    isUnvaluedCertificate(summary)
+                      ? "portfolio-certificate-not-valued"
+                      : "position-data-pending",
+                  )
+                : null,
           },
           {
             label: t("currency"),
@@ -77,11 +91,11 @@ export function HoldingPositionMetrics({
           },
           {
             label: t("average-cost"),
-            value: formatMaybeCurrency(summary.averageCost, summary.currency),
+            value: formatMaybePrice(summary.averageCost, summary.currency),
           },
           {
             label: t("price"),
-            value: formatMaybeCurrency(summary.currentPrice, summary.currency),
+            value: formatMaybePrice(summary.currentPrice, summary.currency),
             helper:
               summary.currentPrice === null
                 ? summary.symbolUnrecognised

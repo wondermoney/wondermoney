@@ -49,7 +49,6 @@
     "reports": {
       "spendingByCategory": {
         "title": "Spending by category",
-        "subtitle": "Where your money went over the period.",
         "total": "Total spent",
         "viewTransactions": "See the transactions behind this total",
         "noData": {
@@ -59,11 +58,11 @@
       },
       "cashflow": {
         "title": "Cash flow",
-        "subtitle": "Income vs expenses over time.",
         "income": "Income",
         "expenses": "Expenses",
         "net": "Net",
-        "trailingNetAverage": "Trailing 3-month net average",
+        "trailingNetAverage": "Average, last 3 months",
+        "lead": "Money in less money out in this period",
         "partial": {
           "monthToDate": "Month to date",
           "partialMonth": "Partial month",
@@ -77,7 +76,6 @@
       },
       "sankey": {
         "title": "Cash flow Sankey",
-        "subtitle": "From income, through categories, into accounts.",
         "legendIncome": "Income",
         "legendCategory": "Category",
         "legendAccount": "Account",
@@ -95,7 +93,6 @@
       },
       "netWorthHistory": {
         "title": "Net worth over time",
-        "subtitle": "Your total assets minus liabilities, month by month.",
         "assets": "Assets",
         "liabilities": "Liabilities",
         "netWorth": "Net worth",
@@ -151,7 +148,6 @@
       },
       "monthComparison": {
         "title": "Compare months",
-        "subtitle": "What changed between two months, category by category.",
         "baseMonth": "Month",
         "compareMonth": "Compared with",
         "metric": "Metric",
@@ -162,7 +158,6 @@
         "change": "Change",
         "category": "Category",
         "viewTransactions": "See the transactions behind this amount",
-        "largestChanges": "The chart shows the {count} largest changes; the table lists every category.",
         "noData": {
           "title": "No spending in either month",
           "description": "Try two other months, or check that accounts are connected."

@@ -148,6 +148,7 @@ function SavingsGoalCalculatorContent() {
               onChange={edit(setGoalAmount)}
               min={0}
               max={SAVINGS_GOAL_LIMITS.maxAmount}
+              kind="amount"
               step={500}
               prefix={"€"}
               helpText={t(k("goalAmountHelp"))}
@@ -161,6 +162,7 @@ function SavingsGoalCalculatorContent() {
             onChange={edit(setStartingSavings)}
             min={0}
             max={SAVINGS_GOAL_LIMITS.maxAmount}
+            kind="amount"
             step={100}
             prefix={"€"}
             helpText={t(k("startingSavingsHelp"))}
@@ -174,6 +176,7 @@ function SavingsGoalCalculatorContent() {
               onChange={edit(setMonthlyContribution)}
               min={0}
               max={SAVINGS_GOAL_LIMITS.maxAmount}
+              kind="amount"
               step={25}
               prefix={"€"}
               helpText={t(k("monthlyContributionHelp"))}

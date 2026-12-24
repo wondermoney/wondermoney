@@ -5,7 +5,7 @@ import React, { useCallback, useMemo } from "react";
 
 import { type ChartConfig, ChartTooltip } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
-import { Spinner } from "@/components/ui/Spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
 import usePortfolioPerformance, {
   type PortfolioBenchmarkReadinessStatus,
@@ -287,20 +287,16 @@ const PortfolioBenchmarkChart: React.FC<PortfolioBenchmarkChartProps> = ({
   };
 
   return (
-    <div className="py-1">
+    <div>
       {isLoading ? (
-        <div className="flex h-[300px] items-center justify-center">
-          <Spinner />
-        </div>
+        <Skeleton className="h-64" aria-hidden="true" />
       ) : !shouldShowChart ? (
-        <div className="flex h-[300px] items-center justify-center px-6 text-center">
-          <div className="max-w-sm space-y-2">
-            <p className="text-muted-foreground text-sm">{emptyState}</p>
-          </div>
-        </div>
+        <p className="text-muted-foreground max-w-prose text-sm">
+          {emptyState}
+        </p>
       ) : (
         <div className="space-y-2">
-          <div className="h-[300px]">
+          <div className="h-64">
             <AreaLineChartBase
               data={chartData}
               xKey="x"
@@ -315,7 +311,7 @@ const PortfolioBenchmarkChart: React.FC<PortfolioBenchmarkChartProps> = ({
                   label: benchmarkLabel,
                 },
               }}
-              className="h-full"
+              className="aspect-auto h-full w-full"
               xFormatter={(value) =>
                 formatChartDate(value as string | number | Date)
               }

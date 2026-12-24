@@ -102,13 +102,13 @@ const trades = {
   hasNextPage: false,
 };
 
-function renderModal() {
+function renderModal(shown: PortfolioHolding = holding) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
       <PortfolioHoldingDetailsModal
         isOpen
         closeModal={() => {}}
-        holding={holding}
+        holding={shown}
         portfolioId="7"
       />
     </NextIntlClientProvider>,
@@ -184,4 +184,35 @@ test("filters a holding's activity on the server by asset ID, type and portfolio
   assert.deepEqual(queries.request.types, ["SELL"]);
   await act(async () => queries.table.onPortfolioFilterChange?.(["7"]));
   assert.deepEqual(queries.request.portfolioIds, [7]);
+});
+
+test("says a savings certificate with no value can't be valued, not that it is on its way", () => {
+  queries.totals = { data: undefined, isError: true, isLoading: false };
+  queries.transactions = trades;
+
+  const { container } = renderModal({
+    ...holding,
+    financialAssetSymbol: "CA-SERIE-C",
+    financialAssetType: "Savings Certificate",
+  });
+
+  const text = container.textContent ?? "";
+  assert.ok(text.includes(enMessages["portfolio-certificate-not-valued"]));
+  assert.ok(!text.includes(enMessages["position-data-pending"]));
+  assert.ok(!text.includes(enMessages["market-data-unavailable"]));
+});
+
+test("says a savings certificate of another series is waiting for its value", () => {
+  queries.totals = { data: undefined, isError: true, isLoading: false };
+  queries.transactions = trades;
+
+  const { container } = renderModal({
+    ...holding,
+    financialAssetSymbol: "CA-SERIE-F",
+    financialAssetType: "Savings Certificate",
+  });
+
+  const text = container.textContent ?? "";
+  assert.ok(!text.includes(enMessages["portfolio-certificate-not-valued"]));
+  assert.ok(text.includes(enMessages["position-data-pending"]));
 });

@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getCategoryDisplayName } from "@/lib/utils/categories";
 import { formatShortDateForLocale } from "@/lib/utils/formatDate";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 /** How many diff rows show before "Show all". A proposal can carry up to 100. */
 const COLLAPSED_ROWS = 5;
@@ -142,7 +143,10 @@ export default function AssistantProposalCard({
                 </span>
                 {change.transactionDate ? (
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {formatShortDateForLocale(change.transactionDate, locale)}
+                    {formatShortDateForLocale(
+                      transactionDisplayDate(change.transactionDate),
+                      locale,
+                    )}
                   </span>
                 ) : null}
               </div>

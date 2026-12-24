@@ -44,7 +44,7 @@ export function RecurringItemActions({
         type="button"
         size="sm"
         variant="outline"
-        className="min-h-11 2xl:min-h-9"
+        className="min-h-11 lg:min-h-9"
         aria-label={restoreAriaLabel}
         onClick={() => onRestore(recurringSeriesKey)}
         disabled={pending}
@@ -59,8 +59,8 @@ export function RecurringItemActions({
       <Button
         type="button"
         size="sm"
-        variant="outline"
-        className="min-h-11 2xl:min-h-9"
+        variant="ghost"
+        className="text-muted-foreground hover:text-foreground min-h-11 max-lg:-ml-3 lg:-mr-3 lg:min-h-9"
         aria-label={markNotRecurringAriaLabel}
         onClick={() => onDismiss(recurringSeriesKey)}
         disabled={pending}
@@ -78,7 +78,7 @@ export function RecurringItemActions({
         <Button
           type="button"
           size="sm"
-          className="min-h-11 2xl:min-h-9"
+          className="min-h-11 lg:min-h-9"
           aria-label={confirmAriaLabel}
           onClick={() => onConfirm(recurringSeriesKey)}
           disabled={pending}
@@ -91,7 +91,7 @@ export function RecurringItemActions({
           type="button"
           size="sm"
           variant="outline"
-          className="min-h-11 2xl:min-h-9"
+          className="min-h-11 lg:min-h-9"
           aria-label={dismissAriaLabel}
           onClick={() => onDismiss(recurringSeriesKey)}
           disabled={pending}

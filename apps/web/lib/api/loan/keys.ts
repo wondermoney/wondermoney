@@ -1,3 +1,6 @@
+/** A prefix of everything about one loan, whichever loan it is. */
+export const loanDetailsRootKey = ["loan"] as const;
+
 /**
  * The loan query keys. A loan is keyed by its numeric `loanKey`: a page that
  * reads its id from the route converts it once, since `["loan", "5"]` and the
@@ -8,7 +11,7 @@ export const loanKeys = {
   all: ["loans"] as const,
   overview: () => [...loanKeys.all, "overview"] as const,
   /** The loan, and a prefix of everything under it. */
-  detail: (loanId: number) => ["loan", loanId] as const,
+  detail: (loanId: number) => [...loanDetailsRootKey, loanId] as const,
   repayments: (loanId: number) =>
     [...loanKeys.detail(loanId), "repayments"] as const,
   repaymentCandidates: (loanId: number, filters: object = {}) =>

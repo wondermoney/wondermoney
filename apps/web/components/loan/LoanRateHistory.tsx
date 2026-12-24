@@ -32,6 +32,7 @@ import {
   formatDateInputValue,
   parseDateInputValue,
 } from "@/lib/loans/calendar-day";
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
@@ -90,7 +91,7 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
   const submit = async (values: FormValues) => {
     const body = {
       effectiveDate: values.effectiveDate,
-      annualInterestRateBps: Math.round(values.ratePercent * 100),
+      annualInterestRateBps: roundedHundredths(values.ratePercent),
     };
     try {
       if (editing)

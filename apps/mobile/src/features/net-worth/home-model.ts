@@ -1,3 +1,5 @@
+import type { BudgetPeriodDays } from '@wondermoney/shared/budget-period'
+import { isOverPlan, zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import type { TFunction } from 'i18next'
 
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
@@ -18,9 +20,6 @@ import type { NetWorthRowDto } from './net-worth-contract'
  * balance sheet behind it, each budget's month, cash flow and loan payments.
  * Pure functions over the responses the screens already read.
  */
-
-/** Half a cent: spending this close to the plan is on plan, not over it. */
-const OVER_PLAN_TOLERANCE = 0.005
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value))
 
@@ -48,14 +47,38 @@ export type NetWorthChanges = Readonly<{
   overHistory: NetWorthChange | null
 }>
 
-export type ResolvedHistoryPoint = Readonly<{ date: string; value: number }>
+export type ResolvedHistoryPoint = Readonly<{
+  date: string
+  value: number
+  /** False when the month's value leaves out something that could not be valued. */
+  isComplete?: boolean
+}>
 
 const monthKey = (iso: string) => iso.slice(0, 7)
+
+/** Months since year 0 of an ISO date, to tell neighbours apart. */
+export function monthOrdinal(date: string): number {
+  return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7))
+}
+
+/**
+ * Web's `comparableMonths`: those after the last one known only in part, or missing because nothing
+ * in it is known. Something counted since then may have had no value before, and its first price is
+ * no gain.
+ */
+function comparableMonths(points: readonly ResolvedHistoryPoint[]): readonly ResolvedHistoryPoint[] {
+  let start = 0
+  points.forEach((point, index) => {
+    if (point.isComplete === false) start = index + 1
+    else if (index > 0 && monthOrdinal(point.date) - monthOrdinal(points[index - 1]!.date) > 1) start = index
+  })
+  return points.slice(start)
+}
 
 /**
  * How far net worth has moved since the close of last month and since the
  * close of the oldest month in the history. `current` is today's figure, so
- * the change ends on the number the screen headlines.
+ * the change ends on the number the screen headlines, over the months it can be compared with.
  */
 export function netWorthChanges(points: readonly ResolvedHistoryPoint[] | null | undefined, current: number, today: Date): NetWorthChanges {
   if (!isFiniteNumber(current)) return { lastMonth: null, overHistory: null }
@@ -65,8 +88,9 @@ export function netWorthChanges(points: readonly ResolvedHistoryPoint[] | null |
     .filter((point) => typeof point?.date === 'string' && isFiniteNumber(point.value))
     .sort((a, b) => a.date.localeCompare(b.date))
   const change = (point: ResolvedHistoryPoint): NetWorthChange => ({ delta: current - point.value, since: point.date })
-  const lastMonth = [...sorted].reverse().find((point) => monthKey(point.date) === lastMonthKey)
-  const oldest = sorted[0]
+  const comparable = comparableMonths(sorted)
+  const lastMonth = [...comparable].reverse().find((point) => monthKey(point.date) === lastMonthKey)
+  const oldest = comparable[0]
   return {
     lastMonth: lastMonth ? change(lastMonth) : null,
     overHistory: oldest && monthKey(oldest.date) < lastMonthKey ? change(oldest) : null,
@@ -173,8 +197,6 @@ export type MonthSummary = Readonly<{
   overPlanCount: number
 }>
 
-const isOver = (spent: number, planned: number) => spent - planned > OVER_PLAN_TOLERANCE
-
 /**
  * The month's plan and spending from the budget month screen's own totals, and
  * how many lines are over plan: a subcategory over its own plan counts itself,
@@ -183,14 +205,15 @@ const isOver = (spent: number, planned: number) => spent - planned > OVER_PLAN_T
 export function monthSummary(budget: BudgetViewModel): MonthSummary {
   const planned = isFiniteNumber(budget?.totals?.planned) ? budget.totals.planned : 0
   const spent = isFiniteNumber(budget?.totals?.spent) ? budget.totals.spent : 0
-  const left = planned - spent
+  const currency = budget?.currencyCode ?? ''
+  const left = zeroIfUnshown(planned - spent, currency)
   let overPlanCount = 0
   for (const category of listOf(budget?.categories)) {
-    const overChildren = listOf(category.children).filter((child) => isOver(child.spent, child.planned)).length
+    const overChildren = listOf(category.children).filter((child) => isOverPlan(child.spent, child.planned, currency)).length
     overPlanCount += overChildren
-    if (overChildren === 0 && isOver(category.spent, category.planned)) overPlanCount += 1
+    if (overChildren === 0 && isOverPlan(category.spent, category.planned, currency)) overPlanCount += 1
   }
-  return { planned, spent, left, isOverspent: left < -OVER_PLAN_TOLERANCE, overPlanCount }
+  return { planned, spent, left, isOverspent: left < 0, overPlanCount }
 }
 
 export type MeasureGeometry = Readonly<{ plan: number; fill: number; over: number }>
@@ -207,10 +230,10 @@ export function measureGeometry(spent: number, planned: number): MeasureGeometry
   return { plan, fill, over }
 }
 
-/** Days after today in this month; today itself counts as gone. */
-export function daysLeftInMonth(today: Date): number {
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-  return daysInMonth - today.getDate()
+/** The days calendar month `year`-`month` covers, for a server that does not send a budget month's days. */
+export function calendarMonthDays(year: number, month: number): BudgetPeriodDays {
+  const day = (date: number) => new Date(date).toISOString().slice(0, 10)
+  return { firstDay: day(Date.UTC(year, month - 1, 1)), lastDay: day(Date.UTC(year, month, 0)) }
 }
 
 // ── Cash flow ──────────────────────────────────────────────────────────────

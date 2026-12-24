@@ -1,23 +1,22 @@
-import {
-  PageHeaderSkeleton,
-  StatCardsSkeleton,
-  TableSkeleton,
-} from "@/components/ui/PageSkeleton";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
+import { RowsSkeleton } from "@/components/ui/RuledSection";
+import { Skeleton } from "@/components/ui/skeleton";
 
-/**
- * DESIGN.md § 9 — a skeleton shaped like the page, not a spinner.
- *
- * This was a centred `<Spinner />`, which says only that something is
- * happening and then reflows the whole page when it stops. The metrics cards
- * and the accounts list have known proportions; reserving them means nothing
- * moves when the data lands.
- */
+/** A skeleton shaped like the page, so nothing moves when the data lands. */
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton />
-      <StatCardsSkeleton count={4} />
-      <TableSkeleton rows={5} columns={3} />
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-10 w-44" />
+        </div>
+        <PageLeadSkeleton />
+      </div>
+      <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+        <RowsSkeleton rows={4} />
+        <RowsSkeleton rows={6} />
+      </div>
     </div>
   );
 }

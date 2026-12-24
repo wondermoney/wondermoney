@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -38,7 +39,7 @@ function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsVi
   const unavailable = t('assetDetail.unavailable')
   const formatMoney = useFormatMoney()
   const hideMoney = useHideMoneyText()
-  const amount = (value: number) => formatMoney(value, { locale, currency })
+  const amount = (value: number) => formatMoney(value, { locale, currency, ...unitPriceDigits(value, currency) })
   const weekRangeText = data.fiftyTwoWeekLow !== null && data.fiftyTwoWeekHigh !== null
     ? `${amount(data.fiftyTwoWeekLow)} – ${amount(data.fiftyTwoWeekHigh)}`
     : unavailable
