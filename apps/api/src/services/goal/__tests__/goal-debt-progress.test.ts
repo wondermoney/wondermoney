@@ -310,7 +310,7 @@ describe('what is still owed on a debt goal', () => {
     await expect(summaryAfterRestore({ appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey })).resolves.toEqual(summary);
   });
 
-  it.each(['already included', 'deleted', 'refunded'])('is behind while money is owed this month, after spending on a payment that was %s', async (kind) => {
+  it.each(['already included', 'refunded'])('is behind while money is owed this month, after spending on a payment that was %s', async (kind) => {
     const household = await seedHousehold(db.em());
     const goal = await debtGoal(household, { targetDate: new Date('2026-10-31T00:00:00Z') });
     setDay(4);
@@ -318,7 +318,6 @@ describe('what is still owed on a debt goal', () => {
     if (kind === 'already included') await goal.enterBalance(1000);
     const payment = await goal.pay(400, 4);
     await goal.link(payment);
-    if (kind === 'deleted') await remove(goal, payment);
     if (kind === 'refunded') {
       const refund = await addTransaction(db.em(), household, { amount: 400, date: dateOf(4), status: 'BOOKED' });
       await linkReimbursement(db.em(), goal.context, refund.transactionKey, { amount: 400, expenseTransactionKey: payment.transactionKey });
@@ -327,6 +326,17 @@ describe('what is still owed on a debt goal', () => {
     await expect(goal.summary()).resolves.toMatchObject({ monthlyShortfall: 400, remainingToTarget: 400, requiredMonthlyContribution: 1000, status: 'behind' });
     await goal.assign(400);
     await expect(goal.summary()).resolves.toMatchObject({ monthlyShortfall: 0, remainingToTarget: 0, status: 'funded' });
+  });
+
+  it('reads as before the payment once it is deleted', async () => {
+    const goal = await debtGoal(await seedHousehold(db.em()), { targetDate: new Date('2026-10-31T00:00:00Z') });
+    setDay(4);
+    await goal.assign(400);
+    const before = await goal.summary();
+    const payment = await goal.pay(400, 4);
+    await goal.link(payment);
+    await remove(goal, payment);
+    await expect(goal.summary()).resolves.toEqual(before);
   });
 
   it('restores spending without its payment from a file older than its amount as before', async () => {
@@ -498,7 +508,7 @@ describe('what is still owed on a debt goal', () => {
   it('counts a typed payment once when it is deleted and the bank\'s copy is linked', async () => {
     const goal = await debtGoal(await seedHousehold(db.em()));
     setDay(3);
-    await goal.assign(800);
+    await goal.assign(400);
     const typed = await goal.pay(400, 3);
     await goal.link(typed);
     await remove(goal, typed);
@@ -508,7 +518,7 @@ describe('what is still owed on a debt goal', () => {
 
   it('takes a balance as the first one when the only payment was deleted', async () => {
     const goal = await debtGoal(await seedHousehold(db.em()), { currentBalance: undefined });
-    await goal.assign(800);
+    await goal.assign(400);
     const typed = await goal.pay(400, 0);
     await goal.link(typed);
     await remove(goal, typed);
@@ -549,6 +559,9 @@ describe('what is still owed on a debt goal', () => {
     await linkReimbursement(db.em(), goal.context, refund.transactionKey, { amount: 400, expenseTransactionKey: payment.transactionKey });
     await expect(standing(goal)).resolves.toMatchObject({ owed: 1000 });
     await remove(goal, payment);
+    // The goal has its money back: it lowers the debt only while it stays reserved.
+    await expect(standing(goal)).resolves.toMatchObject({ owed: 600 });
+    await goal.moveOut(400);
     await expect(standing(goal)).resolves.toMatchObject({ owed: 1000 });
   });
 
@@ -639,8 +652,8 @@ describe('what is still owed on a debt goal', () => {
     const payments: Payment[] = [];
     // `includes` is the last day in the entered balance: the day before the goal was created, at first.
     let [book, day, includes, reserve] = [1000, FIRST_DAY, FIRST_DAY - 1, 0];
-    // Of the month so far: what was put in, what was spent on rows since deleted, and what was missing when it began.
-    let [month, putIn, lost, missingAtStart] = [0, 0, 0, 1000];
+    // Of the month so far: what was put in, and what was missing when it began.
+    let [month, putIn, missingAtStart] = [0, 0, 1000];
     const steps: string[] = [];
     const enter = async () => {
       includes = day;
@@ -658,7 +671,7 @@ describe('what is still owed on a debt goal', () => {
     let before = { missing: 1000, owed: 1000 };
     const advance = (days: number) => {
       setDay(day += days);
-      if (month === 0 && day >= NOVEMBER) [month, putIn, lost, missingAtStart] = [1, 0, 0, before.missing];
+      if (month === 0 && day >= NOVEMBER) [month, putIn, missingAtStart] = [1, 0, before.missing];
     };
     for (let step = 0; step < 60; step += 1) {
       // A payment the balance includes, re-dated after it was linked, would count as new if linked again.
@@ -729,11 +742,11 @@ describe('what is still owed on a debt goal', () => {
       } else if (action === 9 && payments.length > 0) {
         const payment = changed[pick(changed.length)]!;
         payments.splice(payments.indexOf(payment), 1);
-        if (payment.funding !== null && payment.month === month) lost += payment.funded;
+        if (payment.funding !== null) reserve += payment.funded;
         await remove(goal, payment.row);
         const kind = pick(2);
         if (kind === 0 && payment.amount > 0) {
-          // The bank's copy replaces a typed row. Its money is still out of the goal until that is linked.
+          // The bank's copy replaces a typed row. Its money is back in the goal until that is linked.
           const copyDay = payment.entered ? Math.min(payment.day, includes) : payment.day + pick(2);
           payments.push({ ...payment, day: copyDay, funded: 0, funding: null, row: await goal.pay(payment.amount, copyDay, payment.row.accountKey), settled: false });
           steps.push(`replace ${payment.amount} of day ${payment.day} with day ${copyDay}`);
@@ -755,7 +768,7 @@ describe('what is still owed on a debt goal', () => {
 
       // What the month needs: the debt before its payments, less the reserve it began with.
       const ofMonth = payments.filter((payment) => payment.funding !== null && payment.month === month);
-      const reserveAtStart = reserve + sum(ofMonth, (payment) => payment.funded) + lost - putIn;
+      const reserveAtStart = reserve + sum(ofMonth, (payment) => payment.funded) - putIn;
       const debtAtStart = book + sum(isNew, (payment) => payment.amount - (payment.month === month ? 0 : told(payment)))
         + sum(ofMonth.filter((payment) => payment.settled && !payment.known), told);
       // A row put right shows that more was missing all along.
