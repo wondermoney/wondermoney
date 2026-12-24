@@ -12,8 +12,9 @@ import type { EntityManager } from '@mikro-orm/core';
  *
  * Whoever locks more than one transaction locks their accounts first, because a balance rebuild
  * writes an account's rows in an order of its own, not by key. Holding the account, it can. Two
- * writers of rows without an account take those in key order. A writer of one transaction (a split,
- * the AI) may lock just that row, as long as it asks for no account or other transaction after it.
+ * writers of rows without an account take those in key order. A writer of one transaction (the AI)
+ * may lock just that row, as long as it asks for no account or other transaction after it. A split
+ * and a reimbursement don't follow this yet: their audit row asks for the account last.
  * One that finds an account locked before the advisory lock, or the reverse, must cap its wait
  * (`rematchTransfersAfterEdit`).
  *
