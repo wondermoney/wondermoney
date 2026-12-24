@@ -1,0 +1,44 @@
+---
+title: WonderMoney 1.37.1
+description: Imports that no longer skip real payments and trades, and balances, budgets, goals and reports that show the right figures.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.1)
+
+## Upgrading
+
+[Back up the database](/en/docs/self-hosting/upgrade-and-backup) first. Three migrations apply when the API starts, and they keep every existing row. There are no new settings.
+
+- Don't upgrade while a backup is being restored. Until the old API and worker have been replaced, adding a watchlist symbol fails on them.
+- Thirty days after someone deletes their account, the daily clean-up now erases more of their personal rows, for good. Accounts deleted earlier are included.
+- API clients can no longer create or edit a trade with a future date.
+
+## Worth checking
+
+- **Skipped payments and trades:** import the old file again to add the ones that were left out. If you already typed a missing trade in by hand, remove it first or it will be there twice.
+- **YNAB amounts 1,000 times too small:** delete those transactions before you import the file again.
+- **Accounts restored from a backup by an earlier version:** they are not repaired. Correct the account's opening balance, or restore the backup again.
+- **Figures that can change:** spending rises where a deleted loan had left a link behind, and debt goals that have spent money or have a deadline are worked out again.
+
+## Fixes
+
+- **Statement imports:** equal payments on the same day all import, a single signed debit/credit column no longer turns income into spending, and rows with an unreadable amount are listed instead of disappearing. More YNAB, OFX and QIF files are read correctly.
+- **Bank sync:** balances stay right after you import older rows, your edits stay when a pending payment books, and a deleted account stays deleted until you connect the bank again.
+- **Portfolio:** broker files bring in every part of an order. History counts savings certificates and cash, trades keep the day you picked, and oversold positions can be corrected.
+- **Budgets:** suggestions fit categories that are not monthly, days left follow each budget's own month, and one email that fails no longer stops the others.
+- **Bills and cards:** the balance forecast includes foreign-currency and pending bills. Changing a card's closing or due day moves its open installments.
+- **Goals:** a debt goal keeps its progress after you pay the debt from it, and this month's contributions count once.
+- **Receipts:** a scanned receipt keeps its currency and notes, and the form for adding a transaction always opens empty.
+- **Hidden transactions:** they keep their links to loans, refunds, tags and bills.
+- **Groups and households:** a group with a deleted expense can be deleted again, and each household has its own watchlist.
+- **AI categorization:** it uses only categories you still have, and no longer gets stuck behind transfers and withdrawals.
+- **Reports:** months, trends and links match their figures, and dates use your language.
+- **Backups:** restoring one brings back the right balances, holdings and rules.
+
+## Mobile app
+
+The fixes reach the iOS and Android app 1.0.22 as an automatic update. Reports, budgets and Home insights update right after you change a transaction, and privacy mode also hides rule amounts, group shares and settlement suggestions.
+
+## Thanks to
+
+- @nip10
