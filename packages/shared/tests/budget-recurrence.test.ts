@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, isOverPlan, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
+import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, isOverPlan, shareInSmallestAmounts, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -93,9 +93,38 @@ describe('unitPriceDigits', () => {
     [null, 3250.5, {}],
     ['JPY', 0.000012, { maximumFractionDigits: 8 }],
     ['EUR', -0.012, { maximumFractionDigits: 5 }],
+    ['EUR', 1e-30, { maximumFractionDigits: 20 }],
     ['EUR', 0, {}],
     ['EUR', null, {}],
   ])('gives a %s price of %s the decimals it is quoted with', (currency, price, expected) => {
     expect(unitPriceDigits(price, currency)).toEqual(expected);
+  });
+});
+
+describe('shareInSmallestAmounts', () => {
+  const share = (total: number, weights: number[], decimals: number) =>
+    shareInSmallestAmounts(BigInt(Math.round(total * 10_000)), weights.map(BigInt), decimals).map((part) => Number(part) / 10_000);
+
+  it('gives one leftover smallest amount to the largest weight, the first of equals', () => {
+    expect(share(10, [1, 1, 1], 2)).toEqual([3.34, 3.33, 3.33]);
+    expect(share(10, [1, 2], 2)).toEqual([3.33, 6.67]);
+    expect(share(90.01, [3333, 6667], 2)).toEqual([30, 60.01]);
+  });
+
+  it('keeps what is below a smallest amount on the largest weight', () => {
+    expect(share(100.25, [1, 1], 0)).toEqual([50.25, 50]);
+  });
+
+  it('adds up exactly and never goes below zero', () => {
+    for (const decimals of [0, 2, 3]) {
+      const unit = 10 ** -decimals;
+      for (const weights of [[1, 1, 1, 1, 1, 1, 1], [70, 6, 6, 6, 6, 6], [1, 2, 3, 4, 5, 6, 7, 8], [999, 1, 1, 1, 1, 1]]) {
+        for (let units = weights.length; units <= 300; units++) {
+          const parts = shareInSmallestAmounts(BigInt(Math.round(units * unit * 10_000)), weights.map(BigInt), decimals);
+          expect(Number(parts.reduce((sum, part) => sum + part, BigInt(0)))).toBe(Math.round(units * unit * 10_000));
+          expect(parts.every((part) => part >= BigInt(0))).toBe(true);
+        }
+      }
+    }
   });
 });

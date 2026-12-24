@@ -1,7 +1,6 @@
-import { currencyDecimals } from '@wondermoney/shared';
+import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared';
 import { Big } from 'big.js';
 
-import { allocateProRata } from '@service/transaction/category-lines';
 import { BadRequestError, ERROR_CODE } from '@utils/errors';
 import { big, toNumber } from '@utils/money';
 
@@ -16,10 +15,10 @@ import { big, toNumber } from '@utils/money';
  * currency, and the shares always add up to the transaction's amount exactly:
  *
  * - **equal**: the amount over the people, each rounded half away from zero to the currency's
- *   smallest amount (a cent, a whole yen, a fils), the remainder on the first person
- *   (`allocateProRata`);
+ *   smallest amount (a cent, a whole yen, a fils), what that leaves over or takes too much
+ *   handed out one smallest amount at a time from the first person (`shareInSmallestAmounts`);
  * - **percentages**: each person's percentage (more than 0, at most 2 decimals, together exactly
- *   100) of the amount, rounded the same way, the remainder on the largest percentage;
+ *   100) of the amount, rounded the same way, the difference handed out from the largest percentage;
  * - **amounts**: each person's amount as entered (positive, at most 4 decimals, the money columns'
  *   scale), which must add up to the whole; it takes the transaction's sign.
  *
@@ -104,6 +103,16 @@ const PERCENT_SCALE = 2;
 
 const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.EXPENSE_GROUP_SHARES_INVALID);
 
+/**
+ * `total` shared out by `weights`, which have its sign or are all positive, in smallest amounts of
+ * `decimals` decimals: {@link shareInSmallestAmounts} on the money columns' units.
+ */
+export function shareSigned(total: Big, weights: Big[], decimals: number): number[] {
+  const units = (value: Big) => BigInt(value.abs().times(10 ** AMOUNT_SCALE).toFixed(0));
+  return shareInSmallestAmounts(units(total), weights.map(units), decimals)
+    .map((share) => toNumber(big(share.toString()).div(10 ** AMOUNT_SCALE).times(total.s), AMOUNT_SCALE));
+}
+
 /** Share `total` (the transaction's signed amount, in `currencyCode`) out between `shares` by `method`. See the module comment. */
 export function computeShares(total: number, method: SplitMethod, shares: ShareInput[], currencyCode: string): ComputedShare[] {
   const whole = big(total);
@@ -115,7 +124,7 @@ export function computeShares(total: number, method: SplitMethod, shares: ShareI
 
   let amounts: number[];
   if (method === 'equal') {
-    amounts = allocateProRata(whole, shares.map(() => 1), scale);
+    amounts = shareSigned(whole, shares.map(() => new Big(1)), scale);
   } else if (method === 'percentages') {
     const percentages = shares.map((share) => {
       if (share.percentage === undefined) throw invalid('Every person needs a percentage');
@@ -124,7 +133,7 @@ export function computeShares(total: number, method: SplitMethod, shares: ShareI
       return value;
     });
     if (!percentages.reduce((sum, value) => sum.plus(value), new Big(0)).eq(100)) throw invalid('The percentages must make 100');
-    amounts = allocateProRata(whole, percentages, scale);
+    amounts = shareSigned(whole, percentages, scale);
   } else {
     amounts = shares.map((share) => {
       if (share.amount === undefined) throw invalid('Every person needs an amount');

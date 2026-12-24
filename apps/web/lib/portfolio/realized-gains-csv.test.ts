@@ -132,3 +132,13 @@ test.each([
     expected.map(Number),
   );
 });
+
+test.each([
+  ["JPY", -0.4, "0"],
+  ["EUR", -0.004, "0.00"],
+  ["KWD", -0.0004, "0.000"],
+])("a loss too small to show in %s is written without a sign", (currencyCode, realizedGain, expected) => {
+  const [row] = realizedGainsCsvRows([disposal({ currencyCode, realizedGain })], labels);
+
+  assert.equal(row![labels.realizedGain], expected);
+});

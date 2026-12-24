@@ -65,6 +65,14 @@ it('shows how much of a reduced settlement counted on the group balance', async 
   expect(view.getByText(/Recorded €20\.00/)).toBeOnTheScreen()
 })
 
+it.each([[2, false], [0.4, true]])('says everyone is settled up only when they are (owed %d yen, no payments)', async (balance, settled) => {
+  const entry = { currencyCode: 'JPY', members: [{ memberKey: 1, balance, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }, { memberKey: 2, balance: -0.3, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }], payments: [] }
+  const { view } = await renderScreen(true, { ...loaded, balances: { expenseGroupKey: 4, currencies: [entry] } } as ExpenseGroupDetailState)
+
+  expect(view.queryAllByText('Everyone is settled up.')).toHaveLength(settled ? 1 : 0)
+  expect(view.queryAllByText('Suggested payments')).toHaveLength(settled ? 1 : 0)
+})
+
 describe('Edit group', () => {
   it('keeps a currency update made elsewhere out of the name edit', async () => {
     const { view, refresh } = await renderScreen(true)

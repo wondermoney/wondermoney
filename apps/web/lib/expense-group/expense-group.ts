@@ -1,3 +1,7 @@
+import {
+  currencyDecimals,
+  shareInSmallestAmounts,
+} from "@wondermoney/shared/budget-recurrence";
 import { parseDecimal } from "@wondermoney/shared/decimal";
 
 import {
@@ -15,6 +19,7 @@ import type { Transaction } from "@/lib/api/account/useTransactions";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import type {
   CurrencyAmount,
+  CurrencyBalances,
   ExpenseGroup,
   ExpenseGroupMember,
   ExpenseGroupSplitMethod,
@@ -114,9 +119,9 @@ function parsePercent(
  * `method`, as the API would do it:
  *
  * - **equal**: the amount over the people, each rounded half up to the currency's
- *   smallest amount, the remainder on the first person;
+ *   smallest amount, the difference handed out one at a time from the first person;
  * - **percentages**: each person's percentage (more than 0, at most 2 decimals, together exactly
- *   100), rounded the same way, the remainder on the largest percentage (the first of equals);
+ *   100), rounded the same way, the difference handed out from the largest percentage;
  * - **amounts**: each person's amount as typed (a magnitude, at most 4 decimals), which must add
  *   up to the whole.
  *
@@ -138,12 +143,14 @@ export function previewShares(
   }
 
   if (method === "equal") {
-    const count = BigInt(people.length);
-    const each = roundedToStep(magnitude, count, step);
-    const first = magnitude - each * (count - 1n);
+    const amounts = shareInSmallestAmounts(
+      magnitude,
+      people.map(() => 1n),
+      currencyDecimals(currency),
+    );
     const shares = people.map((person, index) => ({
       memberKey: person.memberKey,
-      units: signOf * (index === 0 ? first : each),
+      units: signOf * amounts[index]!,
       error: null,
     }));
     const zero = shares.some((share) => share.units * signOf <= 0n);
@@ -159,18 +166,11 @@ export function previewShares(
 
     let amounts: (bigint | null)[] = parsed.map(() => null);
     if (readable && remaining === 0n) {
-      let largest = 0;
-      parsed.forEach((p, index) => {
-        if (p.hundredths! > parsed[largest]!.hundredths!) largest = index;
-      });
-      amounts = parsed.map((p) =>
-        roundedToStep(magnitude * p.hundredths!, WHOLE_PERCENT, step),
+      amounts = shareInSmallestAmounts(
+        magnitude,
+        parsed.map((p) => p.hundredths!),
+        currencyDecimals(currency),
       );
-      const others = amounts.reduce<bigint>(
-        (sum, value, index) => (index === largest ? sum : sum + value!),
-        0n,
-      );
-      amounts[largest] = magnitude - others;
     } else if (readable) {
       // Not yet 100: each share as it would be, for the preview.
       amounts = parsed.map((p) =>
@@ -297,6 +297,16 @@ export function balanceStatus(amount: number, currency: string): BalanceStatus {
   const value = amountToUnits(amount);
   if (abs(value) < smallestAmount(currency)) return "settled";
   return value > 0n ? "owed" : "owes";
+}
+
+/** Whether every member reads as settled in this currency. */
+export function everyoneSettled({
+  currencyCode,
+  members,
+}: Pick<CurrencyBalances, "currencyCode" | "members">): boolean {
+  return members.every(
+    ({ balance }) => balanceStatus(balance, currencyCode) === "settled",
+  );
 }
 
 /** The currencies where the viewer is not square, in the API's order. */

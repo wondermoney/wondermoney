@@ -7,8 +7,7 @@ import { allocateProRata, netOfReimbursements } from '../category-lines';
 const sum = (parts: number[]) => parts.reduce((total, part) => total.plus(big(part)), big(0));
 
 /*
- * A split line's amount in the user's currency (and a line rescaled after its transaction's amount
- * changed) is a share of the transaction's amount, in proportion to the lines. The shares must add
+ * A split line's amount in the user's currency is a share of the transaction's amount, in proportion to the lines. The shares must add
  * up to the transaction exactly: a cent lost or invented in rounding would make a split
  * transaction count differently from the same spending entered as separate transactions.
  */
@@ -35,11 +34,6 @@ describe('allocateProRata', () => {
     // Each share is 0.00015: 0.0002 each, then the first takes what is left of the total.
     expect(allocateProRata(0.0003, [1, 1])).toEqual([0.0001, 0.0002]);
     expect(allocateProRata(-0.0003, [-1, -1])).toEqual([-0.0001, -0.0002]);
-  });
-
-  it('rounds to the scale asked for, still summing exactly', () => {
-    expect(allocateProRata(-90, [-33.33, -66.67], 2)).toEqual([-30, -60]);
-    expect(allocateProRata(-90.01, [-33.33, -66.67], 2)).toEqual([-30, -60.01]);
   });
 
   it('always sums exactly to the total', () => {

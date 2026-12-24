@@ -3,7 +3,6 @@ import { transactionFixture } from '@/features/transactions/test-fixtures'
 import { ApiError } from '@/lib/api/errors'
 
 import {
-  allocateByWeights,
   balanceStanding,
   canLinkSettlement,
   canSplitWithGroup,
@@ -47,6 +46,12 @@ describe('sharing an amount', () => {
     expect(previewShares('percentages', units(equalTotal), people('33.33'), 'en', currency).lines[0]?.units).toBe(units(equal[1] === '333' ? '333' : equal[1]!))
   })
 
+  it('shares yen between more people than divide it one yen apart, never refused', () => {
+    const preview = previewShares('equal', units('-20'), people('', '', '', '', '', '', '', ''), 'en', 'JPY')
+    expect(preview.lines.map((line) => line.units)).toEqual(['2', '2', '2', '2', '3', '3', '3', '3'].map(units))
+    expect(preview.problem).toBeNull()
+  })
+
   it('takes positive amounts that must add up to the whole, saying what is left', () => {
     expect(previewShares('amounts', units('-60'), people('25', '20'), 'en', 'EUR')).toMatchObject({ remaining: units('15'), problem: 'unassigned' })
     expect(previewShares('amounts', units('-60'), people('40', '30'), 'en', 'EUR')).toMatchObject({ remaining: units('-10'), problem: 'over-assigned' })
@@ -81,11 +86,6 @@ describe('sharing an amount', () => {
   it('needs an amount and someone to share it with', () => {
     expect(previewShares('equal', null, people(''), 'en', 'EUR').problem).toBe('no-amount')
     expect(previewShares('equal', units('-10'), [], 'en', 'EUR').problem).toBe('no-people')
-  })
-
-  it('allocates by weights with the remainder on the largest weight, the first of equals', () => {
-    expect(allocateByWeights(units('10'), [1n, 2n], 'EUR')).toEqual([units('3.33'), units('6.67')])
-    expect(allocateByWeights(units('1'), [1n, 1n, 1n], 'EUR')).toEqual([units('0.34'), units('0.33'), units('0.33')])
   })
 
   it('builds the request lines for each method', () => {
@@ -141,7 +141,7 @@ describe('transactions and groups', () => {
 })
 
 describe('balances in words', () => {
-  it('reads a balance as owed, owes or settled, ignoring less than a cent', () => {
+  it('reads a balance as owed, owes or settled, in euros', () => {
     expect(balanceStanding(30, 'EUR')).toBe('owed')
     expect(balanceStanding(-0.5, 'EUR')).toBe('owes')
     expect(balanceStanding(0.004, 'EUR')).toBe('settled')

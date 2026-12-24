@@ -69,6 +69,34 @@ describe('sharing a transaction out', () => {
     expect(amounts(computeShares(-100, 'amounts', [{ amount: 33.34, memberKey: 1 }, { amount: 66.66, memberKey: 2 }], 'JPY'))).toEqual([-33.34, -66.66]);
   });
 
+  it.each([
+    ['JPY', -20, 8, [-2, -2, -2, -2, -3, -3, -3, -3]],
+    ['JPY', 14, 10, [2, 2, 2, 2, 1, 1, 1, 1, 1, 1]],
+    ['EUR', -10, 6, [-1.66, -1.66, -1.67, -1.67, -1.67, -1.67]],
+    ['KWD', -0.02, 8, [-0.002, -0.002, -0.002, -0.002, -0.003, -0.003, -0.003, -0.003]],
+  ])('hands %s %d between %d out one smallest amount at a time', (currency, total, people, expected) => {
+    expect(amounts(computeShares(total, 'equal', Array.from({ length: people }, (_, index) => ({ memberKey: index + 1 })), currency))).toEqual(expected);
+  });
+
+  it('gives everyone an equal share whenever there is one smallest amount each', () => {
+    for (const currency of ['JPY', 'EUR', 'KWD']) {
+      const unit = { EUR: 0.01, JPY: 1, KWD: 0.001 }[currency]!;
+      for (let people = 1; people <= 20; people++) {
+        for (let units = people; units <= 60; units++) {
+          const total = big(units).times(unit).toNumber();
+          const parts = amounts(computeShares(total, 'equal', Array.from({ length: people }, (_, index) => ({ memberKey: index + 1 })), currency));
+          expect(sumMoney(parts)).toBe(total);
+          expect(big(Math.max(...parts)).minus(Math.min(...parts)).lte(unit)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('takes nothing from a share of one smallest amount while a larger one can give', () => {
+    const shares = [70, 6, 6, 6, 6, 6].map((percentage, index) => ({ memberKey: index + 1, percentage }));
+    expect(amounts(computeShares(-10, 'percentages', shares, 'JPY'))).toEqual([-5, -1, -1, -1, -1, -1]);
+  });
+
   it('always adds up to the transaction exactly', () => {
     for (const total of [-0.07, -1, -10.01, -333.33, -1000.0001, 12.34]) {
       for (const people of [1, 2, 3, 6, 7]) {

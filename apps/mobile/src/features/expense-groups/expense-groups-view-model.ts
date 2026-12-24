@@ -1,3 +1,5 @@
+import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared/budget-recurrence'
+
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
 import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
@@ -71,29 +73,13 @@ function readMagnitude(text: string, locale: string, { positiveOnly = false } = 
 }
 
 /**
- * Shares `magnitude` by `weights` as the API does (`allocateProRata`): each share rounded half up
- * to `currency`'s smallest amount, and the remainder on the largest weight, the first of equals.
- */
-export function allocateByWeights(magnitude: bigint, weights: readonly bigint[], currency: string | null): bigint[] {
-  const step = smallestAmount(currency ?? '')
-  const total = weights.reduce((sum, weight) => sum + weight, 0n)
-  if (weights.length === 0 || total === 0n) return weights.map(() => 0n)
-  const shares = weights.map((weight) => roundDiv(magnitude * weight, total * step) * step)
-  let largest = 0
-  weights.forEach((weight, index) => { if (weight > weights[largest]!) largest = index })
-  const others = shares.reduce((sum, share, index) => (index === largest ? sum : sum + share), 0n)
-  shares[largest] = magnitude - others
-  return shares
-}
-
-/**
  * The live preview of sharing `totalUnits` (the transaction's signed amount) between `lines`:
  *
- * - **equal**: the amount over the people, rounded to `currency`'s smallest amount, the remainder
- *   on the first person;
+ * - **equal**: the amount over the people, rounded to `currency`'s smallest amount, the
+ *   difference handed out one at a time from the first person;
  * - **amounts**: positive amounts, at most four decimals, adding up to the whole amount;
  * - **percentages**: each more than 0 with at most two decimals, together exactly 100; each share
- *   rounded the same way and the remainder on the largest percentage.
+ *   rounded the same way, the difference handed out from the largest percentage.
  *
  * No share may come out at zero.
  */
@@ -104,7 +90,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   if (lines.length === 0) return empty('no-people')
 
   if (method === 'equal') {
-    const units = allocateByWeights(magnitude, lines.map(() => 1n), currency)
+    const units = shareInSmallestAmounts(magnitude, lines.map(() => 1n), currencyDecimals(currency ?? ''))
     return {
       lines: units.map((value) => ({ units: value, percent: null, error: null })),
       remaining: 0n,
@@ -136,7 +122,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   const step = smallestAmount(currency ?? '')
   const readable = percents.every((line) => line.percent !== null)
   const units = readable && remaining === 0n
-    ? allocateByWeights(magnitude, percents.map((line) => line.percent!), currency)
+    ? shareInSmallestAmounts(magnitude, percents.map((line) => line.percent!), currencyDecimals(currency ?? ''))
     : percents.map((line) => (line.percent === null ? null : roundDiv(magnitude * line.percent, WHOLE_PERCENT * step) * step))
   const results = percents.map((line, index) => ({ units: units[index] ?? null, percent: line.percent, error: line.error }))
   return { lines: results, remaining, problem: problemOf(results, remaining) }
@@ -270,6 +256,11 @@ export function balanceStanding(balance: number, currency: string): BalanceStand
   const units = amountToUnits(balance)
   if (abs(units) < smallestAmount(currency)) return 'settled'
   return units > 0n ? 'owed' : 'owes'
+}
+
+/** Whether every member reads as settled in this currency. */
+export function everyoneSettled({ currencyCode, members }: Readonly<{ currencyCode: string; members: readonly Readonly<{ balance: number }>[] }>): boolean {
+  return members.every(({ balance }) => balanceStanding(balance, currencyCode) === 'settled')
 }
 
 export type PaymentWording = Readonly<{

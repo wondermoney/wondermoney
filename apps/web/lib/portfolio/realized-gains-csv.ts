@@ -34,9 +34,14 @@ export function realizedGainsCsvColumns(labels: RealizedGainsCsvLabels) {
   ];
 }
 
-/** The amounts' decimals: the currency's own, 2 when it is not known. */
-const decimals = (disposal: RealizedDisposal) =>
-  currencyDecimals(disposal.currencyCode ?? "");
+/**
+ * An amount with its currency's decimals, 2 when that is not known. One that rounds to zero has no
+ * sign: "-0" is not a loss.
+ */
+function amountText(amount: number, { currencyCode }: RealizedDisposal) {
+  const text = amount.toFixed(currencyDecimals(currencyCode ?? ""));
+  return Number(text) === 0 ? text.replace("-", "") : text;
+}
 
 /** A UTC calendar day, as sales are dated and the year filter reads them. */
 const utcDay = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
@@ -56,9 +61,13 @@ export function realizedGainsCsvRows(
     [labels.asset]: neutralizeCsvFormula(disposal.symbol),
     [labels.name]: neutralizeCsvFormula(disposal.financialAssetName),
     [labels.quantity]: numberToPlainDecimal(disposal.quantity),
-    [labels.proceeds]: disposal.proceeds.toFixed(decimals(disposal)),
-    [labels.costBasis]: disposal.costBasis?.toFixed(decimals(disposal)) ?? "",
-    [labels.realizedGain]: disposal.realizedGain?.toFixed(decimals(disposal)) ?? "",
+    [labels.proceeds]: amountText(disposal.proceeds, disposal),
+    [labels.costBasis]: disposal.costBasis === null
+        ? ""
+        : amountText(disposal.costBasis, disposal),
+    [labels.realizedGain]: disposal.realizedGain === null
+        ? ""
+        : amountText(disposal.realizedGain, disposal),
     [labels.currency]: neutralizeCsvFormula(disposal.currencyCode ?? ""),
     [labels.heldSince]: utcDay(disposal.holdingPeriodStart),
   }));

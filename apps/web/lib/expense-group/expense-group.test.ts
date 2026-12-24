@@ -50,14 +50,14 @@ test("equal: each share rounds to the cent, the remainder on the first person", 
   assert.equal(preview.remainingUnits, 0n);
 });
 
-test("equal: half a cent rounds up, and the first person absorbs it the other way", () => {
-  // 10 / 6 = 1.6666… → 1.67 each, the first takes 10 - 5 × 1.67 = 1.65.
+test("equal: half a cent rounds up, and the first people give the extra cents back", () => {
+  // 10 / 6 = 1.6666… → 1.67 each is 10.02, so the first two take a cent less.
   const preview = previewShares(
     units(10),
     "equal",
     [1, 2, 3, 4, 5, 6].map((key) => person(key)),
     "en", "EUR");
-  assert.deepEqual(amounts(preview), [1.65, 1.67, 1.67, 1.67, 1.67, 1.67]);
+  assert.deepEqual(amounts(preview), [1.66, 1.66, 1.67, 1.67, 1.67, 1.67]);
   // 0.05 / 2 = 0.025 → 0.03, the first 0.02.
   assert.deepEqual(
     amounts(previewShares(units(-0.05), "equal", [person(1), person(2)], "en", "EUR")),
@@ -195,6 +195,13 @@ test.each([
     );
   },
 );
+
+test("yen between more people than divide it: one yen apart, never refused", () => {
+  const people = [1, 2, 3, 4, 5, 6, 7, 8].map((key) => person(key));
+  const preview = previewShares(units(-20), "equal", people, "en", "JPY");
+  assert.deepEqual(amounts(preview), [-2, -2, -2, -2, -3, -3, -3, -3]);
+  assert.equal(preview.problem, null);
+});
 
 test("toShareRequest sends what each method needs, positive", () => {
   const people = [person(1, "20"), person(2, "30")];

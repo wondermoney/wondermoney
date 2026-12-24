@@ -339,6 +339,29 @@ describe('expense groups', () => {
       });
     });
 
+    it.each([
+      { change: -21, expected: [-2, -2, -2, -3, -3, -3, -3, -3], lines: Array.from({ length: 8 }, () => -2.5) },
+      // Less than ¥1 is left for the second: to the cent, as before, rather than losing the split.
+      { change: -40, expected: [-39.6, -0.4], lines: [-99, -1] },
+    ])('keeps a yen expense in its group when a sync changes its amount to $change', async ({ change, expected, lines }) => {
+      const { reconcileSplitsWithAmount } = await import('@service/transaction/transaction-split.service');
+      const { TransactionAuditActorType } = await import('@entity/TransactionAuditLog');
+      const { group, household, you } = await setup();
+      const currency = await currencyFor(db.em(), 'JPY');
+      const account = await addAccount(db.em(), household, { currency, name: 'Yen' });
+      const expense = await addTransaction(db.em(), household, { account, amount: lines.reduce((sum, line) => sum + line, 0), currency, date: JULY_10, status: 'BOOKED' });
+      const members = [you];
+      while (members.length < lines.length) members.push(await addExpenseGroupMember(db.em(), actorOf(household), group.expenseGroupKey, { name: `Friend ${members.length}` }));
+      await shareGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, { method: 'amounts', paidByMemberKey: you.expenseGroupMemberKey, shares: members.map((member, index) => ({ amount: -lines[index]!, memberKey: member.expenseGroupMemberKey })), transactionKey: expense.transactionKey });
+
+      const em = db.em();
+      const row = await em.findOneOrFail(Transaction, { transactionKey: expense.transactionKey }, { filters: false });
+      row.settlementAmount = change;
+      await em.flush();
+      expect(await reconcileSplitsWithAmount(em, row, { actorType: TransactionAuditActorType.SYNC, source: 'test' })).toBe('rescaled');
+      expect((await getGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, expense.transactionKey)).shares.map((share) => share.amount)).toEqual(expected);
+    });
+
     it('keeps balances per currency', async () => {
       const { alice, group, household, you } = await setup();
       const usd = await currencyFor(db.em(), 'USD');
