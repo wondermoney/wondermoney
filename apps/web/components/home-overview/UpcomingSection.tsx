@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { DateBlock } from "@/components/ui/DateBlock";
+import { IconTile } from "@/components/ui/IconTile";
 import { Link } from "@/components/ui/Link";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import type { UpcomingPayment } from "@/lib/home/timeline";
@@ -60,12 +61,7 @@ export function UpcomingSection({
                   date={new Date(year, month - 1, day)}
                   tone={payment.overdue ? "overdue" : "default"}
                 />
-                <span
-                  aria-hidden="true"
-                  className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
-                >
-                  <Icon className="size-4.5" />
-                </span>
+                <IconTile icon={Icon} />
                 <div className="min-w-0 flex-1">
                   <Link
                     href={payment.href}

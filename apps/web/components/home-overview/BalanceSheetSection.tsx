@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { AccountMark } from "@/components/account/AccountMark";
 import { Amount } from "@/components/ui/Amount";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { IconTile } from "@/components/ui/IconTile";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -43,15 +44,7 @@ type MarkFor = (type: BalanceSheetType, row: BalanceSheetRow) => ReactNode;
 type CountedInName = (accountKey: number) => string | undefined;
 
 function GroupTile({ type }: { type: BalanceSheetType }) {
-  const Icon = GROUP_ICON[type];
-  return (
-    <span
-      aria-hidden="true"
-      className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg"
-    >
-      <Icon className="size-4.5" />
-    </span>
-  );
+  return <IconTile icon={GROUP_ICON[type]} />;
 }
 
 function Side({
