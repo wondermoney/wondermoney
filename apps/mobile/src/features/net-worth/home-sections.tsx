@@ -13,7 +13,7 @@ import { Icon } from '@/components/ui/icon'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
-import type { InsightDto, SpendingVsNormalFactsDto } from '@/features/insights/insights-contract'
+import type { InsightDto } from '@/features/insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -31,6 +31,7 @@ import {
   type BalanceSheetRow,
   type MonthSummary,
 } from './home-model'
+import { spendingInsightHref } from './spending-insight-link'
 
 /** A Home section loads, fails and retries on its own, as on web. */
 export type SectionState<T> =
@@ -639,16 +640,6 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
       </View>
     </View>
   )
-}
-
-/** The ledger opened on exactly the rows the card counted. */
-function spendingInsightHref(facts: SpendingVsNormalFactsDto): string {
-  const params = [
-    `fromDate=${encodeURIComponent(facts.fromDate)}`,
-    `toDate=${encodeURIComponent(facts.toDate)}`,
-    `categoryKeys=${encodeURIComponent(facts.categoryKeys.join(','))}`,
-  ]
-  return `/accounts/transactions?${params.join('&')}`
 }
 
 const styles = StyleSheet.create({

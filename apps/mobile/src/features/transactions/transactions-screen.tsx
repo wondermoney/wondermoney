@@ -41,7 +41,7 @@ import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
 import { TagChips, TagDot } from '@/features/tags/tag-chip'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import { InstallmentBadge, useInstallmentLabel } from '@/features/installments/installment-badge'
-import { formatTransactionDate, localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, localCalendarDay, localDayRange, rangeBoundDay } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, PRIVACY_MASK } from '@/lib/formatters/money-display'
@@ -201,7 +201,7 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 export function TransactionsScreen(props: Props) {
   const { filters } = props
   // The merchant text is left out: remounting while someone types would drop the keyboard.
-  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
+  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.timeZone ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
   // Held above the keyed content so changing a server filter from inside the
   // sheet (which remounts the content) does not snap the sheet shut.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -312,9 +312,10 @@ function TransactionsContent({
   const memberFilter = memberFilterAvailable ? filters.memberKeys?.[0] ?? null : null
   const advancedFilterCount = [filters.needsReview === true, filters.includeHidden === true, tagFilter.length > 0, memberFilter !== null, accountFilter !== null, categoryFilter !== null, typeFilter !== null, merchantFilter.trim() !== ''].filter(Boolean).length
   const [rangeOpen, setRangeOpen] = useState(false)
-  // A custom range is whole local days, so it reopens on the local days its bounds fall on.
-  const [customFromDraft, setCustomFromDraft] = useState<string | null>(period === 'custom' && filters.fromDate && filters.toDate ? localCalendarDay(filters.fromDate) : null)
-  const [customToDraft, setCustomToDraft] = useState<string | null>(period === 'custom' && filters.fromDate && filters.toDate ? localCalendarDay(filters.toDate) : null)
+  // A custom range is whole local days, so it reopens on the local days its bounds fall on; a
+  // link's own range reopens on the days of the calendar it was counted in.
+  const [customFromDraft, setCustomFromDraft] = useState<string | null>(period === 'custom' && filters.fromDate && filters.toDate ? rangeBoundDay(filters.fromDate, filters.timeZone) : null)
+  const [customToDraft, setCustomToDraft] = useState<string | null>(period === 'custom' && filters.fromDate && filters.toDate ? rangeBoundDay(filters.toDate, filters.timeZone) : null)
   const [customRangeError, setCustomRangeError] = useState<string | null>(null)
   // Row checkboxes only appear once someone asks to select: a box on every row
   // was a second control per transaction that most visits never use.
@@ -590,17 +591,19 @@ function TransactionsContent({
       const withoutDates = { ...filters }
       delete withoutDates.fromDate
       delete withoutDates.toDate
+      delete withoutDates.timeZone
       onFiltersChange(withoutDates)
       return
     }
-    onFiltersChange({ ...filters, ...presetRange(next) })
+    // A picked range is on the device's calendar, no longer a link's.
+    onFiltersChange({ ...filters, ...presetRange(next), timeZone: undefined })
   }
   const applyCustomRange = () => {
     try {
       const range = localDayRange(customFromDraft ?? '', customToDraft ?? '')
       setCustomRangeError(null)
       setRangeOpen(false)
-      onFiltersChange({ ...filters, fromDate: range.fromDate, toDate: range.toDate })
+      onFiltersChange({ ...filters, fromDate: range.fromDate, toDate: range.toDate, timeZone: undefined })
     } catch (error) {
       setCustomRangeError(error instanceof Error ? error.message : t('transactions.customRangeInvalid'))
     }
@@ -608,7 +611,7 @@ function TransactionsContent({
   const clearAllFilters = () => {
     setMerchantDraft('')
     setVisibleCount(50)
-    if (advancedFilterCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit })
+    if (advancedFilterCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit })
   }
   const toggleTagFilter = (tagKey: number) => {
     onFiltersChange({ ...filters, tagIds: tagFilter.includes(tagKey) ? tagFilter.filter((key) => key !== tagKey) : [...tagFilter, tagKey] })
@@ -1151,7 +1154,7 @@ function TransactionsContent({
             <Text tone="muted" variant="meta">{t(emptyMessage)}</Text>
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, timeZone: filters.timeZone, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />

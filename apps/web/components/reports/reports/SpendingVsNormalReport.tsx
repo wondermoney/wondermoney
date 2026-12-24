@@ -53,6 +53,7 @@ import {
   spendingVsNormalFill,
   spendingVsNormalTone,
 } from "@/lib/reports/spending-vs-normal";
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -153,7 +154,10 @@ export function SpendingVsNormalReport() {
 
   const transactionsHref = useCallback(
     (categoryKey: string) => {
-      const { fromDate, toDate } = monthKeyDateRange(month);
+      const { fromDate, toDate } = monthKeyDateRange(
+        month,
+        filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
+      );
       const counted = [
         categoryKey,
         ...(childKeysByParent.get(categoryKey) ?? []),

@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
 import { ManualTransactionScreen, type ManualTransactionScreenProps } from './manual-transaction-screen'
 
@@ -127,6 +128,19 @@ describe('manual transaction screen', () => {
     expect(submit).toHaveBeenCalledTimes(1)
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ accountId: 7, payload: expect.objectContaining({ transactionTypeId: '3', settlementAmount: '12.50', settlementCurrencyId: '151', transactionMerchantId: 9, categoryId: '4', description: 'Lunch' }) }))
     view.unmount()
+  })
+
+  describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('with the phone in %s', (zone) => {
+    inTimeZone(zone)
+
+    it('reviews the entry on the day it is dated', async () => {
+      const { view } = await renderScreen()
+      const today = new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date())
+      await completeRequiredFields(view)
+      await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+      expect(view.getByText(today)).toBeOnTheScreen()
+      view.unmount()
+    })
   })
 
   it('evaluates an arithmetic expression typed into the amount', async () => {

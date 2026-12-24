@@ -48,11 +48,16 @@ import {
   CURRENCY_TRIGGER_CLASS,
 } from "@/lib/utils/currency-field";
 import { getCurrencySymbol } from "@/lib/utils/currencySymbol";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 import { CategoryComboBoxForm } from "../CategoryComboBoxForm";
 import { TagPicker } from "../tags/TagPicker";
 import { TransactionTemplateDialog } from "./TransactionTemplateDialog";
 import { TransactionTemplatesMenu } from "./TransactionTemplatesMenu";
+
+/** The day a receipt was read as, in local time: the API pins one with no time to noon UTC. */
+const receiptDate = (value: Date | string) =>
+  transactionDisplayDate(new Date(value).toISOString().slice(0, 10));
 
 interface AccountTransactionAddFormProps {
   accounts: Account[];
@@ -85,7 +90,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     defaultValues: {
       accountId: defaultAccountId,
       transactionDate: ocrData?.transactionDate
-        ? new Date(ocrData?.transactionDate)
+        ? receiptDate(ocrData.transactionDate)
         : new Date(),
       settlementAmount: ocrData?.settlementAmount
         ? Number(ocrData.settlementAmount)

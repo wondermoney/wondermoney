@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MERCHANT_NAME_READ_MAX_LENGTH } from '@/features/merchants/merchant-contract'
 import { freezeTagIds } from '@/features/tags/tags-contract'
 import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
+import { dateOnlyTransactionDate } from '@/lib/dates/transaction-date'
 
 const positiveId = z.number().int().positive().safe()
 const boundedName = z.string().trim().min(1).max(200)
@@ -132,11 +133,11 @@ const todayDateOnly = (now: Date): string => {
 
 const parsePastOrPresentDate = (value: string, now: Date): string => {
   const parsed = dateOnly.parse(value)
-  const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > todayDateOnly(now)) {
+  const transactionDate = dateOnlyTransactionDate(parsed)
+  if (transactionDate === null || parsed > todayDateOnly(now)) {
     throw new Error('Transaction date must be a real, nonfuture date.')
   }
-  return instant.toISOString()
+  return transactionDate
 }
 
 /** Resolves form values into the exact mixed string/number API body and drops all deferred fields. */

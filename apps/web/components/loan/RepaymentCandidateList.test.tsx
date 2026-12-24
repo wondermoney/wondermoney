@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LoanRepaymentCandidate } from "@/lib/api/loan/types";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import en from "../../messages/en/loans.json";
 import es from "../../messages/es/loans.json";
@@ -122,4 +123,19 @@ it("leaves out a reason code it doesn't know, and says so when none is left", ()
 
   renderCandidate({ ...candidate, reasons: ["new_server_reason"] });
   expect(screen.getByText("No reasons provided")).toBeTruthy();
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  it("shows a date with no time on its own day", () => {
+    renderCandidate({
+      ...candidate,
+      transaction: {
+        ...candidate.transaction,
+        transactionDate: "2026-07-05T00:00:00.000Z",
+      },
+    });
+    expect(screen.getByText(/^Jul 5/)).toBeTruthy();
+  });
 });

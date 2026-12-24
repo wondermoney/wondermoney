@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import {
   parseTransactionReportScope,
+  reportScopeRange,
   reportTransactionScope,
   transactionReportScopeHref,
 } from "./transaction-report-scope";
@@ -22,6 +23,7 @@ test("a report with default switches counts posted spending lines and no transfe
 
   assert.deepEqual(scope, {
     ...JULY,
+    timezone: "Europe/Lisbon",
     statuses: ["BOOKED"],
     excludeTransfers: true,
     excludeNonSpending: true,
@@ -32,6 +34,16 @@ test("a report with default switches counts posted spending lines and no transfe
     merchantKeys: [],
     memberCurrency: undefined,
   });
+});
+
+test("a report read without the viewer's time zone links to the days the API counted", () => {
+  const scope = reportTransactionScope({ ...JULY });
+  assert.ok(scope);
+
+  const link = parseTransactionReportScope(searchParamsOf(transactionReportScopeHref(scope)));
+  assert.ok(link);
+  // With no zone the list would compare a bank booking's UTC midnight as an instant.
+  assert.deepEqual(reportScopeRange(link), { ...JULY, timezone: "Europe/Lisbon" });
 });
 
 test("the pending and transfer switches widen the scope", () => {

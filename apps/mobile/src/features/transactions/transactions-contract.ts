@@ -185,6 +185,8 @@ export type TransactionReviewSummaryDto = z.infer<typeof transactionReviewSummar
 export type TransactionFilters = Readonly<{
   fromDate?: string
   toDate?: string
+  /** The calendar the range was counted in, when a link names one; absent, the device's. */
+  timeZone?: string
   needsReview?: boolean
   includeHidden?: boolean
   /** Tag keys; the server returns rows carrying any of them. */
@@ -221,7 +223,7 @@ export type TransactionDto = z.infer<typeof aggregateTransactionSchema>
  * `filter` a bulk change or delete takes for "every matching row". Unset filters are left out
  * (the API refuses a key it does not know, so nothing extra is sent).
  */
-export const transactionFilterParams = (filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone()): Record<string, string> => {
+export const transactionFilterParams = (filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone()): Record<string, string> => {
   const values: Record<string, string> = {}
   if (filters.fromDate) values.fromDate = String(Date.parse(filters.fromDate))
   if (filters.toDate) values.toDate = String(Date.parse(filters.toDate))
@@ -249,7 +251,7 @@ const encodeFilters = (filters: TransactionFilters, timeZone: string | undefined
 }
 
 /** `cursor`: the `nextCursor` of the page before; absent for the first page. */
-export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
+export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone(), cursor?: string) {
   return readEndpoint({
     method: 'GET',
     path: `/v1/account/transaction${encodeFilters(filters, timeZone, cursor)}`,
@@ -257,7 +259,7 @@ export function createAggregateTransactionsEndpoint(filters: TransactionFilters,
   })
 }
 
-export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
+export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone(), cursor?: string) {
   if (!Number.isSafeInteger(accountId) || accountId <= 0) throw new Error('A positive safe account id is required.')
   const query = encodeFilters(filters, timeZone, cursor)
   const joiner = query ? '&' : '?'

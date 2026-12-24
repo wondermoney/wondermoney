@@ -11,6 +11,7 @@ import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
+import { CHAIN_AMOUNT_SQL } from '@service/account/balance-series.service';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
@@ -23,7 +24,7 @@ import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortf
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
-import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, Money, subtractMoney, sumMoney } from '@utils/money';
 
@@ -843,8 +844,10 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * (`account_key, transaction_date DESC, transaction_key DESC` WHERE `deleted_at IS NULL`).
  *
  * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
- * day's bookings, which are stored at its UTC midnight: an account with one closes there instead,
- * since every running balance from it on includes money of the next day.
+ * day's bookings, which are stored at its UTC midnight, so the running balance of an evening entry
+ * includes them: their amounts (`CHAIN_AMOUNT_SQL`) come off it, as the balance charts leave them out
+ * (`balance-series.service.ts`). When one of those amounts is not known the account closes on its
+ * newest balance before them.
  *
  * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
  * account had no balance-carrying row at that point; the caller then falls back to its opening
@@ -871,25 +874,30 @@ async function prefetchAccountBalancesByPoint(
     from unnest(${points}::timestamptz[], ${nextDays}::timestamptz[], ${closes}::timestamptz[]) as p(point_date, next_day, close)
     cross join unnest(${accountKeys}::int[]) as a(account_key)
     cross join lateral (
-         select case when p.close > p.next_day and exists (
-           select 1
-           from "transaction" booking
-           where booking."account_key" = a.account_key
-             and booking."tenant_key" = ${tenant}
-             and booking."deleted_at" is null
-             and ${sql.raw(notExpiredTransactionSql('booking'))}
-             and booking."transaction_date" = p.next_day
-         ) then p.next_day else p.close end as before
-       ) closing
+         select coalesce(sum(booking.amount), 0) as amount, coalesce(bool_or(booking.amount is null), false) as unknown
+         from (
+           select ${CHAIN_AMOUNT_SQL} as amount
+           from "transaction" t
+           inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
+           where p.close > p.next_day
+             and t."account_key" = a.account_key
+             and t."tenant_key" = ${tenant}
+             and t."deleted_at" is null
+             and ${sql.raw(postedTransactionSql('t'))}
+             and t."transaction_date" = p.next_day
+         ) booking
+       ) next_day_bookings
     left join lateral (
-         select t."appuser_currency_balance"
+         select t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
            and t."tenant_key" = ${tenant}
            and t."deleted_at" is null
            and t."appuser_currency_balance" is not null
            and ${sql.raw(notExpiredTransactionSql('t'))}
-           and t."transaction_date" < closing.before
+           and t."transaction_date" < p.close
+           and t."transaction_date" <> p.next_day
+           and (t."transaction_date" < p.next_day or not next_day_bookings.unknown)
          order by t."transaction_date" desc, t."transaction_key" desc
          limit 1
        ) latest on true`.execute(sqlQuery(DI.em));
