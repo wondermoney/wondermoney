@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
@@ -69,9 +70,11 @@ export function useCreateTag() {
 }
 
 /** The tag list as the picker and filters read it. */
-export function toTagsState(query: { data?: { tags: readonly TagDto[] }; isLoading: boolean }): TagsState {
+export function toTagsState(query: ReturnType<typeof useTags>): TagsState {
   if (query.data) return { status: 'loaded', tags: query.data.tags }
-  return query.isLoading ? { status: 'loading' } : { status: 'error' }
+  if (query.isLoading || query.isFetching) return { status: 'loading' }
+  if (query.isNotFound || query.isAccessTransition) return { status: 'error' }
+  return { status: 'error', onRetry: () => { void query.refetch() } }
 }
 
 /**
@@ -117,10 +120,7 @@ export function useSetTransactionTags() {
       try {
         return await runtime.apiClient.write(createSetTransactionTagsEndpoint(transactionId), {
           body: { tagIds: frozen },
-          commit: () => {
-            // Every list that shows the row's tags, and the ones filtered by them.
-            void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'transactions' && query.queryKey[1] === runtime.epochId })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'labels') },
         })
       } finally {
         inFlight.current = false

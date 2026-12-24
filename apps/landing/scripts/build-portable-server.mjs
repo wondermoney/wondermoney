@@ -1,4 +1,4 @@
-// Generate the container's HTTP policy from the existing Vercel and Astro sources.
+// Generate the container's HTTP policy from redirects.json and Astro legacy redirects.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -21,10 +21,9 @@ export function routePattern(source) {
 }
 
 export function buildPortableServer() {
-  if (process.env.ASTRO_ADAPTER !== "node") return;
-  const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const { redirects } = JSON.parse(readFileSync(new URL("../redirects.json", import.meta.url), "utf8"));
   const legacy = getLegacyRedirects();
-  const rules = [...vercel.redirects, ...legacy.map((rule) => ({ ...rule, statusCode: 301 }))];
+  const rules = [...redirects, ...legacy.map((rule) => ({ ...rule, statusCode: 301 }))];
   const map = [];
   for (const rule of rules) {
     assert.equal(rule.statusCode, 301, "Extend the nginx policy before adding another redirect status");

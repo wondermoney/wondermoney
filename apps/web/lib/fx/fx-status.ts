@@ -56,6 +56,17 @@ export function transactionFxView(
     appuserCurrencyKey: { code: string };
   },
 ): FxView {
+  // The API marks a row in the user's own currency only for its purchase's
+  // currency: put in the account's at an old rate, or not yet.
+  if (
+    transaction.settlementCurrencyKey.code ===
+    transaction.appuserCurrencyKey.code
+  ) {
+    if (transaction.fxStatus === "missing") return { status: "missing" };
+    if (transaction.fxStatus === "provisional") {
+      return { status: "provisional", rateDate: transaction.fxRateDate ?? null };
+    }
+  }
   return fxViewOf(transaction, {
     converted: transaction.appuserSettlementAmount,
     fromCurrency: transaction.settlementCurrencyKey.code,

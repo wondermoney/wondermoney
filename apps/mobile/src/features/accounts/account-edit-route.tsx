@@ -68,7 +68,7 @@ export function AccountEditRoute() {
     onSaveSharing={async (value) => { if (accountId === null) return; await sharesMutation.mutateAsync({ accountId, value }) }}
     multiMember={members.multiMember}
     onSaveAccount={async (value) => { if (accountId === null) return; await mutation.mutateAsync({ accountId, value }) }}
-    onSaveCreditCard={async (value) => { if (accountId === null) return; await creditCardMutation.mutateAsync({ accountId, value }) }}
+    onSaveCreditCard={async (value, cycleChanged) => { if (accountId === null) return; await creditCardMutation.mutateAsync({ accountId, value, cycleChanged }) }}
     onDeleteAccount={async () => { if (accountId === null) return; await deleteMutation.mutateAsync(accountId); router.replace('/accounts' as Href) }}
   />
 }

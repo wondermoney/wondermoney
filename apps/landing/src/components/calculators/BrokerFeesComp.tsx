@@ -134,6 +134,7 @@ function BrokerFees() {
                 onChange={(value) => update("trades", value)}
                 min={0}
                 max={BROKER_FEES_LIMITS.maxTrades}
+                kind="whole"
                 step={1}
                 helpText={t(k("help.trades"))}
                 error={errors.includes("trades") ? t(k("errors.trades"), { max: String(BROKER_FEES_LIMITS.maxTrades) }) : undefined}
@@ -145,6 +146,7 @@ function BrokerFees() {
                 onChange={(value) => update("tradeAmount", value)}
                 min={0}
                 max={BROKER_FEES_LIMITS.maxTradeAmount}
+                kind="amount"
                 step={100}
                 prefix="€"
                 error={
@@ -160,6 +162,7 @@ function BrokerFees() {
                 onChange={(value) => update("portfolio", value)}
                 min={0}
                 max={BROKER_FEES_LIMITS.maxPortfolio}
+                kind="amount"
                 step={1000}
                 prefix="€"
                 helpText={t(k("help.portfolio"))}

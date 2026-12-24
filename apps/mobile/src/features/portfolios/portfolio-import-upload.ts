@@ -1,5 +1,7 @@
 import { File, UploadType } from 'expo-file-system'
 
+import { ApiError } from '@/lib/api/errors'
+
 /**
  * Puts the raw file bytes to a presigned URL (S3 PUT, matching web's upload mechanics —
  * core/api never returns `uploadFields`, only a `uploadHeaders`/`uploadMethod: 'PUT'` pair).
@@ -11,5 +13,5 @@ export async function uploadPortfolioImportFile(fileUri: string, uploadUrl: stri
     uploadType: UploadType.BINARY_CONTENT,
     headers: uploadHeaders,
   })
-  if (result.status < 200 || result.status >= 300) throw new Error(`Portfolio import upload failed with status ${result.status}`)
+  if (result.status < 200 || result.status >= 300) throw new ApiError('http', result.status)
 }

@@ -1,94 +1,98 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import React from "react";
 
 import { Amount } from "@/components/ui/Amount";
-import { Spinner } from "@/components/ui/Spinner";
+import { Section } from "@/components/ui/RuledSection";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useDividendIncome from "@/lib/api/portfolio/useDividendIncome";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
-interface PortfolioDividendIncomeProps {
-  portfolioId: number | null;
-  currency?: string;
-  /**
-   * The overview's member filter (`lib/household/member-attribution.ts`):
-   * the portfolios those members own. Absent for everyone, and for one
-   * portfolio.
-   */
-  memberKeys?: string[];
-}
+import { FinancialAssetLogo } from "../FinancialAssetLogo";
 
-const PortfolioDividendIncome: React.FC<PortfolioDividendIncomeProps> = ({
+/**
+ * The dividends received, by asset, with their total in the section's head.
+ * Nothing at all until there is one, or one was left out for want of a rate.
+ */
+export default function PortfolioDividendIncome({
   portfolioId,
   currency = "USD",
+  holdings,
   memberKeys,
-}) => {
+}: {
+  portfolioId: number | null;
+  currency?: string;
+  /** Names and logos for the assets still held. */
+  holdings?: PortfolioHolding[];
+  /** The overview's member filter; absent for everyone, and for one portfolio. */
+  memberKeys?: string[];
+}) {
   const t = useTranslations();
-  const { data, isLoading } = useDividendIncome(
-    portfolioId,
-    undefined,
-    memberKeys,
-  );
-  const formatCurrency = useFormatCurrency();
+  const { data } = useDividendIncome(portfolioId, undefined, memberKeys);
+
+  if (
+    !data ||
+    (data.totalDividends <= 0 && data.completeness?.isComplete !== false)
+  )
+    return null;
+
   // The totals are in the viewer's currency, which the API names.
-  const totalsCurrency = data?.completeness?.currencyCode ?? currency;
+  const totalsCurrency = data.completeness?.currencyCode ?? currency;
 
   return (
-    <div className="py-1">
-      {isLoading ? (
-        <div className="flex h-[200px] items-center justify-center">
-          <Spinner />
-        </div>
-      ) : !data || data.totalDividends === 0 ? (
-        <div className="text-muted-foreground flex h-[200px] flex-col items-center justify-center gap-2">
-          {t("no-dividends")}
-          <UnconvertedAmountsNotice completeness={data?.completeness} />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {/* Total */}
-          <div className="flex items-center">
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-sm">
-                {t("total-dividends")}
-              </span>
-              <span className="text-foreground font-mono text-lg font-semibold">
-                <Amount value={data.totalDividends} currency={totalsCurrency} />
-              </span>
-            </div>
-          </div>
-
-          {/* By Asset */}
-          <div className="flex flex-col gap-2">
-            <span className="text-muted-foreground text-sm font-medium">
-              {t("dividends-by-asset")}
-            </span>
-            {data.byAsset
-              .sort((a, b) => b.totalDividends - a.totalDividends)
-              .map((asset) => (
-                <div
-                  key={asset.financialAssetKey}
-                  className="flex items-center justify-between"
-                >
-                  <span className="text-foreground text-sm font-medium">
+    <Section
+      id="dividend-income-heading"
+      title={t("portfolio-overview.dividends")}
+      aside={
+        data.totalDividends > 0 ? (
+          <Amount
+            value={data.totalDividends}
+            currency={totalsCurrency}
+            className="text-foreground font-mono"
+          />
+        ) : null
+      }
+    >
+      <ul className="divide-border divide-y">
+        {data.byAsset
+          .filter((asset) => asset.totalDividends !== 0)
+          .toSorted((a, b) => b.totalDividends - a.totalDividends)
+          .map((asset) => {
+            const holding = holdings?.find(
+              (candidate) =>
+                candidate.financialAssetKey === asset.financialAssetKey,
+            );
+            return (
+              <li
+                key={asset.financialAssetKey}
+                className="flex items-center gap-3 py-3 first:pt-0"
+              >
+                <FinancialAssetLogo
+                  symbol={asset.symbol}
+                  logoUrl={holding?.financialAssetLogoUrl}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="text-foreground block text-sm font-medium">
                     {asset.symbol}
                   </span>
-                  <span className="text-foreground font-mono text-sm">
-                    <Amount
-                      value={asset.totalDividends}
-                      currency={totalsCurrency}
-                    />
-                  </span>
-                </div>
-              ))}
-          </div>
-          <UnconvertedAmountsNotice completeness={data.completeness} />
-        </div>
-      )}
-    </div>
+                  {holding ? (
+                    <span className="text-muted-foreground block truncate text-xs">
+                      {holding.financialAssetName}
+                    </span>
+                  ) : null}
+                </span>
+                <Amount
+                  value={asset.totalDividends}
+                  currency={totalsCurrency}
+                  tone="delta"
+                  signed
+                  className="font-mono text-sm"
+                />
+              </li>
+            );
+          })}
+      </ul>
+      <UnconvertedAmountsNotice completeness={data.completeness} />
+    </Section>
   );
-};
-
-export default PortfolioDividendIncome;
+}

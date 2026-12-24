@@ -79,6 +79,8 @@
         "manualNote": "As contas manuais entram no teu património líquido, mas não atualizam automaticamente.",
         "syncing": {
           "processing": "Ligado. A importar os teus saldos e transações…",
+          "statusUnavailable": "Não foi possível verificar o estado da sincronização bancária.",
+          "consentExpiring": "O acesso ao teu banco termina em breve. Renova-o em Definições → Ligações bancárias.",
           "succeeded": "As tuas contas estão ligadas e sincronizadas.",
           "trouble": "Ligado. A primeira sincronização está a demorar um pouco mais. Continuamos a tentar em segundo plano."
         }

@@ -1,8 +1,7 @@
 {
   "loans": {
     "page": {
-      "title": "Préstamos",
-      "description": "Haz seguimiento de préstamos, planes de pago y saldos en un solo lugar."
+      "title": "Préstamos"
     },
     "actions": {
       "add": "Añadir préstamo",
@@ -87,15 +86,16 @@
     "summary": {
       "totalOutstanding": "Deuda pendiente",
       "monthlyRepayment": "Pagos mensuales",
-      "interestAndFees": "Intereses y comisiones",
-      "netWorthImpact": "Impacto en el patrimonio neto",
       "repaymentsNeedingReview": "A revisar",
       "outstandingPrincipal": "Capital pendiente",
       "regularPayment": "Pago regular",
       "annualRate": "Tasa anual",
       "remainingTerm": "Plazo restante",
       "progress": "Progreso del pago",
-      "progressLabel": "{value}% pagado"
+      "progressLabel": "{value}% pagado",
+      "interestAndFeesThisMonth": "Intereses y comisiones este mes",
+      "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# préstamo queda fuera del total} other {# préstamos quedan fuera del total}}: aún no hay tipo de cambio para la moneda."
     },
     "detail": {
       "actions": {
@@ -116,7 +116,7 @@
       },
       "loadFailedBody": "No se pudo cargar el préstamo seleccionado. Inténtalo de nuevo.",
       "assumptions": {
-        "title": "Suposiciones del préstamo"
+        "title": "Detalles del préstamo"
       },
       "repayments": {
         "title": "Pagos",
@@ -158,6 +158,7 @@
         "medium": "media",
         "manualAmount": "Introduce los importes del extracto del préstamo en {currency}.",
         "abovePaymentAmount": "El pago total supera el importe registrado por el banco.",
+        "splitRefused": "Este desglose no cabe en el préstamo. El capital debe ser mayor que cero y no puede superar lo que se debe en la fecha del pago ni en ninguna fecha posterior.",
         "totalPayment": "Pago total",
         "splitMismatch": "El principal, los intereses y las comisiones deben sumar el total del pago.",
         "saveAllocation": "Guardar asignación",
@@ -192,7 +193,9 @@
           "interest": "Interés",
           "balance": "Saldo",
           "status": "Estado"
-        }
+        },
+        "showAll": "Mostrar los {count} pagos",
+        "showLess": "Mostrar menos"
       },
       "payoff": {
         "title": "Proyección de liquidación",

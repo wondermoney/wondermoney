@@ -58,3 +58,38 @@ describe('Montepio amounts', () => {
     expect(() => getBankParser('montepio')(sheet('1.23.45', '0,00'))).toThrow(/1\.23\.45/);
   });
 });
+
+describe('rows with the same date and amount', () => {
+  /** The bank's sheet with one row per description, all of -1.20 on one day. */
+  const rowsOf = (bank: string, descriptions: string[]) => {
+    const sheet = layouts.find((layout) => layout.bank === bank)!.sheet(-1.2, '-1,20');
+    const at = sheet.findIndex((cells) => cells.includes('SALARIO ACME'));
+    const repeated = descriptions.map((description) => sheet[at]!.map((cell) => (cell === 'SALARIO ACME' ? description : cell)));
+    return getBankParser(bank)([...sheet.slice(0, at), ...repeated, ...sheet.slice(at + 1)] as never);
+  };
+  const today = generateInternalTransactionId(date, -1.2);
+
+  it.each(layouts.map(({ bank }) => bank))('%s: the first keeps the id it always had, the others get ids of their own', (bank) => {
+    const rows = rowsOf(bank, ['CAFE', 'CAFE', 'PADARIA']);
+    const ids = rows.map((row) => row.internalTransactionId);
+
+    expect(ids[0]).toBe(today);
+    expect(new Set(ids).size).toBe(3);
+    expect(rows.every((row) => row.sharedIdentity.id === today)).toBe(true);
+  });
+
+  it('makes a row\'s own id from its description and repeat number, not its place in the file', () => {
+    const ownIds = (descriptions: string[]) => rowsOf('activobank', descriptions).map((row) => row.sharedIdentity.ownId).sort();
+
+    expect(ownIds(['PADARIA', 'CAFE', 'CAFE'])).toEqual(ownIds(['CAFE', 'PADARIA', 'CAFE']));
+  });
+
+  it('keeps ids within the 255 characters they are stored in, whole characters only', () => {
+    const [, second, third] = rowsOf('activobank', ['CAFE', '🏦'.repeat(400), '🏦'.repeat(400)]);
+
+    expect(Array.from(second!.internalTransactionId).length).toBeLessThanOrEqual(255);
+    // Refuses half a character.
+    expect(() => encodeURIComponent(second!.internalTransactionId)).not.toThrow();
+    expect(third!.internalTransactionId).not.toBe(second!.internalTransactionId);
+  });
+});

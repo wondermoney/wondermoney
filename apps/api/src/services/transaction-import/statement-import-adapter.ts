@@ -28,8 +28,8 @@ export interface StatementAdapterOptions {
 
 /** The file could not be read as a statement at all (no columns found, an unreadable file). */
 export class StatementUnreadableError extends Error {
-  constructor(readonly code: 'columns_not_found' | 'unreadable') {
-    super(code === 'columns_not_found' ? 'Could not work out the columns of this file' : 'Could not read the file');
+  constructor(readonly code: 'columns_not_found' | 'unreadable', options: { cause?: unknown } = {}) {
+    super(code === 'columns_not_found' ? 'Could not work out the columns of this file' : 'Could not read the file', options);
   }
 }
 
@@ -42,10 +42,10 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
     } catch (error) {
       // No spreadsheet reader free: the file is fine, so the job is tried again rather than failed.
       if (error instanceof SpreadsheetBusyError) throw error;
-      throw new StatementUnreadableError('unreadable');
+      throw new StatementUnreadableError('unreadable', { cause: error });
     }
     if (detection.bankRows) {
-      return { rows: detection.bankRows.map((row, index) => fromLine(bankLine(row), index + 1)), sourceAccounts: [], warnings: [] };
+      return { rows: detection.bankRows.map((row, index) => withSharedIdentity(fromLine(bankLine(row), index + 1), row.sharedIdentity)), sourceAccounts: [], warnings: [] };
     }
     if (!detection.applied) throw new StatementUnreadableError('columns_not_found');
     const rows = [
@@ -59,6 +59,11 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
 /** A bank parser's row as a statement line; the parsers also carry the charged amount and currency. */
 function bankLine(row: NativeBankRow): StatementLine {
   return row;
+}
+
+/** The ids a bank parser's row may be known by, for the import to settle against the account (`shared-import-ids.ts`). */
+function withSharedIdentity(row: transactionImport.ParsedImportRow, sharedIdentity: NativeBankRow['sharedIdentity']): transactionImport.ParsedImportRow {
+  return row.normalized && sharedIdentity ? { ...row, normalized: { ...row.normalized, sharedIdentity } } : row;
 }
 
 /**

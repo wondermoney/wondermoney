@@ -148,6 +148,7 @@ function NetSalaryCalculator() {
           value={input.grossMonthly}
           onChange={(value) => update("grossMonthly", value)}
           min={0}
+          kind="amount"
           max={PAYROLL_LIMITS.grossMonthly}
           prefix="€"
           helpText={t(k("help.gross"))}
@@ -196,6 +197,7 @@ function NetSalaryCalculator() {
               onChange={(value) => update("mealDaily", value)}
               min={0}
               max={PAYROLL_LIMITS.mealDaily}
+              kind="decimal"
               step={0.05}
               prefix="€"
               helpText={t(k("help.meal"), {

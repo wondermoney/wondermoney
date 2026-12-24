@@ -101,7 +101,9 @@ test("pre-fills goal proposal, lets user edit fields, saves only on confirm, and
   await user.clear(nameInput);
   await user.type(nameInput, "2026 IRS reserve");
 
-  const targetInput = screen.getByLabelText("Target amount") as HTMLInputElement;
+  const targetInput = screen.getByLabelText(
+    "Target amount",
+  ) as HTMLInputElement;
   assert.equal(targetInput.value, "1440");
   await user.clear(targetInput);
   await user.type(targetInput, "1600");
@@ -131,6 +133,20 @@ test("discarding clears the handoff cookie without creating a goal", async () =>
   assert.equal(mocks.createGoal.mock.calls.length, 0);
   assert.equal(mocks.clearCookie.mock.calls.length, 1);
   assert.deepEqual(mocks.replace.mock.calls[0], ["/goals"]);
+});
+
+test("does not save a contribution that rounds to zero", async () => {
+  const user = userEvent.setup();
+  renderGoalReview();
+  const contribution = screen.getByLabelText(
+    commonMessages.goals["monthly-contribution"],
+  );
+  await user.clear(contribution);
+  await user.type(contribution, "0.001");
+  await user.click(screen.getByRole("button", { name: "Save goal" }));
+
+  assert.equal(mocks.createGoal.mock.calls.length, 0);
+  screen.getByRole("alert");
 });
 
 test("pre-fills a savings goal's target date from the calculator's period, counted from today", async () => {

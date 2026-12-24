@@ -78,7 +78,15 @@ vi.mock("@/lib/api/user/useStatementImportProvider", () => ({
   },
 }));
 vi.mock("@/components/auth/EmailVerificationNotice", () => ({
-  default: () => <div data-testid="email-verification-notice" />,
+  default: ({ columnMatch }: { columnMatch?: { onRetry: () => void } }) => (
+    <div data-testid="email-verification-notice">
+      {columnMatch ? (
+        <button type="button" onClick={columnMatch.onRetry}>
+          Match again
+        </button>
+      ) : null}
+    </div>
+  ),
 }));
 vi.mock("./TransactionImportReview", () => ({
   default: ({
@@ -277,10 +285,9 @@ test("a file from any bank is read as soon as it is picked, and is staged for re
   // Nothing is imported yet: the dialog moves on to the review.
   assert.equal((await screen.findByTestId("review")).textContent, "import-1");
   assert.equal(mocks.toastError.mock.calls.length, 0);
-  // The funnel's first two steps: the file chosen, then staged for review.
+  // Staged is not read yet: only the review can say the file was mapped.
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", { kind: "transactions", format: "statement" }],
-    ["import_mapped", { kind: "transactions", format: "statement" }],
   ]);
 });
 
@@ -540,6 +547,256 @@ test("a file whose columns could not be found cannot be imported until they are 
   );
 });
 
+/** A file only AI could match, read for an account that may not use it. */
+const unmatchedPreview = (reason?: string) =>
+  previewOf({
+    aiNotUsedReason: reason,
+    mapping: { ...MAPPING, columns: {} },
+    sample: [],
+    source: "none",
+    totalRows: 0,
+  });
+
+async function pickColumn(
+  user: ReturnType<typeof userEvent.setup>,
+  field: "amount" | "date" | "description",
+  header: string,
+) {
+  await user.click(
+    screen.getByRole("combobox", {
+      name: messages[`import-statement-column-${field}`],
+    }),
+  );
+  await user.click(await screen.findByRole("option", { name: header }));
+}
+
+test("an unverified account is offered the match again, on the same upload and keeping the columns it picked", async () => {
+  presignAnswers(false);
+  const reason = "email_verification_required";
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview(reason))
+    .mockResolvedValueOnce(unmatchedPreview(reason))
+    .mockResolvedValueOnce(
+      previewOf({
+        mapping: {
+          ...MAPPING,
+          columns: { amount: 2, date: 1, description: 0 },
+        },
+        source: "model",
+      }),
+    )
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  // Not verified yet: the notice and the picked column stay.
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await waitFor(() => assert.equal(mocks.preview.mock.calls.length, 2));
+  assert.ok(screen.getByTestId("email-verification-notice"));
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-description"],
+    }).textContent ?? "",
+    /Descrição/,
+  );
+
+  // Verified: the match gave the picked column to the date, which is then the person's to pick.
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await waitFor(() =>
+    assert.equal(screen.queryByTestId("email-verification-notice"), null),
+  );
+  await pickColumn(user, "date", "Data");
+  await waitFor(() => assert.equal(mocks.preview.mock.calls.length, 4));
+
+  assert.deepEqual(mocks.preview.mock.calls[2]?.[0], {
+    accountId: "3",
+    key: "account-3-upload.csv",
+  });
+  assert.deepEqual(mocks.preview.mock.calls[3]?.[0].mapping.columns, {
+    amount: 2,
+    date: 0,
+    description: 1,
+  });
+  assert.equal(mocks.put.mock.calls.length, 1);
+});
+
+test("a match that comes back complete is read with the person's own column in it", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(
+      previewOf({
+        headers: ["Data", "Descrição", "Montante", "Notas"],
+        source: "model",
+      }),
+    )
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "date", "Data");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+
+  await screen.findByText("PINGO DOCE");
+  assert.deepEqual(
+    mocks.preview.mock.calls.at(-1)?.[0].mapping.columns,
+    MAPPING.columns,
+  );
+});
+
+test("a failed new try leaves the pickers and what was picked", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockRejectedValueOnce(new Error("offline"));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+
+  await screen.findByText(messages["import-columns-match-failed"]);
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-description"],
+    }).textContent ?? "",
+    /Descrição/,
+  );
+});
+
+test("a match that AI could not make says so, and can be tried again on the same upload", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(unmatchedPreview())
+    .mockResolvedValueOnce(previewOf({ source: "model" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await screen.findByText(messages["import-columns-match-failed"]);
+  await user.click(
+    screen.getByRole("button", {
+      name: messages.emailVerification.retryColumns,
+    }),
+  );
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(screen.queryByTestId("column-match-failed"), null);
+  assert.equal(mocks.put.mock.calls.length, 1);
+});
+
+test("a match whose read fails is kept, and only the read is repeated", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValueOnce(
+      previewOf({
+        headers: ["Data", "Descrição", "Montante", "Notas"],
+        mapping: {
+          ...MAPPING,
+          columns: { amount: 2, date: 0, description: 3 },
+        },
+        source: "model",
+      }),
+    )
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "description", "Descrição");
+
+  await user.click(screen.getByRole("button", { name: "Match again" }));
+  await screen.findByText(messages["import-columns-read-failed"]);
+  assert.equal(
+    screen.queryByText(messages["import-statement-source-person"]) === null,
+    true,
+    "nothing was read, so it does not say it was",
+  );
+  assert.equal(
+    screen
+      .getByText(messages["import-statement-adjust"])
+      .closest("details")
+      ?.hasAttribute("open"),
+    true,
+    "the pickers stay open",
+  );
+  assert.match(
+    screen.getByRole("combobox", {
+      name: messages["import-statement-column-amount"],
+    }).textContent ?? "",
+    /Montante/,
+  );
+  await user.click(
+    screen.getByRole("button", { name: messages["import-columns-read-again"] }),
+  );
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(mocks.preview.mock.calls.length, 4);
+  // Every read after the match names the columns, so none of them asks AI again.
+  for (const call of mocks.preview.mock.calls.slice(2)) {
+    assert.deepEqual(call[0].mapping.columns, {
+      amount: 2,
+      date: 0,
+      description: 1,
+    });
+  }
+});
+
+test("a reason this app does not know shows no notice", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValueOnce(unmatchedPreview("something_new"));
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("statement-preview");
+
+  assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
+});
+
+test("the columns can be picked by hand without verifying the email", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("email_verification_required"))
+    .mockResolvedValue(previewOf({ source: "person" }));
+  renderModal(manualAccount);
+  const user = await pickFile("export.csv");
+  await screen.findByTestId("email-verification-notice");
+  await pickColumn(user, "date", "Data");
+  await pickColumn(user, "description", "Descrição");
+  await pickColumn(user, "amount", "Montante");
+
+  await screen.findByText("PINGO DOCE");
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+  await screen.findByTestId("review");
+});
+
+test("a used-up allowance is explained, and no reason shows no notice", async () => {
+  presignAnswers(false);
+  mocks.preview
+    .mockResolvedValueOnce(unmatchedPreview("ai_allowance_exhausted"))
+    .mockResolvedValueOnce(unmatchedPreview());
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("ai-allowance-notice");
+  cleanup();
+
+  renderModal(manualAccount);
+  await pickFile("export.csv");
+  await screen.findByTestId("statement-preview");
+  assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  assert.equal(screen.queryByTestId("email-verification-notice"), null);
+});
+
 test("offers no closed account to import into, nor starts on one", async () => {
   renderModal(
     {
@@ -652,7 +909,6 @@ test("a PDF statement names the provider its pages go to, uploads only on import
   assert.equal(mocks.createImport.mock.calls.length, 0);
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", { kind: "transactions", format: "pdf" }],
-    ["import_mapped", { kind: "transactions", format: "pdf" }],
   ]);
 });
 
@@ -687,6 +943,41 @@ test("a PDF statement the upload fails for closes its import and says so", async
         reason: "unknown",
       },
     ],
+  ]);
+});
+
+test("trying the same PDF again is the same import, and another file a new one", async () => {
+  mocks.statementImport = STATEMENT_IMPORT;
+  const refused = { response: { status: 503, data: {} } };
+  mocks.createPdfImport
+    .mockRejectedValueOnce(refused)
+    .mockRejectedValueOnce(refused);
+  renderModal(manualAccount);
+  const user = userEvent.setup();
+  await user.click(pdfEntry()!);
+  await pickPdf(user);
+  const press = () =>
+    user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+  const names = () => mocks.track.mock.calls.map(([event]) => event);
+  await press();
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  await press();
+  await waitFor(() =>
+    assert.equal(mocks.createPdfImport.mock.calls.length, 2),
+  );
+  await screen.findByText(messages["toast-import-transactions-error"]);
+  assert.deepEqual(names(), ["import_started", "import_failed"]);
+
+  await user.click(screen.getByRole("button", { name: /remove file/i }));
+  await pickPdf(user);
+  await press();
+  await screen.findByTestId("review");
+  assert.deepEqual(names(), [
+    "import_started",
+    "import_failed",
+    "import_started",
   ]);
 });
 
@@ -727,7 +1018,7 @@ test.each([
   ["ai_allowance_exhausted", 403, "allowance_exhausted"],
   ["statement_too_large", 400, "size_limit"],
   ["RATE_LIMITED", 429, "rate_limited"],
-  ["private-file.pdf", 500, "unknown"],
+  ["private-file.pdf", 500, "server_error"],
 ])(
   "PDF presign failures classify %s without sending response or file data",
   async (code, status, reason) => {
@@ -769,7 +1060,7 @@ test.each([
 
 test.each([
   ["file_put", "storage"],
-  ["import_start", "unknown"],
+  ["import_start", "server_error"],
 ])(
   "PDF %s failures stay distinct and preserve cancellation and the visible error",
   async (phase, reason) => {
@@ -886,4 +1177,183 @@ test("an OpenAI-compatible provider is named generically, and the profile is rea
     consent.textContent?.includes(messages["import-pdf-consent-configured"]),
   );
   assert.ok(mocks.providerEnabled.includes(true));
+});
+
+test.each([
+  ["ofx", "import-ofx-ready"],
+  ["qif", "import-qif-ready"],
+  ["ynab", "import-ynab-ready"],
+] as const)(
+  "a file whose content is %s skips the columns, whatever its name",
+  async (format, ready) => {
+    presignAnswers(false);
+    mocks.preview.mockResolvedValue({
+      data: {
+        ambiguousDateFormat: false,
+        format,
+        headers: [],
+        invalidRows: 0,
+        sample: [],
+        source: "none",
+        totalRows: 0,
+      },
+    });
+    renderModal(manualAccount);
+
+    const user = await pickFile("export.csv");
+    assert.ok(await screen.findByText(messages[ready]));
+    assert.equal(screen.queryByTestId("statement-preview"), null);
+    await user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+
+    await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+    assert.deepEqual(mocks.createImport.mock.calls[0], [
+      {
+        accountId: "3",
+        fileName: "export.csv",
+        format,
+        key: "account-3-upload.csv",
+        mapping: undefined,
+      },
+    ]);
+  },
+);
+
+test("the WonderMoney CSV template is previewed without columns and staged without a mapping", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(
+    previewOf({
+      format: "generic-csv",
+      headers: [],
+      mapping: undefined,
+      source: "bank",
+    }),
+  );
+  renderModal(manualAccount);
+
+  const user = await pickFile("template.csv");
+  const preview = await screen.findByTestId("statement-preview");
+  assert.ok(
+    preview.textContent?.includes(messages["import-statement-source-template"]),
+  );
+  assert.equal(screen.queryByText(messages["import-statement-adjust"]), null);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+
+  await waitFor(() => assert.equal(mocks.createImport.mock.calls.length, 1));
+  assert.equal(
+    (
+      mocks.createImport.mock.calls[0] as unknown[] as { mapping?: unknown }[]
+    )[0].mapping,
+    undefined,
+  );
+});
+
+test.each([
+  ["generic-csv", 1, true],
+  ["generic-csv", 0, false],
+  ["statement", 1, false],
+] as const)(
+  "a %s file with no readable row and %i unreadable goes on to the review: %s",
+  async (format, invalidRows, goesOn) => {
+    presignAnswers(false);
+    mocks.preview.mockResolvedValue(
+      previewOf({
+        format,
+        invalidRows,
+        mapping: format === "statement" ? MAPPING : undefined,
+        sample: [],
+        source: format === "statement" ? "person" : "bank",
+        totalRows: 0,
+      }),
+    );
+    renderModal(manualAccount);
+
+    const user = await pickFile("template.csv");
+    await screen.findByTestId("statement-preview");
+    const review = screen.getByRole("button", {
+      name: messages["import-review-start"],
+    });
+    assert.equal(review.hasAttribute("disabled"), !goesOn);
+    // A template with no row at all has nothing to show or to correct.
+    assert.deepEqual(
+      importFailures().map(([, stop]) => stop.reason),
+      format === "generic-csv" && !goesOn ? ["empty_file"] : [],
+    );
+    if (!goesOn) return;
+    await user.click(review);
+    assert.ok(await screen.findByTestId("review"));
+  },
+);
+
+const importFailures = () =>
+  mocks.track.mock.calls.filter(([event]) => event === "import_failed");
+
+test.each([
+  [400, "import_file_too_many_rows", "too_many_rows"],
+  [400, "import_file_unsupported", "unsupported_file"],
+  [400, "import_file_unreadable", "unreadable"],
+  [400, "bad_request", "unknown"],
+  [403, "forbidden", "access_denied"],
+  [503, undefined, "server_error"],
+])(
+  "a preview refused with %s %s is a failed read with its reason",
+  async (status, code, reason) => {
+    presignAnswers(false);
+    mocks.preview.mockRejectedValueOnce({
+      response: { data: { code, message: "private.csv" }, status },
+    });
+    renderModal(manualAccount);
+    await pickFile("private.csv");
+
+    await waitFor(() =>
+      assert.deepEqual(importFailures(), [
+        [
+          "import_failed",
+          { kind: "transactions", format: "statement", step: "read", reason },
+        ],
+      ]),
+    );
+  },
+);
+
+test("columns the person still has to pick are not a failure", async () => {
+  presignAnswers(false);
+  mocks.preview.mockResolvedValue(
+    previewOf({
+      mapping: { ...MAPPING, columns: { date: 0 } },
+      sample: [],
+      source: "none",
+      totalRows: 0,
+    }),
+  );
+  renderModal(manualAccount);
+  await pickFile("extrato.csv");
+  await screen.findByTestId("statement-preview");
+  assert.deepEqual(importFailures(), []);
+});
+
+test.each([
+  ["a type it does not read", new File(["x"], "private.zip"), "unsupported_file"],
+  [
+    "a file over the limit",
+    new File([new Uint8Array(5 * 1024 * 1024 + 1)], "private.csv", {
+      type: "text/csv",
+    }),
+    "size_limit",
+  ],
+])("%s is refused at the upload, before any request", async (_case, file, reason) => {
+  renderModal(manualAccount);
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  await userEvent.setup({ applyAccept: false }).upload(input!, file);
+
+  await waitFor(() => assert.equal(importFailures().length, 1));
+  const source = { kind: "transactions", format: "statement" };
+  assert.deepEqual(mocks.track.mock.calls, [
+    ["import_started", source],
+    ["import_failed", { ...source, step: "upload", reason }],
+  ]);
+  assert.equal(mocks.presign.mock.calls.length, 0);
 });

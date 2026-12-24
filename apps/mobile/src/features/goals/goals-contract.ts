@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
-import { parseNumberInput } from '@/lib/formatters/decimal-input'
+import { transactionDisplayDate } from '@/lib/dates/transaction-date'
+import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 const finiteNullable = z.number().finite().nullable()
 
@@ -197,10 +198,13 @@ export const createGoalEndpoint = writeEndpoint({
 
 export function parseGoalTargetDate(value: string, now = new Date()): string | null {
   const trimmed = value.trim()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null
-  const date = new Date(`${trimmed}T00:00:00.000Z`)
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== trimmed || date.getTime() <= now.getTime()) return null
-  return date.toISOString()
+  if (!z.iso.date().safeParse(trimmed).success) return null
+  const localStart = transactionDisplayDate(trimmed)
+  if (localStart.getTime() <= now.getTime()) return null
+  // The goal stores the selected calendar day in UTC. West of UTC, that day's
+  // UTC midnight can already have passed while local midnight is still ahead.
+  const utcStart = new Date(`${trimmed}T00:00:00.000Z`)
+  return (utcStart.getTime() > now.getTime() ? utcStart : localStart).toISOString()
 }
 
 export const goalMetadataWriteSchema = z.object({
@@ -215,7 +219,7 @@ export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema }).
 
 /** A typed goal amount, read in the app's language; `null` unless it is valid goal money. */
 export function parseLocalizedGoalMoney(value: string, locale: string): number | null {
-  const amount = parseNumberInput(value, locale)
+  const amount = parseExactNumberInput(value, locale, 4)
   if (amount === null) return null
   return goalReserveWriteSchema.safeParse({ amount }).success ? amount : null
 }

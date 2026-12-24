@@ -1,5 +1,6 @@
 "use client";
 
+import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { Edit, Filter, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useCallback, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import {
   type PortfolioTransactionItem,
 } from "@/lib/api/portfolio/portfolioTransactionTypes";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { FinancialAssetLogo } from "../FinancialAssetLogo";
@@ -71,6 +73,7 @@ interface PortfolioTransactionsTableProps {
   transactionDateRange?: DateRange;
   setTransactionDateRange?: (dateRange?: DateRange) => void;
   footerActions?: React.ReactNode;
+  bodyPlaceholder?: React.ReactNode;
   sticky?: boolean;
   withPagination?: boolean;
   pageParamName?: string;
@@ -99,6 +102,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
       transactionDateRange,
       setTransactionDateRange,
       footerActions,
+      bodyPlaceholder,
       sticky = true,
       withPagination = true,
       pageParamName = "page",
@@ -241,7 +245,9 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         () => [
           columnHelper.accessor("transactionDate", {
             header: t("date"),
-            cell: (info) => <TableCellDate value={info.getValue()} />,
+            cell: (info) => (
+              <TableCellDate value={tradeDisplayDate(info.getValue())} />
+            ),
           }),
           columnHelper.display({
             id: "type",
@@ -316,6 +322,10 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                     ? formatCurrency(
                         Number(row.original.settlementUnitAmount),
                         row.original.settlementCurrencyKey.code,
+                        unitPriceDigits(
+                          Number(row.original.settlementUnitAmount),
+                          row.original.settlementCurrencyKey.code,
+                        ),
                       )
                     : null}
                 </CellNumeric>
@@ -679,20 +689,22 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
               {renderActiveFilterTags("md:hidden")}
             </>
           )}
-          <Table
-            columns={columns}
-            data={transactions}
-            withPagination={withPagination}
-            pageParamName={pageParamName}
-            pageSizeParamName={pageSizeParamName}
-            paginationResetKey={paginationResetKey}
-            paginationBoundsKnown={paginationBoundsKnown}
-            serverTotal={serverTotal}
-            withScrollAffordance
-            sticky={sticky}
-            footerActions={footerActions}
-            variant="ledger"
-          />
+          {bodyPlaceholder ?? (
+            <Table
+              columns={columns}
+              data={transactions}
+              withPagination={withPagination}
+              pageParamName={pageParamName}
+              pageSizeParamName={pageSizeParamName}
+              paginationResetKey={paginationResetKey}
+              paginationBoundsKnown={paginationBoundsKnown}
+              serverTotal={serverTotal}
+              withScrollAffordance
+              sticky={sticky}
+              footerActions={footerActions}
+              variant="ledger"
+            />
+          )}
           {editingTransaction && (
             <PortfolioTransactionEditModal
               isOpen={!!editingTransaction}
@@ -705,6 +717,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                 ticker: editingTransaction.financialAssetKey.symbol,
                 quantity: editingTransaction.quantity,
                 unitPrice: editingTransaction.settlementUnitAmount,
+                settlementAmount: editingTransaction.settlementAmount,
                 transactionDate: new Date(
                   editingTransaction.transactionDate,
                 ).toISOString(),

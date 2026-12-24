@@ -106,6 +106,14 @@ const ROUTE_SLUGS = {
 		de: "uber-uns",
 		it: "chi-siamo",
 	},
+	pageSupportUs: {
+		pt: "apoiar",
+		en: "support-us",
+		es: "apoyar",
+		fr: "soutenir",
+		de: "unterstuetzen",
+		it: "sostieni",
+	},
 	pageGuidedStart: {
 	
 		pt: "por-onde-comecar",
@@ -1053,6 +1061,7 @@ export type RouteId = keyof typeof ROUTE_SLUGS
 
 export const TOP_LEVEL_PAGE_ROUTE_IDS = [
 	"pageAbout",
+	"pageSupportUs",
 	"pageGuidedStart",
 	"pageEtfTracker",
 	"pagePortfolioTracker",

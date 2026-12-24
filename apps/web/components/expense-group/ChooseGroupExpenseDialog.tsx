@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { readOnlyAccountKeys } from "@/lib/account/account-access";
+import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import { getTransactionDisplayName } from "@/lib/account/transaction-review-groups";
 import useAccounts from "@/lib/api/account/useAccounts";
 import {
@@ -20,6 +21,7 @@ import {
   groupShareBlocker,
   sharedGroupOf,
 } from "@/lib/expense-group/expense-group";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 import { ShareTransactionInGroup } from "./TransactionExpenseGroupField";
@@ -68,7 +70,7 @@ export function ChooseGroupExpenseDialog({
         />
       ) : (
         <div className="space-y-4">
-          {query.isError ? (
+          {query.isError && !query.isFetchNextPageError ? (
             <DataLoadError
               error={query.error}
               onRetry={() => void query.refetch()}
@@ -97,11 +99,11 @@ export function ChooseGroupExpenseDialog({
                           </span>
                           <span className="text-muted-foreground text-xs">
                             {row.accountKey.accountName ?? tRoot("unknown")} ·{" "}
-                            {formatDate(row.transactionDate)}
+                            {formatDate(transactionDisplayDate(row.transactionDate))}
                           </span>
                         </span>
                         <Amount
-                          value={row.settlementAmount}
+                          value={effectiveAmount(row)}
                           currency={row.settlementCurrencyKey.code}
                           className="shrink-0 font-mono text-sm"
                         />
@@ -112,7 +114,12 @@ export function ChooseGroupExpenseDialog({
               ) : (
                 <p className="text-muted-foreground text-sm">{t("empty")}</p>
               )}
-              {query.hasNextPage ? (
+              {query.isFetchNextPageError ? (
+                <DataLoadError
+                  error={query.error}
+                  onRetry={() => void query.fetchNextPage()}
+                />
+              ) : query.hasNextPage ? (
                 <Button
                   type="button"
                   variant="secondary"

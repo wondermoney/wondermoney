@@ -72,6 +72,32 @@ describe('InstallmentPlanDetailRoute', () => {
     expect(captured?.linking).toBeUndefined()
   })
 
+  it('keeps the plan visible and waits for the card access before offering write actions', async () => {
+    mockUseAccounts.mockReturnValue({ data: undefined })
+    mockUsePlan.mockReturnValue({ ...query, data: { installmentPlan: planDetailFixture } })
+    const view = await render(<InstallmentPlanDetailRoute />)
+    expect(view.getByText('loaded')).toBeOnTheScreen()
+    expect(captured?.onDelete).toBeUndefined()
+    expect(captured?.linking).toBeUndefined()
+
+    mockUseAccounts.mockReturnValue({ data: { accounts: [{ accountKey: 7, myAccess: 'write' }] } })
+    await view.rerender(<InstallmentPlanDetailRoute />)
+    expect(captured?.onDelete).toBeDefined()
+    expect(captured?.linking).toBe(mockLinking)
+  })
+
+  it('can retry the card access read while the plan remains visible', async () => {
+    const refetch = jest.fn()
+    mockUseAccounts.mockReturnValue({ data: undefined, isInitialFailure: true, refetch })
+    mockUsePlan.mockReturnValue({ ...query, data: { installmentPlan: planDetailFixture } })
+    const view = await render(<InstallmentPlanDetailRoute />)
+    expect(view.getByText('loaded')).toBeOnTheScreen()
+    expect(captured?.onDelete).toBeUndefined()
+    expect(captured?.onRetryAccess).toBeDefined()
+    await captured?.onRetryAccess?.()
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('stays on the plan and says why when deleting fails', async () => {
     mockUsePlan.mockReturnValue({ ...query, data: { installmentPlan: planDetailFixture } })
     mockDelete.mockRejectedValue(new ApiError('http', 404))

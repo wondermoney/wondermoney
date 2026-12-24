@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -13,23 +13,26 @@ const mockGetDocumentAsync = jest.fn()
 const mockStart = jest.fn()
 const mockReset = jest.fn()
 const mockRead = jest.fn()
-const mockShareCsv = jest.fn()
+const mockConfirm = jest.fn()
+const mockChangeMapping = jest.fn()
+let mockStatementImport: object | null | undefined = null
+let mockAiHidden = false
 const mockRemember = jest.fn()
 const mockForget = jest.fn()
 let mockResume: { checking: boolean; pending: { sessionId: string; expiresAt: string | null } | null } = { checking: false, pending: null }
 let mockReviewProps: Record<string, unknown> | null = null
 let mockParams: Record<string, string | string[] | undefined> = {}
 let mockUseAccounts: () => unknown = () => ({ data: undefined, isLoading: true })
-let mockImportState: { state: { phase: string; reason?: string }; start: typeof mockStart; reset: typeof mockReset } = {
-  state: { phase: 'idle' }, start: mockStart, reset: mockReset,
-}
+const importStateOf = (state: { phase: string; [key: string]: unknown }) => ({ state, start: mockStart, reset: mockReset, confirmColumns: mockConfirm, changeMapping: mockChangeMapping, retryRead: jest.fn(), retryMatch: jest.fn() })
+let mockImportState = importStateOf({ phase: 'idle' })
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: mockPush, replace: mockReplace }), usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented) }))
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]) => mockGetDocumentAsync(...args) }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('./use-transaction-import', () => ({ useTransactionImport: () => mockImportState }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 9, principalId: 'person-1', apiClient: { read: mockRead } } }) }))
-jest.mock('@/features/reports/report-csv-export', () => ({ shareReportCsv: (...args: unknown[]) => mockShareCsv(...args) }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: (select: (features: { statementImport?: object | null }) => boolean) => select({ statementImport: mockStatementImport }) }))
+jest.mock('@/features/preferences/use-ai-hidden', () => ({ useAiHiddenPreference: () => mockAiHidden }))
 jest.mock('./transaction-import-resume', () => ({
   useTransactionImportResume: (principalId: string | null) => ({ ...mockResume, principalId, remember: mockRemember, forget: mockForget }),
 }))
@@ -58,11 +61,11 @@ const accountsData = {
 describe('TransactionImportRoute', () => {
   beforeEach(() => {
     mockPush.mockReset(); mockReplace.mockReset(); mockUsePreventRemove.mockClear()
-    mockGetDocumentAsync.mockReset(); mockStart.mockReset(); mockReset.mockReset(); mockRead.mockReset(); mockShareCsv.mockReset()
+    mockGetDocumentAsync.mockReset(); mockStart.mockReset(); mockReset.mockReset(); mockRead.mockReset(); mockConfirm.mockReset(); mockChangeMapping.mockReset(); mockStatementImport = null; mockAiHidden = false
     mockRemember.mockReset(); mockForget.mockReset(); mockResume = { checking: false, pending: null }; mockReviewProps = null
     mockParams = {}
     mockUseAccounts = () => ({ data: accountsData, isLoading: false })
-    mockImportState = { state: { phase: 'idle' }, start: mockStart, reset: mockReset }
+    mockImportState = importStateOf({ phase: 'idle' })
   })
 
   it('lists mapped accounts, falling back to an unnamed label', async () => {
@@ -118,6 +121,27 @@ describe('TransactionImportRoute', () => {
     expect(view.getByRole('button', { name: 'Choose file' })).not.toBeDisabled()
   })
 
+  it('offers no file picker for a deep link whose chosen account is closed', async () => {
+    mockParams = { accountId: '7' }
+    mockUseAccounts = () => ({ data: { accounts: [{ ...accountsData.accounts[0], closed: true }, accountsData.accounts[1]] }, isLoading: false })
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.csv', name: 'a.csv' }] })
+    const view = await renderRoute()
+    const button = view.getByRole('button', { name: 'Choose file' })
+    expect(button).toBeDisabled()
+    await fireEvent.press(button)
+    expect(mockGetDocumentAsync).not.toHaveBeenCalled()
+    expect(mockStart).not.toHaveBeenCalled()
+  })
+
+  it('offers a retry when accounts could not load instead of claiming there are no accounts', async () => {
+    const refetch = jest.fn()
+    mockUseAccounts = () => ({ data: undefined, isLoading: false, isError: true, refetch })
+    const view = await renderRoute()
+    expect(view.queryByText('No accounts are available to import into')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('starts the import with the selected account and picked file', async () => {
     mockParams = { accountId: '7' }
     mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.csv', name: 'a.csv' }] })
@@ -135,23 +159,46 @@ describe('TransactionImportRoute', () => {
     expect(mockStart).not.toHaveBeenCalled()
   })
 
-  it('offers a generic account the CSV-only picker and shares a template with the instance\'s type codes', async () => {
+  it('lets an account without a supported bank choose an Excel file', async () => {
     mockParams = { accountId: '7' }
     mockUseAccounts = () => ({ data: { accounts: [{ ...accountsData.accounts[0], csvImportFormat: 'generic' as const }] }, isLoading: false })
-    mockRead.mockResolvedValue({ transactionTypes: [{ transactionTypeKey: 3, name: 'PAYMENT' }] })
-    mockShareCsv.mockResolvedValue(undefined)
-    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.csv', name: 'a.csv' }] })
+    const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.xlsx', name: 'a.xlsx', mimeType: xlsx, size: 2048 }] })
+    mockStart.mockResolvedValue(null)
     const view = await renderRoute()
-
-    await waitFor(() => expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/account/transaction-types' })))
-    await fireEvent.press(view.getByRole('button', { name: 'Share template' }))
-    expect(mockShareCsv).toHaveBeenCalledWith(expect.stringContaining('date,amount,merchant,internalTransactionId,transactionTypeKey,description'), 'transactions-template.csv')
-
     await fireEvent.press(view.getByRole('button', { name: 'Choose file' }))
-    const pickerTypes = mockGetDocumentAsync.mock.calls[0]?.[0].type as string[]
-    expect(pickerTypes).toContain('text/csv')
-    expect(pickerTypes).not.toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    expect(mockStart).toHaveBeenCalledWith(7, { uri: 'file:///a.csv', name: 'a.csv' })
+    expect(mockGetDocumentAsync.mock.calls[0]?.[0].type).toEqual(expect.arrayContaining([xlsx, 'application/vnd.ms-excel']))
+    expect(mockStart).toHaveBeenCalledWith(7, { uri: 'file:///a.xlsx', name: 'a.xlsx', mimeType: xlsx, size: 2048 })
+  })
+
+  it('shows the column step, and opens the review once its columns are confirmed', async () => {
+    const mapping = { columns: { date: 0, description: 1, amount: 2 }, dateFormat: 'DMY', decimalSeparator: ',', headerRowIndex: 0, invertAmounts: false }
+    mockImportState = importStateOf({
+      phase: 'columns', fileName: 'a.xlsx', mapping, busy: null, failure: null, unmatched: null,
+      preview: { ambiguousDateFormat: false, headers: ['A', 'B', 'C'], invalidRows: 0, mapping, sample: [], source: 'columns', totalRows: 3 },
+    })
+    const session = { id: '0b3c9a52-7d3e-4c4e-9d55-6f1b2a3c4d5e', expiresAt: '2026-11-19T10:00:00.000Z' }
+    mockConfirm.mockResolvedValue(session)
+    const view = await renderRoute()
+    expect(view.getByText('a.xlsx')).toBeOnTheScreen()
+    expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
+    await fireEvent.press(view.getByRole('button', { name: 'Review transactions' }))
+    expect(await view.findByTestId('review')).toHaveTextContent(`review ${session.id}`)
+    expect(mockRemember).toHaveBeenCalledWith(session)
+  })
+
+  it.each([
+    ['the server reads PDF statements', {}, false, true],
+    ['the server reads none', null, false, false],
+    ['an older server does not say', undefined, false, false],
+    ['the person hid AI', {}, true, false],
+  ])('sends a PDF to the web when it works there: %s', async (_case, statementImport, aiHidden, onWeb) => {
+    mockStatementImport = statementImport
+    mockAiHidden = aiHidden
+    mockImportState = importStateOf({ phase: 'error', reason: 'pdf' })
+    const view = await renderRoute()
+    expect(view.getByText(/can't import a PDF statement/)).toBeOnTheScreen()
+    expect(view.queryByText(/Import it on the web/) !== null).toBe(onWeb)
   })
 
   it('does not open the picker for an account whose format this build does not know', async () => {
@@ -169,11 +216,11 @@ describe('TransactionImportRoute', () => {
   })
 
   it('guards navigation away while an import is in flight, but not once it settles', async () => {
-    mockImportState = { state: { phase: 'starting' }, start: mockStart, reset: mockReset }
+    mockImportState = importStateOf({ phase: 'starting' })
     await renderRoute()
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
 
-    mockImportState = { state: { phase: 'error', reason: 'network' }, start: mockStart, reset: mockReset }
+    mockImportState = importStateOf({ phase: 'error', reason: 'network' })
     await renderRoute()
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(false)
   })

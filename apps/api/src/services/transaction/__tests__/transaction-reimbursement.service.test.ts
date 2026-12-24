@@ -345,6 +345,48 @@ describe('reimbursement links', () => {
       expect(await totals(household)).toMatchObject({ byCategory: { Groceries: 0 }, income: 510 });
     });
 
+    describe('with a hidden side', () => {
+      async function linkedPair(hide: 'expense' | 'refund') {
+        const { groceries, household } = await setup();
+        const actor = actorOf(household);
+        const expense = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+        const refund = await addTransaction(db.em(), household, { amount: 50, date: JULY_15, status: 'BOOKED' });
+        await linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: expense.transactionKey });
+        const hidden = hide === 'expense' ? expense : refund;
+        await db.em().nativeUpdate(Transaction, { transactionKey: hidden.transactionKey }, { hidden: true }, { filters: false });
+        return { actor, expense, groceries, hidden, household, refund };
+      }
+
+      it('still counts what a refund already covers when its expense is hidden', async () => {
+        const { actor, groceries, household, refund } = await linkedPair('expense');
+        const other = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+
+        await expect(code(linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: other.transactionKey }))).resolves.toBe('400 reimbursement_amount_exceeded');
+        await expect(getTransactionReimbursements(db.em(), actor, refund.transactionKey)).resolves.toMatchObject({ linkedAmount: 50, remainingAmount: 0 });
+        await expect(suggestReimbursementCounterparts(db.em(), actor, refund.transactionKey, { limit: 10 })).resolves.toEqual([]);
+        await expect(suggestReimbursementCounterparts(db.em(), actor, other.transactionKey, { limit: 10 })).resolves.toEqual([]);
+      });
+
+      it('still counts what an expense already got back when its refund is hidden', async () => {
+        const { actor, expense, household } = await linkedPair('refund');
+        const other = await addTransaction(db.em(), household, { amount: 50, date: JULY_15, status: 'BOOKED' });
+        await expect(code(linkReimbursement(db.em(), actor, other.transactionKey, { amount: 50, expenseTransactionKey: expense.transactionKey }))).resolves.toBe('400 reimbursement_amount_exceeded');
+      });
+
+      it('says a hidden pair is linked already', async () => {
+        const { actor, expense, refund } = await linkedPair('expense');
+        await expect(code(linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: expense.transactionKey }))).resolves.toBe('409 reimbursement_link_exists');
+      });
+
+      it('frees the refund when the hidden expense is deleted', async () => {
+        const { actor, groceries, hidden, household, refund } = await linkedPair('expense');
+        const other = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+        // Deleted without its link removed, as a bank sync can leave it.
+        await db.em().nativeUpdate(Transaction, { transactionKey: hidden.transactionKey }, { deletedAt: new Date() }, { filters: false });
+        await expect(linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: other.transactionKey })).resolves.toMatchObject({ appliedAmount: 50 });
+      });
+    });
+
     it('refuses an expense in another currency', async () => {
       const { groceries, household } = await setup();
       const dollars = await addAccount(db.em(), household, { currency: await currencyFor(db.em(), 'USD'), name: 'Dollars' });
@@ -404,6 +446,18 @@ describe('reimbursement links', () => {
   });
 
   describe('suggestions', () => {
+    it('suggests a timed expense and a date-only refund booked on the same day from both sides', async () => {
+      const { household } = await setup();
+      const refund = await addTransaction(db.em(), household, { amount: 25, date: new Date('2026-07-15T00:00:00Z'), status: 'BOOKED' });
+      const expense = await addTransaction(db.em(), household, { amount: -50, date: new Date('2026-07-15T15:00:00Z'), status: 'BOOKED' });
+      await addTransaction(db.em(), household, { amount: -50, date: new Date('2026-07-16T00:00:00Z'), status: 'BOOKED' });
+      await addTransaction(db.em(), household, { amount: 25, date: new Date('2026-07-15T13:00:00Z'), status: 'BOOKED' });
+      const suggest = (key: number) => suggestReimbursementCounterparts(db.em(), actorOf(household), key, { limit: 10 });
+
+      expect((await suggest(refund.transactionKey)).map((row) => row.transactionKey)).toEqual([expense.transactionKey]);
+      expect((await suggest(expense.transactionKey)).map((row) => row.transactionKey)).toEqual([refund.transactionKey]);
+    });
+
     it('offers only accounts on which the member can save the reimbursement link', async () => {
       const { household } = await setup();
       const em = db.em();

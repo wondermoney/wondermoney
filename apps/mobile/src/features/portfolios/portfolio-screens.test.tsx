@@ -4,12 +4,14 @@ import { StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
+import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
 import { PortfolioDetailScreen } from './portfolio-detail-screen'
+import { DividendIncomeSection, PortfolioPositionsSection, PortfolioReturnsSection } from './portfolio-sections'
 import { PortfoliosScreen } from './portfolios-screen'
 import type { PortfolioDetailViewModel, PortfolioOverviewViewModel } from './portfolios-view-model'
 
 const overview: PortfolioOverviewViewModel = { assetCount: 2, currency: 'EUR', periodReturn: 12.4, portfolioCount: 1, portfolios: [{ currency: 'EUR', description: null, gainPercent: -3.2, id: 3, name: 'Broker', nativeCurrency: 'USD', value: 120 }], totalGainLoss: -4, totalGainLossPercent: -3.2, totalValue: 120 }
-const detail: PortfolioDetailViewModel = { assetCount: 1, bestPerformer: null, biggestPosition: null, currency: 'EUR', description: null, holdingsCount: 0, id: 3, name: 'Broker', nativeCurrency: 'USD', periodReturn: null, totalGainLoss: 0, totalGainLossPercent: 0, totalValue: 120, holdings: [{ allocation: null, averageBuyPrice: null, currency: 'EUR', currentPrice: null, currentValue: null, gain: null, gainPercent: null, id: 8, isInvalid: true, name: 'Example', quantity: -2, symbol: 'EXM', type: 'Stock' }] }
+const detail: PortfolioDetailViewModel = { assetCount: 1, currency: 'EUR', description: null, id: 3, name: 'Broker', nativeCurrency: 'USD', periodReturn: null, totalGainLoss: 0, totalGainLossPercent: 0, totalValue: 120, holdings: [{ allocation: null, averageBuyPrice: null, currency: 'EUR', currentPrice: null, currentValue: null, gain: null, gainPercent: null, id: 8, isInvalid: true, name: 'Example', quantity: -2, symbol: 'EXM', type: 'Stock' }] }
 const performanceProps = { state: { status: 'loading' as const }, period: 'YTD' as const, onSelectPeriod: jest.fn() }
 
 async function provider(node: React.ReactNode) {
@@ -54,19 +56,19 @@ describe('portfolio screens', () => {
     expect(select).toHaveBeenCalledWith(4)
   })
 
-  it('leads with four summary figures and drives the period and the add flow from the header', async () => {
-    const two: PortfolioOverviewViewModel = { ...overview, periodLabel: 'YTD', realizedGains: 0, unrealizedGains: 18.5, totalGainLoss: 20, totalGainLossPercent: 21, periodReturn: 17.06, portfolioCount: 2, portfolios: [...overview.portfolios, { ...overview.portfolios[0]!, id: 4, name: 'Tech picks' }] }
+  it('leads with the value and what it has made, and drives the period and the add flow from the header', async () => {
+    const two: PortfolioOverviewViewModel = { ...overview, realizedGains: 0, unrealizedGains: 18.5, totalGainLoss: 20, totalGainLossPercent: 21, periodReturn: 17.06, portfolioCount: 2, portfolios: [...overview.portfolios, { ...overview.portfolios[0]!, id: 4, name: 'Tech picks' }] }
     const period = jest.fn()
     const add = jest.fn()
     const view = await provider(<PortfoliosScreen state={{ status: 'loaded', data: two }} onSelectPeriod={period} onAddTransaction={add} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
     const summary = view.getByTestId('portfolio-summary')
-    for (const label of ['Total Value', 'Total Gain/Loss', 'YTD Return', 'Unrealized Gains']) expect(within(summary).getByText(label)).toBeOnTheScreen()
-    // The overview keeps to four figures (a 2×2 grid); the realized figure lives on each portfolio.
-    expect(within(summary).queryByText('Realized Gains')).not.toBeOnTheScreen()
-    expect(view.queryByText(/This is a summary of your portfolios/)).not.toBeOnTheScreen()
-    expect(view.getByText('2 Portfolios')).toBeOnTheScreen()
-    expect(view.getByText('+17.06%')).toBeOnTheScreen()
-    expect(view.getByText('Portfolio Breakdown')).toBeOnTheScreen()
+    expect(within(summary).getByLabelText('Total value, €120.00')).toBeOnTheScreen()
+    expect(within(summary).getByText('in 2 portfolios')).toBeOnTheScreen()
+    expect(within(view.getByTestId('portfolio-total-gain')).getByText('+21.0%')).toBeOnTheScreen()
+    expect(within(view.getByTestId('portfolio-unrealized-gains')).getByText('Not sold yet')).toBeOnTheScreen()
+    expect(within(view.getByTestId('portfolio-realized-gains')).getByText('From sales')).toBeOnTheScreen()
+    // An API without the two period returns still has the simple one.
+    expect(within(view.getByTestId('portfolio-time-weighted')).getByText('+17.06%')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: /Timeframe/ }))
     await fireEvent.press(view.getByRole('radio', { name: '1 Month' }))
     expect(period).toHaveBeenCalledWith('1M')
@@ -79,22 +81,21 @@ describe('portfolio screens', () => {
 
   it('shows the period\'s time- and money-weighted returns, each explained, with the yearly rate marked', async () => {
     const i18n = await initMobileI18n('en')
-    const data: PortfolioOverviewViewModel = { ...overview, periodLabel: '1Y', periodReturns: { timeWeighted: 8.5, moneyWeighted: -1.25, moneyWeightedAnnualized: true, missingSnapshotDays: 3 } }
+    const data: PortfolioOverviewViewModel = { ...overview, periodReturns: { timeWeighted: 8.5, moneyWeighted: -1.25, moneyWeightedAnnualized: true, missingSnapshotDays: 3 } }
     const view = await provider(<PortfoliosScreen period="1Y" state={{ status: 'loaded', data }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
     const timeWeighted = view.getByTestId('portfolio-time-weighted')
     const moneyWeighted = view.getByTestId('portfolio-money-weighted')
     expect(within(timeWeighted).getByText('+8.50%')).toBeOnTheScreen()
     expect(within(timeWeighted).getByText(i18n.t('portfolioSections.timeWeightedHelp'))).toBeOnTheScreen()
-    expect(within(timeWeighted).queryByText(i18n.t('portfolioSections.perYear'))).not.toBeOnTheScreen()
     expect(within(moneyWeighted).getByText('-1.25%')).toBeOnTheScreen()
     expect(within(moneyWeighted).getByText(i18n.t('portfolioSections.moneyWeightedHelp'))).toBeOnTheScreen()
-    expect(within(moneyWeighted).getByText(i18n.t('portfolioSections.perYear'))).toBeOnTheScreen()
+    expect(within(moneyWeighted).getByText(i18n.t('portfolioSections.moneyReturnedYearly'))).toBeOnTheScreen()
     expect(view.getByTestId('portfolio-missing-snapshots')).toHaveTextContent(i18n.t('portfolioSections.missingSnapshots', { count: 3 }))
   })
 
   it('says why a weighted return is missing, never a zero, and leaves the figures out for older APIs', async () => {
     const i18n = await initMobileI18n('en')
-    const unmeasured: PortfolioDetailViewModel = { ...detail, periodLabel: 'YTD', periodReturns: { timeWeighted: null, moneyWeighted: null, moneyWeightedAnnualized: false, missingSnapshotDays: 0 } }
+    const unmeasured: PortfolioDetailViewModel = { ...detail, periodReturns: { timeWeighted: null, moneyWeighted: null, moneyWeightedAnnualized: false, missingSnapshotDays: 0 } }
     const view = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: unmeasured }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     for (const id of ['portfolio-time-weighted', 'portfolio-money-weighted']) {
       const cell = view.getByTestId(id)
@@ -104,7 +105,7 @@ describe('portfolio screens', () => {
     expect(view.queryByTestId('portfolio-missing-snapshots')).not.toBeOnTheScreen()
 
     const older = await provider(<PortfoliosScreen state={{ status: 'loaded', data: overview }} onRefresh={jest.fn()} onLogout={jest.fn()} onSelectPortfolio={jest.fn()} />)
-    expect(older.queryByTestId('portfolio-time-weighted')).not.toBeOnTheScreen()
+    expect(within(older.getByTestId('portfolio-time-weighted')).getByText('+12.40%')).toBeOnTheScreen()
     expect(older.queryByTestId('portfolio-money-weighted')).not.toBeOnTheScreen()
   })
 
@@ -131,13 +132,13 @@ describe('portfolio screens', () => {
   })
 
   it('lists each holding as one row: symbol and name, value right, gain or loss beneath', async () => {
-    const priced = { ...detail, holdingsCount: 1, holdings: [{ allocation: 20.6, averageBuyPrice: 104.54, currency: 'EUR', currentPrice: 99.16, currentValue: 2578.16, gain: -139.75, gainPercent: -5.14, id: 11, isInvalid: false, name: 'Apple Inc.', quantity: 26, symbol: 'AAPL', type: 'Stock' }] }
+    const priced = { ...detail, holdings: [{ allocation: 20.6, averageBuyPrice: 104.54, currency: 'EUR', currentPrice: 99.16, currentValue: 2578.16, gain: -139.75, gainPercent: -5.14, id: 11, isInvalid: false, name: 'Apple Inc.', quantity: 26, symbol: 'AAPL', type: 'Stock' }] }
     const open = jest.fn()
     const view = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: priced }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onOpenHolding={open} onRefresh={jest.fn()} onLogout={jest.fn()} />)
     const row = view.getByTestId('holding-row')
     expect(within(row).getByText('AAPL')).toBeOnTheScreen()
     expect(within(row).getByText('Apple Inc.')).toBeOnTheScreen()
-    expect(within(row).getByText('-€139.75 · -5.1%')).toBeOnTheScreen()
+    expect(within(row).getByText('-€139.75  -5.1%')).toBeOnTheScreen()
     // Price, average cost and quantity belong to the holding screen the row opens.
     expect(within(row).queryByText(/99\.16|104\.54|Quantity/)).not.toBeOnTheScreen()
     await fireEvent.press(row)
@@ -166,17 +167,17 @@ describe('portfolio screens', () => {
 
   it('never shows the dividend-income section until a real state is supplied', async () => {
     const view = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: detail }} performance={performanceProps} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
-    expect(view.queryByText('Dividend Income')).not.toBeOnTheScreen()
+    expect(view.queryByText('Dividends')).not.toBeOnTheScreen()
   })
 
   it('shows per-portfolio dividend income once loaded, and no section when there is none (as web)', async () => {
     const loaded = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: detail }} performance={performanceProps} dividendIncome={{ status: 'loaded', data: { currency: 'EUR', dividends: [{ symbol: 'AAPL', value: 4 }], totalDividends: 4 } }} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
-    expect(loaded.getByText('Dividend Income')).toBeOnTheScreen()
-    expect(loaded.getByLabelText('Total dividends, €4.00')).toBeOnTheScreen()
+    expect(loaded.getByText('Dividends')).toBeOnTheScreen()
+    expect(loaded.getByLabelText(/dividends, €4\.00/i)).toBeOnTheScreen()
     expect(loaded.getByLabelText('AAPL, €4.00')).toBeOnTheScreen()
 
     const empty = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: detail }} performance={performanceProps} dividendIncome={{ status: 'loaded', data: { currency: 'EUR', dividends: [], totalDividends: 0 } }} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
-    expect(empty.queryByText('Dividend Income')).not.toBeOnTheScreen()
+    expect(empty.queryByText('Dividends')).not.toBeOnTheScreen()
   })
 
   it('says which dividends were left out of the total, even when none could be counted', async () => {
@@ -186,7 +187,7 @@ describe('portfolio screens', () => {
     partial.unmount()
 
     const allLeftOut = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: detail }} performance={performanceProps} dividendIncome={{ status: 'loaded', data: { currency: 'EUR', dividends: [], totalDividends: 0, completeness } }} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
-    expect(allLeftOut.getByText('Dividend Income')).toBeOnTheScreen()
+    expect(allLeftOut.getByText('Dividends')).toBeOnTheScreen()
     expect(allLeftOut.getByTestId('dividend-income-unconverted')).toBeOnTheScreen()
   })
 
@@ -195,8 +196,50 @@ describe('portfolio screens', () => {
     expect(loading.getAllByText('Holdings').length).toBeGreaterThan(0)
 
     const error = await provider(<PortfolioDetailScreen state={{ status: 'loaded', data: detail }} performance={performanceProps} dividendIncome={{ status: 'error' }} onBack={jest.fn()} onOpenActivity={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
-    expect(error.queryByText('Dividend Income')).not.toBeOnTheScreen()
+    expect(error.queryByText('Dividends')).not.toBeOnTheScreen()
     expect(error.getAllByText('Holdings').length).toBeGreaterThan(0)
+  })
+
+  const allocation = { byAssetClass: [], unclassifiedHoldings: [], byAsset: [{ percentage: 60, type: 'AAPL', value: 60 }, { percentage: 40, type: 'VWCE', value: 40 }], bySector: [{ percentage: 60, type: 'Technology', value: 60 }, { percentage: 40, type: 'Other', value: 40 }], byType: [{ percentage: 60, type: 'Stock', value: 60 }, { percentage: 40, type: 'ETF', value: 40 }] }
+
+  it('draws what is held as one bar, colours each holding by it, and names the parts by sector', async () => {
+    const held = (id: number, symbol: string, currentValue: number | null) => ({ ...detail.holdings[0]!, id, isInvalid: false, name: `${symbol} plc`, symbol, currentValue, gain: 1, gainPercent: 2 })
+    const view = await provider(<PortfolioPositionsSection allocation={{ status: 'loaded', data: allocation }} holdings={{ status: 'loaded', data: [held(3, 'NEW', null), held(2, 'VWCE', 40), held(1, 'AAPL', 60)] }} locale="en" onOpen={jest.fn()} />)
+    expect(view.getByTestId('portfolio-allocation').props.accessibilityLabel).toBe('AAPL, 60.0%; VWCE, 40.0%')
+    // Largest first, in step with the bar.
+    expect(view.getAllByText(/ plc$/).map((name) => name.props.children)).toEqual(['AAPL plc', 'VWCE plc', 'NEW plc'])
+    // One with no price yet has no part in the bar, so no colour.
+    expect(view.getAllByTestId('holding-color')).toHaveLength(2)
+    await fireEvent.press(view.getByRole('tab', { name: 'By sector' }))
+    expect(view.getByTestId('portfolio-allocation').props.accessibilityLabel).toBe('Technology, 60.0%; Other, 40.0%')
+    expect(view.queryByTestId('holding-color')).not.toBeOnTheScreen()
+  })
+
+  const risk = { annualYield: null, assetAllocation: {}, currentValue: 100, maxDrawdown: null, readiness: { allocation: { status: 'ready' as const }, holdings: { status: 'ready' as const }, performance: { status: 'ready' as const }, riskMetrics: { status: 'ready' as const } }, riskLevel: null, sharpeRatio: null, totalReturn: 0, volatility: null }
+
+  it('says why each withheld measure is missing, never a zero, and what a year of history adds', async () => {
+    const view = await provider(<PortfolioReturnsSection figures={overview} locale="en" metrics={{ status: 'loaded', data: { metrics: risk } }} periodLabel="1 Month" />)
+    expect(view.getByText('Return and risk')).toBeOnTheScreen()
+    expect(view.getByText('Needs 3 months of price history')).toBeOnTheScreen()
+    expect(view.getByText(/appear after a year of history/)).toBeOnTheScreen()
+    expect(view.queryByText('Sharpe ratio')).not.toBeOnTheScreen()
+    expect(view.queryByText(/0\.0%/)).not.toBeOnTheScreen()
+  })
+
+  it('shows the largest fall as a loss, beside the measures it has', async () => {
+    const view = await provider(<PortfolioReturnsSection figures={overview} locale="en" metrics={{ status: 'loaded', data: { metrics: { ...risk, maxDrawdown: 4.2, riskLevel: 'Medium', sharpeRatio: 1.234 } } }} periodLabel="1 Month" />)
+    expect(view.getByText('-4.2%')).toBeOnTheScreen()
+    expect(view.getByText('1.23')).toBeOnTheScreen()
+    expect(view.getByText('Medium')).toBeOnTheScreen()
+  })
+
+  it('lists dividends largest first and never invents a currency', async () => {
+    const byAsset = [{ financialAssetKey: 1, symbol: 'AAPL', totalDividends: 4 }, { financialAssetKey: 2, symbol: 'MSFT', totalDividends: 9 }]
+    const view = await provider(<DividendIncomeSection data={mapPortfolioDividendIncome({ byAsset, totalDividends: 13 }, 'EUR')} locale="en" />)
+    expect(view.getByLabelText(/dividends, €13\.00/i)).toBeOnTheScreen()
+    expect(view.getAllByLabelText(/^(AAPL|MSFT), /).map((row) => row.props.accessibilityLabel)).toEqual(['MSFT, €9.00', 'AAPL, €4.00'])
+    const noCurrency = await provider(<DividendIncomeSection data={mapPortfolioDividendIncome({ byAsset, totalDividends: 13 }, 'eur')} locale="en" />)
+    expect(noCurrency.getAllByText(/currency unavailable/).length).toBeGreaterThan(0)
   })
 
   it('shows a member with no portfolios empty figures, not the first-portfolio prompt', async () => {

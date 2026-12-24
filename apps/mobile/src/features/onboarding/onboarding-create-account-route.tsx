@@ -1,5 +1,5 @@
 import { type Href, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 
@@ -35,9 +35,9 @@ import { useCompleteOnboarding } from './use-complete-onboarding'
  */
 function parseVersion(raw: string | string[] | undefined): number | null {
   const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === undefined) return null
+  if (value === undefined || !/^\d+$/.test(value)) return null
   const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null
+  return Number.isSafeInteger(parsed) ? parsed : null
 }
 
 export function OnboardingCreateAccountRoute() {
@@ -56,43 +56,57 @@ export function OnboardingCreateAccountRoute() {
   const created = useCreatedAccount()
   const completion = useCompleteOnboarding()
   const router = useRouter()
+  const creating = useRef(false)
+  const [handingOff, setHandingOff] = useState(false)
   const [navigationUnlocked, setNavigationUnlocked] = useState(false)
-  const disablePrevention = usePreventRemove((create.isPending || completion.isPending) && !navigationUnlocked)
+  const pending = handingOff || create.isPending || completion.isPending
+  const disablePrevention = usePreventRemove(pending && !navigationUnlocked)
   const unlockNavigation = () => { setNavigationUnlocked(true); disablePrevention() }
+  const goBack = () => { if (!creating.current && !pending) router.replace(backTo) }
 
   if (version === null) {
-    return <InvalidVersionState onBack={() => router.replace('/onboarding' as Href)} />
+    return <InvalidVersionState onBack={goBack} />
   }
 
   if (options.isAccessTransition) return null
-  if ((!options.currencies.data || !options.institutions.data) && !create.unknownGuard) {
+  if (!options.currencies.data && !create.unknownGuard) {
     const invalid = options.error instanceof ApiError && options.error.code === 'invalid-response'
-    return <OptionsState loading={options.isLoading} invalid={invalid} onBack={() => router.replace('/onboarding' as Href)} onRetry={options.refetch} />
+    return <OptionsState loading={options.isLoading} invalid={invalid} onBack={goBack} onRetry={options.refetch} />
   }
 
   return <OfflineAccountCreateScreen
     quickAdd
     currencies={options.currencies.data?.currencies ?? []}
+    institutionStatus={options.institutionStatus}
+    onRetryInstitutions={async () => { await options.institutions.refetch() }}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
-    pending={create.isPending || completion.isPending}
+    pending={pending}
     unknownGuard={create.unknownGuard}
-    onBack={() => router.replace(backTo)}
+    onBack={goBack}
     onConfirm={async (payload) => {
-      const before = created.snapshot()
+      if (creating.current || pending) return null
+      creating.current = true
+      setHandingOff(true)
       try {
-        await create.mutateAsync(payload)
-      } catch (error) {
-        return classifyOfflineAccountCreateFailure(error)
+        const before = created.snapshot()
+        try {
+          await create.mutateAsync(payload)
+        } catch (error) {
+          return classifyOfflineAccountCreateFailure(error)
+        }
+        const accountKey = await created.find(before)
+        try {
+          await completion.mutateAsync({ version })
+        } catch {
+          // See file header: the account was created, so we still proceed.
+        }
+        unlockNavigation()
+        router.replace(afterAccountCreated(params.then, '/', accountKey))
+        return null
+      } finally {
+        creating.current = false
+        setHandingOff(false)
       }
-      const accountKey = await created.find(before)
-      try {
-        await completion.mutateAsync({ version })
-      } catch {
-        // See file header: the account was created, so we still proceed.
-      }
-      unlockNavigation()
-      router.replace(afterAccountCreated(params.then, '/', accountKey))
-      return null
     }}
     onCheckAccounts={async () => {
       await create.reconcile()

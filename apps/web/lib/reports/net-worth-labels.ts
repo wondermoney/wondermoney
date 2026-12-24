@@ -39,3 +39,10 @@ export function monthlyNetWorthPoints<T extends { date: string }>(
   for (const point of points) byMonth.set(point.date.slice(0, 7), point);
   return [...byMonth.values()];
 }
+
+/** Whether a point's calendar month directly follows an earlier point's. */
+export function isMonthAfter(isoDate: string, earlierIsoDate: string): boolean {
+  const month = (iso: string) =>
+    Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7));
+  return month(isoDate) - month(earlierIsoDate) === 1;
+}

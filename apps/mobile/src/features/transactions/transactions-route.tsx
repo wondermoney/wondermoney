@@ -28,7 +28,7 @@ import type { LinkedTransactionDto } from './reimbursements-contract'
 import { classifyReimbursementFailure } from './reimbursements-view-model'
 import { TransactionReimbursementScreen } from './transaction-reimbursement-screen'
 import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft } from './transactions-contract'
-import { DEFAULT_RANGE_DAYS, presetRange } from './transactions-date-range'
+import { firstParam, focusParam, initialFilters, type TransactionsRouteParams } from './transactions-link'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions } from './transactions-view-model'
 import { hasRealTransaction } from './real-transactions'
@@ -60,17 +60,6 @@ function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => 
   return 'error'
 }
 
-/** The first value of a search param, which expo-router may hand back as an array. */
-const firstParam = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value)
-
-type RouteParams = { accountId?: string | string[]; categoryKeys?: string | string[]; filter?: string | string[]; focus?: string | string[]; fromDate?: string | string[]; toDate?: string | string[] }
-
-/** The row a followed link opens on (`?focus=<id>`), or null. */
-function focusParam(params: RouteParams): number | null {
-  const value = Number(firstParam(params.focus))
-  return Number.isSafeInteger(value) && value > 0 ? value : null
-}
-
 /**
  * Where the other side of a reimbursement link is shown: its account's ledger (all accounts when
  * the API did not say which), on its own day, opened on it.
@@ -90,36 +79,8 @@ export function linkedTransactionHref(linked: LinkedTransactionDto): Href {
     : { pathname: '/accounts/transactions', params } as Href
 }
 
-/**
- * The list's opening filters. A home insight links here with its own date range and categories,
- * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days.
- */
-function initialFilters(params: RouteParams, reviewOnly: boolean): TransactionFilters {
-  // Home's review count leaves transfers out, as web's inbox does; the list it opens agrees.
-  if (reviewOnly) return { excludeTransfers: true, limit: 100, needsReview: true }
-  const fromDate = firstParam(params.fromDate)
-  const toDate = firstParam(params.toDate)
-  // A followed link opens on the linked row's day, in both directions, transfers included.
-  if (focusParam(params) !== null) return fromDate && toDate ? { fromDate, toDate, limit: 100 } : presetRange(DEFAULT_RANGE_DAYS)
-  const categoryIds = (firstParam(params.categoryKeys) ?? '')
-    .split(',')
-    .map(Number)
-    .filter((value) => Number.isSafeInteger(value) && value > 0)
-  if (!fromDate && !toDate && categoryIds.length === 0) return presetRange(DEFAULT_RANGE_DAYS)
-  return {
-    ...(fromDate ? { fromDate } : {}),
-    ...(toDate ? { toDate } : {}),
-    ...(categoryIds.length > 0 ? { categoryIds } : {}),
-    direction: 'out',
-    excludeNonSpending: true,
-    excludeTransfers: true,
-    limit: 100,
-    statuses: ['BOOKED', 'PENDING'],
-  }
-}
-
 export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean }) {
-  const params = useLocalSearchParams<RouteParams>()
+  const params = useLocalSearchParams<TransactionsRouteParams>()
   const accountId = perAccount ? parseAccountId(params.accountId) : null
   // Home's "Review now" opens the ledger already narrowed to the review inbox, with no date
   // range: an unreviewed row from last year must not be hidden by the list's 60-day default.
@@ -142,7 +103,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const accountAttributions = useMemo(() => new Map<number, AccountAttributionDto>((accountsQuery.data?.accounts ?? []).flatMap((account) => (
     account.attribution ? [[account.accountKey, account.attribution] as const] : []
   ))), [accountsQuery.data])
-  const lead = useTransactionsLead({ fromDate: filters.fromDate, toDate: filters.toDate }, !perAccount)
+  const lead = useTransactionsLead({ fromDate: filters.fromDate, timeZone: filters.timeZone, toDate: filters.toDate }, !perAccount)
   const categoriesQuery = useCategories()
   const mutation = useTransactionBulkActions()
   const deletion = useDeleteTransactions()
@@ -234,9 +195,9 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     }
   }
 
-  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string): Promise<ReviewResult> => {
+  const runAmountEdit = async (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string, settlementCurrency?: string): Promise<ReviewResult> => {
     try {
-      await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }) })
+      await amountMutation.mutateAsync({ transactionId, updatedAmount, description, ...(transactionDate === undefined ? {} : { transactionDate }), ...(settlementCurrency === undefined ? {} : { settlementCurrency }) })
       return 'success'
     } catch (error) {
       return classifyResult(error, blockAccess)
@@ -394,7 +355,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       key={ruleSuggestion.fingerprint}
       categoryName={ruleCategories.find((category) => category.id === ruleSuggestion.category.categoryKey)?.name}
       onClose={() => setRuleSuggestion(null)}
-      onCreate={(suggestion) => { setRuleSuggestion(null); setRuleSeed(seedRuleFromSuggestion(suggestion)) }}
+      onCreate={(suggestion) => { setRuleSuggestion(null); setRuleSeed(seedRuleFromSuggestion(suggestion, i18n.resolvedLanguage ?? i18n.language)) }}
       suggestion={ruleSuggestion}
     />
   ) : null}

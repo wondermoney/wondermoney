@@ -5,6 +5,7 @@ import {
   countsAsSpending,
   getBudgetableCategories,
 } from "@/lib/utils/categories";
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 
 /**
  * Contract for the cross-app handoff from `wonder.money` calculators into
@@ -20,6 +21,13 @@ export const CALCULATOR_HANDOFF_MAX_PAYLOAD_BYTES = 4096;
 export const CALCULATOR_HANDOFF_VERSION = 1 as const;
 const MAX_HANDOFF_AMOUNT = 999_999_999;
 const MAX_HANDOFF_TARGET_MONTHS = 1200;
+
+/** Cent precision at the handoff boundary, with a strictly positive result. */
+export function positiveHandoffAmount(value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const amount = roundedHundredths(value) / 100;
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
 
 export const CALCULATOR_HANDOFF_TOOLS = [
   "toolMortgage",
@@ -100,7 +108,15 @@ const positiveAmountSchema = z
   .finite()
   .positive()
   .max(MAX_HANDOFF_AMOUNT)
-  .transform((value) => Math.round(value * 100) / 100);
+  .transform((value, ctx) => {
+    const amount = positiveHandoffAmount(value);
+    if (amount !== null) return amount;
+    ctx.addIssue({
+      code: "custom",
+      message: "Amount must round to at least one cent",
+    });
+    return z.NEVER;
+  });
 
 const currencySchema = z
   .string()
@@ -133,6 +149,12 @@ export const calculatorBudgetHandoffSchema = z
   .refine(
     (payload) => payload.items.length + (payload.incomes?.length ?? 0) > 0,
     { message: "A budget handoff proposes at least one item or income" },
+  )
+  .refine(
+    ({ items, incomes = [] }) =>
+      new Set(items.map(({ id }) => id)).size === items.length &&
+      new Set(incomes.map(({ id }) => id)).size === incomes.length,
+    { message: "Each proposed item and income must have a unique identifier" },
   );
 
 export const calculatorGoalHandoffSchema = z.object({
@@ -300,7 +322,6 @@ export function calculatorHandoffMonthlyEquivalent(
   recurrency: CalculatorHandoffRecurrency,
 ): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  return recurrency === "ANNUALLY"
-    ? Math.round((amount / 12) * 100) / 100
-    : Math.round(amount * 100) / 100;
+  const cents = roundedHundredths(amount);
+  return (recurrency === "ANNUALLY" ? Math.round(cents / 12) : cents) / 100;
 }

@@ -15,11 +15,11 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
 
-import { useRouter } from "@/i18n/navigation";
 import { dateRangeParams } from "@/lib/api/date-range";
 import {
   MEMBER_FILTER_PARAM,
   type MemberFilter,
+  memberFilterParam,
   memberKeysFor,
   parseMemberFilter,
 } from "@/lib/household/member-attribution";
@@ -93,12 +93,11 @@ function parseDateParam(value: string | null, edge: "start" | "end"): Date | und
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-function parseArrayParam(value: string | null): string[] {
+function parseKeyArrayParam(value: string | null): string[] {
   if (!value) return [];
-  return value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
+  return [...new Set(value.split(",").map((key) => key.trim()).filter(
+    (key) => /^[1-9]\d*$/.test(key) && Number.isSafeInteger(Number(key)),
+  ))];
 }
 
 function parseBoolParam(value: string | null): boolean {
@@ -141,22 +140,23 @@ export function buildReportFilters(
   member: MemberFilter = parseMemberFilter(searchParams.get(MEMBER_FILTER_PARAM)),
 ): ReportFilters {
   const memberKeys = memberKeysFor(member);
-  const defaultRange = getDefaultDateRange();
+  const toDate = parseDateParam(searchParams.get(PARAM_TO), "end") ?? endOfDay(new Date());
+  const fromDate = parseDateParam(searchParams.get(PARAM_FROM), "start");
   // A link or a hand-picked range can reach back further than the API accepts
   // (`MAX_REPORT_RANGE_DAYS`); it starts at the earliest day allowed instead,
   // which the picker then shows, rather than every report failing.
   const { from, to } = clampReportRange({
-    from: parseDateParam(searchParams.get(PARAM_FROM), "start") ?? defaultRange.from,
-    to: parseDateParam(searchParams.get(PARAM_TO), "end") ?? defaultRange.to,
+    from: fromDate && fromDate <= toDate ? fromDate : startOfDay(subMonths(toDate, 3)),
+    to: toDate,
   });
 
   return {
     fromDate: serializeDate(from),
     toDate: serializeDate(to),
-    accountKeys: parseArrayParam(searchParams.get(PARAM_ACCOUNTS)),
-    categoryKeys: parseArrayParam(searchParams.get(PARAM_CATEGORIES)),
-    merchantKeys: parseArrayParam(searchParams.get(PARAM_MERCHANTS)),
-    tagKeys: parseArrayParam(searchParams.get(PARAM_TAGS)),
+    accountKeys: parseKeyArrayParam(searchParams.get(PARAM_ACCOUNTS)),
+    categoryKeys: parseKeyArrayParam(searchParams.get(PARAM_CATEGORIES)),
+    merchantKeys: parseKeyArrayParam(searchParams.get(PARAM_MERCHANTS)),
+    tagKeys: parseKeyArrayParam(searchParams.get(PARAM_TAGS)),
     // Absent for everyone, so an unfiltered report keeps its request and query key.
     ...(memberKeys ? { memberKeys } : {}),
     currencyKey: searchParams.get(PARAM_CURRENCY) ?? undefined,
@@ -176,7 +176,6 @@ export interface DateRangeValue {
 
 export function useReportFilters() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   // Read once per mount. On the server this is `undefined` by construction, so
   // no render can send the container's zone; in the browser the very first
@@ -187,7 +186,7 @@ export function useReportFilters() {
   // parameterise requests — so the server render and the hydration render
   // produce identical markup despite disagreeing about it.
   const timezone = useMemo(() => resolveViewerTimeZone(), []);
-  const { filter: member, setFilter: setMember } = useMemberFilter();
+  const { filter: member } = useMemberFilter();
 
   const filters = useMemo(
     () => buildReportFilters(searchParams, timezone, member),
@@ -216,11 +215,23 @@ export function useReportFilters() {
 
   const updateParams = useCallback(
     (updater: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
-      updater(params);
-      router.replace(`?${params.toString()}`, { scroll: false });
+      // The URL changes immediately, before useSearchParams catches up on the next render.
+      const url = new URL(window.location.href);
+      updater(url.searchParams);
+      if (url.href !== window.location.href) window.history.replaceState(null, "", url);
     },
-    [router, searchParams],
+    [],
+  );
+
+  const setMember = useCallback(
+    (next: MemberFilter) => {
+      updateParams((params) => {
+        const value = memberFilterParam(next);
+        if (value) params.set(MEMBER_FILTER_PARAM, value);
+        else params.delete(MEMBER_FILTER_PARAM);
+      });
+    },
+    [updateParams],
   );
 
   const setDateRange = useCallback(

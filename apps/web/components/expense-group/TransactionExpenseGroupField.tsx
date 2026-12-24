@@ -219,7 +219,13 @@ function GroupShareEditor({
       memberKey: member.expenseGroupMemberKey,
       value: values[member.expenseGroupMemberKey] ?? "",
     }));
-  const preview = previewShares(totalUnits, method, people, locale);
+  const preview = previewShares(
+    totalUnits,
+    method,
+    people,
+    locale,
+    currency,
+  );
   const status = shareStatus(preview, method, currency, formatAmount);
   const busy = disabled || share.isPending;
   const wasSplit = !editing && (transaction.splits?.length ?? 0) > 0;

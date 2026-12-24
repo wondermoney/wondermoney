@@ -4,8 +4,8 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
+import { refreshAfterTransactionChange } from './transaction-changes'
 import { createEditTransactionAmountEndpoint, freezeSpentBy, type SpentByDraft } from './transactions-contract'
-import { isTransferEditAffectedQuery } from './use-edit-transaction-transfer'
 
 /**
  * Sets a transaction's "Spent by" (a member or Shared), or back to its account's default. It moves
@@ -26,9 +26,7 @@ export function useEditTransactionAttribution() {
       try {
         return await runtime.apiClient.write(createEditTransactionAmountEndpoint(frozen.transactionId), {
           body: frozen.payload,
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'attribution') },
         })
       } finally {
         inFlight.current = false

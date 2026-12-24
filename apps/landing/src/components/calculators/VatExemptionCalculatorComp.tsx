@@ -101,11 +101,11 @@ function VatExemptionCalculator() {
           {input.status === "exempt" && (
             <CalculatorInput id="vatExemption-previousTurnover" label={t(k("fields.previousTurnover"), values)}
               value={input.previousTurnover} onChange={(value) => update("previousTurnover", value)}
-              prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} step={100} error={error("previousTurnover")} />
+              prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} kind="amount" step={100} error={error("previousTurnover")} />
           )}
           <CalculatorInput id="vatExemption-currentTurnover" label={t(k(`fields.currentTurnover.${input.status}`), values)}
             value={input.currentTurnover} onChange={(value) => update("currentTurnover", value)}
-            prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} step={100} error={error("currentTurnover")} />
+            prefix="€" min={0} max={VAT_EXEMPTION.maxAmount} kind="amount" step={100} error={error("currentTurnover")} />
         </div>
         <fieldset className="space-y-3 border-t border-border pt-5">
           <legend className="mb-3 text-sm font-medium text-foreground">{t(k("circumstances.title"))}</legend>

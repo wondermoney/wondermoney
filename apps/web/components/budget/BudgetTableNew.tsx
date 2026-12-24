@@ -31,11 +31,14 @@ import { cn } from "@/lib/utils";
 import {
   calculateParentBudgetedFromSubRows,
   getBudgetRowMonthlyBudgetedTotal,
+  getMonthlyBudgetedValue,
+  shareOf,
 } from "@/lib/utils/budget";
 import { getThresholdClassName } from "@/lib/utils/formatCurrency";
 import { parseLocaleNumber } from "@/lib/utils/number";
+import { convertRecurrencyMonthsIntoString } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+import { useFormatShare } from "@/lib/utils/useFormatShare";
 import { useBreakpoint } from "@/lib/utils/useTailwindBreakpoints";
 
 import { getCategoryTranslationKey } from "../../lib/utils/categories";
@@ -45,6 +48,8 @@ import {
 } from "../../lib/utils/currencySymbol";
 import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
+
+const FOOTER_DIGITS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
 
 export type BudgetSubRow = {
   key: number;
@@ -57,6 +62,25 @@ export type BudgetSubRow = {
   recurrency?: number;
 };
 export type BudgetRow = BudgetSubRow & { subRows: BudgetSubRow[] };
+
+/** Whether the row's amount is entered per month, so the amount and the monthly figure are one. */
+const isMonthlyRow = (row: BudgetSubRow) => (row.recurrency ?? 12) === 12;
+
+/** What the row plans in a year: its amount times how often it occurs. */
+const getYearlyBudgetedValue = (row: BudgetSubRow) =>
+  row.budgeted * (row.recurrency ?? 12);
+
+/** Names the period a row's editable amount is for: "Amount per year". */
+function usePeriodLabel() {
+  const t = useTranslations();
+  return useCallback(
+    (row: BudgetSubRow) =>
+      t("budget-amount-period-label", {
+        recurrency: convertRecurrencyMonthsIntoString(row.recurrency ?? 12),
+      }),
+    [t],
+  );
+}
 
 function MobileBudgetEditorList({
   data,
@@ -80,7 +104,8 @@ function MobileBudgetEditorList({
   loadingDeleteSet: Set<string>;
 }) {
   const t = useTranslations();
-  const formatPercentage = useFormatPercentage();
+  const formatShare = useFormatShare();
+  const periodLabel = usePeriodLabel();
   const formatCurrency = useFormatCurrency();
 
   return (
@@ -147,7 +172,10 @@ function MobileBudgetEditorList({
                   {t("monthly")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
-                  <Amount value={parentRow.budgeted} currency={currency} />
+                  <Amount
+                    value={getMonthlyBudgetedValue(parentRow)}
+                    currency={currency}
+                  />
                 </Text>
               </div>
               <div>
@@ -155,9 +183,10 @@ function MobileBudgetEditorList({
                   {t("monthly-percentage")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
-                  {formatPercentage(parentRow.budgeted / monthlyIncome, {
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatShare(
+                    shareOf(getMonthlyBudgetedValue(parentRow), monthlyIncome),
+                    { maximumFractionDigits: 2 },
+                  )}
                 </Text>
               </div>
               <div>
@@ -165,7 +194,10 @@ function MobileBudgetEditorList({
                   {t("annually")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
-                  <Amount value={parentRow.budgeted * 12} currency={currency} />
+                  <Amount
+                    value={getYearlyBudgetedValue(parentRow)}
+                    currency={currency}
+                  />
                 </Text>
               </div>
             </div>
@@ -199,10 +231,26 @@ function MobileBudgetEditorList({
                             </Text>
                           </div>
                           <div className="text-muted-foreground mt-3 space-y-2 text-sm">
+                            {!isMonthlyRow(row) && (
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="truncate">{t("monthly")}</span>
+                                <span className="text-foreground font-mono">
+                                  <Amount
+                                    value={getMonthlyBudgetedValue(row)}
+                                    currency={currency}
+                                  />
+                                </span>
+                              </div>
+                            )}
                             <div className="flex items-center justify-between gap-3">
-                              <span className="truncate">{t("monthly")}</span>
+                              <span>
+                                {isMonthlyRow(row)
+                                  ? t("monthly")
+                                  : periodLabel(row)}
+                              </span>
                               <TableCellEditable
                                 className="min-w-[140px]"
+                                ariaLabel={periodLabel(row)}
                                 row={
                                   {
                                     id: loadingKey,
@@ -225,8 +273,11 @@ function MobileBudgetEditorList({
                                 {t("monthly-percentage")}
                               </span>
                               <span className="text-foreground font-mono">
-                                {formatPercentage(
-                                  row.budgeted / monthlyIncome,
+                                {formatShare(
+                                  shareOf(
+                                    getMonthlyBudgetedValue(row),
+                                    monthlyIncome,
+                                  ),
                                   {
                                     maximumFractionDigits: 2,
                                   },
@@ -237,7 +288,7 @@ function MobileBudgetEditorList({
                               <span className="truncate">{t("annually")}</span>
                               <span className="text-foreground font-mono">
                                 <Amount
-                                  value={row.budgeted * 12}
+                                  value={getYearlyBudgetedValue(row)}
                                   currency={currency}
                                 />
                               </span>
@@ -305,7 +356,8 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
 }) => {
   const t = useTranslations();
   const locale = useLocale();
-  const formatPercentage = useFormatPercentage();
+  const formatShare = useFormatShare();
+  const periodLabel = usePeriodLabel();
   const formatCurrency = useFormatCurrency();
   const notifyIfRateLimited = useRateLimitToast();
   const isDesktop = useBreakpoint("md");
@@ -342,25 +394,27 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
     return {
       totalMonthly: formatCurrency(totalMonthly, currency, {
         notation: "standard",
-        maximumFractionDigits: 2,
       }),
-      totalPercentage: (totalMonthly / monthlyIncome) * 100,
+      totalPercentage: formatShare(
+        shareOf(totalMonthly, monthlyIncome),
+        FOOTER_DIGITS,
+      ),
       totalAnual: formatCurrency(totalMonthly * 12, currency, {
         notation: "standard",
-        maximumFractionDigits: 2,
       }),
       savingsMonthly: formatCurrency(totalMonthlySavings, currency, {
         notation: "standard",
-        maximumFractionDigits: 2,
       }),
       savingsClassName: getThresholdClassName(totalMonthlySavings),
-      savingsPercentage: (totalMonthlySavings / monthlyIncome) * 100,
+      savingsPercentage: formatShare(
+        shareOf(totalMonthlySavings, monthlyIncome),
+        FOOTER_DIGITS,
+      ),
       savingsAnual: formatCurrency(totalMonthlySavings * 12, currency, {
         notation: "standard",
-        maximumFractionDigits: 2,
       }),
     };
-  }, [data, formatCurrency, monthlyIncome, currency]);
+  }, [data, formatCurrency, formatShare, monthlyIncome, currency]);
 
   const editBudgetCategoryMutation = useEditBudgetCategory();
   const removeCategoryFromBudgetMutation = useRemoveCategoryFromBudget();
@@ -665,19 +719,41 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
         cell: ({ row, getValue, column }) => {
           return row.depth === 0 ? (
             <CellNumeric className="pr-2">
-              <Amount value={getValue()} currency={currency} />
+              <Amount
+                value={getMonthlyBudgetedValue(row.original)}
+                currency={currency}
+              />
             </CellNumeric>
           ) : (
-            <TableCellEditable
-              className="ml-auto min-w-[120px]"
-              row={row}
-              value={getValue()}
-              column={column}
-              updateData={updateData}
-              inputPrefix={getCurrencySymbol(currency)}
-              isLoading={loadingSet.has(`${row.id}-${column.id}`)}
-              min={1}
-            />
+            <div className="flex flex-col items-end gap-1 py-2">
+              {!isMonthlyRow(row.original) && (
+                <CellNumeric className="pr-2">
+                  <Amount
+                    value={getMonthlyBudgetedValue(row.original)}
+                    currency={currency}
+                  />
+                </CellNumeric>
+              )}
+              <TableCellEditable
+                className="ml-auto min-w-[120px]"
+                ariaLabel={periodLabel(row.original)}
+                row={row}
+                value={getValue()}
+                column={column}
+                updateData={updateData}
+                inputPrefix={getCurrencySymbol(currency)}
+                isLoading={loadingSet.has(`${row.id}-${column.id}`)}
+                min={1}
+              />
+              {!isMonthlyRow(row.original) && (
+                <Text
+                  variant="smallText"
+                  className="text-muted-foreground pr-2"
+                >
+                  {periodLabel(row.original)}
+                </Text>
+              )}
+            </div>
           );
         },
       }),
@@ -692,11 +768,11 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
         footer: () => (
           <div className="flex flex-col">
             <div className="flex h-16 items-center justify-end">
-              <CellNumeric>{totalPercentage.toFixed(2)}%</CellNumeric>
+              <CellNumeric>{totalPercentage}</CellNumeric>
             </div>
             <div className="flex h-16 items-center justify-end">
               <CellNumeric className={savingsClassName}>
-                {savingsPercentage.toFixed(2)}%
+                {savingsPercentage}
               </CellNumeric>
             </div>
           </div>
@@ -710,9 +786,10 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
                   row.depth === 0 ? "font-semibold" : "font-normal",
                 )}
               >
-                {formatPercentage(row.original.budgeted / monthlyIncome, {
-                  maximumFractionDigits: 2,
-                })}
+                {formatShare(
+                  shareOf(getMonthlyBudgetedValue(row.original), monthlyIncome),
+                  { maximumFractionDigits: 2 },
+                )}
               </Text>
             </CellNumeric>
           );
@@ -744,7 +821,7 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
                 )}
               >
                 <Amount
-                  value={row.original.budgeted * 12}
+                  value={getYearlyBudgetedValue(row.original)}
                   currency={currency}
                 />
               </Text>
@@ -773,7 +850,8 @@ const BudgetTable: React.FC<BudgetTableProps> = ({
       }),
     ],
     [
-      formatPercentage,
+      formatShare,
+      periodLabel,
       columnHelper,
       isDesktop,
       t,

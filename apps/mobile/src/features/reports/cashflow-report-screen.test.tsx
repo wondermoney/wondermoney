@@ -10,9 +10,7 @@ import { useReportFilters } from './use-report-filters'
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [] } }),
-  Line: () => null,
-  Scatter: () => null,
+  CartesianChart: () => null,
 }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
@@ -35,18 +33,34 @@ const report = mapCashflowReport({
 })
 
 describe('CashflowReportScreen', () => {
-  it('shows the chart region label, legend, and trailing net average', async () => {
+  it('opens on what the period left, with income, expenses and the average behind it', async () => {
     const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
-    expect(view.getByLabelText('Cash flow')).toBeTruthy()
-    expect(view.getByText('Income')).toBeOnTheScreen()
-    expect(view.getByText('Expenses')).toBeOnTheScreen()
+    expect(view.getByLabelText('Cash flow, €800.00')).toBeOnTheScreen()
+    expect(view.getByText('€4,200.00')).toBeOnTheScreen()
+    expect(view.getByText('€3,400.00')).toBeOnTheScreen()
+    expect(view.getByText('€400.00')).toBeOnTheScreen()
+    // Once with the figure, once in the chart's legend.
+    expect(view.getAllByText('Income')).toHaveLength(2)
+    expect(view.getAllByText('Expenses')).toHaveLength(2)
     expect(view.getByText('Net')).toBeOnTheScreen()
-    expect(view.getByLabelText('+€400.00 trailing 3-month net average')).toBeTruthy()
+  })
+
+  it('says which months the period covers only part of', async () => {
+    const partial = mapCashflowReport(
+      { data: [{ month: '2026-06-01', income: 1, expenses: 0, net: 1 }, { month: '2026-07-01', income: 1, expenses: 0, net: 1 }, { month: '2026-08-01', income: 1, expenses: 0, net: 1 }] },
+      { fromDate: '2026-06-15T12:00:00Z', toDate: '2026-08-10T12:00:00Z' },
+      new Date('2026-08-10T12:00:00Z'),
+    )
+    const view = await renderWithI18n({ state: { status: 'loaded', report: partial }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    expect(view.getByText(/^June falls only partly inside the selected period/)).toBeOnTheScreen()
+    expect(view.getByText(/^August is still in progress/)).toBeOnTheScreen()
+    expect(view.queryByText(/^July/)).toBeNull()
   })
 
   it('shows an honest empty state with no cashflow data', async () => {
-    const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], months: [], trailingNetAverage: 0 } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: mapCashflowReport({ data: [] }) }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByText('No cash flow yet')).toBeOnTheScreen()
+    expect(view.queryAllByText('Average, last 3 months')).toHaveLength(0)
   })
 
   it('switches presets and renders loading/error states', async () => {

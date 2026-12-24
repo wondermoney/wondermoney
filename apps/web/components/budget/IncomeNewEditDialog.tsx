@@ -117,7 +117,10 @@ const IncomeNewEditDialog: React.FC<Props> = ({
   return (
     <DrawerDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (!next) methods.reset();
+        setOpen(next);
+      }}
       title={income ? t("edit-income-stream") : t("new-income-stream")}
       footer={
         <Button
@@ -178,7 +181,7 @@ const IncomeNewEditDialog: React.FC<Props> = ({
                   </LearningTip>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger className="w-[180px]">

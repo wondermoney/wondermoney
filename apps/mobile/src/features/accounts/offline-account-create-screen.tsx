@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 
 import { Button } from '@/components/ui/button'
 import { pageColumn, useSheetPanelStyle } from '@/components/ui/content-column'
+import { Notice } from '@/components/ui/notice'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
@@ -32,6 +33,8 @@ import type { OfflineAccountCreateFailure, OfflineAccountUnknownGuard } from './
 
 export type OfflineAccountCreateScreenProps = {
   currencies: readonly AccountCurrencyDto[]
+  institutionStatus?: 'loading' | 'error'
+  onRetryInstitutions?: () => void | Promise<void>
   institutions: readonly AccountFinancialInstitutionDto[]
   pending: boolean
   quickAdd?: boolean
@@ -44,6 +47,8 @@ export type OfflineAccountCreateScreenProps = {
 
 export function OfflineAccountCreateScreen({
   currencies,
+  institutionStatus,
+  onRetryInstitutions,
   institutions,
   pending,
   quickAdd = false,
@@ -165,7 +170,7 @@ export function OfflineAccountCreateScreen({
               />
               <FormRow
                 key="institution"
-                disabled={pending}
+                disabled={pending || institutionStatus !== undefined}
                 error={showInstitutionError ? t('offlineAccount.validation.fields') : null}
                 expanded={institutionOpen}
                 label={t('offlineAccount.institution')}
@@ -197,6 +202,14 @@ export function OfflineAccountCreateScreen({
                 value={currencyId}
               />
             </FormGroup>
+            {institutionStatus === 'loading' ? (
+              <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('offlineAccount.institutionsLoading')}</UiText>
+            ) : institutionStatus === 'error' ? (
+              <Notice
+                message={t('offlineAccount.institutionsError')}
+                action={onRetryInstitutions ? <Button label={t('common.retry')} onPress={onRetryInstitutions} size="sm" variant="outline" /> : undefined}
+              />
+            ) : null}
             <InstitutionSheet
               institutions={filteredInstitutions}
               onClose={() => setInstitutionOpen(false)}

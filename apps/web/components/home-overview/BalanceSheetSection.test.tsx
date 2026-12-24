@@ -70,7 +70,7 @@ test("the balance sheet says what it leaves out for want of an exchange rate", (
   const note = screen.getByRole("note");
   assert.match(
     note.textContent ?? "",
-    /leaves out 2 accounts, loans or portfolios/,
+    /leaves out 2 items/,
   );
   assert.match(note.textContent ?? "", /JPY and USD/);
   assert.equal(

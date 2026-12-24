@@ -67,6 +67,27 @@ describe('createEnableBankingClient', () => {
     expect(result).toEqual(institutions);
   });
 
+  it.each([
+    { countries: ['FI', 'PT'], institutionsReturned: 1 },
+    { countries: [null, 'PT'], institutionsReturned: 1 },
+    { countries: undefined, institutionsReturned: 2 },
+    { countries: [''], institutionsReturned: 2 },
+  ])('fetches $institutionsReturned institutions during activation with countries $countries', async ({ countries, institutionsReturned }) => {
+    const { checkEnableBankingCredential } = await import('../enable-banking-application-check');
+    const catalogue = [{ country: 'FI', name: 'Bank A' }, { country: 'PT', name: 'Bank B' }];
+    const returnedInstitutions: (typeof catalogue)[number][] = [];
+    mocks.get
+      .mockResolvedValueOnce({ data: { countries, environment: 'PRODUCTION' } })
+      .mockImplementationOnce((_path: string, { params }: { params: { country?: string } }) => {
+        const aspsps = params.country === undefined ? catalogue : catalogue.filter((bank) => bank.country === params.country);
+        returnedInstitutions.push(...aspsps);
+        return Promise.resolve({ data: { aspsps } });
+      });
+
+    await expect(checkEnableBankingCredential({ applicationId: '3fa85f64-5717-4562-b3fc-2c963f66afa6', privateKeyPem: 'test-pem' }, { allowSandbox: false })).resolves.toBeUndefined();
+    expect(returnedInstitutions).toHaveLength(institutionsReturned);
+  });
+
   it('startAuthorization posts the snake_case Enable Banking shape and maps the camelCase response', async () => {
     const { createEnableBankingClient } = await importClient();
     mocks.post.mockResolvedValueOnce({

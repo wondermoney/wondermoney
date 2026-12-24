@@ -6,11 +6,7 @@ import { useMemo } from "react";
 import { Amount } from "@/components/ui/Amount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
-import {
-  calendarDay,
-  chartPoints,
-  type ValuePoint,
-} from "@/lib/manual-assets/asset-view";
+import { calendarDay, type ValuePoint } from "@/lib/manual-assets/asset-view";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
@@ -32,14 +28,8 @@ export default function ManualAssetValueChart({
   const formatShortDate = useFormatShortDate();
 
   const data = useMemo(
-    () =>
-      chartPoints(history, { stepped }).map((point) => ({
-        label: formatShortDate(calendarDay(point.date), {
-          alwaysShowYear: true,
-        }),
-        value: point.value,
-      })),
-    [history, stepped, formatShortDate],
+    () => history.map(({ date, value }) => ({ time: Date.parse(date), value })),
+    [history],
   );
   const config = useMemo<ChartConfig>(
     () => ({
@@ -51,8 +41,21 @@ export default function ManualAssetValueChart({
   return (
     <AreaLineChartBase
       data={data}
-      xKey="label"
-      series={[{ key: "value", type: "area" }]}
+      xKey="time"
+      xType="number"
+      xFormatter={(time) => {
+        if (typeof time !== "number" || !Number.isFinite(time)) return "";
+        return formatShortDate(calendarDay(new Date(time).toISOString()), {
+          alwaysShowYear: true,
+        });
+      }}
+      series={[
+        {
+          key: "value",
+          type: "area",
+          curve: stepped ? "stepAfter" : "monotone",
+        },
+      ]}
       config={config}
       className="h-[280px]"
       yFormatter={(value) =>

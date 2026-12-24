@@ -1,6 +1,21 @@
 import type { AmountsCompleteness } from "@/lib/api/completeness";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
+/**
+ * A série C savings certificate with no value: the series has no published
+ * terms to value it by, so it is never said to wait. Any other series without
+ * a value does wait, for an exchange rate say.
+ */
+export function isUnvaluedCertificate({
+  currentValue,
+  symbol,
+}: {
+  currentValue: number | null;
+  symbol: string;
+}): boolean {
+  return currentValue === null && symbol === "CA-SERIE-C";
+}
+
 export interface HoldingPositionSummary {
   symbol: string;
   name: string;

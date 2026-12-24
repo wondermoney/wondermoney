@@ -126,8 +126,8 @@ export const mapLoans = (response: { loans: LoanDto[] }): LoanViewModel[] => res
 export const mapLoanProjection = (dto: LoanProjectionDto): LoanProjectionViewModel => ({
   paysOff: dto.paysOff,
   payoffDate: dto.payoffDate,
-  monthsSaved: Math.max(0, dto.aheadOrBehindMonths ?? 0),
-  interestSaved: Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)),
+  monthsSaved: dto.paysOff ? Math.max(0, dto.aheadOrBehindMonths ?? 0) : 0,
+  interestSaved: dto.paysOff ? Math.max(0, +(dto.contractInterest - dto.totalInterest).toFixed(2)) : 0,
 })
 
 export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): LoanRepaymentViewModel[] => (
@@ -151,3 +151,18 @@ export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): Loa
     },
   })).sort((a, b) => Date.parse(b.paymentDate) - Date.parse(a.paymentDate))
 )
+
+/**
+ * Web's `loansProgress`: how much of the active loans is repaid, together. Null when they cannot
+ * be added up, because a loan is in another currency than the page's totals.
+ */
+export function loansProgress(loans: readonly LoanViewModel[], currency: string | null): { borrowed: number; repaid: number; percent: number } | null {
+  const active = loans.filter((loan) => loan.status === 'ACTIVE')
+  if (active.some((loan) => loan.currencyCode !== currency)) return null
+  const borrowed = active.reduce((sum, loan) => sum + (loan.originalPrincipal ?? loan.openingBalance), 0)
+  const owed = active.reduce((sum, loan) => sum + loan.outstanding, 0)
+  if (!(borrowed > 0)) return null
+  // Interest or fees added to the balance can leave more owed than was borrowed.
+  const repaid = Math.max(0, borrowed - owed)
+  return { borrowed, repaid, percent: (repaid / borrowed) * 100 }
+}

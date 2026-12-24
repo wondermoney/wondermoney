@@ -125,6 +125,7 @@ function IrsAnnualCalculator() {
       onChange={(value) => update(field, value)}
       min={0}
       max={IRS_ANNUAL_LIMITS.amount}
+      kind="amount"
       step={0.01}
       prefix="€"
       helpText={t(k(`help.${field}`))}
@@ -144,6 +145,7 @@ function IrsAnnualCalculator() {
         onChange={(value) => updateHolder(index, field, value)}
         min={0}
         max={IRS_ANNUAL_LIMITS.amount}
+        kind="amount"
         step={0.01}
         prefix="€"
         helpText={field === "generalExpenses" ? t(k("couple.expensesHelp")) : undefined}

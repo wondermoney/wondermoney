@@ -2,8 +2,9 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BackControl } from '@/components/ui/back-control'
 import { parseAccountId } from '@/features/accounts/accounts-contract'
-import { LoadingState } from '@/features/accounts/screen-states'
+import { FailureState, LoadingState } from '@/features/accounts/screen-states'
 import { useAccount } from '@/features/accounts/use-account'
 
 import { InstallmentPlanCreateScreen, type InstallmentPlanDraft } from './installment-plan-create-screen'
@@ -50,9 +51,21 @@ export function InstallmentPlanCreateRoute() {
     else router.replace(accountId === null ? '/accounts' : `/accounts/${accountId}`)
   }
 
-  // The form keeps what it was first filled with, so wait for the suggestion before mounting it.
-  if (accountId !== null && ((suggestionKey !== null && suggestions.isLoading) || (account.isLoading && !suggestion))) {
-    return <LoadingState label={t('installments.create.loading')} />
+  if (account.isAccessTransition || (suggestionKey !== null && suggestions.isAccessTransition)) return null
+  const header = <BackControl fallback="/accounts" onPress={close} />
+  if (accountId === null || account.isNotFound) {
+    const reason = accountId === null ? 'invalidId' : 'notFound'
+    return <FailureState title={t(`accountDetail.${reason}.title`)} message={t(`accountDetail.${reason}.message`)} header={header} />
+  }
+  // The form keeps its initial values. Wait for the account and for a confirmed suggestion result.
+  if (account.isLoading || (suggestionKey !== null && suggestions.isLoading)) {
+    return <LoadingState label={t('installments.create.loading')} header={header} />
+  }
+  if (!account.data) {
+    return <FailureState title={t('accountDetail.error.title')} message={t('accountDetail.error.message')} header={header} onRetry={async () => { await account.refetch() }} />
+  }
+  if (suggestionKey !== null && !suggestions.data) {
+    return <FailureState title={t('installments.suggestions.title')} message={t('accountDetail.error.message')} header={header} onRetry={async () => { await suggestions.refetch() }} />
   }
 
   const submit = async (payload: InstallmentPlanCreate) => {
@@ -76,11 +89,11 @@ export function InstallmentPlanCreateRoute() {
 
   return (
     <InstallmentPlanCreateScreen
-      accountId={accountId ?? 0}
+      accountId={accountId}
       currency={currency}
       draft={draft}
       suggestionUnavailable={suggestionKey !== null && !suggestion}
-      failure={accountId === null ? 'not-found' : failure}
+      failure={failure}
       key={draft ? `suggestion-${suggestion?.key}` : 'manual'}
       onClose={close}
       onSubmit={submit}

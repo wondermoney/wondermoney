@@ -398,6 +398,8 @@ async function runPhases(input: RunBankSyncPhasesInput, reportAccountFailure: Ac
     const final = account.status === 'failed' && isFinalRunCode(account.reportedErrorCode);
     return { account, ...signalsOf(account), failedAt: 'account', ...(final ? { failureRetryable: false as const } : {}), status: account.status === 'failed' ? 'failed' : 'partial', transaction: undefined };
   }
+  // Every account the bank lists is one the person deleted: nothing to sync, and nothing failed.
+  if (account.status === 'full_success' && account.accountsTotal === 0) return { account, failedAt: undefined, status: 'full_success', transaction: undefined };
   // An account the account phase failed on has a stale balance too, so it gets the same treatment.
   const staleBalanceAccountIds = [...new Set([...rawAccount.balanceUnavailableAccountIds ?? [], ...rawAccount.failedAccountIds ?? []])];
   const derivedBalanceReplacedAccountIds = rawAccount.derivedBalanceReplacedAccountIds ?? [];

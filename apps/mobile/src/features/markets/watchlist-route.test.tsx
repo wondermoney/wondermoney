@@ -18,6 +18,7 @@ let mockWatchlistState: {
   isAccessTransition: boolean
   isLoading: boolean
   isInitialFailure: boolean
+  isRefreshFailure?: boolean
   error: unknown
   refetch: () => void
 } = {
@@ -32,7 +33,7 @@ let mockWatchlistState: {
 let mockRemoveState: { isPending: boolean; variables: string | undefined; isError?: boolean } = { isPending: false, variables: undefined }
 
 // Each quote is looked up by symbol so tests can drive per-symbol query state independently.
-let mockQuoteResultsBySymbol: Record<string, { data?: unknown; isPending: boolean; isError: boolean }> = {}
+let mockQuoteResultsBySymbol: Record<string, { data?: unknown; isPending: boolean; isError: boolean; refetch?: () => Promise<unknown> }> = {}
 
 jest.mock('./use-watchlist', () => ({
   useWatchlist: () => mockWatchlistState,
@@ -58,6 +59,8 @@ jest.mock('./watchlist-screen', () => ({
     state: { status: string; rows?: { symbol: string; quoteStatus: string }[] }
     onBack: () => void
     onRetry: () => void
+    onRetryQuotes?: () => Promise<void>
+    refreshFailed?: boolean
     onSelectSymbol: (symbol: string) => void
     onRemove: (symbol: string) => void
     removingSymbol: string | null
@@ -67,11 +70,13 @@ jest.mock('./watchlist-screen', () => ({
     return (
       <>
         <Native.Text testID="state">{props.state.status}</Native.Text>
+        <Native.Text testID="refresh-failed">{String(props.refreshFailed ?? false)}</Native.Text>
         <Native.Text testID="rows">{(props.state.rows ?? []).map((row) => `${row.symbol}:${row.quoteStatus}`).join(',')}</Native.Text>
         <Native.Text testID="removing-symbol">{props.removingSymbol ?? ''}</Native.Text>
         <Native.Text testID="failed-removal">{props.failedRemoval ?? ''}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={props.onBack}><Native.Text>Back</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={props.onRetry}><Native.Text>Retry</Native.Text></Native.Pressable>
+        {props.onRetryQuotes ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry quotes" onPress={props.onRetryQuotes} /> : null}
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Select" onPress={() => props.onSelectSymbol('AAPL')}><Native.Text>Select</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Remove" onPress={() => props.onRemove('AAPL')}><Native.Text>Remove</Native.Text></Native.Pressable>
       </>
@@ -110,6 +115,28 @@ describe('WatchlistRoute', () => {
     mockWatchlistState = { ...mockWatchlistState, data: { symbols: [] }, isLoading: false }
     const view = await render(<WatchlistRoute />)
     expect(view.getByTestId('state')).toHaveTextContent('empty')
+  })
+
+  it('passes a failed refresh through while retaining the watchlist', async () => {
+    mockWatchlistState = { ...mockWatchlistState, data: { symbols: ['AAPL'] }, isLoading: false, isRefreshFailure: true }
+    const view = await render(<WatchlistRoute />)
+    expect(view.getByTestId('refresh-failed')).toHaveTextContent('true')
+    expect(view.getByTestId('rows')).toHaveTextContent('AAPL:loading')
+  })
+
+  it('retries only the failed quotes when the user requests it', async () => {
+    const refetchGood = jest.fn().mockResolvedValue({})
+    const refetchFailed = jest.fn().mockResolvedValue({})
+    mockWatchlistState = { ...mockWatchlistState, data: { symbols: ['AAPL', 'ZZZZ'] }, isLoading: false }
+    mockQuoteResultsBySymbol = {
+      AAPL: { data: { symbol: 'AAPL', price: 1 }, isPending: false, isError: false, refetch: refetchGood },
+      ZZZZ: { isPending: false, isError: true, refetch: refetchFailed },
+    }
+    const view = await render(<WatchlistRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry quotes' }))
+    expect(refetchFailed).toHaveBeenCalledTimes(1)
+    expect(refetchGood).not.toHaveBeenCalled()
+    expect(mockRefetch).not.toHaveBeenCalled()
   })
 
   it('shows loaded with a row per symbol, each carrying its own quote status', async () => {

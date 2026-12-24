@@ -1,6 +1,7 @@
 "use client";
 
-import { MoreHorizontal, Pencil, Trash } from "lucide-react";
+import { isOverPlan, zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
+import { MoreHorizontal, Pencil, PieChart, Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
 
@@ -20,9 +21,10 @@ import { cn } from "@/lib/utils";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
+  shareOf,
 } from "@/lib/utils/budget";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+import { useFormatShare } from "@/lib/utils/useFormatShare";
 import { useBreakpoint } from "@/lib/utils/useTailwindBreakpoints";
 
 import { Button } from "../ui/button";
@@ -60,7 +62,7 @@ const monthlyIncomeOf = (budget: BudgetFull) =>
 
 const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const t = useTranslations();
-  const formatPercentage = useFormatPercentage();
+  const formatShare = useFormatShare();
   const formatCurrency = useFormatCurrency();
   const locale = useLocale();
   const router = useRouter();
@@ -116,15 +118,23 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       budgets.map((budget) => {
         const rows = convertBudgetTemplatesIntoRows(budget.categories);
         const { totalPlanned, totalAvailable, totalSpent } =
-          calculatePlannedAndSpentValue(rows);
+          calculatePlannedAndSpentValue(rows, budget.currencyCode);
         // Spent against what the month may spend: plan plus rollover.
-        const progress =
-          totalAvailable > 0 ? (totalSpent / totalAvailable) * 100 : 0;
+        const progress = shareOf(totalSpent, totalAvailable);
 
         return {
           totalSpent,
           totalBudgeted: totalPlanned,
+          remaining: zeroIfUnshown(
+            totalAvailable - totalSpent,
+            budget.currencyCode,
+          ),
           progress,
+          isOverBudget: isOverPlan(
+            totalSpent,
+            totalAvailable,
+            budget.currencyCode,
+          ),
         };
       }),
     [budgets],
@@ -201,23 +211,33 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const desktopColumns: ColumnDef<BudgetFull, any>[] = useMemo(
     () => [
       columnHelper.display({
+        id: "planned",
         header: () => (
-          <div className="text-right">{t("spent-vs-budgeted")}</div>
+          <div className="text-right">{t("budgetPage.planned")}</div>
         ),
-        id: "spent-vs-budgeted",
-        cell: ({ row }) => {
-          const { totalSpent, totalBudgeted } = budgetStats[row.index];
-          return (
-            <CellNumeric className="text-right whitespace-nowrap">
-              <Amount value={totalSpent} currency={row.original.currencyCode} />{" "}
-              /{" "}
-              <Amount
-                value={totalBudgeted}
-                currency={row.original.currencyCode}
-              />
-            </CellNumeric>
-          );
-        },
+        cell: ({ row }) => (
+          <CellNumeric className="text-right whitespace-nowrap">
+            <Amount
+              value={budgetStats[row.index].totalBudgeted}
+              currency={row.original.currencyCode}
+            />
+          </CellNumeric>
+        ),
+      }),
+      columnHelper.display({
+        id: "left",
+        header: () => (
+          <div className="text-right">{t("budgetPage.left")}</div>
+        ),
+        cell: ({ row }) => (
+          <CellNumeric className="text-right font-medium whitespace-nowrap">
+            <Amount
+              value={budgetStats[row.index].remaining}
+              currency={row.original.currencyCode}
+              tone="threshold"
+            />
+          </CellNumeric>
+        ),
       }),
       columnHelper.display({
         id: "actions",
@@ -260,8 +280,15 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
   const columns: ColumnDef<BudgetFull, any>[] = useMemo(
     () => [
       columnHelper.accessor("name", {
-        header: t("name"),
+        header: t("budgetPage.budget"),
         cell: ({ row }) => (
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="bg-primary/10 text-primary hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex"
+            >
+              <PieChart className="size-4.5" />
+            </span>
           <div className="flex max-w-40 min-w-0 flex-col gap-1 sm:max-w-xs">
             <div className="flex min-w-0 items-center gap-2">
               <Text
@@ -287,20 +314,28 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
               ))}
             </Text>
           </div>
+          </div>
         ),
       }),
       columnHelper.display({
-        header: t("progress"),
+        header: t("budgetPage.spent"),
         id: "progress",
+        size: isDesktop ? 320 : 170,
         cell: ({ row }) => {
-          const { progress, totalSpent, totalBudgeted } =
-            budgetStats[row.index];
+          const {
+            progress,
+            isOverBudget,
+            remaining,
+            totalSpent,
+            totalBudgeted,
+          } = budgetStats[row.index];
 
           // At 0% this was an empty grey track with `0%` floated off to its
           // right — a full-width hairline sitting between the name and the
           // figures, which is the shape this system uses for a divider. It
           // measured nothing, so it now says what it knows in words instead.
-          if (totalBudgeted <= 0) {
+          // A surplus carried in can be spent without a plan: it has a share.
+          if (totalBudgeted <= 0 && progress === null) {
             return (
               <Text
                 variant="smallText"
@@ -308,6 +343,27 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
               >
                 {t("budget-row-nothing-budgeted")}
               </Text>
+            );
+          }
+
+          // A carried overspend used the plan up: there is no share to print,
+          // so the words take its place under a full bar.
+          if (progress === null && isOverBudget) {
+            return (
+              <div className="flex flex-col gap-1">
+                <Progress
+                  aria-hidden="true"
+                  value={100}
+                  className="bg-border h-2 rounded"
+                  indicatorClassName="bg-destructive"
+                />
+                <Text
+                  variant="smallText"
+                  className="text-destructive-text block whitespace-nowrap"
+                >
+                  {t("over-budget")}
+                </Text>
+              </div>
             );
           }
 
@@ -322,9 +378,13 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             );
           }
 
-          const progressCapped = Math.min(progress, 100);
-          const isOverBudget = progress > 100;
+          // Empty for a net refund, also when there is no share to print.
+          const progressCapped = Math.min(
+            Math.max((progress ?? 0) * 100, 0),
+            100,
+          );
           return (
+            <>
             <div className="flex items-center gap-2">
               {/* The bar restates the percentage beside it, so it is hidden
                   from the accessibility tree rather than announced twice as an
@@ -332,8 +392,10 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
               <Progress
                 aria-hidden="true"
                 value={progressCapped}
-                className="h-2 flex-1 rounded"
-                indicatorClassName={isOverBudget ? "bg-destructive" : undefined}
+                className="bg-border h-2 flex-1 rounded"
+                indicatorClassName={
+                  isOverBudget ? "bg-destructive" : "bg-chart-1"
+                }
               />
               <CellNumeric
                 className={cn(
@@ -341,7 +403,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
                   isOverBudget && "text-destructive-text",
                 )}
               >
-                {formatPercentage(progress / 100)}
+                {formatShare(progress)}
                 {/* Over budget was carried by the red fill alone. The figure
                     passing 100% is the visible non-colour cue; this is the
                     audible one. */}
@@ -350,13 +412,33 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
                 ) : null}
               </CellNumeric>
             </div>
+            {/* A phone has no column for what is left. */}
+            {isDesktop ? null : (
+              <span className="text-muted-foreground mt-1 block text-right text-xs">
+                {t.rich(
+                  isOverBudget
+                    ? "budgetPage.amount-over"
+                    : "budgetPage.amount-left",
+                  {
+                    money: () => (
+                      <Amount
+                        value={Math.abs(remaining)}
+                        currency={row.original.currencyCode}
+                        className="font-mono"
+                      />
+                    ),
+                  },
+                )}
+              </span>
+            )}
+            </>
           );
         },
       }),
       ...(isDesktop ? desktopColumns : []),
     ],
     [
-      formatPercentage,
+      formatShare,
       columnHelper,
       t,
       budgetStats,
@@ -375,7 +457,12 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
 
   return (
     <>
-      <Table columns={columns} data={budgets} onRowClick={onRowClick} />
+      <Table
+        columns={columns}
+        data={budgets}
+        onRowClick={onRowClick}
+        variant="ledger"
+      />
       {budgetData.key && budgetData.name && (
         <>
           <BudgetEditModal

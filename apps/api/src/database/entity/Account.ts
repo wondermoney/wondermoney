@@ -105,6 +105,15 @@ export class Account extends Base {
   openingBalanceDate?: Date;
 
   /**
+   * When a person last set `openingBalance` itself (`PATCH /v1/account/:accountId`). Settling a row
+   * the account already counted by then never moves it (`foreign-settlement.service.ts`); an older file imported later
+   * still opens the account further back. Null when nobody did, or when it was set before this was
+   * recorded. The balance typed when an account is created is not one: a file is counted back from it.
+   */
+  @Property({ columnType: 'timestamptz', nullable: true })
+  openingBalanceStatedAt?: Date;
+
+  /**
    * Per-account privacy within a household. Accounts are shared with the household by default:
    * every member sees and changes them. When `true`, the account and its transactions are visible
    * only to the owner and to the members it is shared with (`shares`), and hidden from everyone
@@ -148,6 +157,17 @@ export class Account extends Base {
    */
   @Property({ columnType: 'timestamptz', nullable: true })
   balanceDerivedAt?: Date;
+
+  /**
+   * Whether the bank's figure in `balance` already counts its pending payments: false for a booked
+   * balance, true for an expected or available one, null when the bank does not say or no sync has
+   * recorded it yet. Written with `balance` by the account phase; a balance derived from the chain
+   * keeps it, since the chain was last rebuilt from the bank's figure, and so does an account that
+   * loses its bank. Null on a manual, imported or restored account. Read it with
+   * `balanceExcludesPending` (`balance-chain.service.ts`).
+   */
+  @Property({ nullable: true, type: 'boolean' })
+  balanceIncludesPending?: boolean | null;
 
   /**
    * Since when the bank no longer gives access to this account (`AccountUnavailableError`: closed

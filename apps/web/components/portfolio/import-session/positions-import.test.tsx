@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ImportFunnel } from "@wondermoney/shared/analytics";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -331,3 +332,44 @@ for (const { locale, messages } of [
     screen.getByText(messages["portfolio-import-existing-trades-description"]);
   });
 }
+
+test("a refused confirmation, or row choice, is told at its own step with a fixed reason", async () => {
+  const send = vi.fn();
+  const funnel = new ImportFunnel({
+    format: "broker_csv",
+    kind: "portfolio",
+    mapped: true,
+    send,
+  });
+  const refusal = (status: number) => ({
+    response: { data: { message: "private.csv" }, status },
+  });
+  state.updateInclusion.mockRejectedValue(refusal(409));
+  state.confirm.mockRejectedValue(refusal(503));
+  const user = userEvent.setup();
+  renderWith(
+    <PortfolioImportConfirmStep
+      funnel={funnel}
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      preview={positionsPreview([heldBackRow()])}
+    />,
+  );
+
+  await user.click(screen.getAllByRole("switch")[0]);
+  const confirm = screen.getByRole("button", {
+    name: m["portfolio-import-confirm-action"],
+  });
+  await user.click(confirm);
+  await user.click(confirm);
+
+  const source = { kind: "portfolio", format: "broker_csv" };
+  await waitFor(() => assert.equal(state.confirm.mock.calls.length, 2));
+  assert.deepEqual(send.mock.calls, [
+    ["import_failed", { ...source, step: "review", reason: "conflict" }],
+    ["import_reviewed", source],
+    ["import_failed", { ...source, step: "commit", reason: "server_error" }],
+    ["import_reviewed", source],
+  ]);
+});

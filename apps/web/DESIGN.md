@@ -175,14 +175,17 @@ The palette is a near-monochrome violet-tinted neutral system with a single spar
 **Character:** Confident and instrument-like rather than editorial — a tight, functional sans for language paired with a true tabular-figure mono for money, so numbers always compare cleanly down a column.
 
 ### Hierarchy
-- **Display** (800, 36px→text-4xl, tight tracking): one page title only, per page.
-- **Headline** (600, 30px): major section heading.
-- **Title** (600, 20px): card or group title; also the unified page-title treatment used on data-surface (Ledger/Overview) routes after the 2026 density pass.
-- **Body** (400, 16px, line-height 1.75): default paragraph text.
-- **Label** (400, 14px): metadata, helper text, secondary information — sentence case and untracked, never uppercase (see Do's and Don'ts).
-- **Financial** (400, 16px, tabular-nums, Geist Mono): any rendered money value, in a table cell or inline in prose.
+On every page behind the navigation the *figure* is the largest thing, never the title:
+- **Main figure** (Geist Mono 500, 36px on a phone, 48px, 60px from `lg`): one per page, at the same place under the page title (`LeadFigure` in `components/ui/PageLead.tsx`).
+- **Page title** (500, 16px): the page's `h1`, in the same words as its navigation item. It names the page; the figure under it is what the page is for.
+- **Section title** (600, 18px): every `h2` (`Section` in `components/ui/RuledSection.tsx`).
+- **Supporting figure** (Geist Mono 400, 18px) under a 14px muted label: `LeadStat`, `StatCard`, `Stats`.
+- **Row text** (14px; the row's name at 500), **row detail** (12px, muted), **column head** (12px, 500, muted).
+- **Financial** (tabular-nums, Geist Mono): any rendered money value, in a table cell or inline in prose.
 
-Use sentence case, one display-level heading per page, unskipped heading levels, and locale-aware formatting for all three shipped locales (`en`, `pt`, `es`).
+Pages outside the navigation (sign-in, onboarding, setup, error pages) have no figure to lead with, so their title does: 24–30px, 600–700.
+
+Use sentence case, one `h1` per page, unskipped heading levels, and locale-aware formatting for all three shipped locales (`en`, `pt`, `es`).
 
 ### Named Rules
 **The Hierarchy Cap Rule.** No more than four type roles are visibly active on one screen at once (page title, section label, primary content, secondary/metadata), and no more than three distinct text colors or three distinct font weights are active at once. Hierarchy is established by size, weight, *and* color moving together — never by size alone. A screen that needs a fifth visual "level" to stay readable is a sign a section needs restructuring, not a new type role. (Grounded in the Refactoring UI hierarchy discipline, which both Stripe's and Linear's shipped UIs visibly follow — see `DESIGN_HISTORY.md`.)
@@ -236,6 +239,17 @@ Radius base is 8px (`0.5rem`), with a small/medium/large/extra-large scale of 4/
 - **Error:** the border and focus ring switch to `destructive-text` via `aria-invalid`; validation copy appears immediately below the field.
 - **Disabled:** reduced opacity, hover suppressed.
 
+### Page anatomy
+Every page behind the navigation is built from the same parts, in this order. Use the shared component; a page-local version of one of them is drift.
+- **Header:** the title on the left; on the right the filter (period, member), then secondary actions, then at most one primary action, last. An action that belongs to one section goes in that section's head as a text link.
+- **Lead** (`PageLead`): the main figure, what it covers and how it moved, up to three supporting figures, and the one chart or bar that explains it beside them.
+- **Sections** (`Section`): a 1px hairline, the section title, an optional text link or muted note opposite it. Never a black rule, never a box around the section. Two sections side by side share one hairline (`SectionRow`).
+- **Rows:** a 36px mark, a name over a muted detail, and the figure on the right, separated by hairlines. A dated row starts with `DateBlock` (the day large, the short month under it).
+- **Tables:** no header fill, 12px column heads, a hairline under them and between rows, outer cells on the page margin (`variant="ledger"`; the default variant keeps a gutter for a table inside a bordered box). Numbers and their heads are right-aligned.
+- **Categories** always show their icon on their own colour beside their name (`CategoryTile`), 36px in a row and 24px in a line of text. A row with no category shows the dashed tile.
+- **Months** of money left over are upright bars on one zero line (`MonthBars`): this month solid violet, earlier months pale violet, each with its figure.
+- **Bars** that show a share or progress are violet on the muted track. A category's colour belongs to its tile, not to its bar.
+
 ### Navigation
 Desktop: a 248px sidebar (`components/layout/Sidebar.tsx`), the destinations defined once in `components/layout/navigation.ts`. Home sits above three groups named by what the person is doing: day-to-day (Accounts, Loans, Budgets), investments (Portfolio, Financial Markets) and planning (Goals, Reports); group names are the body face, a step smaller, muted and untracked. Every row is 36px with a 20px icon. The current destination gets violet text on a 10% violet fill. A section with pages of its own (Accounts, Portfolio, Financial Markets) lists them under itself while you are inside it; the section then reads as their heading in foreground text, and the current page carries the violet. Settings, Help and the person's menu (name, email; what's new, feedback, the theme, log out, the version, the demo-mode note) sit at the foot. Content runs in one capped column (`max-w-[85rem]`) on the canvas, with no surrounding card. Mobile: a slim top bar (`TopBar.tsx`) keeps the wordmark, the person's menu and the current section's pages as tabs, and a bottom tab bar carries the destinations, sized to the 44px touch-target floor.
 
@@ -244,7 +258,7 @@ Desktop: a 248px sidebar (`components/layout/Sidebar.tsx`), the destinations def
 ### Do:
 - **Do** treat dark mode as first-class: make every color decision for both themes at once, using tokens — never a `dark:` variant wrapped around a hardcoded value.
 - **Do** keep the accent (Restrained Violet) under ~5% of any viewport, limited to the seven permitted placements listed under Colors.
-- **Do** put semantic color (red/green/amber/blue) only on a delta, a status badge, or an exceptional state — never as the default color of an ordinary balance or amount, which stays plain foreground/mono text.
+- **Do** put semantic color (red/green/amber/blue) only on a delta, a status badge, or an exceptional state — never as the default color of an ordinary balance or amount, which stays plain foreground/mono text. In a list of transactions money in counts as a delta: it is green and carries its `+`; money out stays plain with its `−`.
 - **Do** accompany every color-coded financial sign with a `+`/`-` or an explicit label/icon; color alone never carries meaning.
 - **Do** use Geist Mono with tabular figures for every rendered money value, in tables and in prose.
 - **Do** use an em dash (`—`) for a genuinely missing value — never a bare `0` or a blank cell standing in for "no data."

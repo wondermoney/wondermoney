@@ -3,15 +3,11 @@
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import { cn } from "@/lib/utils";
 
 import { RecurringAmountDisplay } from "./RecurringAmountDisplay";
-import {
-  RecurringStatusBadge,
-  type RecurringStatusBadgeLabels,
-} from "./RecurringStatusBadge";
+import { RecurringTile } from "./RecurringTile";
 
 type ReviewItem = RecurringItem;
 
@@ -21,7 +17,6 @@ export interface RecurringReviewQueueLabels {
   confirmActionLabel?: (merchant: string) => string;
   dismissActionLabel?: (merchant: string) => string;
   emptyState?: ReactNode;
-  statusLabels: RecurringStatusBadgeLabels;
   explainability?: (item: ReviewItem) => ReactNode;
   occurrenceCount?: (count: number) => ReactNode;
   cadenceLabels?: Partial<Record<ReviewItem["cadence"], ReactNode>>;
@@ -70,99 +65,82 @@ export function RecurringReviewQueue({
   }
 
   return (
-    <Card className={className}>
-      <CardContent className="p-0">
-        <ul className="divide-border divide-y">
-          {orderedItems.map((item) => {
-            const explainability = labels.explainability?.(item);
+    <ul className={cn("divide-border divide-y", className)}>
+      {orderedItems.map((item) => {
+        const explainability = labels.explainability?.(item);
 
-            return (
-              <li
-                key={item.recurringSeriesKey}
-                className={cn("p-4 md:p-6", labels.itemClassName)}
-              >
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-base font-medium">
-                        {item.displayName}
-                      </h3>
-                      <RecurringStatusBadge
-                        status={item.status}
-                        confidenceScore={item.confidenceScore}
-                        labels={labels.statusLabels}
-                      />
-                    </div>
+        return (
+          <li
+            key={item.recurringSeriesKey}
+            className={cn(
+              "flex flex-col gap-3 py-4 first:pt-0 md:flex-row md:items-center md:justify-between md:gap-6",
+              labels.itemClassName,
+            )}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <RecurringTile item={item} />
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-medium">
+                  {item.displayName}
+                </h3>
+                <p className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+                  {labels.typeLabels?.[item.type] ? (
+                    <span>{labels.typeLabels[item.type]}</span>
+                  ) : null}
+                  {labels.cadenceLabels?.[item.cadence] ? (
+                    <span>{labels.cadenceLabels[item.cadence]}</span>
+                  ) : null}
+                  <span>
+                    {labels.occurrenceCount?.(item.occurrenceCount) ??
+                      new Intl.NumberFormat(locale).format(
+                        item.occurrenceCount,
+                      )}
+                  </span>
+                  {explainability ? <span>{explainability}</span> : null}
+                </p>
+              </div>
+              <RecurringAmountDisplay
+                item={item}
+                currencyCode={
+                  getCurrencyCode?.(item) ?? currencyCode ?? item.currency?.code
+                }
+                locale={locale}
+                className="shrink-0 text-sm"
+              />
+            </div>
 
-                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                      {labels.typeLabels?.[item.type] ? (
-                        <span>{labels.typeLabels[item.type]}</span>
-                      ) : null}
-                      {labels.cadenceLabels?.[item.cadence] ? (
-                        <span>{labels.cadenceLabels[item.cadence]}</span>
-                      ) : null}
-                      {explainability ? <span>{explainability}</span> : null}
-                    </div>
-
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <RecurringAmountDisplay
-                        item={item}
-                        currencyCode={
-                          getCurrencyCode?.(item) ??
-                          currencyCode ??
-                          item.currency?.code
-                        }
-                        locale={locale}
-                        className="text-lg"
-                      />
-                      <span className="text-muted-foreground text-sm">
-                        {labels.occurrenceCount?.(item.occurrenceCount) ??
-                          new Intl.NumberFormat(locale).format(
-                            item.occurrenceCount,
-                          )}
-                      </span>
-                    </div>
-                  </div>
-
-                  {(onConfirm || onDismiss) && (
-                    <div className="flex flex-wrap gap-2 lg:justify-end">
-                      {onConfirm ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="min-h-11 lg:min-h-9"
-                          aria-label={labels.confirmActionLabel?.(
-                            item.displayName,
-                          )}
-                          onClick={() => onConfirm(item.recurringSeriesKey)}
-                          disabled={isItemPending?.(item.recurringSeriesKey)}
-                        >
-                          {labels.confirmAction}
-                        </Button>
-                      ) : null}
-                      {onDismiss ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="min-h-11 lg:min-h-9"
-                          aria-label={labels.dismissActionLabel?.(
-                            item.displayName,
-                          )}
-                          onClick={() => onDismiss(item.recurringSeriesKey)}
-                          disabled={isItemPending?.(item.recurringSeriesKey)}
-                        >
-                          {labels.dismissAction}
-                        </Button>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </CardContent>
-    </Card>
+            {onConfirm || onDismiss ? (
+              <div className="flex flex-wrap gap-2">
+                {onConfirm ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-11 lg:min-h-9"
+                    aria-label={labels.confirmActionLabel?.(item.displayName)}
+                    onClick={() => onConfirm(item.recurringSeriesKey)}
+                    disabled={isItemPending?.(item.recurringSeriesKey)}
+                  >
+                    {labels.confirmAction}
+                  </Button>
+                ) : null}
+                {onDismiss ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-11 lg:min-h-9"
+                    aria-label={labels.dismissActionLabel?.(item.displayName)}
+                    onClick={() => onDismiss(item.recurringSeriesKey)}
+                    disabled={isItemPending?.(item.recurringSeriesKey)}
+                  >
+                    {labels.dismissAction}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

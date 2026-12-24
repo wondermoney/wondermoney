@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import {
-  budgetIncomeTotals,
-  proposeReplacedIncomes,
-} from "./budget-incomes";
+import { budgetIncomeTotals, proposeReplacedIncomes } from "./budget-incomes";
 
 const income = (
   budgetTemplateIncomeKey: number,
@@ -27,6 +24,9 @@ test.each([
   ["Salário", "Subsídio de Natal"],
   ["Salario", "Paga extra de Navidad"],
   ["Stipendio", "Tredicesima"],
+  ["Salários", "Subsídios"],
+  ["Salary", "Allowances"],
+  ["Salarios", "Pagas-extra"],
   ["My salary", "Holiday and Christmas allowances"],
   ["Salário líquido", "Subsídios de férias e de Natal"],
 ])(
@@ -56,6 +56,13 @@ test("the budget's only income is the net salary's match whatever its name, unle
 test("with several incomes and none naming a salary, the net salary is added", () => {
   assert.deepEqual(
     proposeReplacedIncomes(BOTH, [income(1, "Wages"), income(2, "Rent")]),
+    {},
+  );
+});
+
+test("adds a salary beside the only income when that income is holiday pay", () => {
+  assert.deepEqual(
+    proposeReplacedIncomes(["net_salary"], [income(4, "Christmas allowance")]),
     {},
   );
 });
@@ -94,4 +101,16 @@ test("the totals take a replaced income's amount out and add the saved ones, in 
     after: 1750.3,
     current: 1750.3,
   });
+});
+
+test("a word inside another word cannot nominate an unrelated income for replacement", () => {
+  assert.deepEqual(
+    proposeReplacedIncomes(BOTH, [
+      income(1, "Prenatal benefit"),
+      income(2, "Nonsalary grant"),
+      income(3, "Salary"),
+      income(4, "Christmas allowance"),
+    ]),
+    { net_salary: 3, salary_allowances: 4 },
+  );
 });

@@ -89,12 +89,12 @@ the month's numbers and add the new ones to the tracker's prompts (step 3).
 
 **IndexNow.** Retrieval-based answers favour recent pages (industry studies put the freshness
 half-life of what AI answers cite at about a year), while the tool pages' data changes daily to
-monthly. After each production build of the landing site and of the docs site, the site's
-`scripts/indexnow-submit.mjs` compares the new sitemap with the live one and sends the URLs added,
+monthly. On each production deploy of the landing or docs site, the
+workflow's deploy job keeps the live sitemap, deploys, compares it with the new one and sends the URLs added,
 removed or with a new `lastmod` to `api.indexnow.org`, which shares them with Bing, Yandex,
 Seznam, Naver and the other IndexNow engines. Both sites run the same step, from
-`packages/indexnow`. A failure only logs a warning in the Vercel build log: it never fails the
-deploy. Look for the `IndexNow:` line there.
+`packages/indexnow/deploy.ts`. A failure only logs a warning and never fails the deploy: look for
+the `IndexNow:` line in the deploy job's log.
 
 What re-dates a page differs by site. On the landing site, `apps/landing/src/lib/sitemap.ts` dates
 the data-snapshot tool pages. On the docs site, a page's `lastmod` is the date its source last
@@ -103,30 +103,29 @@ pages it changed and nothing else. After editing docs pages, run
 `pnpm --filter @wondermoney/docs lastmod` and commit the manifest; the docs lint fails while it is
 stale.
 
-**One-time setup (a maintainer, in Bing Webmaster Tools and Vercel).**
+**One-time setup (a maintainer, in Bing Webmaster Tools and Coolify).**
 
 1. **Verify both sites.** At [bing.com/webmasters](https://www.bing.com/webmasters), **Import**
    from Google Search Console verifies `wonder.money` and `docs.wonder.money` with no code; Bing
    rechecks through that link, so keep the Search Console access granted. Otherwise choose
    **Add site**, then the **HTML Meta Tag** method, and copy the `content` value of the
-   `msvalidate.01` tag it shows. Set it as `BING_SITE_VERIFICATION` (Production) in the Vercel
-   projects of the landing site and of the docs site, redeploy each, then click **Verify**. The
-   value is not a secret, but it stays in Vercel, out of the repository. With the variable unset
-   no tag is printed.
+   `msvalidate.01` tag it shows. `BING_SITE_VERIFICATION` is read when a site is built: the
+   docs `Dockerfile` takes it as a build argument, the landing one does not yet, and neither image
+   workflow passes it, so wire it there before using this method. With the variable unset no tag is
+   printed.
 2. **Submit the sitemaps** in each site: `https://wonder.money/sitemap-index.xml` and
    `https://docs.wonder.money/sitemap.xml`.
 3. **Create the IndexNow key.** Any 8 to 128 letters, digits or dashes; a UUID will do:
-   `uuidgen | tr 'A-Z' 'a-z'`. Set it as `INDEXNOW_KEY` (Production) in the landing project and
-   in the docs project in Vercel; one key can serve both sites. Each site serves it at
+   `uuidgen | tr 'A-Z' 'a-z'`. Set it as `INDEXNOW_KEY` in the runtime environment of the
+   landing and docs applications in Coolify; one key can serve both sites. Each site serves it at
    `/indexnow-key.txt` (`https://wonder.money/indexnow-key.txt`,
    `https://docs.wonder.money/indexnow-key.txt`), read when requested, and answers 404 while it is
    unset. That file is how the engines check that a submission came from us; to replace a key, set
    a new value, the same way.
-4. **Redeploy each site twice.** The first deploy publishes the key and submits nothing, since the
-   live site did not serve it yet (the build log says so); every deploy after it submits. Check
-   that the site's `/indexnow-key.txt` answers the key, and after the second deploy that the log
-   shows `IndexNow: submitted` or `no URL changed`. Bing Webmaster Tools lists the received URLs
-   under **IndexNow**.
+4. **Redeploy each site.** The redeploy publishes the key; check that the site's
+   `/indexnow-key.txt` answers it, and that the deploy job logs `IndexNow: submitted` or
+   `no URL changed`. Bing Webmaster Tools lists the received URLs under
+   **IndexNow**.
 
 `INDEXNOW_SUBMIT=0` in the build environment switches the step off, and `=1` runs it outside
 production builds. After a local `pnpm build` in `apps/landing` or `apps/docs`,

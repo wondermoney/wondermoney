@@ -18,6 +18,7 @@ const affected = [
   ['account-insights', 6, 'cashflow'], ['budgets', 'list', 6], ['budgets', 'month', 6, 1, 2026, 12],
   ['recurring', 6, 'items'], ['recurring', 6, 'occurrences', '2026-12-01', '2026-12-31'],
   ['net-worth', 6], ['net-worth', 6, 'history', 12], ['net-worth', 6, 'member', 'shared'],
+  ['installment-plans', 6, 'detail', 3], ['installment-plans', 6, 'suggestions', 7],
   ['reports', 6, 'cashflow'], ['insights', 6, 'current'],
   ['goals', 6], ['goals', 'archived', 6], ['goal', 6, 4], ['goal-activity', 6, 4],
   ['loans', 'list', 6], ['loans', 'overview', 6], ['loans', 'detail', 6, 2], ['loans', 'repayments', 6, 2], ['loans', 'projection', 6, 2],

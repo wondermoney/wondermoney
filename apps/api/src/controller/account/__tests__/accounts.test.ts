@@ -451,9 +451,12 @@ describe('getAccounts', () => {
     });
   });
 
-  it('exposes available balance as the current balance net of pending transactions', async () => {
+  it.each([
+    ['net of pending transactions', undefined, 60],
+    ['when the bank already counted the pending transactions', true, 100],
+  ])('exposes available balance as the current balance %s', async (_case, balanceIncludesPending, available) => {
     mocks.find
-      .mockResolvedValueOnce([account({ accountKey: 8, appuserCurrencyBalance: 100, balance: 100 })]) // accounts
+      .mockResolvedValueOnce([account({ accountKey: 8, appuserCurrencyBalance: 100, balance: 100, balanceIncludesPending })]) // accounts
       .mockResolvedValueOnce([]) // open incidents
       .mockResolvedValueOnce([ // pending transactions on account 8
         { accountKey: { accountKey: 8 }, appuserSettlementAmount: -30, settlementAmount: -30 },
@@ -465,7 +468,7 @@ describe('getAccounts', () => {
     await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { appuserCurrencyAvailableBalance: number; availableBalance: number; balance: number }[] };
-    expect(payload.accounts[0]).toMatchObject({ appuserCurrencyAvailableBalance: 60, availableBalance: 60, balance: 100 });
+    expect(payload.accounts[0]).toMatchObject({ appuserCurrencyAvailableBalance: available, availableBalance: available, balance: 100 });
   });
 
   it('preserves account and institution name whitespace exactly', () => {

@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
 import { writeEndpoint } from '@/lib/api/runtime-schema'
+import { dateOnlyTransactionDate } from '@/lib/dates/transaction-date'
+
+import { type ChargedAmount, freezeAmounts } from './manual-transaction-contract'
 
 const positiveId = z.number().int().positive()
 
@@ -45,6 +48,7 @@ export type ConfirmTransactionOcrDraft = Readonly<{
   transactionDate: string
   settlementAmount: string
   settlementCurrencyId: number
+  charged?: ChargedAmount
   existingMerchantId?: number | null
   newMerchantName?: string
   categoryId?: number | null
@@ -59,6 +63,8 @@ export type FrozenConfirmTransactionOcr = Readonly<{
     transactionDate: string
     settlementAmount: string
     settlementCurrencyId: number
+    originalAmount?: string
+    originalCurrencyId?: string
     transactionMerchantId?: number
     transactionMerchantName?: string
     categoryIds?: number[]
@@ -67,10 +73,6 @@ export type FrozenConfirmTransactionOcr = Readonly<{
 }>
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-const unsignedPositiveAmount = z.string().trim().regex(/^(?:\d+\.?\d*|\.\d+)$/).refine((value) => {
-  const amount = Number(value)
-  return Number.isFinite(amount) && amount > 0
-})
 const boundedName = z.string().trim().min(1).max(200)
 
 const todayDateOnly = (now: Date): string => {
@@ -80,13 +82,9 @@ const todayDateOnly = (now: Date): string => {
   return `${year}-${month}-${day}`
 }
 
-const parsePastOrPresentDate = (value: string, now: Date): string => {
-  const parsed = dateOnly.parse(value)
-  const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > todayDateOnly(now)) {
-    throw new Error('Transaction date must be a real, nonfuture date.')
-  }
-  return instant.toISOString()
+export function parseTransactionOcrDate(day: string, now = new Date()): string | null {
+  if (!dateOnly.safeParse(day).success || day > todayDateOnly(now)) return null
+  return dateOnlyTransactionDate(day)
 }
 
 /** Resolves an edited, OCR-prefilled draft into the exact confirm-endpoint body
@@ -96,9 +94,9 @@ export function freezeConfirmTransactionOcr(draft: ConfirmTransactionOcrDraft, n
   const transactionOcrImportId = positiveId.parse(draft.transactionOcrImportId)
   const accountId = positiveId.parse(draft.accountId)
   const transactionTypeId = positiveId.parse(draft.transactionTypeId)
-  const transactionDate = parsePastOrPresentDate(draft.transactionDate, now)
-  const settlementAmount = unsignedPositiveAmount.parse(draft.settlementAmount)
-  const settlementCurrencyId = positiveId.parse(draft.settlementCurrencyId)
+  const transactionDate = parseTransactionOcrDate(draft.transactionDate, now)
+  if (transactionDate === null) throw new Error('Transaction date must be a real, nonfuture date.')
+  const amounts = freezeAmounts({ amount: draft.settlementAmount, currencyId: draft.settlementCurrencyId }, draft.charged)
   const existingMerchantId = draft.existingMerchantId == null ? null : positiveId.parse(draft.existingMerchantId)
   const newMerchantName = draft.newMerchantName?.trim() ?? ''
   const merchant = existingMerchantId !== null
@@ -118,8 +116,7 @@ export function freezeConfirmTransactionOcr(draft: ConfirmTransactionOcrDraft, n
       accountId,
       transactionTypeId,
       transactionDate,
-      settlementAmount,
-      settlementCurrencyId,
+      ...amounts,
       ...merchant,
       ...(categoryId === null ? {} : { categoryIds: [categoryId] }),
       ...(description ? { description } : {}),

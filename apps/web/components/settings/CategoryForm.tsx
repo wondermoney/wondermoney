@@ -42,15 +42,22 @@ import {
 import { Switch } from "../ui/switch";
 import CategoryIconPicker from "./CategoryIconPicker";
 
-const categoryFormSchema = z.object({
-  name: z.string().min(1, "Category name is required"),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Invalid color format"),
-  icon: z.string().optional(),
-  parentCategoryKey: z.string().nullable(),
-  countsAsSpending: z.boolean(),
-});
+const CATEGORY_NAME_MAX = 255;
 
-type CategoryFormData = z.infer<typeof categoryFormSchema>;
+const categoryFormSchema = (t: ReturnType<typeof useTranslations>) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, t("category-name-required"))
+      .max(CATEGORY_NAME_MAX, t("category-name-too-long", { max: CATEGORY_NAME_MAX })),
+    color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, t("invalid-color-format")),
+    icon: z.string().optional(),
+    parentCategoryKey: z.string().nullable(),
+    countsAsSpending: z.boolean(),
+  });
+
+type CategoryFormData = z.infer<ReturnType<typeof categoryFormSchema>>;
 
 // Generate a random hex color
 const generateRandomColor = (): string => {
@@ -84,7 +91,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
   const isEditing = !!editingCategory;
 
   const methods = useForm({
-    resolver: zodResolver(categoryFormSchema),
+    resolver: zodResolver(categoryFormSchema(t)),
     defaultValues: {
       color: generateRandomColor(),
       name: "",
@@ -96,8 +103,9 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { errors, isSubmitting },
     reset,
+    setError,
   } = methods;
 
   // Watch for changes to detect duplicates
@@ -185,7 +193,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
         name: editingCategory.name,
         color: editingCategory.bgColor,
         icon: editingCategory.icon || "",
-        parentCategoryKey: null, // Categories don't track parent relationships in the form
+        parentCategoryKey: null, // Category edits cannot change the parent.
         countsAsSpending: editingCategory.countsAsSpending !== false,
       });
     } else {
@@ -237,8 +245,10 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
         });
 
         onFormReset?.();
-      } catch (error) {
-        console.error("Error saving category:", error);
+      } catch {
+        setError("root.server", {
+          message: t(isEditing ? "toast-update-category-error" : "toast-create-category-error"),
+        });
       }
     },
     [
@@ -248,6 +258,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
       useCreateCategoryMutation,
       queryClient,
       reset,
+      setError,
       onFormReset,
       parentExcludesSpending,
       t,
@@ -337,7 +348,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                     {t("name")}
                   </FormLabel>
                   <FormControl>
-                    <Input type="text" placeholder={t("name")} {...field} />
+                    <Input type="text" maxLength={CATEGORY_NAME_MAX} placeholder={t("name")} {...field} />
                   </FormControl>
                   {nameCheck.isDuplicate && (
                     <div className="text-warning-text flex items-center gap-1 text-sm">
@@ -376,7 +387,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               )}
             />
 
-            <FormField
+            {!isEditing && <FormField
               control={methods.control}
               name="parentCategoryKey"
               render={({ field }) => (
@@ -398,18 +409,11 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                     <SelectContent>
                       <SelectItem value="none">{t("none")}</SelectItem>
                       {categories
-                        .filter(
-                          (c) =>
-                            !c.childCategory || c.childCategory.length === 0,
-                        ) // Only show parent categories
+                        .filter((c) => c.parentCategoryKey == null)
                         .map((c) => (
                           <SelectItem
                             key={c.categoryKey}
                             value={c.categoryKey.toString()}
-                            disabled={
-                              isEditing &&
-                              c.categoryKey === editingCategory?.categoryKey
-                            }
                           >
                             <div className="flex items-center gap-2">
                               <div
@@ -427,7 +431,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            />}
           </div>
 
           {!isIncome && (
@@ -458,6 +462,11 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
             />
           )}
 
+          {errors.root?.server?.message ? (
+            <p role="alert" className="text-destructive-text text-sm">
+              {errors.root.server.message}
+            </p>
+          ) : null}
           <div className="flex gap-2 pt-2">
             <Button
               type="submit"

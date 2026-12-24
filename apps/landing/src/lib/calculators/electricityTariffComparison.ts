@@ -412,7 +412,7 @@ function cheapestOfEachSupplier(sorted: readonly OfferComparison[]) {
 function marketPrices(offer: ElectricityOffer, input: TariffComparisonInput, option: TariffOption): MarketPricing | null {
   const pricing = input.indexedPricing;
   if (!pricing) return null;
-  const formula = formulaFor(pricing.formulas, offer.id);
+  const formula = formulaFor(pricing.formulas, offer);
   if (!formula) return null;
   const energy = formulaEnergyPrices(formula, pricing.basis, input.contractedPower, option, input.cycle);
   if (!energy) return null;

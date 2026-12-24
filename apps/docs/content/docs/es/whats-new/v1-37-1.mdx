@@ -1,0 +1,44 @@
+---
+title: WonderMoney 1.37.1
+description: Importaciones que ya no omiten pagos y operaciones reales, y saldos, presupuestos, objetivos e informes con las cifras correctas.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.1)
+
+## Actualizar
+
+Haz primero una [copia de seguridad de la base de datos](/es/docs/self-hosting/upgrade-and-backup). Hay tres migraciones, que se aplican cuando arranca la API y conservan todas las filas existentes. No hay ajustes nuevos.
+
+- No actualices mientras se restaura una copia de seguridad. Hasta que se reemplacen la API y el worker antiguos, añadir un símbolo a la lista de seguimiento falla en ellos.
+- Treinta días después de que alguien elimine su cuenta, la limpieza diaria borra ahora más datos personales suyos, de forma definitiva. Incluye cuentas eliminadas antes de esta versión.
+- Los clientes de la API ya no pueden crear ni editar una operación con fecha futura.
+
+## Conviene revisar
+
+- **Pagos y operaciones que faltan:** importa el archivo antiguo otra vez para añadir los que se omitieron. Si ya escribiste a mano una operación que faltaba, quítala primero o quedará repetida.
+- **Importes de YNAB 1000 veces más pequeños:** borra esas transacciones antes de importar el archivo otra vez.
+- **Cuentas restauradas de una copia de seguridad por una versión anterior:** no se reparan. Corrige el saldo inicial de la cuenta o restaura la copia otra vez.
+- **Cifras que pueden cambiar:** el gasto sube donde un préstamo borrado había dejado un vínculo, y los objetivos de deuda que ya gastaron dinero o tienen fecha límite se calculan de nuevo.
+
+## Correcciones
+
+- **Importación de extractos:** los pagos iguales del mismo día se importan todos, una columna única de débito/crédito con signo ya no convierte ingresos en gastos, y las filas con un importe ilegible se muestran en lugar de desaparecer. Se leen bien más archivos YNAB, OFX y QIF.
+- **Sincronización bancaria:** los saldos siguen siendo correctos después de importar filas más antiguas, tus cambios se mantienen cuando se confirma un pago pendiente, y una cuenta borrada sigue borrada hasta que vuelvas a conectar el banco.
+- **Cartera:** los archivos de los brókeres traen todas las partes de una orden. El historial cuenta los certificados de ahorro y el efectivo, las operaciones quedan en el día que elegiste, y las posiciones vendidas en exceso se pueden corregir.
+- **Presupuestos:** las sugerencias se ajustan a las categorías que no son mensuales, los días restantes siguen el mes de cada presupuesto, y un correo que falla ya no impide los demás.
+- **Facturas y tarjetas:** la previsión de saldo incluye las facturas en moneda extranjera y las pendientes. Cambiar el día de cierre o de pago de una tarjeta actualiza las fechas de las cuotas abiertas.
+- **Objetivos:** un objetivo de deuda mantiene su progreso después de pagar la deuda con él, y las aportaciones de este mes cuentan una sola vez.
+- **Tiques:** un tique escaneado conserva su moneda y sus notas, y el formulario para añadir una transacción siempre se abre vacío.
+- **Transacciones ocultas:** conservan sus vínculos con préstamos, reembolsos, etiquetas y facturas.
+- **Grupos y hogares:** un grupo con un gasto borrado ya se puede borrar, y cada hogar tiene su propia lista de seguimiento.
+- **Categorización con IA:** usa solo categorías que todavía tienes, y ya no se queda atascada detrás de transferencias y retiradas.
+- **Informes:** los meses, las tendencias y los enlaces coinciden con sus cifras, y las fechas aparecen en tu idioma.
+- **Copias de seguridad:** restaurar una copia recupera los saldos, las posiciones y las reglas correctos.
+
+## Aplicación móvil
+
+Las correcciones llegan a la aplicación 1.0.22 para iOS y Android como actualización automática. Los informes, los presupuestos y la información de Inicio se actualizan en cuanto cambias una transacción, y el modo de privacidad también oculta los importes de las reglas, las partes de los grupos y las sugerencias de liquidación.
+
+## Agradecimientos
+
+- @nip10

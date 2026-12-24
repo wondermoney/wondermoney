@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -55,7 +56,6 @@ function renderTable(subRows: ReturnType<typeof child>[]) {
         year={2026}
         month={5}
         currency="EUR"
-        view="month"
         noActions
       />
     </NextIntlClientProvider>,
@@ -100,4 +100,74 @@ test("a category without a carry shows no carry line", () => {
   renderTable([child({ spent: 50 })]);
 
   assert.doesNotMatch(pageText(), /last month/);
+});
+
+/** Every percentage on the page, each the whole text of its element. */
+const percentages = () =>
+  screen
+    .queryAllByText(/^[−-]?(?:[\d.,]+|NaN|∞)%$/)
+    .map((element) => element.textContent);
+
+test("a category with nothing to spend shows no percentage, whatever was spent", () => {
+  // Nothing planned; then a carried overspend larger than the plan.
+  renderTable([child({ budgeted: 0, spent: 40 })]);
+  assert.deepEqual(percentages(), []);
+  assert.ok(screen.getAllByText("—").length > 0);
+  cleanup();
+
+  renderTable([
+    child({ budgeted: 100, spent: 40, rolledOver: -150, rolloverEnabled: true }),
+  ]);
+  assert.deepEqual(percentages(), []);
+  assert.match(pageText(), /−€90\.00/);
+});
+
+test("a category spent to the cent has used all of its plan", () => {
+  renderTable([child({ spent: 100 })]);
+
+  assert.ok(percentages().includes("100%"));
+  assert.equal(screen.queryAllByText("—").length, 0);
+});
+
+test("a line spent exactly to its plan has nothing left and is not over budget", () => {
+  renderTable([child({ budgeted: 0.3, spent: 0.1 + 0.2 })]);
+
+  assert.equal(screen.queryAllByText(commonMessages["over-budget"]).length, 0);
+  assert.ok(percentages().includes("100%"));
+  assert.equal(percentages().filter((text) => /^[−-]/.test(text ?? "")).length, 0);
+});
+
+test("categories with nothing planned or spent sit apart until shown", async () => {
+  const row = (key: number, name: string, amount: number): BudgetRow => ({
+    ...child({ key, name, budgeted: amount, spent: 0 }),
+    subRows: [],
+  });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <BudgetTable
+        budget={[row(1, "Food", 100), row(2, "Travel", 0)]}
+        budgetKey={3}
+        year={2026}
+        month={5}
+        currency="EUR"
+      />
+    </NextIntlClientProvider>,
+  );
+  const names = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((line) => /Food|Travel/.exec(line.textContent ?? "")?.[0]);
+
+  assert.deepEqual(names(), ["Food"]);
+  assert.match(pageText(), /1 category, nothing spent/);
+
+  await userEvent
+    .setup()
+    .click(
+      screen.getByRole("button", {
+        name: budgetMessages.budgetPage["no-plan-show"],
+      }),
+    );
+  assert.deepEqual(names(), ["Food", "Travel"]);
 });

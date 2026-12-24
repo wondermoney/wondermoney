@@ -424,6 +424,30 @@ describe('credit card statement', () => {
     mockStatementDetail.mockReturnValue({ isLoading: false, error: null, data: { statement: { ...statement, transactions: [{ transactionKey: 1, amount: 42, description: 'Cafe', merchantName: 'North Cafe', transactionDate: '2026-01-12' }] } }, refetch: jest.fn() })
   })
 
+  it('lets the user retry a failed statement list without reloading the account', async () => {
+    const onRetryStatements = jest.fn()
+    const { view, retry } = await renderScreen(
+      { status: 'loaded', data: { ...openBanking, creditCardStatement: { status: 'error' } } },
+      { onRetryStatements },
+    )
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryStatements).toHaveBeenCalledTimes(1)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
+  it('labels previously loaded statements after a refresh fails and retries the statement list', async () => {
+    const onRetryStatements = jest.fn()
+    const { view, retry } = await renderScreen(
+      { status: 'loaded', data: { ...openBanking, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: 1000, stale: true } } },
+      { onRetryStatements },
+    )
+    expect(view.getByText('Statement balance')).toBeOnTheScreen()
+    expect(view.getByText('Could not refresh. Showing previously loaded statements.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryStatements).toHaveBeenCalledTimes(1)
+    expect(retry).not.toHaveBeenCalled()
+  })
+
   it('shows the current statement balance, due date and available credit', async () => {
     const { view } = await renderScreen(
       { status: 'loaded', data: { ...openBanking, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null }, creditCardStatement: { status: 'loaded', statement, statements: [statement], creditLimit: 1000 } } },

@@ -16,9 +16,27 @@ describe('net-worth history report view model', () => {
     expect(result.trend).toEqual({ delta: 200, percent: 20 })
   })
 
+  it('uses the last point in each month for the chart and the month-over-month change', () => {
+    const result = mapNetWorthHistoryReport({ data: [
+      point('2026-06-01', 900),
+      point('2026-06-01', 1000),
+      point('2026-07-01', 1250),
+      point('2026-07-01', 1200, 1500, 300),
+    ] })
+    expect(result.points).toEqual([{ x: 0, value: 1000 }, { x: 1, value: 1200 }])
+    expect(result.trend).toEqual({ delta: 200, percent: 20 })
+    expect(result.latestBreakdown).toEqual({ assets: 1500, liabilities: 300 })
+  })
+
+  it('states no change into or out of a month known only in part', () => {
+    const [june, july, august] = [point('2026-06-01', 1000), { ...point('2026-07-01', 1200), isComplete: false }, point('2026-08-01', 21_200)]
+    expect(mapNetWorthHistoryReport({ data: [june, july] })).toMatchObject({ points: [{ value: 1000 }, { value: 1200 }], trend: null })
+    expect(mapNetWorthHistoryReport({ data: [july, august] }).trend).toBeNull()
+  })
+
   it('treats fewer than two points as no trend', () => {
-    expect(mapNetWorthHistoryReport({ data: [] }).trend).toEqual({ delta: 0, percent: null })
-    expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toEqual({ delta: 0, percent: null })
+    expect(mapNetWorthHistoryReport({ data: [] }).trend).toBeNull()
+    expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toBeNull()
   })
 
   it('withholds the percentage when the previous value was zero rather than calling it 0%', () => {
@@ -39,4 +57,9 @@ describe('net-worth history report view model', () => {
     expect(result.dates[0]).toBe('2024-12-01')
     expect(result.dates.at(-1)).toBe('2026-12-01')
   })
+})
+
+it('keeps a five-cent movement on 100 at the tenth-percent rounding boundary', () => {
+  const result = mapNetWorthHistoryReport({ data: [point('2026-06-01', 100), point('2026-07-01', 100.05)] })
+  expect(result.trend).toEqual({ delta: 0.05, percent: 0.1 })
 })

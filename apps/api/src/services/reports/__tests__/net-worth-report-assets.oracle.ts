@@ -26,6 +26,9 @@ const input = {
 
 const assets = ({ accounts, manualAssets, portfolios }: ClosingPoint): number =>
   (accounts ?? 0) + (manualAssets ?? 0) + (portfolios ?? 0);
+/** A kind of item with no known value leaves the closing incomplete. */
+const isValued = ({ accounts, loans, manualAssets, portfolios }: ClosingPoint): boolean =>
+  [accounts, loans, manualAssets, portfolios].every((ticks) => ticks !== null);
 const amount = (ticks: null | number): null | number => ticks === null ? null : ticks / 10_000;
 const date = (month: string): string => `${month}-01T00:00:00.000Z`;
 const reportAmount = (ticks: number): number =>
@@ -43,7 +46,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
   calibrations: [
     {
       corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly row'
-        ? { ...item, value: [{ breakdown: { assets: 2.14, liabilities: 0 }, date: date('2026-08'), netWorth: 2.15 }] }
+        ? { ...item, value: [{ breakdown: { assets: 2.14, liabilities: 0 }, date: date('2026-08'), isComplete: true, netWorth: 2.15 }] }
         : item),
       history: { constructed: 'three assets add up to a halfway cent' },
       law: DECIMAL_ASSETS,
@@ -58,7 +61,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       points: [{
         accountsTotal: amount(accounts),
         date: `${month}-24`,
-        isComplete: true,
+        isComplete: isValued(history),
         loansTotal: amount(loans),
         manualAssetsTotal: amount(manualAssets),
         portfoliosTotal: amount(portfolios),
@@ -84,11 +87,12 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       manualAssets: fc.option(fc.nat(1_000_000_000)),
       month: fc.constantFrom('2025-12', '2026-01', '2026-08'),
       portfolios: fc.option(fc.nat(1_000_000_000)),
-    }),
+      // With nothing known at all the month has no closing.
+    }).filter(({ accounts, loans, manualAssets, portfolios }) => [accounts, loans, manualAssets, portfolios].some((ticks) => ticks !== null)),
     constructed: [
       { build: () => point(), enters: ['halfway asset subtotal'], name: 'three assets add up to a halfway cent' },
       { build: () => point({ accounts: -20_100, manualAssets: null, portfolios: 50 }), enters: ['halfway asset subtotal'], name: 'overdrawn accounts can leave a negative asset subtotal' },
-      { build: () => point({ accounts: null, loans: null, manualAssets: null, portfolios: null }), enters: ['between asset ties'], name: 'unused sources contribute no value' },
+      { build: () => point({ accounts: 0, loans: 0, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties'], name: 'unused sources contribute no value' },
       { build: () => point({ accounts: 10_049, loans: 51, manualAssets: 0, portfolios: 0 }), enters: ['between asset ties'], name: 'net worth is rounded from its own closing balance' },
     ],
     fixedSeeds: [1, 2, 3],
@@ -104,6 +108,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
   model: (history) => [{
     breakdown: { assets: reportAmount(assets(history)), liabilities: reportAmount(history.loans ?? 0) },
     date: date(history.month),
+    isComplete: isValued(history),
     netWorth: reportAmount(assets(history) - (history.loans ?? 0)),
   }],
   owns: ['src/services/reports/netWorthHistory.service.ts#summarizeClosingPoint'],

@@ -11,6 +11,7 @@
  * ynabImportAdapter.parse(file)    // Outflow 1,234.50, Inflow empty                                       → -1234.5
  * actualImportAdapter.parse(file)  // 1,234,567 and 0,50                                                 → mixed_number_formats
  * ynabImportAdapter.parse(file)    // Outflow 1,234,56 beside valid amounts                             → unreadable row
+ * ynabImportAdapter.parse(file)    // Outflow Rs.45.000, and nothing in the file says which mark is decimal → -45000
  * ```
  *
  * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one
@@ -31,7 +32,9 @@
  *   mark grouping thousands, a minus sign, brackets in a register, CAMT's CdtDbtInd, or
  *   YNAB's Outflow and Inflow with the other cell empty), the imported amount is the exact
  *   decimal written, with that sign, rounded only past four decimals, once, half away from
- *   zero; a register cell with no digits is refused as an unreadable amount.
+ *   zero; a register cell with no digits is refused as an unreadable amount. A currency beside
+ *   a register amount (`$`, `Rs.`, `kr.`, `KWD`) is not part of the number, and neither are the
+ *   dots of its abbreviation.
  *   `@wondermoney/shared/decimal`: "1.234,56" and "1,234.56" are 1234.56 in every locale;
  *   `lib/import/register-csv.ts`: "A minus sign or brackets make a cell negative", "an empty
  *   cell is zero, one with no digits is unreadable". Decision by nip10 (GitHub nip10),
@@ -39,8 +42,12 @@
  *   money columns store.
  * - Separator decided once per file, never guessed. For every file, the decimal mark is the
  *   one its unambiguous amounts state; when none states one, OFX and CAMT.053 use the dot
- *   their specifications define, Actual and YNAB the dot their reader documents, and a QIF amount that
- *   could be read either way (`1.000`, `1,234`) is refused as an unreadable amount. The decimal
+ *   their specifications define, Actual the dot its reader documents, and a QIF amount that
+ *   could be read either way (`1.000`, `1,234`) is refused as an unreadable amount. In a YNAB
+ *   register the one mark its amounts use groups thousands (issue #1740: `$45.000` is 45000),
+ *   except that the dot stays the decimal when both marks appear, and in a currency with three
+ *   decimals: the file's own when what it writes settles that (`$`, `KWD`), else the account's
+ *   (no currency, or one several countries write, such as `﷼`). The decimal
  *   module: "Only '1,234' / '1.234' … is ambiguous … Without either, it is rejected." Decision
  *   by nip10 (GitHub nip10), 2026-12-04: importers read amounts with those rules, deciding
  *   the separator once per file.
@@ -54,7 +61,8 @@
  * The model reads each generated amount text with the file's decided mark into an exact
  * decimal and rounds it with integers, never floats; it never calls production. Histories
  * are whole files in one of the five formats, in one convention, with one to eight amounts
- * that vary in size, grouping, decimals (none to six) and sign. Constructed histories reach a
+ * that vary in size, grouping, decimals (none to six) and sign, a register's with a currency
+ * before or after them and an account whose currency has two decimals or three. Constructed histories reach a
  * European OFX file, a three-decimal CAMT.053 amount, a QIF file of whole thousands with
  * nothing deciding, an ambiguous amount the rest of the file settles, and an amount past four
  * decimals. The driver records each row's amount (with -0 read as 0) or its refusal, in file
@@ -80,7 +88,19 @@ type Format = 'ofx' | 'camt053' | 'qif' | 'actual' | 'ynab';
 /** How a register (Actual, YNAB) writes the cell: as the amount, its negative in brackets, or text with no digits. */
 type Cell = 'plain' | 'brackets' | 'unreadable';
 type Amount = { int: number; frac: string; negative: boolean; grouped: boolean; cell: Cell };
-type FileHistory = { format: Format; comma: boolean; amounts: Amount[] };
+/** The currencies a register writes beside its amounts, and whether each has three decimals; several currencies share the last two. */
+const THREE_DECIMALS = { '$': false, 'Rs.': false, 'kr. ': false, 'EUR ': false, 'KWD ': true, 'د.ك.\u200f ': true, '﷼ ': 'unknown', 'Din. ': 'unknown' } as const;
+type Currency = keyof typeof THREE_DECIMALS | '';
+type FileHistory = {
+  format: Format;
+  comma: boolean;
+  amounts: Amount[];
+  currency: Currency;
+  currencyLast: boolean;
+  accountCurrency: '' | 'EUR' | 'KWD';
+};
+/** A file that names no currency, for an account whose currency is not known. */
+const NO_CURRENCY = { currency: '', currencyLast: false, accountCurrency: '' } as const;
 type FilePlan = FileHistory & { texts: string[] };
 type Expected = Array<number | 'refused'>;
 
@@ -102,6 +122,9 @@ const fileArb: fc.Arbitrary<FileHistory> = fc.record({
   format: fc.constantFrom<Format>('ofx', 'camt053', 'qif', 'actual', 'ynab'),
   comma: fc.boolean(),
   amounts: fc.array(amountArb, { minLength: 1, maxLength: 8 }),
+  currency: fc.constantFrom<Currency>('', '$', 'Rs.', 'kr. ', 'EUR ', 'KWD ', 'د.ك.\u200f ', '﷼ ', 'Din. '),
+  currencyLast: fc.boolean(),
+  accountCurrency: fc.constantFrom<FileHistory['accountCurrency']>('', 'EUR', 'KWD'),
 });
 
 // ---------------------------------------------------------------------------------------
@@ -127,8 +150,9 @@ function fileBytes(plan: FilePlan): Uint8Array {
   const registerCell = (i: number, magnitude: boolean) => {
     const a = plan.amounts[i]!;
     if (a.cell === 'unreadable') return plan.texts[i];
-    if (magnitude) return plan.texts[i];
-    return a.cell === 'brackets' && a.negative ? `(${plan.texts[i]})` : signed(i);
+    const text = plan.currencyLast ? `${plan.texts[i]} ${plan.currency.trim()}` : `${plan.currency}${plan.texts[i]}`;
+    if (magnitude || !a.negative) return text;
+    return a.cell === 'brackets' ? `(${text})` : `-${text}`;
   };
   let text: string;
   switch (plan.format) {
@@ -186,14 +210,22 @@ function readingOf(text: string): Reading {
   return /^[1-9]\d{0,2}[.,]\d{3}$/.test(text) ? 'ambiguous' : { states: mark };
 }
 
-/** The mark the file's unambiguous amounts state, else the format's default (none for QIF). */
+/** The mark the file's unambiguous amounts state, else the format's default (none for QIF; for YNAB, see the law). */
 function decidedMark(plan: FilePlan): '.' | ',' | undefined {
   for (const text of plan.texts) {
     const reading = readingOf(text);
     if (typeof reading === 'object') return reading.states;
   }
-  return plan.format === 'qif' ? undefined : '.';
+  if (plan.format === 'qif') return undefined;
+  if (plan.format !== 'ynab') return '.';
+  const byFile = plan.currency && written(plan) ? THREE_DECIMALS[plan.currency] : 'unknown';
+  const threeDecimals = byFile === 'unknown' ? plan.accountCurrency === 'KWD' : byFile;
+  const onlyDots = plan.texts.some((text) => text.includes('.')) && !plan.texts.some((text) => text.includes(','));
+  return onlyDots && !threeDecimals ? ',' : '.';
 }
+
+/** Whether any cell holds an amount, and so the file's currency: a cell with no digits is written without it. */
+const written = (plan: FilePlan) => plan.amounts.some((a) => a.cell !== 'unreadable');
 
 /** The amount read with `mark` as the decimal, rounded once to four decimals, half away from zero. */
 function exactAmount(text: string, mark: '.' | ',', negative: boolean): number {
@@ -242,6 +274,7 @@ const constructed = [
     name: 'plain two-decimal amounts',
     enters: ['two decimals'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'ofx',
       comma: false,
       amounts: [amount(1000 + (base(g) % 9000), '50', true, false), amount(1 + (base(g) % 999), '05', false, false)],
@@ -251,6 +284,7 @@ const constructed = [
     name: 'European OFX',
     enters: ['comma decimals', 'grouped thousands', 'ofx'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'ofx',
       comma: true,
       amounts: [amount(1000 + (base(g) % 9_000_000), '00', true, true)],
@@ -260,6 +294,7 @@ const constructed = [
     name: 'three decimals in CAMT.053',
     enters: ['three decimals', 'negative', 'camt053'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'camt053',
       comma: false,
       amounts: [amount(10 + (base(g) % 90), '345', true, false)],
@@ -269,6 +304,7 @@ const constructed = [
     name: 'QIF whole thousands, nothing decides',
     enters: ['ambiguous, nothing decides', 'qif'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'qif',
       comma: false,
       amounts: [amount(1 + (base(g) % 999), '000', false, false)],
@@ -278,6 +314,7 @@ const constructed = [
     name: 'ambiguous, settled by the file',
     enters: ['ambiguous, decided by the file', 'qif'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'qif',
       comma: true,
       amounts: [amount(1 + (base(g) % 999), '500', true, false), amount(1 + (base(g) % 99), '5', false, false)],
@@ -287,6 +324,7 @@ const constructed = [
     name: 'past four decimals in Actual',
     enters: ['more than four decimals', 'negative', 'actual'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'actual',
       comma: false,
       amounts: [amount(1 + (base(g) % 999), '12345', true, false)],
@@ -296,15 +334,119 @@ const constructed = [
     name: 'YNAB outflow and inflow',
     enters: ['ynab', 'negative', 'grouped thousands'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'ynab',
       comma: false,
       amounts: [amount(1000 + (base(g) % 9000), '50', true, true), amount(1 + (base(g) % 999), '25', false, false)],
     }),
   },
   {
+    name: 'Actual three decimals, nothing decides',
+    enters: ['ambiguous, nothing decides', 'actual'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'actual',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '234', true, false)],
+    }),
+  },
+  {
+    name: 'YNAB whole thousands with dots, nothing decides',
+    enters: ['ynab dots group thousands', 'abbreviated currency'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: true,
+      amounts: [amount(1000 + (base(g) % 900_000), '', true, true), amount(1 + (base(g) % 999), '', false, false)],
+      currency: 'Rs.',
+    }),
+  },
+  {
+    name: 'YNAB three-decimal currency in the file',
+    enters: ['ynab three-decimal currency'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '234', true, false)],
+      currency: 'KWD ',
+      accountCurrency: 'EUR',
+    }),
+  },
+  {
+    name: 'YNAB three-decimal account currency',
+    enters: ['ynab three-decimal currency'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '234', true, false), amount(1, '', false, false, 'unreadable')],
+      accountCurrency: 'KWD',
+    }),
+  },
+  {
+    name: 'YNAB shared currency sign, the account decides',
+    enters: ['ynab three-decimal currency', 'currency the account settles'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '234', true, false)],
+      currency: '﷼ ',
+      accountCurrency: 'KWD',
+    }),
+  },
+  {
+    name: 'YNAB file currency over the account currency',
+    enters: ['ynab dots group thousands'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: true,
+      amounts: [amount(1000 + (base(g) % 900_000), '', true, true)],
+      currency: '$',
+      accountCurrency: 'KWD',
+    }),
+  },
+  {
+    name: 'YNAB ISO code over the account currency',
+    enters: ['ynab dots group thousands'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: true,
+      amounts: [amount(1000 + (base(g) % 900_000), '', true, true)],
+      currency: 'EUR ',
+      accountCurrency: 'KWD',
+    }),
+  },
+  {
+    name: 'YNAB abbreviation over the account currency',
+    enters: ['ynab dots group thousands'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: true,
+      amounts: [amount(1000 + (base(g) % 900_000), '', true, true)],
+      currency: 'Rs.',
+      accountCurrency: 'KWD',
+    }),
+  },
+  {
+    name: 'YNAB both marks before three digits',
+    enters: ['ynab both marks, nothing decides'],
+    build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
+      format: 'ynab',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '234', true, false), amount(1000 + (base(g) % 900_000), '', false, true)],
+    }),
+  },
+  {
     name: 'register cells in brackets and without digits',
     enters: ['brackets', 'no digits', 'actual'],
     build: (g: FileHistory): FileHistory => ({
+      ...NO_CURRENCY,
       format: 'actual',
       comma: false,
       amounts: [amount(1 + (base(g) % 999), '50', true, false, 'brackets'), amount(1 + (base(g) % 99), '10', false, false, 'unreadable')],
@@ -328,6 +470,11 @@ const STATES = [
   'ynab',
   'brackets',
   'no digits',
+  'ynab dots group thousands',
+  'ynab three-decimal currency',
+  'ynab both marks, nothing decides',
+  'abbreviated currency',
+  'currency the account settles',
 ];
 
 function reached(plan: FilePlan): string[] {
@@ -345,18 +492,27 @@ function reached(plan: FilePlan): string[] {
     if (a.cell === 'brackets' && a.negative) states.add('brackets');
     if (a.cell === 'unreadable') states.add('no digits');
   });
+  if (plan.currency.includes('.') && written(plan)) states.add('abbreviated currency');
+  if (plan.format === 'ynab' && !decides && readings.includes('ambiguous')) {
+    const dots = plan.texts.some((text) => text.includes('.'));
+    const commas = plan.texts.some((text) => text.includes(','));
+    if (plan.currency && written(plan) && THREE_DECIMALS[plan.currency] === 'unknown') states.add('currency the account settles');
+    if (dots && commas) states.add('ynab both marks, nothing decides');
+    else if (dots) states.add(decidedMark(plan) === ',' ? 'ynab dots group thousands' : 'ynab three-decimal currency');
+  }
   return [...states];
 }
 
-/** Registers alone write brackets or text with no digits; other formats write every amount plainly. */
+/** Registers alone write brackets, a currency or text with no digits; other formats write every amount plainly. */
 const resolve = (h: FileHistory): FilePlan => {
   const amounts = h.amounts.map((a) => (isRegister(h.format) ? a : { ...a, cell: 'plain' as const }));
-  return { ...h, amounts, texts: amounts.map((a) => (a.cell === 'unreadable' ? 'n/a' : magnitudeText(a, h.comma))) };
+  const currency = isRegister(h.format) ? h.currency : '';
+  return { ...h, amounts, currency, texts: amounts.map((a) => (a.cell === 'unreadable' ? 'n/a' : magnitudeText(a, h.comma))) };
 };
 
 const driver = async (plan: FilePlan, observe: (checkpoint: string, value: unknown) => void) => {
   try {
-    const result = await ADAPTERS[plan.format].parse(fileBytes(plan), {});
+    const result = await ADAPTERS[plan.format].parse(fileBytes(plan), plan.accountCurrency ? { accountCurrency: plan.accountCurrency } : {});
     observe(
       'amounts',
       result.rows.map((row) => {
@@ -388,9 +544,9 @@ oracleProperty<FileHistory, Expected, FilePlan>({
   id: 'import amounts: amount as written',
   law: {
     statement:
-      'For every OFX, CAMT.053, QIF, Actual and YNAB file and every amount it writes in one consistent convention (dot or comma decimals, optionally the other mark grouping thousands, a minus sign, brackets in a register, CdtDbtInd, or YNAB Outflow and Inflow with the other cell empty), the imported amount is the exact decimal written, with that sign, rounded only past four decimals, once, half away from zero; a register cell with no digits is refused as an unreadable amount.',
+      'For every OFX, CAMT.053, QIF, Actual and YNAB file and every amount it writes in one consistent convention (dot or comma decimals, optionally the other mark grouping thousands, a minus sign, brackets in a register, CdtDbtInd, or YNAB Outflow and Inflow with the other cell empty), the imported amount is the exact decimal written, with that sign, rounded only past four decimals, once, half away from zero; a register cell with no digits is refused as an unreadable amount. A currency beside a register amount is not part of the number, and neither are the dots of its abbreviation.',
     authority:
-      'lib/decimal/index.ts module comment ("1.234,56" and "1,234.56" are 1234.56 in every locale); OFX TRNAMT and CAMT.053 Amt with CdtDbtInd; lib/import/register-csv.ts ("A minus sign or brackets make a cell negative"; "an empty cell is zero, one with no digits is unreadable"). Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount keeps the decimals the file states, up to the four the money columns store.',
+      'lib/decimal/index.ts module comment ("1.234,56" and "1,234.56" are 1234.56 in every locale); OFX TRNAMT and CAMT.053 Amt with CdtDbtInd; lib/import/register-csv.ts ("A minus sign or brackets make a cell negative"; "an empty cell is zero, one with no digits is unreadable"). Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount keeps the decimals the file states, up to the four the money columns store. Issue #1740: Rs.500 is 500 and kr. 1.234,50 is 1234.50.',
     limits:
       'Each file uses one convention, so a register mark that repeats is not judged. The decimal mark of a file in which no amount states one is the next law; this law reads every amount with the file\'s decided mark. CAMT.053 transaction details, Actual splits and generic CSV are outside.',
   },
@@ -400,6 +556,7 @@ oracleProperty<FileHistory, Expected, FilePlan>({
     'lib/import/amount.ts#roundImportAmount',
     'lib/import/register-csv.ts#decimalSeparatorOf',
     'lib/import/register-csv.ts#parseRegisterAmount',
+    'lib/import/register-csv.ts#withoutCurrencyDots',
     'lib/import/amount.ts#roundAmount',
   ],
   histories,
@@ -427,9 +584,9 @@ oracleProperty<FileHistory, Expected, FilePlan>({
   id: 'import amounts: separator decided once per file',
   law: {
     statement:
-      'For every file, the decimal mark is the one its unambiguous amounts state; when none states one, OFX and CAMT.053 use the dot, Actual and YNAB the dot, and a QIF amount that could be read either way (1.000, 1,234) is refused as an unreadable amount, never guessed.',
+      'For every file, the decimal mark is the one its unambiguous amounts state; when none states one, OFX, CAMT.053 and Actual use the dot, and a QIF amount that could be read either way (1.000, 1,234) is refused as an unreadable amount, never guessed. In a YNAB register the one mark its amounts use groups thousands, except that the dot stays the decimal when both marks appear, and in a currency with three decimals: the file\'s when the currency it writes settles that, else the account\'s.',
     authority:
-      'lib/decimal/index.ts module comment: "Only \'1,234\' / \'1.234\' (one separator followed by exactly three digits) is ambiguous … Without either, it is rejected"; the OFX and CAMT.053 specifications\' decimal point; lib/import/register-csv.ts decimalSeparatorOf\'s documented default. Decision by nip10 (GitHub nip10), 2026-12-04: importers decide the separator once per file and refuse rather than guess.',
+      'lib/decimal/index.ts module comment: "Only \'1,234\' / \'1.234\' (one separator followed by exactly three digits) is ambiguous … Without either, it is rejected"; the OFX and CAMT.053 specifications\' decimal point; lib/import/register-csv.ts decimalSeparatorOf\'s documented default. Decision by nip10 (GitHub nip10), 2026-12-04: importers decide the separator once per file and refuse rather than guess. Issue #1740: a YNAB register whose every mark sits before exactly three digits groups thousands ($45.000 is 45000), three-decimal currencies apart.',
     limits: 'Each file uses one convention, so amounts never state different marks.',
   },
   owns: [
@@ -438,6 +595,7 @@ oracleProperty<FileHistory, Expected, FilePlan>({
     'lib/import/amount.ts#roundImportAmount',
     'lib/import/register-csv.ts#decimalSeparatorOf',
     'lib/import/register-csv.ts#parseRegisterAmount',
+    'lib/import/register-csv.ts#undecidedBudgetSeparator',
     'lib/import/amount.ts#roundAmount',
   ],
   histories,
@@ -479,7 +637,7 @@ function renderRegisterAmounts(history: RegisterFormats): Uint8Array {
   const first = amount(history.major, history.groupedWhole ? '' : '25', false, history.groupedWhole);
   const second = amount(0, String(history.minor).padStart(2, '0'), false, false);
   const texts = [magnitudeText(first, history.firstComma), magnitudeText(second, history.secondComma)];
-  return fileBytes({ amounts: [first, second], comma: history.firstComma, format: history.format, texts });
+  return fileBytes({ ...NO_CURRENCY, amounts: [first, second], comma: history.firstComma, format: history.format, texts });
 }
 
 oracleProperty<RegisterFormats, RegisterFormatResult>({
@@ -586,6 +744,7 @@ function registerWithMalformedGrouping(h: GroupingHistory): Uint8Array {
     'repeated decimal mark': `${h.first}${group}${h.last}${decimal}5${decimal}0`,
   }[h.malformed];
   return fileBytes({
+    ...NO_CURRENCY,
     amounts: [amount(0, '', h.negative, false), amount(0, '', false, false), amount(0, '', false, false), amount(0, '', false, false)],
     comma: h.comma,
     format: h.format,

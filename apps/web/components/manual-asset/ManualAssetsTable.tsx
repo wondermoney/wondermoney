@@ -4,7 +4,9 @@ import { Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { ASSET_KIND_ICON } from "@/components/manual-asset/asset-kind-icon";
 import { Amount } from "@/components/ui/Amount";
+import { IconTile } from "@/components/ui/IconTile";
 import { Table } from "@/components/ui/Table";
 import type { ManualAsset } from "@/lib/api/manual-asset/types";
 import { calendarDay } from "@/lib/manual-assets/asset-view";
@@ -37,18 +39,28 @@ export default function ManualAssetsTable({
         accessorKey: "name",
         header: t("table.asset"),
         cell: ({ row }: Cell) => (
-          <div className="min-w-40">
-            <div className="text-foreground flex items-center gap-2 font-medium">
-              <span className="truncate">{row.original.name}</span>
-              {row.original.isPrivate ? (
-                <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-normal">
-                  <Lock className="size-3" aria-hidden="true" />
-                  {t("table.private")}
-                </span>
+          <div className="flex items-center sm:min-w-40 gap-3">
+            <IconTile icon={ASSET_KIND_ICON[row.original.kind]} />
+            <div className="min-w-0">
+              <div className="text-foreground flex items-center gap-2 font-medium">
+                <span className="truncate">{row.original.name}</span>
+                {row.original.isPrivate ? (
+                  <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-normal">
+                    <Lock className="size-3" aria-hidden="true" />
+                    {t("table.private")}
+                  </span>
+                ) : null}
+              </div>
+              <div className="text-muted-foreground text-xs">
+                {t(`kinds.${row.original.kind}`)}
+              </div>
+              {/* On a phone the date has no column of its own: beside it, the values were cut off. */}
+              {row.original.lastValuation ? (
+                <div className="text-muted-foreground text-xs sm:hidden">
+                  {t("table.lastValued")}:{" "}
+                  {formatShortDate(calendarDay(row.original.lastValuation.date))}
+                </div>
               ) : null}
-            </div>
-            <div className="text-muted-foreground text-sm">
-              {t(`kinds.${row.original.kind}`)}
             </div>
           </div>
         ),
@@ -116,12 +128,14 @@ export default function ManualAssetsTable({
   );
 
   return (
-    <Table
-      columns={columns as any}
-      data={assets}
-      variant="ledger"
-      withScrollAffordance
-      onRowClick={(row) => onRowClick(row.original.manualAssetKey)}
-    />
+    <div className="max-sm:[&_tr>*:nth-child(2)]:hidden">
+      <Table
+        columns={columns as any}
+        data={assets}
+        variant="ledger"
+        withScrollAffordance={hasForeign}
+        onRowClick={(row) => onRowClick(row.original.manualAssetKey)}
+      />
+    </div>
   );
 }

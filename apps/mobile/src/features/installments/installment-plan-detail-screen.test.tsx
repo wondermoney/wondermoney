@@ -37,10 +37,18 @@ describe('InstallmentPlanDetailScreen', () => {
     expect(view.getByRole('header', { name: 'Laptop' })).toBeOnTheScreen()
     expect(view.getByText('Purchased Aug 20, 2026 · 4 installments')).toBeOnTheScreen()
     expect(view.getByLabelText(`Remaining, ${euro(25)}`)).toBeOnTheScreen()
-    expect(view.getByLabelText(`Paid, ${euro(50)}, 2 of 4 paid`)).toBeOnTheScreen()
+    expect(view.getByLabelText(`Scheduled amount paid, ${euro(50)}, 2 of 4 paid`)).toBeOnTheScreen()
     expect(view.getByLabelText(`Remaining, ${euro(25)}, 1 installment to come`)).toBeOnTheScreen()
     expect(view.getByText('1 past installment not matched')).toBeOnTheScreen()
     expect(view.getByText('In 4 installments')).toBeOnTheScreen()
+  })
+
+  it('can refresh a stale plan while keeping the schedule visible', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderScreen({ state: { status: 'loaded', plan: planDetailFixture, stale: true }, onRetry })
+    expect(view.getByTestId('installment-plan-schedule')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('lists every installment with its date, statement due date and status', async () => {

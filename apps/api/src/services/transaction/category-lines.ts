@@ -4,7 +4,7 @@ import { Big } from 'big.js';
 import type { Category } from '@entity/Category';
 import type { Transaction } from '@entity/Transaction';
 import type { TransactionSplit } from '@entity/TransactionSplit';
-import { outsideShareLineSql } from '@service/expense-group/expense-group-sql';
+import { liveSplitLineSql, outsideShareLineSql } from '@service/expense-group/expense-group-sql';
 import { amountInCurrencySql } from '@service/reports/report-currency';
 import { big, toNumber } from '@utils/money';
 
@@ -67,8 +67,9 @@ const SHARE_SCALE = 4;
 
 /**
  * Split `total` in proportion to `weights`. Every part but one is rounded half away from zero to
- * `scale` decimals; the part with the largest absolute weight (the first, on a tie) takes the
- * remainder, so the parts sum to `total` exactly.
+ * the money columns' 4 decimals; the part with the largest absolute weight (the first, on a tie) takes the
+ * remainder, so the parts sum to `total` exactly. For converted amounts, as {@link categoryLinesSql}
+ * does it; amounts that are stored are shared by `shareInSmallestAmounts`.
  */
 export interface CategoryLine {
   /** In the currency of the amount handed in; null when that amount is null (not converted). */
@@ -80,14 +81,14 @@ export interface CategoryLine {
   transactionSplitKey: null | number;
 }
 
-export function allocateProRata(total: Big | number | string, weights: (Big | number | string)[], scale: number = SHARE_SCALE): number[] {
+export function allocateProRata(total: Big | number | string, weights: (Big | number | string)[]): number[] {
   const amounts = weights.map((weight) => big(weight));
   const weightTotal = amounts.reduce((sum, weight) => sum.plus(weight), new Big(0));
   const target = big(total);
   if (amounts.length === 0) return [];
   if (weightTotal.eq(0)) throw new RangeError('Cannot share an amount out by weights that sum to zero');
 
-  const shares = amounts.map((weight) => target.times(weight).div(weightTotal).round(scale, Big.roundHalfUp));
+  const shares = amounts.map((weight) => target.times(weight).div(weightTotal).round(SHARE_SCALE, Big.roundHalfUp));
   let largest = 0;
   amounts.forEach((weight, index) => {
     if (weight.abs().gt(amounts[largest]!.abs())) largest = index;
@@ -256,7 +257,7 @@ export function categoryLinesSql(tenantKey: number, options: { amountInCurrencyK
       from "transaction_split" s
       join "transaction" t on t.transaction_key = s.transaction_key
       ${reimbursed}
-      where s.deleted_at is null and s.tenant_key = ${tenantKey} and not ${outsideShareLineSql('s')}
+      where ${liveSplitLineSql('s')} and s.tenant_key = ${tenantKey} and not ${outsideShareLineSql('s')}
     ) ranked`;
   const lines = `
     select split.transaction_key, split.category_key,
@@ -270,7 +271,7 @@ export function categoryLinesSql(tenantKey: number, options: { amountInCurrencyK
     join "transaction" t on t.transaction_key = a.transaction_key
     ${reimbursed}
     where a.deleted_at is null and t.tenant_key = ${tenantKey}
-      and not exists (select 1 from "transaction_split" s where s.transaction_key = a.transaction_key and s.deleted_at is null)`;
+      and not exists (select 1 from "transaction_split" s where s.transaction_key = a.transaction_key and ${liveSplitLineSql('s')})`;
   return `(
     select line.*, (${effectiveCountsAsSpendingSql('line_category', tenantKey)} and ${effectiveCountsAsSpendingSql('line_parent', tenantKey)}) as counts_as_spending
     from (${lines}) line
@@ -291,9 +292,9 @@ export function hasSpendingLineSql(alias: string, tenantKey: number): string {
   const counts = `(${effectiveCountsAsSpendingSql('spending_category', tenantKey)} and ${effectiveCountsAsSpendingSql('spending_parent', tenantKey)})`;
   const categories = `left join "category" spending_category on spending_category.category_key = spending_line.category_key
       left join "category" spending_parent on spending_parent.category_key = spending_category.parent_category_category_key`;
-  return `(case when exists (select 1 from "transaction_split" live_split where live_split.transaction_key = ${row}."transaction_key" and live_split.deleted_at is null)
+  return `(case when exists (select 1 from "transaction_split" live_split where live_split.transaction_key = ${row}."transaction_key" and ${liveSplitLineSql('live_split')})
     then exists (select 1 from "transaction_split" spending_line ${categories}
-      where spending_line.transaction_key = ${row}."transaction_key" and spending_line.deleted_at is null and not ${outsideShareLineSql('spending_line')} and ${counts})
+      where spending_line.transaction_key = ${row}."transaction_key" and ${liveSplitLineSql('spending_line')} and not ${outsideShareLineSql('spending_line')} and ${counts})
     else not exists (select 1 from "appuser_transaction_category" spending_line ${categories}
       where spending_line.transaction_key = ${row}."transaction_key" and spending_line.deleted_at is null and not ${counts})
   end)`;

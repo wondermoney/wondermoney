@@ -10,6 +10,7 @@ import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTra
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
 import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransactionsTable";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
 import type { GetPortfolioTransactionsResponse } from "@/lib/api/portfolio/usePortfolioTransactions";
 import usePortfolioTransactions from "@/lib/api/portfolio/usePortfolioTransactions";
@@ -65,6 +66,8 @@ export default function PortfolioTransactionsClient({
     hasNextPage,
     isFetchingNextPage,
     isLoading: isLoadingPortfolioTransactions,
+    error,
+    refetch,
   } = usePortfolioTransactions(
     {
       portfolioId: portfolioId,
@@ -100,10 +103,6 @@ export default function PortfolioTransactionsClient({
     portfolioFilter.length === 0 &&
     !hasAnyTransactions;
 
-  if (isLoadingPortfolioTransactions || !portfolioTransactionsData) {
-    return <Spinner />;
-  }
-
   if (showTransactionsEmptyState) {
     return (
       <>
@@ -133,7 +132,7 @@ export default function PortfolioTransactionsClient({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-2 sm:items-start">
-        <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+        <h1 className="text-foreground text-base font-medium">
           {t("transactions")}
         </h1>
         <div className="flex items-center gap-2">
@@ -185,19 +184,29 @@ export default function PortfolioTransactionsClient({
           </h2>
         </div>
         <PortfolioTransactionsTable
-          transactions={portfolioTransactionsData.transactions}
-          serverTotal={portfolioTransactionsData.total}
+          transactions={portfolioTransactionsData?.transactions ?? []}
+          serverTotal={portfolioTransactionsData?.total}
           paginationBoundsKnown={!hasNextPage}
           withPortfolioFilter={false}
           tickerFilter={tickerFilter}
           onTickerFilterChange={setTickerFilter}
-          tickerChoices={portfolioTransactionsData.assets}
+          tickerChoices={
+            portfolioTransactionsData?.assets ??
+            initialPortfolioTransactionsData.assets
+          }
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
           portfolioFilter={portfolioFilter}
           onPortfolioFilterChange={setPortfolioFilter}
           transactionDateRange={transactionDateRange}
           setTransactionDateRange={handleDateRangeChange}
+          bodyPlaceholder={
+            isLoadingPortfolioTransactions ? (
+              <Spinner>{t("loading")}</Spinner>
+            ) : !portfolioTransactionsData && error ? (
+              <DataLoadError error={error} onRetry={() => void refetch()} />
+            ) : undefined
+          }
           footerActions={
             // Only when the API says there is another page.
             hasNextPage ? (

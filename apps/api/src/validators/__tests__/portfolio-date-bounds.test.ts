@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   confirmPortfolioImportColumnMappingRequestSchema,
@@ -32,6 +32,28 @@ describe('portfolio date bounds', () => {
   it.each(['1900-01-01', '1900-01-01T00:00:00.000Z', '2026-03-31'])('accepts a trade dated %s, created or edited', (date) => {
     expect(createTrade(date).success).toBe(true);
     expect(updateTrade(date).success).toBe(true);
+  });
+
+  describe('today', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // [now, the latest day it is anywhere on Earth (UTC+14), the day after it]
+    it.each([
+      ['2026-12-23T09:59:59.999Z', '2026-12-23', '2026-12-24'],
+      ['2026-12-23T10:00:00.000Z', '2026-12-24', '2026-12-25'],
+      ['2026-12-23T23:30:00.000Z', '2026-12-24', '2026-12-25'],
+      ['2026-12-24T00:30:00.000Z', '2026-12-24', '2026-12-25'],
+    ])('at %s accepts %s and refuses %s, created or edited', (now, today, future) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+      for (const send of [createTrade, updateTrade]) {
+        expect(send(`${today}T12:00:00.000Z`).success).toBe(true);
+        const refused = send(`${future}T12:00:00.000Z`);
+        expect(refused.success).toBe(false);
+        expect(refused.error?.issues[0]?.message).toBe('Date cannot be in the future');
+      }
+    });
   });
 
   it('still accepts an edit that leaves the date alone', () => {

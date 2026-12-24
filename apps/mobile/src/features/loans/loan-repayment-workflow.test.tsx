@@ -17,6 +17,7 @@ const renderWorkflow = async (overrides: Partial<React.ComponentProps<typeof Loa
     candidates: { status: 'loaded', candidates: [repaymentCandidateFixture] },
     repayments,
     pending: false,
+    refreshing: false,
     refreshRequired: false,
     onWrite: jest.fn().mockResolvedValue('success'),
     onRefreshCandidates: jest.fn(),
@@ -129,7 +130,7 @@ describe('LoanRepaymentWorkflow', () => {
 
   it('discards the retained write after authoritative inspection instead of offering a replay', async () => {
     const i18n = await initMobileI18n('en')
-    const common = { loan, candidates: { status: 'loaded' as const, candidates: [repaymentCandidateFixture] }, repayments, pending: false, onWrite: jest.fn().mockResolvedValue('unknown' as const), onRefreshCandidates: jest.fn(), onResolveUnknown: jest.fn().mockResolvedValue(true) }
+    const common = { loan, candidates: { status: 'loaded' as const, candidates: [repaymentCandidateFixture] }, repayments, pending: false, refreshing: false, onWrite: jest.fn().mockResolvedValue('unknown' as const), onRefreshCandidates: jest.fn(), onResolveUnknown: jest.fn().mockResolvedValue(true) }
     const view = await render(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow {...common} refreshRequired={false} /></I18nextProvider>)
     await fireEvent.press(view.getByRole('button', { name: 'Review candidate' }))
     await fireEvent.press(view.getByRole('button', { name: 'Review allocation' }))
@@ -148,7 +149,7 @@ describe('LoanRepaymentWorkflow', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Revisar candidato' }))
     await fireEvent.press(view.getByRole('button', { name: 'Revisar distribución' }))
     const i18n = await initMobileI18n('es')
-    await view.rerender(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow loan={loan} candidates={{ status: 'loaded', candidates: [repaymentCandidateFixture] }} repayments={repayments} pending refreshRequired={false} onWrite={jest.fn().mockResolvedValue('success')} onRefreshCandidates={jest.fn()} onResolveUnknown={jest.fn().mockResolvedValue(true)} /></I18nextProvider>)
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow loan={loan} candidates={{ status: 'loaded', candidates: [repaymentCandidateFixture] }} repayments={repayments} pending refreshing={false} refreshRequired={false} onWrite={jest.fn().mockResolvedValue('success')} onRefreshCandidates={jest.fn()} onResolveUnknown={jest.fn().mockResolvedValue(true)} /></I18nextProvider>)
     expect(view.getByRole('button', { name: 'Guardando…' }).props.accessibilityState).toMatchObject({ disabled: true, busy: true })
     expect(view.getByRole('button', { name: 'Cancelar' }).props.accessibilityState).toMatchObject({ disabled: true, busy: false })
     view.unmount()

@@ -7,13 +7,17 @@ import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
+import { FxStatus } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
+import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
+import { type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
+import { isAmountAtRate } from '@service/transaction/foreign-settlement.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
-import type { AssetRef, DataFileName, DataRows } from './restore-format';
+import { type AssetRef, type DataFileName, type DataRows, isinsDiffer } from './restore-format';
 import { type ParsedExport, RestoreError } from './restore-reader';
 
 /**
@@ -41,7 +45,8 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   by both keeps the restoring member's own category.
  * - Currencies by ISO code (an unknown one stops the restore), transaction types and statuses by
  *   name, account types by name and institutions and brokers by name when this server knows them.
- * - Assets by ISIN, then symbol; missing ones are looked up in market data before the transaction
+ * - Assets by symbol, then ISIN (one ISIN can have several listings). A symbol whose ISIN here is
+ *   another one names another security, so it is no match; missing ones are looked up in market data before the transaction
  *   ({@link RestoreDeps.resolveAsset}), in a dry run too, so the check shows what a restore will
  *   do. The trades of an asset still unknown are left out and listed (`assets_left_out`); the
  *   portfolio itself is restored.
@@ -53,7 +58,10 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   member, anyone else keeps their name and email; shared expenses keep their per-person split
  *   lines, and settlements stay linked to their transaction when the export holds it.
  * - Formerly bank-linked accounts come back as manual accounts with their full history; no
- *   connection or credential is restored, and the summary lists them for reconnecting.
+ *   connection or credential is restored, and the summary lists them for reconnecting. A manual
+ *   account's balance is its opening balance plus its rows, while a synced one's opening balance is
+ *   what the bank said when it was linked, whatever rows came with it: so theirs is worked out again
+ *   as the one their rows add up from to the exported balance. A manual account keeps its own.
  * - The member's preferences (currency, language, email notifications) and account order are applied,
  *   and so is their app preferences document (home layout, onboarding goals, AI and preview switches),
  *   but only the exporter's own: another member's row never reaches anyone. An export without one
@@ -138,6 +146,10 @@ type Db = Kysely<SqlDatabase>;
 type Row = Record<string, unknown>;
 
 const BATCH = 500;
+/** The export format's minor version from which `bankLinked` and `bankSynced` can be taken at their word. */
+const BANK_FLAGS_CORRECTED_MINOR = 19;
+/** The export format's minor version from which a transaction says how its amounts were converted. */
+const FX_STATUS_MINOR = 21;
 const MAX_WARNING_VALUES = 10;
 /** Every account language. An older export carries EN or PT; one this server cannot hold keeps the member's own. */
 const LANGUAGES = new Set<string>(Object.values(SupportedLanguages));
@@ -197,7 +209,7 @@ async function householdHasData(db: Db, tenantKey: number): Promise<boolean> {
 
 const assetKey = (asset: AssetRef) => `${asset.symbol}\u0000${asset.isin ?? ''}`;
 
-/** Assets of the export the catalogue knows by ISIN or symbol, keyed by {@link assetKey}. */
+/** Assets of the export the catalogue knows by symbol (with no other ISIN), else by ISIN, keyed by {@link assetKey}. */
 async function findAssets(db: Db, assets: AssetRef[]): Promise<Map<string, number>> {
   const found = new Map<string, number>();
   if (assets.length === 0) return found;
@@ -207,13 +219,14 @@ async function findAssets(db: Db, assets: AssetRef[]): Promise<Map<string, numbe
     select financial_asset_key, isin, symbol from financial_asset
     where deleted_at is null and (isin = any(${isins}) or symbol = any(${symbols})) order by financial_asset_key`.execute(db);
   const byIsin = new Map<string, number>();
-  const bySymbol = new Map<string, number>();
+  const bySymbol = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     if (row.isin && !byIsin.has(row.isin)) byIsin.set(row.isin, row.financial_asset_key);
-    if (!bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row.financial_asset_key);
+    if (!bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row);
   }
   for (const asset of assets) {
-    const key = (asset.isin ? byIsin.get(asset.isin) : undefined) ?? bySymbol.get(asset.symbol);
+    const listing = bySymbol.get(asset.symbol);
+    const key = listing && !isinsDiffer(listing.isin, asset.isin) ? listing.financial_asset_key : asset.isin ? byIsin.get(asset.isin) : undefined;
     if (key !== undefined) found.set(assetKey(asset), key);
   }
   return found;
@@ -302,6 +315,10 @@ class HouseholdRestore {
   private readonly walletAddresses = new Keys();
   private readonly warnings = new Warnings();
 
+  private get formatMinor(): number {
+    return Number(this.parsed.manifest.formatVersion.split('.')[1]);
+  }
+
   constructor(
     private readonly db: Db,
     private readonly target: RestoreTarget,
@@ -345,6 +362,7 @@ class HouseholdRestore {
     await this.portfolioTransactions();
     await this.priceOverrides();
     const fxOverridePairs = await this.exchangeRateOverrides();
+    await this.estimatedAmounts();
     await this.watchlist();
 
     const others = this.rows.members.filter((member) => member.id !== this.parsed.manifest.exportedBy.memberId);
@@ -466,13 +484,15 @@ class HouseholdRestore {
     const institutions = await lookup(this.db, sql`
       select account_financial_institution_key as k, name from account_financial_institution
       where deleted_at is null and name = any(${list.map((row) => row.institution).filter(Boolean)}) order by account_financial_institution_key`);
+    const { linked, reopened } = this.bankAccounts();
     const keys = await allocateKeys(this.db, 'account', 'account_key', list.length);
     const values = list.map((row, index) => {
       const key = keys[index]!;
       this.accounts.set(row.id, key);
       if (row.type && !types.has(row.type)) this.warnings.add('unknown_account_types', row.type);
       if (row.institution && !institutions.has(row.institution)) this.warnings.add('unknown_institutions', row.institution);
-      if (row.bankLinked) this.warnings.add('bank_linked_accounts', row.name);
+      const opening = reopened.get(row.id) ?? null;
+      if (linked.has(row.id)) this.warnings.add('bank_linked_accounts', row.name);
       const own = row.currency === this.memberCurrency;
       return {
         account_financial_institution_key: row.institution ? (institutions.get(row.institution) ?? null) : null,
@@ -490,8 +510,10 @@ class HouseholdRestore {
         holder_name: row.holderName,
         is_joint: row.isJoint ?? false,
         is_private: row.isPrivate,
-        opening_balance: row.openingBalance,
-        opening_balance_date: row.openingBalanceDate,
+        opening_balance: opening ?? row.openingBalance,
+        opening_balance_date: row.openingBalanceDate ?? (opening === null ? null : (row.createdAt ?? this.now)),
+        // One worked out here is nobody's statement. No later than now: a file imported from here on is newer than it.
+        opening_balance_stated_at: opening === null && row.openingBalance !== null && row.openingBalanceStatedAt ? new Date(Math.min(Date.parse(row.openingBalanceStatedAt), this.now.getTime())) : null,
         tenant_key: this.target.tenantKey,
         ...this.stamp(row.createdAt),
       };
@@ -506,6 +528,69 @@ class HouseholdRestore {
       : []));
     await insertRows(this.db, 'account_ownership', ownership);
     this.count('accounts', values.length);
+  }
+
+  /**
+   * The accounts whose opening balance a restore works out again, by export id, and which of them to
+   * list for reconnecting. From 1.19 on, those the export says were linked to a bank.
+   *
+   * An older export says a SimpleFIN account was not linked, and marks both the rows the bank sent
+   * and those imported from a statement file as `bankSynced`. For an account with such rows:
+   *
+   * - one the bank named the merchant of (1.17), or that is not booked, was sent by a sync, as an
+   *   import writes neither: the account was linked;
+   * - otherwise the opening balance's date tells a manual account. The app dates it by its own
+   *   clock, to the millisecond, and SimpleFIN by its `balance-date`, in whole seconds: a fraction
+   *   of a second means manual, and the account keeps its opening balance;
+   * - otherwise nothing tells (a person may have typed the date, a whole day). The opening balance
+   *   is worked out, so the balance the person sees survives a recalculation either way, but the
+   *   account is not listed for reconnecting: it may never have had a bank.
+   */
+  private bankAccounts(): { linked: Set<number>; reopened: Map<number, null | string> } {
+    const linked = new Set(this.rows.accounts.filter((row) => row.bankLinked).map((row) => row.id));
+    const reopening = new Set(linked);
+    if (this.formatMinor < BANK_FLAGS_CORRECTED_MINOR) {
+      const manual = new Set(this.rows.accounts.filter((row) => row.openingBalanceDate !== null && new Date(row.openingBalanceDate).getUTCMilliseconds() !== 0).map((row) => row.id));
+      for (const row of this.rows.transactions) {
+        if (!row.bankSynced || row.accountId === null) continue;
+        const sentByBank = row.bankMerchantName != null || (row.status !== null && !isSettledStatusName(row.status));
+        if (sentByBank) linked.add(row.accountId);
+        if (sentByBank || !manual.has(row.accountId)) reopening.add(row.accountId);
+      }
+    }
+    return { linked, reopened: this.openingsFromBalance(reopening) };
+  }
+
+  /**
+   * The opening balance each of `accountIds` had if its restored balance chain
+   * (`balance-chain.service.ts`) ends on its exported balance: that balance minus every row the
+   * chain holds. Null for an account with no balance.
+   */
+  private openingsFromBalance(accountIds: ReadonlySet<number>): Map<number, null | string> {
+    const chains = new Map<number, ChainRow[]>([...accountIds].map((id) => [id, []]));
+    const currencyOf = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
+    const currency = (code: null | string | undefined) => {
+      const currencyKey = code == null ? null : this.currency(code);
+      return currencyKey === null ? undefined : { currencyKey };
+    };
+    for (const row of this.rows.transactions) {
+      if (row.accountId === null || row.date === null || !isSettledStatusName(row.status ?? undefined)) continue;
+      // These accounts' balance is the bank's, so a row in another currency counts as a bank's does:
+      // what it cost in the account's currency, which is also what recalculating settles it at.
+      chains.get(row.accountId)?.push({
+        accountKey: { currencyKey: currency(currencyOf.get(row.accountId)) },
+        appuserCurrencyKey: currency(row.userCurrency),
+        appuserSettlementAmount: row.userAmount === null ? null : Number(row.userAmount),
+        bankMerchantName: row.bankMerchantName ?? '',
+        fxStatus: row.userAmount === null ? FxStatus.MISSING : null,
+        settlementAmount: Number(row.settlementAmount ?? 0),
+        settlementCurrencyKey: currency(row.settlementCurrency),
+      });
+    }
+    return new Map(this.rows.accounts.filter((row) => accountIds.has(row.id)).map((row) => [
+      row.id,
+      row.balance === null ? null : String(openingFromTail(chains.get(row.id) ?? [], { appuserCurrencyBalance: null, balance: Number(row.balance) }).balance),
+    ]));
   }
 
   /** Card settings, on the restored card. Every account is new, so none has settings yet. */
@@ -685,6 +770,8 @@ class HouseholdRestore {
         completed_at: row.completedAt,
         currency_key: this.currency(row.currency),
         current_balance: row.currentBalance,
+        current_balance_entered_at: row.currentBalanceEnteredAt,
+        current_balance_includes_until: row.currentBalanceIncludesUntil,
         description: row.description,
         extra_payment: row.extraPayment,
         goal_key: keys[index],
@@ -918,6 +1005,8 @@ class HouseholdRestore {
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
       const foreign = row.settlementCurrency !== null && row.userCurrency !== null && row.settlementCurrency !== row.userCurrency;
+      // Nor in its account's currency: it had no rate. At a rate of 0 it counts in no balance.
+      const foreignToAccount = row.settlementCurrency !== null && row.accountId !== null && accountCurrency.get(row.accountId) !== row.settlementCurrency;
       return {
         account_key: this.accounts.get(row.accountId),
         appuser_currency_balance: own ? row.balance : null,
@@ -935,8 +1024,7 @@ class HouseholdRestore {
         description_dirty: row.descriptionRaw,
         description_edited_by_user: row.descriptionEditedByUser,
         edited_settlement_amount: row.editedSettlementAmount,
-        // A row with no amount in the member's currency is left for the FX job to convert.
-        fx_status: row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign ? 'missing' : null),
+        fx_status: restoredFxStatus(row, { foreign, foreignToAccount }),
         hidden: row.hidden,
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),
@@ -975,6 +1063,32 @@ class HouseholdRestore {
         where t.transaction_key = v.k and t.tenant_key = ${this.target.tenantKey}`.execute(this.db);
     }
     this.count('transactions', list.length);
+  }
+
+  /**
+   * An export before 1.21 does not say which amounts in the account's currency were worked out at an estimated
+   * rate. Mark the ones this server's rates, and the household's own just restored, show to be: the
+   * last day that had the rate stored with the amount is too old for the transaction's. Without
+   * those rates the amount stands, as one a person stated does.
+   */
+  private async estimatedAmounts(): Promise<void> {
+    if (this.formatMinor >= FX_STATUS_MINOR) return;
+    const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
+    const keys = this.rows.transactions.flatMap((row) => (Number(row.settlementExchangeRate ?? 0) > 0 && !row.bankSynced && row.bankMerchantName == null && row.editedSettlementAmount === null
+      && row.accountId !== null && accountCurrency.get(row.accountId) === row.settlementCurrency && row.originalCurrency !== null && row.originalCurrency !== row.settlementCurrency
+      ? [this.transactions.get(row.id)!] : []));
+    for (let index = 0; index < keys.length; index += BATCH) {
+      await sql`
+        update "transaction" t set fx_status = ${FxStatus.PROVISIONAL}
+        where t.transaction_key = any(${keys.slice(index, index + BATCH)}) and t.tenant_key = ${this.target.tenantKey} and t.fx_status is distinct from ${FxStatus.MISSING}
+          and abs(t.original_amount * t.settlement_exchange_rate - coalesce(t.unedited_settlement_amount, t.settlement_amount)) <= abs(t.original_amount) * 0.00000001 + 0.0001
+          and (select max(known.date) from (
+            select r.date, r.rate, r.from_currency_key, r.to_currency_key from exchange_rate r
+            union all
+            select o.date, o.rate, o.from_currency_key, o.to_currency_key from exchange_rate_override o where o.tenant_key = ${this.target.tenantKey} and o.deleted_at is null
+          ) known where known.from_currency_key = t.original_currency_key and known.to_currency_key = t.settlement_currency_key
+            and known.date <= t.transaction_date and round(known.rate, 8) = t.settlement_exchange_rate) < t.transaction_date - make_interval(days => ${FX_STALE_AFTER_DAYS})`.execute(this.db);
+    }
   }
 
   private async transactionSplits(): Promise<void> {
@@ -1196,10 +1310,12 @@ class HouseholdRestore {
       amount: row.amount,
       appuser_key: this.target.appuserKey,
       category_key: this.categories.get(row.categoryId),
+      counted_amount: row.countedAmount,
       created_by_appuser_key: this.member(row.createdByMemberId),
       currency_key: this.currency(row.currency),
       destination_type: row.destinationType,
       goal_key: this.goals.get(row.goalId),
+      in_balance_when_spent: row.inBalanceWhenSpent,
       note: row.note,
       occurred_at: row.occurredAt,
       source_type: row.sourceType,
@@ -1216,10 +1332,11 @@ class HouseholdRestore {
       currency_key: this.currency(row.currency),
       funding_type: row.fundingType,
       goal_key: this.goals.get(row.goalId),
+      in_balance_when_spent: row.inBalanceWhenSpent,
       reversed_at: row.reversedAt,
       tenant_key: this.target.tenantKey,
       transaction_key: this.transactions.get(row.transactionId),
-      ...this.stamp(),
+      ...this.stamp(row.createdAt),
     }));
     await insertRows(this.db, 'goal_transaction_funding', fundings);
     this.count('goal-transaction-fundings', fundings.length);
@@ -1511,7 +1628,7 @@ class HouseholdRestore {
     let written = 0;
     for (let index = 0; index < values.length; index += BATCH) {
       const result = await this.db.insertInto('watchlist').values(values.slice(index, index + BATCH))
-        .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
+        .onConflict((conflict) => conflict.columns(['appuser_key', 'tenant_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
       written += result.length;
     }
     this.count('watchlist', written);
@@ -1533,4 +1650,28 @@ async function lookup(db: Db, query: ReturnType<typeof sql<{ k: number; name: st
   const map = new Map<string, number>();
   for (const row of (await query.execute(db)).rows) if (!map.has(row.name)) map.set(row.name, row.k);
   return map;
+}
+
+/**
+ * A transaction's `fxStatus` as the export has it (1.21), where the row's own amounts allow it. A
+ * later rate works a `provisional` amount out again, so one that was stated is never taken for one,
+ * whatever the file says: in its owner's currency only an amount that is its original at its rate is
+ * an estimate, and a row a bank sent never has one. An older export has no status: converted is `exact`
+ * until {@link HouseholdRestore.estimatedAmounts} finds the estimates.
+ */
+function restoredFxStatus(row: DataRows['transactions'][number], { foreign, foreignToAccount }: { foreign: boolean; foreignToAccount: boolean }): 'exact' | 'missing' | 'provisional' | null {
+  const rate = row.settlementExchangeRate === null ? null : Number(row.settlementExchangeRate);
+  if (foreignToAccount && rate === NOT_COUNTED) return 'missing';
+  // With no amount in the member's currency it is left for the FX job to convert.
+  if (row.userAmount === null) return foreign || foreignToAccount ? 'missing' : null;
+  if (row.fxStatus === undefined) return foreign ? 'exact' : null;
+  if (row.fxStatus === 'missing') return 'exact';
+  // What a row from a bank counts for stands: the restored account has no bank balance to hold it to.
+  if ((row.bankSynced || row.bankMerchantName != null) && (foreign || row.fxStatus === 'provisional')) return 'exact';
+  if (row.fxStatus !== 'provisional') return row.fxStatus;
+  const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
+  const atRate = rate !== null && rate > 0 && settled !== null && row.originalAmount !== null && row.originalCurrency !== null
+    && row.originalCurrency !== row.settlementCurrency && isAmountAtRate(Number(settled), Number(row.originalAmount), rate);
+  // In another currency the owner's amount is a conversion of its own, which may be the estimate.
+  return foreign || atRate ? 'provisional' : 'exact';
 }

@@ -4,19 +4,22 @@ import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, 
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
-import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
+import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetCategoryEditor } from './budget-category-editor'
-import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, MeasureKey, MonthNavigator, type BudgetView } from './budget-parts'
+import { BudgetDetailHeader, BudgetLine, MeasureKey, MonthNavigator, UnplannedCategories, type BudgetView } from './budget-parts'
+import { BudgetLead } from './budget-lead'
+import { BudgetGoalsSection, BudgetYearSummary } from './budget-sections'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
-import { budgetMeasureScale, budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetTotals, type BudgetViewModel } from './budgets-view-model'
+import { budgetMonthTitle, budgetPeriodLabel, isUnplanned, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetPlanTotals, type BudgetViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 import { classifyBudgetCategoryDeleteFailure, type BudgetCategoryDeleteFailure, type BudgetCategoryRemovalScope } from './use-budget-category-delete-mutation'
 
@@ -43,16 +46,23 @@ export type BudgetMonthScreenProps = {
   onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void>
   onManageAccounts?: () => void
   onViewYear?: () => void
-  /** The budget's full-year totals, for web's Month / Year overview table. Omitted until loaded. */
-  yearTotals?: Pick<BudgetTotals, 'planned' | 'spent'> | null
+  /** The budget's full-year totals, for web's "All of 2026" section. Omitted until loaded. */
+  yearTotals?: Pick<BudgetPlanTotals, 'budgeted' | 'spent'> | null
+  /** What the month's and the year's figures leave out for want of an exchange rate. */
+  completeness?: AmountsCompleteness
+  yearCompleteness?: AmountsCompleteness
+  goals?: readonly GoalListItemViewModel[]
+  onOpenGoal?: (goalId: number) => void
+  onOpenGoals?: () => void
   /** Suggested amounts from the household's spending, by category key. */
   suggestions?: ReadonlyMap<number, BudgetSuggestionDto>
 }
 
 
-export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onViewYear, yearTotals, suggestions }: BudgetMonthScreenProps) {
+export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, onEdit, onAddCategory, categoryPending = false, onSaveCategory, onRemoveCategory, onManageAccounts, onViewYear, yearTotals, completeness, yearCompleteness, goals = [], onOpenGoal, onOpenGoals, suggestions }: BudgetMonthScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
+  const [showUnplanned, setShowUnplanned] = useState(false)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   useEffect(() => {
     if (!categoryPending) return
@@ -69,7 +79,11 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   const date = new Date(Date.UTC(budget.year, budget.month - 1, 15))
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date)
   const period = budgetMonthTitle(budget.year, budget.month, locale)
-  const scaleMax = budgetMeasureScale(budget.categories)
+  const unplannedRows = budget.categories.filter(isUnplanned)
+  // With no plan anywhere there is nothing to set aside: every row shows.
+  const unplanned = unplannedRows.length < budget.categories.length ? unplannedRows : []
+  const visible = showUnplanned || unplanned.length === 0 ? budget.categories : budget.categories.filter((category) => !isUnplanned(category))
+  const hasOver = budget.categories.some((category) => category.overspent || category.children.some((child) => child.overspent))
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
     <View style={styles.safeArea}>
@@ -79,13 +93,25 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
           <BudgetDetailHeader
             accountCount={budget.accounts.length}
             disabled={categoryPending}
+            description={budget.description}
             figure={(
               <>
                 {state.status === 'refresh-error' ? <StaleBanner label={t('budgetMonth.stale')} palette={palette} /> : null}
-                <MonthLead monthName={monthName} totals={budget.totals} overPlanCount={overPlanLineCount(budget.categories)} currency={budget.currencyCode} locale={locale} />
+                <BudgetLead
+                  available={budget.totals.planned}
+                  currency={budget.currencyCode}
+                  locale={locale}
+                  name={monthName}
+                  overPlanCount={overPlanLineCount(budget.categories)}
+                  period={budget.period}
+                  planned={budget.totals.budgeted}
+                  spent={budget.totals.spent}
+                >
+                  <UnconvertedAmountsNote completeness={completeness} />
+                  {budget.rolloverIncomplete ? <Text tone="muted" variant="meta">{t('budgetPage.rolloverIncomplete')}</Text> : null}
+                </BudgetLead>
               </>
             )}
-            helpText={t('budgetMonth.help')}
             lead={<MonthNavigator period={period} range={budgetPeriodLabel(budget, locale)} onPrevious={onPrevious} onNext={onNext} previousDisabled={categoryPending || !state.hasPrevious} nextDisabled={categoryPending || !state.hasNext} />}
             name={budget.name}
             onBack={onBack}
@@ -102,27 +128,19 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
                   <Text accessibilityRole="header" variant="subheading">{t('budgetMonth.noCategoriesTitle')}</Text>
                   <Text tone="muted" variant="meta">{t('budgetMonth.noCategories')}</Text>
                 </View>
-              ) : budget.categories.map((category, index) => (
-                <CategoryGroup key={category.id} separated={index > 0} category={category} year={budget.year} month={budget.month} currency={budget.currencyCode} locale={locale} scaleMax={scaleMax} pending={categoryPending} suggestions={suggestions} onSaveCategory={onSaveCategory} onRemoveCategory={onRemoveCategory} />
+              ) : visible.map((category, index) => (
+                <CategoryGroup key={category.id} separated={index > 0} category={category} year={budget.year} month={budget.month} currency={budget.currencyCode} locale={locale} pending={categoryPending} suggestions={suggestions} onSaveCategory={onSaveCategory} onRemoveCategory={onRemoveCategory} />
               ))}
-              <View style={styles.key}><MeasureKey /></View>
+              {hasOver ? <View style={styles.key}><MeasureKey /></View> : null}
+              {unplanned.length > 0 ? <UnplannedCategories categories={unplanned} onToggle={() => setShowUnplanned((shown) => !shown)} shown={showUnplanned} /> : null}
             </View>
           </Section>
-          <BudgetOverviewTable
-            currency={budget.currencyCode}
-            locale={locale}
-            rows={[
-              { name: t('budgetMonth.month'), spent: budget.totals.spent, budgeted: budget.totals.planned },
-              ...(yearTotals ? [{ name: t('budgetMonth.year'), spent: yearTotals.spent, budgeted: yearTotals.planned }] : []),
-            ]}
-          />
-          {/* Not on web's page: which accounts feed the figures. Kept, below the ledger. */}
-          <Section title={t('budgetMonth.accounts')} variant="open">
-            <View style={styles.accounts}>
-              <Text variant="body">{budget.accounts.length > 0 ? budget.accounts.map((account) => account.name ?? t('budgetMonth.unnamedAccount')).join(', ') : t('budgetMonth.noAccounts')}</Text>
-              <Text tone="muted" variant="meta">{onManageAccounts ? t('budgetMonth.accountsEditableNote') : t('budgetMonth.accountsNote')}</Text>
-            </View>
-          </Section>
+          {yearTotals ? (
+            <BudgetYearSummary currency={budget.currencyCode} locale={locale} planned={yearTotals.budgeted} spent={yearTotals.spent} year={budget.year}>
+              <UnconvertedAmountsNote completeness={yearCompleteness} testID="budget-year-unconverted" />
+            </BudgetYearSummary>
+          ) : null}
+          {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -131,57 +149,12 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   )
 }
 
-/** What is left (or how far over) this month, then Spent / Planned / Over plan in one row. */
-function MonthLead({ monthName, totals, overPlanCount, currency, locale }: { monthName: string; totals: BudgetTotals; overPlanCount: number; currency: string; locale: string }) {
-  const formatMoney = useFormatMoney()
-  const { t } = useTranslation()
-  const left = totals.planned - totals.spent
-  const overspent = left < 0
-  const money = (value: number) => formatMoney(value, { locale, currency })
-  const label = overspent ? t('budgetMonth.overspentIn', { month: monthName }) : t('budgetMonth.leftIn', { month: monthName })
-  return (
-    <View style={styles.leadFigures}>
-      <HeadlineFigure
-        accessibilityLabel={`${label}, ${money(overspent ? -left : left)}`}
-        currency={currency}
-        label={label}
-        labelIsHeader
-        locale={locale}
-        size="md"
-        // Over plan says so in words beside a destructive dot, not by colour alone.
-        status={overspent ? { label: t('budgets.overspent'), tone: 'destructive' } : undefined}
-        value={overspent ? -left : left}
-      />
-      <View style={styles.leadStats}>
-        <LeadStat label={t('budgetMonth.spent')} value={money(totals.spent)} />
-        <LeadStat label={t('budgetMonth.planned')} value={money(totals.planned)} />
-        <View accessible accessibilityLabel={`${t('budgetMonth.overPlan')}, ${overPlanCount} ${t('budgetMonth.overPlanUnit', { count: overPlanCount })}`} style={styles.leadStat}>
-          <Text tone="muted" variant="meta">{t('budgetMonth.overPlan')}</Text>
-          <View style={styles.overPlan}>
-            <Text tone={overPlanCount > 0 ? 'destructive' : 'default'} variant="amountBase">{String(overPlanCount)}</Text>
-            <Text tone={overPlanCount > 0 ? 'destructive' : 'muted'} variant="label">{t('budgetMonth.overPlanUnit', { count: overPlanCount })}</Text>
-          </View>
-        </View>
-      </View>
-    </View>
-  )
-}
-
-function LeadStat({ label, value }: { label: string; value: string }) {
-  return (
-    <View accessible accessibilityLabel={`${label}, ${value}`} style={styles.leadStat}>
-      <Text tone="muted" variant="meta">{label}</Text>
-      <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} variant="amountBase">{value}</Text>
-    </View>
-  )
-}
-
-function CategoryGroup({ category, separated, year, month, currency, locale, scaleMax, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; scaleMax: number; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
+function CategoryGroup({ category, separated, year, month, currency, locale, pending, suggestions, onSaveCategory, onRemoveCategory }: { category: BudgetCategoryGroupViewModel; separated: boolean; year: number; month: number; currency: string; locale: string; pending: boolean; suggestions?: ReadonlyMap<number, BudgetSuggestionDto>; onSaveCategory?: (categoryId: number, value: BudgetCategoryWrite) => Promise<void>; onRemoveCategory?: (categoryId: number, scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const [editingId, setEditingId] = useState<number | null>(null)
   return (
     <>
-      <BudgetLine category={category} currency={currency} locale={locale} scaleMax={scaleMax} separated={separated} view="month" />
-      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} scaleMax={scaleMax} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory ? () => setEditingId(child.id) : undefined} onCancel={() => setEditingId(null)} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
+      <BudgetLine category={category} currency={currency} locale={locale} separated={separated} view="month" />
+      {category.children.map((child) => <ChildCategory key={child.id} child={child} year={year} month={month} currency={currency} locale={locale} editing={editingId === child.id} pending={pending} suggestion={suggestions?.get(child.id)} onEdit={onSaveCategory ? () => setEditingId(child.id) : undefined} onCancel={() => setEditingId(null)} onSave={onSaveCategory ? (value) => onSaveCategory(child.id, value) : undefined} onRemove={onRemoveCategory ? (scope) => onRemoveCategory(child.id, scope) : undefined} />)}
     </>
   )
 }
@@ -189,7 +162,7 @@ function CategoryGroup({ category, separated, year, month, currency, locale, sca
 const OCCURRENCES: Readonly<Record<BudgetRecurrence, number>> = { MONTHLY_14: 14, MONTHLY: 12, QUARTERLY: 4, BI_ANNUALLY: 2, ANNUALLY: 1 }
 
 /** A subcategory line, indented under its parent, with its recurrence and the "…" menu. */
-function ChildCategory({ child, year, month, currency, locale, scaleMax, editing, pending, suggestion, onEdit, onCancel, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; scaleMax: number; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
+function ChildCategory({ child, year, month, currency, locale, editing, pending, suggestion, onEdit, onCancel, onSave, onRemove }: { child: BudgetCategoryChildViewModel; year: number; month: number; currency: string; locale: string; editing: boolean; pending: boolean; suggestion?: BudgetSuggestionDto; onEdit?: () => void; onCancel: () => void; onSave?: (value: BudgetCategoryWrite) => Promise<void>; onRemove?: (scope: BudgetCategoryRemovalScope) => Promise<void> }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [removing, setRemoving] = useState(false)
@@ -233,7 +206,8 @@ function ChildCategory({ child, year, month, currency, locale, scaleMax, editing
     Alert.alert(child.name, undefined, buttons, { cancelable: true })
   }
   const hasActions = Boolean((onEdit && !editing) || onRemove)
-  const recurrence = child.recurrence ? t('budgetMonth.timesPerYear', { count: OCCURRENCES[child.recurrence] }) : t('budgetMonth.recurrenceUnavailable')
+  // Monthly is the rule, so only another rhythm is said.
+  const recurrence = !child.recurrence ? t('budgetMonth.recurrenceUnavailable') : child.recurrence === 'MONTHLY' ? undefined : t('budgetMonth.timesPerYear', { count: OCCURRENCES[child.recurrence] })
 
   return (
     <BudgetLine
@@ -243,8 +217,6 @@ function ChildCategory({ child, year, month, currency, locale, scaleMax, editing
       indented
       locale={locale}
       measureTestID={`budget-child-progress-${child.id}`}
-      scaleMax={scaleMax}
-      separated
       trailing={hasActions ? (
         <Pressable
           accessibilityLabel={t('budgetMonth.categoryActions', { name: child.name })}
@@ -272,14 +244,9 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  leadFigures: { gap: themeTokens.spacing[4] },
-  accounts: { gap: themeTokens.spacing[1] },
-  leadStats: { flexDirection: 'row', gap: themeTokens.spacing[4] },
-  leadStat: { flex: 1, minWidth: 0 },
-  overPlan: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[1] },
   key: { paddingTop: themeTokens.spacing[3] },
   empty: { gap: themeTokens.spacing[1], paddingVertical: themeTokens.spacing[6] },
-  more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },
+  more: { width: 32, height: 32, marginTop: -4, alignItems: 'center', justifyContent: 'center', borderRadius: themeTokens.radius.md },
   disabled: { opacity: 0.5 },
   removeFailure: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[3] },
 })

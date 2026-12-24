@@ -32,6 +32,8 @@ import {
   useSaveHoldingPriceOverride,
 } from "@/lib/api/portfolio/useHoldingPriceOverrides";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
+import { formatLocaleNumberInput } from "@/lib/utils/number";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { getManualPriceDates, getMarketPriceProviderNames, isIsoCalendarDate, parsePositivePrice, toHoldingPriceChartRows } from "./holding-price-utils";
@@ -43,7 +45,11 @@ type Props = { holding: PortfolioHolding; enabled: boolean };
  * change or remove a manual price for a day. Prices are in the security's own currency, which
  * the price history reports (the holding's figures are in the viewer's currency).
  */
-export function HoldingPriceHistory({ holding, enabled }: Props) {
+export function HoldingPriceHistory(props: Props) {
+  return <HoldingPriceHistoryForAsset key={props.holding.financialAssetKey} {...props} />;
+}
+
+function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
   const t = useTranslations();
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
@@ -75,10 +81,10 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   const savedPrice = dayOverride === undefined
     ? manualPoints.find((point) => point.date === date)?.price
     : dayOverride?.price;
-  const price = priceDraft ?? (savedPrice === undefined ? "" : String(savedPrice));
+  const price = priceDraft ?? formatLocaleNumberInput(savedPrice, locale);
   // Until the member types a note, show the one saved for the day.
   const noteValue = note ?? dayOverride?.note ?? "";
-  const priceNumber = parsePositivePrice(price);
+  const priceNumber = parsePositivePrice(price, locale);
   const dayReady = day.data?.date === date && !day.isError && !day.isFetching;
   const canSave = validDate && dayReady && priceNumber !== null && currency !== null && !demoBlocked;
   // Prices are for calendar days, so they are formatted in UTC, never shifted by the viewer's zone.
@@ -143,7 +149,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
       {history.isLoading ? (
         <div className="flex h-24 items-center justify-center"><Spinner /></div>
       ) : history.isError ? (
-        <p className="text-muted-foreground text-sm">{t("holding-price-history-error")}</p>
+        <DataLoadError title={t("holding-price-history-error")} description={t("server-error")} error={history.error} onRetry={() => void history.refetch()} />
       ) : (
         <>
           {currency === null ? <p className="text-muted-foreground text-sm">{t("holding-price-no-currency")}</p> : null}
@@ -157,8 +163,12 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
                 showArea={false}
                 className="h-[200px]"
                 xFormatter={(value) => axisFormatter.format(new Date(`${String(value)}T00:00:00Z`))}
-                yFormatter={(value) => formatCompactCurrency(value, currency ?? undefined)}
-                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined)}
+                yFormatter={(value) => {
+                  // Only a tiny price needs more than the compact form.
+                  const digits = unitPriceDigits(value, null);
+                  return digits.maximumFractionDigits ? formatCurrency(value, currency ?? undefined, digits) : formatCompactCurrency(value, currency ?? undefined);
+                }}
+                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined, unitPriceDigits(Number(value), currency))}
               >
                 {/* Markers only: the manual series is null except on manual days. */}
                 <Line
@@ -187,7 +197,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
                           <span className="text-muted-foreground">{t("holding-price-manual")}</span>
                         </span>
                         <span className="flex items-center gap-2">
-                          <Amount value={point.price} currency={currency ?? undefined} />
+                          <Amount value={point.price} currency={currency ?? undefined} {...unitPriceDigits(point.price, currency)} />
                           <Button type="button" variant="ghost" className="min-h-11" onClick={() => openForm(point.date)}>{t("edit")}</Button>
                         </span>
                       </li>
@@ -233,10 +243,8 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
               <Input
                 id="holding-price-value"
                 className="font-mono"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
                 value={price}
                 onChange={(event) => setPriceDraft(event.target.value)}
                 aria-invalid={Boolean(price) && priceNumber === null}

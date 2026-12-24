@@ -67,7 +67,7 @@ describe('the household invite email', () => {
     const resender = await em.findOneOrFail(Appuser, { appuserKey: owner.appuserKey });
     resender.language = SupportedLanguages.ES;
 
-    const resent = await resendHouseholdInvite(em, resender, HouseholdRole.OWNER, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), invite.householdInviteKey);
+    const resent = await resendHouseholdInvite(em, resender, await em.findOneOrFail(Tenant, { tenantKey: tenant.tenantKey }), invite.householdInviteKey);
 
     const { html, text } = await sentEmail();
     expect(html).toMatch(/<html[^>]*lang="es"/u);

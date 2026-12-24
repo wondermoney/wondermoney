@@ -10,14 +10,17 @@ import type { Currency } from '@entity/Currency';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
 import { type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { accountAttributionDto, loadActiveMembers, transactionAttributionDto, type TransactionAttributionDto } from '@service/household/member-attribution';
+import { liveLoanLinkWhere } from '@service/loan/loan-link';
+import { repaymentApplies } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
+import { awaitsAccountAmount } from '@service/transaction/balance-chain.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
@@ -26,6 +29,7 @@ import { loadReimbursementLinks } from '@service/transaction/transaction-reimbur
 import { SPLIT_LINE_POPULATE, type SplitLineDto, toSplitLineDtos } from '@service/transaction/transaction-split.service';
 import { buildTransactionWhere, getTransactionTotal, hasReportScope, type TransactionFilterInput, type TransactionViewer } from '@service/transaction/transaction-total.service';
 import { TRANSFER_DESTINATION_POPULATE, type TransferDestinationDto, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
+import { type AccountLocale, accountLocale } from '@utils/account-language';
 import { accountNameOrNull, withAccountNameOrNull } from '@utils/account-name';
 import { NotFoundError } from '@utils/errors';
 
@@ -137,7 +141,7 @@ export async function listTransactions(request: TransactionListRequest) {
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
     };
-    const loanRepayment = summarizeLoanRepayments(loanRepayments.get(transaction.transactionKey) ?? []);
+    const loanRepayment = summarizeLoanRepayments(transaction, loanRepayments.get(transaction.transactionKey) ?? [], viewer);
     return loanRepayment ? { ...row, loanRepayment } : row;
   });
 
@@ -176,6 +180,18 @@ export async function listTransactions(request: TransactionListRequest) {
   };
 }
 
+/**
+ * The currency the row's shown amount was converted from. Mostly the settlement currency. Where that
+ * is the user's own, the conversion to tell is the one into the account's currency: from the
+ * purchase's own, estimated, or not possible yet.
+ */
+function convertedFrom(transaction: Transaction): Currency | undefined {
+  const { accountKey: account, appuserCurrencyKey: owner, fxStatus, originalCurrencyKey: original, settlementCurrencyKey: settlement } = transaction;
+  if (!settlement || settlement.currencyKey !== owner?.currencyKey) return settlement;
+  if (awaitsAccountAmount(transaction)) return account?.currencyKey;
+  return fxStatus === FxStatus.PROVISIONAL && original ? original : settlement;
+}
+
 /** How each row's amount in the user's currency was converted (`fx-display.ts`), at the household's rates. */
 async function describeTransactionsFx(transactions: Transaction[], scope: RateScope): Promise<FxDisplay[]> {
   return describeFx(
@@ -183,7 +199,7 @@ async function describeTransactionsFx(transactions: Transaction[], scope: RateSc
     transactions.map((transaction) => ({
       converted: transaction.appuserSettlementAmount,
       date: transaction.transactionDate ?? transaction.createdAt,
-      from: transaction.settlementCurrencyKey,
+      from: convertedFrom(transaction),
       status: transaction.fxStatus,
       to: transaction.appuserCurrencyKey,
     })),
@@ -194,8 +210,8 @@ async function describeTransactionsFx(transactions: Transaction[], scope: RateSc
 async function loadLoanRepayments(transactions: Transaction[]): Promise<Map<number, LoanRepaymentLink[]>> {
   const links = await DI.em.find(
     LoanRepaymentLink,
-    { deletedAt: undefined, loanKey: { deletedAt: undefined }, transactionKey: { $in: transactions } },
-    { populate: ['loanKey'] },
+    { ...liveLoanLinkWhere(), transactionKey: { $in: transactions } },
+    { filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
   );
   const byTransaction = new Map<number, LoanRepaymentLink[]>();
   for (const link of links) {
@@ -216,7 +232,7 @@ async function loadAttachmentCounts(transactions: Transaction[]): Promise<Map<nu
   const rows = await DI.em.find(
     TransactionAttachment,
     { deletedAt: undefined, transactionKey: { $in: transactions } },
-    { fields: ['transactionKey'] },
+    { fields: ['transactionKey'], filters: { [HIDDEN_FILTER]: false } },
   );
   const counts = new Map<number, number>();
   for (const row of rows) {
@@ -319,12 +335,28 @@ function rowTags(transaction: Transaction): TagDto[] {
     .sort(compareTags);
 }
 
-/** A transaction's loan repayment split, summed across every active link (ordered by loan for a stable name). */
-function summarizeLoanRepayments(links: LoanRepaymentLink[]) {
+/** What a repayment is called for a member who may not know the loan's name, in their account's language. */
+const UNNAMED_LOAN_REPAYMENT: Readonly<Record<AccountLocale, string>> = { en: 'Loan repayment', es: 'Pago de préstamo', it: 'Rimborso del prestito', pt: 'Reembolso de empréstimo' };
+
+/**
+ * A transaction's loan repayment split, summed across every active link (ordered by loan for a
+ * stable name). Everyone who sees the transaction sees the split, which spending totals follow, but
+ * a loan is its owner's alone: `loanName` names only the viewer's own loans. With none of theirs it
+ * is a neutral label and `loanNameHidden` is true. The label and the keys are always sent, since
+ * released apps refuse the whole page without a name and at least one key. A payment whose repayments
+ * all need review is `paused` and spends its whole amount: 0 when no rate converts it, as in the
+ * totals, since the row's `fxStatus` tells a client to show the original amount.
+ */
+function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentLink[], viewer: Appuser) {
   if (links.length === 0) return null;
   const repayments = orderBy(links, [(repayment) => repayment.loanKey.loanKey]);
   const loanKeys = repayments.map((repayment) => repayment.loanKey.loanKey);
-  const loanNames = repayments.map((repayment) => repayment.loanKey.name);
+  const ownNames = repayments.filter((repayment) => repayment.loanKey.ownerAppuserKey.appuserKey === viewer.appuserKey).map((repayment) => repayment.loanKey.name);
+  const applied = repayments.filter((repayment) => repaymentApplies(repayment, transaction, repayment.loanKey));
+  const paused = applied.length === 0;
+  const spendingAmount = paused
+    ? Math.max(0, -(transaction.appuserSettlementAmount ?? 0))
+    : applied.reduce((sum, repayment) => sum + repayment.interestAmount + repayment.feeAmount, 0);
   const totals = repayments.reduce(
     (sum, repayment) => ({
       feeAmount: sum.feeAmount + repayment.feeAmount,
@@ -338,9 +370,11 @@ function summarizeLoanRepayments(links: LoanRepaymentLink[]) {
     interestAmount: totals.interestAmount,
     loanKey: loanKeys[0],
     loanKeys,
-    loanName: loanNames.length === 1 ? loanNames[0] : loanNames.join(' | '),
+    loanName: ownNames.length > 0 ? ownNames.join(' | ') : UNNAMED_LOAN_REPAYMENT[accountLocale(viewer.language)],
+    loanNameHidden: ownNames.length === 0,
+    paused,
     principalAmount: totals.principalAmount,
-    spendingAmount: totals.interestAmount + totals.feeAmount,
+    spendingAmount,
   };
 }
 
@@ -396,7 +430,7 @@ async function loadRecurringSeries(transactions: Transaction[], tenantKey: numbe
       recurringSeriesKey: { deletedAt: undefined, tenantKey: { tenantKey } },
       transactionKey: { transactionKey: { $in: transactions.map((transaction) => transaction.transactionKey) } },
     },
-    { populate: ['recurringSeriesKey'] },
+    { filters: { [HIDDEN_FILTER]: false }, populate: ['recurringSeriesKey'] },
   );
   for (const occurrence of occurrences) {
     if (!occurrence.transactionKey) continue;

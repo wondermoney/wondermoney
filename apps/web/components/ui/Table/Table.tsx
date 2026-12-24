@@ -86,9 +86,8 @@ interface DataTableProps<TData extends RowData> {
   /** Rows the server matched before its own `limit`. See `Pagination`. */
   serverTotal?: number;
   /**
-   * `ledger` sets the table on the canvas as a ruled statement: no header or
-   * footer fill, a foreground rule under the column heads and above the
-   * footer. Opt-in, so every other table keeps its look.
+   * `ledger` is a table on the canvas: its outer cells sit on the page margin.
+   * `default` keeps a gutter at the edges, for a table inside a bordered box.
    */
   variant?: "default" | "ledger";
 }
@@ -272,7 +271,7 @@ export function Table<TData extends RowData>({
               className={cn(
                 { "sticky z-10": sticky },
                 isLedger &&
-                  "bg-background [&_tr]:border-foreground [&_th]:text-xs",
+                  "bg-background",
               )}
             >
               {table.getHeaderGroups().map((headerGroup) => (
@@ -382,7 +381,7 @@ export function Table<TData extends RowData>({
           <div
             className={cn(
               "flex items-center justify-between p-2",
-              isLedger ? "border-foreground border-t px-0" : "bg-muted/50",
+              isLedger ? "border-border border-t px-0" : "border-border border-t",
             )}
           >
             {footerActions && <>{footerActions}</>}

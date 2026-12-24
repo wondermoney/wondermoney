@@ -389,9 +389,9 @@
         "this-month": "Este mês",
         "credit-cards": "Cartões de crédito",
         "balance-sheet": "Balanço",
-        "cashflow": "Fluxo de caixa líquido",
+        "cashflow": "Quanto sobrou",
         "loans": "Empréstimos",
-        "latest-transactions": "Últimas transações"
+        "latest-transactions": "Fluxo de caixa"
       },
       "moveUp": "Mover {{section}} para cima",
       "moveDown": "Mover {{section}} para baixo",
@@ -443,7 +443,7 @@
       "lastDay": "Último dia de {{month}}",
       "daysLeft_one": "Falta {{count}} dia de {{month}}",
       "daysLeft_other": "Faltam {{count}} dias de {{month}}",
-      "left": "disponível para gastar",
+      "left": "por gastar",
       "overspent": "acima do plano",
       "spentOf": "gastos de",
       "planned": "planeados",
@@ -470,20 +470,44 @@
       "countedIn": "Incluído em {{account}}",
       "shareOfAccount": "{{percent}} desta conta"
     },
+    "timeline": {
+      "title": "Fluxo de caixa",
+      "in": "Entrou",
+      "out": "Saiu",
+      "due": "Por pagar",
+      "today": "Hoje, {{day}}",
+      "untilToday": "Até hoje",
+      "next": "A seguir",
+      "nextEmpty": "Nada por pagar nas próximas semanas.",
+      "nextPartial": "Alguns pagamentos não foram carregados.",
+      "allBills": "Faturas e subscrições",
+      "listLabel": "Entradas e saídas por dia",
+      "dayIn": "entraram {{amount}}",
+      "dayOut": "saíram {{amount}}",
+      "dayDue": "{{amount}} por pagar",
+      "kind": {
+        "bill": "Fatura ou subscrição",
+        "loan": "Prestação do empréstimo",
+        "card": "Extrato do cartão",
+        "installment": "Prestação"
+      },
+      "amountUnknown": "Montante por saber",
+      "overdue": "em atraso",
+      "showMore": "Mais {{count}}",
+      "showLess": "Mostrar menos"
+    },
     "cashflow": {
-      "title": "Fluxo de caixa líquido por mês",
-      "listLabel": "Fluxo de caixa líquido, de {{from}} a {{to}}",
-      "caption": "Entradas menos saídas em todas as tuas contas.",
+      "title": "Quanto sobrou",
       "emptyTitle": "Ainda sem fluxo de caixa",
       "emptyBody": "Aparece quando as tuas contas tiverem transações.",
-      "thisMonth": "Este mês",
       "income": "Entradas",
       "spending": "Saídas",
       "savingsRate": "Taxa de poupança",
       "vs": "vs {{month}}",
       "vsSamePoint": "vs o mesmo ponto do mês passado",
       "points": "{{points}} p.p.",
-      "formula": "A taxa de poupança é o rendimento menos as despesas, dividido pelo rendimento. É — quando o rendimento é zero."
+      "formula": "A taxa de poupança é o rendimento menos as despesas, dividido pelo rendimento. É — quando o rendimento é zero.",
+      "lastMonths": "Últimos {{count}} meses"
     },
     "loans": {
       "title": "Próximos pagamentos de empréstimos",
@@ -506,14 +530,11 @@
       "overdue": "Em atraso: {{amount}} dos extratos fechados, vencido a {{due}}"
     },
     "latest": {
-      "title": "Últimas transações",
       "reviewSummary_one": "{{count}} transação por rever · {{amount}} no total",
       "reviewSummary_other": "{{count}} transações por rever · {{amount}} no total",
       "reviewNow": "Rever agora",
-      "allCaughtUp": "Tudo em dia",
       "all": "Todas as transações",
       "uncategorised": "Sem categoria",
-      "needsReview": "Por rever",
       "emptyTitle": "Ainda sem transações",
       "emptyBody": "Liga um banco ou adiciona uma transação para a veres aqui.",
       "action": "Ver contas"
@@ -531,6 +552,7 @@
         "consent_expiring": "Volta a ligar para manter os dados sincronizados.",
         "consent_revoked": "Volta a ligar para retomar a sincronização.",
         "sync_failing": "Voltar a ligar o banco costuma resolver.",
+        "bank_not_responding": "O banco não está a responder. Se o problema continuar, tenta voltar a ligar.",
         "sync_failing_at_provider": "A Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela na web, em Definições → Fornecedor bancário, e volta a ligar cada banco."
       },
       "more_one": "E mais {{count}} alerta bancário.",
@@ -566,6 +588,7 @@
     "stale": "Não foi possível atualizar. A mostrar a evolução carregada anteriormente.",
     "unavailable": "Indisponível",
     "incomplete": "Mês parcial",
+    "incompleteMonths": "Incompleto: {{months}}. Estes totais deixam de fora o que não tinha valor conhecido.",
     "empty": {
       "title": "Ainda sem evolução",
       "message": "Precisamos de pelo menos dois meses de dados para mostrar uma evolução."
@@ -632,6 +655,8 @@
     "namePlaceholder": "Por exemplo, Poupanças em dinheiro",
     "currency": "Moeda",
     "institution": "Instituição financeira",
+    "institutionsLoading": "A carregar as instituições financeiras…",
+    "institutionsError": "Não foi possível carregar as instituições financeiras. Podes adicionar a conta.",
     "institutionUnnamed": "Nome da instituição indisponível",
     "none": "Nenhuma",
     "balance": "Saldo inicial/atual",
@@ -907,7 +932,9 @@
     "convertedBalanceAfter": "Saldo na moeda principal após a transação",
     "recurring": "Contexto recorrente",
     "repayment": "Contexto do reembolso de empréstimo",
+    "repaymentUnnamed": "Reembolso de empréstimo",
     "repaymentValue": "{{name}} · {{amount}} em juros e comissões",
+    "repaymentPausedValue": "{{name}} · precisa de revisão, o pagamento inteiro de {{amount}} conta como despesa",
     "unavailable": "Indisponível",
     "markReviewed": "Marcar como revista",
     "markingReviewed": "A marcar como revista",
@@ -985,7 +1012,6 @@
     "moreFilters_zero": "Filtros",
     "moreFilters_one": "{{count}} filtro",
     "moreFilters_other": "{{count}} filtros",
-    "help": "Acompanha todos os movimentos financeiros em todas as tuas contas ligadas numa vista organizada.",
     "inView": "Transações na vista",
     "moneyIn": "Entradas",
     "moneyOut": "Saídas",
@@ -1180,7 +1206,8 @@
       "allMatchingSelected_other": "As {{count}} transações correspondentes estão selecionadas",
       "matchingScope": "Todas as transações que o período e os filtros abrangem, carregadas ou não.",
       "tooManyMatching": "Restringe os filtros para alterar mais de {{max}} transações de uma vez."
-    }
+    },
+    "flowsCaption": "Todas as contas nestas datas, sem as transferências entre as tuas contas nem as categorias que não contam como despesa."
   },
   "tags": {
     "title": "Etiquetas",
@@ -1235,7 +1262,7 @@
     "helper": "Regista manualmente uma transação. Nada é guardado antes da revisão e confirmação.",
     "back": "Voltar",
     "loading": "A carregar detalhes da transação",
-    "metadataError": "Não foi possível verificar as contas, tipos, moedas, comerciantes ou categorias. Volta atrás e tenta mais tarde.",
+    "metadataError": "Não foi possível carregar os detalhes necessários para adicionar uma transação.",
     "choose": "Escolher",
     "account": "Conta",
     "date": "Data",
@@ -1243,6 +1270,9 @@
     "type": "Tipo de transação",
     "amount": "Montante de liquidação",
     "currency": "Moeda de liquidação",
+    "chargedAmount": "Montante cobrado em {{currency}}",
+    "chargedAmountHint": "Não há taxa de câmbio para esta data.",
+    "originalAmount": "Montante original",
     "merchantSearch": "Nome ou pesquisa de comerciante",
     "merchantPlaceholder": "Pesquisa comerciantes ou introduz um novo nome",
     "existingMerchant": "Comerciante existente",
@@ -1279,6 +1309,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "Não tens acesso para registar esta transação. Nada foi registado.",
       "mfa": "É necessária verificação adicional. Nada foi registado.",
+      "charged-amount": "Não há taxa de câmbio para esta data. Edita os detalhes para indicares quanto foi cobrado na tua conta. Nada foi registado.",
       "validation": "Estes dados foram rejeitados. Edita-os antes de voltares a submeter.",
       "cancelled": "O pedido foi cancelado antes de ser enviado. Podes voltar a confirmar esta transação revista."
     },
@@ -1329,31 +1360,12 @@
     "accountsLoading": "A carregar contas",
     "chooseAccount": "Escolhe uma conta",
     "noAccounts": "Não há contas disponíveis para importar",
-    "bankFormat": "Carrega o extrato tal como o {{bank}} o exportou, em CSV ou Excel.",
-    "yourBank": "teu banco",
-    "legacyFormat": "Carrega um extrato bancário (CSV, XLS ou XLSX).",
+    "hint": "Exporta o extrato no site do teu banco, em CSV, Excel, OFX, QFX, QIF ou CAMT.053 XML. Nós identificamos as colunas.",
     "unknownFormat": "Esta versão da app não consegue importar para esta conta. Atualiza a app ou importa na web.",
-    "generic": {
-      "intro": "Não conseguimos ler diretamente os extratos do banco desta conta, por isso o ficheiro tem de ser um CSV com estas colunas, com os nomes na primeira linha, e sem outras.",
-      "optional": "opcional",
-      "columns": {
-        "date": "A data, no formato AAAA-MM-DD.",
-        "amount": "Um valor com ponto nas casas decimais, por exemplo 23.40. Na maioria dos tipos é o tipo que indica se o dinheiro saiu ou entrou. Câmbio de moeda e Reversão não têm sentido: escreve o dinheiro que sai como negativo (-23.40) e o que entra como positivo.",
-        "merchant": "A quem pagaste, ou quem te pagou.",
-        "internalTransactionId": "Um ID único para a linha. Uma linha cujo ID já foi importado para esta conta é ignorada.",
-        "transactionTypeKey": "O código do tipo, da lista de códigos dos tipos.",
-        "description": "Uma nota para a transação."
-      },
-      "template": "Partilhar modelo",
-      "templateSharing": "A preparar o modelo…",
-      "templateFailed": "Não foi possível partilhar o modelo neste dispositivo.",
-      "typeCodes": "Códigos dos tipos",
-      "showTypeCodes": "Mostrar códigos dos tipos",
-      "hideTypeCodes": "Ocultar códigos dos tipos"
-    },
     "chooseFile": "Escolher ficheiro",
     "phases": {
       "uploading": "A carregar ficheiro…",
+      "reading": "A ler o ficheiro…",
       "starting": "A iniciar importação…"
     },
     "importAnother": "Importar outro ficheiro",
@@ -1371,8 +1383,53 @@
       "unsupported-bank": "Este formato de banco ainda não é suportado.",
       "general": "Não foi possível concluir a importação. Verifica a tua ligação e tenta novamente.",
       "unknown-format": "Esta versão da app não consegue importar para esta conta. Atualiza a app ou importa na web.",
-      "csv-only": "Esta conta importa um ficheiro CSV no formato indicado. Escolhe um ficheiro .csv, .ofx, .qfx, .qif ou .xml.",
+      "pdf": "A app não consegue importar um extrato em PDF. Escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
+      "unsupported-type": "A app não consegue importar este tipo de ficheiro. Escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
+      "too-large": "Este ficheiro tem mais de 5 MB. Exporta um período mais curto e tenta novamente.",
+      "unreadable": "Não conseguimos abrir este ficheiro. Escolhe uma exportação do extrato em CSV ou Excel.",
+      "rate-limited": "Demasiadas tentativas. Tenta novamente dentro de alguns minutos.",
       "conflict": "Esta importação mudou entretanto. Verifica-a e tenta novamente."
+    },
+    "pdfOnWeb": "A app não consegue importar um extrato em PDF. Importa-o na web ou escolhe um ficheiro .csv, .xls, .xlsx, .txt, .ofx, .qfx, .qif ou .xml.",
+    "columns": {
+      "found_one": "{{count}} transação",
+      "found_other": "{{count}} transações",
+      "range": "de {{from}} a {{to}}",
+      "source": {
+        "bank": "Lido como extrato {{bank}}.",
+        "template": "Lido como modelo CSV do WonderMoney.",
+        "columns": "Colunas identificadas pelos nomes e valores do ficheiro.",
+        "model": "Colunas identificadas com IA. Confirma as linhas abaixo.",
+        "person": "Lido com as colunas que escolheste.",
+        "none": "Não conseguimos identificar as colunas da data, descrição e montante. Escolhe-as abaixo."
+      },
+      "nothingRead": "Não foi possível ler nenhuma transação com estas colunas. Confirma as colunas e os formatos.",
+      "invalidRows_one": "{{count}} linha não pôde ser lida e será ignorada.",
+      "invalidRows_other": "{{count}} linhas não puderam ser lidas e serão ignoradas.",
+      "ambiguousDates": {
+        "DMY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o dia primeiro. Se parecerem erradas, altera o formato da data abaixo.",
+        "MDY": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o mês primeiro. Se parecerem erradas, altera o formato da data abaixo.",
+        "YMD": "Estas datas podem ter o dia ou o mês primeiro. Estamos a lê-las com o ano primeiro. Se parecerem erradas, altera o formato da data abaixo."
+      },
+      "adjust": "Ajustar colunas",
+      "pick": "Escolhe uma coluna",
+      "none": "Nenhuma",
+      "fields": {
+        "date": "Data",
+        "description": "Descrição",
+        "amount": "Montante",
+        "debit": "Saídas",
+        "credit": "Entradas"
+      },
+      "amountLayout": "Montantes",
+      "amountOne": "Uma coluna, com sinal",
+      "amountTwo": "Entradas e saídas",
+      "dateFormat": "Formato da data",
+      "yearFirst": "Ano primeiro (2026-01-31)",
+      "numberFormat": "Formato dos números",
+      "invert": "As despesas aparecem com valor positivo",
+      "continue": "Rever transações",
+      "chooseAnother": "Escolher outro ficheiro"
     },
     "review": {
       "reading": "A ler o ficheiro…",
@@ -1457,6 +1514,7 @@
     "confirm": "Confirmar e registar",
     "confirming": "A registar…",
     "succeeded": "Transação registada.",
+    "alreadySaved": "Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.",
     "scanAnother": "Digitalizar outro recibo",
     "done": "Concluído",
     "tryAgain": "Tentar novamente",
@@ -1482,6 +1540,7 @@
       "mfa": "É necessária verificação adicional.",
       "cancelled": "O pedido foi cancelado antes de ser enviado.",
       "network": "Verifica a tua ligação e tenta novamente.",
+      "charged-amount": "Não há taxa de câmbio para esta data. Indica quanto foi cobrado na tua conta ou muda a data.",
       "validation": "Escolhe uma conta, tipo, moeda e comerciante antes de confirmares.",
       "general": "Não foi possível concluir esta ação. Verifica a tua ligação e tenta novamente."
     }
@@ -1579,6 +1638,8 @@
     "lastChecked": "Última verificação {{time}}",
     "neverChecked": "Não existe uma verificação recorrente concluída",
     "stale": "Não foi possível atualizar. A mostrar a atividade recorrente carregada anteriormente",
+    "itemsLoading": "A carregar os pagamentos recorrentes…",
+    "summaryLoading": "A carregar o resumo dos pagamentos recorrentes…",
     "itemsUnavailable": "Não foi possível carregar os elementos recorrentes. As restantes informações continuam disponíveis",
     "summaryUnavailable": "Não foi possível carregar o resumo recorrente. Os elementos disponíveis continuam visíveis",
     "monthlyTotal": "Total mensal",
@@ -1589,7 +1650,6 @@
     "bills": "Faturas",
     "includedCount": "Séries incluídas",
     "reviewCount": "Por rever",
-    "currencyTotal": "{{currency}} · {{count}} incluídas",
     "currencyRange": "Intervalo em {{currency}}",
     "amountUnavailable": "Montante indisponível",
     "currencyUnavailable": "Moeda indisponível",
@@ -1640,7 +1700,6 @@
       "title": "Sem atividade recorrente identificada",
       "message": "O WonderMoney não identificou contas ou subscrições recorrentes nas transações disponíveis"
     },
-    "subtitle": "Revê subscrições, faturas e cobranças repetidas detetadas nas tuas transações.",
     "monthlyEstimate": "Total mensal estimado",
     "estimateHint": "Inclui pagamentos confirmados e deteções de confiança elevada",
     "reviewActionLabel": "Rever pagamentos recorrentes detetados",
@@ -1653,27 +1712,19 @@
     "restoreMerchant": "Repor {{merchant}}",
     "usuallyPerCharge": "Normalmente {{amount}} por cobrança",
     "cadenceBasedEstimate": "Estimativa baseada no calendário de pagamentos",
-    "paymentsSeen_one": "{{{count}}} pagamento encontrado",
-    "paymentsSeen_other": "{{{count}}} pagamentos encontrados",
-    "paymentCount_one": "{{{count}}} pagamento",
-    "paymentCount_other": "{{{count}}} pagamentos",
+    "paymentsSeen_one": "{{count}} pagamento encontrado",
+    "paymentsSeen_other": "{{count}} pagamentos encontrados",
+    "paymentCount_one": "{{count}} pagamento",
+    "paymentCount_other": "{{count}} pagamentos",
     "shareOfTotal": "{{percentage}}% do total",
     "upcoming": "Próximos",
-    "timelineDescription": "Pagamentos previstos para breve.",
     "categoryImpact": "Impacto por categoria",
-    "categoryImpactDescription": "Impacto mensal por categoria.",
-    "paymentHistory": "Histórico de pagamentos",
-    "tableDescription": "Padrões recorrentes confirmados, detetados e ignorados.",
-    "reviewQueueDescription": "Revê as subscrições e faturas detetadas antes de entrarem na lista de recorrentes.",
     "upcomingEmpty": "Ainda não foram encontrados pagamentos recorrentes.",
-    "categoryImpactEmpty": "Ainda não há impacto por categoria para mostrar.",
-    "expectedAround": "Previsto por volta de",
     "merchant": "Comerciante",
     "frequency": "Frequência",
     "nextExpected": "Próximo previsto",
     "lastPaid": "Último pagamento",
     "uncategorized": "Sem categoria",
-    "mixedCurrencyNote": "Foram detetadas várias moedas. Os valores são mostrados por moeda.",
     "emptyTitle": "Ainda não foram detetados pagamentos recorrentes",
     "emptyDescription": "Procura agora nas transações recentes. As próximas sincronizações verificarão automaticamente.",
     "emptyScannedDescription": "Verificámos as tuas transações recentes e não encontrámos pagamentos recorrentes. Novos resultados vão aparecer aqui automaticamente.",
@@ -1687,10 +1738,8 @@
       "dismissed": "Ignorado"
     },
     "calendar": "Calendário",
-    "calendarDescription": "Que contas caem em cada dia deste mês",
     "calendarPreviousMonth": "Mês anterior",
     "calendarNextMonth": "Mês seguinte",
-    "calendarEmpty": "Sem pagamentos recorrentes este mês",
     "calendarLoading": "A carregar os pagamentos deste mês…",
     "calendarUnavailable": "Os pagamentos deste mês não estão disponíveis",
     "occurrenceStatus": {
@@ -1698,7 +1747,12 @@
       "due": "A vencer",
       "overdue": "Em atraso",
       "projected": "Previsto"
-    }
+    },
+    "allRecurringPayments": "Todos os pagamentos recorrentes",
+    "calendarToday": "Hoje",
+    "calendarEmptyDay": "Sem pagamentos recorrentes neste dia.",
+    "showMore": "Mais {{count}}",
+    "showLess": "Mostrar menos"
   },
   "externalLink": {
     "failedTitle": "Não foi possível abrir a página",
@@ -1959,10 +2013,7 @@
     "previewTermValue": "28a 4m",
     "remainingTerm": "Prazo restante",
     "outstanding": "Capital em dívida",
-    "paymentUnavailable": "Prestação regular indisponível",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Próximo pagamento em {{date}}",
-    "paymentDayValue": "Pagamento habitual no dia {{day}}",
     "frequency": {
       "MONTHLY": "por mês",
       "UNKNOWN": "com uma frequência desconhecida"
@@ -1980,17 +2031,17 @@
       "PAID_OFF": "Liquidado",
       "UNKNOWN": "Estado indisponível"
     },
-    "description": "Acompanha empréstimos, planos de pagamento e saldos num só lugar.",
     "summary": {
       "outstandingDebt": "Dívida em aberto",
       "monthlyRepayments": "Pagamentos mensais",
-      "interestFees": "Juros e taxas",
-      "netWorthImpact": "Impacto no património líquido",
-      "needReview": "A rever"
+      "interestFees": "Juros e taxas este mês",
+      "needReview": "A rever",
+      "repaidOf": "{{repaid}} de {{borrowed}}",
+      "unconverted_one": "{{count}} empréstimo fica fora do total: ainda não há taxa de câmbio para a moeda.",
+      "unconverted_other": "{{count}} empréstimos ficam fora do total: ainda não há taxa de câmbio para a moeda."
     },
     "progressRepaid": "{{value}}% pago",
-    "nextPayment": "Próximo pagamento",
-    "rate": "Taxa"
+    "nextPayment": "Próximo pagamento"
   },
   "loanDetail": {
     "back": "Voltar a Empréstimos",
@@ -2067,6 +2118,7 @@
     "interestSaved": "Juros poupados",
     "never": "Não fica liquidado",
     "payoffLoading": "A carregar a projeção de quitação",
+    "payoffStale": "Não foi possível atualizar. Está visível a projeção de liquidação anterior.",
     "payoffUnavailable": "A projeção de quitação está indisponível neste momento."
   },
   "loanRepayment": {
@@ -2247,7 +2299,6 @@
   },
   "expenseGroups": {
     "title": "Grupos",
-    "description": "Partilha despesas com amigos e família, vê quem deve a quem e acerta contas.",
     "loading": "A carregar grupos",
     "errorTitle": "Não foi possível carregar os grupos",
     "errorMessage": "Verifica a tua ligação e tenta novamente.",
@@ -2309,9 +2360,6 @@
       "archivedNotice": "Este grupo está arquivado. Não é proposto para novas despesas.",
       "balances": "Saldos",
       "noBalances": "Ainda não há nada partilhado.",
-      "isOwed": "Devem-lhe {{amount}}",
-      "owes": "Deve {{amount}}",
-      "settled": "Contas acertadas",
       "suggestedPayments": "Pagamentos sugeridos",
       "allSettled": "Estão todos com as contas acertadas.",
       "payment": {
@@ -2343,7 +2391,9 @@
       "deleteTitle": "Eliminar {{name}}?",
       "deleteMessage": "Isto não pode ser desfeito.",
       "notEmptyTitle": "Este grupo tem histórico",
-      "notEmptyMessage": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o para o esconder das novas despesas."
+      "notEmptyMessage": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o para o esconder das novas despesas.",
+      "isOwedLabel": "Devem-lhe",
+      "owesLabel": "Deve"
     },
     "settlement": {
       "title": "Registar acerto",
@@ -2386,6 +2436,7 @@
       "choose": "Escolher",
       "noGroups": "Não há grupos com quem partilhar. Cria um primeiro em Grupos.",
       "groupsError": "Não foi possível carregar os grupos.",
+      "shareLoadError": "Não foi possível carregar a divisão guardada.",
       "paidBy": "Pago por",
       "method": "Divisão",
       "methods": {
@@ -2443,11 +2494,14 @@
       "network": "O pedido teve um resultado de rede incerto. Verifica o grupo antes de tentares novamente.",
       "error": "Não foi possível guardar a alteração. Tenta novamente.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "O teu saldo",
+    "owedLabel": "Devem-te",
+    "owesLabel": "Deves",
+    "moreActions": "Mais ações"
   },
   "manualAssets": {
     "title": "Bens",
-    "description": "Casas, veículos e outras coisas tuas a que nenhum banco ou mercado dá preço. És tu que dizes quanto valem.",
     "loading": "A carregar os bens",
     "errorTitle": "Não foi possível carregar os bens",
     "errorMessage": "Verifica a ligação e tenta outra vez.",
@@ -2482,7 +2536,8 @@
       "invalid-response": "Pode ter ficado guardado, mas não foi possível ler a resposta do servidor. Atualiza antes de tentar outra vez.",
       "network-ambiguous": "A ligação caiu, por isso não se sabe se ficou guardado. Atualiza antes de tentar outra vez.",
       "general": "Não foi possível guardar. Tenta outra vez."
-    }
+    },
+    "count": "Bens contados"
   },
   "manualAssetDetail": {
     "back": "Bens",
@@ -2569,6 +2624,7 @@
     "fieldErrors": {
       "value": "Introduz zero ou mais",
       "amount": "Introduz zero ou mais",
+      "amountLimit": "Introduz um valor até {{max}}.",
       "growthRate": "Introduz uma percentagem acima de -100 e até 1000",
       "date": "Introduz uma data válida (AAAA-MM-DD)."
     }
@@ -2594,6 +2650,7 @@
     "saving": "A guardar",
     "value": "Valor",
     "date": "Data",
+    "futureDate": "Escolhe a data de hoje ou uma data anterior.",
     "note": "Nota",
     "noteOptional": "Nota, opcional",
     "notePlaceholder": "ex.: Estimativa da agência",
@@ -2724,7 +2781,6 @@
     "previewHousing": "Habitação",
     "previewFood": "Alimentação",
     "previewTransport": "Transportes",
-    "overviewTitle": "Visão geral de orçamentos",
     "name": "Nome",
     "progress": "Progresso",
     "rowIncomeSummary": "{{amount}} por mês de {{sources}}",
@@ -2737,9 +2793,7 @@
     "createFirst": "Criar o teu primeiro orçamento",
     "total": "Total",
     "actionsFor": "Ações para {{name}}",
-    "personal": "Pessoal",
-    "groupHousehold": "Agregado",
-    "groupPersonal": "Pessoais"
+    "personal": "Pessoal"
   },
   "budgetMonth": {
     "back": "Voltar a Orçamentos",
@@ -2766,11 +2820,7 @@
     "categoryCount_one": "{{count}} subcategoria",
     "categoryCount_other": "{{count}} subcategorias",
     "noSubcategories": "Sem subcategorias",
-    "accounts": "Contexto das contas",
     "unnamedAccount": "Conta sem nome",
-    "noAccounts": "Sem contexto de contas disponível",
-    "accountsNote": "Contexto só de leitura deste mês do orçamento. Pode não ser exaustivo e não pode ser alterado aqui.",
-    "accountsEditableNote": "Uma alteração a estas contas aplica-se a partir do mês atual.",
     "manageAccounts": "Gerir contas associadas",
     "edit": "Editar detalhes do orçamento",
     "addCategory": "Adicionar categoria existente",
@@ -2801,15 +2851,12 @@
         "general": "Não foi possível remover esta categoria."
       }
     },
-    "help": "Mantém-te no caminho certo com os teus objetivos de gastos e monitoriza facilmente o teu progresso ao longo do mês.",
     "viewBy": "Ver por:",
     "viewByLabel": "Ver por",
     "month": "Mês",
     "year": "Ano",
     "previousMonth": "Mês anterior",
     "nextMonth": "Mês seguinte",
-    "leftIn": "Disponível em {{month}}",
-    "overspentIn": "Acima do plano em {{month}} por",
     "spent": "Gasto",
     "planned": "Planeado",
     "overPlan": "Acima do plano",
@@ -2828,7 +2875,6 @@
     "accountsLinked_one": "Conta ligada",
     "accountsLinked_other": "Contas ligadas",
     "measureLabel": "{{name}}: {{spent}} gastos de {{planned}} planeados",
-    "spentOfPlanned": "{{spent}} de {{planned}} gastos",
     "rolledOverSurplus": "+{{amount}} do mês passado",
     "rolledOverOverspent": "−{{amount}} gastos a mais no mês passado",
     "rolledOverIncomplete": "Pode estar demasiado alto: parte das despesas do mês passado não pôde ser convertida para a moeda deste orçamento.",
@@ -2857,6 +2903,13 @@
     "scopeMonth": "Apenas ao mês selecionado",
     "scopeNote": "A opção de meses seguintes também altera os anos seguintes. Os meses anteriores mantêm-se.",
     "suggestionLabel": "Sugerido a partir dos teus gastos: {{amount}}",
+    "suggestionPeriod": {
+      "ANNUALLY": "{{amount}} por ano",
+      "BI_ANNUALLY": "{{amount}} duas vezes por ano",
+      "QUARTERLY": "{{amount}} por trimestre",
+      "MONTHLY_14": "{{amount}}, 14 vezes por ano",
+      "MONTHLY": "{{amount}} por mês"
+    },
     "suggestionApply": "Aplicar",
     "suggestionNotEnoughData": "Ainda não há histórico suficiente para uma sugestão.",
     "save": "Guardar orçamento da categoria",
@@ -3042,14 +3095,14 @@
     "invalidRouteTitle": "Ano do orçamento indisponível",
     "invalidRouteMessage": "Volta a Orçamentos e escolhe um ano disponível",
     "incomePlanned": "Total de rendimento planeado",
-    "expensesPlanned": "Total de despesas planeadas",
     "yearlyResult": "Resultado anual planeado",
     "comparison": "Ano até à data vs. ano completo",
+    "toDateLoading": "A carregar os valores do ano até à data…",
+    "toDateError": "Não foi possível carregar os valores do ano até à data.",
     "yearToDate": "Ano até à data",
     "fullYear": "Ano completo",
     "categories": "Categorias",
-    "noCategories": "Não existem categorias disponíveis para este ano",
-    "help": "Assume o controlo do teu plano financeiro anual e gere despesas menos frequentes com confiança."
+    "noCategories": "Não existem categorias disponíveis para este ano"
   },
   "budgetEdit": {
     "title": "Editar orçamento",
@@ -3120,7 +3173,6 @@
     "createUnknownTitle": "Resultado da criação do objetivo desconhecido",
     "createUnknownMessage": "Não é possível criar outro objetivo durante esta sessão. Atualiza Objetivos para rever a lista oficial; detalhes coincidentes não confirmam o resultado anterior",
     "helper": "Reservas internas atribuídas por finalidade",
-    "tabActive": "Ativos",
     "tabArchived": "Arquivados",
     "loading": "A carregar objetivos",
     "empty": "Cria um objetivo para reservar dinheiro orçamentado para algo específico, como um fundo de emergência, férias, impostos ou a entrada de uma casa.",
@@ -3199,13 +3251,17 @@
       "ineligibleTitle": "Não há dívidas suficientes para comparar",
       "ineligibleMessage": "Comparar estratégias de quitação requer pelo menos dois objetivos de dívida."
     },
-    "subtitle": "Reserva dinheiro orçamentado para planos futuros.",
     "typeDebt": "Pagar dívida",
     "debtRemaining": "Em dívida",
     "payoffBy": "Quitação até {{date}}",
     "payoffTooLow": "Pagamento baixo",
     "payoffTimeline": "Cronograma de quitação",
-    "ofAmount": "de {{amount}}"
+    "ofAmount": "de {{amount}}",
+    "neededThisMonth": "Necessário este mês",
+    "showAchieved": "Mostrar alcançados",
+    "showArchived": "Mostrar arquivados",
+    "noActive": "Não há objetivos ativos. Mostra os alcançados ou cria um novo.",
+    "typeSaveUp": "Poupar"
   },
   "goalCreate": {
     "title": "Criar objetivo",
@@ -3463,7 +3519,7 @@
   },
   "portfolioDetail": {
     "benchmark": {
-      "title": "Comparação com Benchmark",
+      "title": "Comparação com o mercado",
       "summary": "Portefólio {{portfolio}} · {{symbol}} {{benchmark}}",
       "unavailable": "A comparação precisa de histórico do portefólio e dos preços do benchmark."
     },
@@ -3482,24 +3538,7 @@
       "empty": "Ainda não há histórico de desempenho disponível",
       "insufficientHistory": "Ainda não há histórico suficiente para representar o desempenho",
       "currencyIncomplete": "Alguns dias excluem um portefólio numa moeda sem taxa de câmbio para esse dia, por isso esses totais estão incompletos.",
-      "totalReturn": "{{value}}%",
-      "returnLabel": "Retorno (ponderado pelo tempo)",
-      "returnAsOf": "até {{date}}",
-      "flowMarkers": "Os pontos na linha marcam os dias com um depósito ou levantamento.",
-      "deposit": "Depósito {{amount}}",
-      "withdrawal": "Levantamento {{amount}}",
-      "flowUnknown": "Depósito ou levantamento, valor desconhecido",
-      "flowsMore_one": "e mais {{count}} dia",
-      "flowsMore_other": "e mais {{count}} dias",
-      "range": "{{start}} – {{end}}",
-      "periods": {
-        "1M": "1M",
-        "3M": "3M",
-        "6M": "6M",
-        "YTD": "YTD",
-        "1Y": "1A",
-        "ALL": "Tudo"
-      }
+      "flowMarkers": "Os pontos na linha marcam os dias com um depósito ou levantamento."
     },
     "quickStats": "Resumo",
     "holdingsCount": "Posições",
@@ -4253,6 +4292,7 @@
       "denied": "As notificações do WonderMoney estão desligadas nas definições do telemóvel. Liga-as aí e tenta novamente.",
       "unavailable": "Este telemóvel não pode receber notificações push desta versão da aplicação.",
       "saveError": "Não foi possível guardar esta alteração. Tenta novamente.",
+      "loadError": "Não foi possível carregar as definições das notificações push.",
       "sendTest": "Enviar notificação de teste",
       "sendingTest": "A enviar…",
       "testSent": "Notificação de teste enviada. Deve chegar dentro de alguns segundos.",
@@ -4856,6 +4896,8 @@
       "title": "Não foi possível verificar a lista de seguimento",
       "message": "Os dados recebidos não puderam ser verificados. Tenta novamente para obter uma versão atualizada."
     },
+    "refreshFailed": "Não foi possível atualizar a lista de seguimento. Estás a ver os títulos guardados.",
+    "retryQuotes": "Voltar a tentar obter as cotações",
     "quoteUnavailable": "Cotação indisponível",
     "remove": "Remover {{symbol}} da lista de seguimento",
     "removeFailed": "Não foi possível remover {{symbol}} da tua lista de seguimento. Tenta novamente.",
@@ -4882,6 +4924,7 @@
     "priceLowerThanLabel": "Preço máximo",
     "marketCapMoreThanLabel": "Capitalização mínima",
     "marketCapLowerThanLabel": "Capitalização máxima",
+    "rangeInvalid": "O máximo tem de ser igual ou superior ao mínimo.",
     "numberInvalid": "Introduz um número, como 1500 ou 12,50.",
     "sectorLabel": "Setor",
     "industryLabel": "Indústria",
@@ -4911,6 +4954,23 @@
       "message": "Os resultados recebidos não puderam ser verificados. Tenta novamente para obter uma versão atualizada."
     },
     "emptyTitle": "Ainda sem resultados"
+  },
+  "columnMatch": {
+    "failed": "Não conseguimos identificar as colunas agora. Tenta novamente daqui a pouco ou escolhe-as tu.",
+    "allowance": {
+      "title": "A identificação de colunas com IA de hoje esgotou-se",
+      "body": "O teu agregado familiar já utilizou a quota diária de identificação de colunas com IA. A quota é reposta à meia-noite UTC."
+    },
+    "verifyEmail": {
+      "title": "Verifica o teu email para identificar estas colunas com IA",
+      "body": "A IA pode identificar as colunas deste ficheiro quando o teu email estiver verificado. Enviámos uma ligação de verificação para o teu email. Abre-a e volta a identificar as colunas. Não precisas de carregar o ficheiro outra vez.",
+      "notYet": "O teu email ainda não está verificado. Abre a ligação e tenta novamente.",
+      "sent": "Email de verificação enviado. Consulta a tua caixa de entrada.",
+      "failed": "Não foi possível enviar o email de verificação. Tenta novamente daqui a pouco.",
+      "retry": "Voltar a identificar colunas",
+      "resend": "Reenviar email de verificação",
+      "sending": "A enviar…"
+    }
   },
   "portfolioImport": {
     "back": "Voltar ao portefólio",
@@ -5077,6 +5137,8 @@
     "emptyActivity": "Ainda não há transações para este ativo",
     "stockSplit": "Desdobramento de ações",
     "totalBought": "Total comprado",
+    "totalsStale": "Não foi possível atualizar os totais da posição. São apresentados os últimos totais carregados.",
+    "totalsError": "Não foi possível carregar os totais da posição.",
     "totalSold": "Total vendido",
     "netInvested": "Investimento líquido",
     "dividendsReceived": "Dividendos recebidos",
@@ -5186,8 +5248,7 @@
       "percentUsed": "% utilizado",
       "overBudget": "Acima do orçamento",
       "emptyTitle": "Sem categorias orçamentadas no período",
-      "emptyMessage": "Cria um orçamento ou alarga o período para ver este relatório",
-      "category": "Categoria"
+      "emptyMessage": "Cria um orçamento ou alarga o período para ver este relatório"
     },
     "portfolioPerformance": {
       "title": "Desempenho do portefólio",
@@ -5203,7 +5264,6 @@
       "noExchangeRate": "Ainda sem taxa de câmbio",
       "emptyTitle": "Sem portefólios para mostrar",
       "emptyMessage": "Adiciona um portefólio para ver aqui o seu desempenho",
-      "portfolio": "Portefólio",
       "total": "Total",
       "notCombined": "Medido por portefólio",
       "noCurrentPrice": "Uma posição não tem preço atual",
@@ -5212,19 +5272,17 @@
     },
     "netWorthHistory": {
       "title": "Património líquido ao longo do tempo",
-      "subtitle": "Total de ativos menos passivos, mês a mês.",
       "loading": "A carregar o histórico do património líquido",
       "trend": "{{delta}} ({{percent}}) desde o mês passado",
       "assets": "Ativos",
       "liabilities": "Passivos",
       "emptyTitle": "Ainda sem histórico",
       "emptyMessage": "O património líquido será preenchido à medida que as contas registarem atividade",
-      "trendNoBasis": "{{delta}} sem mês anterior para comparar",
+      "trendNoBasis": "{{delta}} desde o mês passado",
       "netWorth": "Património líquido"
     },
     "spendingByCategory": {
       "title": "Gastos por categoria",
-      "subtitle": "Para onde foi o teu dinheiro no período.",
       "loading": "A carregar os gastos por categoria",
       "total": "Total gasto",
       "trend": "{{delta}} ({{percent}}) face ao período anterior",
@@ -5233,20 +5291,21 @@
       "trendNoBasis": "{{delta}} sem período anterior para comparar"
     },
     "cashflow": {
+      "stale": "Não foi possível atualizar. Estão visíveis os valores carregados anteriormente.",
       "title": "Fluxo de caixa",
-      "subtitle": "Receitas vs despesas ao longo do tempo.",
       "loading": "A carregar o fluxo de caixa",
       "income": "Rendimentos",
       "expenses": "Despesas",
       "net": "Líquido",
-      "trailingNetAverage": "{{value}} de média líquida dos últimos 3 meses",
+      "trailingNetAverage": "Média dos últimos 3 meses",
       "emptyTitle": "Ainda sem fluxo de caixa",
       "emptyMessage": "Assim que as transações forem registadas, o teu fluxo de caixa mensal aparecerá aqui",
-      "trailingNetAverageLabel": "Média móvel do saldo (3 meses)"
+      "lead": "O que entrou menos o que saiu neste período",
+      "partialCurrent": "{{month}} ainda está a decorrer — os valores são o acumulado do mês.",
+      "partialRange": "{{month}} está só em parte dentro do período selecionado, por isso os valores cobrem apenas parte do mês."
     },
     "sankey": {
       "title": "Sankey de fluxo de caixa",
-      "subtitle": "Das receitas, pelas categorias, até às contas.",
       "loading": "A carregar os fluxos de caixa",
       "total": "{{value}} de entrada total",
       "source": "Origem",
@@ -5264,24 +5323,20 @@
     },
     "monthComparison": {
       "title": "Comparar meses",
-      "subtitle": "O que mudou entre dois meses, categoria a categoria.",
       "baseMonth": "Mês",
       "compareMonth": "Comparado com",
-      "metric": "Indicador",
       "income": "Receitas",
       "expenses": "Despesas",
       "net": "Saldo",
       "savingsRate": "Taxa de poupança",
       "change": "Variação",
-      "category": "Categoria",
       "loading": "A carregar a comparação de meses",
       "emptyTitle": "Sem despesas em nenhum dos meses",
-      "emptyMessage": "Experimenta outros dois meses ou verifica se as contas estão ligadas."
+      "emptyMessage": "Experimenta outros dois meses ou verifica se as contas estão ligadas.",
+      "percentagePoints": "{{value}} p.p."
     }
   },
   "accountsOverview": {
-    "title": "Visão geral das contas",
-    "help": "Esta é uma visão geral das tuas contas, incluindo crescimento do saldo, últimas transações e insights.",
     "period": "Período",
     "timeframes": {
       "1M": "1 mês",
@@ -5292,33 +5347,30 @@
       "ALL": "Todo o período"
     },
     "addTransaction": "Adicionar transação",
-    "addAccount": "Adicionar Conta",
+    "addAccount": "Adicionar conta",
     "add": "Adicionar",
-    "totalBalance": "Saldo Total",
+    "totalBalance": "Saldo total",
     "vsLastPeriod": "vs período anterior",
     "balancesUpdated": "Saldos atualizados {{time}}",
     "balancesStale": "Algumas ligações precisam de atenção",
     "totalIncomplete": "Indisponível — faltam alguns saldos",
     "inflow": "Entradas",
     "outflow": "Saídas",
-    "savingsRate": "Taxa de Poupança",
+    "savingsRate": "Taxa de poupança",
     "netSavingsRate": "Poupança líquida neste período, {{rate}} das entradas",
     "noMetrics": "Não há métricas para mostrar",
-    "spendingByCategory": "Gastos por Categoria",
+    "spendingByCategory": "Gastos por categoria",
     "emptyCategorySpending": "Os gastos por categoria aparecem aqui assim que tiveres despesas categorizadas neste período.",
     "balanceGrowth": "Evolução do saldo",
     "emptyTransactions": "O teu fluxo de caixa aparecerá aqui assim que houver transações disponíveis. Liga uma conta bancária, adiciona transações manualmente ou importa um extrato bancário para começar a acompanhar entradas e saídas de dinheiro.",
     "emptyChart": "Isto fica preenchido assim que houver transações.",
-    "accounts": "Contas",
     "reorder": "Reordenar",
     "done": "Concluído",
     "moveUp": "Mover {{name}} para cima",
     "moveDown": "Mover {{name}} para baixo",
     "reorderError": "Não foi possível guardar a nova ordem.",
-    "total": "Total",
     "lastTransactions": "Últimas transações",
     "viewAll": "Ver tudo",
-    "cashflow": "Fluxo de caixa",
     "accountBalance": "Saldo da conta",
     "balanceAsOf": "Saldo de {{date}}",
     "available": "Disponível",
@@ -5339,7 +5391,16 @@
     "deleteAccount": "Eliminar conta",
     "accountDetails": "Detalhes da conta",
     "sectionUnavailable": "Não foi possível carregar esta secção. Puxa para baixo para tentar novamente.",
-    "linkedAccount": "Associar uma conta bancária"
+    "linkedAccount": "Associar uma conta bancária",
+    "count_one": "em {{count}} conta",
+    "count_other": "em {{count}} contas",
+    "change1m": "no último mês",
+    "change3m": "nos últimos 3 meses",
+    "change6m": "nos últimos 6 meses",
+    "changeYtd": "este ano",
+    "change1y": "no último ano",
+    "saved": "Poupança",
+    "balances": "Saldos"
   },
   "settings": {
     "title": "Definições",
@@ -5419,40 +5480,22 @@
     }
   },
   "portfolioSections": {
-    "totalValue": "Valor Total",
-    "portfolioCount_one": "{{count}} portefólio",
-    "portfolioCount_other": "{{count}} portefólios",
-    "totalGainLoss": "Ganho/Perda Total",
-    "periodReturn": "{{period}} Retorno",
-    "unrealizedGains": "Ganhos Não Realizados",
-    "realizedGains": "Ganhos Realizados",
+    "totalValue": "Valor total",
+    "unrealizedGains": "Por realizar",
+    "realizedGains": "Realizado",
     "needsHistory": "Precisa de mais histórico",
     "noCurrentPrice": "Uma posição não tem preço atual",
-    "periodReturnUnavailable": "Precisamos de um ponto de referência do período para mostrar isto.",
-    "timeWeighted": "Ponderado pelo tempo",
-    "timeWeightedHelp": "Como renderam os investimentos, independentemente do que entrou ou saiu.",
-    "moneyWeighted": "Ponderado pelo dinheiro",
-    "moneyWeightedHelp": "Como rendeu o dinheiro, contando com quando entrou ou saiu.",
-    "perYear": "por ano",
+    "timeWeightedHelp": "Como correram os investimentos, independentemente do que investiste ou retiraste.",
+    "moneyWeightedHelp": "Como correu o teu dinheiro, tendo em conta quando investiste ou retiraste.",
     "missingSnapshots_one": "{{count}} dia sem snapshot; manteve-se o valor do dia anterior.",
     "missingSnapshots_other": "{{count}} dias sem snapshot; manteve-se o valor do dia anterior.",
     "noHoldings": "Sem posições",
     "emptyTitle": "Ainda sem transações",
     "emptyDescription": "Adiciona a tua primeira transação para começar a acompanhar o desempenho, alocação e ganhos.",
-    "performance": "Performance",
-    "allocation": "Alocação",
-    "breakdown": "Distribuição de portefólios",
-    "topMovers": "Maiores Movimentos",
-    "dividendIncome": "Rendimento de Dividendos",
-    "allHoldings": "Todas as Posições",
     "holdings": "Posições",
-    "quickStats": "Estatísticas Rápidas",
-    "advancedMetrics": "Métricas avançadas",
-    "advancedMetricsDescription": "Os indicadores de risco e retorno só aparecem quando o histórico é suficiente.",
     "annualYield": "Rendimento anual",
     "volatility": "Volatilidade",
     "sharpeRatio": "Índice de Sharpe",
-    "maxDrawdown": "Drawdown Máximo",
     "riskLevel": "Nível de risco",
     "riskLevels": {
       "Low": "Baixo",
@@ -5460,45 +5503,41 @@
       "High": "Alto"
     },
     "unavailable": {
-      "annualYield": "Precisa de um ano de histórico",
       "volatility": "Precisa de 3 meses de histórico de preços",
-      "sharpeRatio": "Precisa de um ano de histórico",
       "maxDrawdown": "Precisa de uma janela de drawdown maior",
       "riskLevel": "Precisa de 3 meses de histórico para calcular o risco"
     },
-    "readiness": {
-      "performance": "O histórico de desempenho precisa de cerca de um mês de snapshots diários.",
-      "risk": "As métricas de risco precisam de mais histórico de preços."
-    },
-    "byType": "Por Tipo",
-    "bySector": "Por Setor",
-    "byAsset": "Por Ativo",
+    "byType": "Por tipo",
+    "bySector": "Por setor",
+    "byAsset": "Por ativo",
     "allocationView": "Vista da alocação",
-    "allocationEmpty": "A alocação aparece depois de as posições terem preço.",
-    "allocationEmptyNote": "Precisamos de posições com preço para dividir o portefólio.",
-    "gainers": "Ganhos",
-    "losers": "Perdas",
-    "noGainers": "Sem ganhos",
-    "noLosers": "Sem perdas",
-    "topMoversEmpty": "Os maiores movimentos aparecem assim que tivermos mais de uma posição com preço ou histórico suficiente.",
-    "totalDividends": "Total de Dividendos",
-    "dividendsByAsset": "Dividendos por Ativo",
-    "noDividends": "Sem rendimento de dividendos",
-    "assets": "ativos",
-    "biggestPosition": "Maior Posição",
-    "bestPerformer": "Melhor Performance",
-    "worstPerformer": "Pior Performance",
-    "dataUnavailable": "Dados indisponíveis",
-    "weight": "Peso",
     "excludedFromTotals": "Fora dos totais",
     "gain": "Ganho",
-    "performanceInsufficient": "Precisamos de pelo menos dois snapshots para mostrar uma tendência.",
-    "performanceWaiting": "O desempenho aparece assim que existirem snapshots.",
     "loading": "A carregar",
     "sectionError": "Não foi possível carregar esta secção. Puxa para baixo para tentar novamente.",
     "more": "Mais sobre este portefólio",
     "allocationShare": "{{label}}, {{percent}}",
-    "sharpeBasis": "Rendimento e volatilidade de todo o histórico; taxa de referência fixa de 4,5% para todas as moedas."
+    "sharpeBasis": "Rendimento e volatilidade de todo o histórico; taxa de referência fixa de 4,5% para todas as moedas.",
+    "inPortfolios_one": "em {{count}} portefólio",
+    "inPortfolios_other": "em {{count}} portefólios",
+    "sinceInvested": "desde que investiste",
+    "gainUnknown": "Ainda não é possível calcular o ganho",
+    "valuationsUpdated": "Avaliações atualizadas {{time}}",
+    "other": "Outros",
+    "shareOfTotal": "{{share}} do total",
+    "portfolios": "Portefólios",
+    "dividends": "Dividendos",
+    "returns": "Retorno",
+    "returnsAndRisk": "Retorno e risco",
+    "moneyReturned": "O teu dinheiro rendeu",
+    "moneyReturnedYearly": "O teu dinheiro rendeu, por ano",
+    "investmentsReturned": "Os investimentos renderam",
+    "largestFall": "Maior queda",
+    "needsAYear": "O rendimento anual e o índice de Sharpe aparecem com um ano de histórico.",
+    "riskLevelHelp": "Baseado na volatilidade anualizada: Baixo (<15%), Médio (15–25%), Alto (>25%).",
+    "timeWeighted": "Ponderado pelo tempo",
+    "moneyWeighted": "Ponderado pelo dinheiro",
+    "perYear": "por ano"
   },
   "privacy": {
     "hiddenAmount": "Montante oculto",
@@ -5600,6 +5639,7 @@
   },
   "creditCardStatement": {
     "title": "Extrato atual",
+    "stale": "Não foi possível atualizar. Estão visíveis os extratos carregados anteriormente.",
     "loading": "A carregar o extrato…",
     "error": "Não foi possível carregar este extrato. Atualiza para tentar novamente.",
     "invalidResponse": "O extrato não pôde ser verificado, por isso não é mostrado.",
@@ -5633,7 +5673,7 @@
     "transactionDetail": "Prestação",
     "viewPlan": "Ver plano de prestações",
     "total": "Total",
-    "paid": "Pago",
+    "paid": "Montante previsto pago",
     "remaining": "Em falta",
     "paidCount": "{{paid}} de {{total}} pagas",
     "remainingCount_one": "{{count}} prestação por vir",
@@ -5656,6 +5696,7 @@
       "unmatched": "Sem correspondência"
     },
     "detail": {
+      "accessUnavailable": "Não foi possível verificar o acesso a este cartão. A edição está indisponível.",
       "loading": "A carregar o plano de prestações…",
       "descriptor": "Comprado a {{date}} · {{total}} prestações",
       "totalMeta": "Em {{total}} prestações",
@@ -6029,5 +6070,43 @@
     "accountDefaultUnnamed": "Predefinição da conta",
     "jointTitle": "Conta conjunta",
     "jointHelper": "Os gastos desta conta contam como partilhados. Não muda quem a pode ver."
+  },
+  "budgetPage": {
+    "leftLine": "por gastar em {{month}}",
+    "leftLineDays_one": "por gastar em {{month}}, falta {{count}} dia",
+    "leftLineDays_other": "por gastar em {{month}}, faltam {{count}} dias",
+    "overLine": "acima do plano em {{month}}",
+    "overLineDays_one": "acima do plano em {{month}}, falta {{count}} dia",
+    "overLineDays_other": "acima do plano em {{month}}, faltam {{count}} dias",
+    "leftLineYear": "por gastar em {{year}}",
+    "overLineYear": "acima do plano em {{year}}",
+    "planSpent": "{{share}} do plano gasto",
+    "nothingPlanned": "Nada planeado",
+    "monthPassed": "{{share}} do mês passou",
+    "yearPassed": "{{share}} do ano passou",
+    "today": "Hoje, {{day}}",
+    "overPlanNone": "Nada",
+    "yourBudgets": "Os teus orçamentos",
+    "left": "Por gastar",
+    "nearLimit": "Mais perto do limite",
+    "nearLimitEmpty": "Ainda sem gastos este mês.",
+    "seeMonth": "Ver {{month}}",
+    "noPlan": "Sem plano",
+    "noPlanShow": "Mostrar na tabela",
+    "noPlanHide": "Tirar da tabela",
+    "yearHeading": "Todo o ano de {{year}}",
+    "shareLeft": "{{share}} por gastar",
+    "allGoals": "Todos os objetivos",
+    "goalShort": "{{status}}, faltam {{amount}} este mês",
+    "ofAmount": "de {{amount}}",
+    "rolloverIncomplete": "Alguns gastos anteriores não puderam ser convertidos, por isso um valor transitado pode estar demasiado alto.",
+    "amountLeft": "restam {{money}}",
+    "amountOver": "{{money}} a mais",
+    "spentOf": "{{spent}} de {{planned}}",
+    "noPlanCount_one": "{{count}} categoria, sem gastos",
+    "noPlanCount_other": "{{count}} categorias, sem gastos",
+    "goalsReserves": "Objetivos e reservas",
+    "householdBudgets": "Orçamentos do agregado",
+    "personalBudgets": "Orçamentos pessoais"
   }
 }

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -15,6 +16,8 @@ const state = vi.hoisted(() => ({
   aiHidden: false,
   enabled: [] as (boolean | undefined)[],
   proposals: [] as AssistantProposal[],
+  loadFailed: false,
+  refetch: vi.fn(),
 }));
 
 vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({
@@ -23,7 +26,7 @@ vi.mock("@/lib/api/user-preferences/useAiHidden", () => ({
 vi.mock("@/lib/api/assistant/useAssistantProposals", () => ({
   default: (_status: string, options?: { enabled?: boolean }) => {
     state.enabled.push(options?.enabled);
-    return { data: { proposals: state.proposals }, isError: false, isLoading: false };
+    return { data: { proposals: state.proposals }, isError: state.loadFailed, isLoading: false, refetch: state.refetch };
   },
 }));
 vi.mock("@/lib/api/assistant/useDecideAssistantProposal", () => ({
@@ -36,6 +39,15 @@ afterEach(() => {
   state.aiHidden = false;
   state.enabled = [];
   state.proposals = [];
+  state.loadFailed = false;
+  state.refetch.mockClear();
+});
+
+test("allows retrying a failed pending-changes read", async () => {
+  state.loadFailed = true;
+  renderList();
+  await userEvent.click(screen.getByRole("button", { name: enMessages.retry }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });
 
 function renderList() {

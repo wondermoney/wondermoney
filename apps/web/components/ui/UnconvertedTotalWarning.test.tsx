@@ -58,7 +58,7 @@ test("the icon opens what was left out, naming the currencies without a manual-r
   );
 
   const note = screen.getByRole("note");
-  assert.match(note.textContent ?? "", /leaves out 2 accounts/);
+  assert.match(note.textContent ?? "", /leaves out 2 items/);
   assert.match(note.textContent ?? "", /JPY and USD/);
   assert.equal(
     screen.queryByRole("link", { name: "Add an exchange rate" }),
@@ -77,7 +77,7 @@ test("the note form says the same inline", () => {
 
   assert.match(
     screen.getByRole("note").textContent ?? "",
-    /leaves out 1 account, loan or portfolio that could not be valued in EUR/,
+    /leaves out 1 item that could not be valued in EUR/,
   );
   // With no currency to name, there is no rate to add.
   assert.equal(screen.queryByRole("link"), null);

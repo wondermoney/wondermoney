@@ -10,9 +10,9 @@
         "this-month": "Questo mese",
         "credit-cards": "Carte di credito",
         "balance-sheet": "Stato patrimoniale",
-        "cashflow": "Flusso di cassa netto",
+        "cashflow": "Quanto è rimasto",
         "loans": "Prestiti",
-        "latest-transactions": "Ultime transazioni"
+        "latest-transactions": "Flusso di cassa"
       },
       "moveUp": "Sposta {section} più in alto",
       "moveDown": "Sposta {section} più in basso",
@@ -26,10 +26,6 @@
     },
     "insights": {
       "title": "Approfondimenti",
-      "empty": {
-        "title": "Niente di insolito questo mese",
-        "body": "Le spese seguono il ritmo abituale e nessun budget rischia di essere sforato."
-      },
       "severity": {
         "critical": "Richiede attenzione",
         "warning": "Da controllare",
@@ -38,8 +34,6 @@
       "spending": {
         "above": "La spesa per {category} è del {percent}% sopra il ritmo abituale.",
         "below": "La spesa per {category} è del {percent}% sotto il ritmo abituale.",
-        "figures": "<current></current> finora, di solito <baseline></baseline> a questo punto del mese.",
-        "link": "Vedi transazioni",
         "status": {
           "above": "{percent}% sopra il ritmo abituale.",
           "below": "{percent}% sotto il ritmo abituale."
@@ -47,8 +41,6 @@
       },
       "budget": {
         "pace": "{category} rischia di sforare il budget.",
-        "figures": "<projected></projected> previsti a fronte di <budgeted></budgeted> pianificati.",
-        "link": "Vedi budget",
         "status": "Rischia di sforare il budget."
       },
       "ask": {
@@ -65,10 +57,13 @@
     },
     "bank-alerts": {
       "label": "Avvisi sulle connessioni bancarie",
+      "consent-expiring-no-days": "L'accesso a {bank} termina a breve. Ricollega la banca per mantenere aggiornate le tue transazioni.",
       "consent-expiring": "{days, plural, =0 {L'accesso a {bank} termina entro un giorno.} one {L'accesso a {bank} termina tra # giorno.} other {L'accesso a {bank} termina tra # giorni.}} Ricollega la banca per mantenere aggiornate le tue transazioni.",
       "consent-revoked": "{bank} ha interrotto l'accesso ai tuoi conti. Ricollega la banca per mantenere aggiornate le tue transazioni.",
       "sync-failing": "{bank} non si aggiorna dal {date}. Di solito ricollegare la banca risolve il problema.",
       "sync-failing-no-date": "{bank} non si aggiorna da più di 2 giorni. Di solito ricollegare la banca risolve il problema.",
+      "bank-not-responding": "{bank} non risponde. I tuoi dati non si aggiornano dal {date}. Se il problema persiste, prova a ricollegare la banca.",
+      "bank-not-responding-no-date": "{bank} non risponde. Se il problema persiste, prova a ricollegare la banca.",
       "sync-failing-at-provider": "{bank} non si aggiorna dal {date}: Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave e ricollega ogni banca.",
       "sync-failing-at-provider-no-date": "{bank} non si aggiorna da più di 2 giorni: Enable Banking dice che la tua applicazione non è più attiva. Riattivala lì. Oppure registrane una nuova, aggiungi la sua chiave e ricollega ogni banca.",
       "unknown-bank": "La tua banca",
@@ -95,7 +90,7 @@
     "month": {
       "title": "Questo mese",
       "days-left": "{days, plural, =0 {Ultimo giorno di {month}} one {Manca # giorno alla fine di {month}} other {Mancano # giorni alla fine di {month}}}",
-      "left": "ancora da spendere",
+      "left": "da spendere",
       "overspent": "oltre il previsto",
       "spent-of": "<spent></spent> spesi su <planned></planned> pianificati",
       "over-plan": "{count, plural, one {# categoria oltre il previsto} other {# categorie oltre il previsto}}",
@@ -112,7 +107,6 @@
       "title": "Stato patrimoniale",
       "own": "Possiedi",
       "owe": "Devi",
-      "total": "Totale",
       "side-empty": "Nessuna voce.",
       "groups": {
         "accounts": "Conti",
@@ -125,12 +119,9 @@
       "share-of-account": "{percent} di questo conto"
     },
     "cashflow": {
-      "title": "Flusso di cassa netto per mese",
-      "list-label": "Flusso di cassa netto, da {from} a {to}",
-      "caption": "Entrate meno uscite su tutti i tuoi conti.",
+      "title": "Quanto è rimasto",
       "empty-title": "Ancora nessun flusso di cassa",
       "empty-body": "Compare quando i tuoi conti hanno delle transazioni.",
-      "this-month": "Questo mese",
       "income": "Entrate",
       "spending": "Spese",
       "savings-rate": "Tasso di risparmio",
@@ -139,7 +130,8 @@
       "points": "{points} pt",
       "vs": "rispetto a {month}",
       "vs-same-point": "rispetto allo stesso punto del mese scorso",
-      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Mostra — quando le entrate sono zero."
+      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Mostra — quando le entrate sono zero.",
+      "last-months": "Ultimi {count} mesi"
     },
     "creditCards": {
       "title": "Carte di credito",
@@ -161,18 +153,9 @@
       "action": "Vai ai prestiti"
     },
     "latest": {
-      "title": "Ultime transazioni",
       "review-summary": "{count, plural, one {# transazione da rivedere} other {# transazioni da rivedere}} · {amount} in totale",
       "review-now": "Rivedi ora",
-      "all-caught-up": "Tutto in ordine",
       "all": "Tutte le transazioni",
-      "caption": "{count, plural, one {La transazione più recente} other {Le # transazioni più recenti}}",
-      "date": "Data",
-      "description": "Descrizione",
-      "category": "Categoria",
-      "amount": "Importo",
-      "uncategorised": "Senza categoria",
-      "needs-review": "Da rivedere",
       "empty-title": "Ancora nessuna transazione",
       "empty-body": "Collega una banca o aggiungi una transazione per vederla qui.",
       "action": "Vai ai conti"
@@ -190,6 +173,32 @@
       "body": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca. La chiave resta in attesa fino al {date}.",
       "bodyNoDate": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca.",
       "continue": "Continua"
+    },
+    "timeline": {
+      "title": "Flusso di cassa",
+      "in": "Entrate",
+      "out": "Uscite",
+      "due": "Da pagare",
+      "today": "Oggi, {day}",
+      "until-today": "Fino a oggi",
+      "next": "In arrivo",
+      "next-empty": "Niente da pagare nelle prossime settimane.",
+      "next-partial": "Alcuni pagamenti non sono stati caricati.",
+      "all-bills": "Bollette e abbonamenti",
+      "list-label": "Entrate e uscite per giorno",
+      "day-in": "{amount} in entrata",
+      "day-out": "{amount} in uscita",
+      "day-due": "{amount} da pagare",
+      "kind": {
+        "bill": "Bolletta o abbonamento",
+        "loan": "Rata del prestito",
+        "card": "Estratto conto della carta",
+        "installment": "Rata"
+      },
+      "amount-unknown": "Importo non noto",
+      "overdue": "scaduto",
+      "show-more": "Altri {count}",
+      "show-less": "Mostra meno"
     }
   }
 }

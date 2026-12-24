@@ -83,6 +83,7 @@ import {
   getAssetPriceOverrideRequestSchema,
   getHoldingMarketDataRequestSchema,
   getHoldingTotalsRequestSchema,
+  getCertificateRedemptionEstimateRequestSchema,
   getPortfolioAllocationRequestSchema,
   getPortfolioDashboardRequestSchema,
   getPortfolioHistoryStatusRequestSchema,
@@ -98,7 +99,7 @@ import {
   getRealizedGainsRequestSchema,
 } from '@validators/portfolio';
 import { recurringListSchema, recurringOccurrencesQuerySchema } from '@validators/recurring';
-import { monthComparisonQuerySchema, reportsQuerySchema, spendingVsNormalQuerySchema } from '@validators/reports';
+import { monthComparisonQuerySchema, netWorthHistoryReportQuerySchema, reportsQuerySchema, spendingVsNormalQuerySchema } from '@validators/reports';
 import { listRulePresetsRequestSchema, rulePresetParamsRequestSchema } from '@validators/rule-preset';
 import { setTransactionTagsRequestSchema } from '@validators/tag';
 import { getTransactionImportSchema } from '@validators/transaction-import';
@@ -172,7 +173,7 @@ import {
   marketSchemas,
   accountMetricsSchema,
   metricsSchema,
-  netWorthHistoryPointSchema,
+  netWorthHistorySchema,
   netWorthSchema,
   operationSchema,
   operationStartedSchema,
@@ -504,13 +505,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null.`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. \`updatedAmount\` is in the currency the transaction is shown in; send the account's currency code as \`settlementCurrency\` to say what the account was charged for a purchase in another currency.`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },
   'POST /v1/account/:accountId/transaction': {
     tag: 'Transactions',
     summary: 'Create a transaction on an account',
+    description: 'An amount in another currency than the account\'s is stored in the account\'s, converted at the rate for the transaction\'s day, with the amount sent as the original one. With no rate for the day the answer is a 422 `account_amount_required`, with `details.accountCurrency` and `details.transactionCurrency`, and nothing is stored: send what the account was charged as `settlementAmount` in the account\'s currency, and the purchase\'s own amount as `originalAmount` and `originalCurrencyId`.',
     request: createTransactionRequestSchema,
     status: 201,
     response: z.object({ possibleDuplicate: z.boolean() }).passthrough(),
@@ -860,8 +862,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
+    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.',
     request: netWorthHistoryQuerySchema,
-    response: listResponse('NetWorthHistoryList', 'history', netWorthHistoryPointSchema),
+    response: netWorthHistorySchema,
   },
 
   // ---------------------------------------------------------------------------
@@ -1039,6 +1042,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getPortfolioHoldingLotsRequestSchema,
     response: listResponse('HoldingLotList', 'lots', z.record(z.string(), z.unknown())),
   },
+  'GET /v1/portfolio/:portfolioId/redemption-estimate': {
+    tag: 'Portfolio',
+    summary: 'Estimate what redeeming a savings certificate pays',
+    description: 'The value on the day, interest included, of the oldest subscriptions still held, in euros. It is an estimate from published rates. `estimatedAmount` is null when WonderMoney can’t value the série, or when less than `quantity` is held.',
+    request: getCertificateRedemptionEstimateRequestSchema,
+    response: z.object({ currencyCode: z.literal('EUR'), estimatedAmount: z.number().nullable() }),
+  },
   'GET /v1/portfolio/:portfolioId/dividend-income': {
     tag: 'Portfolio',
     summary: 'Get a portfolio’s dividend income',
@@ -1184,12 +1194,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/reports/net-worth-history': {
     tag: 'Reports',
     summary: 'Report net worth history',
-    request: reportsQuerySchema,
+    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.',
+    request: netWorthHistoryReportQuerySchema,
     response: reportSchema,
   },
   'GET /v1/reports/net-worth-history.csv': {
     tag: 'Reports',
     summary: 'Export net worth history as CSV',
+    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',

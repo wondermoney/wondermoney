@@ -185,7 +185,7 @@ describe("InstallmentPlanDetail", () => {
       </NextIntlClientProvider>,
     );
     const text = container.textContent ?? "";
-    assert.match(text, /Paid€100\.001 installment/);
+    assert.match(text, /Scheduled amount paid€100\.001 installment/);
     assert.match(text, /To come€200\.002 installments/);
     assert.match(text, /1 past installment has no matching transaction/);
     assert.ok(screen.getByRole("link", { name: /Visa/ }));

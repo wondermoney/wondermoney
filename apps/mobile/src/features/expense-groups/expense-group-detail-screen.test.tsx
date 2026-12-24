@@ -60,9 +60,17 @@ beforeEach(() => {
 it('shows how much of a reduced settlement counted on the group balance', async () => {
   const { view } = await renderScreen(true, { ...loaded, settlements: [settlementFixture({ amount: 20, appliedAmount: 12.5, isLinked: true })] })
 
-  expect(view.getByText('Rui to You')).toBeOnTheScreen()
+  expect(view.getByText('Rui to Ana')).toBeOnTheScreen()
   expect(view.getByLabelText('€12.50')).toBeOnTheScreen()
   expect(view.getByText(/Recorded €20\.00/)).toBeOnTheScreen()
+})
+
+it.each([[2, false], [0.4, true]])('says everyone is settled up only when they are (owed %d yen, no payments)', async (balance, settled) => {
+  const entry = { currencyCode: 'JPY', members: [{ memberKey: 1, balance, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }, { memberKey: 2, balance: -0.3, paid: 0, share: 0, settlementsPaid: 0, settlementsReceived: 0 }], payments: [] }
+  const { view } = await renderScreen(true, { ...loaded, balances: { expenseGroupKey: 4, currencies: [entry] } } as ExpenseGroupDetailState)
+
+  expect(view.queryAllByText('Everyone is settled up.')).toHaveLength(settled ? 1 : 0)
+  expect(view.queryAllByText('Suggested payments')).toHaveLength(settled ? 1 : 0)
 })
 
 describe('Edit group', () => {
@@ -132,6 +140,18 @@ describe('Edit group', () => {
     expect(await view.findByRole('alert')).toHaveTextContent('That group, person or transaction is no longer available. Refresh and try again.')
     expect(view.getByRole('header', { name: 'Edit group' })).toBeOnTheScreen()
     expect(view.getByLabelText('Name')).toHaveDisplayValue('Porto trip')
+  })
+
+  it('archives from the menu, which a household viewer does not get', async () => {
+    const { view } = await renderScreen(true)
+    expect(view.queryByRole('button', { name: 'Archive' })).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Archive' }))
+    await waitFor(() => expect(written()).toEqual([{ method: 'PATCH', path: '/v1/expense-groups/4', body: { archived: true } }]))
+    view.unmount()
+
+    const viewer = await renderScreen(false)
+    expect(viewer.view.queryByRole('button', { name: 'More actions' })).toBeNull()
   })
 
   it('offers no edit to a household viewer', async () => {

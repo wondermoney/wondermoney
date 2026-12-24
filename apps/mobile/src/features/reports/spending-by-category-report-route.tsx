@@ -27,7 +27,6 @@ export function SpendingByCategoryReportRoute() {
     state = {
       status: 'loaded',
       report: mapSpendingByCategoryReport(query.data, query.priorData, t('reports.other')),
-      trendReady: query.priorData !== undefined,
       completeness: query.data.completeness,
       refreshing: query.isFetching,
     }

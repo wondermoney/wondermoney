@@ -14,7 +14,7 @@ vi.mock('@service/portfolio/portfolio-holdings.service', () => ({
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import { addAccount, addOwnership, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addOwnership, addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Account } from '@entity/Account';
@@ -165,6 +165,29 @@ describe('net worth with a portfolio linked to its account', () => {
   });
 
   describe('one member\'s net worth', () => {
+    it('says today\'s figure is not whole while the partner\'s account holding the portfolio cannot be converted', async () => {
+      const em = db.em();
+      const { brokerage, household, partner } = await brokerageHousehold({ mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
+      const owned = { accountOwnerAppuserKey: partner, appuserCurrencyBalance: null, balance: 10_000, currencyKey: await currencyFor(em, 'JPY') };
+      const today = async () => {
+        const path = `member=${household.appuser.appuserKey}`;
+        const { body } = await http.as(household.appuser).get(`/v1/net-worth?${path}`);
+        const { body: history } = await http.as(household.appuser).get(`/v1/net-worth/history?months=3&${path}`);
+        return { body, point: history.points.at(-1) };
+      };
+      await em.nativeUpdate(Account, { accountKey: brokerage.accountKey }, owned);
+
+      const visible = await today();
+      expect(visible.body).toMatchObject({ totalNetWorth: 9000, unconvertedCurrencies: ['JPY'], unsupportedCurrencies: { accounts: 1 } });
+      expect(visible.point).toMatchObject({ isComplete: false, totalNetWorth: 9000 });
+
+      // Hidden from the viewer, the account is not there to say anything of.
+      await em.nativeUpdate(Account, { accountKey: brokerage.accountKey }, { isPrivate: true });
+      const hidden = await today();
+      expect(hidden.body).toMatchObject({ totalNetWorth: 9000, unconvertedCurrencies: [], unsupportedCurrencies: { accounts: 0 } });
+      expect(hidden.point).toMatchObject({ isComplete: true, totalNetWorth: 9000 });
+    });
+
     it('leaves a portfolio inside an account to the account\'s holders, even when its own owner holds none of the account', async () => {
       const { brokerage, household, partner } = await brokerageHousehold({ mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
       await addOwnership(db.em(), household, brokerage, [[partner, 10_000]]);
@@ -209,6 +232,49 @@ describe('net worth with a portfolio linked to its account', () => {
       const { body } = await http.as(household.appuser).get('/v1/net-worth/history?months=3');
 
       expect(body.points.find((point: { date: string }) => point.date === pastPoint())).toMatchObject({ accountsTotal: 1000, portfoliosTotal: 8000, totalNetWorth: 9000 });
+    });
+
+    it('counts the portfolio while its account has no known balance, marked incomplete, as today\'s figure does', async () => {
+      const { brokerage, household } = await brokerageHousehold({ mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
+      await db.em().nativeUpdate(Account, { accountKey: brokerage.accountKey }, { openingBalanceDate: monthsAgo(0) });
+
+      const { body } = await http.as(household.appuser).get('/v1/net-worth/history?months=3');
+
+      expect(body.points.find((point: { date: string }) => point.date === pastPoint())).toMatchObject({ accountsTotal: 1000, isComplete: false, portfoliosTotal: 8000, totalNetWorth: 9000 });
+      expect(body.points.at(-1)).toMatchObject({ accountsTotal: 11_000, isComplete: true, portfoliosTotal: 0, totalNetWorth: 11_000 });
+    });
+
+    it('does not mark the history of a member who cannot see the account with no known balance', async () => {
+      const { brokerage, household, partner } = await brokerageHousehold({ brokeragePrivate: true, mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
+      const partnerSees = async () => {
+        const body: { points: { date: string }[] } = (await http.as(partner).get('/v1/net-worth/history?months=3')).body;
+        return body;
+      };
+      const whileKnown = await partnerSees();
+      await db.em().nativeUpdate(Account, { accountKey: brokerage.accountKey }, { openingBalanceDate: monthsAgo(0) });
+
+      const whileUnknown = await partnerSees();
+
+      expect(whileUnknown).toEqual(whileKnown);
+      expect(whileUnknown.points.find((point) => point.date === pastPoint())).toMatchObject({ isComplete: true, totalNetWorth: 9000 });
+      const { body: owner } = await http.as(household.appuser).get('/v1/net-worth/history?months=3');
+      expect(owner.points.find((point: { date: string }) => point.date === pastPoint())).toMatchObject({ isComplete: false, totalNetWorth: 9000 });
+    });
+
+    it('counts the portfolio for its owner, marked incomplete, until the partner\'s account has a known balance', async () => {
+      const { brokerage, household, partner } = await brokerageHousehold({ mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
+      await db.em().nativeUpdate(Account, { accountKey: brokerage.accountKey }, { accountOwnerAppuserKey: partner, openingBalanceDate: monthsAgo(0) });
+      const pointOf = async (member: Appuser) => {
+        const body: { points: { date: string }[] } = (await http.as(household.appuser).get(`/v1/net-worth/history?months=3&member=${member.appuserKey}`)).body;
+        return body.points.find((point) => point.date === pastPoint());
+      };
+
+      await expect(pointOf(household.appuser)).resolves.toMatchObject({ isComplete: false, totalNetWorth: 9000 });
+      await expect(pointOf(partner)).resolves.toMatchObject({ isComplete: false, totalNetWorth: null });
+      // Once the balance is known the portfolio is the partner's: a change of -8000 only the mark withholds.
+      const user = await db.em().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }, { filters: false, populate: ['currencyKey'] });
+      const { data: rows } = await getNetWorthHistoryReport({ filters: { memberKeys: [String(household.appuser.appuserKey)] }, tenant: household.tenant, user } as Parameters<typeof getNetWorthHistoryReport>[0]);
+      expect(rows.slice(-2).map((row) => [row.netWorth, row.isComplete])).toEqual([[9000, false], [1000, true]]);
     });
 
     it('counts the portfolio in the other member\'s history when the linked account is private', async () => {

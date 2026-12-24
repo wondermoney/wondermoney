@@ -24,6 +24,11 @@ jest.mock('./portfolio-ticker-search-field', () => ({
   ),
 }))
 
+// The notice itself is tested in features/imports; here only that the screen shows it and wires it.
+jest.mock('@/features/auth/use-resend-verification-email', () => ({
+  useResendVerificationEmail: () => ({ data: undefined, isError: false, isPending: false, mutate: jest.fn() }),
+}))
+
 const readyPreview = {
   assetGroups: [], importSessionId: 41, limits: { rowsPerBucket: 25 }, portfolioId: 7,
   rows: { duplicate: [], invalid: [], needsAssetReview: [], ready: [] },
@@ -39,7 +44,7 @@ const holdings = [{ financialAssetId: 1, name: 'Apple', symbol: 'AAPL' }]
 async function renderScreen(state: PortfolioImportPhase, overrides: Partial<React.ComponentProps<typeof PortfolioImportScreen>> = {}) {
   const i18n = await initMobileI18n('en')
   const props: React.ComponentProps<typeof PortfolioImportScreen> = {
-    state, onPickFile: jest.fn(), onConfirm: jest.fn(), onReset: jest.fn(), onBack: jest.fn(),
+    state, onPickFile: jest.fn(), onConfirm: jest.fn(), onReset: jest.fn(), onRetryMatch: jest.fn(), onBack: jest.fn(),
     onResolveAssetGroups: jest.fn(), resolvingAssetGroups: false, palette, ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><PortfolioImportScreen {...props} /></I18nextProvider>)
@@ -97,6 +102,16 @@ describe('PortfolioImportScreen', () => {
     const preview = { ...readyPreview, summary: { ...readyPreview.summary, importedRows: 3 } }
     const { view } = await renderScreen({ phase: 'succeeded', preview })
     expect(view.getByText('3 transactions imported.')).toBeOnTheScreen()
+  })
+
+  it('offers to match the columns again when a verified email is what AI needs, or to start over', async () => {
+    const { props, view } = await renderScreen({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: 'email_verification_required' })
+    expect(view.getByText(/could not automatically match/i)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Try matching again' }))
+    expect(props.onRetryMatch).toHaveBeenCalledTimes(1)
+    expect(props.onReset).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Start over' }))
+    expect(props.onReset).toHaveBeenCalledTimes(1)
   })
 
   it.each([

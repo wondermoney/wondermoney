@@ -10,9 +10,9 @@
         "this-month": "Este mês",
         "credit-cards": "Cartões de crédito",
         "balance-sheet": "Balanço",
-        "cashflow": "Fluxo de caixa líquido",
+        "cashflow": "Quanto sobrou",
         "loans": "Empréstimos",
-        "latest-transactions": "Últimas transações"
+        "latest-transactions": "Fluxo de caixa"
       },
       "moveUp": "Mover {section} para cima",
       "moveDown": "Mover {section} para baixo",
@@ -26,10 +26,6 @@
     },
     "insights": {
       "title": "Estatísticas",
-      "empty": {
-        "title": "Nada fora do normal este mês",
-        "body": "Os gastos seguem o ritmo habitual e nenhum orçamento está a caminho de exceder o limite."
-      },
       "severity": {
         "critical": "Requer atenção",
         "warning": "Vale a pena ver",
@@ -38,8 +34,6 @@
       "spending": {
         "above": "{category} está {percent}% acima do ritmo habitual.",
         "below": "{category} está {percent}% abaixo do ritmo habitual.",
-        "figures": "<current></current> até agora, normalmente <baseline></baseline> a esta altura.",
-        "link": "Ver transações",
         "status": {
           "above": "{percent}% acima do ritmo habitual.",
           "below": "{percent}% abaixo do ritmo habitual."
@@ -47,8 +41,6 @@
       },
       "budget": {
         "pace": "{category} está a caminho de exceder o orçamento.",
-        "figures": "<projected></projected> previstos face a <budgeted></budgeted> planeados.",
-        "link": "Ver orçamento",
         "status": "A caminho de exceder o orçamento."
       },
       "ask": {
@@ -65,10 +57,13 @@
     },
     "bank-alerts": {
       "label": "Alertas de ligações bancárias",
+      "consent-expiring-no-days": "O acesso a {bank} termina em breve. Volta a ligar para manter as transações atualizadas.",
       "consent-expiring": "{days, plural, =0 {O acesso a {bank} termina em menos de um dia.} one {O acesso a {bank} termina daqui a # dia.} other {O acesso a {bank} termina daqui a # dias.}} Volta a ligar para manter as transações atualizadas.",
       "consent-revoked": "{bank} terminou o acesso às tuas contas. Volta a ligar para manter as transações atualizadas.",
       "sync-failing": "{bank} não atualiza desde {date}. Voltar a ligar costuma resolver.",
       "sync-failing-no-date": "{bank} não atualiza há mais de 2 dias. Voltar a ligar costuma resolver.",
+      "bank-not-responding": "{bank} não está a responder. Os teus dados não são atualizados desde {date}. Se o problema continuar, tenta voltar a ligar.",
+      "bank-not-responding-no-date": "{bank} não está a responder. Se o problema continuar, tenta voltar a ligar.",
       "sync-failing-at-provider": "{bank} não atualiza desde {date}: a Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela e volta a ligar cada banco.",
       "sync-failing-at-provider-no-date": "{bank} não atualiza há mais de 2 dias: a Enable Banking diz que a tua aplicação deixou de estar ativa. Reativa-a lá. Ou regista uma nova, adiciona a chave dela e volta a ligar cada banco.",
       "unknown-bank": "O teu banco",
@@ -95,7 +90,7 @@
     "month": {
       "title": "Este mês",
       "days-left": "{days, plural, =0 {Último dia de {month}} one {Falta # dia de {month}} other {Faltam # dias de {month}}}",
-      "left": "disponível para gastar",
+      "left": "por gastar",
       "overspent": "acima do plano",
       "spent-of": "<spent></spent> gastos de <planned></planned> planeados",
       "over-plan": "{count, plural, one {# categoria acima do plano} other {# categorias acima do plano}}",
@@ -112,7 +107,6 @@
       "title": "Balanço",
       "own": "O que tens",
       "owe": "O que deves",
-      "total": "Total",
       "side-empty": "Nada aqui.",
       "groups": {
         "accounts": "Contas",
@@ -125,12 +119,9 @@
       "share-of-account": "{percent} desta conta"
     },
     "cashflow": {
-      "title": "Fluxo de caixa líquido por mês",
-      "list-label": "Fluxo de caixa líquido, de {from} a {to}",
-      "caption": "Entradas menos saídas em todas as tuas contas.",
+      "title": "Quanto sobrou",
       "empty-title": "Ainda sem fluxo de caixa",
       "empty-body": "Aparece quando as tuas contas tiverem transações.",
-      "this-month": "Este mês",
       "income": "Entradas",
       "spending": "Saídas",
       "savings-rate": "Taxa de poupança",
@@ -139,7 +130,8 @@
       "points": "{points} p.p.",
       "vs": "vs {month}",
       "vs-same-point": "vs o mesmo ponto do mês passado",
-      "formula": "A taxa de poupança é o rendimento menos as despesas, dividido pelo rendimento. É — quando o rendimento é zero."
+      "formula": "A taxa de poupança é o rendimento menos as despesas, dividido pelo rendimento. É — quando o rendimento é zero.",
+      "last-months": "Últimos {count} meses"
     },
     "creditCards": {
       "title": "Cartões de crédito",
@@ -161,18 +153,9 @@
       "action": "Ver empréstimos"
     },
     "latest": {
-      "title": "Últimas transações",
       "review-summary": "{count, plural, one {# transação por rever} other {# transações por rever}} · {amount} no total",
       "review-now": "Rever agora",
-      "all-caught-up": "Tudo em dia",
       "all": "Todas as transações",
-      "caption": "{count, plural, one {A transação mais recente} other {As # transações mais recentes}}",
-      "date": "Data",
-      "description": "Descrição",
-      "category": "Categoria",
-      "amount": "Montante",
-      "uncategorised": "Sem categoria",
-      "needs-review": "Por rever",
       "empty-title": "Ainda sem transações",
       "empty-body": "Liga um banco ou adiciona uma transação para a ver aqui.",
       "action": "Ver contas"
@@ -190,6 +173,32 @@
       "body": "Ativa a aplicação na Enable Banking e cola o ID dela para ligares o teu banco. A chave espera até {date}.",
       "bodyNoDate": "Ativa a aplicação na Enable Banking e cola o ID dela para ligares o teu banco.",
       "continue": "Continuar"
+    },
+    "timeline": {
+      "title": "Fluxo de caixa",
+      "in": "Entrou",
+      "out": "Saiu",
+      "due": "Por pagar",
+      "today": "Hoje, {day}",
+      "until-today": "Até hoje",
+      "next": "A seguir",
+      "next-empty": "Nada por pagar nas próximas semanas.",
+      "next-partial": "Alguns pagamentos não foram carregados.",
+      "all-bills": "Faturas e subscrições",
+      "list-label": "Entradas e saídas por dia",
+      "day-in": "entraram {amount}",
+      "day-out": "saíram {amount}",
+      "day-due": "{amount} por pagar",
+      "kind": {
+        "bill": "Fatura ou subscrição",
+        "loan": "Prestação do empréstimo",
+        "card": "Extrato do cartão",
+        "installment": "Prestação"
+      },
+      "amount-unknown": "Montante por saber",
+      "overdue": "em atraso",
+      "show-more": "Mais {count}",
+      "show-less": "Mostrar menos"
     }
   }
 }

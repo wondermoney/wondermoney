@@ -169,8 +169,9 @@ export function budgetPaceInsights(input: BudgetPaceInput): Insight[] {
     if (spent.lte(0)) continue;
 
     const available = availableForAllocation(allocation);
-    const projected = spent.div(elapsedFraction);
-    if (!projected.gt(available)) continue;
+    const weightedSpend = spent.times(daysInMonth);
+    if (!weightedSpend.gt(available.times(daysElapsed))) continue;
+    const projected = weightedSpend.div(daysElapsed);
 
     const budgeted = available.lt(0) ? new Big(0) : available;
     const facts: BudgetPaceFacts = {

@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
-import type { BankAlertDto } from '@/features/banking/bank-alerts-contract'
+import { type BankAlertDto, bankAlertsResponseSchema } from '@/features/banking/bank-alerts-contract'
 import type { BankAlertBannerModel } from '@/features/banking/bank-alerts-view-model'
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -56,6 +56,16 @@ describe('BankAlertBanner', () => {
     expect(view.getByText("Banco X hasn't updated since Nov 5")).toBeOnTheScreen()
     const undated = await renderBanner(banner(alert({ kind: 'sync_failing', failingSince: 'garbage' })))
     expect(undated.view.getByText("Banco X hasn't updated recently")).toBeOnTheScreen()
+  })
+
+  it('explains when the bank is not responding and offers reconnecting if it continues', async () => {
+    const { alerts } = bankAlertsResponseSchema.parse({
+      alerts: [{ ...alert({ kind: 'sync_failing' }), reason: 'bank-not-responding' }],
+    })
+    const { view } = await renderBanner(banner(alerts[0]!))
+
+    expect(view.getByText('The bank isn’t responding. If this continues, try reconnecting.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Reconnect' })).toBeOnTheScreen()
   })
 
   it('counts the other alerts in one banner', async () => {

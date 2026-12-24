@@ -1,4 +1,4 @@
-import { mapGoalListItem } from './goals-view-model'
+import { goalsTotal, mapGoalListItem } from './goals-view-model'
 import { goalFixture } from './test-fixtures'
 
 describe('goals view semantics', () => {
@@ -74,5 +74,20 @@ describe('goals view semantics', () => {
     expect(mapGoalListItem(goalFixture).linkedAccounts).toEqual([
       { accountId: 42, name: 'Current account' },
     ])
+  })
+})
+
+describe('goalsTotal', () => {
+  const goal = (extra: Partial<typeof goalFixture> = {}, summary: Partial<typeof goalFixture.summary> = {}) => mapGoalListItem({ ...goalFixture, ...extra, summary: { ...goalFixture.summary, ...summary } })
+
+  it('adds up the saving goals, one past its target not filling in for another', () => {
+    expect(goalsTotal([goal(), goal({}, { availableAmount: 2000, progressPercentage: 200, requiredMonthlyContribution: null }), goal({ type: 'debt_paydown' })]))
+      .toEqual({ available: 2600, target: 2000, percent: 80, neededThisMonth: 150, assignedThisMonth: 200, currency: 'EUR' })
+  })
+
+  it('gives no total across currencies or with nothing being saved for', () => {
+    expect(goalsTotal([goal(), goal({ currencyCode: 'USD' })])).toBeNull()
+    expect(goalsTotal([goal({ type: 'debt_paydown' })])).toBeNull()
+    expect(goalsTotal([])).toBeNull()
   })
 })

@@ -19,7 +19,7 @@ const setup = () => {
 
 const payload = { name: 'Home loan', type: 'MORTGAGE' as const, currencyKey: 1, openingPrincipalBalance: 250_000, openingBalanceDate: '2026-01-01', includeInNetWorth: true }
 
-const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared']]
+const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared'], ['reports', 8, 'net-worth-history', '2026-01-01']]
 
 describe('useCreateLoan', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })

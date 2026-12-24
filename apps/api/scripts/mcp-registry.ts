@@ -1,6 +1,6 @@
 /**
- * Check the MCP Registry entry (`server.json` at the repository root) before a maintainer
- * publishes it with `mcp-publisher publish` (docs/mcp-directories.md).
+ * Check the MCP Registry entry (`server.json` at the repository root) before
+ * `.github/workflows/mcp-registry-publish.yml` publishes it from develop (docs/mcp-directories.md).
  *
  *   pnpm --filter @wondermoney/api mcp-registry:check
  *   pnpm --filter @wondermoney/api mcp-registry:check -- path/to/server.json   (another copy)

@@ -51,9 +51,9 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `goal_created` | server | service | Activation | A goal was created.<br>`type`: `save_up`, `debt_paydown`. Saving towards an amount, or paying down a debt.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `household_invite_accepted` | server | service | Activation | Someone joined a household with an invite, as the person who joined: a new account signing up with it, or an existing one confirming it.<br>`role`: `admin`, `member`, `viewer`. The role they joined with.<br>`via`: `signup`, `existing_account`. A new account signing up with the invite, or an existing account confirming it.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `household_invite_sent` | server | service | Activation | An owner or admin invited someone into their household. Sending the same invite again sends nothing.<br>`role`: `admin`, `member`, `viewer`. The role the invite is for.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
-| `import_committed` | server | service | Imports | An import finished and wrote at least one row, once per import. One that wrote none (failed, or every row a duplicate) sends nothing.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format`: one of 9 values, [listed below](#import_committed-format). The file format (`statement` is a bank CSV, `pdf` the AI statement import).<br>`result`: `succeeded`, `partial`. Every row read was written or skipped as a duplicate, or some rows failed or did not read. |
-| `import_failed` | web, mobile | behavioural | Imports | An import stopped on an error the person saw.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_failed-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import).<br>`step`: `upload`, `read`, `mapping`, `review`, `commit`. The step that failed: sending the file, reading it, matching its columns, saving review choices, or importing.<br>`phase` (optional): `presign`, `file_put`, `import_start`. Statement import request that failed: obtaining the upload link (including PDF session creation), putting the file in storage, or starting the import/read after upload. The legacy step is preserved. Absent on older clients and other producers; never infer a phase from their step.<br>`reason` (optional): `verification_required`, `size_limit`, `allowance_exhausted`, `rate_limited`, `storage`, `network`, `unknown`. Allowlisted classification only when known; otherwise unknown. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients and other producers. |
-| `import_mapped` | web, mobile | behavioural | Imports | The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_mapped-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
+| `import_committed` | server | service | Imports | An import finished and wrote at least one row, once per import. One that wrote none (failed, or every row a duplicate) sends nothing.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format`: one of 9 values, [listed below](#import_committed-format). The file format (`statement` is a bank CSV, `pdf` the AI statement import).<br>`result`: `succeeded`, `partial`. Every row read was written or skipped as a duplicate, or some rows failed or did not read, or the import stopped part way.<br>`failed_rows` (optional): `0`, `1`, `2_9`, `10_49`, `50_plus`. How many rows failed or did not read, as a range. Only on a `partial` import; `0` when it stopped part way with no row refused. Absent from older servers.<br>`failure_class` (optional): one of 13 values, [listed below](#import_committed-failure_class). Why most of those rows were refused, or `account_access` when the import stopped because its starter lost access to an account. A fixed class, never the row, its values or the error. Only on a `partial` import; absent from older servers. |
+| `import_failed` | web, mobile | behavioural | Imports | An import stopped on an error the person saw. A cancelled import, columns still to pick and a new try at matching them are not failures, and the same stop met again by polling or trying again is sent once.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_failed-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import).<br>`step`: `upload`, `read`, `mapping`, `review`, `commit`. The step that failed: sending the file, reading it, matching its columns, saving review choices, or importing.<br>`phase` (optional): `presign`, `file_put`, `import_start`. The request that failed while the file was sent: obtaining the upload link (including session creation), putting the file in storage, or starting the import/read after upload. The legacy step is preserved. Absent when the import stopped anywhere else, and on older clients; never infer a phase from the step.<br>`reason` (optional): one of 26 values, [listed below](#import_failed-reason). Allowlisted classification only when known; otherwise unknown. The file: `unsupported_file`, `unreadable`, `empty_file`, `columns_not_found`, `too_many_*`, `size_limit`, `mixed_number_formats`, `extraction_failed` (the model could not read a page). `empty_file` is a file with no transactions, also one that was read and holds only a balance (`step: review`). A file the server refuses without saying why is `unknown`. Its content: `invalid_mapping`, `unsupported_assets`, `duplicates_only`, `rows_rejected`. The person or server: `access_denied`, `feature_disabled`, `session_expired`, `conflict`, `server_error`, `timeout`. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients. |
+| `import_mapped` | web, mobile | behavioural | Imports | The file was read and its columns matched, so the import is ready for review. A file whose columns the format fixes (OFX, QIF, CAMT.053, YNAB, Actual, a PDF) reaches this step as soon as it is read. Sent once per import, and never for a file that could not be read. Before the release with #1698, statement imports sent it when the file was handed over, before the read.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_mapped-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
 | `import_reviewed` | web, mobile | behavioural | Imports | The person confirmed the review and asked to import. The rows written are the service event `import_committed`.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_reviewed-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
 | `import_started` | web, mobile | behavioural | Imports | A file was chosen to import.<br>`kind`: `transactions`, `portfolio`. Transactions into accounts, or a portfolio from a broker export.<br>`format` (optional): one of 9 values, [listed below](#import_started-format). The file format, once known (`statement` is a bank CSV, `pdf` the AI statement import). |
 | `login` | server | service | Retention | An existing account signed in, once per session.<br>`method`: `email`, `google`, `apple`, `oidc`, `other`. How the person signed in.<br>`locale`: `EN`, `PT`, `ES`, `IT`. The language of the account.<br>`platform` (optional): `web`, `mobile`, `api`. Which app the person signed in from: the web app or the mobile app. |
@@ -323,6 +323,24 @@ Values of `format` on `import_committed`:
 - `pdf`
 - `broker_csv`
 
+### import_committed-failure_class
+
+Values of `failure_class` on `import_committed`:
+
+- `account_access`
+- `invalid_date`
+- `invalid_amount`
+- `invalid_currency`
+- `invalid_type`
+- `missing_account`
+- `missing_asset`
+- `exceeds_holdings`
+- `missing_value`
+- `invalid_value`
+- `constraint`
+- `database`
+- `unknown`
+
 ### import_failed-format
 
 Values of `format` on `import_failed`:
@@ -336,6 +354,37 @@ Values of `format` on `import_failed`:
 - `actual`
 - `pdf`
 - `broker_csv`
+
+### import_failed-reason
+
+Values of `reason` on `import_failed`:
+
+- `verification_required`
+- `size_limit`
+- `allowance_exhausted`
+- `rate_limited`
+- `storage`
+- `network`
+- `unknown`
+- `unsupported_file`
+- `unreadable`
+- `empty_file`
+- `columns_not_found`
+- `invalid_mapping`
+- `too_many_columns`
+- `too_many_rows`
+- `too_many_pages`
+- `mixed_number_formats`
+- `extraction_failed`
+- `unsupported_assets`
+- `duplicates_only`
+- `rows_rejected`
+- `access_denied`
+- `feature_disabled`
+- `session_expired`
+- `conflict`
+- `server_error`
+- `timeout`
 
 ### import_mapped-format
 

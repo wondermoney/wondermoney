@@ -70,6 +70,7 @@ jest.mock('../enable-banking-setup-route', () => ({
 jest.mock('../connect-bank-screen', () => ({
   ConnectBankScreen: (props: {
     state: { status: string; rows?: { id: string; name: string }[]; sharedUnavailable?: boolean }
+    pendingBankId?: string | null
     startFailure: string | null
     keyActivated?: boolean
     guidance?: string | null
@@ -84,6 +85,7 @@ jest.mock('../connect-bank-screen', () => ({
       <>
         <Native.Text testID="state">{props.state.status}</Native.Text>
         <Native.Text testID="sharedUnavailable">{String(props.state.sharedUnavailable ?? '')}</Native.Text>
+        <Native.Text testID="pendingBankId">{props.pendingBankId ?? 'none'}</Native.Text>
         <Native.Text testID="startFailure">{props.startFailure ?? ''}</Native.Text>
         <Native.Text testID="keyActivated">{String(props.keyActivated ?? false)}</Native.Text>
         <Native.Text testID="guidance">{props.guidance ?? 'none'}</Native.Text>
@@ -294,6 +296,24 @@ describe('ConnectBankRoute', () => {
     const view = await render(<ConnectBankRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Select' }))
     expect(mockOpenAuthSessionAsync).toHaveBeenCalledWith('https://ob.enablebanking.com/session/abc', 'wondermoney://more/banking')
+  })
+
+  it('keeps the bank busy and refuses a second start while the consent session is open', async () => {
+    let finish!: (value: { type: 'cancel' }) => void
+    mockOpenAuthSessionAsync.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    mockMutate.mockImplementation((_input, { onSuccess }: { onSuccess: (value: { redirectUrl: string }) => void }) => {
+      onSuccess({ redirectUrl: 'https://ob.enablebanking.com/session/abc' })
+    })
+    const view = await render(<ConnectBankRoute />)
+    const selection = view.getByRole('button', { name: 'Select' })
+    await fireEvent.press(selection)
+    expect(view.getByTestId('pendingBankId')).toHaveTextContent('1')
+    await fireEvent.press(selection)
+    expect(mockMutate).toHaveBeenCalledTimes(1)
+    expect(mockOpenAuthSessionAsync).toHaveBeenCalledTimes(1)
+
+    await act(async () => { finish({ type: 'cancel' }) })
+    expect(view.getByTestId('pendingBankId')).toHaveTextContent('none')
   })
 
   it.each(['dismiss', 'cancel'])('hands off to the polling connections list when the session ends with %s', async (type) => {

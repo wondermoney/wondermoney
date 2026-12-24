@@ -13,10 +13,11 @@ import { instanceFeatures, queryClientWithInstance } from "@/lib/api/instance/in
 import enMessages from "../../messages/en/common.json";
 import LoginForm from "./LoginForm";
 import MfaForm from "./MfaForm";
+import SignupForm from "./SignupForm";
 
 const APP_ORIGIN = "http://localhost:3000";
 
-const { apiPost, authClient, router } = vi.hoisted(() => ({
+const { apiPost, authClient, router, toastError } = vi.hoisted(() => ({
   apiPost: vi.fn(),
   authClient: {
     getSession: vi.fn(),
@@ -25,6 +26,7 @@ const { apiPost, authClient, router } = vi.hoisted(() => ({
     twoFactor: { verifyTotp: vi.fn() },
   },
   router: { push: vi.fn(), refresh: () => {}, replace: () => {} },
+  toastError: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -38,6 +40,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/lib/auth/client", () => ({ authClient }));
 vi.mock("@/lib/api/api", () => ({ default: { post: apiPost } }));
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
 // input-otp polls the caret position; jsdom has no layout.
 document.elementFromPoint = () => null;
@@ -155,6 +158,22 @@ test("Google sign-in drops an unsafe next from its callback", async () => {
 
   assert.equal(callback.pathname, "/en/auth/complete");
   assert.equal(callback.searchParams.has("next"), false);
+});
+
+test("Google signup shows an error when the request rejects and can be retried", async () => {
+  authClient.signIn.social.mockRejectedValueOnce(new TypeError("Load failed"));
+  renderWithProviders(<SignupForm />);
+
+  const google = await screen.findByRole("button", { name: enMessages.google });
+  fireEvent.click(google);
+
+  await waitFor(() => assert.deepEqual(toastError.mock.calls, [[enMessages["toast-signup-error"]]]));
+
+  fireEvent.click(google);
+  await waitFor(() => assert.equal(authClient.signIn.social.mock.calls.length, 2));
+  const callback = new URL(authClient.signIn.social.mock.calls[1]![0].callbackURL);
+  assert.equal(callback.pathname, "/en/auth/complete");
+  assert.equal(toastError.mock.calls.length, 1);
 });
 
 async function verifyCodeOnMfaPageWith(search: string) {

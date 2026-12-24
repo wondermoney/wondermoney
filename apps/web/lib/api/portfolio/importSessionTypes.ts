@@ -1,3 +1,5 @@
+import type { AiNotUsedReason } from "../errors";
+
 export type PortfolioImportSessionStatus =
   | "waiting_for_upload"
   | "uploaded"
@@ -155,6 +157,8 @@ export interface PortfolioImportSessionParseResponse {
 }
 
 export interface PortfolioImportSessionSuggestColumnMappingResponse {
+  /** Without a suggestion: why AI was not asked, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
   importSessionId: number;
   status: PortfolioImportSessionStatus;
@@ -279,6 +283,8 @@ export interface PortfolioImportSessionPreviewResponse {
     existingTradeRows?: number;
     /** Of those, the rows still skipped. */
     existingTradeSkippedRows?: number;
+    /** Of a failed import: why, as one of the API's fixed classes. Absent from older APIs. */
+    failureClass?: string;
     failureReason?: string;
     failedRows?: number;
     canConfirm?: boolean;

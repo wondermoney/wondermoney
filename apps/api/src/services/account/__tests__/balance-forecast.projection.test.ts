@@ -25,6 +25,15 @@ const occurrence = (overrides: Partial<{ accountKey: null | number; amount: null
 });
 
 describe('projectBalanceForecast', () => {
+  it('applies half-even rounding after summing two withdrawals that total 0.30', () => {
+    const forecast = projectBalanceForecast({
+      accounts: [account({ balance: 0.315 })], days: 30, from,
+      occurrences: [occurrence({ amount: 0.1 }), occurrence({ amount: 0.2, seriesKey: 11 })],
+    });
+    expect(forecast.accounts[0]?.lowPoint).toEqual({ balance: 0.02, date: '2026-03-06' });
+    expect(forecast.total?.lowPoint?.balance).toBe(0.02);
+  });
+
   it('returns one point per day, applies an occurrence on its day and finds the low point', () => {
     const forecast = projectBalanceForecast({ accounts: [account()], days: 30, from, occurrences: [occurrence()] });
 

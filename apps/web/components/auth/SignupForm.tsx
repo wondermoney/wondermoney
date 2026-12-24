@@ -297,13 +297,16 @@ export default function SignupForm({
       withNextParam(getCallbackURL(locale), getNext()),
     );
     startProviderSignup("google", callbackURL);
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: callbackURL.toString(),
-    });
-    if (error) {
-      toast.error(t("toast-signup-error"));
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: callbackURL.toString(),
+      });
+      if (!error) return;
+    } catch {
+      // Better Auth rejects when the request fails before it receives a response.
     }
+    toast.error(t("toast-signup-error"));
   };
 
   return (

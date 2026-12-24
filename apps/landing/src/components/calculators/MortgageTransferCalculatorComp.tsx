@@ -175,6 +175,7 @@ function MortgageTransferCalculatorContent() {
               onChange={edit(setBalance)}
               min={MORTGAGE_TRANSFER_LIMITS.minBalance}
               max={MORTGAGE_TRANSFER_LIMITS.maxBalance}
+              kind="amount"
               step={1000}
               prefix={"€"}
               helpText={t(k("current.balanceHelp"))}
@@ -226,6 +227,7 @@ function MortgageTransferCalculatorContent() {
               onChange={edit(setCurrentMonthlyFees)}
               min={0}
               max={MORTGAGE_TRANSFER_LIMITS.maxMonthlyFees}
+              kind="amount"
               step={5}
               prefix={"€"}
               helpText={t(k("current.feesHelp"))}
@@ -282,6 +284,7 @@ function MortgageTransferCalculatorContent() {
                 onChange={edit(setNewMonthlyFees)}
                 min={0}
                 max={MORTGAGE_TRANSFER_LIMITS.maxMonthlyFees}
+                kind="amount"
                 step={5}
                 prefix={"€"}
                 helpText={t(k("offer.feesHelp"))}
@@ -313,6 +316,7 @@ function MortgageTransferCalculatorContent() {
                 onChange={edit(setNewLoanFees)}
                 min={0}
                 max={MORTGAGE_TRANSFER_LIMITS.maxCost}
+                kind="amount"
                 step={50}
                 prefix={"€"}
                 helpText={t(k("costs.newLoanFeesHelp"))}
@@ -325,6 +329,7 @@ function MortgageTransferCalculatorContent() {
                 onChange={edit(setValuationFee)}
                 min={0}
                 max={MORTGAGE_TRANSFER_LIMITS.maxCost}
+                kind="amount"
                 step={50}
                 prefix={"€"}
                 error={errorFor("valuationFee")}
@@ -336,6 +341,7 @@ function MortgageTransferCalculatorContent() {
                 onChange={edit(setLegalFees)}
                 min={0}
                 max={MORTGAGE_TRANSFER_LIMITS.maxCost}
+                kind="amount"
                 step={50}
                 prefix={"€"}
                 helpText={t(k("costs.legalFeesHelp"))}

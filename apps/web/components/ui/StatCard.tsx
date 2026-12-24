@@ -168,8 +168,8 @@ export function StatCard({
             currency={currency}
             tone={tone}
             className={cn(
-              "font-mono text-2xl font-medium tracking-tight",
-              compactOnMobile && "max-sm:text-xl",
+              "font-mono text-lg",
+              compactOnMobile && "max-sm:text-base",
             )}
           />
         )}

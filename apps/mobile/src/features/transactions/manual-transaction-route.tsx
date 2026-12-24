@@ -16,11 +16,12 @@ import { ApiError } from '@/lib/api/errors'
 
 import type { FrozenManualTransaction } from './manual-transaction-contract'
 import { ManualTransactionScreen } from './manual-transaction-screen'
-import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, type ManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
+import { refreshAfterTransactionChange } from './transaction-changes'
+import { classifyManualTransactionFailure, type ManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
 import { useManualTransactionMetadata } from './use-manual-transaction-metadata'
 
-export const resolveMerchantSearchStatus = ({ isError, isFetching }: { isError: boolean; isFetching: boolean }): 'loading' | 'error' | 'loaded' => (
-  isError ? 'error' : isFetching ? 'loading' : 'loaded'
+export const resolveMerchantSearchStatus = ({ isError, isFetching, isPending }: { isError: boolean; isFetching: boolean; isPending: boolean }): 'loading' | 'error' | 'loaded' => (
+  isError ? 'error' : isFetching || isPending ? 'loading' : 'loaded'
 )
 
 export function ManualTransactionRoute() {
@@ -40,10 +41,11 @@ export function ManualTransactionRoute() {
   const { runtime, blockAccess } = useProductRuntime()
   const queryClient = useQueryClient()
   const [outcome, setOutcome] = useState<ManualTransactionFailure | null>(null)
+  const [navigationUnlocked, setNavigationUnlocked] = useState(false)
   const router = useRouter()
   const { t, i18n } = useTranslation()
 
-  usePreventRemove(mutation.isPending)
+  const disablePrevention = usePreventRemove(mutation.isPending && !navigationUnlocked)
 
   useEffect(() => {
     const errors = [metadata.types.error, metadata.currencies.error, metadata.merchants.error]
@@ -51,15 +53,17 @@ export function ManualTransactionRoute() {
   }, [blockAccess, metadata.currencies.error, metadata.merchants.error, metadata.types.error])
 
   const inspect = (frozen: FrozenManualTransaction, refresh: boolean) => {
-    if (refresh && runtime) void queryClient.invalidateQueries({ predicate: (query) => isManualTransactionAffectedQuery(query.queryKey, runtime.epochId) })
+    if (refresh && runtime) refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
     router.replace({
       pathname: '/accounts/[accountId]/transactions',
       params: { accountId: String(frozen.accountId) },
     } as Href)
   }
 
-  const loading = accounts.isLoading || categories.isLoading || metadata.types.isLoading || metadata.currencies.isLoading
-  const metadataError = accounts.isError || categories.isError || metadata.types.isError || metadata.currencies.isError
+  const requiredReads = [accounts, categories, metadata.types, metadata.currencies]
+  const failedReads = requiredReads.filter((query) => query.isError && !query.data)
+  const metadataError = failedReads.length > 0
+  const loading = !metadataError && requiredReads.some((query) => query.isLoading)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
 
   return <ManualTransactionScreen
@@ -81,22 +85,25 @@ export function ManualTransactionRoute() {
     initialAccountId={initialAccountId}
     loading={loading}
     metadataError={metadataError}
+    retryingMetadata={failedReads.some((query) => query.isFetching)}
     pending={mutation.isPending}
     outcome={outcome}
     onMerchantSearch={setMerchantSearch}
     onEdit={() => setOutcome(null)}
     onBack={() => initialAccountId ? router.replace(`/accounts/${initialAccountId}/transactions` as Href) : router.replace('/accounts/transactions')}
     onInspect={(frozen) => inspect(frozen, true)}
+    onRetryMetadata={async () => { await Promise.all(failedReads.map((query) => query.refetch())) }}
     onSubmit={async (frozen) => {
       setOutcome(null)
       try {
         await mutation.mutateAsync(frozen)
-        inspect(frozen, false)
       } catch (error) {
-        const result = classifyManualTransactionFailure(error)
-        setOutcome(result)
-        if (error instanceof ApiError && (error.code === 'mfa-required')) return
+        setOutcome(classifyManualTransactionFailure(error))
+        return
       }
+      setNavigationUnlocked(true)
+      disablePrevention()
+      inspect(frozen, false)
     }}
   />
 }

@@ -4,8 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
- * A ruled block: a heavy rule above the head instead of a card around the
- * content, so the page reads as one statement rather than a wall of boxes.
+ * A section of a page: one hairline above its title instead of a card around
+ * its content, so the page reads as one statement rather than a wall of boxes.
  */
 export function Section({
   id,
@@ -27,7 +27,7 @@ export function Section({
     <section
       aria-labelledby={id}
       aria-busy={busy || undefined}
-      className={cn("border-foreground min-w-0 border-t-2 pt-4", className)}
+      className={cn("border-border min-w-0 border-t pt-6 sm:pt-8", className)}
     >
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <h2
@@ -42,6 +42,20 @@ export function Section({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Sections side by side under one hairline, equal halves of the page. Stacked
+ * on a narrow screen, where each gets its own rule again. A column that holds
+ * more than one section is a `div` around them. A section left alone takes the
+ * full width, and with none there is no row.
+ */
+export function SectionRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="border-border grid gap-12 border-t pt-6 empty:hidden sm:pt-8 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0 max-lg:[&>*+*]:border-border max-lg:[&>*+*]:border-t! max-lg:[&>*+*]:pt-6! sm:max-lg:[&>*+*]:pt-8!">
+      {children}
+    </div>
   );
 }
 

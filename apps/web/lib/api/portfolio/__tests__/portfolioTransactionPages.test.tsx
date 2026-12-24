@@ -268,3 +268,20 @@ test("restarts holding paging when its type or portfolio selection changes", asy
     ],
   );
 });
+
+test("does not display trades from the old holding or filter while switching", async () => {
+  apiMock.get
+    .mockResolvedValueOnce({
+      data: { transactions: [trade(2, "BUY", 10)], nextCursor: "c1", total: 2 },
+    })
+    .mockImplementation(() => new Promise(() => {}));
+  const { result, rerender } = renderHook(
+    ({ financialAssetKey }) => useHoldingTransactions({ financialAssetKey }),
+    { wrapper: wrapper(), initialProps: { financialAssetKey: 8 } },
+  );
+  await waitFor(() => assert.equal(result.current.data?.total, 2));
+  rerender({ financialAssetKey: 9 });
+  assert.equal(result.current.data, undefined);
+  assert.equal(result.current.isLoading, true);
+  assert.equal(result.current.hasNextPage, false);
+});

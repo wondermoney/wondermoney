@@ -166,6 +166,18 @@ describe('transaction OCR model output schema', () => {
     ).toThrow();
   });
 
+  const receiptWith = (settlementCurrency: string) =>
+    transactionOCRModelOutputSchema.parse({ settlementAmount: 8.7, settlementCurrency, transactionDate: '2026-10-14', transactionMerchantName: 'CAFE LISBOA' });
+
+  it.each([['USD', 'USD'], [' usd ', 'USD'], ['US$', 'USD'], ['us$', 'USD'], ['€', 'EUR'], ['£', 'GBP']])('reads the currency %j as %s', (written, code) => {
+    expect(receiptWith(written).settlementCurrency).toBe(code);
+  });
+
+  // A bare $ or kr is several currencies: the person says which.
+  it.each(['', '$', 'kr', 'unknown'])('leaves the currency out when the model answers %j, keeping the rest', (written) => {
+    expect(receiptWith(written)).toMatchObject({ settlementAmount: 8.7, settlementCurrency: undefined });
+  });
+
   it('rejects malformed OCR output', () => {
     expect(() =>
       transactionOCRModelOutputSchema.parse({

@@ -95,6 +95,11 @@ export function CreateExpenseGroupDialog({
     setRefusal(null);
   };
 
+  const changeOpen = (next: boolean) => {
+    if (!next) reset();
+    onOpenChange(next);
+  };
+
   const submit = async () => {
     setSubmitted(true);
     if (nameMissing || outsiders.some(rowMissingName)) return;
@@ -120,8 +125,7 @@ export function CreateExpenseGroupDialog({
         members,
       });
       toast.success(t("created"));
-      onOpenChange(false);
-      reset();
+      changeOpen(false);
       router.push(`/groups/${group.expenseGroupKey}`);
     } catch (error) {
       setRefusal(errorMessage(error));
@@ -133,10 +137,7 @@ export function CreateExpenseGroupDialog({
   return (
     <DrawerDialog
       open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) reset();
-      }}
+      onOpenChange={changeOpen}
       title={t("title")}
       description={t("description")}
     >
@@ -334,7 +335,7 @@ export function CreateExpenseGroupDialog({
             type="button"
             variant="ghost"
             disabled={busy}
-            onClick={() => onOpenChange(false)}
+            onClick={() => changeOpen(false)}
           >
             {tRoot("cancel")}
           </Button>

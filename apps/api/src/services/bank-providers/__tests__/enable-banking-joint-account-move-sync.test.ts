@@ -14,6 +14,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
+import { settleStatementImport } from '@service/account/account-statement-transaction';
 import { serveAccountFrom } from '@service/enable-banking/account-standby.service';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
@@ -141,6 +142,52 @@ describe('syncing a joint account after it moved onto the other holder\'s connec
 
     expect(result.transactionsCreated).toBe(1);
     expect(await rowsOf(household)).toHaveLength(6);
+  });
+
+  it('stores nothing twice and overwrites nothing when both consents give every row one reference', async () => {
+    const { household, partner } = await seed();
+    const feed = jointFeed('X').map((row) => ({ ...row, entry_reference: 'NOTPROVIDED' }));
+    feeds = { 'uid-owner': feed };
+    const owner = await link(household, household.appuser, 'uid-owner');
+    await sync(owner);
+    const before = await rowsOf(household);
+    expect(before).toHaveLength(5);
+
+    feeds['uid-partner'] = feed;
+    const theirs = await link(household, partner, 'uid-partner');
+    await moveOnto(owner, theirs, 'uid-partner');
+    await sync(theirs);
+    feeds['uid-partner'] = [{ ...feed[4]!, booking_date: daysAgo(1), transaction_amount: { amount: '12.40', currency: 'EUR' }, value_date: daysAgo(1) }];
+    await sync(theirs);
+
+    const after = await rowsOf(household);
+    expect(after.slice(0, 5).map((row) => [row.key, row.amount])).toEqual(before.map((row) => [row.key, row.amount]));
+    expect(after.slice(5).map((row) => row.amount)).toEqual([-12.4]);
+  });
+
+  it('keeps the bank\'s balance through an import while either holder\'s consent is live', async () => {
+    const { household, partner } = await seed();
+    feeds = { 'uid-owner': jointFeed('OWNER'), 'uid-partner': jointFeed('PARTNER') };
+    const owner = await link(household, household.appuser, 'uid-owner');
+    await db.em().nativeUpdate(Account, { accountNumber: IBAN }, { balance: 1000 }, { filters: false });
+    await sync(owner);
+    /** Imports a missing -20 of eight days ago, and answers the account's balance after it. */
+    const importOlder = () => db.em().fork().transactional(async (em) => {
+      const account = await em.findOneOrFail(Account, { accountNumber: IBAN, deletedAt: null }, { filters: false });
+      const existing = await em.find(Transaction, { accountKey: account }, { filters: false });
+      const template = existing[0]!;
+      const imported = em.create(Transaction, { accountKey: account, appuserCurrencyKey: template.appuserCurrencyKey, appuserKey: template.appuserKey, appuserSettlementAmount: -20, settlementAmount: -20, settlementCurrencyKey: template.settlementCurrencyKey, tenantKey: template.tenantKey, transactionDate: new Date(`${daysAgo(8)}T00:00:00Z`), transactionStatusKey: template.transactionStatusKey, transactionTypeKey: template.transactionTypeKey }, { partial: true });
+      await em.flush();
+      await settleStatementImport(em, account, existing, [imported]);
+      return account.balance;
+    });
+
+    expect(await importOlder()).toBe(1000);
+    const theirs = await link(household, partner, 'uid-partner');
+    await moveOnto(owner, theirs, 'uid-partner');
+    expect(await importOlder()).toBe(1000);
+    await db.em().nativeUpdate(BankConnection, { bankConnectionKey: theirs.connection.bankConnectionKey }, { status: BankConnectionStatus.EXPIRED }, { filters: false });
+    expect(await importOlder()).toBe(980);
   });
 
   it('stores nothing twice when the owner reconnects and the account moves back', async () => {

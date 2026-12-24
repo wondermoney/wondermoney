@@ -1,3 +1,4 @@
+import { cashflowReportKey, monthComparisonReportKey } from './query-keys'
 import {
   budgetVsActualResponseSchema,
   createBudgetVsActualEndpoint,
@@ -58,6 +59,13 @@ describe('reports contract', () => {
     expect(query.get('timezone')).toBe('Asia/Tokyo')
   })
 
+  it('caches reports in different time zones separately even with the same date bounds', () => {
+    const utc = { ...baseFilters, timezone: 'UTC', base: '2026-07', compare: '2026-06' }
+    const tokyo = { ...utc, timezone: 'Asia/Tokyo' }
+    expect(cashflowReportKey(1, utc)).not.toEqual(cashflowReportKey(1, tokyo))
+    expect(monthComparisonReportKey(1, utc)).not.toEqual(monthComparisonReportKey(1, tokyo))
+  })
+
   it.each([
     ['spending-by-category', createSpendingByCategoryEndpoint],
     ['cashflow', createCashflowEndpoint],
@@ -69,6 +77,14 @@ describe('reports contract', () => {
   ] as const)('points %s at its own endpoint path', (segment, createEndpoint) => {
     const endpoint = createEndpoint(baseFilters)
     expect(endpoint.path.startsWith(`/v1/reports/${segment}?`)).toBe(true)
+  })
+
+  it('asks for the net worth months known only in part, and reads whether each is', () => {
+    const endpoint = createNetWorthHistoryReportEndpoint(baseFilters)
+    expect(new URLSearchParams(endpoint.path.split('?')[1]).get('includeIncomplete')).toBe('true')
+    const month = { date: '2026-08-01', netWorth: 1, breakdown: { assets: 1, liabilities: 0 } }
+    const data = [{ ...month, isComplete: false }, month]
+    expect(endpoint.schema.parse({ data, generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }).data).toEqual(data)
   })
 
   it('sends the two months the comparison asks for', () => {

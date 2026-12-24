@@ -61,20 +61,21 @@ afterEach(() => {
 });
 
 function renderDialog(onImported = vi.fn()) {
+  const onOpenChange = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enRules }}>
-        <ImportRulesDialog open onOpenChange={vi.fn()} onImported={onImported} />
+        <ImportRulesDialog open onOpenChange={onOpenChange} onImported={onImported} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
-  return { onImported };
+  return { onImported, onOpenChange };
 }
 
-async function chooseFile(user: ReturnType<typeof userEvent.setup>) {
+async function chooseFile(user: ReturnType<typeof userEvent.setup>, name = "rules.json") {
   await user.upload(
     screen.getByLabelText(enRules.rules.import["file-label"]),
-    new File([JSON.stringify(file)], "rules.json", {
+    new File([JSON.stringify(file)], name, {
       type: "application/json",
     }),
   );
@@ -210,6 +211,45 @@ test("a file that is not JSON is refused before it is sent", async () => {
 
   await screen.findByText(enRules.rules.import["file-invalid"]);
   assert.equal(state.importRules.mock.calls.length, 0);
+});
+
+test("asks for category creation again when a different rules file is selected", async () => {
+  state.importRules.mockResolvedValue({ ...plan, categoriesToCreate: ["New category"] });
+  const user = userEvent.setup();
+  renderDialog();
+
+  await chooseFile(user);
+  const checkboxName = { name: "Create the missing categories: New category" };
+  await user.click(await screen.findByRole("checkbox", checkboxName));
+  await waitFor(() => assert.equal(state.importRules.mock.calls[1]?.[0].createCategories, true));
+
+  await chooseFile(user, "other-rules.json");
+  assert.equal((await screen.findByRole("checkbox", checkboxName)).getAttribute("aria-checked"), "false");
+  assert.equal(state.importRules.mock.lastCall?.[0].createCategories, false);
+});
+
+test("keeps the approved review open and fixed while the import commits", async () => {
+  let finish = () => {};
+  state.importRules.mockResolvedValueOnce(plan).mockImplementationOnce(
+    () => new Promise((resolve) => {
+      finish = () => resolve({ ...plan, dryRun: false, imported: 1 });
+    }),
+  );
+  const user = userEvent.setup();
+  const { onImported, onOpenChange } = renderDialog();
+  await chooseFile(user);
+  await screen.findByText("1 rule will be created");
+  const confirm = screen.getByRole("button", { name: "Import 1 rule" });
+  await user.click(confirm);
+  await user.keyboard("{Escape}");
+  assert.deepEqual(onOpenChange.mock.calls, []);
+  assert.equal(screen.getByLabelText<HTMLInputElement>(enRules.rules.import["file-label"]).disabled, true);
+  await user.click(confirm);
+  assert.equal(state.importRules.mock.calls.length, 2);
+
+  await act(async () => finish());
+  assert.equal(onImported.mock.calls.length, 1);
+  assert.deepEqual(onOpenChange.mock.calls, [[false]]);
 });
 
 test("only previews and imports the latest selected file", async () => {

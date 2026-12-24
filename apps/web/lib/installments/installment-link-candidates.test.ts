@@ -9,6 +9,7 @@ import type {
 
 import {
   amountTolerance,
+  closeness,
   installmentTargets,
   isLinkableRow,
   linkCandidates,
@@ -55,6 +56,26 @@ describe("linkCandidates", () => {
         ({ row, amount }) => [row.transactionKey, amount],
       ),
       [[1, 100]],
+    );
+  });
+
+  test("uses a corrected charge and excludes a reversal despite the old edit", () => {
+    const corrected = {
+      ...row(1, "2026-10-05", -100),
+      editedSettlementAmount: -100,
+      uneditedSettlementAmount: -60,
+    };
+    const reversed = {
+      ...row(2, "2026-10-05", -100),
+      editedSettlementAmount: -100,
+      uneditedSettlementAmount: 100,
+    };
+    assert.deepEqual(linkCandidates([corrected, reversed], installment()), []);
+    assert.deepEqual(
+      linkCandidates([corrected, reversed], installment(), {
+        showAllAmounts: true,
+      }).map(({ row, amount }) => [row.transactionKey, amount]),
+      [[1, 60]],
     );
   });
 
@@ -251,4 +272,13 @@ describe("installmentTargets", () => {
       ],
     );
   });
+});
+
+test("a payment at a half cent matches the rounded installment exactly", () => {
+  const match = closeness(
+    row(1, "2026-10-05", -10.075),
+    installment({ amount: 10.08 }),
+  );
+  assert.equal(match.amount, 10.08);
+  assert.equal(match.amountDifference, 0);
 });

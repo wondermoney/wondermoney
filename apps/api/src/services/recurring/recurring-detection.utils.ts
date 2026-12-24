@@ -45,6 +45,7 @@ export function classifyAmountType(amounts: number[]): RecurringAmountType {
   return maxDeviation <= averageMagnitude * 0.1 ? RecurringAmountType.fixed : RecurringAmountType.variable;
 }
 
+/** The fewest days between two payments of a bill at this cadence. */
 export function detectCadence(dates: Date[]): null | { cadence: RecurringCadence; confidence: number } {
   if (dates.length < 2) return null;
 
@@ -103,4 +104,8 @@ export function scoreRecurringCandidate(input: ScoreRecurringCandidateInput): nu
   if (input.userConfirmedSimilar) score += 30;
   if (input.userDismissedSimilar) score -= 40;
   return Math.max(0, Math.min(100, score));
+}
+
+export function shortestGapDays(cadence: RecurringCadence): number {
+  return CADENCE_WINDOWS.find((window) => window.cadence === cadence)?.minDays ?? 0;
 }

@@ -412,7 +412,7 @@ export default function IncomePage() {
             loading={methods.formState.isSubmitting}
             disabled={methods.formState.isSubmitting}
           >
-            {t("continue")}
+            <span>{t("continue")}</span>
           </Button>
         </div>
       </FormContent>

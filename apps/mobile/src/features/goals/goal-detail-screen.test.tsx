@@ -4,7 +4,7 @@ import { Alert, StyleSheet } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
-import { GoalDetailScreen, type GoalDetailData, type GoalDetailViewState } from './goal-detail-screen'
+import { GoalDetailScreen, type GoalDetailData, type GoalDetailScreenProps, type GoalDetailViewState } from './goal-detail-screen'
 import { mapGoalActivities, mapGoalDetail } from './goal-detail-view-model'
 import { goalFixture } from './test-fixtures'
 
@@ -25,12 +25,12 @@ const data: GoalDetailData = {
   totalActivities: 26,
 }
 
-async function renderScreen(state: GoalDetailViewState, locale = 'en', mutationPending = false, goalWriteUnknown = false) {
+async function renderScreen(state: GoalDetailViewState, locale = 'en', mutationPending = false, goalWriteUnknown = false, options: Partial<GoalDetailScreenProps> = {}) {
   const i18n = await initMobileI18n(locale)
   const handlers = { back: jest.fn(), refresh: jest.fn(), loadMore: jest.fn(), logout: jest.fn(), save: jest.fn(), link: jest.fn(), unlink: jest.fn(), assign: jest.fn(), moveOut: jest.fn(), archive: jest.fn().mockResolvedValue(undefined), pendingCheck: jest.fn(() => false) }
-  const element = (nextState: GoalDetailViewState) => <I18nextProvider i18n={i18n}><GoalDetailScreen state={nextState} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} /></I18nextProvider>
+  const element = (nextState: GoalDetailViewState, nextOptions: Partial<GoalDetailScreenProps> = {}) => <I18nextProvider i18n={i18n}><GoalDetailScreen state={nextState} onBack={handlers.back} onRefresh={handlers.refresh} onLoadMore={handlers.loadMore} onLogout={handlers.logout} accountContext={{ status: 'loaded', accounts: [{ accountId: 42, name: 'Current account' }, { accountId: 55, name: 'Savings account' }] }} mutationPending={mutationPending} goalWriteUnknown={goalWriteUnknown} isGoalWriteBlocked={handlers.pendingCheck} onSaveMetadata={handlers.save} onLinkAccount={handlers.link} onUnlinkAccount={handlers.unlink} onAssign={handlers.assign} onMoveOut={handlers.moveOut} onArchive={handlers.archive} {...options} {...nextOptions} /></I18nextProvider>
   const view = await render(element(state))
-  return { view, handlers, rerender: (nextState: GoalDetailViewState) => view.rerender(element(nextState)) }
+  return { view, handlers, rerender: (nextState: GoalDetailViewState, nextOptions?: Partial<GoalDetailScreenProps>) => view.rerender(element(nextState, nextOptions)) }
 }
 
 async function openSheet(view: Awaited<ReturnType<typeof render>>, name: RegExp | string) {
@@ -95,6 +95,15 @@ describe('GoalDetailScreen', () => {
     expect(view.queryByRole('header', { name: 'Monthly contribution' })).not.toBeOnTheScreen()
   })
 
+  it('leaves total interest unavailable when the debt cannot be paid off at its current payment', async () => {
+    const debtGoal = mapGoalDetail({
+      goal: { ...goal, type: 'debt_paydown', annualInterestRateBps: 2400 },
+      summary: { ...summary, debtProjection: { currentBalance: 900, monthlyPayment: 8, months: null, payoffDate: null, paysOff: false, progressPercentage: 10, totalInterest: 0 } },
+    })
+    const { view } = await renderScreen({ status: 'loaded', data: { ...data, goal: debtGoal }, activityStatus: 'loaded', hasMore: false })
+    expect(view.getByLabelText('Total interest, —')).toBeOnTheScreen()
+  })
+
   it('localizes activity type, date, amount, and loads another offset page explicitly', async () => {
     const { view, handlers } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true }, 'pt-PT')
     expect(view.getByText('Dinheiro atribuído')).toBeOnTheScreen()
@@ -104,6 +113,17 @@ describe('GoalDetailScreen', () => {
     expect(StyleSheet.flatten(loadMore.props.style).minHeight).toBeGreaterThanOrEqual(44)
     await fireEvent.press(loadMore)
     expect(handlers.loadMore).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries activity independently of the goal summary', async () => {
+    const onRetryActivity = jest.fn()
+    const { view, handlers } = await renderScreen(
+      { status: 'loaded', data, activityStatus: 'error', hasMore: false },
+      'en', false, false, { onRetryActivity },
+    )
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryActivity).toHaveBeenCalledTimes(1)
+    expect(handlers.refresh).not.toHaveBeenCalled()
   })
 
   it('renders explicit empty, activity error, load-more error, and stale states', async () => {
@@ -321,6 +341,29 @@ describe('GoalDetailScreen', () => {
     buttons[1]?.onPress?.()
     expect(handlers.unlink).toHaveBeenCalledWith(42)
     alert.mockRestore()
+  })
+
+  it('retries the account choices independently after the list fails', async () => {
+    const onRetryAccounts = jest.fn()
+    const { view, handlers } = await renderScreen(
+      { status: 'loaded', data, activityStatus: 'loaded', hasMore: false },
+      'en', false, false, { accountContext: { status: 'error', accounts: [] }, onRetryAccounts },
+    )
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryAccounts).toHaveBeenCalledTimes(1)
+    expect(handlers.refresh).not.toHaveBeenCalled()
+  })
+
+  it('requires a new selection when the selected account disappears during a refresh', async () => {
+    const state = { status: 'loaded', data, activityStatus: 'loaded', hasMore: false } as const
+    const { view, handlers, rerender } = await renderScreen(state)
+    await fireEvent.press(view.getByRole('radio', { name: 'Savings account' }))
+    await rerender(state, { accountContext: { status: 'loaded', accounts: [{ accountId: 56, name: 'Reserve account' }] } })
+
+    expect(view.getByRole('button', { name: 'Link account context' })).toBeDisabled()
+    await fireEvent.press(view.getByRole('radio', { name: 'Reserve account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Link account context' }))
+    expect(handlers.link.mock.calls).toEqual([[56]])
   })
 
   it('keeps every goal write control locked from authoritative pending state', async () => {

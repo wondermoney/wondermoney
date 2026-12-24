@@ -119,9 +119,9 @@ export interface SickPayResult {
   /** True when the minimum of 9.20 a day was applied (or the reference pay is lower and is paid in full). */
   limit: "none" | "minimum" | "referencePay" | "netCap" | "floor";
   netMonthlyCents: number;
-  /** Net pay of a 30-day month minus what the first 30 days pay. */
+  /** Net pay lost in the first 30 days: over the days of leave when it is shorter, minus the benefit. */
   firstMonthGapCents: number;
-  /** Average monthly shortfall over the whole leave, against normal net pay. */
+  /** Average monthly shortfall over the whole leave; the whole loss when the leave is under a month. */
   averageMonthlyGapCents: number;
 }
 
@@ -208,6 +208,7 @@ export function computeSickPay(input: SickPayInput) {
   const firstMonthDays = Math.min(30, input.sickDays);
   // The first band covers days 1 to 30, so the first month is always inside it.
   const firstMonthBenefit = firstBand.paidDays * firstBand.dailyCents;
+  const firstMonthGapCents = Math.max(0, Math.round((netMonthlyCents * firstMonthDays) / 30) - firstMonthBenefit);
   const months = input.sickDays / 30;
 
   return {
@@ -218,8 +219,10 @@ export function computeSickPay(input: SickPayInput) {
       totalCents,
       waitingNetPayCents: Math.round((netMonthlyCents * waitingDays) / 30),
       increaseApplied, limit, netMonthlyCents,
-      firstMonthGapCents: Math.max(0, netMonthlyCents - Math.round((firstMonthBenefit * 30) / firstMonthDays)),
-      averageMonthlyGapCents: Math.max(0, Math.round(netMonthlyCents - totalCents / months)),
+      firstMonthGapCents,
+      averageMonthlyGapCents: months < 1
+        ? firstMonthGapCents
+        : Math.max(0, Math.round(netMonthlyCents - totalCents / months)),
     } satisfies SickPayResult,
   };
 }

@@ -10,6 +10,7 @@ const filtersTuple = (filters: ReportFilters) => [
   filters.includePending ?? false,
   filters.includeTransfers ?? false,
   filters.memberKeys?.join(',') ?? null,
+  filters.timezone ?? null,
 ] as const
 
 const budgetVsActualReportRootKey = (epochId: number) => ['reports', epochId, 'budget-vs-actual'] as const
@@ -26,8 +27,10 @@ export const portfolioPerformanceReportKey = (epochId: number, filters: ReportFi
   ['reports', epochId, 'portfolio-performance', ...filtersTuple(filters)] as const
 )
 
+export const netWorthHistoryReportRootKey = (epochId: number) => ['reports', epochId, 'net-worth-history'] as const
+
 export const netWorthHistoryReportKey = (epochId: number, filters: ReportFilters) => (
-  ['reports', epochId, 'net-worth-history', ...filtersTuple(filters)] as const
+  [...netWorthHistoryReportRootKey(epochId), ...filtersTuple(filters)] as const
 )
 
 export const spendingByCategoryReportKey = (epochId: number, filters: ReportFilters) => (

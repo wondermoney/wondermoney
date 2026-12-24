@@ -15,6 +15,12 @@ const installment = { amount: 25, scheduledDate: '2026-11-05' }
 describe('installment link candidates', () => {
   inTimeZone('UTC')
 
+  it('matches half-cent bank charges to the exact rounded installment', () => {
+    const matches = linkCandidates([row(1, '2026-11-05', -10.075)], { ...installment, amount: 10.08 })
+    expect(matches).toMatchObject([{ amount: 10.08, amountDifference: 0 }])
+  })
+
+
   it('offers positive statement payments only when requested, comparing their magnitude', () => {
     const rows = [
       row(1, '2026-11-05', -935),
@@ -52,6 +58,17 @@ describe('installment link candidates', () => {
     const edited = { ...row(1, '2026-11-05', -100), editedSettlementAmount: -25 }
     const staleMatch = { ...row(2, '2026-11-05', -25), editedSettlementAmount: -10 }
     expect(linkCandidates([edited, staleMatch], installment).map(({ transactionKey, amount }) => [transactionKey, amount])).toEqual([[1, 25]])
+  })
+
+  it('uses the corrected bank amount and drops reversed payments', () => {
+    const rows = [
+      row(1, '2026-11-05', -25, { editedSettlementAmount: -25, uneditedSettlementAmount: -12 }),
+      row(2, '2026-11-05', -25, { editedSettlementAmount: -25, uneditedSettlementAmount: 25 }),
+    ]
+    expect(linkCandidates(rows, installment)).toEqual([])
+    expect(linkCandidates(rows, installment, { showAllAmounts: true })).toEqual([
+      expect.objectContaining({ transactionKey: 1, amount: 12, amountDifference: -13 }),
+    ])
   })
 
   it('shows every charge in the window with other amounts on', () => {

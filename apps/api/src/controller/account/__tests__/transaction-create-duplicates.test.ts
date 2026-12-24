@@ -34,3 +34,40 @@ it('warns about a matching real payment when entering a transaction by hand', as
   expect((await addManual()).body).toMatchObject({ possibleDuplicate: false });
   expect((await addManual()).body).toMatchObject({ possibleDuplicate: true });
 });
+
+it.each([
+  ['typed by hand, whose id has no sign', undefined],
+  ['from a file, whose id has one', -42.5],
+])('warns about an entry %s when the amount is sent without a sign', async (_when, storedIdAmount) => {
+  const em = db.em();
+  const household = await seedHousehold(em);
+  const date = new Date('2026-09-02');
+  const addManual = () => http.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send({
+    settlementAmount: 42.5,
+    settlementCurrencyId: household.currency.currencyKey,
+    transactionDate: date.toISOString(),
+    transactionMerchantName: 'Continente',
+    transactionTypeId: household.types.cardPayment.transactionTypeKey,
+  }).expect(201);
+
+  expect((await addManual()).body).toMatchObject({ possibleDuplicate: false });
+  if (storedIdAmount !== undefined) await em.nativeUpdate(Transaction, { accountKey: household.account }, { internalTransactionId: generateInternalTransactionId(date, storedIdAmount) });
+  expect((await addManual()).body).toMatchObject({ possibleDuplicate: true });
+});
+
+it('does not warn about a refund of the amount paid', async () => {
+  const em = db.em();
+  const household = await seedHousehold(em);
+  const date = new Date('2026-09-02');
+  const refund = await addTransaction(em, household, { amount: 42.5, date, status: 'BOOKED' });
+  await em.nativeUpdate(Transaction, { transactionKey: refund.transactionKey }, { internalTransactionId: generateInternalTransactionId(date, 42.5) });
+
+  const { body } = await http.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send({
+    settlementAmount: 42.5,
+    settlementCurrencyId: household.currency.currencyKey,
+    transactionDate: date.toISOString(),
+    transactionMerchantName: 'Continente',
+    transactionTypeId: household.types.cardPayment.transactionTypeKey,
+  }).expect(201);
+  expect(body).toMatchObject({ possibleDuplicate: false });
+});

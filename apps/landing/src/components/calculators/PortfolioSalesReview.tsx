@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { parsePortfolioTaxReview, PORTFOLIO_TAX_FILE_MAX_BYTES } from '@wondermoney/shared/portfolio-tax-review';
 import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/checkbox';
+import { DateField } from '@/components/ui/dateField';
 import { FieldMessage } from '@/components/ui/fieldMessage';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -10,6 +11,7 @@ import { ASSET_KINDS, INVESTMENT_TAX, type InvestmentOperation } from '@/lib/cal
 import { draftPortfolioSale, needsMonetaryCorrection, reviewedPortfolioOperations, type PortfolioSaleDraft } from '@/lib/calculators/portfolioTaxReview';
 import { formatMoney, toIntlLocale } from '@/lib/numberFormat';
 import { useTranslations } from '@/lib/reactTranslations';
+import CalculatorInput from './CalculatorInput';
 
 const k = (key: string) => `tools.investmentTax.portfolio.${key}`;
 
@@ -80,14 +82,14 @@ export default function PortfolioSalesReview({ onApply }: {
           const valid = reviewedPortfolioOperations([row]);
           const label = (field: string) => t(k(field));
           const input = (field: 'acquiredOn' | 'soldOn' | 'acquisition' | 'realisation' | 'expenses') => {
-            const date = field === 'acquiredOn' || field === 'soldOn';
             const id = `portfolio-review-${row.id}-${field}`;
-            return <div className="space-y-1.5">
-              <label htmlFor={id} className="block text-sm font-medium">{label(field)}</label>
-              <Input id={id} type={date ? 'date' : 'number'} value={row[field]} min={date ? undefined : 0}
-                step={date ? undefined : '0.01'} prefix={date ? undefined : '€'}
-                className="font-mono tabular-nums" onChange={(event) => update(row.id, { [field]: event.currentTarget.value })} />
-            </div>;
+            if (field === 'acquiredOn' || field === 'soldOn') {
+              return <DateField id={id} label={label(field)} value={row[field]} className="font-mono tabular-nums"
+                onChange={(value) => update(row.id, { [field]: value })} />;
+            }
+            return <CalculatorInput id={id} label={label(field)} kind="amount" prefix="€" min={0} step={0.01}
+              value={row[field] === '' ? Number.NaN : Number(row[field])}
+              onChange={(value) => update(row.id, { [field]: Number.isNaN(value) ? '' : String(value) })} />;
           };
           return <fieldset key={row.id} className="space-y-3 rounded-md border border-border p-4">
             <legend className="px-1 text-sm font-medium">{t(k('row'), { number: String(index + 1) })} · {row.source.symbol}</legend>

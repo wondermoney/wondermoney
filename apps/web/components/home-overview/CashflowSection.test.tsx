@@ -111,12 +111,28 @@ test("the cash flow says when rows with no exchange rate are left out", () => {
   renderSection();
 
   const section = screen.getByRole("region", {
-    name: "Net cash flow by month",
+    name: homeMessages.homeOverview.cashflow.title,
   });
   assert.match(
     within(section).getByRole("note").textContent ?? "",
     /1 transaction in USD is left out/,
   );
+  assert.doesNotMatch(section.textContent ?? "", /vs same point last month/);
+});
+
+test("withholds the change when last month's comparison is incomplete", () => {
+  state.comparison = {
+    cashflow: [octoberToDate],
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: false,
+      unconvertedCurrencies: ["USD"],
+      unconvertedTransactions: 1,
+    },
+  };
+  const { container } = renderSection();
+  assert.match(container.textContent ?? "", /Income\s*€2,000\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /vs same point last month/);
 });
 
 test("a complete cash flow shows no notice", () => {
@@ -135,11 +151,11 @@ test("a complete cash flow shows no notice", () => {
   assert.equal(screen.queryByRole("note"), null);
 });
 
-test("this month's income, spending and savings rate sit above the bars", () => {
+test("this month's income, spending and savings rate sit beside the bars", () => {
   const { container } = renderSection();
 
   const text = container.textContent ?? "";
-  assert.match(text, /This month/);
+  assert.ok(screen.getByRole("region", { name: "November" }));
   assert.match(text, /Income\s*€2,000\.00/);
   assert.match(text, /Spending\s*€1,400\.00/);
   assert.match(text, /Savings rate\s*30%/);
@@ -153,10 +169,6 @@ test("each figure shows its change from the same point last month", () => {
   // Spending fell: the figure is signed negative and the good direction is green.
   assert.match(text, /−€120\.00\s*vs same point last month/);
   assert.match(text, /\+10\.8 pts\s*vs same point last month/);
-  assert.match(
-    text,
-    /Savings rate is income minus spending, divided by income\./,
-  );
 });
 
 test("on the last day of the month the comparison is the whole previous month", () => {

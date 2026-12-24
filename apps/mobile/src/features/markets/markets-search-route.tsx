@@ -35,6 +35,7 @@ export function MarketsSearchRoute() {
       state={resolveViewState(query, search)}
       query={query}
       onQueryChange={setQuery}
+      onRetry={() => { void search.refetch() }}
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
       onBack={() => {
         if (router.canGoBack()) router.back()

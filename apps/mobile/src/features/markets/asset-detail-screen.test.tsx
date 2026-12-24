@@ -81,9 +81,40 @@ describe('AssetDetailScreen', () => {
     expect(view.getByText(/As of/)).toBeOnTheScreen()
   })
 
+  it.each([
+    ['JPY', 3250.5, 0.5, '¥3,250.5', '+¥0.5'],
+    ['EUR', 232.5, 1.23, '€232.50', '+€1.23'],
+    ['EUR', 0.000012, 0.000001, '€0.000012', '+€0.000001'],
+    ['KWD', 1.234, 0.005, 'KWD 1.234', '+KWD 0.005'],
+  ])('shows and reads a %s price of %d with the decimals the market quotes', async (currency, price, change, shownPrice, shownChange) => {
+    const { view } = await setup({ state: { status: 'loaded', data: { ...quote, change, currency, price } } })
+    const figure = view.getByLabelText(/^Price, /)
+    expect(String(figure.props.accessibilityLabel).replace(/\u00a0/g, ' ')).toContain(`Price, ${shownPrice}, Change, ${shownChange} (`)
+    // What is drawn is what is read out.
+    expect(figure).toHaveTextContent(shownPrice, { exact: false })
+    expect(figure).toHaveTextContent(shownChange, { exact: false })
+  })
+
   it('signs a positive change with a plus prefix, alongside color, not color alone', async () => {
     const { view } = await setup()
     expect(view.getByLabelText(/Change, \+\$1\.23/)).toBeOnTheScreen()
+  })
+
+  it('shows a reported percentage change even when no cash change was provided', async () => {
+    const { view } = await setup({ state: { status: 'loaded', data: { ...quote, change: null } } })
+    expect(view.getByLabelText(/Change, \+0\.45%/)).toBeOnTheScreen()
+    expect(view.getByText('+0.45%', { includeHiddenElements: true })).toBeOnTheScreen()
+  })
+
+  it('lets price history retry independently of the current quote', async () => {
+    const onRetryHistory = jest.fn()
+    const { view, props } = await setup({
+      priceChart: { state: { status: 'error' }, period: '1Y', onSelectPeriod: jest.fn(), onRetry: onRetryHistory },
+    })
+    expect(view.getByText('Could not load price history')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryHistory).toHaveBeenCalledTimes(1)
+    expect(props.onRetry).not.toHaveBeenCalled()
   })
 
   it('signs a negative change using the native minus sign', async () => {
@@ -109,9 +140,11 @@ describe('AssetDetailScreen', () => {
   })
 
   it('shows a stale banner on refresh-error while keeping loaded data visible', async () => {
-    const { view } = await setup({ state: { status: 'refresh-error', data: quote } })
+    const { view, props } = await setup({ state: { status: 'refresh-error', data: quote } })
     expect(view.getByRole('alert')).toBeOnTheScreen()
     expect(view.getByText('AAPL')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('invokes onBack from the back action', async () => {

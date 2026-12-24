@@ -1,8 +1,7 @@
 {
   "expenseGroups": {
     "page": {
-      "title": "Grupos",
-      "description": "Comparte gastos con las personas con quienes gastas, mira quién debe a quién y salda cuentas."
+      "title": "Grupos"
     },
     "new": "Nuevo grupo",
     "archived-heading": "Archivados",
@@ -13,6 +12,9 @@
       "description": "Crea un grupo para un viaje, un piso compartido o un club de cenas, y luego divide transacciones con él."
     },
     "your-balance": {
+      "title": "Tu saldo",
+      "owed-label": "Te deben",
+      "owes-label": "Debes",
       "owed": "Te deben <amount></amount>",
       "owes": "Debes <amount></amount>",
       "settled": "Cuentas saldadas",

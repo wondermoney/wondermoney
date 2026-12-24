@@ -1,5 +1,6 @@
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
 import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
+import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
 
 import type { InstallmentDto } from './installments-contract'
 
@@ -23,7 +24,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export const amountTolerance = (amount: number): number => Math.max(1, Math.abs(amount) * 0.1)
 
 const dayNumber = (value: string): number => Math.round(Date.parse(`${value.slice(0, 10)}T00:00:00.000Z`) / DAY_MS)
-const cents = (amount: number): number => Math.round(Math.abs(amount) * 100)
+const cents = (amount: number): number => roundedHundredths(Math.abs(amount))
 const isoDay = (dayIndex: number): string => new Date(dayIndex * DAY_MS).toISOString().slice(0, 10)
 
 /** The transaction-list filters that search for an installment's charge. */
@@ -43,15 +44,25 @@ export type LinkableRow = Readonly<{
   transactionDate: string
   settlementAmount?: number | null
   editedSettlementAmount?: number | null
+  uneditedSettlementAmount?: number | null
   hidden?: boolean
   installment?: unknown
   description?: string | null
   transactionMerchantKey?: { name?: string | null } | null
 }>
 
+/** A bank correction limits the amount that can still pay an installment. */
+function paymentAmount(row: LinkableRow): number | null {
+  const amount = row.editedSettlementAmount ?? row.settlementAmount ?? null
+  const bank = row.uneditedSettlementAmount
+  if (amount === null || bank == null) return amount
+  const direction = Math.sign(amount)
+  return direction === Math.sign(bank) ? direction * Math.min(Math.abs(amount), Math.abs(bank)) : 0
+}
+
 /** A real, visible nonzero transaction that pays no installment yet. */
 export const isLinkableRow = (row: LinkableRow): boolean => {
-  const amount = row.editedSettlementAmount ?? row.settlementAmount
+  const amount = paymentAmount(row)
   return row.transactionKey > 0 && Number.isFinite(amount) && amount !== 0 && row.hidden !== true && !row.installment
 }
 
@@ -82,9 +93,9 @@ export function linkCandidates(
   const tolerance = amountTolerance(installment.amount)
   return rows
     .filter(isLinkableRow)
-    .filter((row) => includePositivePayments || (row.editedSettlementAmount ?? row.settlementAmount ?? 0) < 0)
+    .filter((row) => includePositivePayments || (paymentAmount(row) ?? 0) < 0)
     .map((row) => {
-      const amount = row.editedSettlementAmount ?? row.settlementAmount ?? 0
+      const amount = paymentAmount(row) ?? 0
       const amountInCents = cents(amount)
       const amountDifference = (amountInCents - cents(installment.amount)) / 100
       const day = localCalendarDay(row.transactionDate)

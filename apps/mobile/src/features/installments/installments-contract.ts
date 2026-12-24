@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { roundedHundredths as centsOf } from '@/lib/formatters/rounded-hundredths'
 
 /**
  * Installment plans on a credit card (`/v1/installment-plans`). A plan stores its schedule as rows
@@ -168,8 +169,6 @@ export function createDeleteInstallmentPlanEndpoint(planId: number) {
     schema: z.unknown(),
   })
 }
-
-const centsOf = (value: number): number => Math.round(value * 100)
 
 /** The largest purchase total the API accepts, in the account's currency. */
 export const MAX_PLAN_TOTAL = 1_000_000_000

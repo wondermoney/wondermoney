@@ -118,6 +118,7 @@ function WithholdingTables() {
             value={state.remuneration}
             onChange={(value) => update("remuneration", value)}
             min={0}
+            kind="amount"
             max={PAYROLL_LIMITS.grossMonthly}
             prefix="€"
             helpText={t(k("remunerationHelp"))}

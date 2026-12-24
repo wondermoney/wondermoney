@@ -1,16 +1,19 @@
 import type { TFunction } from 'i18next'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
+import { Amount } from '@/components/ui/amount'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn, pageColumn } from '@/components/ui/content-column'
+import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
@@ -18,7 +21,7 @@ import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import { formatTransactionDate, transactionDateEnd } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, transactionDateEnd, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
@@ -29,14 +32,28 @@ import { usePalette } from '@/theme/use-palette'
 import { FailureState, LoadingState } from '@/features/accounts/screen-states'
 
 import type { RecurringDetectionResult, RecurringMetadataInput } from './recurring-contract'
-import { shiftMonth } from './recurring-calendar'
+import { dayKey } from './recurring-calendar'
+import { RecurringMonthCalendar } from './recurring-month-calendar'
 import type { RecurringMutation } from './use-recurring-mutations'
 import type { RecurringAgendaGroup } from './recurring-calendar'
-import type { RecurringAgendaEntry, RecurringRowViewModel, RecurringSummaryViewModel } from './recurring-view-model'
+import type { RecurringRowViewModel, RecurringSummaryViewModel } from './recurring-view-model'
 
 export type RecurringViewState =
   | { status: 'loading' | 'error' | 'invalid-response' | 'access-transition' | 'no-account' }
-  | { status: 'loaded' | 'refresh-error'; rows: readonly RecurringRowViewModel[]; summary: RecurringSummaryViewModel | null; refreshing: boolean; itemsUnavailable?: boolean; summaryUnavailable?: boolean; agenda?: readonly RecurringAgendaGroup[]; agendaMonth?: string; agendaLoading?: boolean; agendaUnavailable?: boolean }
+  | {
+    status: 'loaded' | 'refresh-error'
+    rows: readonly RecurringRowViewModel[]
+    summary: RecurringSummaryViewModel | null
+    refreshing: boolean
+    itemsLoading?: boolean
+    itemsUnavailable?: boolean
+    summaryLoading?: boolean
+    summaryUnavailable?: boolean
+    agenda?: readonly RecurringAgendaGroup[]
+    agendaMonth?: string
+    agendaLoading?: boolean
+    agendaUnavailable?: boolean
+  }
 export type RecurringActionResult = 'success' | 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'mfa' | 'cancelled' | 'network' | 'invalid' | 'access' | 'category' | 'error'
 export type RecurringScanResult = RecurringActionResult | { status: 'success'; counts: RecurringDetectionResult }
 type CategoryOption = Readonly<{ id: number; name: string }>
@@ -63,13 +80,10 @@ const CADENCE_PER_MONTH: Record<string, number> = { weekly: 52 / 12, biweekly: 2
 const isCurrency = (value: string | null | undefined): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value)
 
 /**
- * Web's Bills & subscriptions (`accounts/recurring/recurring-client.tsx`) at
- * phone width, in the calm structure: the title with its help glyph and one
- * title-row glyph, "Scan again" (the screen's only secondary action, so its
- * own glyph rather than a one-item menu); the estimated monthly total as the
- * headline figure with "Last checked" as its status line, subscriptions, bills
- * and the review count as rows; then Needs review, Upcoming, Calendar, Category
- * impact and Payment history as open sections.
+ * Web's Bills & subscriptions (`accounts/recurring/recurring-client.tsx`) at phone width: the
+ * estimated monthly total, what it is made of and the categories it falls in; then what needs
+ * review, the next payments by date, the month's calendar and every recurring payment. "Scan
+ * again" is the title row's one glyph.
  */
 export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [], categoriesUnavailable = false, demoReadOnly = false, pending = null, scanNeedsRefresh = false, onScan, onConfirm, onDismiss, onRestore, onUpdate, onAgendaMonthChange }: Props) {
   const { hidden } = usePrivacyMode()
@@ -85,6 +99,8 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
   const scanLock = useRef(false)
   // The timeline's "after now" is fixed per mount, as web's server reference time.
   const [now] = useState(() => Date.now())
+  const today = dayKey(new Date(now))
+  const [selectedDay, setSelectedDay] = useState(today)
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
   const reviewY = useRef(0)
   const run = async (action: (() => Promise<RecurringActionResult>) | undefined) => {
@@ -103,7 +119,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
         <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.page}>
-              <PageHeader helpLabel={false} helpText={t('recurring.subtitle')} title={title} />
+              <PageHeader title={title} />
               <EmptyState
                 action={onAddAccount ? <Button icon="plus" label={t('accountsOverview.addAccount')} onPress={onAddAccount} /> : undefined}
                 message={t('recurring.noAccount.message')}
@@ -131,19 +147,26 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
     .sort((a, b) => b.occurrenceCount - a.occurrenceCount || a.name.localeCompare(b.name))
   const includedRows = rows.filter((row) => row.includedInSummary)
   const historyRows = rows.filter((row) => !(row.status === 'candidate' && row.needsReview))
-  const summaryCurrencies = summary?.currencyTotals.map((total) => total.currency).filter(isCurrency) ?? []
+  const activeCurrencyTotals = summary?.currencyTotals.filter((total) => total.count > 0) ?? []
+  const summaryCurrencies = activeCurrencyTotals.map((total) => total.currency).filter(isCurrency)
+  const hasUnknownCurrency = activeCurrencyTotals.some((total) => !isCurrency(total.currency))
   const itemCurrencies = [...new Set(rows.map((row) => row.currency).filter(isCurrency))]
-  const sharedCurrency = summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
+  const canRetryRead = scanNeedsRefresh || state.status === 'refresh-error' || state.itemsUnavailable || state.summaryUnavailable || state.agendaUnavailable
+  const showsSummary = summary !== null && (rows.length > 0 || state.itemsUnavailable)
+  const sharedCurrency = hasUnknownCurrency ? null : summaryCurrencies.length === 1 ? summaryCurrencies[0]! : itemCurrencies.length === 1 ? itemCurrencies[0]! : null
   const currencyOf = (row: RecurringRowViewModel) => (isCurrency(row.currency) ? row.currency : sharedCurrency)
   const agenda = state.agendaMonth ? (
     <Section title={t('recurring.calendar')} variant="open">
-      <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.calendarDescription')}</Text>
-      <Agenda
+      <RecurringMonthCalendar
         groups={state.agenda ?? []}
         loading={state.agendaLoading ?? false}
         locale={locale}
         month={state.agendaMonth}
-        onMonthChange={onAgendaMonthChange}
+        onMonthChange={(month) => onAgendaMonthChange?.(month)}
+        onSelectDay={setSelectedDay}
+        onToday={() => { setSelectedDay(today); onAgendaMonthChange?.(today.slice(0, 7)) }}
+        selectedDay={selectedDay}
+        today={today}
         unavailable={state.agendaUnavailable ?? false}
       />
     </Section>
@@ -155,12 +178,13 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
       actions.push(<Button accessibilityLabel={t('recurring.confirmMerchant', { merchant: row.name })} disabled={writesDisabled} key="confirm" label={t('recurring.confirm')} onPress={() => void run(onConfirm ? () => onConfirm(row.id) : undefined)} size="sm" />)
       actions.push(<Button accessibilityLabel={t('recurring.notRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.notRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="outline" />)
     } else if (row.status === 'confirmed') {
-      actions.push(<Button accessibilityLabel={t('recurring.markNotRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.markNotRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="outline" />)
+      actions.push(<Button accessibilityLabel={t('recurring.markNotRecurringMerchant', { merchant: row.name })} disabled={writesDisabled} key="dismiss" label={t('recurring.markNotRecurring')} onPress={() => setDismissRow(row)} size="sm" variant="ghost" />)
     } else if (row.status === 'dismissed') {
       actions.push(<Button accessibilityLabel={t('recurring.restoreMerchant', { merchant: row.name })} disabled={writesDisabled} key="restore" label={t('recurring.restore')} onPress={() => void run(onRestore ? () => onRestore(row.id) : undefined)} size="sm" variant="outline" />)
     }
     actions.push(<Button accessibilityLabel={t('recurring.edit')} disabled={writesDisabled} key="edit" label={t('recurring.edit')} onPress={() => setEditRow(row)} size="sm" variant="ghost" />)
-    return <View style={styles.rowActions}>{actions}</View>
+    // A quiet button's words start where the row's do.
+    return <View style={[styles.rowActions, row.status === 'confirmed' && styles.quietActions]}>{actions}</View>
   }
 
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
@@ -170,61 +194,64 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
       refreshControl={<RefreshControl onRefresh={() => void onRefresh()} refreshing={state.refreshing} tintColor={palette.primary} />}
     >
       <View style={styles.page}>
-        <PageHeader
-          action={rows.length > 0 ? (
-            <IconButton
-              accessibilityLabel={scanLabel}
-              disabled={scanDisabled}
-              icon="refresh-cw"
-              loading={scanBusy}
-              onPress={() => setScanConfirm(true)}
-              style={styles.overflow}
-            />
-          ) : undefined}
-          helpLabel={false}
-          helpText={t('recurring.subtitle')}
-          // With a summary the check time is the figure's status line instead.
-          provenance={rows.length > 0 && summary ? undefined : checkedLine}
-          title={title}
-        />
+        <View style={styles.lead}>
+          <PageHeader
+            action={rows.length > 0 ? (
+              <IconButton
+                accessibilityLabel={scanLabel}
+                disabled={scanDisabled}
+                icon="refresh-cw"
+                loading={scanBusy}
+                onPress={() => setScanConfirm(true)}
+                style={styles.overflow}
+              />
+            ) : undefined}
+            provenance={state.summaryLoading ? undefined : checkedLine}
+            title={title}
+          />
 
-        {state.status === 'refresh-error' || demoReadOnly || scanNeedsRefresh || state.itemsUnavailable || state.summaryUnavailable || scanResult || (result && result !== 'success') ? (
-          <View style={styles.notices}>
-            {state.status === 'refresh-error' ? <Notice action={<Button label={t('common.retry')} onPress={onRefresh} size="sm" variant="outline" />} message={t('recurring.stale')} /> : null}
-            {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
-            {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
-            {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
-            {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
-            {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
-            {result && result !== 'success' ? <Notice message={t(`recurring.actionResult.${result}`)} tone="destructive" /> : null}
-          </View>
-        ) : null}
+          {canRetryRead || demoReadOnly || scanResult || (result && result !== 'success') ? (
+            <View style={styles.notices}>
+              {state.status === 'refresh-error' ? <Notice message={t('recurring.stale')} /> : null}
+              {demoReadOnly ? <Notice message={t('recurring.demoReadOnly')} /> : null}
+              {scanNeedsRefresh ? <Notice message={t('recurring.scan.unknown')} tone="warning" /> : null}
+              {state.itemsUnavailable ? <Notice message={t('recurring.itemsUnavailable')} /> : null}
+              {state.summaryUnavailable ? <Notice message={t('recurring.summaryUnavailable')} /> : null}
+              {canRetryRead ? <Button label={t(scanNeedsRefresh ? 'common.refresh' : 'common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" /> : null}
+              {scanResult ? <View accessibilityLiveRegion="polite" accessible style={[styles.quiet, { borderColor: palette.border }]}><Text variant="meta">{t('recurring.scan.result', scanResult)}</Text></View> : null}
+              {result && result !== 'success' ? <Notice message={t(`recurring.actionResult.${result}`)} tone="destructive" /> : null}
+            </View>
+          ) : null}
+
+          {state.summaryLoading ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.summaryLoading')}</Text> : null}
+          {showsSummary ? (
+            <RecurringLead
+              currency={sharedCurrency}
+              locale={locale}
+              onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
+              summary={summary}
+            >
+              {includedRows.length > 0 ? <CategoryImpact currencyOf={currencyOf} locale={locale} rows={includedRows} /> : null}
+            </RecurringLead>
+          ) : null}
+        </View>
 
         {rows.length === 0 ? (
           <>
             {agenda}
-            <EmptyState
+            {state.itemsLoading ? (
+              <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('recurring.itemsLoading')}</Text>
+            ) : state.itemsUnavailable ? null : <EmptyState
               action={<Button disabled={scanDisabled} icon="refresh-cw" label={scanBusy ? scanLabel : t('recurring.detectRecurring')} loading={scanBusy} onPress={() => setScanConfirm(true)} />}
               message={t(summary?.lastDetectedAt ? 'recurring.emptyScannedDescription' : 'recurring.emptyDescription')}
               title={t('recurring.emptyTitle')}
-            />
+            />}
           </>
         ) : (
           <>
-            {summary ? (
-              <SummaryStats
-                checkedLine={checkedLine}
-                currency={sharedCurrency}
-                locale={locale}
-                onReview={reviewRows.length > 0 ? () => scrollRef.current?.scrollTo({ y: reviewY.current, animated: true }) : undefined}
-                summary={summary}
-              />
-            ) : null}
-
             {reviewRows.length > 0 ? (
               <View onLayout={(event) => { reviewY.current = event.nativeEvent.layout.y }}>
-                <Section title={t('recurring.needsReviewTitle')} variant="open">
-                  <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.reviewQueueDescription')}</Text>
+                <Section aside={new Intl.NumberFormat(locale).format(reviewRows.length)} title={t('recurring.needsReviewTitle')} variant="open">
                   <List>
                     {reviewRows.map((row, index) => {
                       const fallback = row.amount ?? row.averageAmount ?? row.lastAmount
@@ -234,13 +261,12 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
                         : t('recurring.usuallyPerCharge', { amount: money(fallback, currency, locale, hidden) })
                       return (
                         <ListRow
-                          badge={<StatusBadge row={row} />}
                           density="comfortable"
                           figure={<RecurringAmount currency={currency} locale={locale} row={row} />}
-                          leading={<EntityMark initials={row.name} />}
+                          leading={<RecurringMark row={row} />}
                           figureMeta={<Text tone="muted" variant="label">{t('recurring.paymentsSeen', { count: row.occurrenceCount })}</Text>}
                           key={row.id}
-                          meta={[[typeLabel(row, t), cadenceLabel(row, t), usually].filter(Boolean).join(' · ')]}
+                          meta={[describe(row, t, locale), usually]}
                           separated={index > 0}
                           title={row.name}
                         >
@@ -254,31 +280,25 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
             ) : null}
 
             <Section title={t('recurring.upcoming')} variant="open">
-              <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.timelineDescription')}</Text>
               <Upcoming currencyOf={currencyOf} locale={locale} now={now} rows={includedRows} />
             </Section>
 
             {agenda}
 
-            <Section title={t('recurring.categoryImpact')} variant="open">
-              <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.categoryImpactDescription')}</Text>
-              <CategoryImpact currencyOf={currencyOf} locale={locale} rows={includedRows} />
-            </Section>
-
             {historyRows.length > 0 ? (
-              <Section title={t('recurring.paymentHistory')} variant="open">
-                <Text style={styles.sectionNote} tone="muted" variant="meta">{t('recurring.tableDescription')}</Text>
+              <Section title={t('recurring.allRecurringPayments')} variant="open">
                 <List>
                   {historyRows.map((row, index) => (
                     <ListRow
-                      badge={<StatusBadge row={row} />}
+                      badge={row.status === 'confirmed' ? undefined : <StatusBadge row={row} />}
                       density="comfortable"
                       figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
-                      leading={<EntityMark initials={row.name} />}
+                      figureMeta={<Text tone="muted" variant="label">{cadenceLabel(row, t)}</Text>}
                       key={row.id}
+                      leading={<RecurringMark row={row} />}
                       meta={[
-                        [row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized'), row.accountName].filter(Boolean).join(' · '),
-                        [typeLabel(row, t), cadenceLabel(row, t), row.status === 'unknown' ? t('recurring.status.unknown') : null].filter(Boolean).join(' · '),
+                        [typeLabel(row, t), row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized')].join(', '),
+                        row.status === 'unknown' ? t('recurring.status.unknown') : null,
                       ]}
                       separated={index > 0}
                       title={row.name}
@@ -304,6 +324,8 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
 }
 
 const typeLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.type.${row.type}`)
+/** What it is and how often it comes: "Bill, monthly". */
+const describe = (row: RecurringRowViewModel, t: TFunction, locale: string) => `${typeLabel(row, t)}, ${cadenceLabel(row, t).toLocaleLowerCase(locale)}`
 const cadenceLabel = (row: RecurringRowViewModel, t: TFunction) => t(`recurring.cadence.${row.cadence}`)
 
 function money(value: number, currency: string | null, locale: string, hidden: boolean) {
@@ -323,23 +345,27 @@ function formatDate(value: string | null, locale: string) {
 }
 
 /** Web's `RecurringAmountDisplay`: the fixed amount, the min–max range, or the average / last charge. */
-function amountText(row: RecurringRowViewModel, currency: string | null, locale: string, hidden: boolean): string | null {
+function amountRange(row: RecurringRowViewModel): Readonly<{ min: number; max: number }> | null {
+  const single = (value: number | null) => (value === null ? null : { min: value, max: value })
   const type = row.amountType === 'unknown'
     ? (row.amountMin !== null || row.amountMax !== null ? 'variable' : row.amount !== null ? 'fixed' : null)
     : row.amountType
-  if (type === 'fixed') {
-    const value = row.amount ?? row.averageAmount ?? row.lastAmount
-    return value === null ? null : money(value, currency, locale, hidden)
-  }
-  if (row.amountMin !== null && row.amountMax !== null) return formatRange(row.amountMin, row.amountMax, currency, locale, hidden)
-  const fallback = row.averageAmount ?? row.lastAmount
-  return fallback === null ? null : money(fallback, currency, locale, hidden)
+  if (type === 'fixed') return single(row.amount ?? row.averageAmount ?? row.lastAmount)
+  if (row.amountMin !== null && row.amountMax !== null) return { min: row.amountMin, max: row.amountMax }
+  return single(row.averageAmount ?? row.lastAmount)
+}
+
+/** An amount, or the two ends it falls between when the charge varies. */
+function AmountRange({ min, max, currency, locale, size }: { min: number; max: number; currency: string | null; locale: string; size: 'amount' | 'amountBase' | 'amountLarge' }) {
+  const { hidden } = usePrivacyMode()
+  return min === max
+    ? <Amount currency={isCurrency(currency) ? currency : null} locale={locale} size={size} value={min} />
+    : <Text align="right" variant={size}>{formatRange(min, max, currency, locale, hidden)}</Text>
 }
 
 function RecurringAmount({ row, currency, locale }: { row: RecurringRowViewModel; currency: string | null; locale: string }) {
-  const { hidden } = usePrivacyMode()
-  const text = amountText(row, currency, locale, hidden)
-  return <Text align="right" tone={text ? 'default' : 'muted'} variant="amount">{text ?? '—'}</Text>
+  const range = amountRange(row)
+  return range ? <AmountRange {...range} currency={currency} locale={locale} size="amountBase" /> : <Text align="right" tone="muted" variant="amountBase">—</Text>
 }
 
 /** Web's `RecurringStatusBadge`: neutral for confirmed and detected, amber for needs review. */
@@ -351,193 +377,121 @@ function StatusBadge({ row }: { row: RecurringRowViewModel }) {
   return <Badge label={t(`recurring.badge.${key}`)} tone={tone} />
 }
 
+/** Web's `RecurringTile`: the payment's category, or what kind of payment it is when it has none. */
+function RecurringMark({ row }: { row: RecurringRowViewModel }) {
+  return row.categoryMark ? <EntityMark icon={row.categoryMark} /> : <EntityMark glyph={row.type === 'bill' ? 'receipt-text' : 'repeat'} />
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.fact}>
       <Text tone="muted" variant="label">{label}</Text>
-      <Text variant="amount">{value}</Text>
+      <Text variant="label">{value}</Text>
     </View>
   )
 }
 
 /**
- * Web's `RecurringSummaryCards` in the calm structure: the estimated monthly
- * total leads as the headline figure (a range when the charges vary, which a
- * single figure can't hold, so it is set in the same mono face), with "Last
- * checked" as its status line; subscriptions, bills and the review count
- * follow as flat rows. The review row scrolls to the queue while anything waits.
+ * Web's `RecurringLead`: what bills and subscriptions cost a month (a range when the charges
+ * vary), what that is made of, and the categories it falls in (`children`). Charges in several
+ * currencies, or with none, have no honest sum: each currency gets its own figure instead. The
+ * review count scrolls to the queue.
  */
-function SummaryStats({ summary, currency, locale, onReview, checkedLine }: { summary: RecurringSummaryViewModel; currency: string | null; locale: string; onReview?: () => void; checkedLine: string }) {
+function RecurringLead({ summary, currency, locale, onReview, children }: { summary: RecurringSummaryViewModel; currency: string | null; locale: string; onReview?: () => void; children?: React.ReactNode }) {
   const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
-  const currencies = summary.currencyTotals
-  if (currencies.length > 1) {
-    return (
-      <View style={styles.summaryBlock}>
-        <LeadLabel label={t('recurring.monthlyEstimate')} status={checkedLine} />
-        <List>
-          {currencies.map((total, index) => (
-            <ListRow
-              density="comfortable"
-              figure={<SummaryFigure>{formatRange(total.monthlyMinTotal, total.monthlyMaxTotal, total.currency, locale, hidden)}</SummaryFigure>}
-              key={total.currency}
-              separated={index > 0}
-              title={t('recurring.currencyTotal', { currency: total.currency, count: total.count })}
-            />
-          ))}
-        </List>
-        <Text tone="muted" variant="meta">{t('recurring.mixedCurrencyNote')}</Text>
-      </View>
-    )
-  }
-  const range = (min: number, max: number) => <SummaryFigure>{formatRange(min, max, currency, locale, hidden)}</SummaryFigure>
+  const currencies = summary.currencyTotals.filter((total) => total.count > 0)
+  const separate = currencies.length > 1 || currencies.some((total) => !isCurrency(total.currency))
   const none = currencies.length === 0 && summary.monthlyMaxTotal === 0
-  const fixedTotal = !none && summary.monthlyMinTotal === summary.monthlyMaxTotal && isCurrency(currency)
+  const range = (min: number, max: number, code: string | null) => <AmountRange currency={code} locale={locale} max={max} min={min} size="amountLarge" />
+  const review = summary.needsReviewCount > 0 ? (
+    <LeadStat label={t('recurring.needsReviewTitle')}>
+      <Pressable
+        accessibilityLabel={`${t('recurring.reviewActionLabel')}, ${summary.needsReviewCount}`}
+        accessibilityRole="button"
+        disabled={!onReview}
+        hitSlop={{ top: 24, bottom: 8, left: 8, right: 24 }}
+        onPress={onReview}
+      >
+        <Text style={onReview ? styles.underline : undefined} tone="warning" variant="amountLarge">{new Intl.NumberFormat(locale).format(summary.needsReviewCount)}</Text>
+      </Pressable>
+    </LeadStat>
+  ) : null
   return (
-    <View style={styles.summaryBlock} testID="recurring-summary">
-      {fixedTotal ? (
-        <HeadlineFigure
-          currency={currency}
-          footer={<Text tone="muted" variant="meta">{t('recurring.estimateHint')}</Text>}
-          label={t('recurring.monthlyEstimate')}
-          labelIsHeader
-          locale={locale}
-          size="md"
-          status={{ label: checkedLine }}
-          value={summary.monthlyMaxTotal}
-        />
-      ) : (
-        <View style={styles.lead}>
-          <LeadLabel label={t('recurring.monthlyEstimate')} status={checkedLine} />
-          <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} tone={none ? 'muted' : 'default'} variant="figure">
+    <View style={styles.summary} testID="recurring-summary">
+      <View style={styles.figure}>
+        {separate ? null : !none && summary.monthlyMinTotal === summary.monthlyMaxTotal ? (
+          <HeadlineFigure currency={currency} locale={locale} value={summary.monthlyMaxTotal} />
+        ) : (
+          // Two figures where the other pages have one, so each is smaller.
+          <Text adjustsFontSizeToFit minimumFontScale={0.5} numberOfLines={1} tone={none ? 'muted' : 'default'} variant="figure">
             {none ? '—' : formatRange(summary.monthlyMinTotal, summary.monthlyMaxTotal, currency, locale, hidden)}
           </Text>
-          <Text tone="muted" variant="meta">{t('recurring.estimateHint')}</Text>
-        </View>
-      )}
-      <List>
-        <ListRow density="comfortable" figure={range(summary.subscriptionMinTotal, summary.subscriptionMaxTotal)} title={t('recurring.subscriptions')} />
-        <ListRow density="comfortable" figure={range(summary.billMinTotal, summary.billMaxTotal)} separated title={t('recurring.bills')} />
-        <ListRow
-          accessibilityLabel={summary.needsReviewCount > 0 && onReview ? t('recurring.reviewActionLabel') : undefined}
-          density="comfortable"
-          figure={<SummaryFigure>{new Intl.NumberFormat(locale).format(summary.needsReviewCount)}</SummaryFigure>}
-          onPress={summary.needsReviewCount > 0 ? onReview : undefined}
-          separated
-          title={t('recurring.needsReviewTitle')}
-        />
-      </List>
-    </View>
-  )
-}
-
-/** The figure's label row as `HeadlineFigure` draws it: the label, a muted dot, then the status words. */
-function LeadLabel({ label, status }: { label: string; status: string }) {
-  const palette = usePalette()
-  return (
-    <View style={styles.leadLabel}>
-      <Text accessibilityRole="header" variant="subheading">{label}</Text>
-      <View style={styles.status}>
-        <View accessible={false} style={[styles.statusDot, { backgroundColor: palette.mutedForeground }]} />
-        <Text tone="muted" variant="meta">{status}</Text>
+        )}
+        <Text tone="muted" variant="meta">{t('recurring.monthlyEstimate')}</Text>
+        <Text tone="muted" variant="label">{t('recurring.estimateHint')}</Text>
       </View>
+      <LeadStats>
+        {separate ? currencies.map((total) => (
+          <LeadStat key={total.currency} label={isCurrency(total.currency) ? total.currency : t('recurring.currencyUnavailable')}>
+            {isCurrency(total.currency) || total.count === 1 ? range(total.monthlyMinTotal, total.monthlyMaxTotal, total.currency) : <Text tone="muted" variant="amountLarge">—</Text>}
+          </LeadStat>
+        )) : (
+          <>
+            <LeadStat label={t('recurring.subscriptions')}>{range(summary.subscriptionMinTotal, summary.subscriptionMaxTotal, currency)}</LeadStat>
+            <LeadStat label={t('recurring.bills')}>{range(summary.billMinTotal, summary.billMaxTotal, currency)}</LeadStat>
+          </>
+        )}
+        {review}
+      </LeadStats>
+      {children}
     </View>
   )
 }
 
-function SummaryFigure({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
-  return <Text align="right" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} tone={muted ? 'muted' : 'default'} variant="amount">{children}</Text>
-}
+const UPCOMING_SHOWN = 6
 
 /**
- * Web's `RecurringUpcomingTimeline`: included series still to come, soonest first, on a dotted
- * rail. A date-only expected date stays until its own day is over on the device's calendar.
+ * Web's `RecurringUpcomingTimeline`: the next payments, soonest first: the day, what it is and how
+ * much. A date-only expected date stays until its own day is over on the device's calendar.
  */
 function Upcoming({ rows, currencyOf, locale, now }: { rows: readonly RecurringRowViewModel[]; currencyOf: (row: RecurringRowViewModel) => string | null; locale: string; now: number }) {
-  const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
-  const palette = usePalette()
+  const [showAll, setShowAll] = useState(false)
   const upcoming = rows
     .filter((row) => row.nextExpectedAt && transactionDateEnd(row.nextExpectedAt).getTime() > now)
-    .sort((a, b) => Date.parse(a.nextExpectedAt!) - Date.parse(b.nextExpectedAt!))
-  if (upcoming.length === 0) return <Text style={styles.emptyLine} tone="muted" variant="meta">{t('recurring.upcomingEmpty')}</Text>
+    .sort((a, b) => transactionDisplayDate(a.nextExpectedAt!).getTime() - transactionDisplayDate(b.nextExpectedAt!).getTime())
+  const more = upcoming.length - UPCOMING_SHOWN
+  if (upcoming.length === 0) return <Text tone="muted" variant="meta">{t('recurring.upcomingEmpty')}</Text>
   return (
     <View>
-      {upcoming.map((row, index) => (
-        <View accessible key={row.id} style={styles.timelineRow}>
-          <View style={styles.rail}>
-            <View style={[styles.dot, { backgroundColor: palette.primary }]} />
-            {index < upcoming.length - 1 ? <View style={[styles.railLine, { backgroundColor: palette.border }]} /> : null}
-          </View>
-          <View style={styles.timelineBody}>
-            <View style={styles.inline}>
-              <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{row.name}</Text>
-              <StatusBadge row={row} />
-            </View>
-            <Text tone="muted" variant="meta">
-              {`${t('recurring.expectedAround')} ${formatDate(row.nextExpectedAt, locale)} · ${amountText(row, currencyOf(row), locale, hidden) ?? '—'}`}
-            </Text>
-          </View>
-        </View>
-      ))}
-    </View>
-  )
-}
-
-/**
- * Web's month calendar as a phone agenda: one month at a time, the bills grouped under the day
- * they fall on, each with its paid, due, overdue or projected state.
- */
-function Agenda({ month, groups, loading, unavailable, locale, onMonthChange }: { month: string; groups: readonly RecurringAgendaGroup[]; loading: boolean; unavailable: boolean; locale: string; onMonthChange?: (month: string) => void }) {
-  const { hidden } = usePrivacyMode()
-  const { t } = useTranslation()
-  const [year, monthIndex] = [Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1]
-  const label = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, monthIndex, 1))
-  return (
-    <View>
-      <View style={styles.monthNav}>
-        <IconButton accessibilityLabel={t('recurring.calendarPreviousMonth')} icon="chevron-left" onPress={() => onMonthChange?.(shiftMonth(month, -1))} />
-        <Text variant="metaStrong">{label}</Text>
-        <IconButton accessibilityLabel={t('recurring.calendarNextMonth')} icon="chevron-right" onPress={() => onMonthChange?.(shiftMonth(month, 1))} />
-      </View>
-      {loading ? (
-        <Text style={styles.emptyLine} tone="muted" variant="meta">{t('recurring.calendarLoading')}</Text>
-      ) : unavailable ? (
-        <Text style={styles.emptyLine} tone="muted" variant="meta">{t('recurring.calendarUnavailable')}</Text>
-      ) : groups.length === 0 ? (
-        <Text style={styles.emptyLine} tone="muted" variant="meta">{t('recurring.calendarEmpty')}</Text>
-      ) : groups.map((group) => (
-        <View key={group.day} style={styles.agendaGroup}>
-          <Text tone="muted" variant="label">{formatTransactionDate(`${group.day}T00:00:00.000Z`, locale, { day: 'numeric', month: 'short', weekday: 'short' })}</Text>
-          {group.entries.map((entry) => (
-            <View key={entry.key} style={styles.agendaRow}>
-              <View style={styles.inline}>
-                <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{entry.name}</Text>
-                <OccurrenceBadge status={entry.status} />
+      <List testID="recurring-upcoming">
+        {(showAll ? upcoming : upcoming.slice(0, UPCOMING_SHOWN)).map((row, index) => (
+          <ListRow
+            density="comfortable"
+            figure={<RecurringAmount currency={currencyOf(row)} locale={locale} row={row} />}
+            key={row.id}
+            leading={(
+              <View style={styles.dated}>
+                <DateBlock date={transactionDisplayDate(row.nextExpectedAt!)} />
+                <RecurringMark row={row} />
               </View>
-              {entry.installment ? <Text tone="muted" variant="label">{t('installments.badgeLabel', { number: entry.installment.number, total: entry.installment.count })}</Text> : null}
-              <Text variant="amount">{entry.amount === null || !isCurrency(entry.currency) ? '—' : money(entry.amount, entry.currency, locale, hidden)}</Text>
-            </View>
-          ))}
-        </View>
-      ))}
+            )}
+            meta={[describe(row, t, locale)]}
+            separated={index > 0}
+            title={row.name}
+          />
+        ))}
+      </List>
+      {more > 0 ? <Button label={showAll ? t('recurring.showLess') : t('recurring.showMore', { count: more })} onPress={() => setShowAll((shown) => !shown)} style={styles.hug} variant="link" /> : null}
     </View>
   )
-}
-
-/** Web's occurrence badge: paid is neutral, due amber, overdue red, projected quiet. */
-function OccurrenceBadge({ status }: { status: RecurringAgendaEntry['status'] }) {
-  const { t } = useTranslation()
-  if (status === 'unknown') return null
-  const tone: BadgeTone = status === 'overdue' ? 'destructive' : status === 'due' ? 'warning' : status === 'paid' ? 'secondary' : 'muted'
-  return <Badge label={t(`recurring.occurrenceStatus.${status}`)} tone={tone} />
 }
 
 /** Web's `RecurringCategoryImpact`: each category's monthly-normalised range and its share of the total. */
 function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly RecurringRowViewModel[]; currencyOf: (row: RecurringRowViewModel) => string | null; locale: string }) {
-  const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
-  const groups = new Map<string, { label: string; min: number; max: number; count: number; currency: string | null }>()
+  const groups = new Map<string, { label: string; min: number; max: number; count: number; currency: string | null; mark: RecurringRowViewModel['categoryMark'] }>()
   for (const row of rows) {
     const currency = currencyOf(row)
     const key = `${row.categoryId ?? row.categoryName ?? 'uncategorized'}::${currency ?? 'unknown'}`
@@ -545,32 +499,36 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
     const base = row.amountMin !== null && row.amountMax !== null
       ? { min: Math.min(row.amountMin, row.amountMax), max: Math.max(row.amountMin, row.amountMax) }
       : { min: row.amount ?? row.averageAmount ?? row.lastAmount ?? 0, max: row.amount ?? row.averageAmount ?? row.lastAmount ?? 0 }
-    const group = groups.get(key) ?? { label: row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized'), min: 0, max: 0, count: 0, currency }
+    const group = groups.get(key) ?? { label: row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized'), min: 0, max: 0, count: 0, currency, mark: row.categoryMark }
     group.min += base.min * multiplier
     group.max += base.max * multiplier
     group.count += 1
     groups.set(key, group)
   }
   const sorted = [...groups.values()].sort((a, b) => b.min + b.max - (a.min + a.max))
-  if (sorted.length === 0) return <Text style={styles.emptyLine} tone="muted" variant="meta">{t('recurring.categoryImpactEmpty')}</Text>
   const totals = new Map<string, number>()
   for (const group of sorted) totals.set(group.currency ?? 'unknown', (totals.get(group.currency ?? 'unknown') ?? 0) + (group.min + group.max) / 2)
   return (
     <View style={styles.impact}>
+      <Text accessibilityRole="header" tone="muted" variant="meta">{t('recurring.categoryImpact')}</Text>
       {sorted.map((group) => {
         const total = totals.get(group.currency ?? 'unknown') ?? 0
         const share = total > 0 ? ((group.min + group.max) / 2 / total) * 100 : 0
         const rounded = Math.round(share * 10) / 10
         return (
-          <View key={`${group.label}-${group.currency}`} style={styles.impactRow}>
-            <View style={styles.inline}>
-              <View style={styles.shrink}>
-                <Text numberOfLines={1} variant="metaStrong">{group.label}</Text>
-                <Text tone="muted" variant="label">{`${t('recurring.paymentCount', { count: group.count })} · ${t('recurring.shareOfTotal', { percentage: rounded })}`}</Text>
+          <View accessible key={`${group.label}-${group.currency}`} style={styles.impactRow}>
+            {group.mark ? <EntityMark icon={group.mark} /> : <EntityMark glyph="tag" />}
+            <View style={styles.impactBody}>
+              <View style={styles.inline}>
+                <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{group.label}</Text>
+                <AmountRange currency={group.currency} locale={locale} max={group.max} min={group.min} size="amount" />
               </View>
-              <Text variant="amount">{formatRange(group.min, group.max, group.currency, locale, hidden)}</Text>
+              <ProgressBar height={6} track="border" value={share} />
+              <View style={styles.inline}>
+                <Text tone="muted" variant="label">{t('recurring.paymentCount', { count: group.count })}</Text>
+                <Text tone="muted" variant="label">{t('recurring.shareOfTotal', { percentage: new Intl.NumberFormat(locale).format(rounded) })}</Text>
+              </View>
             </View>
-            <ProgressBar value={share} />
           </View>
         )
       })}
@@ -739,30 +697,21 @@ const styles = StyleSheet.create({
   overflow: { marginRight: -11, marginVertical: -6 },
   notices: { gap: themeTokens.spacing[2] },
   quiet: { borderWidth: 1, borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4] },
-  summaryBlock: { gap: themeTokens.spacing[4] },
-  lead: { gap: themeTokens.spacing[1] },
-  leadLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: 2 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  sectionNote: { marginTop: -themeTokens.spacing[2] },
+  lead: { gap: themeTokens.spacing[4] },
+  summary: { gap: themeTokens.spacing[5] },
+  figure: { gap: themeTokens.spacing[1] },
+  underline: { textDecorationLine: 'underline' },
+  dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  hug: { alignSelf: 'flex-start' },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[3] },
-  facts: { flexDirection: 'row', gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[3] },
-  fact: { flex: 1, gap: 2 },
-  emptyLine: { paddingVertical: themeTokens.spacing[4] },
-  timelineRow: { flexDirection: 'row', gap: themeTokens.spacing[4] },
-  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
-  agendaGroup: { gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[4] },
-  agendaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  rail: { alignItems: 'center', paddingTop: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  railLine: { width: 1, flex: 1, minHeight: 32, marginTop: themeTokens.spacing[2] },
-  timelineBody: { flex: 1, gap: themeTokens.spacing[1], paddingBottom: themeTokens.spacing[4] },
+  quietActions: { marginTop: themeTokens.spacing[1], marginBottom: -themeTokens.spacing[2], marginLeft: -themeTokens.spacing[3] },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[1], marginTop: themeTokens.spacing[2] },
+  fact: { flexDirection: 'row', gap: themeTokens.spacing[1] },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   shrink: { flexShrink: 1 },
-  impact: { gap: themeTokens.spacing[4] },
-  impactRow: { gap: themeTokens.spacing[2] },
-  track: { height: 8, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: themeTokens.radius.pill },
+  impact: { gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[2] },
+  impactRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  impactBody: { flex: 1, gap: themeTokens.spacing[2] },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 20, justifyContent: 'center', padding: themeTokens.spacing[6] },
   dialog: { width: '100%', maxWidth: 520, alignSelf: 'center', borderWidth: 1, borderRadius: themeTokens.radius.xl, padding: themeTokens.spacing[6], gap: themeTokens.spacing[3] },
   dialogActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[2] },

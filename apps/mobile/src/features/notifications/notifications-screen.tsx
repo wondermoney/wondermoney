@@ -27,6 +27,9 @@ export type NotificationsViewState =
 /** The push section, present only when the server has push on (`features.push`). */
 export type PushSectionState = Readonly<{
   preferences: PushPreferencesDto | null
+  loadFailed: boolean
+  refreshing: boolean
+  onRetry: () => void
   saving: boolean
   failure: 'denied' | 'unavailable' | 'error' | null
   test: 'idle' | 'sending' | 'sent' | 'no-device' | 'error'
@@ -61,10 +64,10 @@ export function NotificationsScreen({
   const palette = usePalette()
 
   if (state.status === 'access-transition') return null
-  if (state.status === 'loading') {
+  if (state.status === 'loading' && !push) {
     return <SelfLoading label={t('notifications.loading')} backLabel={t('self.back')} onBack={onBack} palette={palette} section="notifications" />
   }
-  if (state.status === 'error') {
+  if (state.status === 'error' && !push) {
     return (
       <SelfFailure
         title={t('notifications.loadError.title')}
@@ -84,34 +87,47 @@ export function NotificationsScreen({
   return (
     <SettingsPage backLabel={t('self.back')} onBack={onBack} section="notifications">
       <SettingsSection first title={t('notifications.title')} description={t('notifications.description')}>
-        {state.refreshFailed ? (
-          <SelfStaleBanner
-            message={t('notifications.refreshWarning.description')}
-            retryLabel={t('notifications.retry')}
-            refreshing={state.refreshing}
-            onRetry={onRetry}
+        {state.status === 'loaded' ? (
+          <>
+            {state.refreshFailed ? (
+              <SelfStaleBanner
+                message={t('notifications.refreshWarning.description')}
+                retryLabel={t('notifications.retry')}
+                refreshing={state.refreshing}
+                onRetry={onRetry}
+              />
+            ) : null}
+            {saving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('notifications.saving')}</Text> : null}
+            {saveFailure ? <SettingsNotice alert message={t('notifications.saveError')} tone="destructive" /> : null}
+
+            <View style={[styles.list, { borderColor: palette.border }]}>
+              {state.rows.map((row, index) => (
+                <StreamToggleRow
+                  key={row.stream}
+                  row={row}
+                  disabled={saving || !row.view.canChange}
+                  separated={index > 0}
+                  onToggle={(next) => onToggleStream(row.stream, next)}
+                />
+              ))}
+            </View>
+
+            <View style={[styles.list, { borderColor: palette.border }]}>
+              <MarketingOptOutRow optedOut={state.marketingOptOut} disabled={saving} onToggle={onToggleMarketingOptOut} />
+            </View>
+
+            <Text tone="muted" variant="meta">{t('notifications.dataContext')}</Text>
+          </>
+        ) : state.status === 'loading' ? (
+          <Text accessibilityRole="progressbar" tone="muted" variant="label">{t('notifications.loading')}</Text>
+        ) : (
+          <SettingsNotice
+            action={<Button label={t('notifications.retry')} onPress={() => void onRetry()} size="sm" variant="outline" />}
+            alert
+            message={t('notifications.loadError.description')}
+            title={t('notifications.loadError.title')}
           />
-        ) : null}
-        {saving ? <Text accessibilityRole="alert" tone="muted" variant="label">{t('notifications.saving')}</Text> : null}
-        {saveFailure ? <SettingsNotice alert message={t('notifications.saveError')} tone="destructive" /> : null}
-
-        <View style={[styles.list, { borderColor: palette.border }]}>
-          {state.rows.map((row, index) => (
-            <StreamToggleRow
-              key={row.stream}
-              row={row}
-              disabled={saving || !row.view.canChange}
-              separated={index > 0}
-              onToggle={(next) => onToggleStream(row.stream, next)}
-            />
-          ))}
-        </View>
-
-        <View style={[styles.list, { borderColor: palette.border }]}>
-          <MarketingOptOutRow optedOut={state.marketingOptOut} disabled={saving} onToggle={onToggleMarketingOptOut} />
-        </View>
-
-        <Text tone="muted" variant="meta">{t('notifications.dataContext')}</Text>
+        )}
       </SettingsSection>
       {push ? <PushSection push={push} /> : null}
     </SettingsPage>
@@ -159,6 +175,14 @@ function PushSection({ push }: { push: PushSectionState }) {
   const { preferences } = push
   return (
     <SettingsSection title={t('notifications.push.title')} description={t('notifications.push.description')} testID="push-notifications">
+      {push.loadFailed ? (
+        <SelfStaleBanner
+          message={t('notifications.push.loadError')}
+          onRetry={push.onRetry}
+          refreshing={push.refreshing}
+          retryLabel={t('common.retry')}
+        />
+      ) : null}
       {push.failure ? <SettingsNotice alert message={t(PUSH_FAILURE_KEY[push.failure])} tone={push.failure === 'error' ? 'destructive' : 'default'} /> : null}
       {preferences ? (
         <View style={[styles.list, { borderColor: palette.border }]}>

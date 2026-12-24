@@ -3,6 +3,7 @@ import {
   formatNumericInput,
   isNumericDraft,
   parseNumericInput,
+  roundAmount,
   sanitizeNumericInput,
   separatorOf,
   stepNumericValue,
@@ -153,5 +154,34 @@ describe("stepNumericValue", () => {
   it("starts an empty field at min, or 0 without one", () => {
     expect(stepNumericValue(Number.NaN, 1, { min: 1, step: 1 })).toBe(1);
     expect(stepNumericValue(Number.NaN, -1, { step: 10 })).toBe(0);
+  });
+});
+
+describe("roundAmount", () => {
+  it.each([
+    [83.375, 83.38],
+    [1.125, 1.13],
+    [1.005, 1.01],
+    [-1.125, -1.13],
+    [0.0000001, 0],
+    [1234.567, 1234.57],
+    [12.5, 12.5],
+    [1500, 1500],
+    [1e21, 1e21],
+  ])("rounds %d to the cent, %d", (value, expected) => {
+    expect(roundAmount(value)).toBe(expected);
+  });
+
+  it("keeps an empty field empty", () => {
+    expect(roundAmount(Number.NaN)).toBeNaN();
+  });
+
+  it("gives text that reads back as the same number", () => {
+    for (const value of [1000.5 / 12, 1 / 3, 999.999, 1234.565, 100000 / 7, 0.125, -83.375]) {
+      const amount = roundAmount(value);
+      for (const mark of [".", ","] as const) {
+        expect(parseNumericInput(formatNumericInput(amount, mark), { grouping: true })).toBe(amount);
+      }
+    }
   });
 });

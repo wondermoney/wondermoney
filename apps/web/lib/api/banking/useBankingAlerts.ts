@@ -33,6 +33,7 @@ export interface BankingAlert {
    * older than this field, which reads as `reconnect`.
    */
   action?: "fix-provider-application" | "reconnect";
+  reason?: "bank-not-responding";
 }
 
 export interface BankingAlertsResponse {

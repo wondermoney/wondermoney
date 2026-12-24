@@ -33,14 +33,14 @@ const SCHEDULED_FOR = '2026-08-01T09:00:00Z';
 describe('the monthly story, as the member who receives it sees the household', () => {
   const db = useTestDatabase();
 
-  const now = new Date();
-  const monthsAgo = (months: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1));
+  /** Before both closes the story compares. */
+  const SPRING = new Date('2026-04-01T00:00:00Z');
 
-  /** An account holding `balance` since six months ago, so every net-worth history point counts it. */
+  /** An account holding `balance` since spring, so both closes of the story's net worth count it. */
   async function holding(em: EntityManager, account: Account, balance: number) {
     await em.getConnection().execute(
       'update "account" set "created_at" = ?, "balance" = ?, "appuser_currency_balance" = ?, "opening_balance" = ?, "opening_balance_date" = ? where "account_key" = ?',
-      [monthsAgo(6), balance, balance, balance, monthsAgo(6), account.accountKey],
+      [SPRING, balance, balance, balance, SPRING, account.accountKey],
     );
   }
 

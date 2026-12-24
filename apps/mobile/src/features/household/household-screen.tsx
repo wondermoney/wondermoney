@@ -118,6 +118,7 @@ function HouseholdLoaded({
   data,
   stale,
   onBack,
+  onRetry,
   onInvite,
   invitePending,
   onResendInvite,
@@ -133,7 +134,7 @@ function HouseholdLoaded({
   onLeave,
   leavePending,
   palette,
-}: Omit<HouseholdScreenProps, 'state' | 'onRetry'> & { data: HouseholdViewModel; stale: boolean; palette: Palette }) {
+}: Omit<HouseholdScreenProps, 'state'> & { data: HouseholdViewModel; stale: boolean; palette: Palette }) {
   const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<GrantableHouseholdRole>(DEFAULT_INVITE_ROLE)
@@ -235,7 +236,7 @@ function HouseholdLoaded({
   return (
     <SettingsPage backLabel={t('household.back')} onBack={onBack} section="household">
       <SettingsSection first title={t('household.title')} description={t('settings.household.description')}>
-        {stale ? <SettingsNotice alert message={t('household.stale')} /> : null}
+        {stale ? <SettingsNotice alert message={t('household.stale')} action={<Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" />} /> : null}
 
         <View style={styles.block}>
           <SettingsSubheading title={t('household.members.heading')} />

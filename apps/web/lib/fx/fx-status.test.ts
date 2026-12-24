@@ -54,6 +54,19 @@ test("a row converted at an old rate is provisional, with the rate's date", () =
   );
 });
 
+test("a row put in the user's currency at an old rate, or waiting to be, is still marked", () => {
+  const own = { appuserSettlementAmount: -25, from: "EUR" };
+  assert.deepEqual(
+    transactionFxView(
+      row({ ...own, fxStatus: "provisional", fxRateDate: "2026-10-01" }),
+    ),
+    { status: "provisional", rateDate: "2026-10-01" },
+  );
+  assert.deepEqual(transactionFxView(row({ ...own, fxStatus: "missing" })), {
+    status: "missing",
+  });
+});
+
 test("an account balance converts from the account's currency to its owner's", () => {
   assert.deepEqual(
     accountFxView({

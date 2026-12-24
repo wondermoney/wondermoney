@@ -1,7 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
+import { type AnalyticsEventProperties, ImportFunnel, recordPortfolioImportState } from '@wondermoney/shared/analytics'
+
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import type { AiNotUsedReason } from '@/features/imports/ai-not-used-reason'
+import { importFailureReason } from '@/features/imports/import-failure-analytics'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -16,6 +20,7 @@ import {
   createSuggestPortfolioImportColumnMappingEndpoint,
   createTriggerPortfolioImportParseEndpoint,
   type PortfolioImportAssetMappingDecision,
+  type PortfolioImportColumnMappingSuggestionDto,
   type PortfolioImportPreviewDto,
   portfolioImportAssetMappingsWriteSchema,
 } from './portfolio-import-contract'
@@ -34,7 +39,14 @@ export type PortfolioImportPhase =
   | { phase: 'review'; preview: PortfolioImportPreviewDto }
   | { phase: 'confirming'; preview: PortfolioImportPreviewDto }
   | { phase: 'succeeded'; preview: PortfolioImportPreviewDto }
-  | { phase: 'failed'; reason: PortfolioImportFailure }
+  | {
+      phase: 'failed'
+      reason: PortfolioImportFailure
+      /** AI would have matched the columns but was not asked; `retryMatch` asks again on the same upload. */
+      aiNotUsedReason?: AiNotUsedReason
+      /** This is the answer to a `retryMatch`. */
+      matchRetried?: boolean
+    }
 
 export type PortfolioImportFile = Readonly<{ uri: string; name: string }>
 
@@ -69,11 +81,27 @@ export type UsePortfolioImportOptions = Readonly<{
 
 const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-type ImportStep = 'commit' | 'mapping' | 'read' | 'review' | 'upload'
+class PollingTimedOutError extends Error {
+  constructor() {
+    super('Portfolio import polling timed out')
+    this.name = 'PollingTimedOutError'
+  }
+}
 
-/** `import_failed`, unless the person cancelled the request. */
-function recordImportFailed(step: ImportStep, reason: PortfolioImportFailure) {
-  if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'portfolio', format: 'broker_csv', step })
+type ImportStop = AnalyticsEventProperties<'import_failed'>
+/** The request in flight: what it was for decides how its refusal reads. */
+type ImportRequest = Parameters<typeof importFailureReason>[1]
+
+/** `import_failed` at the import's current step, unless the person cancelled the request. */
+function recordRequestFailed(funnel: ImportFunnel | null, error: unknown, at: ImportRequest) {
+  if (classifyFailure(error) === 'cancelled') return
+  const phase: ImportStop['phase'] = at === 'presign' || at === 'file_put' || at === 'import_start' ? at : undefined
+  funnel?.failed({ phase, reason: error instanceof PollingTimedOutError ? 'timeout' : importFailureReason(error, at) })
+}
+
+const UNMATCHED_REASONS: Readonly<Record<AiNotUsedReason, NonNullable<ImportStop['reason']>>> = {
+  ai_allowance_exhausted: 'allowance_exhausted',
+  email_verification_required: 'verification_required',
 }
 
 /**
@@ -84,7 +112,7 @@ function recordImportFailed(step: ImportStep, reason: PortfolioImportFailure) {
  * server-side (asset matching included), so only parsing and the final import need polling.
  *
  * Analytics follow web's funnel: `import_started` when the file is chosen, `import_mapped` once
- * its columns are known, `import_reviewed` on confirm, and `import_failed` with the step.
+ * its columns are known, `import_reviewed` on confirm, and `import_failed` with the step and why.
  */
 export function usePortfolioImport(portfolioId: number, options: UsePortfolioImportOptions = {}) {
   const { runtime, blockAccess } = useProductRuntime()
@@ -93,7 +121,10 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
   const [state, setState] = useState<PortfolioImportPhase>({ phase: 'idle' })
   const [resolvingAssetGroups, setResolvingAssetGroups] = useState(false)
   const sessionIdRef = useRef<number | null>(null)
+  /** What analytics was told of the file chosen last. */
+  const funnelRef = useRef<ImportFunnel | null>(null)
   const startedConfirmFor = useRef<number | null>(null)
+  const retryingMatch = useRef(false)
   const pollIntervalMs = options.pollIntervalMs ?? 2000
   const maxPollAttempts = options.maxPollAttempts ?? 60
   const wait = options.wait ?? defaultWait
@@ -107,7 +138,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       if (isDone(preview)) return preview
       await wait(pollIntervalMs)
     }
-    throw new Error('Portfolio import polling timed out')
+    throw new PollingTimedOutError()
   }, [maxPollAttempts, pollIntervalMs, runtime, wait])
 
   // A suggestion from a saved mapping or the column names is accepted like one from the model.
@@ -123,16 +154,32 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     }
   }, [runtime])
 
-  const fail = useCallback((error: unknown) => {
+  const fail = useCallback((error: unknown, aiNotUsedReason?: AiNotUsedReason) => {
     if (error instanceof ApiError) {
       if (error.code === 'mfa-required') blockAccess('mfa-required')
     }
-    setState({ phase: 'failed', reason: classifyFailure(error) })
+    setState({ phase: 'failed', reason: classifyFailure(error), aiNotUsedReason })
   }, [blockAccess])
 
+  const acceptSuggestion = useCallback(async (importSessionId: number, columnMapping: PortfolioImportColumnMappingSuggestionDto) => {
+    await runtime.apiClient.write(createConfirmPortfolioImportColumnMappingEndpoint(importSessionId), {
+      body: columnMappingWriteFromSuggestion(columnMapping),
+      commit: () => undefined,
+    })
+    const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
+    if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
+    if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
+      setState({ phase: 'failed', reason: 'processing-failed' })
+      return
+    }
+    setState({ phase: 'review', preview })
+  }, [runtime])
+
   const start = useCallback(async (file: PortfolioImportFile) => {
-    let step: ImportStep = 'upload'
-    captureAnalyticsEvent('import_started', { kind: 'portfolio', format: 'broker_csv' })
+    let at: ImportRequest = 'presign'
+    const funnel = new ImportFunnel({ kind: 'portfolio', format: 'broker_csv', send: captureAnalyticsEvent })
+    funnelRef.current = funnel
+    funnel.started()
     setState({ phase: 'uploading' })
     try {
       const session = await runtime.apiClient.write(createPortfolioImportSessionEndpoint(portfolioId), {
@@ -142,62 +189,86 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       sessionIdRef.current = session.importSessionId
       try {
         await uploadPortfolioImportFile(file.uri, session.uploadUrl, session.uploadHeaders)
-      } catch {
+      } catch (error) {
         setState({ phase: 'failed', reason: 'upload-failed' })
-        recordImportFailed('upload', 'upload-failed')
+        recordRequestFailed(funnel, error, 'file_put')
         return
       }
 
-      step = 'read'
+      funnel.moveTo('read')
+      at = 'import_start'
       setState({ phase: 'parsing' })
       await runtime.apiClient.write(createTriggerPortfolioImportParseEndpoint(session.importSessionId), { commit: () => undefined })
+      at = 'review'
       const parsed = await pollUntil(session.importSessionId, (preview) => !PARSE_IN_FLIGHT_STATUSES.has(preview.status))
+      recordPortfolioImportState(funnel, parsed)
       if (REVIEWABLE_STATUSES.has(parsed.status)) {
-        captureAnalyticsEvent('import_mapped', { kind: 'portfolio', format: 'broker_csv' })
         setState({ phase: 'review', preview: parsed })
         return
       }
       if (parsed.status !== 'needs_column_mapping') {
         setState({ phase: 'failed', reason: 'processing-failed' })
-        recordImportFailed('read', 'processing-failed')
+        // A status this build does not know.
+        if (!TERMINAL_FAILURE_STATUSES.has(parsed.status)) funnel.failed({ reason: 'unknown' })
         return
       }
 
-      step = 'mapping'
       setState({ phase: 'mapping' })
       const suggestion = await suggestColumnMapping(session.importSessionId)
       if (!suggestion?.columnMapping) {
-        setState({ phase: 'failed', reason: 'unmapped-columns' })
-        recordImportFailed('mapping', 'unmapped-columns')
+        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason })
+        funnel.failed({ reason: suggestion?.aiNotUsedReason ? UNMATCHED_REASONS[suggestion.aiNotUsedReason] : 'columns_not_found' })
         return
       }
-      await runtime.apiClient.write(createConfirmPortfolioImportColumnMappingEndpoint(session.importSessionId), {
-        body: columnMappingWriteFromSuggestion(suggestion.columnMapping),
-        commit: () => undefined,
-      })
-      const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(session.importSessionId))
-      if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-        setState({ phase: 'failed', reason: 'processing-failed' })
-        recordImportFailed('mapping', 'processing-failed')
-        return
-      }
-      captureAnalyticsEvent('import_mapped', { kind: 'portfolio', format: 'broker_csv' })
-      setState({ phase: 'review', preview })
+      at = 'mapping'
+      await acceptSuggestion(session.importSessionId, suggestion.columnMapping)
     } catch (error) {
       fail(error)
-      recordImportFailed(step, classifyFailure(error))
+      recordRequestFailed(funnel, error, at)
     }
-  }, [fail, pollUntil, portfolioId, runtime, suggestColumnMapping])
+  }, [acceptSuggestion, fail, pollUntil, portfolioId, runtime, suggestColumnMapping])
+
+  /**
+   * Asks for the columns again on the file already uploaded, once what kept AI from it may be gone.
+   * A try that gets no answer can be repeated. Its failures are not recorded: the import's own
+   * `import_failed` already was.
+   */
+  const retryMatch = useCallback(async () => {
+    const importSessionId = sessionIdRef.current
+    if (importSessionId === null || state.phase !== 'failed' || !state.aiNotUsedReason || retryingMatch.current) return
+    retryingMatch.current = true
+    setState({ phase: 'mapping' })
+    try {
+      let suggestion: Awaited<ReturnType<typeof suggestColumnMapping>>
+      try {
+        suggestion = await suggestColumnMapping(importSessionId)
+      } catch (error) {
+        fail(error, state.aiNotUsedReason)
+        return
+      }
+      if (!suggestion?.columnMapping) {
+        setState({ phase: 'failed', reason: 'unmapped-columns', aiNotUsedReason: suggestion?.aiNotUsedReason, matchRetried: true })
+        return
+      }
+      await acceptSuggestion(importSessionId, suggestion.columnMapping)
+    } catch (error) {
+      fail(error)
+      recordRequestFailed(funnelRef.current, error, 'mapping')
+    } finally {
+      retryingMatch.current = false
+    }
+  }, [acceptSuggestion, fail, state, suggestColumnMapping])
 
   const confirm = useCallback(async () => {
     const importSessionId = sessionIdRef.current
     if (importSessionId === null || state.phase !== 'review' || startedConfirmFor.current === importSessionId) return
     startedConfirmFor.current = importSessionId
-    captureAnalyticsEvent('import_reviewed', { kind: 'portfolio', format: 'broker_csv' })
+    funnelRef.current?.reviewed()
     setState({ phase: 'confirming', preview: state.preview })
     try {
       await runtime.apiClient.write(createConfirmPortfolioImportSessionEndpoint(importSessionId), { commit: () => undefined })
       const final = await pollUntil(importSessionId, (preview) => !CONFIRM_IN_FLIGHT_STATUSES.has(preview.status))
+      if (funnelRef.current) recordPortfolioImportState(funnelRef.current, final)
       // `partial` committed some rows and failed others; the rows that failed ride along in
       // `rows.failed` for the result screen, and the imported ones must still refresh the portfolio.
       if (final.status === 'succeeded' || final.status === 'partial') {
@@ -205,11 +276,11 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         setState({ phase: 'succeeded', preview: final })
       } else {
         setState({ phase: 'failed', reason: 'processing-failed' })
-        recordImportFailed('commit', 'processing-failed')
+        if (!TERMINAL_FAILURE_STATUSES.has(final.status)) funnelRef.current?.failed({ reason: 'unknown' })
       }
     } catch (error) {
       fail(error)
-      recordImportFailed('commit', classifyFailure(error))
+      recordRequestFailed(funnelRef.current, error, 'commit')
     }
   }, [fail, pollUntil, queryClient, runtime, state])
 
@@ -230,16 +301,17 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
           commit: () => undefined,
         })
       }
+      funnelRef.current?.progressed()
       const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
+      if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
       if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
         setState({ phase: 'failed', reason: 'processing-failed' })
-        recordImportFailed('review', 'processing-failed')
         return
       }
       setState({ phase: 'review', preview })
     } catch (error) {
       fail(error)
-      recordImportFailed('review', classifyFailure(error))
+      recordRequestFailed(funnelRef.current, error, 'review')
     } finally {
       setResolvingAssetGroups(false)
     }
@@ -247,10 +319,11 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
 
   const reset = useCallback(() => {
     sessionIdRef.current = null
+    funnelRef.current = null
     setState({ phase: 'idle' })
   }, [])
 
-  return { state, start, confirm, reset, resolveAssetGroups, resolvingAssetGroups }
+  return { state, start, retryMatch, confirm, reset, resolveAssetGroups, resolvingAssetGroups }
 }
 
 /**

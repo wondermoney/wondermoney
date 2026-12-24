@@ -1,5 +1,5 @@
 import { type Href, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import {
   mergeDashboardLayout,
@@ -21,19 +21,21 @@ export function CustomizeHomeRoute() {
   const router = useRouter()
   const { storedLayout, isLoading, isLoadError, isSaving, saveError, retryLoad, save } = useDashboardLayout()
   const [draft, setDraft] = useState<DashboardLayoutEntry[] | null>(null)
+  const latestDraft = useRef<DashboardLayoutEntry[] | null>(null)
   const layout = mergeDashboardLayout(draft ?? storedLayout)
 
   const commit = (next: DashboardLayoutEntry[]) => {
+    latestDraft.current = next
     setDraft(next)
     save(next)
   }
 
   const onMove = (id: string, direction: DashboardSectionMove) => {
-    commit(moveDashboardSection(layout, id, direction))
+    commit(moveDashboardSection(mergeDashboardLayout(latestDraft.current ?? storedLayout), id, direction))
   }
 
   const onToggle = (id: string, visible: boolean) => {
-    commit(setDashboardSectionHidden(layout, id, !visible))
+    commit(setDashboardSectionHidden(mergeDashboardLayout(latestDraft.current ?? storedLayout), id, !visible))
   }
 
   return (
@@ -46,7 +48,7 @@ export function CustomizeHomeRoute() {
       onMove={onMove}
       onReset={() => commit([])}
       onRetryLoad={retryLoad}
-      onRetrySave={() => { if (draft !== null) save(draft) }}
+      onRetrySave={() => { if (latestDraft.current !== null) save(latestDraft.current) }}
       onToggle={onToggle}
       saveError={saveError}
     />

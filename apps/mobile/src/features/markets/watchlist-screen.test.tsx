@@ -40,6 +40,33 @@ async function setup(overrides: Partial<WatchlistScreenProps> = {}) {
 }
 
 describe('WatchlistScreen', () => {
+  it('keeps cached rows visible and offers a retry when refreshing the ticker list failed', async () => {
+    const { view, props } = await setup({ state: { status: 'loaded', rows }, refreshFailed: true })
+    expect(view.getByTestId('watchlist-row-AAPL')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers a separate retry when a quote failed', async () => {
+    const onRetryQuotes = jest.fn()
+    const { view, props } = await setup({ state: { status: 'loaded', rows }, onRetryQuotes })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry unavailable quotes' }))
+    expect(onRetryQuotes).toHaveBeenCalledTimes(1)
+    expect(props.onRetry).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['JPY', 3250.5, 0.5, '¥3,250.5', '+¥0.5'],
+    ['JPY', 0.000012, -0.000001, '¥0.000012', '-¥0.000001'],
+    ['EUR', 232.5, 1.23, '€232.50', '+€1.23'],
+    ['KWD', 1.234, 0.005, 'KWD 1.234', '+KWD 0.005'],
+    [null, 0.000012, 0.000001, '0.000012', '+0.000001'],
+  ])('shows a %s price of %d with the decimals the market quotes', async (currency, price, change, shownPrice, shownChange) => {
+    const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0]!, quote: { ...loadedQuote, change, changePercent: null, currency, price } }] } })
+    const texts = within(view.getByTestId('watchlist-row-AAPL')).getAllByText(/\d/).map((node) => String(node.props.children).replace(/\u00a0/g, ' ')).filter((text) => text !== '1D')
+    expect(texts).toEqual([shownPrice, shownChange])
+  })
+
   it("leads each row with the ticker's logo when known, else its letters", async () => {
     const { view } = await setup({ state: { status: 'loaded', rows: [{ ...rows[0]!, logoUrl: 'https://cdn.example/aapl.png' }, rows[1]!] } })
     const hidden = { includeHiddenElements: true }

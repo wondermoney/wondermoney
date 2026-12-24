@@ -32,6 +32,13 @@ const omitNullishWireContext = () => {
 }
 
 describe('transactions endpoint contracts', () => {
+  it('retains the corrected bank amount alongside the edited settlement', () => {
+    const [row] = accountTransactionsResponseSchema.parse({
+      transactions: [{ ...transactionFixture, editedSettlementAmount: -25, uneditedSettlementAmount: -12 }],
+    }).transactions
+    expect(row).toMatchObject({ editedSettlementAmount: -25, uneditedSettlementAmount: -12 })
+  })
+
   it('accepts aggregate enrichment, optional wire context, and negative synthetic ids', () => {
     const result = aggregateTransactionsResponseSchema.parse({ transactions: [
       { ...transactionFixture, loanRepayment: { loanKey: 2, loanKeys: [2, 3], loanName: 'Card', principalAmount: 40, interestAmount: 2, feeAmount: 1, spendingAmount: 3 } },
@@ -39,6 +46,16 @@ describe('transactions endpoint contracts', () => {
     ] })
     expect(result.transactions).toHaveLength(2)
     expect(result.transactions[1]?.transactionKey).toBe(-42)
+  })
+
+  it('reads the repayment of a loan that belongs to another member, and one from an older API', () => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'Loan repayment', principalAmount: 40, interestAmount: 2, feeAmount: 1, spendingAmount: 3 }
+    const [hidden, older] = aggregateTransactionsResponseSchema.parse({ transactions: [
+      { ...transactionFixture, loanRepayment: { ...loanRepayment, loanNameHidden: true } },
+      { ...transactionFixture, loanRepayment },
+    ] }).transactions
+    expect(hidden?.loanRepayment).toMatchObject({ interestAmount: 2, loanNameHidden: true })
+    expect(older?.loanRepayment?.loanNameHidden).toBeUndefined()
   })
 
   it('reads the merchant with its logo fields, and an older server that sends only its name', () => {

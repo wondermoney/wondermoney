@@ -221,9 +221,11 @@ export function SecurityRoute() {
           try {
             // The archive can outlive its signed URL. Get a fresh one for the export shown.
             const { data: current } = await latestExport.refetch({ throwOnError: true })
-            if (current?.id === latest.id && current.status === 'ready' && current.downloadUrl) {
-              await openExportDownloadOrAlert(current.downloadUrl, server, t)
+            if (current?.id !== latest.id || current.status !== 'ready' || !current.downloadUrl) {
+              Alert.alert(t('security.dataExport.openFailedTitle'))
+              return
             }
+            await openExportDownloadOrAlert(current.downloadUrl, server, t)
           } catch {
             Alert.alert(t('security.dataExport.openFailedTitle'))
           }

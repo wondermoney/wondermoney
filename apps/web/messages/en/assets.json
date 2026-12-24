@@ -1,8 +1,7 @@
 {
   "assets": {
     "page": {
-      "title": "Assets",
-      "description": "Homes, vehicles and other things you own that no bank or market prices. You set what they are worth."
+      "title": "Assets"
     },
     "actions": {
       "add": "Add asset",

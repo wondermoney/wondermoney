@@ -47,19 +47,11 @@
     {
       "id": "application-hosting",
       "heading": { "en": "netcup", "pt": "netcup", "es": "netcup" },
-      "purpose": "Hosting for the API, the background worker and the production Postgres database that holds all account and transaction data.",
-      "evidence": "The API, the background worker and Postgres run as Docker containers on a virtual server operated by netcup GmbH.",
-      "personalData": "Everything: sign-in data (email address, password hash, passkeys, MFA state; authentication is better-auth on this Postgres), accounts, transactions, balances, budgets, portfolios, household membership.",
+      "purpose": "Hosting for the API, the background worker, the production Postgres database that holds all account and transaction data, the web application, the marketing site, the documentation site, and the e.wonder.money proxy that forwards PostHog analytics events.",
+      "evidence": "The API, the background worker, Postgres, web, landing, docs and posthog-proxy run as Docker containers on virtual servers operated by netcup GmbH; the *-image.yml and api-production.yml workflows deploy them through Coolify.",
+      "personalData": "Everything: sign-in data (email address, password hash, passkeys, MFA state; authentication is better-auth on this Postgres), accounts, transactions, balances, budgets, portfolios, household membership. Request metadata and IP addresses for the sites. For the website's solar production tool, the location a visitor enters, rounded to 0.05° (about 5 km), passes through its server; our code does not log it.",
       "location": "Germany (Nuremberg)",
       "notes": "Coolify is self-hosted software, not a processor; the processor is netcup GmbH, which operates the server. Inside the EEA, so no Article 46 transfer safeguard is needed for the primary data store."
-    },
-    {
-      "id": "vercel",
-      "heading": { "en": "Vercel", "pt": "Vercel", "es": "Vercel" },
-      "purpose": "Hosting for the web application, the marketing site and the documentation site, and the e.wonder.money proxy that forwards PostHog analytics events.",
-      "evidence": "web is a Next.js app deployed to Vercel; lp depends on @astrojs/vercel; apps/posthog-proxy is a Vercel project of rewrites to eu.i.posthog.com.",
-      "personalData": "Request metadata and IP addresses at the edge. For the website's solar production tool, the location a visitor enters, rounded to 0.05° (about 5 km), passes through its server function; our code does not log it.",
-      "location": "United States (company), European Union (primary regions)"
     },
     {
       "id": "resend",
@@ -166,8 +158,8 @@
     {
       "id": "stripe",
       "heading": { "en": "Stripe", "pt": "Stripe", "es": "Stripe" },
-      "purpose": "Historical subscription billing and payment processing for the former paid service.",
-      "evidence": "The Stripe billing integration has been removed. This disclosure covers records relating to earlier purchases, not collection of new payments by the free hosted service.",
+      "purpose": "Processing voluntary contributions made from the marketing site, and historical subscription billing for the former paid service.",
+      "evidence": "landing links to a Stripe Payment Link (CONTRIBUTE_URL in src/lib/openSource.ts). The billing integration has been removed from the api; records relating to earlier purchases remain.",
       "personalData": "Email address, billing address, tax id, payment card details (collected by Stripe directly).",
       "location": "United States / Ireland"
     }

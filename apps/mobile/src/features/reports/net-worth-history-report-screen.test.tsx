@@ -12,8 +12,7 @@ import { useReportFilters } from './use-report-filters'
 // portfolio-performance-chart.test.tsx. This suite only asserts on this screen's own
 // state-to-UI logic, not victory-native's chart internals.
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { value: unknown } }) => React.ReactNode }) => props.children({ points: { value: [] } }),
-  Line: () => null,
+  CartesianChart: () => null,
 }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
@@ -40,19 +39,39 @@ describe('NetWorthHistoryReportScreen', () => {
     const view = await renderWithI18n({ state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByLabelText('Net worth over time')).toBeTruthy()
     expect(view.getByLabelText(/€200\.00.*20%.*since last month/)).toBeTruthy()
-    expect(view.getByLabelText('Assets, €1,500.00')).toBeTruthy()
-    expect(view.getByLabelText('Liabilities, €300.00')).toBeTruthy()
+    expect(view.getByText('€1,500.00')).toBeTruthy()
+    expect(view.getByText('€300.00')).toBeTruthy()
   })
 
   it('omits the trend line with fewer than two points but still shows the breakdown', async () => {
     const singlePoint = mapNetWorthHistoryReport({ data: [{ date: '2026-07-01', netWorth: 1200, breakdown: { assets: 1500, liabilities: 300 } }] })
     const view = await renderWithI18n({ state: { status: 'loaded', report: singlePoint }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.queryByLabelText(/since last month/)).toBeNull()
-    expect(view.getByLabelText('Assets, €1,500.00')).toBeTruthy()
+    expect(view.getByText('€1,500.00')).toBeTruthy()
+  })
+
+  it('keeps the breakdown without claiming a month-over-month change across a missing month', async () => {
+    const withGap = mapNetWorthHistoryReport({ data: [
+      { date: '2026-05-01', netWorth: 1000, breakdown: { assets: 1200, liabilities: 200 } },
+      { date: '2026-07-01', netWorth: 1200, breakdown: { assets: 1500, liabilities: 300 } },
+    ] })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: withGap }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    expect(view.queryByLabelText(/since last month/)).toBeNull()
+    expect(view.getByText('€1,500.00')).toBeOnTheScreen()
+  })
+
+  it('names a month known only in part and states no change into it', async () => {
+    const partial = mapNetWorthHistoryReport({ data: [
+      { date: '2026-06-01', isComplete: true, netWorth: 1000, breakdown: { assets: 1200, liabilities: 200 } },
+      { date: '2026-07-01', isComplete: false, netWorth: 1200, breakdown: { assets: 1500, liabilities: 300 } },
+    ] })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: partial }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    expect(view.getByText(/^Incomplete: Jul 2026\./)).toBeOnTheScreen()
+    expect(view.queryByLabelText(/since last month/)).toBeNull()
   })
 
   it('shows an honest empty state with no history', async () => {
-    const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], dates: [], trend: { delta: 0, percent: 0 }, latestBreakdown: null } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], dates: [], months: [], trend: null, latestBreakdown: null } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByText('No history yet')).toBeOnTheScreen()
   })
 

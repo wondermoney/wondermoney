@@ -121,17 +121,17 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('refreshing one portfolio\'s sn
   };
 
   /**
-   * Makes the next nightly update stop after reading the portfolio's trades (its holdings), before
+   * Makes the next nightly update stop after reading the portfolio's trades (its timeline), before
    * it writes today's row, until `release` is called.
    */
   const pauseNextNightlyAfterReadingTrades = () => {
-    const holdings = portfolioHoldingsService.getPortfolioHoldings.bind(portfolioHoldingsService);
+    const timeline = portfolioHoldingsService.getPortfolioTimeline.bind(portfolioHoldingsService);
     let reached!: () => void;
     let release!: () => void;
     const computed = new Promise<void>((resolve) => { reached = resolve; });
     const released = new Promise<void>((resolve) => { release = resolve; });
-    vi.spyOn(portfolioHoldingsService, 'getPortfolioHoldings').mockImplementationOnce(async (...args) => {
-      const result = await holdings(...args);
+    vi.spyOn(portfolioHoldingsService, 'getPortfolioTimeline').mockImplementationOnce(async (...args) => {
+      const result = await timeline(...args);
       reached();
       await released;
       return result;

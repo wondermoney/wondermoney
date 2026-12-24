@@ -53,8 +53,8 @@ const renderTable = (items: RecurringItem[]) =>
     <NextIntlClientProvider locale="en-US" messages={{}} onError={() => {}}>
       <RecurringItemsTable
         items={items}
-        currencyCode="EUR"
-        locale="en-US"
+        getCurrencyCode={() => "EUR"}
+        getCategoryLabel={() => "Uncategorized"}
         labels={{
           actions: "Actions",
           amount: "Amount",
@@ -69,9 +69,7 @@ const renderTable = (items: RecurringItem[]) =>
           lastPaid: "Last paid",
           merchant: "Merchant",
           nextExpected: "Next expected",
-          status: "Status",
           statusLabels,
-          type: "Type",
           typeLabels: { bill: "Bill", subscription: "Subscription" },
         }}
       />
@@ -83,9 +81,9 @@ const renderTimeline = (items: RecurringItem[], referenceTime: number) =>
     <NextIntlClientProvider locale="en-US" messages={{}} onError={() => {}}>
       <RecurringUpcomingTimeline
         items={items}
-        currencyCode="EUR"
-        locale="en-US"
-        labels={{ emptyState: "Nothing upcoming" }}
+        getCurrencyCode={() => "EUR"}
+        describe={() => "Subscription, monthly"}
+        emptyState="Nothing upcoming"
         referenceTime={referenceTime}
       />
     </NextIntlClientProvider>,
@@ -103,8 +101,8 @@ for (const zone of ["America/New_York", "Asia/Tokyo"]) {
         }),
       ]);
       const table = within(view.getByRole("table"));
-      assert.ok(table.getByText("Oct 1, 2026"));
-      assert.ok(table.getByText("Nov 1, 2026"));
+      assert.ok(table.getByText(/^Oct 1(, 2026)?$/));
+      assert.ok(table.getByText(/^Nov 1(, 2026)?$/));
     });
 
     test("a date-only expected date shows on its own date in the timeline", () => {
@@ -112,7 +110,10 @@ for (const zone of ["America/New_York", "Asia/Tokyo"]) {
         [item({ nextExpectedAt: "2026-11-01T00:00:00.000Z" })],
         Date.parse("2026-10-20T12:00:00.000Z"),
       );
-      assert.match(view.container.textContent ?? "", /Nov 1, 2026/);
+      assert.equal(
+        view.container.querySelector("time")?.dateTime,
+        "2026-11-01",
+      );
     });
   });
 }
@@ -139,7 +140,7 @@ describe("the upcoming timeline, for a viewer in New York", () => {
     );
     const text = view.container.textContent ?? "";
     assert.match(text, /Due today/);
-    assert.match(text, /Nov 10, 2026/);
+    assert.match(text, /10 Nov/);
     assert.doesNotMatch(text, /Due yesterday/);
   });
 
@@ -147,6 +148,6 @@ describe("the upcoming timeline, for a viewer in New York", () => {
     const view = renderTable([
       item({ lastSeenAt: "2026-10-01T02:30:00.000Z", nextExpectedAt: null }),
     ]);
-    assert.ok(within(view.getByRole("table")).getByText("Sep 30, 2026"));
+    assert.ok(within(view.getByRole("table")).getByText(/^Sep 30(, 2026)?$/));
   });
 });

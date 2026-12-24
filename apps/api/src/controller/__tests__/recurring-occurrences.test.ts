@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
@@ -7,10 +7,11 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
+import { Appuser } from '@entity/Appuser';
 import type { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
-import type { Tenant } from '@entity/Tenant';
+import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
@@ -18,7 +19,7 @@ import { BadRequestError } from '@utils/errors';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { getRecurringOccurrences, updateRecurringSeries } from '../recurring';
+import { confirmRecurringSeries, getRecurringOccurrences, updateRecurringSeries } from '../recurring';
 
 const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
@@ -253,5 +254,80 @@ describe('PATCH /v1/recurring/:recurringSeriesId', () => {
 
     const stored = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey: series.recurringSeriesKey });
     expect(stored).toMatchObject({ expectedAmountMax: 50, expectedAmountMin: 30 });
+  });
+});
+
+describe('PATCH /v1/recurring/:recurringSeriesId cadence', () => {
+  const db = useTestDatabase();
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A monthly bill paid on each of `paid`, edited with `body` on `today`; returns its stored next date. */
+  async function editedNextDate(input: { body: Record<string, unknown>; paid?: string[]; status?: RecurringSeriesStatus; today?: string }) {
+    vi.useFakeTimers({ now: day(input.today ?? '2026-03-20'), toFake: ['Date'] });
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const { account, currency: currencyKey } = household;
+    const series = await addSeries(em, { account, currencyKey, displayName: 'Insurance', nextExpectedAt: day('2026-04-05'), status: input.status, tenantKey: household.tenant });
+    for (const date of input.paid ?? ['2026-01-05', '2026-02-05', '2026-03-05']) {
+      const transactionKey = await addTransaction(em, household, { amount: -20, date: day(date), status: 'BOOKED' });
+      em.create(RecurringOccurrence, { amount: 20, currencyKey, matchStatus: RecurringOccurrenceMatchStatus.matched, occurrenceDate: day(date), recurringSeriesKey: series, transactionKey }, { partial: true });
+      series.lastSeenAt = day(date);
+    }
+    await em.flush();
+
+    setTenantContext(DI.em, { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey });
+    const json = vi.fn();
+    await updateRecurringSeries(
+      Object.assign(mockReq({ body: input.body, params: { recurringSeriesId: String(series.recurringSeriesKey) } }), { appuser: household.appuser, tenant: household.tenant, user: household.appuser }),
+      mockRes({ json }),
+    );
+    const stored = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey: series.recurringSeriesKey });
+    expect((json.mock.calls[0]?.[0] as { recurringSeries: { nextExpectedAt: Date } }).recurringSeries.nextExpectedAt).toEqual(stored.nextExpectedAt);
+    return stored.nextExpectedAt?.toISOString().slice(0, 10);
+  }
+
+  it.each([
+    ['quarterly', '2026-06-05'],
+    ['yearly', '2027-03-05'],
+    ['biweekly', '2026-04-02'],
+    ['weekly', '2026-03-26'],
+  ])('moves the next date of a bill now %s to %s, counted from its last payment', async (cadence, next) => {
+    await expect(editedNextDate({ body: { cadence } })).resolves.toBe(next);
+  });
+
+  it('keeps a month-end payment day', async () => {
+    await expect(editedNextDate({ body: { cadence: 'quarterly' }, paid: ['2025-12-31', '2026-01-31', '2026-02-28'] })).resolves.toBe('2026-05-31');
+  });
+
+  it('never leaves the next date in the past', async () => {
+    await expect(editedNextDate({ body: { cadence: 'quarterly' }, today: '2026-10-01' })).resolves.toBe('2026-12-05');
+  });
+
+  it.each([
+    ['the cadence is sent unchanged', { body: { cadence: 'monthly', displayName: 'Cover' }, today: '2026-10-01' }],
+    ['the bill is paused', { body: { cadence: 'quarterly' }, status: RecurringSeriesStatus.paused }],
+    ['the same edit ends the bill', { body: { cadence: 'quarterly', status: 'ended' } }],
+    ['no payment is known', { body: { cadence: 'quarterly' }, paid: [] }],
+  ])('keeps the next date when %s', async (_case, input) => {
+    await expect(editedNextDate(input)).resolves.toBe('2026-04-05');
+  });
+
+  it.each([
+    { how: 'an edit of its status', resume: 'edit' },
+    { how: 'confirming it', resume: 'confirm' },
+  ] as const)('counts the next date from the last payment when a bill edited while paused resumes by $how', async ({ resume }) => {
+    const paused = await editedNextDate({ body: { cadence: 'quarterly' }, status: RecurringSeriesStatus.paused });
+    expect(paused).toBe('2026-04-05');
+
+    const { recurringSeriesKey } = await db.em().findOneOrFail(RecurringSeries, { displayName: 'Insurance' });
+    const context = { appuser: (await db.em().find(Appuser, {}))[0], tenant: (await db.em().find(Tenant, {}))[0] };
+    const request = Object.assign(mockReq({ body: resume === 'edit' ? { status: 'confirmed' } : {}, params: { recurringSeriesId: String(recurringSeriesKey) } }), { ...context, user: context.appuser });
+    await (resume === 'edit' ? updateRecurringSeries : confirmRecurringSeries)(request, mockRes({ json: vi.fn() }));
+
+    const resumed = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey });
+    expect(resumed).toMatchObject({ nextExpectedAt: day('2026-06-05'), status: 'confirmed' });
   });
 });

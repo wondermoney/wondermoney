@@ -28,7 +28,7 @@ import { mcpCredentialKey, type McpRequestIdentity } from './mcp-types';
  * Stateless Streamable HTTP: every POST gets a fresh `McpServer` and transport, so there is no
  * server-side session to leak between callers and no state to expire. The caller is resolved
  * from their personal API token or OAuth access token before this runs (`middleware/mcp-auth.ts`),
- * and every tool reads through the request EntityManager, so the tenant filter and its
+ * and every read tool reads through the request EntityManager, so the tenant filter and its
  * per-account privacy carve-out apply exactly as they do for the assistant.
  */
 export function createMcpServer(identity: McpRequestIdentity): McpServer {

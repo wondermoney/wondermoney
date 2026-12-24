@@ -58,11 +58,11 @@ test("an unknown calendar leaves no timezone key on the envelope", () => {
 
 test("the navigable filters are untouched by the calendar", () => {
   const params = new URLSearchParams({
-    accounts: "acc-1,acc-2",
-    categories: "cat-1",
+    accounts: "11,12",
+    categories: "13",
     currency: "EUR",
     from: "2026-06-01T00:00:00.000Z",
-    merchants: "m-1",
+    merchants: "14",
     pending: "true",
     to: "2026-06-30T23:59:59.999Z",
     transfers: "true",
@@ -75,9 +75,22 @@ test("the navigable filters are untouched by the calendar", () => {
     { ...withZone, timezone: undefined },
     { ...withoutZone, timezone: undefined },
   );
-  assert.deepEqual(withZone.accountKeys, ["acc-1", "acc-2"]);
+  assert.deepEqual(withZone.accountKeys, ["11", "12"]);
   assert.equal(withZone.includePending, true);
   assert.equal(withZone.currencyKey, "EUR");
+});
+
+test("keeps usable keys when a shared report link has invalid or duplicate keys", () => {
+  const filters = buildReportFilters(new URLSearchParams({
+    accounts: "3,3,garbled,9007199254740992",
+    categories: "4,-1",
+    merchants: "5,01",
+    tags: "0,6",
+  }), undefined);
+  assert.deepEqual(filters.accountKeys, ["3"]);
+  assert.deepEqual(filters.categoryKeys, ["4"]);
+  assert.deepEqual(filters.merchantKeys, ["5"]);
+  assert.deepEqual(filters.tagKeys, ["6"]);
 });
 
 test("the tag filter travels in the link as `tags` and reaches the API as tagKeys", () => {

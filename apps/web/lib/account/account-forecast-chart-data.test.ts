@@ -63,6 +63,21 @@ describe("mergeForecastIntoChartData", () => {
       { ...data[0], projectedBalance: null },
     ]);
   });
+
+  it("appends only future projections when the forecast has no exact anchor day", () => {
+    const data = [point(2026, 2, 1, 1000), point(2026, 2, 3, 950)];
+    const merged = mergeForecastIntoChartData(
+      data,
+      forecast("EUR", [
+        { balance: 980, date: "2026-03-02" },
+        { balance: 900, date: "2026-03-04" },
+      ]),
+      "EUR",
+    );
+    expect(merged.map((row) => [row.x.getDate(), row.projectedBalance])).toEqual([
+      [1, null], [3, null], [4, 900],
+    ]);
+  });
 });
 
 describe("balanceSeriesChartData", () => {

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-import { parseDecimalInput } from '@/lib/formatters/decimal-input'
+import { formatNumberInput, parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 import {
   MAX_RULE_CONDITIONS,
@@ -207,7 +207,7 @@ export function emptyRuleForm(): RuleEditorForm {
 }
 
 /** A saved rule as the editor's form state; null when the rule is outside the mobile subset. */
-export function ruleToEditorForm(rule: Pick<RuleDto, 'name' | 'match' | 'conditions' | 'actions'>): RuleEditorForm | null {
+export function ruleToEditorForm(rule: Pick<RuleDto, 'name' | 'match' | 'conditions' | 'actions'>, locale = 'en'): RuleEditorForm | null {
   if (!isRuleEditable(rule)) return null
   const conditions: RuleConditionDraft[] = []
   for (const condition of rule.conditions) {
@@ -215,8 +215,8 @@ export function ruleToEditorForm(rule: Pick<RuleDto, 'name' | 'match' | 'conditi
     else if (condition.field === 'merchant') conditions.push(createConditionDraft('merchant', { operator: condition.operator, value: condition.value }))
     else if (condition.field === 'amount') {
       conditions.push(condition.operator === 'between'
-        ? createConditionDraft('amount', { operator: 'between', min: String(condition.min), max: String(condition.max) })
-        : createConditionDraft('amount', { operator: condition.operator, value: String(condition.value) }))
+        ? createConditionDraft('amount', { operator: 'between', min: formatNumberInput(condition.min, locale), max: formatNumberInput(condition.max, locale) })
+        : createConditionDraft('amount', { operator: condition.operator, value: formatNumberInput(condition.value, locale) }))
     }
   }
   const actions: RuleActionDraft[] = []
@@ -252,8 +252,8 @@ export function seedRuleFromTransaction(transaction: Readonly<{ merchant: string
  * (the merchant, or the description prefix) and the suggested category. Null if the suggestion is
  * outside what this editor can show.
  */
-export function seedRuleFromSuggestion(suggestion: RuleSuggestionDto): RuleEditorForm | null {
-  return ruleToEditorForm(suggestion.rule)
+export function seedRuleFromSuggestion(suggestion: RuleSuggestionDto, locale = 'en'): RuleEditorForm | null {
+  return ruleToEditorForm(suggestion.rule, locale)
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -279,22 +279,14 @@ const MAX_AMOUNT = 1_000_000_000_000
 
 /** A non-negative amount with at most four decimals, or null. */
 function parseAmount(value: string, locale: string): number | null {
-  const decimal = parseDecimalInput(value, locale)
-  if (decimal === null) return null
-  const [whole, fraction = ''] = decimal.split('.')
-  const digits = fraction.replace(/0+$/, '')
-  const canonical = digits ? `${whole}.${digits}` : whole
-  const amount = Number(canonical)
-  return amount >= 0 && amount <= MAX_AMOUNT && digits.length <= AMOUNT_DECIMALS && String(amount) === canonical
-    ? amount
-    : null
+  const amount = parseExactNumberInput(value, locale, AMOUNT_DECIMALS)
+  return amount !== null && amount >= 0 && amount <= MAX_AMOUNT ? amount : null
 }
 
-function toText(value: string): string | 'valueRequired' | 'valueTooLong' {
-  const text = value.trim()
+function textProblem(text: string): 'valueRequired' | 'valueTooLong' | null {
   if (text.length === 0) return 'valueRequired'
   if (text.length > RULE_TEXT_MAX_LENGTH) return 'valueTooLong'
-  return text
+  return null
 }
 
 type ConditionConversion = RuleInput['conditions'][number] | RuleRowProblem
@@ -302,8 +294,9 @@ type ActionConversion = RuleInput['actions'][number] | RuleRowProblem
 
 function toCondition(row: RuleConditionDraft, locale: string): ConditionConversion {
   if (row.field === 'description' || row.field === 'merchant') {
-    const value = toText(row.value)
-    if (value === 'valueRequired' || value === 'valueTooLong') return value
+    const value = row.value.trim()
+    const problem = textProblem(value)
+    if (problem) return problem
     const operator = row.operator as TextOperator
     return row.field === 'description'
       ? { field: 'description', operator, source: row.source, value }
@@ -326,9 +319,10 @@ function toAction(row: RuleActionDraft): ActionConversion {
     return row.categoryId ? { type: 'set_category', categoryId: Number(row.categoryId) } : 'categoryRequired'
   }
   if (row.type === 'set_merchant') {
-    const name = toText(row.merchant)
-    if (name === 'valueRequired') return row.merchantId === null ? 'merchantRequired' : { type: 'set_merchant', merchantId: row.merchantId }
-    if (name === 'valueTooLong') return name
+    const name = row.merchant.trim()
+    const problem = textProblem(name)
+    if (problem === 'valueRequired') return row.merchantId === null ? 'merchantRequired' : { type: 'set_merchant', merchantId: row.merchantId }
+    if (problem) return problem
     return { type: 'set_merchant', merchantName: name }
   }
   return { type: 'mark_reviewed' }

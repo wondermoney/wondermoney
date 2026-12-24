@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import useTickerHistoryPrice from "@/lib/api/financial-markets/useTickerHistoryPrice";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const timeframes: ChartTimeframeT[] = [
@@ -116,20 +117,6 @@ const FinancialMarketsTickerPrice: React.FC<
     return dates.length ? pickDateAxisTicks(dates, 8) : undefined;
   }, [data]);
 
-  if (isUnavailable) {
-    return (
-      <div className="flex h-[140px] items-center justify-center rounded-lg border border-dashed p-6 text-center">
-        <Text variant="smallText" className="text-muted-foreground">
-          {t("market-data-unavailable")}
-        </Text>
-      </div>
-    );
-  }
-
-  if (!data || isCompanyInfoLoading) {
-    return <Spinner />;
-  }
-
   return (
     <div className="flex w-full flex-col gap-3">
       <ChartTimeframe
@@ -147,10 +134,12 @@ const FinancialMarketsTickerPrice: React.FC<
             : "flex h-[320px] w-full items-center justify-center md:h-[420px]"
         }
       >
-        {data.length === 0 ? (
+        {isUnavailable || data?.length === 0 ? (
           <Text variant="smallText" className="text-muted-foreground">
             {t("market-data-unavailable")}
           </Text>
+        ) : !data || isCompanyInfoLoading ? (
+          <Spinner />
         ) : (
           <AreaLineChartBase
             data={data}
@@ -162,14 +151,20 @@ const FinancialMarketsTickerPrice: React.FC<
               formatChartDate(value as string | number | Date)
             }
             yFormatter={(value) =>
-              formatCurrency(value, quoteCurrency, { maximumFractionDigits: 2 })
+              formatCurrency(
+                value,
+                quoteCurrency,
+                unitPriceDigits(value, quoteCurrency),
+              )
             }
             yTicks={yTicks}
             xTicks={xTicks}
             tooltipValueFormatter={(value) =>
-              formatCurrency(Number(value), quoteCurrency, {
-                maximumFractionDigits: 2,
-              })
+              formatCurrency(
+                Number(value),
+                quoteCurrency,
+                unitPriceDigits(Number(value), quoteCurrency),
+              )
             }
             showLegend={false}
           />

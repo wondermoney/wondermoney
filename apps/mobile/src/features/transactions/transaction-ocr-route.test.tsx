@@ -69,6 +69,29 @@ describe('TransactionOcrRoute', () => {
     expect(mockScan).not.toHaveBeenCalled()
   })
 
+  it('retries only the failed metadata request while reviewing a scan', async () => {
+    const refetchCurrencies = jest.fn().mockResolvedValue({})
+    const refetchTypes = jest.fn().mockResolvedValue({})
+    const state = {
+      phase: 'review',
+      scan: {
+        transactionOcrImportId: 5,
+        transactionInfo: { settlementAmount: 12.5, settlementCurrencyId: 2, transactionDate: '2026-07-18T10:00:00.000Z', transactionMerchantId: 9, transactionMerchantName: 'Corner shop' },
+      },
+    }
+    mockOcrState = { ...mockOcrState, state }
+    mockUseMetadata = () => ({
+      types: { data: typesData, isLoading: false, refetch: refetchTypes },
+      currencies: { isLoading: false, isError: true, refetch: refetchCurrencies },
+      merchants: { isLoading: false },
+    })
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(refetchCurrencies).toHaveBeenCalledTimes(1)
+    expect(refetchTypes).not.toHaveBeenCalled()
+    expect(view.getByLabelText('Amount')).toHaveDisplayValue('12.5')
+  })
+
   it('navigates back to accounts on back', async () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Back' }))

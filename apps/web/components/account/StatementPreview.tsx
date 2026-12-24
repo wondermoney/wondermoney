@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,6 +34,8 @@ interface StatementPreviewProps {
   mapping?: StatementMapping;
   onMappingChange: (mapping: StatementMapping) => void;
   disabled?: boolean;
+  /** The last read with these columns failed: nothing was read, and the pickers stay open. */
+  readFailed?: boolean;
   /**
    * The person hid AI. A preview cached from before the switch may still say the
    * columns were found with AI; hide that hint rather than name a feature they turned off.
@@ -52,6 +54,7 @@ export default function StatementPreview({
   mapping,
   onMappingChange,
   disabled,
+  readFailed,
   aiHidden,
 }: StatementPreviewProps) {
   const t = useTranslations();
@@ -80,13 +83,15 @@ export default function StatementPreview({
               : null}
           </p>
         ) : null}
-        {preview.source === "model" && aiHidden ? null : (
+        {readFailed || (preview.source === "model" && aiHidden) ? null : (
           <p className="text-muted-foreground">
-            {preview.source === "bank"
-              ? t("import-statement-source-bank", {
-                  bank: preview.bankName ?? t("unknown"),
-                })
-              : t(`import-statement-source-${preview.source}`)}
+            {preview.format === "generic-csv"
+              ? t("import-statement-source-template")
+              : preview.source === "bank"
+                ? t("import-statement-source-bank", {
+                    bank: preview.bankName ?? t("unknown"),
+                  })
+                : t(`import-statement-source-${preview.source}`)}
           </p>
         )}
         {preview.invalidRows > 0 ? (
@@ -96,7 +101,13 @@ export default function StatementPreview({
         ) : null}
         {preview.ambiguousDateFormat && hasRows ? (
           <p className="text-muted-foreground">
-            {t("import-statement-ambiguous-dates")}
+            {t(
+              preview.mapping?.dateFormat === "MDY"
+                ? "import-statement-ambiguous-dates-mdy"
+                : preview.mapping?.dateFormat === "YMD"
+                  ? "import-statement-ambiguous-dates-ymd"
+                  : "import-statement-ambiguous-dates-dmy",
+            )}
           </p>
         ) : null}
       </div>
@@ -137,7 +148,10 @@ export default function StatementPreview({
       ) : null}
 
       {mapping ? (
-        <details className="group" open={preview.source === "none"}>
+        <details
+          className="group"
+          open={readFailed || preview.source === "none"}
+        >
           <summary className="text-foreground cursor-pointer font-medium">
             {t("import-statement-adjust")}
           </summary>
@@ -166,13 +180,18 @@ function ColumnPickers({
 }) {
   const t = useTranslations();
   const invertId = useId();
+  // The columns say which layout the file has; with none picked yet, the person's choice does.
+  const [chosenLayout, setChosenLayout] = useState<"one" | "two">("one");
   const splitAmounts =
     mapping.columns.amount === undefined &&
     (mapping.columns.debit !== undefined ||
-      mapping.columns.credit !== undefined);
+      mapping.columns.credit !== undefined ||
+      chosenLayout === "two");
 
   const setColumn = (field: keyof StatementColumns, value: string) => {
     const columns = { ...mapping.columns };
+    // Clearing the last of the two columns leaves both pickers there to pick again.
+    if (field === "debit" || field === "credit") setChosenLayout("two");
     if (value === NO_COLUMN) delete columns[field];
     else {
       // A column holds one field: picking it here takes it from wherever it was.
@@ -185,6 +204,7 @@ function ColumnPickers({
   };
 
   const setAmountLayout = (layout: string) => {
+    setChosenLayout(layout === "two" ? "two" : "one");
     const { amount, debit, credit, direction, ...rest } = mapping.columns;
     const columns: StatementColumns =
       layout === "two"

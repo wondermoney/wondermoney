@@ -1,4 +1,23 @@
-const isCurrencyCode = (currency: string) => /^[A-Z]{3}$/.test(currency);
+import { currencyFractionDigits } from "@wondermoney/shared/budget-recurrence";
+
+export const isCurrencyCode = (
+  currency: string | null | undefined,
+): currency is string =>
+  typeof currency === "string" && /^[A-Z]{3}$/.test(currency);
+
+/**
+ * The most decimals an amount shows: the caller's when it asks for some (a
+ * whole or compact figure, a unit price), else as many as its currency has
+ * (none for JPY, three for KWD). Two when the currency is not known.
+ */
+export const amountDecimals = (
+  currency: string | null | undefined,
+  options: Pick<
+    Intl.NumberFormatOptions,
+    "minimumFractionDigits" | "maximumFractionDigits"
+  > = {},
+) =>
+  currencyFractionDigits(currency, options).maximumFractionDigits;
 
 export const normalizeFinancialLocale = (locale?: string) =>
   locale === "pt" ? "pt-PT" : locale;
@@ -86,9 +105,13 @@ const formatCurrencyValue = (
   return new Intl.NumberFormat(normalizeFinancialLocale(locale), {
     style: "currency",
     notation: "standard",
-    maximumFractionDigits: 2,
     currency,
     ...options,
+    // Both digits are given, so server and browser agree whatever their Intl
+    // says. A compact figure keeps no trailing zeros: "€12K", not "€12.0K".
+    ...(options?.notation === "compact"
+      ? { maximumFractionDigits: amountDecimals(currency, options) }
+      : currencyFractionDigits(currency, options)),
   }).format(val);
 };
 
@@ -104,12 +127,15 @@ export const formatCurrencyForScreenReader = (
   currency: string,
   locale: string,
   options?: Intl.NumberFormatOptions,
-) =>
-  new Intl.NumberFormat(normalizeFinancialLocale(locale), {
-    style: "currency",
-    currency,
-    currencyDisplay: "name",
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
+) => {
+  const style: Intl.NumberFormatOptions = isCurrencyCode(currency)
+    ? { style: "currency", currency, currencyDisplay: "name" }
+    : {};
+  const decimals = amountDecimals(currency, options);
+  return new Intl.NumberFormat(normalizeFinancialLocale(locale), {
+    ...style,
+    minimumFractionDigits: decimals,
     ...options,
+    maximumFractionDigits: decimals,
   }).format(val);
+};

@@ -3,20 +3,31 @@ import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMo
 import type { CalculatorHandoffIncomeKey } from "./schema";
 
 /** The salary word in each of the app's languages (en, pt, es, it), without accents. */
-const SALARY_WORDS = ["salary", "salario", "stipendio"];
+const SALARY_WORDS = [
+  "salary",
+  "salaries",
+  "salario",
+  "salarios",
+  "stipendio",
+  "stipendi",
+];
 
 /** Words naming holiday and Christmas pay in the app's languages, without accents. */
 const ALLOWANCE_WORDS = [
   "allowance",
+  "allowances",
   "holiday",
+  "holidays",
   "christmas",
   "vacation",
   "subsidio",
+  "subsidios",
   "ferias",
   "natal",
   "vacaciones",
   "navidad",
   "paga extra",
+  "pagas extra",
   "ferie",
   "tredicesima",
   "quattordicesima",
@@ -25,12 +36,15 @@ const ALLOWANCE_WORDS = [
 
 /** A name in lower case without accents: "Subsídio de Natal" reads as "subsidio de natal". */
 function foldName(name: string) {
-  return name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 }
 
 const namesAny = (name: string, words: readonly string[]) => {
-  const folded = foldName(name);
-  return words.some((word) => folded.includes(word));
+  const folded = ` ${foldName(name).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return words.some((word) => folded.includes(` ${word} `));
 };
 
 /** A budget's income that can be named to replace: current servers send its key. */
@@ -55,8 +69,8 @@ export function replaceableBudgetIncomes(
  * instead of counting a salary twice. Names are matched by word in any of the app's languages,
  * since a budget made in Portuguese calls its salary "Salário":
  * - the allowances replace an income naming holiday or Christmas pay;
- * - the net salary replaces an income naming a salary, or else the budget's only income (the
- *   budget wizard starts every budget with one, "Salary", paid 14 times a year).
+ * - the net salary replaces an income naming a salary, or else the budget's only income
+ *   when it is not an allowance (the budget wizard starts with one salary).
  * One budget income is proposed for one handoff income at most; with no likely match, the handoff
  * income is added.
  */
@@ -84,15 +98,14 @@ export function proposeReplacedIncomes(
   }
   if (handoffIncomes.includes("net_salary")) {
     const free = candidates.filter(
-      (income) => !taken.has(income.budgetTemplateIncomeKey),
+      (income) =>
+        !taken.has(income.budgetTemplateIncomeKey) &&
+        !namesAny(income.name, ALLOWANCE_WORDS),
     );
     take(
       "net_salary",
-      free.find(
-        (income) =>
-          namesAny(income.name, SALARY_WORDS) &&
-          !namesAny(income.name, ALLOWANCE_WORDS),
-      ) ?? (budgetIncomes.length === 1 ? free[0] : undefined),
+      free.find((income) => namesAny(income.name, SALARY_WORDS)) ??
+        (budgetIncomes.length === 1 ? free[0] : undefined),
     );
   }
   return proposal;

@@ -5,7 +5,8 @@ import { DI } from '@app/database/di';
 import { toDate } from '@app/database/sql';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
-import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
+import { notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 
 import { buildRecurringSchedule, type RecurringScheduleEntry, type RecurringScheduleOccurrence } from './recurring-schedule';
@@ -15,7 +16,7 @@ import { RecurringOccurrenceMatchStatus, RecurringSeriesStatus } from './recurri
  * How far outside the requested range occurrences are read, so a payment a few days before or
  * after its expected date still settles that cycle. Wider than the schedule's ten-day window.
  */
-const OCCURRENCE_MATCH_WINDOW_MS = 11 * 86_400_000;
+export const RECURRING_MATCH_MARGIN_MS = 11 * 86_400_000;
 
 export interface LoadRecurringScheduleInput {
   em?: EntityManager;
@@ -66,19 +67,36 @@ export async function loadRecurringScheduleOccurrences(
 ): Promise<RecurringScheduleOccurrence[]> {
   return loadPaidRecurringOccurrences(em, series, {
     excludeHidden,
-    from: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
-    to: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
+    from: new Date(from.getTime() - RECURRING_MATCH_MARGIN_MS),
+    to: new Date(to.getTime() + RECURRING_MATCH_MARGIN_MS),
   });
+}
+
+/** A matched payment, with what a balance needs to know about its charge. */
+export interface PaidRecurringOccurrence extends RecurringScheduleOccurrence {
+  /**
+   * What the charge took from its account, in the account's currency: the bank's own amount when a
+   * person edited a bank's row. Null when it settled in another currency, or for a manual entry.
+   */
+  accountAmount: null | number;
+  /** The account the charge is on; null for a manual entry. */
+  accountKey: null | number;
+  /** The bank has not posted the charge yet. */
+  pending: boolean;
+  /** The charge; null for a manual entry. */
+  transactionKey: null | number;
 }
 
 /** Read the current details of matched charges and the saved details of manual payments. */
 export async function loadPaidRecurringOccurrences(
   em: EntityManager, series: readonly RecurringSeries[], { excludeHidden, from, to }: { excludeHidden?: boolean; from?: Date; to: Date },
-): Promise<RecurringScheduleOccurrence[]> {
+): Promise<PaidRecurringOccurrence[]> {
   if (series.length === 0) return [];
   const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
   const settlement = 'coalesce(charge.edited_settlement_amount, charge.settlement_amount)';
   const funded = fundedSettlementAmountSql('charge');
+  const charged = `case when charge.edited_settlement_amount is not null and ${bankSyncedTransactionSql('charge', 'account')}
+    then coalesce(charge.unedited_settlement_amount, charge.settlement_amount) else ${funded} end`;
   const hasConvertedAmount = 'charge.appuser_settlement_amount is not null and charge.appuser_currency_key is not null';
   // A linked occurrence inherits account visibility from its series. A series with no account
   // can only use a charge from a shared account. Standalone manual occurrences keep their values.
@@ -87,8 +105,10 @@ export async function loadPaidRecurringOccurrences(
       when ${hasConvertedAmount} and ${funded} <> ${settlement}
         then abs(charge.appuser_settlement_amount * ${funded} / nullif(${settlement}, 0))
       when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${funded}) end as amount,
+    case when charge.settlement_currency_key = account.currency_key then abs(${charged}) end as "accountAmount",
+    account.account_key as "accountKey", (charge.transaction_key is not null and not ${postedTransactionSql('charge')}) as pending,
     currency.code as currency, ${date} as date,
-    occurrence.match_status as "matchStatus", occurrence.recurring_series_key as "seriesKey"
+    occurrence.match_status as "matchStatus", occurrence.recurring_series_key as "seriesKey", charge.transaction_key as "transactionKey"
     from "recurring_occurrence" occurrence
     join "recurring_series" series on series.recurring_series_key = occurrence.recurring_series_key
     left join "transaction" charge on charge.transaction_key = occurrence.transaction_key and charge.tenant_key = series.tenant_key
@@ -106,13 +126,14 @@ export async function loadPaidRecurringOccurrences(
         and charge.transfer_counterpart_key is null and ${notTransferSql('charge')} and ${notExpiredTransactionSql('charge')}
         and coalesce(${funded}, charge.appuser_settlement_amount, 0) < 0))
     order by date, occurrence.recurring_occurrence_key`;
-  const occurrences = await em.execute<(Omit<RecurringScheduleOccurrence, 'amount' | 'date'> & { amount: null | number | string; date: Date | string })[]>(query, [
+  const occurrences = await em.execute<(Omit<PaidRecurringOccurrence, 'accountAmount' | 'amount' | 'date'> & { accountAmount: null | number | string; amount: null | number | string; date: Date | string })[]>(query, [
     series.map((item) => item.recurringSeriesKey),
     to,
     ...(from ? [from] : []),
   ]);
   return occurrences.map((occurrence) => ({
     ...occurrence,
+    accountAmount: occurrence.accountAmount === null ? null : Number(occurrence.accountAmount),
     amount: occurrence.amount === null ? null : Number(occurrence.amount),
     date: toDate(occurrence.date),
   }));

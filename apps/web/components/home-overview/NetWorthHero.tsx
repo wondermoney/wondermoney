@@ -3,12 +3,24 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
+import {
+  IncompleteMonthMark,
+  IncompleteMonthsNote,
+} from "@/components/reports/IncompleteMonthsNote";
 import { Amount } from "@/components/ui/Amount";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { Link } from "@/components/ui/Link";
+import {
+  LEAD_CHART_CLASS,
+  LeadChange,
+  LeadFigure,
+  LeadStat,
+  PageLead,
+  PageLeadSkeleton,
+} from "@/components/ui/PageLead";
 import { SectionEmpty } from "@/components/ui/RuledSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
@@ -24,15 +36,12 @@ import {
   type MemberFilter,
   memberKeysFor,
 } from "@/lib/household/member-attribution";
+import { comparableMonths, isWholeMonth } from "@/lib/reports/incomplete-months";
 import {
   monthlyNetWorthPoints,
   netWorthAxisLabels,
 } from "@/lib/reports/net-worth-labels";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-
-const FIGURE_CLASS =
-  "font-mono text-5xl leading-tight font-medium tracking-tight lg:text-6xl";
-const CHART_CLASS = "h-44 lg:h-56";
 
 /** The page's one h1, with how fresh the figures under it are. */
 function HeroHeader({
@@ -68,27 +77,17 @@ function Change({
 }) {
   const t = useTranslations("homeOverview.net-worth");
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
   const since = new Date(change.since);
 
   return (
-    <p className="flex flex-wrap items-baseline gap-x-2">
-      <Amount
-        value={change.delta}
-        currency={currency}
-        tone="delta"
-        signed
-        className="font-mono text-base"
-      />
-      <span className="text-muted-foreground text-sm">
-        {t("since", {
-          month: formatMonthName(since, locale, {
-            utc: true,
-            withYear: since.getUTCFullYear() !== today.getFullYear(),
-          }),
-        })}
-      </span>
-    </p>
+    <LeadChange value={change.delta} currency={currency}>
+      {t("since", {
+        month: formatMonthName(since, locale, {
+          utc: true,
+          withYear: since.getUTCFullYear() !== today.getFullYear(),
+        }),
+      })}
+    </LeadChange>
   );
 }
 
@@ -130,6 +129,7 @@ export function NetWorthHero({
     return points.map((point, index) => ({
       month: labels[index],
       netWorth: point.netWorth,
+      isWhole: isWholeMonth(point),
     }));
   }, [points, locale]);
   const chartConfig = useMemo<ChartConfig>(
@@ -149,20 +149,7 @@ export function NetWorthHero({
   );
 
   if (netWorth.isPending) {
-    return wrap(
-      <div
-        className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16"
-        aria-hidden="true"
-      >
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-16 w-72 max-w-full" />
-          <Skeleton className="h-5 w-64 max-w-full" />
-          <Skeleton className="mt-4 h-12 w-80 max-w-full" />
-        </div>
-        <Skeleton className={CHART_CLASS} />
-      </div>,
-      true,
-    );
+    return wrap(<PageLeadSkeleton />, true);
   }
 
   if (netWorth.error) {
@@ -197,16 +184,18 @@ export function NetWorthHero({
     );
   }
 
-  const changes = netWorthChanges(points, summary.netWorth, today);
-  const formatMoney = (value: number, digits: number) =>
+  const comparablePoints =
+    (summary.unconverted?.count ?? 0) > 0 ? [] : comparableMonths(points);
+  const changes = netWorthChanges(comparablePoints, summary.netWorth, today);
+  const formatAxisMoney = (value: number) =>
     formatAmountText(value, currency, {
-      maximumFractionDigits: digits,
-      ...(digits === 0 ? { notation: "compact" as const } : {}),
+      maximumFractionDigits: 0,
+      notation: "compact",
     });
 
   let chart: ReactNode = null;
   if (history.isPending) {
-    chart = <Skeleton className={CHART_CLASS} aria-hidden="true" />;
+    chart = <Skeleton className={LEAD_CHART_CLASS} aria-hidden="true" />;
   } else if (history.error) {
     chart = (
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -240,74 +229,58 @@ export function NetWorthHero({
           xKey="month"
           series={[{ key: "netWorth", type: "area" }]}
           config={chartConfig}
-          className={CHART_CLASS}
+          className={LEAD_CHART_CLASS}
           yAxisWidth="auto"
-          yFormatter={(value) => formatMoney(value, 0)}
-          tooltipValueFormatter={(value) => (
-            <span className="font-mono whitespace-nowrap tabular-nums">
-              {formatMoney(Number(value), 2)}
+          yFormatter={(value) => formatAxisMoney(value)}
+          tooltipValueFormatter={(value, _name, _item, _index, month) => (
+            <span className="ml-4 whitespace-nowrap">
+              <span className="font-mono tabular-nums">
+                {formatAmountText(Number(value), currency)}
+              </span>
+              {(month as (typeof chartData)[number]).isWhole ? null : (
+                <IncompleteMonthMark />
+              )}
             </span>
           )}
         />
+        <IncompleteMonthsNote points={points} />
       </figure>
     );
   }
 
   return wrap(
-    <div className="grid items-end gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-      <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="flex items-center gap-2">
-            <Amount
-              value={summary.netWorth}
-              currency={currency}
-              className={FIGURE_CLASS}
-            />
-            {/* A figure that leaves something out says so beside itself. */}
-            <UnconvertedTotalWarning
-              unconverted={summary.unconverted}
-              currency={currency}
-            />
-          </p>
-          {changes.lastMonth ? (
-            <Change
-              change={changes.lastMonth}
-              currency={currency}
-              today={today}
-            />
-          ) : null}
-          {changes.overHistory ? (
-            <Change
-              change={changes.overHistory}
-              currency={currency}
-              today={today}
-            />
-          ) : null}
-        </div>
-        <dl className="flex flex-wrap gap-x-12 gap-y-4">
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground text-sm">{tSheet("own")}</dt>
-            <dd>
-              <Amount
-                value={sheet.ownTotal}
-                currency={currency}
-                className="font-mono text-lg"
-              />
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground text-sm">{tSheet("owe")}</dt>
-            <dd>
-              <Amount
-                value={sheet.oweTotal}
-                currency={currency}
-                className="font-mono text-lg"
-              />
-            </dd>
-          </div>
-        </dl>
-      </div>
-      {chart}
-    </div>,
+    <PageLead
+      figure={
+        <LeadFigure value={summary.netWorth} currency={currency}>
+          {/* A figure that leaves something out says so beside itself. */}
+          <UnconvertedTotalWarning
+            unconverted={summary.unconverted}
+            currency={currency}
+          />
+        </LeadFigure>
+      }
+      stats={
+        <>
+          <LeadStat label={tSheet("own")}>
+            <Amount value={sheet.ownTotal} currency={currency} />
+          </LeadStat>
+          <LeadStat label={tSheet("owe")}>
+            <Amount value={sheet.oweTotal} currency={currency} />
+          </LeadStat>
+        </>
+      }
+      aside={chart}
+    >
+      {changes.lastMonth ? (
+        <Change change={changes.lastMonth} currency={currency} today={today} />
+      ) : null}
+      {changes.overHistory ? (
+        <Change
+          change={changes.overHistory}
+          currency={currency}
+          today={today}
+        />
+      ) : null}
+    </PageLead>,
   );
 }

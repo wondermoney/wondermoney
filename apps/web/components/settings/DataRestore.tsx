@@ -20,6 +20,7 @@ import {
 import { formatShortDateForLocale } from "@/lib/utils/formatDate";
 
 import { Button } from "../ui/button";
+import DataLoadError from "../ui/DataLoadError";
 import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
 import { Text } from "../ui/Typography";
@@ -75,7 +76,7 @@ export default function DataRestore({
   const locale = useLocale();
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const { data: overview } = useDataRestoreOverview();
+  const { data: overview, error: overviewError, isError, refetch } = useDataRestoreOverview();
   const upload = useUploadDataRestore();
   const validate = useValidateDataRestore();
   const commit = useCommitDataRestore();
@@ -98,7 +99,9 @@ export default function DataRestore({
     onRestored?.();
   }, [onRestored, reload, restore]);
 
-  if (!overview) return null;
+  if (!overview) {
+    return isError ? <DataLoadError error={overviewError} onRetry={() => void refetch()} /> : null;
+  }
 
   const runRestoreAction = async (action: () => Promise<void>) => {
     if (submittingRef.current) return;

@@ -93,7 +93,7 @@ export function ForecastCard({ days, locale, state }: { days: number; locale: st
           <List>
             {series.projected.slice(0, 3).map((item, index) => (
               <ListRow
-                key={`${item.seriesKey}-${item.date}`}
+                key={`${item.seriesKey}-${item.date}-${index}`}
                 figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
                 meta={[formatTransactionDate(`${item.date}T00:00:00.000Z`, locale)]}
                 separated={index > 0}

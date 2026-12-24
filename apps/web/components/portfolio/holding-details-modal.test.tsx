@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
@@ -36,9 +42,14 @@ vi.mock("@/components/ui/dialog-responsive", () => ({
   ),
 }));
 vi.mock("./PortfolioTransactionsTable", () => ({
-  default: (props: { transactions: unknown[] }) => {
+  default: (props: { transactions: unknown[]; footerActions?: ReactNode }) => {
     queries.table = props;
-    return <p>{`${props.transactions.length} trades listed`}</p>;
+    return (
+      <>
+        <p>{`${props.transactions.length} trades listed`}</p>
+        {props.footerActions}
+      </>
+    );
   },
 }));
 vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
@@ -91,13 +102,13 @@ const trades = {
   hasNextPage: false,
 };
 
-function renderModal() {
+function renderModal(shown: PortfolioHolding = holding) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
       <PortfolioHoldingDetailsModal
         isOpen
         closeModal={() => {}}
-        holding={holding}
+        holding={shown}
         portfolioId="7"
       />
     </NextIntlClientProvider>,
@@ -116,6 +127,24 @@ test("still lists the trades when the totals cannot be read", () => {
     screen.queryByText(enMessages["holding-activity-unavailable"]),
     null,
   );
+});
+
+test("keeps loaded trades and offers another attempt when the next page fails", () => {
+  const fetchNextPage = vi.fn();
+  queries.totals = {};
+  queries.transactions = {
+    ...trades,
+    isError: true,
+    isFetchNextPageError: true,
+    hasNextPage: true,
+    fetchNextPage,
+  };
+  renderModal();
+  assert.ok(screen.getByText("1 trades listed"));
+  fireEvent.click(
+    screen.getByRole("button", { name: enMessages["try-again"] }),
+  );
+  assert.equal(fetchNextPage.mock.calls.length, 1);
 });
 
 test("shows the totals beside the trades once both are read", () => {
@@ -155,4 +184,35 @@ test("filters a holding's activity on the server by asset ID, type and portfolio
   assert.deepEqual(queries.request.types, ["SELL"]);
   await act(async () => queries.table.onPortfolioFilterChange?.(["7"]));
   assert.deepEqual(queries.request.portfolioIds, [7]);
+});
+
+test("says a savings certificate with no value can't be valued, not that it is on its way", () => {
+  queries.totals = { data: undefined, isError: true, isLoading: false };
+  queries.transactions = trades;
+
+  const { container } = renderModal({
+    ...holding,
+    financialAssetSymbol: "CA-SERIE-C",
+    financialAssetType: "Savings Certificate",
+  });
+
+  const text = container.textContent ?? "";
+  assert.ok(text.includes(enMessages["portfolio-certificate-not-valued"]));
+  assert.ok(!text.includes(enMessages["position-data-pending"]));
+  assert.ok(!text.includes(enMessages["market-data-unavailable"]));
+});
+
+test("says a savings certificate of another series is waiting for its value", () => {
+  queries.totals = { data: undefined, isError: true, isLoading: false };
+  queries.transactions = trades;
+
+  const { container } = renderModal({
+    ...holding,
+    financialAssetSymbol: "CA-SERIE-F",
+    financialAssetType: "Savings Certificate",
+  });
+
+  const text = container.textContent ?? "";
+  assert.ok(!text.includes(enMessages["portfolio-certificate-not-valued"]));
+  assert.ok(text.includes(enMessages["position-data-pending"]));
 });

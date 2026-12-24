@@ -181,6 +181,11 @@ export interface BankProviderTransaction {
 export interface BankProviderTransactions {
   booked?: BankProviderTransaction[];
   /**
+   * The first whole day the rows cover, for a provider that chooses its own window instead of the
+   * one asked (SimpleFIN). A stored pending dated before it is not missing from the answer.
+   */
+  coveredFrom?: string;
+  /**
    * The first day the rows cover, when the provider served a shorter window than was asked
    * (a bank that refuses a long history on the first sync). Omitted when it served the whole window.
    */

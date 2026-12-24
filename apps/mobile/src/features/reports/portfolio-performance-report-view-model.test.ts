@@ -82,3 +82,13 @@ describe('portfolio-performance report view model', () => {
     expect(mapPortfolioPerformanceReport({ data: [row()], generatedAt: '2026-08-11T00:00:00.000Z' }).hasPeriodReturns).toBe(false)
   })
 })
+
+it('rounds a household return at a half basis point symmetrically', () => {
+  for (const sign of [1, -1]) {
+    const result = mapPortfolioPerformanceReport({
+      data: [row({ startValue: 200, change: sign * 0.03, endValue: 200 + sign * 0.03 })],
+      generatedAt: '2026-08-11T00:00:00.000Z',
+    })
+    expect(result.totals.changePercent).toBe(sign * 0.02)
+  }
+})

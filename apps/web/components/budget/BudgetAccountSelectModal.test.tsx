@@ -102,3 +102,28 @@ test("saving a household budget never sends back a private account it was linked
   await vi.waitFor(() => assert.equal(onAccountsSelected.mock.calls.length, 1));
   assert.deepEqual(onAccountsSelected.mock.calls[0], [[3, 1]]);
 });
+
+test("keeps an edited selection when updated account data arrives", async () => {
+  const onAccountsSelected = vi.fn(async () => {});
+  const modal = (visibleAccounts: Account[]) => (
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <BudgetAccountSelectModal
+        isOpen
+        isLoadingRequisition={false}
+        accounts={visibleAccounts}
+        budgetAccounts={[{ accountKey: 3, accountName: "Groceries card" }]}
+        budgetVisibility="household"
+        setOpen={() => {}}
+        onAccountsSelected={onAccountsSelected}
+        onAddSyncAccountClick={() => {}}
+        onAddOfflineAccountClick={() => {}}
+      />
+    </NextIntlClientProvider>
+  );
+  const view = render(modal(accounts));
+  await userEvent.click(screen.getByLabelText("Joint current"));
+  view.rerender(modal([account(1, "Renamed joint account", false), ...accounts.slice(1)]));
+  assert.equal(screen.getByLabelText("Renamed joint account").getAttribute("aria-checked"), "true");
+  await userEvent.click(screen.getByRole("button", { name: commonMessages.save }));
+  assert.deepEqual(onAccountsSelected.mock.calls, [[[3, 1]]]);
+});

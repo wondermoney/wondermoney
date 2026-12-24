@@ -1,4 +1,5 @@
 import Big from 'big.js';
+import { tellRepeatedRowsApart } from './repeated-rows';
 import { type TransactionsParserResult, TransactionStatus } from './types';
 import { extractDataFromTransactionDescription } from '../../../entities/transactions/extract-description';
 import { generateInternalTransactionId } from '../../../entities/transactions/generate-internal-id';
@@ -18,7 +19,7 @@ const END_ROW = -1;
 const millenniumBcpParser = (
   data: MillenniumBcpTransaction[]
 ): TransactionsParserResult => {
-  return data.slice(START_ROW, END_ROW).map((t) => {
+  return tellRepeatedRowsApart(data.slice(START_ROW, END_ROW).map((t) => {
     const descriptionDirty = t[2];
     const { merchant, type } = extractDataFromTransactionDescription(
       'bcp',
@@ -45,7 +46,7 @@ const millenniumBcpParser = (
       descriptionDirty,
       internalTransactionId,
     };
-  });
+  }));
 };
 
 export default millenniumBcpParser;

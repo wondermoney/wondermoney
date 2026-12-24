@@ -19,6 +19,8 @@ export type DataProvenanceProps = {
   icon?: boolean
   /** `distance` ("about 5 hours ago", web DataProvenance) or `calendar` ("yesterday", web recurring). */
   timeStyle?: RelativeTimeStyle
+  /** `label` 12pt (default), or `meta` 14pt under a page's main figure. */
+  variant?: 'label' | 'meta'
   /** Test clock. */
   now?: number
   style?: StyleProp<ViewStyle>
@@ -37,6 +39,7 @@ export function DataProvenance({
   errorLabel,
   icon = true,
   timeStyle = 'distance',
+  variant = 'label',
   now,
   style,
   testID,
@@ -47,7 +50,7 @@ export function DataProvenance({
     return (
       <View style={[styles.row, style]} testID={testID}>
         {icon ? <Icon color={palette.destructiveText} name="alert-circle" size={12} /> : null}
-        <Text style={styles.strong} tone="destructive" variant="label">{errorLabel}</Text>
+        <Text style={styles.strong} tone="destructive" variant={variant}>{errorLabel}</Text>
       </View>
     )
   }
@@ -56,7 +59,7 @@ export function DataProvenance({
   return (
     <View style={[styles.row, style]} testID={testID}>
       {icon ? <Icon color={isStale ? palette.warningText : palette.mutedForeground} name="refresh-cw" size={12} /> : null}
-      <Text style={isStale ? styles.strong : null} tone={isStale ? 'warning' : 'muted'} variant="label">
+      <Text style={isStale ? styles.strong : null} tone={isStale ? 'warning' : 'muted'} variant={variant}>
         {label ? label(relative) : relative}
       </Text>
     </View>

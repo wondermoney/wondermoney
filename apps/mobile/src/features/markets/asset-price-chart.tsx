@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { CartesianChart, Line } from 'victory-native'
 
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Section } from '@/components/ui/section'
 import { themeTokens } from '@/theme/tokens'
@@ -20,10 +22,11 @@ export type AssetPriceChartProps = Readonly<{
   state: AssetPriceChartState
   period: HistoricalPricePeriod
   onSelectPeriod: (period: HistoricalPricePeriod) => void
+  onRetry?: () => void
   palette: Palette
 }>
 
-export function AssetPriceChart({ state, period, onSelectPeriod, palette }: AssetPriceChartProps) {
+export function AssetPriceChart({ state, period, onSelectPeriod, onRetry, palette }: AssetPriceChartProps) {
   const { t } = useTranslation()
   return (
     <Section title={t('assetDetail.priceChart.heading')} variant="open">
@@ -42,9 +45,10 @@ export function AssetPriceChart({ state, period, onSelectPeriod, palette }: Asse
           {t('assetDetail.priceChart.loading')}
         </Text>
       ) : state.status === 'error' ? (
-        <Text accessibilityRole="alert" allowFontScaling style={[styles.helper, { color: palette.destructiveText }]}>
-          {t('assetDetail.priceChart.error')}
-        </Text>
+        <Notice
+          action={onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : undefined}
+          message={t('assetDetail.priceChart.error')}
+        />
       ) : state.points.length < 2 ? (
         <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('assetDetail.priceChart.empty')}

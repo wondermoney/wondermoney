@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
 import { netWorthKey } from '@/features/net-worth/query-keys'
+import { netWorthHistoryReportRootKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { loanCreateEndpoint, loanCreateWriteSchema, type LoanCreateWrite } from './loans-contract'
@@ -38,6 +39,7 @@ export function useCreateLoan() {
             queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId), exact: true }),
             queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId), exact: true }),
             queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
+            queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),
             // Linked debt and equity on the assets the loan secures.
             queryClient.invalidateQueries({ predicate: isManualAssetQueryOfEpoch(runtime.epochId) }),
           ])

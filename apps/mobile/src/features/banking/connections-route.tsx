@@ -1,6 +1,6 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
@@ -43,6 +43,8 @@ export function ConnectionsRoute() {
   const disconnectMutation = useBankConnectionDisconnectMutation()
   const [disconnectFailure, setDisconnectFailure] = useState<ConnectionDisconnectFailureState | null>(null)
   const start = useStartBankConnection()
+  const reconnectInFlight = useRef(false)
+  const [consentConnectionId, setConsentConnectionId] = useState<number | null>(null)
   const [reconnectFailure, setReconnectFailure] = useState<ConnectionReconnectFailureState | null>(null)
   // Off by default on a server: offered only once the instance says the operator enabled it.
   const offersSimplefin = useConfirmedFeature((features) => features.bankSyncProviders?.includes('simplefin'))
@@ -103,29 +105,38 @@ export function ConnectionsRoute() {
       // session that returns here. It names the connection it renews, whose accounts the API
       // matches the new session's to, so the user keeps their accounts and history.
       onReconnect={({ bankId, connectionId }) => {
+        if (reconnectInFlight.current || start.isPending) return
+        reconnectInFlight.current = true
+        setConsentConnectionId(connectionId)
         setReconnectFailure(null)
+        const finish = () => {
+          reconnectInFlight.current = false
+          setConsentConnectionId(null)
+        }
         start.mutate({ bankId, reconnectConnectionId: connectionId }, {
-          onSuccess: ({ redirectUrl }) => {
-            captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
-            WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL).then(
-              (result) => {
-                if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
-                router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
-                void query.refetch()
-                void refetchOffers()
-                void refetchCardQuestions()
-              },
-              () => {
-                void query.refetch()
-              },
-            )
+          onSuccess: async ({ redirectUrl }) => {
+            try {
+              captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
+              const result = await WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL)
+              if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
+              router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
+              void query.refetch()
+              void refetchOffers()
+              void refetchCardQuestions()
+            } catch {
+              setReconnectFailure({ connectionId, failure: 'unavailable' })
+              void query.refetch()
+            } finally {
+              finish()
+            }
           },
           onError: (error) => {
             setReconnectFailure({ connectionId, failure: classifyStartBankConnectionFailure(error) })
+            finish()
           },
         })
       }}
-      reconnectingConnectionId={start.isPending ? (start.variables?.reconnectConnectionId ?? null) : null}
+      reconnectingConnectionId={consentConnectionId ?? (start.isPending ? start.variables?.reconnectConnectionId ?? null : null)}
       reconnectFailure={reconnectFailure}
       existingAccountOffers={offers}
       onDecideExistingAccountOffer={(offerId, choice) => {

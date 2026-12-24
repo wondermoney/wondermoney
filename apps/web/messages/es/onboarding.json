@@ -79,6 +79,8 @@
         "manualNote": "Las cuentas manuales se incluyen en tu patrimonio neto, pero no se actualizan automáticamente.",
         "syncing": {
           "processing": "Conectado. Importando tus saldos y transacciones…",
+          "statusUnavailable": "No se pudo comprobar el estado de la sincronización bancaria.",
+          "consentExpiring": "Tu acceso bancario vence pronto. Renuévalo en Ajustes → Conexiones bancarias.",
           "succeeded": "Tus cuentas están conectadas y sincronizadas.",
           "trouble": "Conectado. La primera sincronización está tardando un poco más. Seguiremos intentándolo en segundo plano."
         }

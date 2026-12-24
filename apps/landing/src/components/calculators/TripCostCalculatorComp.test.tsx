@@ -35,8 +35,8 @@ it("leads with the cost per person for one traveller at DGEG's dated diesel aver
   expect(text("trip-per-person")).toBe(eur(outcome.result.perPerson));
   expect(text("trip-total")).toBe(eur(outcome.result.total));
   expect(document.getElementById("trip-split")).toBeNull();
-  expect(screen.getByText(/Price: DGEG's national average on 18 November 2026\./)).toBeTruthy();
-  expect(FUEL_PRICES_SOURCE.asOf).toBe("2026-11-18");
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(FUEL_PRICES_SOURCE.asOf));
+  expect(screen.getByText(new RegExp(`Price: DGEG's national average on ${day}\\.`))).toBeTruthy();
   expect(screen.getByRole("link", { name: "See today's fuel prices and the cheapest stations" }).getAttribute("href")).toBe(
     "/en/tools/fuel-prices-portugal",
   );

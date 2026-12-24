@@ -8,9 +8,7 @@ import { ReportsHubRoute } from './reports-hub-route'
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown; value: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [], value: [] } }),
-  Line: () => null,
-  Scatter: () => null,
+  CartesianChart: () => null,
 }))
 
 const mockReplace = jest.fn()
@@ -84,7 +82,7 @@ describe('ReportsHubRoute', () => {
     mockCashflowQuery = { ...loadedCashflow }
     const view = await renderRoute()
     expect(view.getByText('Check your connection and try again')).toBeOnTheScreen()
-    expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeTruthy()
+    expect(view.getByLabelText('Cash flow, €500.00')).toBeTruthy()
   })
 
   it('labels each section with the currency its own report names', async () => {
@@ -92,7 +90,7 @@ describe('ReportsHubRoute', () => {
     // The household's budget is kept in pounds, whoever views it.
     mockBudgetQuery = { data: { completeness: { currencyCode: 'GBP', isComplete: true, unconvertedTransactions: 0 }, data: [{ categoryKey: '10', name: 'Food', color: '#f3f3f3', budgeted: 500, actual: 400, variance: 100, percentUsed: 80 }], generatedAt: '2026-08-11T00:00:00.000Z', filters: {} }, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() }
     const view = await renderRoute()
-    expect(view.getByLabelText('+€500.00 trailing 3-month net average')).toBeTruthy()
+    expect(view.getByLabelText('Cash flow, €500.00')).toBeTruthy()
     expect(view.queryAllByText(/£400/).length).toBeGreaterThan(0)
     expect(view.queryAllByText(/\$/)).toHaveLength(0)
   })

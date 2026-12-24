@@ -9,6 +9,7 @@ import type { HoldingPriceHistory as History } from "@/lib/api/portfolio/useHold
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
 import messages from "../../messages/en/common.json";
+import portugueseMessages from "../../messages/pt/common.json";
 
 const state = vi.hoisted(() => ({
   history: {
@@ -20,13 +21,20 @@ const state = vi.hoisted(() => ({
   } as History,
   dayFailed: false,
   dayPending: false,
+  historyFailed: false,
+  refetchHistory: vi.fn(),
   refetchDay: vi.fn(),
   remove: vi.fn(),
   save: vi.fn(),
 }));
 vi.mock("@/lib/api/portfolio/useHoldingPriceOverrides", () => ({
   useDeleteHoldingPriceOverride: () => ({ isPending: false, mutateAsync: state.remove }),
-  useHoldingPriceHistory: () => ({ data: state.history, isError: false, isLoading: false }),
+  useHoldingPriceHistory: () => ({
+    data: state.historyFailed ? undefined : state.history,
+    isError: state.historyFailed,
+    isLoading: false,
+    refetch: state.refetchHistory,
+  }),
   useHoldingPriceOnDay: (_asset: number, date: string) => ({
     isError: state.dayFailed,
     isPending: state.dayPending,
@@ -62,6 +70,8 @@ afterEach(() => {
   state.remove.mockReset();
   state.dayFailed = false;
   state.dayPending = false;
+  state.historyFailed = false;
+  state.refetchHistory.mockReset();
   state.refetchDay.mockClear();
 });
 
@@ -76,6 +86,13 @@ test("charts every price and marks only the manual days", () => {
 test("says which provider the market prices came from", () => {
   mount();
   assert.ok(screen.getByText("Market prices from Stooq."));
+});
+
+test("offers to retry the price history when its initial read fails", () => {
+  state.historyFailed = true;
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: messages["try-again"] }));
+  assert.equal(state.refetchHistory.mock.calls.length, 1);
 });
 
 test("saves a dated price in the security's currency, not the viewer's", async () => {
@@ -174,4 +191,37 @@ test("can retry the price lookup without losing the price draft", () => {
 
   assert.equal(state.refetchDay.mock.calls.length, 1);
   assert.equal(price.value, "14.75");
+});
+
+test("saves a decimal-comma price in a Portuguese session", async () => {
+  state.save.mockResolvedValue({});
+  render(<NextIntlClientProvider locale="pt" messages={portugueseMessages} timeZone="UTC"><HoldingPriceHistory holding={holding} enabled /></NextIntlClientProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  fireEvent.change(screen.getByLabelText("Preço (USD)"), { target: { value: "12,3456" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar preço" }));
+
+  await waitFor(() => assert.equal(state.save.mock.calls.length, 1));
+  assert.equal(state.save.mock.calls[0]?.[0].price, 12.3456);
+});
+
+test("discards the previous asset's draft when the holding changes", () => {
+  const view = mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Price (USD)"), { target: { value: "81.25" } });
+  view.rerender(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><HoldingPriceHistory holding={{ ...holding, financialAssetKey: 8 }} enabled /></NextIntlClientProvider>);
+
+  assert.ok(!screen.queryByRole("dialog"), "the previous holding's dialog should be closed");
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  assert.equal(screen.getByLabelText<HTMLInputElement>("Price (USD)").value, "12");
+});
+
+test("reads out a low manual price", () => {
+  const { prices } = state.history;
+  state.history.prices = [{ date: "2026-01-02", price: 0.000012, provider: null, source: "manual" }];
+  try {
+    const { container } = mount();
+    assert.match(container.textContent ?? "", /\$0\.000012/);
+  } finally {
+    state.history.prices = prices;
+  }
 });

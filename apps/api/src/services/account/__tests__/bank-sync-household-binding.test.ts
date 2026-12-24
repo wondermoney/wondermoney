@@ -272,6 +272,25 @@ describe('bank sync stays in the connection\'s household', () => {
     expect(keyOf(revived?.tenantKey)).toBe(kept.tenant.tenantKey);
     expect((revived?.bankConnectionKey as unknown as { bankConnectionKey: number }).bankConnectionKey).toBe(relinked.bankConnectionKey);
   });
+
+  it.each([
+    { connected: 'in the same millisecond as', offsetMs: 0, returns: true },
+    { connected: 'a millisecond before', offsetMs: -1, returns: false },
+  ])('decides whether a removed account returns when its bank was linked $connected the removal (returns: $returns)', async ({ offsetMs, returns }) => {
+    const { kept, member } = await memberOfAnotherHousehold();
+    const feed = simplefinFeed([simplefinAccount(KEPT_ACCOUNT, 'TRN-0001')]);
+    await sync(await bankConnection(member, kept.tenant, 'simplefin', 'simplefin:first'), feed);
+    const removedAt = new Date();
+    await db.em().nativeUpdate(Account, { accountId: KEPT_ACCOUNT }, { deletedAt: removedAt }, { filters: false });
+    const other = await bankConnection(member, kept.tenant, 'simplefin', 'simplefin:other');
+    await db.em().nativeUpdate(BankConnection, { bankConnectionKey: other.bankConnectionKey }, { createdAt: new Date(removedAt.getTime() + offsetMs) }, { filters: false });
+
+    const result = await sync(other, feed);
+
+    expect(result.accounts).toMatchObject({ accountsCreated: 0, accountsUpdated: returns ? 1 : 0, status: 'completed' });
+    const stored = await accountsWithId(KEPT_ACCOUNT);
+    expect(stored.map((account) => account.deletedAt ?? null)).toEqual([returns ? null : removedAt]);
+  });
 });
 
 describe('an Enable Banking link stays in the connection\'s household', () => {

@@ -60,6 +60,18 @@ export class Goal extends Base {
   @Property({ columnType: 'numeric(18, 4)', nullable: true })
   currentBalance?: number;
 
+  // Debt paydown: when `currentBalance` was entered. What the goal had spent by then is in the balance
+  // for good, whatever date the payment gets later. Null as `currentBalanceIncludesUntil` is.
+  @Property({ columnType: 'timestamptz', nullable: true })
+  currentBalanceEnteredAt?: Date;
+
+  // Debt paydown: the end of the last day whose payments `currentBalance` already includes, in the
+  // offset of whoever entered it (`2026-12-24T23:59:59.999-03:00`): the day for a payment with only a
+  // date, the instant for one with a time. Null without a balance, and for one entered before this was
+  // recorded. Written by `balanceIncludesUntil` (`services/goal/goal-debt-spending.ts`).
+  @Property({ length: 29, nullable: true })
+  currentBalanceIncludesUntil?: string;
+
   @Property({ length: 500, nullable: true })
   description?: string;
 

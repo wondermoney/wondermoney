@@ -189,6 +189,7 @@ function Porta65Calculator() {
 						onChange={(value) => update("monthlyIncome", value)}
 						min={0}
 						max={PORTA65_INPUT_LIMITS.monthlyIncome}
+						kind="amount"
 						step={50}
 						prefix="€"
 						helpText={t(k("help.monthlyIncome"))}
@@ -219,6 +220,7 @@ function Porta65Calculator() {
 							onChange={(value) => update("manualReferenceRent", value)}
 							min={0}
 							max={PORTA65_INPUT_LIMITS.referenceRent}
+							kind="amount"
 							step={10}
 							prefix="€"
 							helpText={t(k("help.referenceRent"))}
@@ -245,6 +247,7 @@ function Porta65Calculator() {
 						onChange={(value) => update("rent", value)}
 						min={0}
 						max={PORTA65_INPUT_LIMITS.rent}
+						kind="amount"
 						step={10}
 						prefix="€"
 						helpText={t(k("help.rent"))}

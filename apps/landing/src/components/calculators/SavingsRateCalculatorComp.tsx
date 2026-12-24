@@ -95,6 +95,7 @@ function SavingsRateCalculatorContent() {
           onChange={setMonthlyIncome}
           min={0}
           max={100000}
+          kind="amount"
           step={100}
           prefix={"\u20AC"}
           helpText={t("tools.savingsRate.incomeHelp")}
@@ -106,6 +107,7 @@ function SavingsRateCalculatorContent() {
           onChange={setMonthlyExpenses}
           min={0}
           max={100000}
+          kind="amount"
           step={50}
           prefix={"\u20AC"}
           helpText={t("tools.savingsRate.expensesHelp")}
@@ -117,6 +119,7 @@ function SavingsRateCalculatorContent() {
           onChange={setMonthlyDeductions}
           min={0}
           max={100000}
+          kind="amount"
           step={50}
           prefix={"\u20AC"}
           helpText={t("tools.savingsRate.deductionsHelp")}
@@ -145,6 +148,7 @@ function SavingsRateCalculatorContent() {
             onChange={setDuodecimosAnnualAmount}
             min={0}
             max={100000}
+            kind="amount"
             step={100}
             prefix={"\u20AC"}
           />

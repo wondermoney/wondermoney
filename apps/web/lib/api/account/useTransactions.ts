@@ -13,7 +13,10 @@ import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 import api from "../api";
 import type { Category } from "../category/useCategories";
 import type { AmountsCompleteness } from "../completeness";
-import { transactionDateRangeParams } from "../date-range";
+import {
+  type TransactionDateRangeParams,
+  transactionDateRangeParams,
+} from "../date-range";
 import type { TransactionInstallment } from "../installment-plans/types";
 import type { Tag } from "../tag/useTags";
 import type { TransactionMerchant } from "./useTransactionMerchants";
@@ -82,6 +85,10 @@ export interface Transaction extends FxFields {
     loanKey: number;
     loanKeys?: number[];
     loanName: string;
+    /** The loan is another member's, so `loanName` is a neutral label. Absent on an older API. */
+    loanNameHidden?: boolean;
+    /** Every repayment needs review, so the whole payment counts as spending. Absent on an older API. */
+    paused?: boolean;
     principalAmount: number;
     interestAmount: number;
     feeAmount: number;
@@ -174,6 +181,11 @@ export interface GetTransactionRequest {
   unreviewedOnly?: boolean;
   fromDate?: Date;
   toDate?: Date;
+  /**
+   * A report link's own bounds and calendar (`reportScopeRange`), sent as they are in place of the
+   * whole days `fromDate` and `toDate` name.
+   */
+  exactRange?: TransactionDateRangeParams;
   limit?: number;
   includeEmptyAccounts?: boolean;
   includeHidden?: boolean;
@@ -233,13 +245,17 @@ export type TransactionListFilter = Omit<
  * "match nothing", so it is dropped rather than sent as an empty value the API would have to
  * guess at.
  */
-export function transactionListParams(params: GetTransactionRequest) {
+export function transactionListParams({
+  exactRange,
+  ...params
+}: GetTransactionRequest) {
   const list = (values?: string[]) =>
     values && values.length > 0 ? values.join(",") : undefined;
 
   return {
     ...params,
     ...transactionDateRangeParams(params),
+    ...exactRange,
     accountKeys: list(params.accountKeys),
     categoryKeys: list(params.categoryKeys),
     tagKeys: list(params.tagKeys),

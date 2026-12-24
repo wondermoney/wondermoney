@@ -10,6 +10,7 @@ import {
   decodeCalculatorHandoffCookie,
   encodeCalculatorHandoffCookie,
   parseCalculatorHandoffPayload,
+  positiveHandoffAmount,
   resolveSuggestedCategoryKey,
 } from "./schema";
 
@@ -61,6 +62,50 @@ const SAMPLE_CATEGORIES: Category[] = [
     textColor: "#111",
   },
 ];
+
+const mortgageItem = {
+  amount: 850,
+  id: "mortgage_payment",
+  recurrency: "MONTHLY",
+  suggestedCategory: "MORTGAGE",
+};
+
+const mortgageHandoff = {
+  currency: "EUR",
+  items: [mortgageItem],
+  locale: "en",
+  source: "toolMortgage",
+  target: "budget",
+  version: 1,
+};
+
+test("refuses a proposed amount that rounds to zero", () => {
+  assert.equal(
+    parseCalculatorHandoffPayload({
+      ...mortgageHandoff,
+      items: [{ ...mortgageItem, amount: 0.001 }],
+    }),
+    null,
+  );
+});
+
+test("refuses repeated item or income identifiers", () => {
+  assert.equal(
+    parseCalculatorHandoffPayload({
+      ...mortgageHandoff,
+      items: [mortgageItem, { ...mortgageItem, amount: 900 }],
+    }),
+    null,
+  );
+  const salary = { amount: 1200, id: "net_salary", recurrency: "MONTHLY" };
+  assert.equal(
+    parseCalculatorHandoffPayload({
+      ...mortgageHandoff,
+      incomes: [salary, { ...salary, amount: 1300 }],
+    }),
+    null,
+  );
+});
 
 test("validates budget and goal handoffs and round-trips through cookie encoding", () => {
   const budget = parseCalculatorHandoffPayload({
@@ -265,26 +310,20 @@ test("destination paths never contain query parameters, hashes, or personal amou
 });
 
 test("resolves suggested categories against the user's real WonderMoney categories", () => {
-  assert.equal(
-    resolveSuggestedCategoryKey("MORTGAGE", SAMPLE_CATEGORIES),
-    11,
-  );
+  assert.equal(resolveSuggestedCategoryKey("MORTGAGE", SAMPLE_CATEGORIES), 11);
   assert.equal(
     resolveSuggestedCategoryKey("RENT_AND_MAINTENANCE", SAMPLE_CATEGORIES),
     12,
   );
   assert.equal(
-    resolveSuggestedCategoryKey(
-      "TAXES_AND_GOVERNMENT_FEES",
-      SAMPLE_CATEGORIES,
-    ),
+    resolveSuggestedCategoryKey("TAXES_AND_GOVERNMENT_FEES", SAMPLE_CATEGORIES),
     21,
   );
+  assert.equal(resolveSuggestedCategoryKey("INSURANCE", SAMPLE_CATEGORIES), 22);
   assert.equal(
-    resolveSuggestedCategoryKey("INSURANCE", SAMPLE_CATEGORIES),
-    22,
+    resolveSuggestedCategoryKey("EDUCATION", SAMPLE_CATEGORIES),
+    null,
   );
-  assert.equal(resolveSuggestedCategoryKey("EDUCATION", SAMPLE_CATEGORIES), null);
 });
 
 test("resolves suggested categories to subcategories only, never a household's own group", () => {
@@ -307,4 +346,10 @@ test("resolves suggested categories to subcategories only, never a household's o
 test("calculates monthly equivalents for monthly and annual recurrencies", () => {
   assert.equal(calculatorHandoffMonthlyEquivalent(600, "MONTHLY"), 600);
   assert.equal(calculatorHandoffMonthlyEquivalent(1200, "ANNUALLY"), 100);
+});
+
+test("calculator amounts and monthly equivalents round exact half cents up", () => {
+  assert.equal(calculatorHandoffMonthlyEquivalent(0.42, "ANNUALLY"), 0.04);
+  assert.equal(calculatorHandoffMonthlyEquivalent(10.075, "MONTHLY"), 10.08);
+  assert.equal(positiveHandoffAmount(10.075), 10.08);
 });

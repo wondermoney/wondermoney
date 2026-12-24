@@ -3,9 +3,8 @@ import type { Request, Response } from 'express';
 import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { confirmPortfolioImportAssetMappingsRequestSchema, confirmPortfolioImportColumnMappingRequestSchema, confirmPortfolioImportSessionRequestSchema, getPortfolioImportSessionPreviewRequestSchema, parsePortfolioImportSessionRequestSchema, suggestPortfolioImportColumnMappingRequestSchema, updatePortfolioImportRowInclusionRequestSchema } from '@app/validators/portfolio';
-import { canUseAi } from '@middleware/email-verification';
+import { modelAccess } from '@middleware/email-verification';
 import { spendAiAllowance } from '@service/ai/ai-allowance.service';
-import { isAiAllowedFor } from '@service/ai/ai-availability';
 import portfolioCsvColumnMappingService from '@service/portfolio/portfolio-csv-column-mapping.service';
 import portfolioImportAssetMappingService from '@service/portfolio/portfolio-import-asset-mapping.service';
 import { updatePositionRowInclusion } from '@service/portfolio/portfolio-import-positions';
@@ -67,9 +66,9 @@ export async function suggestPortfolioImportSessionColumnMapping(req: Request, r
   // A saved spec and the column names need no model, so this route is open without AI. The model
   // is asked only when the server has a provider for it, the person has not hidden AI and, where
   // required, has verified their email; the allowance is spent only when it is asked.
-  const allowModel = canUseAi(req) && isAiAllowedFor(req.user, 'csvMapping');
-  const result = await portfolioCsvColumnMappingService.suggestColumnMapping({ allowModel, appuser: req.user, importSessionId, spendModelCall: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping'), tenant });
-  return res.status(200).json({ columnMapping: result.columnMapping, importSessionId: result.importSessionId, mappingSource: result.mappingSource, status: result.status, warning: result.warning });
+  const { allowed: allowModel, notUsedReason: modelNotUsedReason } = modelAccess(req, 'csvMapping');
+  const result = await portfolioCsvColumnMappingService.suggestColumnMapping({ allowModel, appuser: req.user, importSessionId, modelNotUsedReason, spendModelCall: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping'), tenant });
+  return res.status(200).json({ aiNotUsedReason: result.aiNotUsedReason, columnMapping: result.columnMapping, importSessionId: result.importSessionId, mappingSource: result.mappingSource, status: result.status, warning: result.warning });
 }
 
 export async function triggerPortfolioImportSessionParse(req: Request, res: Response) {

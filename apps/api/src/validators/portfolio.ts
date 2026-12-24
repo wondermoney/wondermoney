@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
-import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, FUTURE_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay, isTodayOrEarlierSomewhere } from '@service/portfolio/portfolio-date-bounds';
 import { parsePortfolioTransactionCursor, PORTFOLIO_TRANSACTION_CURSOR_PATTERN } from '@service/portfolio/portfolio-transaction-cursor';
+import { isSupportedTimeZone } from '@service/reports/report-months';
+import { roundMoney } from '@utils/money';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
 import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
@@ -24,8 +26,10 @@ const priceOverrideDay = isoCalendarDate.refine((value) => {
   return value <= tomorrow;
 }, 'Date cannot be in the future').refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE);
 
-/** A trade's date: any instant from the first day a portfolio can hold anything on. */
-const portfolioTradeDate = validDate.refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE);
+/** A trade's date: any instant from the first day a portfolio can hold anything on to today, wherever the person is. */
+const portfolioTradeDate = validDate
+  .refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE)
+  .refine((value) => isTodayOrEarlierSomewhere(value), FUTURE_PORTFOLIO_DAY_MESSAGE);
 
 export const getAssetPriceOverrideRequestSchema = z.object({
   params: z.object({ date: isoCalendarDate, financialAssetKey: positiveIntId }),
@@ -36,12 +40,15 @@ export const getAssetPriceHistoryRequestSchema = z.object({
   query: z.object({ from: isoCalendarDate.optional(), to: isoCalendarDate.optional() }).strict(),
 });
 
+/** Well within the columns that hold a price or a trade's amount. */
+const MAX_PORTFOLIO_AMOUNT = 1_000_000_000_000;
+
 export const putAssetPriceOverrideRequestSchema = z.object({
   body: z.object({
     /** Must be the security's own currency; checked against the catalogue. */
     currency: z.string().trim().regex(/^[a-z]{3}$/i, 'Currency must be a three-letter code').transform((value) => value.toUpperCase()),
     note: z.string().trim().max(500).nullable().optional(),
-    price: z.number().positive('Price must be greater than zero').max(1_000_000_000_000),
+    price: z.number().positive('Price must be greater than zero').max(MAX_PORTFOLIO_AMOUNT),
   }).strict(),
   params: z.object({ date: priceOverrideDay, financialAssetKey: positiveIntId }),
 });
@@ -267,6 +274,8 @@ const portfolioTransactionListQuery = z.object({
   limit: boundedLimit({ defaultValue: 100, max: 1000 }),
   portfolio: transactionFilterList(positiveIntId).describe('Only these portfolio IDs, within the requested household or portfolio.'),
   ticker: tickerListSchema,
+  timezone: z.string().refine(isSupportedTimeZone, { error: 'timezone must be a valid IANA time zone name, e.g. Europe/Lisbon' }).optional()
+    .describe("The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."),
   toDate: transactionListDate,
   type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
 }).refine(({ fromDate, toDate }) => !fromDate || !toDate || fromDate <= toDate, {
@@ -345,8 +354,26 @@ export const getPortfolioHistoryStatusRequestSchema = z.object({
   }),
 });
 
+/** What redeeming a savings certificate paid, in euros, checked as it is stored; `quantity` is the principal. */
+const amountReceived = finiteAmount
+  .transform((value) => roundMoney(value))
+  .pipe(z.number().positive('Must be greater than zero').max(MAX_PORTFOLIO_AMOUNT));
+
+export const getCertificateRedemptionEstimateRequestSchema = z.object({
+  params: z.object({
+    portfolioId: positiveIntId,
+  }),
+  query: z.object({
+    assetSymbol: tickerSymbolSchema.describe('The série, such as `CA-SERIE-F`.'),
+    quantity: finiteAmount.refine((value) => value > 0, 'Must be greater than zero').describe('The principal to redeem, in euros.'),
+    transactionDate: portfolioTradeDate.describe('The day of the redemption, as an ISO date or timestamp.'),
+    transactionId: positiveIntId.optional().describe('A recorded redemption to leave out, when estimating it again.'),
+  }),
+});
+
 export const createPortfolioTransactionRequestSchema = z.object({
   body: z.object({
+    amountReceived: amountReceived.optional(),
     assetSymbol: tickerSymbolSchema,
     brokerId: z.number().optional(),
     feeAmount: finiteAmount.optional(),
@@ -368,6 +395,7 @@ export const createPortfolioTransactionRequestSchema = z.object({
 
 export const updatePortfolioTransactionRequestSchema = z.object({
   body: z.object({
+    amountReceived: amountReceived.nullable().optional(),
     brokerId: z.number().nullable().optional(),
     feeAmount: finiteAmount.nullable().optional(),
     feeCurrencyId: positiveIntId.nullable().optional(),

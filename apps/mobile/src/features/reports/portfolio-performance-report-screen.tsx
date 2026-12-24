@@ -14,15 +14,15 @@ import type { PortfolioPerformanceReportViewModel, PortfolioPerformanceTotals } 
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import {
+  type ReportCardRow,
+  ReportCardRows,
   ReportEmptyState,
   ReportExportButton,
   ReportSection,
   ReportSectionFailure,
   ReportSectionLoading,
   ReportStandalonePage,
-  ReportTable,
   ReportTrend,
-  type ReportTableRow,
 } from './report-screen-parts'
 import type { ReportExportState } from './use-report-export'
 
@@ -70,12 +70,11 @@ type Figures = Readonly<{
 }>
 
 /**
- * Web's `PortfolioPerformanceReport`: a six-column table (Portfolio, Start
- * value, Net contributions, Change, Dividends, End value) that scrolls sideways
- * at phone width, biggest movers first, with a Total row when there is more
- * than one portfolio. A value the API has no snapshot for is an em dash. When the API sends them,
- * Time-weighted and Money-weighted columns follow Change, explained under the table; the Total
- * row leaves them out, since neither return adds up across portfolios.
+ * Web's `PortfolioPerformanceReport` at phone width: each portfolio's change and end value, then
+ * the figures behind them, biggest movers first, with a Total when there is more than one
+ * portfolio. A value the API has no snapshot for is an em dash. The time-weighted and
+ * money-weighted returns show when the API sends them, explained under the rows; the Total leaves
+ * them out, since neither return adds up across portfolios.
  */
 export function PortfolioPerformanceReportBody({ state, currencyCode, exportState, onExport, onRefresh }: PortfolioPerformanceReportBodyProps) {
   const formatMoney = useFormatMoney()
@@ -100,21 +99,20 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
   if (state.status === 'access-transition') return null
 
   const returnCell = (value: number | null | undefined, unknownLabel: string, perYear = false) => value === null || value === undefined
-    ? <Text accessibilityLabel={unknownLabel} align="right" tone="muted" variant="amount">—</Text>
+    ? <Text accessibilityLabel={unknownLabel} tone="muted" variant="amount">—</Text>
     : (
       <View style={styles.change}>
-        <Text align="right" variant="amount">{percent(value)}</Text>
+        <Text variant="amount">{percent(value)}</Text>
         <ReportTrend value={value} />
-        {perYear ? <Text align="right" tone="muted" variant="label">{t('portfolioSections.perYear')}</Text> : null}
+        {perYear ? <Text tone="muted" variant="label">{t('portfolioSections.perYear')}</Text> : null}
       </View>
     )
 
   const amount = (value: number | null, unknownLabel = unknown) => value === null
-    ? <Text accessibilityLabel={unknownLabel} align="right" tone="muted" variant="amount">—</Text>
-    : <Amount align="right" currency={currencyCode} locale={locale} value={value} />
+    ? <Text accessibilityLabel={unknownLabel} tone="muted" variant="amount">—</Text>
+    : <Amount currency={currencyCode} locale={locale} value={value} />
 
-  const toRow = (key: string, figures: Figures, withReturns: boolean, emphasis?: 'total'): ReportTableRow => {
-    const total = emphasis === 'total'
+  const toRow = (key: string, figures: Figures, withReturns: boolean, total = false): ReportCardRow => {
     // A holding with no current price is left out of the live end value, so the API measures no
     // change or return against it, and the total has no end value.
     const unpriced = figures.isComplete === false
@@ -124,7 +122,6 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
     const missingDays = new Set(figures.missingSnapshotDates ?? []).size
     return {
       key,
-      emphasis,
       accessibilityLabel: [
         figures.name,
         `${t('reports.portfolioPerformance.startValue')}, ${optionalMoneyLabel(figures.startValue)}`,
@@ -139,27 +136,35 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
         ...(missingDays > 0 ? [t('portfolioSections.missingSnapshots', { count: missingDays })] : []),
         ...(unpriced && !total ? [noPrice] : []),
       ].join(', '),
-      cells: {
-        portfolio: missingDays > 0 || (unpriced && !total) ? (
-          <View style={styles.name}>
-            <Text variant="meta">{figures.name}</Text>
-            {unpriced && !total ? <Text tone="muted" variant="label">{noPrice}</Text> : null}
-            {missingDays > 0 ? <Text tone="muted" variant="label">{t('reports.portfolioPerformance.daysWithoutSnapshot', { count: missingDays })}</Text> : null}
-          </View>
-        ) : figures.name,
-        startValue: amount(figures.startValue),
-        netContributions: amount(figures.netContributions, noRate),
-        change: figures.change === null ? amount(null, changeUnknown) : (
-          <View style={styles.change}>
-            <Text align="right" variant="amount">{signedMoney(figures.change)}</Text>
-            <ReportTrend percentage={figures.changePercent} value={figures.change} />
-          </View>
-        ),
-        timeWeighted: returnCell(figures.timeWeightedReturn, returnsUnknown),
-        moneyWeighted: returnCell(figures.moneyWeightedReturn, returnsUnknown, figures.moneyWeightedReturnAnnualized),
-        dividends: amount(figures.dividends, noRate),
-        endValue: amount(figures.endValue, changeUnknown),
-      },
+      title: figures.name,
+      caveats: [
+        ...(unpriced && !total ? [noPrice] : []),
+        ...(missingDays > 0 ? [t('reports.portfolioPerformance.daysWithoutSnapshot', { count: missingDays })] : []),
+      ],
+      fields: [
+        {
+          key: 'change',
+          label: t('reports.portfolioPerformance.change'),
+          value: figures.change === null ? amount(null, changeUnknown) : (
+            <View style={styles.change}>
+              <Text variant="amount">{signedMoney(figures.change)}</Text>
+              <ReportTrend percentage={figures.changePercent} value={figures.change} />
+            </View>
+          ),
+        },
+        {
+          key: 'endValue',
+          label: t('reports.portfolioPerformance.endValue'),
+          value: figures.endValue === null ? amount(null, changeUnknown) : <Amount currency={currencyCode} locale={locale} size="amountLarge" value={figures.endValue} />,
+        },
+        { key: 'startValue', label: t('reports.portfolioPerformance.startValue'), value: amount(figures.startValue) },
+        { key: 'netContributions', label: t('reports.portfolioPerformance.netContributions'), value: amount(figures.netContributions, noRate) },
+        { key: 'dividends', label: t('reports.portfolioPerformance.dividends'), value: amount(figures.dividends, noRate) },
+        ...(withReturns && !total ? [
+          { key: 'timeWeighted', label: t('portfolioSections.timeWeighted'), value: returnCell(figures.timeWeightedReturn, returnsUnknown) },
+          { key: 'moneyWeighted', label: t('portfolioSections.moneyWeighted'), value: returnCell(figures.moneyWeightedReturn, returnsUnknown, figures.moneyWeightedReturnAnnualized) },
+        ] : []),
+      ],
     }
   }
 
@@ -175,24 +180,11 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
     const totalFigures: Figures & PortfolioPerformanceTotals = { name: t('reports.portfolioPerformance.total'), ...totals, timeWeightedReturn: null, moneyWeightedReturn: null }
     content = (
       <View style={styles.stack}>
-        <ReportTable
-          columns={[
-            { key: 'portfolio', label: t('reports.portfolioPerformance.portfolio'), width: 160 },
-            { key: 'startValue', label: t('reports.portfolioPerformance.startValue'), align: 'right', width: 128 },
-            { key: 'netContributions', label: t('reports.portfolioPerformance.netContributions'), align: 'right', width: 160 },
-            { key: 'change', label: t('reports.portfolioPerformance.change'), align: 'right', width: 144 },
-            ...(hasPeriodReturns ? [
-              { key: 'timeWeighted', label: t('portfolioSections.timeWeighted'), align: 'right' as const, width: 144 },
-              { key: 'moneyWeighted', label: t('portfolioSections.moneyWeighted'), align: 'right' as const, width: 144 },
-            ] : []),
-            { key: 'dividends', label: t('reports.portfolioPerformance.dividends'), align: 'right', width: 112 },
-            { key: 'endValue', label: t('reports.portfolioPerformance.endValue'), align: 'right', width: 128 },
-          ]}
+        <ReportCardRows
           rows={[
             ...rows.map((row) => toRow(row.portfolioKey, row, hasPeriodReturns)),
-            ...(rows.length > 1 ? [toRow('__total__', totalFigures, hasPeriodReturns, 'total')] : []),
+            ...(rows.length > 1 ? [toRow('__total__', totalFigures, hasPeriodReturns, true)] : []),
           ]}
-          scrollable
         />
         {hasPeriodReturns ? (
           <View style={styles.notes} testID="portfolio-performance-returns-notes">
@@ -206,7 +198,7 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
 
   return (
     <ReportSection
-      actions={state.status === 'loading' || state.status === 'error' || state.status === 'invalid-response' ? undefined : <ReportExportButton onExport={onExport} status={exportState.status} />}
+      action={state.status === 'loading' || state.status === 'error' || state.status === 'invalid-response' ? undefined : <ReportExportButton onExport={onExport} status={exportState.status} />}
       description={t('reports.portfolioPerformance.subtitle')}
       testID="portfolio-performance-report"
       title={t('reports.portfolioPerformance.title')}
@@ -244,8 +236,7 @@ const styles = StyleSheet.create({
   controls: { gap: themeTokens.spacing[2] },
   // The member filter sits under the period, at the start of the row, sized to its label.
   memberFilter: { flexDirection: 'row' },
-  change: { alignItems: 'flex-end', gap: themeTokens.spacing[1] },
-  name: { gap: 2 },
+  change: { alignItems: 'flex-start', gap: themeTokens.spacing[1] },
   stack: { gap: themeTokens.spacing[3] },
   notes: { gap: themeTokens.spacing[1] },
 })

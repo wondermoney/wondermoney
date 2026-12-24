@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -19,11 +19,12 @@ import { useReportFilters } from './use-report-filters'
 const merchants = Array.from({ length: 300 }, (_, index) => ({ transactionMerchantKey: index + 1, name: `Shop ${String(index + 1).padStart(3, '0')}` }))
 
 const mockRead = jest.fn()
+const mockUseCategories = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 1, apiClient: { read: mockRead } } }),
 }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [] } }) }))
-jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ data: undefined }) }))
+jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => mockUseCategories() }))
 jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS }))
 
 function merchantsApi(path: string) {
@@ -62,6 +63,7 @@ describe('Reports merchant filter', () => {
   beforeEach(() => {
     mockRead.mockReset()
     mockRead.mockImplementation(async (endpoint: { path: string }) => merchantsApi(endpoint.path))
+    mockUseCategories.mockReset().mockReturnValue({ data: undefined })
   })
 
   it('finds and picks a merchant beyond the first page of the list', async () => {
@@ -106,6 +108,30 @@ describe('Reports merchant filter', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }))
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Shop 287' }))
     await waitFor(() => expect(screen.getByTestId('picked-merchants')).toHaveTextContent('287'))
+  })
+
+  it('keeps waiting for merchant results when the first read is paused offline', async () => {
+    const wasOnline = onlineManager.isOnline()
+    onlineManager.setOnline(false)
+    try {
+      await renderHarness()
+      expect(mockRead).not.toHaveBeenCalled()
+      expect(screen.queryByText('No results found')).toBeNull()
+      expect(screen.getByLabelText('Loading')).toBeOnTheScreen()
+    } finally {
+      onlineManager.setOnline(wasOnline)
+    }
+  })
+
+  it('offers to retry a failed category filter read while merchant results stay available', async () => {
+    const refetch = jest.fn().mockResolvedValue(undefined)
+    mockUseCategories.mockReturnValue({ isError: true, refetch })
+    await renderHarness()
+    await screen.findByRole('checkbox', { name: 'Shop 001' })
+    await fireEvent.press(screen.getByRole('button', { name: /^Categories,/ }))
+    expect(screen.queryByText('No results found')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the query and selected labels when the filter sheet is reopened', async () => {

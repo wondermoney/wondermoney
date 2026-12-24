@@ -35,6 +35,25 @@ export function effectiveAmount(
 }
 
 /**
+ * The amount an edit saves for what was typed: an edit keeps the direction the row had before any
+ * edit, so "45" over an expense of -50 is -45. An amount left as it was, or typed over a row that
+ * had none, is taken as it is.
+ */
+export function editedAmount(
+  transaction: Pick<
+    Transaction,
+    "settlementAmount" | "editedSettlementAmount" | "uneditedSettlementAmount"
+  >,
+  typed: number,
+): number {
+  if (typed === effectiveAmount(transaction)) return typed;
+  const unedited = Number(
+    transaction.uneditedSettlementAmount ?? transaction.settlementAmount,
+  );
+  return unedited * typed < 0 ? -typed : typed;
+}
+
+/**
  * The side of a link the transaction can take: money in is a reimbursement, money out an
  * expense. Null for what cannot be linked at all: a synthetic row, a zero amount, a transfer or
  * a loan repayment.

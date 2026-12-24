@@ -3,8 +3,10 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { reimbursementSuggestionsKey } from './query-keys'
 import type { LinkedTransactionDto, ReimbursementLinkDto, ReimbursementSuggestionDto, TransactionReimbursementsDto } from './reimbursements-contract'
@@ -75,14 +77,16 @@ function serve(api: Api = {}) {
   })
 }
 
-async function renderScreen(onClose = jest.fn(), language = 'en') {
+async function renderScreen(onClose = jest.fn(), language = 'en', hidden = false) {
   const i18n = await initMobileI18n(language)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const view = await render(
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}>
-        <TransactionReimbursementScreen locale={language} onClose={onClose} transaction={refund} />
-      </I18nextProvider>
+      <PrivacyModeProvider hidden={hidden}>
+        <I18nextProvider i18n={i18n}>
+          <TransactionReimbursementScreen locale={language} onClose={onClose} transaction={refund} />
+        </I18nextProvider>
+      </PrivacyModeProvider>
     </QueryClientProvider>,
   )
   return { view, onClose, client }
@@ -169,7 +173,8 @@ describe('Mark as reimbursement', () => {
       return { link: { ...existingLink, transactionReimbursementKey: 9, amount: 12 } }
     })
     const { view, onClose, client } = await renderScreen()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const affected = [['transactions', 3, 'aggregate', {}], ['reports', 3, 'cashflow'], ['budgets', 'list', 3], ['insights', 3, 'current']]
+    seedQueries(client, affected)
 
     // The refund has 20 left; this expense only 12, so 12 it is.
     await fireEvent.press(await view.findByRole('radio', { name: /^Big store/ }))
@@ -192,11 +197,7 @@ describe('Mark as reimbursement', () => {
       expect.objectContaining({ method: 'POST', path: '/v1/account/transaction/90/reimbursements' }),
       expect.objectContaining({ body: { expenseTransactionId: 41, amount: 12.5 } }),
     )
-    // The same queries a split change refreshes: the lists (and their links), budgets, reports.
-    const predicate = (invalidate.mock.calls[0]![0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }).predicate
-    expect(predicate({ queryKey: ['transactions', 3, 'reimbursements', 90] })).toBe(true)
-    expect(predicate({ queryKey: ['reports', 3] })).toBe(true)
-    expect(predicate({ queryKey: ['budgets', 'x', 3] })).toBe(true)
+    expect(invalidatedKeys(client, affected)).toEqual(affected)
     client.clear()
   })
 
@@ -281,4 +282,13 @@ describe('Mark as reimbursement', () => {
     expect(await view.findByText('Mesmo comerciante')).toBeOnTheScreen()
     client.clear()
   })
+})
+
+it('masks the remaining amount and accessible label of a reimbursement without a currency', async () => {
+  serve({ suggestions: () => [suggestion({ currencyCode: null, settlementAmount: -876.54, remainingAmount: 743.21 })] })
+  const { view, client } = await renderScreen(jest.fn(), 'en', true)
+  await view.findByRole('radio', { name: /^Corner shop/ })
+  await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
+  expect(renderedText(view.toJSON())).not.toMatch(/876[.]54|743[.]21/)
+  client.clear()
 })

@@ -49,7 +49,6 @@
     "reports": {
       "spendingByCategory": {
         "title": "Gasto por categoría",
-        "subtitle": "Adónde fue tu dinero en el periodo.",
         "total": "Total gastado",
         "viewTransactions": "Ver las transacciones detrás de este total",
         "noData": {
@@ -59,11 +58,11 @@
       },
       "cashflow": {
         "title": "Flujo de caja",
-        "subtitle": "Ingresos vs gastos a lo largo del tiempo.",
         "income": "Ingresos",
         "expenses": "Gastos",
         "net": "Neto",
-        "trailingNetAverage": "Promedio móvil del saldo (3 meses)",
+        "trailingNetAverage": "Media de los últimos 3 meses",
+        "lead": "Lo que entró menos lo que salió en este periodo",
         "partial": {
           "monthToDate": "Acumulado del mes",
           "partialMonth": "Mes parcial",
@@ -77,7 +76,6 @@
       },
       "sankey": {
         "title": "Sankey de flujo de caja",
-        "subtitle": "De los ingresos, por las categorías, hasta las cuentas.",
         "legendIncome": "Ingresos",
         "legendCategory": "Categoría",
         "legendAccount": "Cuenta",
@@ -95,7 +93,6 @@
       },
       "netWorthHistory": {
         "title": "Patrimonio a lo largo del tiempo",
-        "subtitle": "Total de activos menos pasivos, mes a mes.",
         "assets": "Activos",
         "liabilities": "Pasivos",
         "netWorth": "Patrimonio neto",
@@ -151,7 +148,6 @@
       },
       "monthComparison": {
         "title": "Comparar meses",
-        "subtitle": "Qué cambió entre dos meses, categoría a categoría.",
         "baseMonth": "Mes",
         "compareMonth": "Comparado con",
         "metric": "Indicador",
@@ -162,7 +158,6 @@
         "change": "Cambio",
         "category": "Categoría",
         "viewTransactions": "Ver las transacciones detrás de este importe",
-        "largestChanges": "El gráfico muestra los {count} cambios mayores; la tabla lista todas las categorías.",
         "noData": {
           "title": "Sin gastos en ninguno de los meses",
           "description": "Prueba con otros dos meses o comprueba que las cuentas estén conectadas."

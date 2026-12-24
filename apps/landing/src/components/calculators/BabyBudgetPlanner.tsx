@@ -32,6 +32,7 @@ function BabyBudgetPlanner({ onUseMonth, onEdit }: Props) {
   const amount = (key: keyof BabyBudgetParams) => (
     <Field key={key} id={`baby-${key}`} label={t(k(key))}>
       <NumericInput id={`baby-${key}`} value={params[key]} min={0} max={BUDGET_MAX_AMOUNT}
+        kind="amount"
         step={10} prefix="€" onChange={(value) => update(key, value)} />
     </Field>
   );

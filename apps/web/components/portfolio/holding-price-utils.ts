@@ -1,4 +1,5 @@
 import type { HoldingPricePoint, HoldingPriceProvider } from "@/lib/api/portfolio/useHoldingPriceOverrides";
+import { parseLocaleNumber } from "@/lib/utils/number";
 
 /** Provider names are brands, shown as written in every language. */
 const PROVIDER_NAMES: Record<HoldingPriceProvider, string> = { coingecko: "CoinGecko", eodhd: "EODHD", stooq: "Stooq" };
@@ -9,10 +10,9 @@ export function isIsoCalendarDate(value: string) {
     new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 }
 
-export function parsePositivePrice(value: string): number | null {
-  if (!value.trim()) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+export function parsePositivePrice(value: string, locale = "en"): number | null {
+  const parsed = parseLocaleNumber(value, locale);
+  return parsed !== null && parsed > 0 ? parsed : null;
 }
 
 /** The days that carry a manual price of their own (not ones that inherit an earlier one). */

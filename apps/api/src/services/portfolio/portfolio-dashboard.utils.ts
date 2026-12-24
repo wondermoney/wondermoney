@@ -1,4 +1,4 @@
-import { startOfYear, subDays, subMonths } from 'date-fns';
+import { startOfYear, subDays, subMonths, subYears } from 'date-fns';
 
 import type { Period } from './portfolio-dashboard.service';
 
@@ -13,7 +13,7 @@ export function getPeriodStartDate(period: Period, firstTransactionDate?: Date):
     case '1M':
       return subMonths(now, 1);
     case '1Y':
-      return subDays(now, 365);
+      return subYears(now, 1);
     case '3M':
       return subMonths(now, 3);
     case '6M':

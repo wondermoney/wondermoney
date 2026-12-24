@@ -69,6 +69,21 @@ describe('asset forms', () => {
 describe('Edit asset payload', () => {
   const start = manualAssetEditDraftOf(assetFixture, String)
 
+  it('enforces the API amount ceiling on creation, edits and recorded valuations', () => {
+    const largestAllowed = '99999999999'
+    const tooLarge = '100000000000'
+    expect(buildManualAssetCreatePayload({ ...draft, value: largestAllowed })).toMatchObject({ success: true })
+    expect(buildManualAssetCreatePayload({ ...draft, value: tooLarge, purchasePrice: tooLarge })).toEqual({
+      success: false, invalidFields: new Set(['value', 'purchasePrice']),
+    })
+    expect(buildManualAssetUpdatePayload(assetFixture, { ...start, purchasePrice: tooLarge })).toEqual({
+      success: false, invalidFields: new Set(['purchasePrice']),
+    })
+    expect(buildValuationPayload({ value: tooLarge, date: '2026-11-10', note: '' })).toEqual({
+      success: false, invalidFields: new Set(['value']),
+    })
+  })
+
   it('starts from the asset as it is, and has nothing to save until something changes', () => {
     expect(start).toEqual({ name: 'Family home', kind: 'property', purchasePrice: '200000', purchaseDate: '2025-01-10', growthRatePercent: '', growthStartDate: '', isPrivate: false, notes: '' })
     expect(buildManualAssetUpdatePayload(assetFixture, start)).toEqual({ success: true, payload: null })

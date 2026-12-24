@@ -62,7 +62,7 @@ export function reimbursementBadge(transaction: TransactionViewModel): Reimburse
   const role = reimbursementRoleOf(transaction)
   if (role === 'reimbursement') return 'reimbursement'
   if (role !== 'expense') return null
-  if (transaction.settlementAmount === null) return 'reimbursed'
+  if (transaction.settlementAmount === null) return 'review'
   const linked = active.reduce((sum, link) => sum + amountToUnits(reimbursementLinkAmount(link)), 0n)
   return linked >= amountToUnits(transaction.settlementAmount) ? 'reimbursed' : 'partly-reimbursed'
 }
@@ -92,10 +92,10 @@ export type LinkAmountResult = Readonly<{ units: bigint | null; error: LinkAmoun
  * amount yet; more than `capUnits` (what is left on both sides) is over, and keeps its units so the
  * screen can still say by how much.
  */
-export function readLinkAmount(input: string, capUnits: bigint, locale: string): LinkAmountResult {
+export function readLinkAmount(input: string, capUnits: bigint, locale: string, currency: string | null): LinkAmountResult {
   const text = input.trim()
   if (text === '') return { units: null, error: null }
-  const parsed = parseAmountInput(text, locale)
+  const parsed = parseAmountInput(text, locale, currency)
   if (parsed === null) return { units: null, error: 'invalid' }
   const units = decimalToUnits(parsed.replace(/^[-+]/, ''))
   if (units === null) return { units: null, error: 'too-precise' }

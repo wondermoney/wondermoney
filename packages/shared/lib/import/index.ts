@@ -2,6 +2,7 @@ export * from './actual';
 export * from './amount';
 export * from './camt053';
 export * from './date-order';
+export * from './detect-format';
 export * from './direction';
 export * from './generic-csv';
 export * from './name-match';

@@ -13,7 +13,7 @@ import {
   freezeLinkReimbursement,
   type LinkReimbursementDraft,
 } from './reimbursements-contract'
-import { isSplitAffectedQuery } from './use-transaction-splits'
+import { refreshAfterTransactionChange } from './transaction-changes'
 
 const validId = (transactionId: number) => Number.isSafeInteger(transactionId) && transactionId > 0
 
@@ -48,9 +48,7 @@ export function useReimbursementSuggestions(transactionId: number, search: strin
 }
 
 /**
- * A link moves spending off the expense's categories and off income, so after one changes the
- * same queries a split change touches are stale: the lists (and the links in them), budgets,
- * reports and net worth.
+ * Links an expense and its refund, which moves spending off the expense's categories and off income.
  */
 export function useLinkReimbursement() {
   const { runtime, blockAccess } = useProductRuntime()
@@ -66,9 +64,7 @@ export function useLinkReimbursement() {
       try {
         return await runtime.apiClient.write(createLinkReimbursementEndpoint(frozen.transactionId), {
           body: frozen.payload,
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isSplitAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'reimbursement') },
         })
       } finally {
         inFlight.current = false
@@ -94,9 +90,7 @@ export function useUnlinkReimbursement() {
       inFlight.current = true
       try {
         return await runtime.apiClient.write(endpoint, {
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isSplitAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'reimbursement') },
         })
       } finally {
         inFlight.current = false

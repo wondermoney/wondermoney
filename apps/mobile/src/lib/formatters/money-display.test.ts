@@ -1,4 +1,4 @@
-import { formatMoneyForDisplay, formatQuantityForDisplay, maskMoney, PRIVACY_MASK } from './money-display'
+import { formatMoneyForDisplay, formatTransactionMoney, formatQuantityForDisplay, maskMoney, PRIVACY_MASK } from './money-display'
 
 describe('maskMoney', () => {
   it('keeps the currency symbol where the locale puts it', () => {
@@ -48,4 +48,10 @@ describe('formatQuantityForDisplay', () => {
       expect(masked).not.toMatch(/\d/)
     }
   })
+})
+
+it('keeps four decimal places available for an unknown transaction currency while respecting privacy', () => {
+  expect(formatTransactionMoney(1.2345, 'pt-PT', null, false)).toBe('1,2345')
+  expect(formatTransactionMoney(1.2345, 'pt-PT', null, true)).toBe(PRIVACY_MASK)
+  expect(formatTransactionMoney(12, 'en', 'EUR', false)).toBe('€12.00')
 })

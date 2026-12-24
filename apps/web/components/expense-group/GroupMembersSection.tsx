@@ -17,9 +17,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
+import { Section } from "@/components/ui/RuledSection";
 import {
   Select,
   SelectContent,
@@ -299,91 +299,93 @@ export function GroupMembersSection({
   };
 
   return (
-    <section className="space-y-3" aria-labelledby="group-people">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="group-people" className="text-base font-semibold">
-          {t("detail.people")}
-        </h2>
-        {readOnly || adding ? null : (
+    <Section
+      id="group-people"
+      title={t("detail.people")}
+      aside={
+        readOnly || adding ? null : (
           <Button
             type="button"
-            variant="secondary"
-            size="sm"
+            variant="link"
+            className="h-auto gap-1 p-0"
             onClick={() => setAdding(true)}
           >
             <Plus className="size-4" aria-hidden />
             {t("add-person")}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       {adding ? (
-        <AddPersonForm group={group} onDone={() => setAdding(false)} />
+        <div className="mb-6">
+          <AddPersonForm group={group} onDone={() => setAdding(false)} />
+        </div>
       ) : null}
-      <Card>
-        <ul className="divide-border divide-y">
-          {group.members.map((member) => (
-            <li
-              key={member.expenseGroupMemberKey}
-              className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
-            >
-              {editingKey === member.expenseGroupMemberKey ? (
-                <MemberEditor
-                  groupId={group.expenseGroupKey}
-                  member={member}
-                  onDone={() => setEditingKey(null)}
-                />
-              ) : (
-                <>
-                  <span className="min-w-0 space-y-0.5">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate">{label(member)}</span>
-                      {member.isHouseholdMember ? (
-                        <Badge variant="muted" className="font-normal">
-                          {t("detail.household-member")}
-                        </Badge>
-                      ) : null}
+      <ul className="divide-border divide-y">
+        {group.members.map((member) => (
+          <li
+            key={member.expenseGroupMemberKey}
+            className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm first:pt-0"
+          >
+            {editingKey === member.expenseGroupMemberKey ? (
+              <MemberEditor
+                groupId={group.expenseGroupKey}
+                member={member}
+                onDone={() => setEditingKey(null)}
+              />
+            ) : (
+              <>
+                <span className="min-w-0 space-y-0.5">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">
+                      {label(member)}
                     </span>
-                    {member.email ? (
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {member.email}
-                      </span>
+                    {member.isHouseholdMember ? (
+                      <Badge variant="muted" className="font-normal">
+                        {t("detail.household-member")}
+                      </Badge>
                     ) : null}
                   </span>
-                  {readOnly ? null : (
-                    <span className="flex shrink-0 gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        aria-label={t("detail.rename-label", {
-                          name: member.name,
-                        })}
-                        onClick={() =>
-                          setEditingKey(member.expenseGroupMemberKey)
-                        }
-                      >
-                        {t("detail.rename")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        aria-label={t("detail.remove-label", {
-                          name: member.name,
-                        })}
-                        disabled={remove.isPending}
-                        onClick={() => setRemoving(member)}
-                      >
-                        {t("detail.remove")}
-                      </Button>
+                  {member.email ? (
+                    <span className="text-muted-foreground block truncate text-xs">
+                      {member.email}
                     </span>
-                  )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
+                  ) : null}
+                </span>
+                {readOnly ? null : (
+                  <span className="flex shrink-0 gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-label={t("detail.rename-label", {
+                        name: member.name,
+                      })}
+                      onClick={() =>
+                        setEditingKey(member.expenseGroupMemberKey)
+                      }
+                    >
+                      {t("detail.rename")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      aria-label={t("detail.remove-label", {
+                        name: member.name,
+                      })}
+                      disabled={remove.isPending}
+                      onClick={() => setRemoving(member)}
+                    >
+                      {t("detail.remove")}
+                    </Button>
+                  </span>
+                )}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
 
       <AlertDialog
         open={removing !== null}
@@ -413,6 +415,6 @@ export function GroupMembersSection({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Section>
   );
 }

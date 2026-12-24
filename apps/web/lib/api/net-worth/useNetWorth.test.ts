@@ -22,14 +22,19 @@ test("net worth says how many items it leaves out and which currencies have no r
   const { netWorth } = await getNetWorth(
     clientReturning(
       summary({
-        unsupportedCurrencies: { accounts: 2, loans: 1, portfolios: 1 },
+        unsupportedCurrencies: {
+          accounts: 2,
+          loans: 1,
+          portfolios: 1,
+          manualAssets: 2,
+        },
         unconvertedCurrencies: ["JPY", "THB"],
       }),
     ),
   );
 
   assert.deepEqual(netWorth.unconverted, {
-    count: 4,
+    count: 6,
     currencies: ["JPY", "THB"],
   });
 });

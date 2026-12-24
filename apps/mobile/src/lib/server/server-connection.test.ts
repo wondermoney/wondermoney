@@ -54,6 +54,17 @@ describe('checkServer', () => {
     await expect(check({ cryptoWalletChains: 'bitcoin' })).resolves.toBeUndefined()
   })
 
+  it('reads whether the server imports PDF statements, and nothing from an older server or a malformed value', async () => {
+    const check = async (features: Record<string, unknown>) => {
+      const result = await checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl: respond(instance({ features: { ...instance().features, ...features } })) })
+      return result.status === 'ok' ? result.instance.features.statementImport : 'rejected'
+    }
+    await expect(check({ statementImport: { maxBytes: 1, maxPages: 1, providerKind: 'azure' } })).resolves.toEqual({})
+    await expect(check({ statementImport: null })).resolves.toBeNull()
+    await expect(check({})).resolves.toBeUndefined()
+    await expect(check({ statementImport: 'yes' })).resolves.toBeUndefined()
+  })
+
   it('accepts a WonderMoney server and returns its description', async () => {
     const fetchImpl = respond(instance())
     await expect(checkServer('https://money.example.com', { appVersion: '1.0.0', fetchImpl })).resolves.toEqual({ instance: expect.objectContaining({ name: 'Casa' }), status: 'ok' })

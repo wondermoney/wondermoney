@@ -4,6 +4,7 @@ import { parseRuleSuggestion } from '@/features/rules/rules-contract'
 import { transactionRowMerchantSchema } from '@/features/merchants/merchant-contract'
 import { SHARED_MEMBER, transactionAttributionSchema, type SpentByValue } from '@/features/household/member-attribution'
 import { tagSchema } from '@/features/tags/tags-contract'
+import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { fxRateDateSchema, fxStatusSchema } from '@/lib/api/fx-status'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
@@ -98,6 +99,7 @@ const transactionBaseShape = {
   descriptionDirty: z.string().max(1000).nullable().optional(),
   settlementAmount: money.nullish(),
   editedSettlementAmount: money.nullable().optional(),
+  uneditedSettlementAmount: money.nullish(),
   settlementCurrencyKey: currency.nullish(),
   appuserSettlementAmount: money.nullish(),
   appuserCurrencyKey: currency.nullish(),
@@ -139,6 +141,10 @@ export const aggregateTransactionSchema = z.object({
     loanKey: positiveId,
     loanKeys: z.array(positiveId).min(1),
     loanName: z.string().min(1).max(1000),
+    // The loan is another member's, so `loanName` is a neutral label. Optional: an older API omits it.
+    loanNameHidden: z.boolean().optional(),
+    // Every repayment needs review, so the whole payment counts as spending. Optional: an older API omits it.
+    paused: z.boolean().optional(),
     principalAmount: money,
     interestAmount: money,
     feeAmount: money,
@@ -157,6 +163,10 @@ const pageFacts = {
   total: z.number().int().nonnegative().nullable().optional(),
   hasMore: z.boolean().optional(),
   nextCursor: z.string().max(64).nullable().optional(),
+  /** The matching rows' sums in the reader's currency, on the first page only; an older server sends none. */
+  moneyIn: z.number().finite().nullable().optional(),
+  moneyOut: z.number().finite().nullable().optional(),
+  completeness: amountsCompletenessSchema.nullable().optional().catch(undefined),
 }
 export const aggregateTransactionsResponseSchema = z.object({
   transactions: z.array(aggregateTransactionSchema),
@@ -182,6 +192,8 @@ export type TransactionReviewSummaryDto = z.infer<typeof transactionReviewSummar
 export type TransactionFilters = Readonly<{
   fromDate?: string
   toDate?: string
+  /** The calendar the range was counted in, when a link names one; absent, the device's. */
+  timeZone?: string
   needsReview?: boolean
   includeHidden?: boolean
   /** Tag keys; the server returns rows carrying any of them. */
@@ -218,7 +230,7 @@ export type TransactionDto = z.infer<typeof aggregateTransactionSchema>
  * `filter` a bulk change or delete takes for "every matching row". Unset filters are left out
  * (the API refuses a key it does not know, so nothing extra is sent).
  */
-export const transactionFilterParams = (filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone()): Record<string, string> => {
+export const transactionFilterParams = (filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone()): Record<string, string> => {
   const values: Record<string, string> = {}
   if (filters.fromDate) values.fromDate = String(Date.parse(filters.fromDate))
   if (filters.toDate) values.toDate = String(Date.parse(filters.toDate))
@@ -246,7 +258,7 @@ const encodeFilters = (filters: TransactionFilters, timeZone: string | undefined
 }
 
 /** `cursor`: the `nextCursor` of the page before; absent for the first page. */
-export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
+export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone(), cursor?: string) {
   return readEndpoint({
     method: 'GET',
     path: `/v1/account/transaction${encodeFilters(filters, timeZone, cursor)}`,
@@ -254,7 +266,7 @@ export function createAggregateTransactionsEndpoint(filters: TransactionFilters,
   })
 }
 
-export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
+export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = filters.timeZone ?? deviceTimeZone(), cursor?: string) {
   if (!Number.isSafeInteger(accountId) || accountId <= 0) throw new Error('A positive safe account id is required.')
   const query = encodeFilters(filters, timeZone, cursor)
   const joiner = query ? '&' : '?'
@@ -306,19 +318,29 @@ export function createDeleteTransactionEndpoint(transactionId: number) {
   return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}`, schema: z.undefined(), successStatuses: [204] })
 }
 
-export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; description?: string; transactionDate?: string }>
+export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
 export type FrozenEditTransactionAmount = Readonly<{
   transactionId: number
-  payload: Readonly<{ updatedAmount?: string; description?: string; transactionDate?: string }>
+  payload: Readonly<{ updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
 }>
 
 const signedNumericString = z.string().trim().regex(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/)
 const editableDescription = z.string().trim().max(255)
 
+/** The amount typed over a row's size, with the direction the row had before any edit; as typed when it had no amount. */
+export function signedAmountEdit(typed: string, uneditedAmount: number | null): string {
+  if (!uneditedAmount) return typed
+  const size = typed.replace(/^[-+]/, '')
+  return uneditedAmount < 0 && Number(size) !== 0 ? `-${size}` : size
+}
+
 /** Resolves an edit-amount draft into the exact API body. The server, not this client, enforces
  * the magnitude-can-only-shrink-toward-zero rule, since it depends on the transaction's original
- * signed amount, which this draft does not carry. `description` is only included in the payload
- * when the caller supplied one, so amount-only callers keep sending the original minimal body. */
+ * signed amount, which this draft does not carry. The caller signs the amount
+ * (`signedAmountEdit`). `description` is only included in the payload
+ * when the caller supplied one, so amount-only callers keep sending the original minimal body.
+ * `settlementCurrency` says which currency the amount is in, for a row in another currency than its
+ * account's: the row's, or the account's, to say what the account was charged. */
 export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): FrozenEditTransactionAmount {
   const transactionId = positiveId.parse(draft.transactionId)
   const updatedAmount = draft.updatedAmount === undefined ? undefined : signedNumericString.parse(draft.updatedAmount)
@@ -330,6 +352,7 @@ export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): 
     transactionId,
     payload: Object.freeze({
       ...(updatedAmount === undefined ? {} : { updatedAmount }),
+      ...(updatedAmount === undefined || draft.settlementCurrency === undefined ? {} : { settlementCurrency: currency.shape.code.parse(draft.settlementCurrency) }),
       ...(description === undefined ? {} : { description }),
       ...(transactionDate === undefined ? {} : { transactionDate }),
     }),

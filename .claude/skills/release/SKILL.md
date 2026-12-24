@@ -48,12 +48,11 @@ hold the commands. This skill is the order, the gates and the report.
 
    Verify it with `pnpm verify:changed`, and merge it when green.
 
-8. **MCP Registry**, once that pull request has merged: the maintainer publishes `server.json`
-   from `develop` (`docs/mcp-directories.md`, "Publish (each release)"). It signs in with a
-   private key that only the maintainer holds, so ask them to run it and never ask for the key.
-   Check the listing afterwards:
-   `curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=money.wonder'` shows the
-   new version.
+8. **MCP Registry**: merging that pull request starts `mcp-registry-publish.yml`, which publishes
+   `server.json` and checks the listing. Watch it
+   (`gh run list --workflow mcp-registry-publish.yml --limit 1`). If it fails, fix the cause and
+   run it again (`gh workflow run mcp-registry-publish.yml --ref develop`); never ask for the
+   private key (`docs/mcp-directories.md`).
 
 9. **Mobile**, when `apps/mobile` changed since the version in the stores:
    - build and submit both platforms as `apps/mobile/README.md` sets out, under Node 24;
@@ -77,7 +76,7 @@ hold the commands. This skill is the order, the gates and the report.
    | Images and Helm chart | `X.Y.Z` | published |
    | `render.yaml` | `X.Y.Z` | merged to `develop` |
    | "What's new" page | `vX-Y-Z` | merged to `develop`, live after the next release |
-   | MCP Registry | `server.json` `X.Y.Z` | published by the maintainer, or waiting for them |
+   | MCP Registry | `server.json` `X.Y.Z` | published by `mcp-registry-publish.yml` |
    | iOS | app version, build | submitted, in review or live |
    | Android | app version, build | submitted, in review or live at 100% |
 

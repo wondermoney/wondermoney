@@ -44,7 +44,8 @@ function account(accountKey: number, opts: { linked?: boolean; logoUrl?: null | 
 }
 
 function loanLink(transactionKey: number, loanKey: number, name: string, amounts: { feeAmount: number; interestAmount: number; principalAmount: number }) {
-  return { ...amounts, loanKey: { loanKey, name }, transactionKey: { transactionKey } };
+  const totalPaymentAmount = amounts.feeAmount + amounts.interestAmount + amounts.principalAmount;
+  return { ...amounts, loanKey: { currencyKey: eur, loanKey, name, ownerAppuserKey: { appuserKey: 1 } }, needsReview: false, totalPaymentAmount, transactionKey: { transactionKey } };
 }
 
 function request(overrides: Partial<TransactionListRequest> = {}): TransactionListRequest {
@@ -86,10 +87,10 @@ describe('listTransactions', () => {
   describe('loan repayments', () => {
     beforeEach(() => {
       db.many.set(Account, [account(1, { linked: true })]);
-      db.many.set(Transaction, [transaction(123, 1)]);
+      db.many.set(Transaction, [{ ...transaction(123, 1), settlementAmount: -500 }]);
     });
 
-    it('attaches the repayment split of an active loan link, counting only active loans', async () => {
+    it('attaches the repayment split of a live loan link', async () => {
       db.many.set(LoanRepaymentLink, [loanLink(123, 9, 'Crédito habitação', { feeAmount: 8.83, interestAmount: 240, principalAmount: 238.4 })]);
 
       const page = await listTransactions(request());
@@ -98,7 +99,8 @@ describe('listTransactions', () => {
         loanRepayment: { feeAmount: 8.83, interestAmount: 240, loanKey: 9, loanKeys: [9], loanName: 'Crédito habitação', principalAmount: 238.4, spendingAmount: 248.83 },
       });
       const linkQuery = db.find.mock.calls.find(([entity]) => entity === LoanRepaymentLink);
-      expect(linkQuery?.[1]).toMatchObject({ deletedAt: undefined, loanKey: { deletedAt: undefined } });
+      expect(linkQuery?.[1]).toMatchObject({ deletedAt: null });
+      // Links of a deleted loan are left out in SQL: loan-hidden-repayment.http.test.ts covers it.
     });
 
     it('sums several links on one transaction, ordered by loan so the name is stable', async () => {

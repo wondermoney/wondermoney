@@ -25,7 +25,11 @@ import {
   writableAccounts,
 } from "@/lib/account/account-access";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
-import type { TransactionReportScope } from "@/lib/account/transaction-report-scope";
+import {
+  reportScopeDays,
+  reportScopeRange,
+  type TransactionReportScope,
+} from "@/lib/account/transaction-report-scope";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -120,13 +124,15 @@ export default function AccountsTransactionsClient({
     DateRange | undefined
   >(
     reportScope
-      ? {
-          from: new Date(reportScope.fromDate),
-          to: new Date(reportScope.toDate),
-        }
+      ? reportScopeDays(reportScope)
       : { from: defaultDateRange.from, to: defaultDateRange.to },
   );
+  // The figure's own range, until the person picks another: whole days would add rows it left out.
+  const [exactRange, setExactRange] = useState(
+    reportScope ? reportScopeRange(reportScope) : undefined,
+  );
   const handleDateRangeChange = (dateRange?: DateRange) => {
+    setExactRange(undefined);
     setTransactionDateRange(dateRange);
     setHasUsedDateFilter(true);
   };
@@ -204,6 +210,7 @@ export default function AccountsTransactionsClient({
   const listFilter: TransactionListFilter = {
     fromDate: transactionDateRange?.from,
     toDate: transactionDateRange?.to,
+    ...(exactRange ? { exactRange } : {}),
     includeHidden: showHiddenTransactions,
     // The table's own filters narrow a report's; where the table has none, the report's apply.
     accountKeys:
@@ -389,24 +396,18 @@ export default function AccountsTransactionsClient({
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:items-end sm:justify-between">
-        <div className="contents sm:flex sm:flex-col sm:gap-1">
-          <div className="flex items-center gap-2">
-            {/* § 9 rule 3: a declarative header — the title and nothing else.
-                No supporting sentence; the figures and the ledger follow. */}
-            <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
-              {t("transactions")}
-            </h1>
-            <span className="hidden sm:inline-flex">
-              <AccountsTransactionsOnboarding />
-            </span>
-          </div>
-          {/* § 9 rule 6: say how fresh this is. A missing charge otherwise looks
-              exactly like a quiet spending day. */}
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-foreground truncate text-base font-medium">
+            {t("transactions")}
+          </h1>
+          <span className="hidden sm:inline-flex">
+            <AccountsTransactionsOnboarding />
+          </span>
         </div>
-        <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
           <MemberFilterControl />
           {editableAccounts.length > 0 ? (
@@ -461,6 +462,7 @@ export default function AccountsTransactionsClient({
       <TransactionsLead
         fromDate={transactionDateRange?.from}
         toDate={transactionDateRange?.to}
+        exactRange={exactRange}
         viewTotal={transactionsData?.total}
       />
 

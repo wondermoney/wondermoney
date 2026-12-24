@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { deviceTimeZone, localCalendarDay } from '@/lib/dates/transaction-date'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
 
@@ -171,10 +172,11 @@ const holdingBase = z.object({
   unrealizedGainsPercentage: finiteNullable,
 })
 
+// `relatedTransactionKeys` belongs to an invalid holding. Servers up to v1.37.0 also send it on a
+// savings certificate, where it is stripped like any field this build doesn't read.
 const validHoldingSchema = holdingBase.extend({
   invalidReason: z.never().optional(),
   isInvalid: z.literal(false).optional(),
-  relatedTransactionKeys: z.never().optional(),
 })
 
 const invalidHoldingSchema = holdingBase.extend({
@@ -482,8 +484,24 @@ export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => rea
 export const aggregatePortfolioHoldingsEndpoint = createAggregatePortfolioHoldingsEndpoint()
 export const createAggregateDividendIncomeEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/dividend-income', member), schema: portfolioDividendIncomeResponseSchema })
 export const portfolioDividendIncomeEndpoint = createAggregateDividendIncomeEndpoint()
-export const createPortfolioMetricsEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
+/** `fromDate` (yyyy-MM-dd) is where the risk measures start reading; without it, all of the history. */
+export const createPortfolioMetricsEndpoint = (member?: string, fromDate?: string) => readEndpoint({ method: 'GET' as const, path: withMember(fromDate ? `/v1/portfolio/metrics?fromDate=${fromDate}` : '/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
 export const portfolioMetricsEndpoint = createPortfolioMetricsEndpoint()
+
+const PERIOD_MONTHS = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 } as const
+
+/**
+ * The first day of a period in the reader's own calendar, as web's `getPortfolioFromDate`: the
+ * same day some months back, or the month's last when it has no such day. None for all time.
+ */
+export function portfolioFromDate(period: PortfolioPerformancePeriod, now = new Date()): string | undefined {
+  if (period === 'ALL') return undefined
+  const key = (year: number, month: number, day: number) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  if (period === 'YTD') return key(now.getFullYear(), 0, 1)
+  const first = new Date(now.getFullYear(), now.getMonth() - PERIOD_MONTHS[period], 1)
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return key(first.getFullYear(), first.getMonth(), Math.min(now.getDate(), lastDay))
+}
 
 export const isValidPortfolioId = (id: number): boolean => Number.isSafeInteger(id) && id > 0
 
@@ -518,12 +536,14 @@ export const PORTFOLIO_ACTIVITY_PAGE_SIZE = 50
  */
 export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string; assetId?: number; type?: string | null; portfolio?: number }>
 
-function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
+function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}, timeZone = deviceTimeZone()): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
   if (filters.fromDate && filters.toDate && Date.parse(filters.fromDate) > Date.parse(filters.toDate)) throw new Error('The from date must not be after the to date.')
   const params = new URLSearchParams({ limit: String(PORTFOLIO_ACTIVITY_PAGE_SIZE) })
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))
+  // The calendar the days were picked in: a trade dated by day is matched by that day.
+  if ((filters.fromDate !== undefined || filters.toDate !== undefined) && timeZone) params.set('timezone', timeZone)
   if (page.ticker) params.set('ticker', page.ticker)
   if (page.assetId !== undefined) params.set('assetId', String(z.number().int().positive().parse(page.assetId)))
   if (page.type) params.set('type', page.type)
@@ -533,9 +553,9 @@ function portfolioActivityPath(portfolioId: number | null, filters: PortfolioAct
   return `${base}?${params.toString()}`
 }
 
-export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}) => readEndpoint({
+export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}, timeZone?: string) => readEndpoint({
   method: 'GET' as const,
-  path: portfolioActivityPath(portfolioId, filters, page),
+  path: portfolioActivityPath(portfolioId, filters, page, timeZone),
   schema: portfolioActivityResponseSchema,
 })
 
@@ -548,9 +568,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, period: PortfolioPerformancePeriod = 'YTD', include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=${period}&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
@@ -602,15 +622,15 @@ export type PortfolioTransactionEditDraft = Readonly<{
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-/** Matches web's edit form: no future transaction dates. Resolves a YYYY-MM-DD draft into a real,
- * non-future instant rather than trusting client clock skew to reject it later. */
+/** Matches web's forms: a trade is saved as its calendar day at 12:00 UTC, and that day is no later
+ * than today on the device's own calendar, which can be a day ahead of UTC or behind it. */
 function freezeNonFutureDate(value: string, now: Date): string {
   const parsed = dateOnly.parse(value)
   const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > now.toISOString().slice(0, 10)) {
+  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > localCalendarDay(now)) {
     throw new Error('Transaction date must be a real, non-future date.')
   }
-  return (instant > now ? now : instant).toISOString()
+  return instant.toISOString()
 }
 
 /** Resolves a draft with only the fields that actually changed into the exact write payload. Blank
@@ -720,7 +740,8 @@ const performanceReadinessSchema = z.object({ status: z.string(), note: z.string
 
 export const portfolioPerformanceResponseSchema = z.object({
   dataPoints: z.array(performanceValuePointSchema),
-  // The cumulative time-weighted return, % since the first day: money put in or taken out leaves
+  // The cumulative time-weighted return, % since the period opened
+  // (or the first buy in it, so the first day need not be 0): money put in or taken out leaves
   // it flat. A day that could not be measured has no point, so its dates are a subset of dataPoints'.
   normalizedDataPoints: z.array(performancePointSchema).optional(),
   benchmarkDataPoints: z.array(performancePointSchema).optional(),
@@ -757,30 +778,4 @@ export const createPortfolioPerformanceEndpoint = (portfolioId: number | null, p
     ? `/v1/portfolio/performance?${new URLSearchParams({ period, ...(member === undefined ? {} : { memberKeys: member }) }).toString()}`
     : `${portfolioPath(portfolioId, '/performance')}?period=${period}`,
   schema: portfolioPerformanceResponseSchema,
-})
-
-const topMoverSchema = z.object({
-  change: finite,
-  contribution: finite,
-  logoUrl: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  ticker: z.string(),
-})
-export const portfolioTopMoversResponseSchema = z.object({
-  gainers: z.array(topMoverSchema),
-  losers: z.array(topMoverSchema),
-  period: z.string(),
-})
-export type PortfolioTopMoversDto = z.infer<typeof portfolioTopMoversResponseSchema>
-
-/**
- * Web's Top Movers (five gainers, five losers). `null` is the household aggregate, which takes
- * the member filter (`member`); one portfolio has one owner, so it takes none.
- */
-export const createPortfolioTopMoversEndpoint = (portfolioId: number | null, period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const,
-  path: portfolioId === null
-    ? withMember(`/v1/portfolio/top-movers?period=${period}&limit=5`, member)
-    : `${portfolioPath(portfolioId, '/top-movers')}?period=${period}&limit=5`,
-  schema: portfolioTopMoversResponseSchema,
 })

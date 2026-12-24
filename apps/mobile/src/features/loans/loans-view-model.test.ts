@@ -1,4 +1,4 @@
-import { mapLoan, mapLoanProjection, mapLoans, mapRepayments, monthsUntil } from './loans-view-model'
+import { loansProgress, mapLoan, mapLoanProjection, mapLoans, mapRepayments, monthsUntil } from './loans-view-model'
 import { loanFixture, repaymentFixture } from './test-fixtures'
 
 describe('loan view models', () => {
@@ -53,6 +53,22 @@ describe('loan view models', () => {
     })).toEqual({ paysOff: true, payoffDate: '2027-11-15', monthsSaved: 0, interestSaved: 0 })
   })
 
+  it('does not report interest savings for a loan that never pays off', () => {
+    expect(mapLoanProjection({
+      aheadOrBehindMonths: null,
+      contractInterest: 500,
+      contractMonths: 12,
+      interestSaved: 0,
+      months: null,
+      monthsSaved: 0,
+      payoffDate: null,
+      paysOff: false,
+      reason: 'PAYMENT_BELOW_INTEREST',
+      series: [],
+      totalInterest: 0,
+    })).toEqual({ paysOff: false, payoffDate: null, monthsSaved: 0, interestSaved: 0 })
+  })
+
   describe('remaining term', () => {
     const now = new Date('2026-11-05T10:00:00.000Z')
     // The seeded mortgage: EUR 742.18 a month at 3.6% takes 382 months to clear
@@ -89,5 +105,21 @@ describe('loan view models', () => {
         payoffBeyondContractMonths: null,
       })
     })
+  })
+})
+
+describe('loansProgress', () => {
+  const loan = (extra: Partial<typeof loanFixture> = {}) => mapLoan({ ...loanFixture, ...extra })
+
+  it('adds up the active loans, by the opening balance when the original amount is unknown', () => {
+    expect(loansProgress([loan(), loan({ originalPrincipal: null, openingPrincipalBalance: 30_000, outstandingPrincipal: 10_000 }), loan({ status: 'PAID_OFF', outstandingPrincipal: 0 })], 'EUR'))
+      .toEqual({ borrowed: 250_000, repaid: 60_000, percent: 24 })
+  })
+
+  it('is unknown across currencies or with nothing active, and never negative', () => {
+    expect(loansProgress([loan(), loan({ currency: { currencyKey: 2, code: 'USD' } })], 'EUR')).toBeNull()
+    expect(loansProgress([loan()], null)).toBeNull()
+    expect(loansProgress([], 'EUR')).toBeNull()
+    expect(loansProgress([loan({ outstandingPrincipal: 230_000 })], 'EUR')).toMatchObject({ repaid: 0, percent: 0 })
   })
 })

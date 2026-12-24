@@ -14,7 +14,7 @@ vi.mock('@service/account/account-statement-reader', async (importOriginal) => {
 });
 
 import { handWrittenXlsx, STATEMENT_CELLS } from '@app/__tests__/__helpers__/xlsx-fixtures';
-import { detectStatement } from '@service/account/account-statement-detection.service';
+import { detectStatement, toStatementPreview } from '@service/account/account-statement-detection.service';
 import { readStatementGrid } from '@service/account/account-statement-reader';
 import { parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
 
@@ -44,6 +44,12 @@ describe('working out how to read a statement', () => {
     expect(parseSpreadsheetRows).not.toHaveBeenCalled();
   });
 
+  it('counts a dated last row with no readable amount as unreadable in the preview', async () => {
+    const buffer = Buffer.from('Date;Description;Amount\n2026-01-02;A;-1,40\n2026-01-03;B;-2,40\n2026-01-04;C;-3,40\n2026-01-05;D;-4,40\n2026-01-06;E;n/a\n;Total;\n');
+
+    expect(toStatementPreview(await detectStatement({ buffer }), 'EUR')).toMatchObject({ invalidRows: 1, source: 'columns', totalRows: 4 });
+  });
+
   it('maps by column names without spending a model call', async () => {
     const spend = vi.fn().mockResolvedValue(true);
 
@@ -67,8 +73,20 @@ describe('working out how to read a statement', () => {
   it('leaves the columns to the person when the allowance is used up', async () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(false) } });
 
-    expect(detection.source).toBe('none');
+    expect(toStatementPreview(detection, 'EUR')).toMatchObject({ aiNotUsedReason: 'ai_allowance_exhausted', source: 'none' });
     expect(requestStatementMapping).not.toHaveBeenCalled();
+  });
+
+  it('keeps saying the dates could be either order once the person set the columns, until a date settles it', async () => {
+    const read = async (dates: string[], dateFormat: 'DMY' | 'MDY') => {
+      const buffer = Buffer.from(['Date;Description;Amount', ...dates.map((date) => `${date};Shop;-1,00`)].join('\n'));
+      const mapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat, decimalSeparator: ',' as const, headerRowIndex: 0, invertAmounts: false };
+      return toStatementPreview(await detectStatement({ buffer, mapping }), 'EUR');
+    };
+
+    expect(await read(['03/04/2026', '05/06/2026'], 'DMY')).toMatchObject({ ambiguousDateFormat: true, firstDate: '2026-04-03', source: 'person' });
+    expect(await read(['03/04/2026', '05/06/2026'], 'MDY')).toMatchObject({ ambiguousDateFormat: true, firstDate: '2026-03-04', mapping: { dateFormat: 'MDY' } });
+    expect(await read(['03/04/2026', '25/06/2026'], 'DMY')).toMatchObject({ ambiguousDateFormat: false });
   });
 
   it('leaves the columns to the person when the account may not use AI', async () => {
@@ -77,7 +95,29 @@ describe('working out how to read a statement', () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: false, spend } });
 
     expect(detection.source).toBe('none');
+    expect(detection.aiNotUsedReason).toBeUndefined();
     expect(spend).not.toHaveBeenCalled();
+  });
+
+  it('says a verified email is needed only when the model would have been asked', async () => {
+    const model = { allowed: false, notUsedReason: 'email_verification_required' as const, spend: vi.fn() };
+
+    const unnamed = toStatementPreview(await detectStatement({ buffer: UNNAMED, model }), 'EUR');
+    const named = toStatementPreview(await detectStatement({ buffer: NAMED, model }), 'EUR');
+
+    expect(unnamed).toMatchObject({ aiNotUsedReason: 'email_verification_required', source: 'none' });
+    expect(named).toMatchObject({ source: 'columns' });
+    expect(named.aiNotUsedReason).toBeUndefined();
+    expect(model.spend).not.toHaveBeenCalled();
+  });
+
+  it('gives no reason when the model was asked and its answer could not be used', async () => {
+    requestStatementMapping.mockRejectedValue(new Error('provider down'));
+
+    const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
+
+    expect(detection.source).toBe('none');
+    expect(detection.aiNotUsedReason).toBeUndefined();
   });
 
   it('corrects a model answer that the values contradict, keeping its choice of amount over balance', async () => {
@@ -105,6 +145,35 @@ describe('working out how to read a statement', () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
 
     expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-12.4, 2000]);
+  });
+
+  it.each([
+    ['is no debit or credit marker', ['Card', 'Transfer', 'Card', 'Card'], [-10, -50, -500, -5]],
+    ['is one', ['D', 'D', 'C', 'D'], [-10, -50, 500, -5]],
+  ])('signs an unsigned column named for both debit and credit by the marker column the model named only when it %s', async (_case, [a, b, c, d], expected) => {
+    // Four short descriptions look like a marker column, so the names leave the description to the model.
+    requestStatementMapping.mockResolvedValue({ columns: { date: 0, debit: 2, description: 1, direction: 3 }, headerRowIndex: 0, spendingIsPositive: false });
+    const buffer = Buffer.from(`k1;k2;Debit/Credit;k4\n2026-01-02;Shop;10,00;${a}\n2026-01-03;Rent;50,00;${b}\n2026-01-04;Pay;500,00;${c}\n2026-01-05;Shop;5,00;${d}\n`);
+
+    const detection = await detectStatement({ buffer, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
+
+    expect(detection.source).toBe('model');
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual(expected);
+  });
+
+  it('turns the sign round for a single amount column, never for money out and money in columns', async () => {
+    const model = { allowed: true, spend: vi.fn().mockResolvedValue(true) };
+    const split = Buffer.from('k1;k2;k3;k4\n2026-01-02;Groceries;50,00;\n2026-01-03;Salary;;2000,00\n2026-01-04;Rent;700,00;\n');
+
+    requestStatementMapping.mockResolvedValue({ columns: { credit: 3, date: 0, debit: 2, description: 1 }, headerRowIndex: 0, spendingIsPositive: true });
+    const twoColumns = await detectStatement({ buffer: split, model });
+    requestStatementMapping.mockResolvedValue({ columns: { amount: 2, date: 0, description: 1 }, headerRowIndex: 0, spendingIsPositive: true });
+    const oneColumn = await detectStatement({ buffer: UNNAMED, model });
+
+    expect(twoColumns.source).toBe('model');
+    expect(twoColumns.mapping).toMatchObject({ columns: { credit: 3, debit: 2 }, invertAmounts: false });
+    expect(twoColumns.applied?.rows.map((row) => row.amount)).toEqual([-50, 2000, -700]);
+    expect(oneColumn.applied?.rows.map((row) => row.amount)).toEqual([12.4, -2000]);
   });
 
   it('does not trust a model answer that reads none of the rows', async () => {

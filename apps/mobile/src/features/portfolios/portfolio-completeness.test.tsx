@@ -15,7 +15,7 @@ const holding: HoldingViewModel = {
   gain: 10, gainPercent: 10, id: 8, isInvalid: false, name: 'Example ETF', quantity: 1, symbol: 'EXM', type: 'ETF',
 }
 const overview: PortfolioOverviewViewModel = { assetCount: 2, currency: 'EUR', periodReturn: 1, portfolioCount: 1, portfolios: [], realizedGains: 5, totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110, unrealizedGains: 5 }
-const detail: PortfolioDetailViewModel = { assetCount: 2, bestPerformer: null, biggestPosition: null, currency: 'EUR', description: null, holdingsCount: 2, id: 3, name: 'Broker', nativeCurrency: 'EUR', periodReturn: null, realizedGains: 5, totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110, unrealizedGains: 5, holdings: [holding] }
+const detail: PortfolioDetailViewModel = { assetCount: 2, currency: 'EUR', description: null, id: 3, name: 'Broker', nativeCurrency: 'EUR', periodReturn: null, realizedGains: 5, totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110, unrealizedGains: 5, holdings: [holding] }
 const detailProps = { performance: { state: { status: 'loading' as const }, period: 'YTD' as const, onSelectPeriod: jest.fn() }, onBack: jest.fn(), onOpenActivity: jest.fn(), onRefresh: jest.fn(), onLogout: jest.fn() }
 const overviewProps = { analyticsState: { status: 'idle' as const }, onEnableAnalytics: jest.fn(), onRetryAnalytics: jest.fn(), onOpenActivity: jest.fn(), onCreatePortfolio: jest.fn(), onRefresh: jest.fn(), onLogout: jest.fn(), onSelectPortfolio: jest.fn() }
 const summary = { assetCount: 2, currency: 'EUR', lastUpdated: '2026-10-20T10:00:00.000Z', periodLabel: 'YTD', periodReturn: null, portfolioCount: 1, realizedGains: 0, totalGainLoss: 200, totalGainLossPercent: 25, totalValue: 1000, unrealizedGains: 200 }
@@ -33,7 +33,9 @@ describe('a holding with no current price', () => {
   it.each(['en', 'pt-PT', 'es', 'it'])('makes the gains and the period return unknown, and says why (%s)', async (locale) => {
     const { i18n, view } = await renderIn(locale, <PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, missingPrice: true } }} {...detailProps} />)
 
-    for (const testID of ['portfolio-total-gain', 'portfolio-unrealized-gains']) {
+    expect(within(view.getByTestId('portfolio-total-gain')).getByText(i18n.t('portfolioSections.gainUnknown'))).toBeOnTheScreen()
+    expect(view.getByTestId('portfolio-total-gain')).not.toHaveTextContent(/\d/)
+    for (const testID of ['portfolio-unrealized-gains', 'portfolio-time-weighted']) {
       expect(within(view.getByTestId(testID)).getByText(i18n.t('portfolioSections.noCurrentPrice'))).toBeOnTheScreen()
     }
     // The realized gain needs no current price.
@@ -57,7 +59,7 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
   it('makes the overview\'s gains unknown and names the currency', async () => {
     const { view } = await renderIn('en', <PortfoliosScreen state={{ status: 'loaded', data: { ...overview, costCompleteness: missingGbp } }} {...overviewProps} />)
 
-    expect(within(view.getByTestId('portfolio-total-gain')).getByText('—')).toBeOnTheScreen()
+    expect(within(view.getByTestId('portfolio-total-gain')).getByText("The gain can't be worked out yet")).toBeOnTheScreen()
     expect(view.getByTestId('portfolio-cost-unconverted')).toHaveTextContent(/GBP/)
   })
 

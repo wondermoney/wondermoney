@@ -1,9 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { tradeDateOfDay, tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,6 +23,8 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useUpdatePortfolioTransaction from "@/lib/api/portfolio/useUpdatePortfolioTransaction";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import { isSavingsCertificateSymbol } from "@/lib/portfolio/savings-certificate";
+import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
@@ -47,6 +50,10 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
+import {
+  RedemptionAmountField,
+  useRedemptionAmount,
+} from "./RedemptionAmountField";
 
 interface TransactionData {
   portfolioId: number;
@@ -54,6 +61,7 @@ interface TransactionData {
   ticker: string;
   quantity: string;
   unitPrice: string;
+  settlementAmount?: string | null;
   transactionDate: string;
   financialTransactionTypeId: number;
   settlementCurrencyId: number;
@@ -72,21 +80,27 @@ interface PortfolioTransactionEditModalProps {
 }
 
 const createFormSchema = (t: (key: string) => string, locale: string) =>
-  z.object({
-  transactionDate: z.date(),
-  financialTransactionTypeId: z.string(),
-  quantity: zLocaleNumber(locale, t("invalid-amount")),
-  unitPrice: zLocaleNumber(locale, t("invalid-amount")),
-  settlementCurrencyId: z.string(),
-  brokerId: z.string().optional(),
-  feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")),
-  feeCurrencyId: z.string().optional(),
-  originalUnitPrice: zOptionalLocaleNumber(locale, t("invalid-amount")),
-  originalCurrencyId: z.string().optional(),
-  notes: z.string().optional(),
-  hasFees: z.boolean().default(false),
-  addOriginalCurrency: z.boolean().default(false),
-});
+  z
+    .object({
+      transactionDate: z.date(),
+      financialTransactionTypeId: z.string(),
+      quantity: zLocaleNumber(locale, t("invalid-amount")),
+      unitPrice: zLocaleNumber(locale, t("invalid-amount")),
+      amountReceived: zOptionalLocaleNumber(
+        locale,
+        t("invalid-amount"),
+      ).refine((value) => value === undefined || value > 0, t("invalid-amount")),
+      settlementCurrencyId: z.string(),
+      brokerId: z.string().optional(),
+      feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")),
+      feeCurrencyId: z.string().optional(),
+      originalUnitPrice: zOptionalLocaleNumber(locale, t("invalid-amount")),
+      originalCurrencyId: z.string().optional(),
+      notes: z.string().optional(),
+      hasFees: z.boolean().default(false),
+      addOriginalCurrency: z.boolean().default(false),
+    })
+    .superRefine(validateTradeAmounts(t));
 
 type FormProps = z.infer<ReturnType<typeof createFormSchema>>;
 
@@ -121,7 +135,8 @@ const PortfolioTransactionEditModal = (
   const { data: configsData, isLoading: isLoadingConfigs } = useConfigs();
   const updateMutation = useUpdatePortfolioTransaction();
 
-  const hasFees = data.feeAmount != null && Number(data.feeAmount) > 0;
+  const feeAmount = Number(data.feeAmount);
+  const hasFees = Number.isFinite(feeAmount) && feeAmount !== 0;
   const hasOriginalCurrency =
     data.originalUnitPrice != null && Number(data.originalUnitPrice) > 0;
   const selectableTransactionTypes = configsData
@@ -131,17 +146,33 @@ const PortfolioTransactionEditModal = (
       )
     : undefined;
 
-  const [enableFees, setEnableFees] = useState(hasFees);
-  const [enableOriginalCurrency, setEnableOriginalCurrency] =
-    useState(hasOriginalCurrency);
+  const typeName = (typeId: number | string) =>
+    configsData?.financialTransactionTypes.find(
+      (type) => Number(type.financialTransactionTypeKey) === Number(typeId),
+    )?.name;
+  const euroCurrencyId = configsData?.currencies
+    .find((currency) => currency.code === "EUR")
+    ?.currencyKey.toString();
+  // A redemption saved at its principal is one whose amount received was never given.
+  const savedPrincipal = Math.abs(Number(data.quantity));
+  const savedAmount = Math.abs(Number(data.settlementAmount ?? data.quantity));
 
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      transactionDate: new Date(data.transactionDate),
+      transactionDate: data.transactionDate
+        ? tradeDisplayDate(data.transactionDate)
+        : undefined,
       financialTransactionTypeId: data.financialTransactionTypeId.toString(),
-      quantity: formatWireDecimalInput(data.quantity, locale),
+      // A sale is stored with a negative quantity; the principal redeemed reads as an amount.
+      quantity: formatWireDecimalInput(
+        isSavingsCertificateSymbol(data.ticker)
+          ? String(data.quantity).replace(/^-/, "")
+          : data.quantity,
+        locale,
+      ),
       unitPrice: formatWireDecimalInput(data.unitPrice, locale),
+      amountReceived: undefined as string | undefined,
       settlementCurrencyId: data.settlementCurrencyId.toString(),
       brokerId: data.brokerId?.toString(),
       feeAmount:
@@ -163,27 +194,75 @@ const PortfolioTransactionEditModal = (
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { isSubmitting },
   } = methods;
   const [settlementCurrencyId, feeCurrencyId, originalCurrencyId] = useWatch({
     control,
     name: ["settlementCurrencyId", "feeCurrencyId", "originalCurrencyId"],
   });
+  const enableFees = useWatch({ control, name: "hasFees" });
+  const enableOriginalCurrency = useWatch({ control, name: "addOriginalCurrency" });
+
+  const savedDate = new Date(data.transactionDate);
+  /** The date saved with the trade while it stays on its day, else the new day's. */
+  const savedOrMovedDate = (picked: Date) => {
+    const moved = tradeDateOfDay(picked);
+    const openedOn = tradeDateOfDay(tradeDisplayDate(data.transactionDate));
+    return moved.getTime() === openedOn.getTime() ? savedDate : moved;
+  };
+  const [typeId, day, principal] = useWatch({
+    control,
+    name: ["financialTransactionTypeId", "transactionDate", "quantity"],
+  });
+  const isRedemption =
+    isSavingsCertificateSymbol(data.ticker) && typeName(typeId) === "SELL";
+  const redemption = useRedemptionAmount({
+    assetSymbol: data.ticker,
+    enabled: isRedemption,
+    fill: useCallback(
+      (value: string) => setValue("amountReceived", value),
+      [setValue],
+    ),
+    portfolioId: data.portfolioId,
+    principal,
+    recorded:
+      typeName(data.financialTransactionTypeId) === "SELL"
+        ? {
+            amount: savedAmount === savedPrincipal ? undefined : savedAmount,
+            principal: savedPrincipal,
+          }
+        : undefined,
+    transactionDate: day ? savedOrMovedDate(day).toISOString() : undefined,
+    transactionId: data.transactionId,
+  });
 
   const onSubmit: SubmitHandler<FormProps> = async (formData: any) => {
     const body: Record<string, any> = {
+      ...(isRedemption
+        ? { amountReceived: formData.amountReceived ?? null }
+        : {}),
       quantity: formData.quantity,
       unitPrice: formData.unitPrice,
-      transactionDate: formData.transactionDate.toISOString(),
       financialTransactionTypeId: formData.financialTransactionTypeId,
-      settlementCurrencyId: formData.settlementCurrencyId,
+      // The amount received is in euros. With none given, an old redemption keeps its currency.
+      settlementCurrencyId:
+        (isRedemption && formData.amountReceived != null
+          ? euroCurrencyId
+          : undefined) ?? formData.settlementCurrencyId,
       brokerId: formData.brokerId
         ? Number.parseInt(formData.brokerId, 10)
         : null,
       notes: formData.notes || null,
     };
 
-    if (enableFees) {
+    // Sent only when it was moved to another day, so saving anything else keeps the stored date.
+    const transactionDate = savedOrMovedDate(formData.transactionDate);
+    if (transactionDate.getTime() !== savedDate.getTime()) {
+      body.transactionDate = transactionDate.toISOString();
+    }
+
+    if (formData.hasFees) {
       body.feeAmount = formData.feeAmount;
       body.feeCurrencyId = formData.feeCurrencyId;
     } else {
@@ -191,7 +270,7 @@ const PortfolioTransactionEditModal = (
       body.feeCurrencyId = null;
     }
 
-    if (enableOriginalCurrency) {
+    if (formData.addOriginalCurrency) {
       body.originalUnitPrice = formData.originalUnitPrice;
       body.originalCurrencyId = formData.originalCurrencyId;
     } else {
@@ -250,7 +329,7 @@ const PortfolioTransactionEditModal = (
           size="lg"
           type="submit"
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={isSubmitting || redemption.isFilling}
           form="edit-portfolio-transaction-form"
         >
           {t("save")}
@@ -385,7 +464,11 @@ const PortfolioTransactionEditModal = (
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="font-semibold" required>
-                    {t("quantity")}
+                    {t(
+                      isRedemption
+                        ? "portfolio-ca-principal-redeemed-label"
+                        : "quantity",
+                    )}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -401,43 +484,50 @@ const PortfolioTransactionEditModal = (
               )}
             />
 
-            <FormField
-              control={control}
-              name="unitPrice"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="font-semibold">
-                    {t("unit-price")}
-                  </FormLabel>
-                  <FormControl>
-                    <MoneyInput
-                      type="tel"
-                      step="any"
-                      min="0"
-                      {...field}
-                      value={(field.value as string) ?? ""}
-                      currencySlot={
-                        <ComboBoxForm
-                          triggerClassName={CURRENCY_TRIGGER_CLASS}
-                          field={{
-                            value: settlementCurrencyId,
-                          }}
-                          onSelect={(opt) => {
-                            methods.setValue(
-                              "settlementCurrencyId",
-                              opt?.value || "",
-                            );
-                          }}
-                          placeholder={t("currency")}
-                          options={buildCurrencyOptions(configsData?.currencies)}
-                        />
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {isRedemption ? (
+              <RedemptionAmountField
+                {...redemption}
+                labelClassName="font-semibold"
+              />
+            ) : (
+              <FormField
+                control={control}
+                name="unitPrice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required className="font-semibold">
+                      {t("unit-price")}
+                    </FormLabel>
+                    <FormControl>
+                      <MoneyInput
+                        type="tel"
+                        step="any"
+                        min="0"
+                        {...field}
+                        value={(field.value as string) ?? ""}
+                        currencySlot={
+                          <ComboBoxForm
+                            triggerClassName={CURRENCY_TRIGGER_CLASS}
+                            field={{
+                              value: settlementCurrencyId,
+                            }}
+                            onSelect={(opt) => {
+                              methods.setValue(
+                                "settlementCurrencyId",
+                                opt?.value || "",
+                              );
+                            }}
+                            placeholder={t("currency")}
+                            options={buildCurrencyOptions(configsData?.currencies)}
+                          />
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
 
           <FormField
@@ -451,10 +541,7 @@ const PortfolioTransactionEditModal = (
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableFees(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>
@@ -514,10 +601,7 @@ const PortfolioTransactionEditModal = (
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableOriginalCurrency(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

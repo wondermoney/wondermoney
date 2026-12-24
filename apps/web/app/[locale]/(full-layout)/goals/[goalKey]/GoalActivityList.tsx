@@ -2,11 +2,21 @@ import { TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Timeline } from "@/components/ui/Timeline";
-import type { GoalActivity } from "@/lib/api/goals/types";
+import { DateBlock } from "@/components/ui/DateBlock";
+import { Section } from "@/components/ui/RuledSection";
+import type { GoalActivity, GoalActivityType } from "@/lib/api/goals/types";
 import type { GoalActivityPages } from "@/lib/api/goals/useGoalActivity";
-import { formatGoalDate } from "@/lib/goals/format";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
+import { cn } from "@/lib/utils";
+
+/** Which way an entry moves the goal's money; the API sends amounts unsigned. */
+const DIRECTION: Partial<Record<GoalActivityType, "+" | "\u2212">> = {
+  assigned: "+",
+  moved_in: "+",
+  moved_out: "\u2212",
+  spent_from_goal: "\u2212",
+  transaction_funding_reversed: "+",
+};
 
 function formatActivityAmount(
   activity: GoalActivity,
@@ -35,61 +45,87 @@ export default function GoalActivityList({
   const formatGoalCurrency = useFormatGoalCurrency();
   if (activityPages.isLoading)
     return (
-      <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
+      <section className="border-border text-muted-foreground border-t pt-6 text-sm sm:pt-8">
         {t("goals.activity")}
       </section>
     );
   // A failed later page keeps the entries already loaded.
   if (activityPages.isError && activityPages.activities.length === 0)
     return (
-      <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
-        {t("server-error")}
+      <section className="border-border text-muted-foreground border-t pt-6 text-sm sm:pt-8">
+        <p role="alert">{t("server-error")}</p>
+        <Button
+          className="mt-2"
+          variant="outline"
+          size="sm"
+          onClick={activityPages.retry}
+        >
+          {t("try-again")}
+        </Button>
       </section>
     );
   const { activities } = activityPages;
   return (
-    <section className="border-foreground space-y-4 border-t-2 pt-4">
-      <h2 className="text-foreground text-lg font-semibold tracking-tight">
-        {t("goals.activity")}
-      </h2>
-      {/* A rail rather than rules between rows: this is a sequence of things
-          that happened, and drawing it as one makes the order the point.
-          § 9 Timeline. The newest entry is emphasised because it is the
-          state the goal is currently in. */}
+    <Section id="goal-activity-heading" title={t("goals.activity")}>
       {activities.length ? (
-        <Timeline
-          items={activities.map((activity, index) => ({
-            key: activity.goalActivityKey,
-            emphasis: index === 0,
-            title: t(`goals.goal-activity-${activity.type}`),
-            timestamp: formatGoalDate(activity.occurredAt, locale),
-            // The funded transaction was retracted by the bank but the goal still pays
-            // for it. Text plus an icon, never colour alone. There is no reversal action in the
-            // web UI yet, so this only warns.
-            description: activity.transactionExpired ? (
-              <span className="text-warning-text inline-flex items-start gap-1">
-                <TriangleAlert
-                  className="mt-0.5 size-3 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{t("goals.goal-activity-transaction-expired")}</span>
-              </span>
-            ) : undefined,
-            trailing: (() => {
-              const amount = formatActivityAmount(
-                activity,
-                locale,
-                currencyCode,
-                formatGoalCurrency,
-              );
-              return amount ? (
-                <p className="text-foreground font-mono text-sm whitespace-nowrap tabular-nums">
-                  {amount}
-                </p>
-              ) : null;
-            })(),
-          }))}
-        />
+        <ul>
+          {activities.map((activity) => {
+            const date = new Date(activity.occurredAt);
+            const amount = formatActivityAmount(
+              activity,
+              locale,
+              currencyCode,
+              formatGoalCurrency,
+            );
+            return (
+              <li
+                key={activity.goalActivityKey}
+                className="border-border flex items-center gap-4 border-b py-3 last:border-b-0"
+              >
+                <DateBlock date={date} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-foreground text-sm font-medium">
+                    {t(`goals.goal-activity-${activity.type}`)}
+                  </p>
+                  {/* The day and month alone say this year. */}
+                  {date.getFullYear() === new Date().getFullYear() ? null : (
+                    <p className="text-muted-foreground text-xs">
+                      {date.getFullYear()}
+                    </p>
+                  )}
+                  {/* The funded transaction was retracted by the bank but the
+                      goal still pays for it. Text plus an icon, never colour
+                      alone. There is no reversal action in the web UI yet, so
+                      this only warns. */}
+                  {activity.transactionExpired ? (
+                    <p className="text-warning-text mt-1 flex items-start gap-1 text-xs">
+                      <TriangleAlert
+                        className="mt-0.5 size-3 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {t("goals.goal-activity-transaction-expired")}
+                      </span>
+                    </p>
+                  ) : null}
+                </div>
+                {amount ? (
+                  <p
+                    className={cn(
+                      "shrink-0 font-mono text-sm whitespace-nowrap",
+                      DIRECTION[activity.type] === "+"
+                        ? "text-success-text"
+                        : "text-foreground",
+                    )}
+                  >
+                    {DIRECTION[activity.type]}
+                    {amount}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p className="text-muted-foreground text-sm">
           {t("goals.activity-empty")}
@@ -97,14 +133,19 @@ export default function GoalActivityList({
       )}
       {activityPages.hasMore ? (
         <Button
+          className="mt-4"
           variant="outline"
           size="sm"
           onClick={activityPages.loadMore}
           disabled={activityPages.isLoadingMore}
         >
-          {activityPages.isLoadingMore ? t("loading") : t("load-more")}
+          {activityPages.isLoadingMore
+            ? t("loading")
+            : activityPages.isLoadMoreError
+              ? t("try-again")
+              : t("load-more")}
         </Button>
       ) : null}
-    </section>
+    </Section>
   );
 }

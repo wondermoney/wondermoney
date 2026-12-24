@@ -1,3 +1,5 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
+
 import type { CompanyInformationDto, EarningsEntryDto, FinancialsEntryDto, FundamentalsResponseDto, HistoricalPricePointDto, QuoteResponseDto, ScreenerEntryDto, TickerSearchResultDto } from './markets-contract'
 
 /**
@@ -50,7 +52,9 @@ export type AssetPriceChartPoint = Readonly<{ x: number; value: number }>
 export function mapHistoricalPrice(points: readonly HistoricalPricePointDto[]): readonly AssetPriceChartPoint[] {
   return points
     .filter((point): point is HistoricalPricePointDto & { close: number } => point.close !== null)
-    .map((point, index) => ({ x: index, value: point.close }))
+    .map((point) => ({ x: Date.parse(point.date), value: point.close }))
+    .filter((point) => Number.isFinite(point.x))
+    .sort((left, right) => left.x - right.x)
 }
 
 export function formatAsOfTimestamp(value: string | null, locale: string, unavailable: string): string {
@@ -149,7 +153,8 @@ export function buildWatchlistRows(
     const result = quoteResults[index]
     const logo = logos?.has(symbol) ? { logoUrl: logos.get(symbol) ?? null } : {}
     if (!result || result.isPending) return { symbol, ...logo, quote: null, quoteStatus: 'loading' }
-    if (result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded' }
+    // A failed refetch can still carry yesterday's cached quote.
+    if (!result.isError && result.data) return { symbol, ...logo, quote: mapQuote(result.data), quoteStatus: 'loaded' }
     return { symbol, ...logo, quote: null, quoteStatus: 'error' }
   })
 }
@@ -185,7 +190,7 @@ export function mapScreenerResults(dtos: readonly ScreenerEntryDto[]): readonly 
 /** No currency accompanies screener prices, so this is a plain formatted number, not formatCurrency. */
 export function formatScreenerPrice(price: number | null, locale: string, unavailable: string): string {
   if (price === null) return unavailable
-  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price)
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, ...unitPriceDigits(price, null) }).format(price)
 }
 
 /** Compact notation (e.g. "3T") keeps large market caps readable in a narrow row. */

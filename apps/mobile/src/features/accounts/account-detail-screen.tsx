@@ -72,6 +72,7 @@ export type AccountDetailScreenProps = {
   onBack: () => void
   onRetry: () => void | Promise<void>
   onRetryRecent: () => void | Promise<void>
+  onRetryStatements?: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   onViewTransactions: () => void
   onCreateTransaction?: () => void
@@ -126,7 +127,7 @@ export function AccountDetailScreen(props: AccountDetailScreenProps) {
   )
 }
 
-function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onLogout, onViewTransactions, onCreateTransaction, onImportTransactions, onConnectBank, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
+function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRetryRecent, onRetryStatements, onLogout, onViewTransactions, onCreateTransaction, onImportTransactions, onConnectBank, holdsPortfolio, onEdit, onRecalculate, recalculation, onDismissRecalculation, onOpenInstallmentPlan, onCreateInstallmentPlan, onAcceptInstallmentSuggestion, writable }: AccountDetailScreenProps & { writable: boolean }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -243,7 +244,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
           </View>
 
           {data.creditCardStatement ? (
-            <CreditCardStatementSection accountId={data.accountId} currency={data.originalCurrencyCode} locale={locale} state={data.creditCardStatement} />
+            <CreditCardStatementSection accountId={data.accountId} currency={data.originalCurrencyCode} locale={locale} onRetry={onRetryStatements} state={data.creditCardStatement} />
           ) : null}
 
           {data.installmentPlans && onOpenInstallmentPlan ? (

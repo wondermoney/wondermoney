@@ -84,24 +84,25 @@ const BudgetAccountSelectModal = ({
 
   const {
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isDirty, isSubmitting },
     reset,
   } = methods;
 
   // Only what the list offers starts checked: a link it no longer offers (a
   // private account on a household budget) would make the API refuse the save.
   useEffect(() => {
-    if (!budgetAccounts || !accounts) return;
-
-    reset();
-    methods.setValue(
-      "selectedAccounts",
-      linkedAccountKeysWithin(
+    if (!isOpen) {
+      reset();
+      return;
+    }
+    if (!budgetAccounts || !accounts || isDirty) return;
+    reset({
+      selectedAccounts: linkedAccountKeysWithin(
         budgetAccounts.map((account) => account.accountKey),
         accounts,
       ),
-    );
-  }, [budgetAccounts, accounts, isOpen, reset, methods]);
+    });
+  }, [budgetAccounts, accounts, isOpen, isDirty, reset]);
 
   const onAccountSelect = (accountId: number) => {
     const selectedAccounts = methods.getValues("selectedAccounts");
@@ -109,18 +110,18 @@ const BudgetAccountSelectModal = ({
       const accountsWithoutAccount = selectedAccounts.filter(
         (id) => id !== accountId,
       );
-      methods.setValue("selectedAccounts", accountsWithoutAccount);
+      methods.setValue("selectedAccounts", accountsWithoutAccount, { shouldDirty: true });
     } else {
-      methods.setValue("selectedAccounts", [...selectedAccounts, accountId]);
+      methods.setValue("selectedAccounts", [...selectedAccounts, accountId], { shouldDirty: true });
     }
   };
 
   const onSubmit = async (data: AccountTransactionFormData) => {
-    await onAccountsSelected(data.selectedAccounts);
+    if (accounts) await onAccountsSelected(linkedAccountKeysWithin(data.selectedAccounts, accounts));
   };
 
   const triggerButton = (
-    <Button loading={!accounts || !budgetAccounts}>
+    <Button variant="outline" loading={!accounts || !budgetAccounts}>
       {!!budgetAccounts
         ? budgetAccounts.length === 0
           ? t("link-account")

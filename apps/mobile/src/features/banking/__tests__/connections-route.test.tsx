@@ -175,6 +175,24 @@ describe('ConnectionsRoute', () => {
       expect(captured.mock.calls).toEqual([['bank_connection_started', { provider: 'enable_banking' }]])
     })
 
+    it('keeps reconnect in flight until the consent browser closes', async () => {
+      let closeConsent!: (result: { type: 'cancel' }) => void
+      mockOpenAuthSessionAsync.mockImplementation(() => new Promise((resolve) => { closeConsent = resolve }))
+      mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
+        options.onSuccess({ redirectUrl: 'https://bank.example/consent' })
+      })
+      const view = await render(<ConnectionsRoute />)
+      const reconnect = view.getByRole('button', { name: 'Reconnect' })
+      await fireEvent.press(reconnect)
+      expect(view.getByTestId('reconnecting')).toHaveTextContent('42')
+      await fireEvent.press(reconnect)
+      expect(mockStartMutate).toHaveBeenCalledTimes(1)
+      expect(mockOpenAuthSessionAsync).toHaveBeenCalledTimes(1)
+
+      closeConsent({ type: 'cancel' })
+      await waitFor(() => expect(view.getByTestId('reconnecting')).toHaveTextContent('null'))
+    })
+
     it('records an abandoned reconnect when the consent page is closed', async () => {
       mockOpenAuthSessionAsync.mockResolvedValue({ type: 'cancel' })
       mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
@@ -201,6 +219,18 @@ describe('ConnectionsRoute', () => {
 
       expect(view.getByTestId('reconnectFailure')).toHaveTextContent('42:not-found')
       expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled()
+    })
+
+    it('shows a failure on the same row when the consent browser cannot open', async () => {
+      mockOpenAuthSessionAsync.mockRejectedValue(new Error('Browser unavailable'))
+      mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
+        options.onSuccess({ redirectUrl: 'https://bank.example/consent' })
+      })
+      const view = await render(<ConnectionsRoute />)
+
+      await fireEvent.press(view.getByRole('button', { name: 'Reconnect' }))
+      await waitFor(() => expect(view.getByTestId('reconnectFailure')).toHaveTextContent('42:unavailable'))
+      expect(mockReplace).not.toHaveBeenCalled()
     })
 
     it('passes through the connection being reconnected while it starts', async () => {

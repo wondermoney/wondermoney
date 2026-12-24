@@ -8,6 +8,7 @@ import { SimplefinConnection } from '@entity/SimplefinConnection';
 import { fetchAccountSet, SimplefinAccessRevokedError, type SimplefinClientDeps } from '@service/simplefin/simplefin-client';
 import { decryptAccessUrl } from '@service/simplefin/simplefin-credential';
 import { type MappedSimplefinAccount, type MappedSimplefinAccountSet, mapSimplefinAccountSet } from '@service/simplefin/simplefin-mapping';
+import { oldestPendingDate } from '@service/transaction/pending-expiry.service';
 import { BadRequestError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -40,7 +41,7 @@ export interface SimplefinProviderDeps extends SimplefinClientDeps {
   now?: () => Date;
 }
 
-interface CachedSet { fetchedAt: number; mapped: MappedSimplefinAccountSet }
+interface CachedSet { coveredFrom: string; fetchedAt: number; mapped: MappedSimplefinAccountSet }
 
 /**
  * SimpleFIN behind the `BankProvider` interface. Off unless the operator lists `simplefin` in
@@ -56,7 +57,9 @@ interface CachedSet { fetchedAt: number; mapped: MappedSimplefinAccountSet }
  * (`BANK_SYNC_MIN_INTERVAL_HOURS`, default 20) a connection makes one or two requests a day.
  *
  * **Window.** The first sync asks for the last 89 days (the Bridge's limit is 90 per request); a
- * refresh asks from a week before the oldest account's last good transaction sync.
+ * refresh asks from a week before the oldest account's last good transaction sync, or from the
+ * oldest pending row still waiting to post, so a hold the server still lists is never taken for
+ * dropped.
  *
  * **Revoked access.** A 403 from the access URL means the user disabled it: the connection
  * becomes `revoked`, which the scheduler skips, and the run fails as `consent_expired`.
@@ -108,7 +111,9 @@ export class SimplefinProvider implements BankProvider {
   }
 
   async getTransactions(connection: BankConnectionRef, accountId: string): Promise<BankProviderTransactions> {
-    return (await this.accountOf(connection, accountId)).transactions;
+    const { transactions } = await this.accountOf(connection, accountId);
+    const coveredFrom = this.cache.get(connection.bankConnectionKey)?.coveredFrom;
+    return { ...transactions, ...(coveredFrom ? { coveredFrom } : {}) };
   }
 
   async listAccounts(connection: BankConnectionRef): Promise<BankAccountsResult> {
@@ -183,7 +188,7 @@ export class SimplefinProvider implements BankProvider {
       // Codes only: SimpleFIN's message text is for the user's own screen, not our logs.
       logger.warn({ bankConnectionKey: connection.bankConnectionKey, codes: set.errlist.map((error) => error.code).slice(0, 20), deprecatedErrors: set.errors.length }, 'SimpleFIN reported errors with the account set');
     }
-    this.cache.set(connection.bankConnectionKey, { fetchedAt: now.getTime(), mapped });
+    this.cache.set(connection.bankConnectionKey, { coveredFrom: new Date(Math.ceil(startDate.getTime() / DAY_MS) * DAY_MS).toISOString().slice(0, 10), fetchedAt: now.getTime(), mapped });
     for (const [key, entry] of this.cache) if (now.getTime() - entry.fetchedAt >= ACCOUNT_SET_TTL_MS) this.cache.delete(key);
     return mapped;
   }
@@ -232,10 +237,14 @@ export class SimplefinProvider implements BankProvider {
 
   private async windowStart(connection: BankConnectionRef, now: Date): Promise<Date> {
     const earliest = new Date(now.getTime() - MAX_WINDOW_DAYS * DAY_MS);
-    const accounts = await this.em().find(Account, { bankConnectionKey: { bankConnectionKey: connection.bankConnectionKey }, closed: false, deletedAt: undefined }, { fields: ['transactionsRefreshedAt'], filters: false });
+    const em = this.em();
+    const accounts = await em.find(Account, { bankConnectionKey: { bankConnectionKey: connection.bankConnectionKey }, closed: false, deletedAt: undefined }, { fields: ['accountKey', 'transactionsRefreshedAt'], filters: false });
     if (accounts.length === 0 || accounts.some((account) => !account.transactionsRefreshedAt)) return earliest;
     const oldest = Math.min(...accounts.map((account) => account.transactionsRefreshedAt?.getTime() ?? 0));
-    return new Date(Math.max(earliest.getTime(), oldest - REFRESH_OVERLAP_DAYS * DAY_MS));
+    const pendingSince = await oldestPendingDate(em, accounts.map((account) => account.accountKey), now);
+    // A day's margin: rows are stored by day, and the request is timed to the second.
+    const from = Math.min(oldest - REFRESH_OVERLAP_DAYS * DAY_MS, pendingSince ? pendingSince.getTime() - DAY_MS : Infinity);
+    return new Date(Math.max(earliest.getTime(), from));
   }
 }
 

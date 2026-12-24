@@ -21,10 +21,10 @@ describe("/.well-known/mcp-registry-auth", () => {
 	})
 
 	it("matches none of the site's redirects", () => {
-		const vercel = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as {
+		const { redirects } = JSON.parse(readFileSync(new URL("../../redirects.json", import.meta.url), "utf8")) as {
 			redirects?: { source: string }[]
 		}
-		// vercel.json's path patterns, roughly (Astro's legacy redirects are literal paths): `:name*` and `:name+` span segments, `:name` is one.
+		// redirects.json's path patterns, roughly (Astro's legacy redirects are literal paths): `:name*` and `:name+` span segments, `:name` is one.
 		const matches = (source: string, path: string) =>
 			new RegExp(
 				`^${source
@@ -33,7 +33,7 @@ describe("/.well-known/mcp-registry-auth", () => {
 					.replace(/:\w+/g, "[^/]+")}$`,
 			).test(path)
 		expect(matches("/:locale/net-worth-app", "/.well-known/net-worth-app")).toBe(true)
-		for (const { source } of [...(vercel.redirects ?? []), ...getLegacyRedirects()]) {
+		for (const { source } of [...(redirects ?? []), ...getLegacyRedirects()]) {
 			expect(matches(source, "/.well-known/mcp-registry-auth"), source).toBe(false)
 		}
 	})

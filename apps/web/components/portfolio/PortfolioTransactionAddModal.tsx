@@ -1,10 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { tradeDateOfDay } from "@wondermoney/shared/trade-date";
 import { Download, Plus } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -24,6 +25,7 @@ import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useCreatePortfolioTransaction from "@/lib/api/portfolio/useCreatePortfolioTransaction";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import { buildCurrencyOptions } from "@/lib/utils/currency-field";
 import {
   formatLocaleNumberInput,
@@ -48,6 +50,10 @@ import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Textarea } from "../ui/textarea";
 import TickerAutoComplete from "../ui/TickerAutoComplete";
 import { CertificadoAforroSeriesPicker } from "./CertificadoAforroSeriesPicker";
+import {
+  RedemptionAmountField,
+  useRedemptionAmount,
+} from "./RedemptionAmountField";
 
 interface PortfolioTransactionAddModalProps {
   isOpen: boolean;
@@ -66,10 +72,13 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       financialTransactionTypeId: z.string().min(1, t("invalid-type")),
       brokerId: z.string().optional(),
       assetKind: z.enum(["ticker", "certificado-aforro"]).default("ticker"),
-      assetSymbol: z.string(),
+      assetSymbol: z.string().trim().min(1, t("invalid-ticker")),
       taxExempt: z.boolean().optional(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),
+      amountReceived: zOptionalLocaleNumber(locale, t("invalid-amount"))
+        .refine((value) => value === undefined || value > 0, t("invalid-amount"))
+        .optional(),
       settlementCurrencyId: z.string(),
       feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")).optional(),
       feeCurrencyId: z.string().optional(),
@@ -82,23 +91,7 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       hasFees: z.boolean().default(false),
       addOriginalCurrency: z.boolean().default(false),
     })
-    .superRefine((data, ctx) => {
-      if (!data.addOriginalCurrency) return;
-      // Both values are needed to record an original trade price.
-      if (data.originalUnitPrice == null || data.originalUnitPrice <= 0) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["originalUnitPrice"],
-          message: t("invalid-amount"),
-        });
-      } else if (!data.originalCurrencyId) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["originalUnitPrice"],
-          message: t("invalid-currency"),
-        });
-      }
-    });
+    .superRefine(validateTradeAmounts(t));
 
 type FormSchema = ReturnType<typeof createFormSchema>;
 type FormProps = z.infer<FormSchema>;
@@ -174,9 +167,10 @@ const PortfolioTransactionAddModal: React.FC<
 
     if (defaultPortfolioId) {
       if (
-        !currentPortfolioId ||
-        currentPortfolioId === autoSelectedPortfolioIdRef.current ||
-        !currentPortfolioIsAvailable
+        currentPortfolioId !== defaultPortfolioId &&
+        (!currentPortfolioId ||
+          currentPortfolioId === autoSelectedPortfolioIdRef.current ||
+          !currentPortfolioIsAvailable)
       ) {
         setValue("portfolioId", defaultPortfolioId);
       }
@@ -186,9 +180,10 @@ const PortfolioTransactionAddModal: React.FC<
 
     if (onlyPortfolioId) {
       if (
-        !currentPortfolioId ||
-        currentPortfolioId === autoSelectedPortfolioIdRef.current ||
-        !currentPortfolioIsAvailable
+        currentPortfolioId !== onlyPortfolioId &&
+        (!currentPortfolioId ||
+          currentPortfolioId === autoSelectedPortfolioIdRef.current ||
+          !currentPortfolioIsAvailable)
       ) {
         setValue("portfolioId", onlyPortfolioId);
         autoSelectedPortfolioIdRef.current = onlyPortfolioId;
@@ -212,7 +207,7 @@ const PortfolioTransactionAddModal: React.FC<
     setValue,
   ]);
 
-  const [enableFees, setEnableFees] = useState(false);
+  const enableFees = useWatch({ control, name: "hasFees" });
   const enableOriginalCurrency = useWatch({
     control,
     name: "addOriginalCurrency",
@@ -229,6 +224,31 @@ const PortfolioTransactionAddModal: React.FC<
         type.financialTransactionTypeKey.toString() === transactionTypeId &&
         type.name === "DIVIDEND",
     ) ?? false;
+  const isRedemption =
+    assetKind === "certificado-aforro" &&
+    (configsData?.financialTransactionTypes.some(
+      (type) =>
+        type.financialTransactionTypeKey.toString() === transactionTypeId &&
+        type.name === "SELL",
+    ) ??
+      false);
+  const [portfolioId, transactionDate, assetSymbol, principal] = useWatch({
+    control,
+    name: ["portfolioId", "transactionDate", "assetSymbol", "quantity"],
+  });
+  const redemption = useRedemptionAmount({
+    assetSymbol: assetSymbol ?? "",
+    enabled: isRedemption,
+    fill: useCallback(
+      (value: string) => setValue("amountReceived", value),
+      [setValue],
+    ),
+    portfolioId: Number(portfolioId),
+    principal,
+    transactionDate: transactionDate
+      ? tradeDateOfDay(transactionDate).toISOString()
+      : undefined,
+  });
   const [settlementCurrencyId, feeCurrencyId, originalCurrencyId] = useWatch({
     control,
     name: ["settlementCurrencyId", "feeCurrencyId", "originalCurrencyId"],
@@ -255,7 +275,6 @@ const PortfolioTransactionAddModal: React.FC<
 
   const cleanupModalState = () => {
     reset(getDefaultValues());
-    setEnableFees(false);
   };
 
   const closeModal = () => {
@@ -275,15 +294,16 @@ const PortfolioTransactionAddModal: React.FC<
     // mutation body.
     const {
       assetKind: submittedAssetKind,
-      hasFees: _hasFees,
+      hasFees,
       addOriginalCurrency,
       ...postData
     } = {
       ...data,
       brokerId: data.brokerId ? Number.parseInt(data.brokerId, 10) : undefined,
+      transactionDate: tradeDateOfDay(data.transactionDate),
     };
 
-    if (!enableFees) {
+    if (!hasFees) {
       delete postData.feeAmount;
       delete postData.feeCurrencyId;
     }
@@ -293,6 +313,9 @@ const PortfolioTransactionAddModal: React.FC<
     }
     if (submittedAssetKind !== "certificado-aforro") {
       delete postData.taxExempt;
+    }
+    if (!isRedemption) {
+      delete postData.amountReceived;
     }
 
     try {
@@ -380,7 +403,7 @@ const PortfolioTransactionAddModal: React.FC<
           <Button
             type="submit"
             loading={isSubmitting}
-            disabled={isSubmitting}
+            disabled={isSubmitting || redemption.isFilling}
             form="add-portfolio-transaction-form"
           >
             {t("add-transaction")}
@@ -441,7 +464,7 @@ const PortfolioTransactionAddModal: React.FC<
               render={({ field: { onChange, value } }) => (
                 <FormItem>
                   <FormLabel required>
-                    {assetKind === "certificado-aforro"
+                    {assetKind === "certificado-aforro" && !isRedemption
                       ? t("portfolio-ca-subscription-date-label")
                       : t("date")}
                   </FormLabel>
@@ -574,7 +597,10 @@ const PortfolioTransactionAddModal: React.FC<
             />
 
             {assetKind === "certificado-aforro" ? (
-              <CertificadoAforroSeriesPicker control={control} />
+              <CertificadoAforroSeriesPicker
+                control={control}
+                isRedemption={isRedemption}
+              />
             ) : (
               <FormField
                 control={control}
@@ -602,9 +628,11 @@ const PortfolioTransactionAddModal: React.FC<
               render={({ field }) => (
                 <FormItem>
                   <FormLabel required>
-                    {assetKind === "certificado-aforro"
-                      ? t("portfolio-ca-principal-label")
-                      : t("quantity")}
+                    {isRedemption
+                      ? t("portfolio-ca-principal-redeemed-label")
+                      : assetKind === "certificado-aforro"
+                        ? t("portfolio-ca-principal-label")
+                        : t("quantity")}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -620,6 +648,7 @@ const PortfolioTransactionAddModal: React.FC<
               )}
             />
 
+            {isRedemption ? <RedemptionAmountField {...redemption} /> : null}
             {assetKind === "certificado-aforro" ? null : (
               <FormField
                 control={control}
@@ -665,10 +694,7 @@ const PortfolioTransactionAddModal: React.FC<
                 <FormControl>
                   <Switch
                     checked={!!field.value}
-                    onCheckedChange={(checked) => {
-                      field.onChange(checked);
-                      setEnableFees(checked);
-                    }}
+                    onCheckedChange={field.onChange}
                   />
                 </FormControl>
               </FormItem>

@@ -1,10 +1,12 @@
-import {
-  keepPreviousData,
-  type QueryKey,
-  useInfiniteQuery,
-} from "@tanstack/react-query";
+import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
+import { addHours, endOfDay } from "date-fns";
 
-import { dateRangeParams } from "../date-range";
+import {
+  resolveViewerTimeZone,
+  toReportTimeZone,
+} from "@/lib/reports/viewer-timezone";
+
+import { transactionDateRangeParams } from "../date-range";
 import type { PortfolioTransaction } from "./portfolioTransactionTypes";
 
 /** An asset ever traded in the requested portfolios, independent of filters. */
@@ -47,7 +49,24 @@ export interface PortfolioTransactionsPageRequest {
   cursor?: string;
 }
 
-/** The query string of a page request. */
+/**
+ * The end of the range the server renders the first trades with. It doesn't know the viewer's
+ * calendar, and a trade made today by someone ahead of it is dated a day later than its own today:
+ * the range runs to the day it is furthest ahead (UTC+14), after which no trade is accepted.
+ */
+export function serverRenderedTradesEnd(now = new Date()): Date {
+  return endOfDay(addHours(now, 14));
+}
+
+/** The calendar a range is in: the viewer's, or while rendering on the server, the server's. */
+function rangeTimeZone(): string | undefined {
+  return (
+    resolveViewerTimeZone() ??
+    toReportTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  );
+}
+
+/** The query string of a page request. A trade dated by day is matched by its day in `timezone`. */
 export function portfolioTransactionsQueryParams(
   params: PortfolioTransactionsPageRequest,
 ) {
@@ -60,7 +79,7 @@ export function portfolioTransactionsQueryParams(
     ...(params.limit && { limit: params.limit }),
     ...(params.cursor && { cursor: params.cursor }),
     ...(params.tickers?.length && { ticker: params.tickers.join(",") }),
-    ...dateRangeParams(params),
+    ...transactionDateRangeParams(params, rangeTimeZone()),
   };
 }
 
@@ -94,7 +113,6 @@ export function usePortfolioTransactionPages(
     getNextPageParam: (lastPage: PortfolioTransactionsPage) =>
       lastPage.nextCursor ?? undefined,
     enabled: options?.enabled,
-    placeholderData: keepPreviousData,
     initialData: options?.initialData
       ? { pageParams: [undefined], pages: [options.initialData] }
       : undefined,

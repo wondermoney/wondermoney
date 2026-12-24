@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -7,6 +8,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { List, ListRow } from '@/components/ui/list-row'
+import { Notice } from '@/components/ui/notice'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
@@ -23,24 +25,27 @@ import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
+import { formatTradeDate } from './trade-date'
 
 export type HoldingDetailViewState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityLoading?: boolean; activityUnavailable?: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null; totalsUnavailable?: boolean; totalsStale?: boolean }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
   onBack: () => void
   onRefresh: () => void | Promise<void>
+  onRetryActivity?: () => void | Promise<unknown>
+  onRetryTotals?: () => void | Promise<unknown>
   onLogout: () => void | Promise<void>
   /** Reads the asset's next page of activity while `activityHasMore`. */
   onLoadMoreActivity?: () => void | Promise<unknown>
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity, onRetryTotals, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -55,6 +60,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
 
   const { holding, activity } = state
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
+  const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(value, locale, { maximumFractionDigits: 1 })
 
   const value = (text: string, available: boolean) => <StatValue tone={available ? 'default' : 'muted'}>{text}</StatValue>
@@ -70,12 +76,12 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
     { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
-      key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null,
+      key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,
       helper: holding.currentPrice === null
         ? (holding.symbolUnrecognised === true ? t('holdingDetail.symbolUnrecognised') : undefined)
         : (holding.priceStale === true ? t('holdingDetail.priceStale') : undefined),
     },
-    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: money(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
+    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: unitPrice(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
   ]
 
   return (
@@ -125,15 +131,25 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
 
           <Section title={t('holdingDetail.activity')} variant="open">
             {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}
-            {activity.length === 0 ? (
+            {state.totalsUnavailable || state.totalsStale ? (
+              <Notice action={onRetryTotals ? <Button label={t('common.retry')} onPress={() => { void onRetryTotals() }} size="sm" variant="outline" /> : null} message={t(state.totalsStale ? 'holdingDetail.totalsStale' : 'holdingDetail.totalsError')} />
+            ) : null}
+            {state.activityLoading ? (
+              <UiText accessibilityRole="progressbar" tone="muted" variant="meta">{t('portfolioActivity.loading')}</UiText>
+            ) : state.activityUnavailable ? (
+              <View>
+                <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.error.title')}</UiText>
+                {onRetryActivity ? <Button label={t('common.retry')} onPress={() => { void onRetryActivity() }} size="sm" variant="secondary" /> : null}
+              </View>
+            ) : activity.length === 0 ? (
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
               <List divided>
-                {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} currency={holding.currency} />)}
+                {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} />)}
               </List>
             )}
             {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
-            {state.activityHasMore && onLoadMoreActivity ? (
+            {!state.activityUnavailable && state.activityHasMore && onLoadMoreActivity ? (
               <Button disabled={state.activityLoadingMore} label={state.activityLoadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMoreActivity() }} size="sm" testID="holding-activity-load-more" variant="secondary" />
             ) : null}
           </Section>
@@ -167,12 +183,14 @@ function HoldingTotalsStats({ totals, locale }: { totals: HoldingTotalsDto; loca
   )
 }
 
-function ActivityRow({ row, locale, currency }: { row: PortfolioActivityRow; locale: string; currency: string }) {
+function ActivityRow({ row, locale }: { row: PortfolioActivityRow; locale: string }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
-  const date = row.timestamp ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.timestamp)) : t('holdingDetail.unavailable')
-  const amount = row.amount === null ? null : `${formatMoney(row.amount, { locale, currency: row.currency ?? currency })}`
+  const date = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('holdingDetail.unavailable')
+  const amount = row.amount === null ? null : formatMoney(row.amount, row.currency
+    ? { locale, currency: row.currency }
+    : { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
   const label = row.itemType === 'STOCK_SPLIT'
     ? t('holdingDetail.stockSplit')
     : row.type

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -17,6 +17,7 @@ import LoanRepaymentsTable from "@/components/loan/LoanRepaymentsTable";
 import RepaymentCandidateDrawer from "@/components/loan/RepaymentCandidateDrawer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SectionRow } from "@/components/ui/RuledSection";
 import { useRouter } from "@/i18n/navigation";
 import type { LoanAdjustment, LoanRepayment } from "@/lib/api/loan/types";
 import useDeleteLoanRepayment from "@/lib/api/loan/useDeleteLoanRepayment";
@@ -79,14 +80,16 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
     );
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
-      <LoanDetailHeader
-        loan={loan}
-        summary={summary}
-        onLinkRepayments={() => setCandidatesOpen(true)}
-        onEdit={() => setEditOpen(true)}
-      />
-      <LoanDetailSummaryCards loan={loan} summary={summary} />
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <LoanDetailHeader
+          loan={loan}
+          summary={summary}
+          onLinkRepayments={() => setCandidatesOpen(true)}
+          onEdit={() => setEditOpen(true)}
+        />
+        <LoanDetailSummaryCards loan={loan} summary={summary} />
+      </div>
       {/* The repayments ledger takes the full width: eight columns do not
           fit beside the assumptions without cutting the last one off. */}
       <LoanRepaymentsTable
@@ -107,48 +110,24 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
           });
         }}
       />
-      <LoanAdjustmentHistory
-        loan={loan}
-        onAdd={() => {
-          setEditingAdjustment(null);
-          setAdjustOpen(true);
-        }}
-        onEdit={(adjustment) => {
-          setEditingAdjustment(adjustment);
-          setAdjustOpen(true);
-        }}
-      />
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-12">
-        <div className="min-w-0">
-          <LoanAmortizationPreview loan={loan} />
-        </div>
-        <div className="min-w-0">
-          {/* Linking a repayment and editing the loan sit in the header; the
-              balance adjustment is the one action only this page offers. */}
-          <LoanAssumptionsCard
-            loan={loan}
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setEditingAdjustment(null);
-                  setAdjustOpen(true);
-                }}
-              >
-                <RefreshCw className="mr-2 size-4" />
-                {t("detail.actions.adjustBalance")}
-              </Button>
-            }
-          />
-          {/* Rate changes reshape the schedule beside them; a fixed loan has none. */}
-          {loan.rateType === "VARIABLE" ? (
-            <div className="mt-10">
-              <LoanRateHistory loan={loan} />
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <SectionRow>
+        <LoanAdjustmentHistory
+          loan={loan}
+          onAdd={() => {
+            setEditingAdjustment(null);
+            setAdjustOpen(true);
+          }}
+          onEdit={(adjustment) => {
+            setEditingAdjustment(adjustment);
+            setAdjustOpen(true);
+          }}
+        />
+        <LoanAssumptionsCard loan={loan} />
+      </SectionRow>
+      {/* Rate changes reshape the schedule below; a fixed loan has none. */}
+      {loan.rateType === "VARIABLE" ? <LoanRateHistory loan={loan} /> : null}
       <LoanPayoffSection loan={loan} />
+      <LoanAmortizationPreview loan={loan} />
       <RepaymentCandidateDrawer
         loan={loan}
         open={candidatesOpen}

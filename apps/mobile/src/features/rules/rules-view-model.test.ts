@@ -222,3 +222,24 @@ describe('creating a rule from a suggestion', () => {
     expect(parseRuleSuggestion({ ruleSuggestion: { fingerprint: 'short' } })).toBeNull()
   })
 })
+
+it('keeps three-decimal thresholds and range endpoints when editing in a comma-decimal language', () => {
+  const rule = makeRule({ conditions: [
+    { field: 'amount', operator: 'gte', value: 1.234 },
+    { field: 'amount', operator: 'between', min: 2.345, max: 3.456 },
+  ] })
+  for (const locale of ['pt-PT', 'es', 'it', 'en']) {
+    const form = ruleToEditorForm(rule, locale)!
+    expect(formToRuleInput(form, locale)).toMatchObject({ ok: true, input: { conditions: rule.conditions } })
+  }
+})
+
+it('preserves literal validation keys used as description and merchant text', () => {
+  const rule = makeRule({
+    conditions: [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'valueRequired' }],
+    actions: [{ type: 'set_merchant', merchantName: 'valueTooLong' }],
+  })
+  expect(formToRuleInput(ruleToEditorForm(rule)!, 'en')).toMatchObject({
+    ok: true, input: { conditions: rule.conditions, actions: rule.actions },
+  })
+})

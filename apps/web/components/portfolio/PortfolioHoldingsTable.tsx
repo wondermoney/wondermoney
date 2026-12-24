@@ -15,9 +15,12 @@ import {
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { combineCompleteness } from "@/lib/api/completeness";
 import { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
+import type { TopMover } from "@/lib/api/portfolio/usePortfolioTopMovers";
+import { isUnvaluedCertificate } from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -39,6 +42,16 @@ const NOT_VALUED = "—";
 const costIsUnknown = (holding: PortfolioHolding) =>
   holding.completeness?.isComplete === false;
 
+const cannotBeValued = (holding: PortfolioHolding) =>
+  isUnvaluedCertificate({
+    currentValue: holding.currentValue,
+    symbol: holding.financialAssetSymbol,
+  });
+
+/** No value is on its way: the row says so itself, and its other cells wait for nothing. */
+const willNotBeValued = (holding: PortfolioHolding) =>
+  holding.symbolUnrecognised === true || cannotBeValued(holding);
+
 // Gains are a delta against cost, so they keep their colour — but through
 // the shared helper rather than a third private copy of the same ternary.
 const getFinancialColor = getDeltaClassName;
@@ -48,10 +61,22 @@ interface PortfolioHoldingsTableProps {
   portfolioId?: string;
   /** The overview's member filter, for the combined view's holding totals. */
   memberKeys?: readonly string[];
+  /**
+   * The table of a portfolio's own page: what each position weighs, how it
+   * moved over the period, what it has made and what it is worth. Prices and
+   * the rest are one row click away, and on the full holdings page.
+   */
+  overview?: {
+    /** Each asset's colour in the allocation bar above, by symbol. */
+    colors?: ReadonlyMap<string, string>;
+    /** How each asset moved over the period, by symbol. */
+    moves: ReadonlyMap<string, TopMover>;
+    periodLabel: string;
+  };
 }
 
 const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
-  React.memo(({ transactions, portfolioId, memberKeys }) => {
+  React.memo(({ transactions, portfolioId, memberKeys, overview }) => {
     const t = useTranslations();
     const formatPercentage = useFormatPercentage();
     const formatCurrency = useFormatCurrency();
@@ -124,7 +149,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           cell: (info) => (
             <div
               className={cn(
-                "flex items-center gap-2",
+                "flex items-center gap-3",
                 (info.row.original.isInvalid ||
                   info.row.original.quantity < 0) &&
                   "text-warning-text rounded-md px-2 py-1",
@@ -134,8 +159,13 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 symbol={info.getValue()}
                 logoUrl={info.row.original.financialAssetLogoUrl}
               />
-              <span className="text-foreground text-sm">
-                {info.getValue().replace("CURRENCY_", "")}
+              <span className="flex min-w-0 flex-col">
+                <span className="text-foreground text-sm font-medium">
+                  {info.getValue().replace("CURRENCY_", "")}
+                </span>
+                <span className="text-muted-foreground max-w-24 truncate sm:max-w-48 text-xs">
+                  {info.row.original.financialAssetName}
+                </span>
               </span>
               {(info.row.original.isInvalid ||
                 info.row.original.quantity < 0) && (
@@ -169,9 +199,11 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
               <CellNumeric className="min-w-[7.5rem] text-right">
                 {info.getValue() != null
                   ? formatCurrency(info.getValue(), info.row.original.currency)
-                  : info.row.original.symbolUnrecognised
-                    ? NOT_VALUED
-                    : t("portfolio-holdings-value-pending")}
+                  : cannotBeValued(info.row.original)
+                    ? t("portfolio-certificate-not-valued")
+                    : info.row.original.symbolUnrecognised
+                      ? NOT_VALUED
+                      : t("portfolio-holdings-value-pending")}
               </CellNumeric>
             ),
         }),
@@ -187,7 +219,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             if (gains == null)
               return (
                 <CellNumeric className="text-muted-foreground inline-block min-w-44 pr-4 text-right whitespace-nowrap">
-                  {info.row.original.symbolUnrecognised ||
+                  {willNotBeValued(info.row.original) ||
                   costIsUnknown(info.row.original)
                     ? NOT_VALUED
                     : t("portfolio-holdings-gains-pending")}
@@ -232,7 +264,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 </>
               ) : (
                 <span className="text-muted-foreground text-sm leading-5">
-                  {info.row.original.symbolUnrecognised
+                  {willNotBeValued(info.row.original)
                     ? NOT_VALUED
                     : t("portfolio-holdings-allocation-pending")}
                 </span>
@@ -281,6 +313,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ),
@@ -303,6 +339,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ) : info.row.original.symbolUnrecognised ? (
@@ -345,17 +385,208 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
       ],
     );
 
+    // The overview's columns: the same cells where they are the same figure.
+    const overviewColumns: ColumnDef<PortfolioHolding, any>[] = useMemo(() => {
+      if (!overview) return columns;
+      const { colors, moves, periodLabel } = overview;
+      const right = (label: string) => (
+        <div className="text-right whitespace-nowrap">{label}</div>
+      );
+      const isCash = (holding: PortfolioHolding) =>
+        holding.financialAssetType.toLowerCase() === "cash";
+      const percent = (value: number) =>
+        formatPercentage(value / 100, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+          signDisplay: "exceptZero",
+        });
+      /** An amount over its percentage, both in the gain's colour. */
+      const gain = (
+        amount: number,
+        share: number | null | undefined,
+        currency: string,
+      ) => (
+        <div className="flex flex-col items-end whitespace-nowrap">
+          <Amount
+            value={amount}
+            currency={currency}
+            tone="delta"
+            signed
+            className="font-mono text-sm"
+          />
+          {share == null ? null : (
+            <span className={cn("font-mono text-xs", getFinancialColor(share))}>
+              {percent(share)}
+            </span>
+          )}
+        </div>
+      );
+      const pending = (label: string) => (
+        <CellNumeric className="text-muted-foreground text-right text-xs">
+          {label}
+        </CellNumeric>
+      );
+      const asset = columns[0];
+
+      return [
+        {
+          ...asset,
+          header: t("portfolio-overview.asset"),
+          cell: (info: any) => (
+            <div className="flex items-center gap-3">
+              {colors ? (
+                <span
+                  aria-hidden="true"
+                  className="size-3 shrink-0 rounded-sm"
+                  style={{
+                    backgroundColor:
+                      colors.get(info.row.original.financialAssetSymbol) ??
+                      "transparent",
+                  }}
+                />
+              ) : null}
+              {(asset.cell as (info: any) => React.ReactNode)(info)}
+            </div>
+          ),
+        } as ColumnDef<PortfolioHolding, any>,
+        columnHelper.accessor("allocation", {
+          header: () => right(t("weight")),
+          cell: (info) =>
+            info.getValue() != null ? (
+              <CellNumeric className="text-right">
+                {formatPercentage(Number(info.getValue()) / 100, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
+              </CellNumeric>
+            ) : (
+              pending(
+                willNotBeValued(info.row.original)
+                  ? NOT_VALUED
+                  : t("portfolio-holdings-allocation-pending"),
+              )
+            ),
+        }),
+        columnHelper.accessor("quantity", {
+          header: () => right(t("quantity")),
+          cell: (info) =>
+            isCash(info.row.original) ? null : (
+              <CellNumeric className="text-right">
+                {formatQuantity(info.getValue(), { maximumFractionDigits: 6 })}
+              </CellNumeric>
+            ),
+        }),
+        // The API measures moves only between holdings: with fewer than two
+        // there are none, and no column to show them in.
+        ...(moves.size > 0
+          ? [
+              columnHelper.display({
+                id: "move",
+                header: () =>
+                  right(
+                    t("portfolio-overview.price-change", {
+                      period: periodLabel,
+                    }),
+                  ),
+                cell: (info) => {
+                  const move = moves.get(
+                    info.row.original.financialAssetSymbol,
+                  );
+                  // Only the price's own move: applied to today's value it
+                  // is not what a position bought during the period made.
+                  return move ? (
+                    <CellNumeric
+                      className={cn(
+                        "text-right",
+                        getFinancialColor(move.change),
+                      )}
+                    >
+                      {percent(move.change)}
+                    </CellNumeric>
+                  ) : (
+                    pending(NOT_VALUED)
+                  );
+                },
+              }),
+            ]
+          : []),
+        columnHelper.accessor("unrealizedGains", {
+          header: () => right(t("portfolio-overview.total-gain")),
+          cell: (info) => {
+            const holding = info.row.original;
+            const value = info.getValue();
+            return value == null
+              ? pending(
+                  willNotBeValued(holding) || costIsUnknown(holding)
+                    ? NOT_VALUED
+                    : t("portfolio-holdings-gains-pending"),
+                )
+              : gain(
+                  value,
+                  holding.unrealizedGainsPercentage,
+                  holding.currency,
+                );
+          },
+        }),
+        columnHelper.accessor("currentValue", {
+          header: () => right(t("value")),
+          cell: (info) => {
+            const holding = info.row.original;
+            const value = info.getValue();
+            if (value == null)
+              return holding.symbolUnrecognised ? (
+                <div className="flex justify-end">
+                  <SymbolUnrecognisedMarker />
+                </div>
+              ) : (
+                pending(
+                  t(
+                    cannotBeValued(holding)
+                      ? "portfolio-certificate-not-valued"
+                      : "portfolio-holdings-value-pending",
+                  ),
+                )
+              );
+            return (
+              <CellNumeric className="flex items-center justify-end gap-1.5 text-right font-medium whitespace-nowrap">
+                {holding.priceStale ? <StalePriceMarker /> : null}
+                <Amount value={value} currency={holding.currency} />
+              </CellNumeric>
+            );
+          },
+        }),
+      ];
+    }, [columnHelper, columns, formatPercentage, formatQuantity, overview, t]);
+
+    // Largest first, in step with the bar the overview draws above the table.
+    const rows = useMemo(
+      () =>
+        overview
+          ? transactions.toSorted(
+              (a, b) => (b.currentValue ?? -1) - (a.currentValue ?? -1),
+            )
+          : transactions,
+      [overview, transactions],
+    );
+
     return (
-      <div className="px-3 sm:px-4">
+      <div
+        className={cn(
+          // A phone has room for the asset, its gain and its value; the rest
+          // is in the row's own details.
+          overview &&
+            "max-sm:[&_:is(th,td)]:px-1.5 max-sm:[&_:is(th,td):nth-child(n+2):nth-last-child(n+3)]:hidden",
+        )}
+      >
         {readinessNote ? (
-          <div className="border-border border-b px-5 py-3">
+          <div className="pb-3">
             <p className="text-muted-foreground text-xs leading-5">
               {readinessNote}
             </p>
           </div>
         ) : null}
         {costCompleteness?.isComplete === false ? (
-          <div className="border-border border-b px-5 py-3">
+          <div className="pb-3">
             <UnconvertedAmountsNotice
               completeness={costCompleteness}
               className="text-xs leading-5"
@@ -363,12 +594,12 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           </div>
         ) : null}
         <Table
-          columns={columns}
-          data={transactions}
+          columns={overview ? overviewColumns : columns}
+          data={rows}
           onRowClick={onRowClick}
-          withPagination
+          withPagination={!overview || transactions.length > 10}
           withSorting
-          withScrollAffordance
+          withScrollAffordance={!overview}
           sticky
           variant="ledger"
         />

@@ -127,6 +127,7 @@ function TripCostCalculator() {
           onChange={(value) => update("distance", value)}
           min={0}
           max={TRIP_COST_LIMITS.distance}
+          kind="whole"
           step={10}
           suffix="km"
           error={errorFor("distance")}
@@ -191,6 +192,7 @@ function TripCostCalculator() {
             onChange={(value) => update("tolls", value)}
             min={0}
             max={TRIP_COST_LIMITS.tolls}
+            kind="amount"
             step={0.05}
             suffix="€"
             error={errorFor("tolls")}

@@ -2,7 +2,6 @@
 
 import { format } from "date-fns";
 import { AlertCircle, Scale } from "lucide-react";
-import { useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
@@ -22,10 +21,8 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
-import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
-import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
-import type { ChartConfig } from "@/components/ui/chart";
-import { BarChartBase } from "@/components/ui/charts";
+import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Link } from "@/components/ui/Link";
 import {
   SimpleTable,
@@ -40,30 +37,22 @@ import {
   reportTransactionScope,
   transactionReportScopeHref,
 } from "@/lib/account/transaction-report-scope";
-import useCategories from "@/lib/api/category/useCategories";
 import useMonthComparison, {
   getMonthComparison,
 } from "@/lib/api/reports/monthComparison";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
-import type { MonthComparisonCategoryRow } from "@/lib/api/reports/types";
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
-import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
-/** The chart shows the largest changes; the table below lists every category. */
-const TOP_CHANGE_COUNT = 12;
-
-const UNCATEGORIZED_KEY = "-1";
+import { UNCATEGORIZED_KEY, useReportCategories } from "./useReportCategories";
 
 export function MonthComparisonReport() {
   const t = useTranslations("reports.reports.monthComparison");
   const tCommon = useTranslations("reports.common");
-  const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const formatPercentage = useFormatPercentage();
-  const formatAmountText = useFormatReportAmount();
   const locale = useLocale();
-  const shouldReduceMotion = useReducedMotion();
 
   // Defaults: this month against last month. The report owns its two months
   // rather than borrowing the page's date range, which it does not use.
@@ -78,27 +67,7 @@ export function MonthComparisonReport() {
     compare,
   });
   const currencyKey = reportCurrencyCode(data);
-  const { data: categoriesData } = useCategories();
-
-  const categoryByKey = useMemo(
-    () =>
-      new Map(
-        (categoriesData?.categories ?? [])
-          .flatMap((category) => [category, ...(category.childCategory ?? [])])
-          .map((category) => [category.categoryKey.toString(), category]),
-      ),
-    [categoriesData],
-  );
-
-  const getCategoryName = useCallback(
-    (row: MonthComparisonCategoryRow) => {
-      const category = categoryByKey.get(row.categoryKey);
-      return category?.isSystemCategory
-        ? tRoot(getCategoryTranslationKey(category.name))
-        : row.name || tCommon("other");
-    },
-    [categoryByKey, tCommon, tRoot],
-  );
+  const { nameOf, tileOf } = useReportCategories();
 
   const filename = useMemo(
     () => `reports/month-comparison-${base}-vs-${compare}`,
@@ -122,7 +91,10 @@ export function MonthComparisonReport() {
       const scope = reportTransactionScope(
         {
           ...filters,
-          ...monthKeyDateRange(monthKey),
+          ...monthKeyDateRange(
+            monthKey,
+            filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
+          ),
           categoryKeys: [categoryKey],
         },
         "out",
@@ -132,27 +104,8 @@ export function MonthComparisonReport() {
     [filters],
   );
 
-  const chartData = useMemo(() => {
-    const rows = [...(data?.data.categories ?? [])]
-      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, TOP_CHANGE_COUNT);
-    return rows.map((row) => ({
-      delta: row.delta,
-      name: getCategoryName(row),
-      icon: categoryByKey.get(row.categoryKey)?.icon ?? "folder",
-      color: row.color,
-    }));
-  }, [data, getCategoryName, categoryByKey]);
-
-  const chartConfig = useMemo<ChartConfig>(
-    () => ({
-      delta: { label: t("change"), color: "var(--chart-1)" },
-    }),
-    [t],
-  );
-
   const monthPickers = (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
       <MonthPicker
         id="month-comparison-base"
         label={t("baseMonth")}
@@ -185,7 +138,11 @@ export function MonthComparisonReport() {
     const report = data?.data;
     if (!report) return null;
 
-    const categories = report.categories;
+    // Largest change first; its bar fills half the track, and the others are drawn to its scale.
+    const categories = [...report.categories].sort(
+      (a, b) => Math.abs(b.delta) - Math.abs(a.delta),
+    );
+    const largestDelta = Math.abs(categories[0]?.delta ?? 0);
     const totalRow = (
       label: string,
       baseValue: number,
@@ -218,7 +175,7 @@ export function MonthComparisonReport() {
 
     return (
       <div className="flex flex-col gap-8">
-        <SimpleTable mobileCards>
+        <SimpleTable mobileCards className={REPORT_TABLE_CLASS}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("metric")}</TableHead>
@@ -293,7 +250,7 @@ export function MonthComparisonReport() {
                       }).format(
                         (report.base.savingsRate - report.compare.savingsRate) *
                           100,
-                      ),
+                      ).replace("-", "\u2212"),
                     })}
               </TableCell>
             </TableRow>
@@ -307,47 +264,8 @@ export function MonthComparisonReport() {
             description={t("noData.description")}
           />
         ) : (
-          <>
-            <div>
-              <BarChartBase
-                data={chartData}
-                xKey="name"
-                keys={["delta"]}
-                config={chartConfig}
-                layout="vertical"
-                yAxisWidth={160}
-                categoryTick={<ComparisonCategoryTick categories={chartData} />}
-                isAnimationActive={!shouldReduceMotion}
-                getBarColor={(row) =>
-                  (row as { delta: number }).delta > 0
-                    ? "var(--destructive-text)"
-                    : (row as { delta: number }).delta < 0
-                      ? "var(--success-text)"
-                      : "var(--muted-foreground)"
-                }
-                xFormatter={(value) => String(value)}
-                yFormatter={(value) =>
-                  formatAmountText(Number(value), currencyKey, {
-                    notation: "compact",
-                    maximumFractionDigits: 0,
-                  })
-                }
-                tooltipValueFormatter={(value) => (
-                  <ReportAmount
-                    value={Number(value)}
-                    currencyKey={currencyKey}
-                  />
-                )}
-              />
-              {categories.length > TOP_CHANGE_COUNT ? (
-                <p className="text-muted-foreground mt-2 text-xs">
-                  {t("largestChanges", { count: TOP_CHANGE_COUNT })}
-                </p>
-              ) : null}
-            </div>
-
             <div className="overflow-x-auto">
-              <SimpleTable mobileCards>
+              <SimpleTable mobileCards className={REPORT_TABLE_CLASS}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("category")}</TableHead>
@@ -371,17 +289,8 @@ export function MonthComparisonReport() {
                       <TableRow key={row.categoryKey}>
                         <TableCell>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span aria-hidden="true">
-                              <CategoryIcon
-                                icon={
-                                  categoryByKey.get(row.categoryKey)?.icon ??
-                                  "folder"
-                                }
-                                className="size-4 shrink-0"
-                                style={categoryIconStyle(row.color)}
-                              />
-                            </span>
-                            <span>{getCategoryName(row)}</span>
+                            <CategoryTile category={tileOf(row)} size="sm" />
+                            <span>{nameOf(row)}</span>
                           </div>
                         </TableCell>
                         <TableCell
@@ -413,12 +322,9 @@ export function MonthComparisonReport() {
                           mobileLabel={t("change")}
                           mobilePriority
                         >
-                          <span
-                            className={cn(
-                              row.delta > 0 && "text-destructive-text",
-                              row.delta < 0 && "text-success-text",
-                            )}
-                          >
+                          <span className="flex items-center gap-4 sm:justify-end">
+                            <ChangeBar delta={row.delta} largest={largestDelta} />
+                            <span className="lg:w-40">
                             {row.delta > 0 ? "+" : ""}
                             <ReportAmount
                               value={row.delta}
@@ -431,6 +337,7 @@ export function MonthComparisonReport() {
                                 })}
                               </span>
                             )}
+                            </span>
                           </span>
                         </TableCell>
                       </TableRow>
@@ -439,7 +346,6 @@ export function MonthComparisonReport() {
                 </TableBody>
               </SimpleTable>
             </div>
-          </>
         )}
       </div>
     );
@@ -448,18 +354,20 @@ export function MonthComparisonReport() {
   return (
     <ReportCard
       title={t("title")}
-      subtitle={t("subtitle")}
       headerActions={
-        <ExportCsvButton
-          requestFn={requestCsv}
-          filename={filename}
-          format="blob"
-        />
+        <div className="flex w-full items-end gap-2">
+          {monthPickers}
+          <ExportCsvButton
+            requestFn={requestCsv}
+            filename={filename}
+            format="blob"
+            className="mb-1.5"
+          />
+        </div>
       }
       data-testid="month-comparison-report"
     >
       <div className="flex flex-col gap-6">
-        {monthPickers}
         {body}
         {!isPending && !error ? (
           <UnconvertedAmountsNotice
@@ -509,35 +417,24 @@ function CategoryAmount({
   );
 }
 
-function ComparisonCategoryTick({
-  x = 0,
-  y = 0,
-  payload,
-  categories,
-}: {
-  x?: number | string;
-  y?: number | string;
-  payload?: { value?: unknown };
-  categories: { name: string; icon: string; color: string }[];
-}) {
-  const category = categories.find((row) => row.name === payload?.value);
-  if (!category) return <g />;
+/** Which way a category moved and how far, next to the others. The figure beside it says the same. */
+function ChangeBar({ delta, largest }: { delta: number; largest: number }) {
+  const width = largest > 0 ? (Math.abs(delta) / largest) * 50 : 0;
   return (
-    <g transform={`translate(${Number(x) - 152},${Number(y) - 12})`}>
-      <foreignObject width={144} height={24}>
-        <div className="text-muted-foreground flex h-6 items-center justify-end gap-2 text-xs">
-          <span aria-hidden="true">
-            <CategoryIcon
-              icon={category.icon}
-              className="size-4 shrink-0"
-              style={categoryIconStyle(category.color)}
-            />
-          </span>
-          <span className="truncate" title={category.name}>
-            {category.name}
-          </span>
-        </div>
-      </foreignObject>
-    </g>
+    <span
+      aria-hidden="true"
+      className="relative hidden h-1.5 w-32 shrink-0 lg:block"
+    >
+      <span className="bg-border absolute inset-y-0 left-1/2 w-px" />
+      <span
+        className={cn(
+          "absolute inset-y-0",
+          delta > 0
+            ? "bg-chart-1 left-1/2 rounded-r-full"
+            : "bg-chart-1/45 right-1/2 rounded-l-full",
+        )}
+        style={{ width: `${width}%` }}
+      />
+    </span>
   );
 }

@@ -21,7 +21,7 @@ export type SyncHistoryScreenProps = {
   institutionName?: null | string
   refreshing?: boolean
   onBack: () => void
-  onRetry: () => void | Promise<void>
+  onRetry?: () => void | Promise<void>
   onRefresh?: () => void | Promise<void>
 }
 
@@ -60,7 +60,7 @@ export function SyncHistoryScreen({ state, institutionName, refreshing, onBack, 
             <Text accessibilityRole="alert" variant="metaStrong">
               {t(state.status === 'not-found' ? 'banking.connections.error.title' : 'bank-sync.history.error')}
             </Text>
-            <Button label={t('common.retry')} onPress={() => void onRetry()} size="sm" variant="outline" />
+            {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="outline" /> : null}
           </View>
         ) : null}
 
@@ -85,7 +85,9 @@ function SyncRun({ row, separated }: { row: BankSyncHistoryRow; separated: boole
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
-  const result = row.result ? t(`bank-sync.history.result.${row.result}`) : t('bank-sync.history.inProgress')
+  const result = row.result
+    ? t(`bank-sync.history.result.${row.result}`)
+    : row.finishedAt ? t('banking.connections.status.unknown') : t('bank-sync.history.inProgress')
   const flow = row.flow ? t(`bank-sync.history.flow.${row.flow}`) : null
 
   return (

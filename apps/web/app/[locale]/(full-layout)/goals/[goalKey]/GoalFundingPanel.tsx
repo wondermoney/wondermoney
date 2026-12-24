@@ -1,5 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
+import { LeadStat } from "@/components/ui/PageLead";
+import { Section } from "@/components/ui/RuledSection";
 import type { Goal, GoalSummary } from "@/lib/api/goals/types";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
@@ -24,51 +26,32 @@ export default function GoalFundingPanel({
   const c = currencyFor(goal);
 
   return (
-    <section className="border-foreground space-y-4 border-t-2 pt-4">
-      <h2 className="text-foreground text-lg font-semibold tracking-tight">
-        {t("goals.monthly-contribution")}
-      </h2>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat
-          label={t("goals.assigned-this-month")}
-          value={formatGoalCurrency(summary.assignedThisMonth, c, locale)}
-        />
-        <Stat
-          label={t("goals.needed-this-month")}
-          value={
-            summary.requiredMonthlyContribution === null
-              ? "—"
-              : formatGoalCurrency(
-                  summary.requiredMonthlyContribution,
-                  c,
-                  locale,
-                )
-          }
-        />
-        <Stat
-          label={t("goals.short-by")}
-          value={
-            summary.monthlyShortfall === null
-              ? "—"
-              : formatGoalCurrency(summary.monthlyShortfall, c, locale)
-          }
-        />
-      </div>
+    <Section id="goal-funding-heading" title={t("goals.monthly-contribution")}>
+      <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-4">
+        <LeadStat label={t("goals.assigned-this-month")}>
+          {formatGoalCurrency(summary.assignedThisMonth, c, locale)}
+        </LeadStat>
+        <LeadStat label={t("goals.needed-this-month")}>
+          {summary.requiredMonthlyContribution === null
+            ? "—"
+            : formatGoalCurrency(
+                summary.requiredMonthlyContribution,
+                c,
+                locale,
+              )}
+        </LeadStat>
+        <LeadStat label={t("goals.short-by")}>
+          {summary.monthlyShortfall === null
+            ? "—"
+            : formatGoalCurrency(summary.monthlyShortfall, c, locale)}
+        </LeadStat>
+      </dl>
       <p className="text-muted-foreground text-sm">
         {t("goals.budget-explainer")}
       </p>
       {/* No Assign money / Move money out pair here: the header already has
           it, and repeating it would put two primaries on one screen for the
           same action. The header owns them; this panel reports the numbers. */}
-    </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-muted-foreground text-xs">{label}</p>
-      <p className="font-mono text-lg font-semibold">{value}</p>
-    </div>
+    </Section>
   );
 }

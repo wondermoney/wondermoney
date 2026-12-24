@@ -286,11 +286,10 @@ function parseAmount(value: string, locale: string): number | null {
     : null;
 }
 
-function toText(value: string): string | RowProblem {
-  const text = value.trim();
+function textProblem(text: string): RowProblem | undefined {
   if (text.length === 0) return "value-required";
   if (text.length > RULE_TEXT_MAX_LENGTH) return "value-too-long";
-  return text;
+  return undefined;
 }
 
 function toCondition(
@@ -298,8 +297,9 @@ function toCondition(
   locale: string,
 ): RuleCondition | RowProblem {
   if (isTextField(row.field)) {
-    const value = toText(row.value);
-    if (value === "value-required" || value === "value-too-long") return value;
+    const value = row.value.trim();
+    const problem = textProblem(value);
+    if (problem) return problem;
     const operator = row.operator as TextOperator;
     return row.field === "description"
       ? { field: "description", operator, source: row.source, value }
@@ -358,16 +358,17 @@ function toAction(row: ActionDraft): RuleAction | RowProblem {
       if (!row.merchant.trim() && row.merchantId !== null) {
         return { type: "set_merchant", merchantId: row.merchantId };
       }
-      const name = toText(row.merchant);
-      if (name === "value-required") return "merchant-required";
-      if (name === "value-too-long") return name;
+      const name = row.merchant.trim();
+      const problem = textProblem(name);
+      if (problem)
+        return problem === "value-required" ? "merchant-required" : problem;
       return { type: "set_merchant", merchantName: name };
     }
     case "set_description":
     case "set_notes": {
-      const value = toText(row.value);
-      if (value === "value-required" || value === "value-too-long")
-        return value;
+      const value = row.value.trim();
+      const problem = textProblem(value);
+      if (problem) return problem;
       return { type: row.type, value };
     }
     case "add_tags":

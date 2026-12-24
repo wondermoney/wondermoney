@@ -9,6 +9,7 @@ import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
 import useTickerLastClose from "@/lib/api/financial-markets/useTickerLastClose";
 import { cn } from "@/lib/utils";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -88,7 +89,11 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
   const price =
     priceValue === undefined || priceValue === null
       ? null
-      : formatCurrency(priceValue, data.companyInformation.currency);
+      : formatCurrency(
+          priceValue,
+          data.companyInformation.currency,
+          unitPriceDigits(priceValue, data.companyInformation.currency),
+        );
   const change =
     changePercentage === null || changePercentage === undefined
       ? null

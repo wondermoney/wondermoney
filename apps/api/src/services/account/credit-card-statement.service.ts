@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Account } from '@entity/Account';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { Transaction } from '@entity/Transaction';
+import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount } from '@service/transaction/balance-chain.service';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 import { roundDisplay } from '@utils/money';
@@ -260,14 +261,14 @@ async function loadStatementRowsByAccount(em: EntityManager, where: FilterQuery<
       $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, { transactionDate: { $lte: upperBound } }],
       deletedAt: undefined,
     }),
-    { fields: ['accountKey', 'settlementAmount', 'statementDateOverride', 'transactionDate'] },
+    { fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS, 'statementDateOverride', 'transactionDate'], populate: ['accountKey'] },
   );
   const byAccount = new Map<number, StatementTransaction[]>();
   for (const row of rows) {
     const accountKey = row.accountKey?.accountKey;
     if (accountKey === undefined) continue;
     const group = byAccount.get(accountKey) ?? [];
-    group.push({ amount: row.settlementAmount, statementDateOverride: row.statementDateOverride, transactionDate: row.transactionDate });
+    group.push({ amount: chainAccountAmount(row), statementDateOverride: row.statementDateOverride, transactionDate: row.transactionDate });
     byAccount.set(accountKey, group);
   }
   return byAccount;
@@ -368,12 +369,14 @@ export async function getCreditCardStatementDetail(em: EntityManager, input: Cre
       deletedAt: undefined,
     }),
     {
-      fields: ['description', 'settlementAmount', 'statementDateOverride', 'transactionDate', 'transactionKey', 'transactionMerchantKey.name'],
+      fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS, 'description', 'statementDateOverride', 'transactionDate', 'transactionKey', 'transactionMerchantKey.name'],
       orderBy: { transactionDate: QueryOrder.DESC, transactionKey: QueryOrder.DESC },
+      populate: ['accountKey', 'transactionMerchantKey'],
     },
   );
   const transactions = rows.map((row) => ({
-    amount: row.settlementAmount ?? null,
+    // In the card's currency, as the totals are.
+    amount: chainAccountAmount(row) ?? null,
     description: row.description ?? null,
     merchantName: row.transactionMerchantKey?.name ?? null,
     transactionDate: row.transactionDate ? toCalendarDate(row.transactionDate) : null,

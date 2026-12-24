@@ -1,3 +1,4 @@
+import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type TextStyle } from 'react-native'
 
@@ -15,6 +16,8 @@ export type AmountProps = {
   value: number | null | undefined
   currency?: string | null
   locale: string
+  /** More decimals than the currency has, for a price per unit (`unitPriceDigits`). */
+  maximumFractionDigits?: number
   /**
    * A mono role from the scale: `display` 48 (page lead), `figure` 36 (object
    * header), `stat` 24 (stat cell), `amount` 14 (row), `amountSmall` 12.
@@ -32,6 +35,8 @@ export type AmountProps = {
    * takes the success tone. Ignored in privacy mode, where the mask has no tone.
    */
   toneValue?: number
+  /** Red ink for an amount past its limit. The words or sign beside it must say so too. */
+  tone?: 'destructive'
   align?: TextStyle['textAlign']
   /**
    * Sets the fraction (".67") smaller on the same baseline, about 55% of the
@@ -71,9 +76,11 @@ export function Amount({
   value,
   currency,
   locale,
+  maximumFractionDigits,
   size = 'amount',
   delta = false,
   toneValue,
+  tone: ownTone,
   align,
   split = false,
   fit = false,
@@ -116,7 +123,7 @@ export function Amount({
     )
   }
 
-  const parts = formatParts(value, locale, currency, delta)
+  const parts = formatParts(value, locale, currency, delta, maximumFractionDigits)
   const plain = parts.map((part) => part.value).join('')
   const scale = themeTokens.typography.scale[size]
   // The fraction keeps the figure's line height, so the smaller run sits on
@@ -128,7 +135,7 @@ export function Amount({
   // semantic ink — and it takes an explicit sign alongside it, because colour
   // never acts alone. `toneValue` lets spending read a fall as the good news.
   const direction = toneValue ?? value
-  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : 'default'
+  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : ownTone ?? 'default'
 
   return (
     <View style={[styles.row, align === 'right' ? styles.right : null]} testID={testID}>
@@ -203,18 +210,18 @@ function decimalSeparator(locale: string): string {
  * marks what surrounds it as the currency. The sign is written in front, which
  * is where `Intl` puts it for every locale the app ships (en, pt-PT, es, it).
  */
-function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean): Part[] {
+function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean, maximumFractionDigits?: number): Part[] {
   const sign = value < 0 ? '-' : signed && value > 0 ? '+' : ''
   const magnitude = Math.abs(value)
 
   if (!currency) {
-    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)}` }]
+    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, currencyFractionDigits(null, { maximumFractionDigits })).format(magnitude)}` }]
   }
 
   try {
-    const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency })
-    const full = formatter.format(magnitude)
-    const number = new Intl.NumberFormat(locale, fractionDigitsOf(formatter)).format(magnitude)
+    const digits = currencyFractionDigits(currency, { maximumFractionDigits })
+    const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits }).format(magnitude)
+    const number = new Intl.NumberFormat(locale, digits).format(magnitude)
     const at = full.indexOf(number)
     if (at < 0) return [{ kind: 'value', value: `${sign}${full}` }]
     // The space beside the symbol belongs to the muted half, so the gap doesn't
@@ -230,15 +237,6 @@ function formatParts(value: number, locale: string, currency: string | null | un
     // it — render the number and let the code sit beside it as plain text.
     const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)
     return [{ kind: 'value', value: `${sign}${number} ` }, { kind: 'currency', value: currency }]
-  }
-}
-
-function fractionDigitsOf(formatter: Intl.NumberFormat): Intl.NumberFormatOptions {
-  try {
-    const { minimumFractionDigits, maximumFractionDigits } = formatter.resolvedOptions()
-    return { minimumFractionDigits, maximumFractionDigits }
-  } catch {
-    return { minimumFractionDigits: 2, maximumFractionDigits: 2 }
   }
 }
 

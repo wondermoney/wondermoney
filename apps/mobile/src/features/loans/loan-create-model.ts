@@ -19,13 +19,14 @@ export type LoanCreateDraft = Readonly<{
 
 /** UI field names, used to key per-field error state — not the same set as
  * the zod schema's keys (`type`/`currencyId` here vs. `currencyKey` there). */
-export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate'
+export type LoanCreateField = 'name' | 'type' | 'currencyId' | 'openingPrincipalBalance' | 'openingBalanceDate' | 'annualInterestRateBps'
 
 export type LoanCreateResult =
   | { success: true; payload: LoanCreateWrite }
   | { success: false; invalidFields: ReadonlySet<LoanCreateField> }
 
 const ZOD_FIELD_TO_UI_FIELD: Record<string, LoanCreateField> = {
+  annualInterestRateBps: 'annualInterestRateBps',
   currencyKey: 'currencyId',
   name: 'name',
   openingBalanceDate: 'openingBalanceDate',
@@ -58,8 +59,11 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
   const regularPaymentAmount = draft.regularPaymentAmount?.trim()
   if (regularPaymentAmount) payload.regularPaymentAmount = Number(regularPaymentAmount)
   const annualInterestRateBps = draft.annualInterestRateBps?.trim()
-  // The field is basis points; the form collects a percentage.
-  if (annualInterestRateBps) payload.annualInterestRateBps = percentToBasisPoints(Number(annualInterestRateBps))
+  if (annualInterestRateBps) {
+    const percent = Number(annualInterestRateBps)
+    if (percent >= 0 && percent <= 100) payload.annualInterestRateBps = percentToBasisPoints(percent)
+    else invalidFields.add('annualInterestRateBps')
+  }
   const termMonths = draft.termMonths?.trim()
   if (termMonths) payload.termMonths = Number(termMonths)
   const notes = draft.notes?.trim()
@@ -81,9 +85,6 @@ export function buildLoanCreatePayload(draft: LoanCreateDraft): LoanCreateResult
   // manual checks recorded into `invalidFields` up front are the source of
   // truth for those two fields, not `parsed.success`.
   if (invalidFields.size > 0) return { success: false, invalidFields }
-  // Every top-level zod key maps to a UI field above; an empty set here
-  // despite a schema failure would mean an issue outside that map, which the
-  // generic outcome banner still catches — but that shouldn't happen with
-  // `.strict()`.
+  // The form shows its own inline errors for the other optional numbers.
   return parsed.success ? { success: true, payload: parsed.data } : { success: false, invalidFields }
 }

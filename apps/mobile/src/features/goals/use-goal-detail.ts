@@ -66,16 +66,19 @@ export function useGoalDetail(goalId: number | null) {
   const hasAccessError = errors.some((error) => (
     isApiError(error, 'mfa-required')
   ))
-  const hasInvalidResponse = errors.some((error) => isApiError(error, 'invalid-response'))
-  const hasNotFound = errors.some(isNotFound)
+  const hasInvalidResponse = isApiError(detail.error, 'invalid-response')
+  const hasNotFound = isNotFound(detail.error)
   const suppressData = hasAccessError || hasInvalidResponse || hasNotFound
   const hasDetailData = detail.data !== undefined
   const hasActivityData = activity.data !== undefined
+  const activityUnavailable = activity.isError && !activity.isFetchNextPageError && (
+    !hasActivityData || isApiError(activity.error, 'invalid-response') || isNotFound(activity.error)
+  )
 
   return {
     data: hasDetailData && !suppressData ? {
       detail: detail.data,
-      activities,
+      activities: activityUnavailable ? [] : activities,
       totalActivities: activity.data?.pages.at(-1)?.total ?? 0,
     } : undefined,
     error: errors[0] ?? null,
@@ -85,15 +88,16 @@ export function useGoalDetail(goalId: number | null) {
     isNotFound: hasNotFound,
     isLoading: validId && !hasDetailData && detail.error === null,
     isActivityLoading: hasDetailData && activity.isLoading,
-    isActivityError: hasDetailData && !hasActivityData && activity.isError && !suppressData,
+    isActivityError: hasDetailData && activityUnavailable && !suppressData,
     isLoadMoreError: hasDetailData && hasActivityData && activity.isFetchNextPageError,
     isRefreshFailure: hasDetailData && !suppressData && (
       detail.isError || (hasActivityData && activity.isRefetchError && !activity.isFetchNextPageError)
     ),
     isRefreshing: hasDetailData && (detail.isFetching || (activity.isRefetching && !activity.isFetchingNextPage)),
     isLoadingMore: activity.isFetchingNextPage,
-    hasMore: activity.hasNextPage,
+    hasMore: !activityUnavailable && activity.hasNextPage,
     loadMore: activity.fetchNextPage,
+    retryActivity: activity.refetch,
     refresh: async () => {
       const detailResult = await detail.refetch()
       if (detailResult.data === undefined || detailResult.error !== null) return false

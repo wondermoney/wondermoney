@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
@@ -21,6 +22,15 @@ import { LatestTransactionsSection } from "./LatestTransactionsSection";
 const state = vi.hoisted(() => ({
   summary: undefined as TransactionReviewSummary | undefined,
   transactions: [] as Transaction[],
+  latestError: null as Error | null,
+  daily: { data: undefined, error: null, isPending: false } as Record<
+    string,
+    unknown
+  >,
+  bills: { data: undefined, error: null, isPending: false } as Record<
+    string,
+    unknown
+  >,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -40,10 +50,22 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api/account/useTransactions", () => ({
   default: () => ({
     data: { transactions: state.transactions, total: 0 },
-    error: null,
+    error: state.latestError,
     isPending: false,
     refetch: () => {},
   }),
+}));
+vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
+  default: () => state.daily,
+}));
+vi.mock("@/lib/api/recurring/useRecurringOccurrences", () => ({
+  default: () => state.bills,
+}));
+vi.mock("@/lib/api/loan/useLoans", () => ({
+  default: () => ({ data: { loans: [] }, error: null, isPending: false }),
+}));
+vi.mock("@/lib/api/account/useCreditCardSummaries", () => ({
+  default: () => ({ data: { creditCards: [] }, error: null, isPending: false }),
 }));
 vi.mock("@/lib/api/account/useTransactionReviewSummary", () => ({
   default: () => ({ data: state.summary }),
@@ -54,6 +76,10 @@ afterEach(() => {
   setStoredPrivacyMode(false);
   state.summary = undefined;
   state.transactions = [];
+  state.latestError = null;
+  state.daily = { data: undefined, error: null, isPending: false };
+  state.bills = { data: undefined, error: null, isPending: false };
+  vi.useRealTimers();
 });
 
 const transaction = (fields: Partial<Transaction>): Transaction =>
@@ -80,14 +106,17 @@ const transaction = (fields: Partial<Transaction>): Transaction =>
     ...fields,
   }) as Transaction;
 
-function renderSection({ hidden = false }: { hidden?: boolean } = {}) {
+function renderSection({
+  hidden = false,
+  member = null,
+}: { hidden?: boolean; member?: number | null } = {}) {
   if (hidden) setStoredPrivacyMode(true);
   const section = (
     <NextIntlClientProvider
       locale="en"
       messages={{ ...commonMessages, ...homeMessages, ...categoriesMessages }}
     >
-      <LatestTransactionsSection />
+      <LatestTransactionsSection member={member} aside={<p>Budget</p>} />
     </NextIntlClientProvider>
   );
   return render(
@@ -96,8 +125,7 @@ function renderSection({ hidden = false }: { hidden?: boolean } = {}) {
 }
 
 const rowOf = (description: string) =>
-  screen.getByRole("rowheader", { name: new RegExp(description) })
-    .parentElement!;
+  screen.getByText(description).closest("li")!;
 
 test("each latest transaction shows how it was converted", () => {
   state.transactions = [
@@ -155,13 +183,12 @@ test("shows how many transactions await review, the amount at stake and the way 
   );
 });
 
-test("says all caught up when nothing is waiting", () => {
+test("says nothing of reviews when none is waiting", () => {
   state.transactions = [transaction({})];
   state.summary = { count: 0, currency: "EUR", totalAbs: 0 };
 
   renderSection();
 
-  assert.ok(screen.getByText("All caught up"));
   assert.equal(screen.queryByRole("link", { name: "Review now" }), null);
 });
 
@@ -171,7 +198,6 @@ test("shows no review status at all for an account with no transactions", () => 
 
   renderSection();
 
-  assert.equal(screen.queryByText("All caught up"), null);
   assert.equal(screen.queryByRole("link", { name: "Review now" }), null);
 });
 
@@ -179,11 +205,11 @@ test("shows no review status for an account with only an opening balance", () =>
   state.transactions = [
     transaction({ description: "Initial balance", transactionKey: -4 }),
   ];
-  state.summary = { count: 0, currency: "EUR", totalAbs: 0 };
+  state.summary = { count: 1, currency: "EUR", totalAbs: 10 };
 
   renderSection();
 
-  assert.equal(screen.queryByText("All caught up"), null);
+  assert.equal(screen.queryByRole("link", { name: "Review now" }), null);
 });
 
 test("masks the amount at stake in privacy mode, but not the count", () => {
@@ -196,4 +222,131 @@ test("masks the amount at stake in privacy mode, but not the count", () => {
   assert.match(text, /3 transactions to review/);
   assert.ok(text.includes("•"), text);
   assert.ok(!text.includes("1,240"), text);
+});
+
+const bill = {
+  currency: "EUR",
+  date: "2026-11-10T00:00:00.000Z",
+  expectedAmount: 35,
+  name: "Internet",
+  seriesKey: 3,
+  status: "projected",
+};
+
+function november5() {
+  vi.useFakeTimers({ now: new Date(2026, 10, 5, 12), toFake: ["Date"] });
+  state.transactions = [transaction({})];
+  state.daily = {
+    data: {
+      cashflow: [
+        {
+          amount: 1975,
+          date: "2026-11-02T00:00:00.000Z",
+          expenses: 25,
+          income: 2000,
+          savingsRate: null,
+        },
+      ],
+      completeness: { currencyCode: "EUR", isComplete: true },
+    },
+    error: null,
+    isPending: false,
+  };
+  state.bills = { data: { items: [bill] }, error: null, isPending: false };
+}
+
+test("the days read out what moved and what is still to pay", () => {
+  november5();
+  renderSection();
+
+  assert.deepEqual(
+    within(screen.getByRole("list", { name: "Money in and out by day" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+    ["November 2: €2,000 in, €25 out", "November 10: €35 to pay"],
+  );
+  assert.match(
+    screen.getByRole("region", { name: "Coming up" }).textContent ?? "",
+    /Internet.*€35\.00/,
+  );
+});
+
+test("a source that fails is said, not shown as nothing to pay", () => {
+  november5();
+  state.bills = { data: undefined, error: new Error("boom"), isPending: false };
+  renderSection();
+
+  const next = screen.getByRole("region", { name: "Coming up" }).textContent;
+  assert.match(next ?? "", /Some upcoming payments didn’t load/);
+  assert.doesNotMatch(next ?? "", /Nothing due/);
+});
+
+test("one member's view leaves out the household's bills", () => {
+  november5();
+  renderSection({ member: 4 });
+
+  assert.equal(screen.queryByRole("region", { name: "Coming up" }), null);
+  assert.doesNotMatch(document.body.textContent ?? "", /to pay|To pay/);
+});
+
+test("privacy mode hides the timeline's figures", () => {
+  november5();
+  renderSection({ hidden: true });
+
+  assert.doesNotMatch(document.body.textContent ?? "", /2,000|€25|€35/);
+});
+
+test("the section beside it stays when the transactions fail to load", () => {
+  state.latestError = new Error("boom");
+  renderSection();
+
+  assert.ok(screen.getByText("Budget"));
+});
+
+test("days with only unconverted amounts say so, with nothing to draw", () => {
+  november5();
+  state.bills = { data: { items: [] }, error: null, isPending: false };
+  state.daily = {
+    data: {
+      cashflow: [],
+      completeness: {
+        currencyCode: "EUR",
+        isComplete: false,
+        unconvertedCurrencies: ["USD"],
+        unconvertedTransactions: 1,
+      },
+    },
+    error: null,
+    isPending: false,
+  };
+  renderSection();
+
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /1 transaction in USD is left out/,
+  );
+});
+
+test("payments past the sixth are counted and can be shown", async () => {
+  november5();
+  vi.useRealTimers();
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 3);
+  state.bills = {
+    data: {
+      items: Array.from({ length: 8 }, (_, index) => ({
+        ...bill,
+        date: soon.toISOString(),
+        name: `Bill ${index}`,
+        seriesKey: index,
+      })),
+    },
+    error: null,
+    isPending: false,
+  };
+  renderSection();
+
+  assert.equal(screen.queryByText("Bill 7"), null);
+  await userEvent.click(screen.getByRole("button", { name: "2 more" }));
+  assert.ok(screen.getByText("Bill 7"));
 });

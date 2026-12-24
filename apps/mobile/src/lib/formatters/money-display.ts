@@ -49,6 +49,15 @@ export function formatMoneyForDisplay(value: number, options: MoneyOptions, hidd
   return reveal(value, options)
 }
 
+/** Keep the transaction's four decimal places available when its currency
+ * is missing. Both forms use the same privacy mask. */
+export function formatTransactionMoney(value: number, locale: string, currency: string | null, hidden: boolean): string {
+  const options = currency
+    ? { locale, currency }
+    : { locale, currency, minimumFractionDigits: 0, maximumFractionDigits: 4 }
+  return formatMoneyForDisplay(value, options, hidden)
+}
+
 function reveal(value: number, { locale, currency, minimumFractionDigits, maximumFractionDigits }: MoneyOptions): string {
   if (currency) return formatCurrency(value, { locale, currency, minimumFractionDigits, maximumFractionDigits })
   return new Intl.NumberFormat(locale, {

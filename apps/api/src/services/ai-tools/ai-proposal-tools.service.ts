@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { DI } from '@app/app';
+import { setTenantContext } from '@app/database/filters/tenant-filter';
 import { AssistantProposalKind, AssistantProposalSource, type AssistantProposalStatus } from '@entity/AssistantProposal';
 import {
   categorizeTransactionsPayloadSchema,
@@ -67,7 +68,12 @@ async function propose(context: AiToolContext, payload: ProposalPayload): Promis
   const origin = context.origin?.source === 'mcp'
     ? { apiTokenKey: context.origin.apiTokenKey, source: AssistantProposalSource.MCP }
     : { source: AssistantProposalSource.ASSISTANT };
-  const data = await createProposal(DI.em, viewer, origin, payload);
+  // A flush keeps its transaction on the EntityManager it runs on, and the tool calls of one turn
+  // run at once on the request's: a write there fails the reads beside it. So the proposal gets an
+  // EntityManager of its own, which sees only what this member sees.
+  const em = DI.em.fork();
+  setTenantContext(em, { appuserKey: viewer.appuser.appuserKey, tenantKey: viewer.tenant.tenantKey });
+  const data = await createProposal(em, viewer, origin, payload);
   const dataUsed = { granularity: 'proposal', recordCount: data.status === 'proposed' ? data.proposal.changes.length : 0, source: 'database' as const };
   // Only an MCP credential that may also read transactions sees the preview.
   const withPreview = context.origin?.source !== 'mcp' || context.origin.canRead;

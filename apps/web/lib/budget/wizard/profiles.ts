@@ -1,3 +1,5 @@
+import { roundToCurrency } from "@wondermoney/shared/budget-recurrence";
+
 import type {
   BudgetStarterCategorySuggestion,
   BudgetStarterCategoryTemplate,
@@ -42,6 +44,7 @@ function categoryTemplate(
 }
 
 export function getBudgetStarterCategorySuggestions({
+  currency,
   profileKey,
   averageMonthlyIncome,
   householdSize = 1,
@@ -60,39 +63,42 @@ export function getBudgetStarterCategorySuggestions({
     key: template.key,
     labelKey: template.labelKey,
     group: template.group,
-    monthlyAmount: roundCurrency(
+    monthlyAmount: roundToCurrency(
       averageMonthlyIncome *
         (template.incomeShare +
           template.householdShareAdjustment * extraHouseholdMembers +
           template.dependentShareAdjustment * safeDependentCount),
+      currency,
     ),
   }));
 
-  return capSuggestionsToIncome(suggestions, averageMonthlyIncome);
+  return capSuggestionsToIncome(suggestions, averageMonthlyIncome, currency);
 }
 
 export function calculateStarterProfileMonthlyTotal(
   suggestions: BudgetStarterCategorySuggestion[],
+  currency: string,
 ) {
-  return roundCurrency(
+  return roundToCurrency(
     suggestions.reduce((acc, suggestion) => acc + suggestion.monthlyAmount, 0),
+    currency,
   );
 }
 
 function capSuggestionsToIncome(
   suggestions: BudgetStarterCategorySuggestion[],
   averageMonthlyIncome: number,
+  currency: string,
 ) {
-  let remainingIncome = roundCurrency(averageMonthlyIncome);
+  let remainingIncome = roundToCurrency(averageMonthlyIncome, currency);
 
   return suggestions.map((suggestion) => {
     const monthlyAmount = Math.min(suggestion.monthlyAmount, remainingIncome);
-    remainingIncome = roundCurrency(remainingIncome - monthlyAmount);
+    remainingIncome = roundToCurrency(
+      remainingIncome - monthlyAmount,
+      currency,
+    );
 
     return { ...suggestion, monthlyAmount };
   });
-}
-
-function roundCurrency(amount: number) {
-  return Math.round(amount * 100) / 100;
 }

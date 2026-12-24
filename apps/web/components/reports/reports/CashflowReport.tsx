@@ -1,20 +1,16 @@
 "use client";
 
 import { format } from "date-fns";
-import { AlertCircle, ArrowLeftRight } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import { useReportFilters } from "@/components/reports/filters/useReportFilters";
 import {
   ReportAmount,
-  ReportCard,
-  ReportEmptyState,
   ReportErrorState,
-  ReportLoadingSkeleton,
-  ReportTrendIndicator,
 } from "@/components/reports/primitives";
 import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
@@ -22,26 +18,34 @@ import {
   ComposedAreaBarChartBase,
   useChartFormatters,
 } from "@/components/ui/charts";
+import { LeadStat, PageLead, PageLeadSkeleton } from "@/components/ui/PageLead";
+import { SectionEmpty } from "@/components/ui/RuledSection";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useCashflow, { getCashflow } from "@/lib/api/reports/cashflow";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
   buildCashflowSeries,
   type CashflowSeriesPoint,
-  findPartialMonth,
   getTrailingNetAverage,
+  partialCashflowMonths,
 } from "@/lib/reports/cashflow-series";
 
+/**
+ * How the reports page opens: what the period left, in less out, with the
+ * months behind it. Every other report explains part of this figure.
+ */
 export function CashflowReport() {
   const t = useTranslations("reports.reports.cashflow");
   const { formatChartMonth } = useChartFormatters();
   const tCommon = useTranslations("reports.common");
   const { filters } = useReportFilters();
   const locale = useLocale();
+  const titleId = useId();
   const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
-  const { data, isPending, error, refetch } = useCashflow(filters);
+  const { data, isPending, isPlaceholderData, error, refetch } = useCashflow(filters);
+  const loading = isPending || isPlaceholderData;
   const currencyKey = reportCurrencyCode(data);
 
   // The series is rebuilt against the selected period rather than plotted as
@@ -51,11 +55,11 @@ export function CashflowReport() {
   // calendar. See lib/reports/cashflow-series.
   const chartData = useMemo(
     () =>
-      buildCashflowSeries(data?.data, {
+      buildCashflowSeries(loading ? undefined : data?.data, {
         fromDate: filters.fromDate,
         toDate: filters.toDate,
       }),
-    [data, filters.fromDate, filters.toDate],
+    [data, filters.fromDate, filters.toDate, loading],
   );
 
   const trailingNetAverage = useMemo(
@@ -63,7 +67,20 @@ export function CashflowReport() {
     [chartData],
   );
 
-  const partialMonth = useMemo(() => findPartialMonth(chartData), [chartData]);
+  const totals = useMemo(
+    () =>
+      chartData.reduce(
+        (sum, point) => ({
+          income: sum.income + (point.income ?? 0),
+          expenses: sum.expenses + (point.expenses ?? 0),
+          net: sum.net + (point.net ?? 0),
+        }),
+        { income: 0, expenses: 0, net: 0 },
+      ),
+    [chartData],
+  );
+
+  const partialMonths = useMemo(() => partialCashflowMonths(chartData), [chartData]);
 
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(locale, { month: "long" }),
@@ -84,67 +101,42 @@ export function CashflowReport() {
     () => ({
       income: {
         label: t("income"),
-        color: "var(--success-text)",
+        color: "var(--chart-1)",
       },
       expenses: {
         label: t("expenses"),
-        color: "var(--destructive-text)",
+        color:
+          "color-mix(in oklab, var(--chart-1) 45%, var(--background))",
       },
       net: {
         label: t("net"),
-        color: "var(--chart-1)",
+        color: "var(--foreground)",
       },
     }),
     [t],
   );
 
+  if (loading) {
+    return (
+      <div aria-busy="true" data-testid="cashflow-report">
+        <PageLeadSkeleton />
+      </div>
+    );
+  }
+
+  const notice = (
+    <UnconvertedAmountsNotice
+      completeness={data?.completeness}
+      className="max-w-prose"
+    />
+  );
+
   return (
-    <ReportCard
-      title={t("title")}
-      subtitle={t("subtitle")}
-      footer={
-        partialMonth ? (
-          <p className="text-muted-foreground text-xs">
-            {t(
-              partialMonth.isCurrentMonth
-                ? "partial.footnoteCurrent"
-                : "partial.footnoteRange",
-              { month: monthFormatter.format(new Date(partialMonth.month)) },
-            )}
-          </p>
-        ) : undefined
-      }
-      headerActions={
-        <>
-          <ExportCsvButton
-            requestFn={requestCsv}
-            filename={filename}
-            format="blob"
-          />
-          {/* The indicator names the figure; the figure itself sits beside
-              it. Before, the header read "Trailing 3-month net average" with
-              an arrow and no amount. */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <ReportTrendIndicator
-              value={trailingNetAverage}
-              direction="positive-is-up"
-              label={t("trailingNetAverage")}
-            />
-            {isPending || error ? null : (
-              <ReportAmount
-                value={trailingNetAverage}
-                currencyKey={currencyKey}
-                className="text-sm font-medium"
-              />
-            )}
-          </div>
-        </>
-      }
-      data-testid="cashflow-report"
-    >
-      {isPending ? (
-        <ReportLoadingSkeleton kind="line" />
-      ) : error ? (
+    <section aria-labelledby={titleId} data-testid="cashflow-report">
+      <h2 id={titleId} className="sr-only">
+        {t("title")}
+      </h2>
+      {error ? (
         <ReportErrorState
           icon={AlertCircle}
           error={error}
@@ -154,27 +146,69 @@ export function CashflowReport() {
           onRetry={() => void refetch()}
         />
       ) : chartData.length === 0 ? (
-        <ReportEmptyState
-          icon={ArrowLeftRight}
-          title={t("noData.title")}
-          description={t("noData.description")}
-        />
+        <div className="flex flex-col gap-4">
+          <SectionEmpty
+            title={t("noData.title")}
+            body={t("noData.description")}
+          />
+          {notice}
+        </div>
       ) : (
+        <PageLead
+          figure={
+            <ReportAmount
+              value={totals.net}
+              currencyKey={currencyKey}
+              className="font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl"
+            />
+          }
+          stats={
+            <>
+              <LeadStat label={t("income")}>
+                <ReportAmount
+                  value={totals.income}
+                  currencyKey={currencyKey}
+                />
+              </LeadStat>
+              <LeadStat label={t("expenses")}>
+                <ReportAmount
+                  value={totals.expenses}
+                  currencyKey={currencyKey}
+                />
+              </LeadStat>
+              <LeadStat label={t("trailingNetAverage")}>
+                <ReportAmount
+                  value={trailingNetAverage}
+                  currencyKey={currencyKey}
+                />
+              </LeadStat>
+            </>
+          }
+          aside={
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-end">
+                <ExportCsvButton
+                  requestFn={requestCsv}
+                  filename={filename}
+                  format="blob"
+                />
+              </div>
         <ComposedAreaBarChartBase
           data={chartData}
           xKey="month"
-          areaKeys={["income"]}
-          barKeys={["expenses"]}
+          areaKeys={[]}
+          barKeys={["income", "expenses"]}
+          barSize={barSizeFor(chartData.length)}
           lineKeys={["net"]}
           config={chartConfig}
+          className="h-56 md:h-64"
           isAnimationActive={!shouldReduceMotion}
           connectNulls={false}
           provisionalKey="isPartial"
           xFormatter={(value) => formatChartMonth(String(value))}
           tooltipLabelFormatter={(_label, payload) => {
             const point = payload?.[0]?.payload as
-              | CashflowSeriesPoint
-              | undefined;
+              CashflowSeriesPoint | undefined;
             if (!point) return null;
             const month = formatChartMonth(point.month);
             if (!point.isPartial) return month;
@@ -194,13 +228,32 @@ export function CashflowReport() {
             <ReportAmount value={Number(value)} currencyKey={currencyKey} />
           )}
         />
+              {partialMonths.map((month) => (
+                <p
+                  key={month.monthKey}
+                  className="text-muted-foreground text-xs"
+                >
+                  {t(
+                    month.isCurrentMonth
+                      ? "partial.footnoteCurrent"
+                      : "partial.footnoteRange",
+                    { month: monthFormatter.format(new Date(month.month)) },
+                  )}
+                </p>
+              ))}
+            </div>
+          }
+        >
+          <p className="text-muted-foreground text-sm">{t("lead")}</p>
+          {notice}
+        </PageLead>
       )}
-      {!isPending && !error ? (
-        <UnconvertedAmountsNotice
-          completeness={data?.completeness}
-          className="mt-3 max-w-prose"
-        />
-      ) : null}
-    </ReportCard>
+    </section>
   );
+}
+
+/** Two bars a month, as wide as the number of months leaves room for. */
+function barSizeFor(months: number): number {
+  if (months <= 6) return 20;
+  return months <= 13 ? 9 : 3;
 }

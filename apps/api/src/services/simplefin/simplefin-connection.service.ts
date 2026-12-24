@@ -7,6 +7,7 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
 import type { Tenant } from '@entity/Tenant';
 import { isBankProviderEnabled, SIMPLEFIN_PROVIDER_ID } from '@service/bank-providers/registry';
+import { lockTenantAsMember } from '@service/household/household-membership.service';
 import { BadGatewayError, BadRequestError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 
 import { claimSetupToken, SimplefinClaimError, type SimplefinClientDeps } from './simplefin-client';
@@ -52,6 +53,10 @@ export async function connectSimplefin(em: EntityManager, input: ConnectSimplefi
   const serverHost = new URL(accessUrl).hostname;
   const encrypted = encryptAccessUrl(accessUrl);
   return em.transactional(async (tx) => {
+    // The claim went over the network: check membership again when the bank link is saved.
+    if (!(await lockTenantAsMember(tx, input.tenant.tenantKey, input.appuser.appuserKey))) {
+      throw new BadRequestError('You are no longer a member of this household, so the bank was not connected and nothing was saved. This setup token is used up: create a new one at your SimpleFIN server to connect again, and disable this one there.');
+    }
     const bankConnection = tx.create(BankConnection, {
       appuserKey: input.appuser,
       externalId: `simplefin:${randomUUID()}`,

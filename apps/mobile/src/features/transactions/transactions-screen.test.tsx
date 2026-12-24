@@ -73,8 +73,8 @@ describe('TransactionsScreen', () => {
   it('shows localized scan information and progressively discloses read-only detail', async () => {
     const { view, mark } = await renderLoaded()
     expect(view.getByText('Corner shop')).toBeOnTheScreen()
-    // Web's ledger row: account · short date, then the category, then the review state.
-    expect(view.getByText(/^Daily account · Jul 18/)).toBeOnTheScreen()
+    // Web's ledger row: the account, then the category, then the review state.
+    expect(view.getByText('Daily account')).toBeOnTheScreen()
     expect(view.getByText('Groceries')).toBeOnTheScreen()
     expect(view.getByText('Needs review')).toBeOnTheScreen()
     expect(view.getByText('July 2026')).toBeOnTheScreen()
@@ -124,6 +124,25 @@ describe('TransactionsScreen', () => {
     await fireEvent.press(view.getByRole('button', { name: /^Corner shop,/ }))
     await fireEvent.press(view.getByRole('button', { name: 'View installment plan' }))
     expect(onOpenInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ id: 41, installment }))
+  })
+
+  it('shows the split of another member’s loan repayment under the app’s own label', async () => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'server label', loanNameHidden: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+    const { view } = await renderLoaded([{ ...transactionFixture, loanRepayment } as typeof transactionFixture])
+    await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+    expect(view.getByText(/^Loan repayment · .*6\.00 interest and fees$/)).toBeOnTheScreen()
+    expect(view.queryByText(/server label/)).not.toBeOnTheScreen()
+  })
+
+  it.each([
+    ['in the reader’s currency', transactionFixture, 12.5, /^Car · needs review, all €12\.50 counts as spending$/],
+    ['in its own currency when no rate converts it', { ...unconvertedTransactionFixture, transactionMerchantKey: { name: 'Corner shop' } }, 0, /^Car · needs review, all ¥10,000 counts as spending$/],
+  ])('says the whole payment of a paused repayment counts as spending, %s', async (_case, transaction, spendingAmount, expected) => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'Car', paused: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount }
+    const { view } = await renderLoaded([{ ...transaction, loanRepayment } as typeof transactionFixture])
+    await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+    expect(view.getByText(expected)).toBeOnTheScreen()
+    expect(view.queryByText(/interest and fees/)).not.toBeOnTheScreen()
   })
 
   it('opens the split editor from a row’s detail', async () => {
@@ -387,7 +406,7 @@ describe('TransactionsScreen', () => {
     expect(view.queryByRole('menuitem', { name: 'Select' })).not.toBeOnTheScreen()
   })
 
-  it('leads with one row of figures and one review line that sends "Review them" to the needs-review filter', async () => {
+  it('leads with the figures, and the review count opens the rows it counts', async () => {
     const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 8724, moneyOut: 5778.93, currency: 'EUR' } }, reviewCount: { status: 'loaded' as const, value: 7 } }
     const { view, changeFilters } = await renderLoaded([transactionFixture], { limit: 100 }, { lead, total: 95, freshness: { kind: 'updated', at: new Date(Date.now() - 86_400_000).toISOString() } })
     expect(view.getByText('Balances updated 1 day ago')).toBeOnTheScreen()
@@ -395,17 +414,17 @@ describe('TransactionsScreen', () => {
     expect(view.getByText('95')).toBeOnTheScreen()
     expect(view.getByText('Money in')).toBeOnTheScreen()
     expect(view.getByText('Money out')).toBeOnTheScreen()
-    expect(view.getByText('7 need review')).toBeOnTheScreen()
-    expect(view.queryByText(/cover every account over the date range/)).not.toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Review them' }))
-    expect(changeFilters).toHaveBeenCalledWith({ limit: 100, needsReview: true })
+    expect(view.getByText(/Transfers between your own accounts/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: '7 need review. Review them' }))
+    // The rows it counted: any date, transfers left out.
+    expect(changeFilters).toHaveBeenCalledWith({ excludeTransfers: true, limit: 100, needsReview: true })
   })
 
   it('drops the review line when nothing needs review', async () => {
     const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 0, moneyOut: 0, currency: 'EUR' } }, reviewCount: { status: 'loaded' as const, value: 0 } }
     const { view } = await renderLoaded([transactionFixture], {}, { lead, total: 1 })
     expect(view.getByTestId('transactions-lead')).toBeOnTheScreen()
-    expect(view.queryByRole('button', { name: 'Review them' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: /Review them/ })).not.toBeOnTheScreen()
     expect(view.queryByText(/need review/)).not.toBeOnTheScreen()
   })
 
@@ -478,7 +497,35 @@ describe('TransactionsScreen', () => {
       expect(input.props.value).toBe('12,5')
       await fireEvent.changeText(input, '-1.234,56')
       await fireEvent.press(view.getByRole('button', { name: i18n.t('transactions.saveAmount') }))
-      expect(editAmount).toHaveBeenCalledWith(41, '-1234.56', undefined)
+      expect(editAmount).toHaveBeenCalledWith(41, '1234.56', undefined)
+    })
+
+    const expense = { ...transactionFixture, appuserSettlementAmount: -50, settlementAmount: -50 }
+    it.each([
+      { name: 'an expense typed as shown', item: expense, typed: '45', sent: '-45' },
+      { name: 'an expense typed with its sign', item: expense, typed: '-45', sent: '-45' },
+      { name: 'an expense brought to zero', item: expense, typed: '-0', sent: '0' },
+      { name: 'income typed with a minus', item: transactionFixture, typed: '-9.99', sent: '9.99' },
+      { name: 'an expense an earlier edit turned into income', item: { ...expense, appuserSettlementAmount: 45, editedSettlementAmount: 45, settlementAmount: 45, uneditedSettlementAmount: -50 }, typed: '-45', sent: '-45' },
+      { name: 'a row that had no amount', item: { ...transactionFixture, appuserSettlementAmount: 0, settlementAmount: 0 }, typed: '-3', sent: '-3' },
+    ])('sends $name with the direction of the transaction', async ({ item, typed, sent }) => {
+      const { view, editAmount } = await renderLoaded([item])
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), typed)
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, sent, undefined)
+    })
+
+    it('sends nothing when the amount typed is the one stored, with its sign or without', async () => {
+      const { view, editAmount } = await renderLoaded([expense])
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      expect(view.getByLabelText('Transaction amount').props.value).toBe('50')
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '-50')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).not.toHaveBeenCalled()
+      expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
     })
 
     it('evaluates an expression typed into the amount editor', async () => {
@@ -494,6 +541,16 @@ describe('TransactionsScreen', () => {
       expect(editAmount).toHaveBeenCalledWith(41, '15.55', undefined)
     })
 
+    it.each([['JPY', '33'], ['KWD', '33.333']])('evaluates it in the decimals of %s', async (code, expected) => {
+      const { view, editAmount } = await renderLoaded([{ ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code } }, settlementCurrencyKey: { code } }])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '100/3')
+      expect(view.getByText(`= ${expected}`)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, expected, undefined)
+    })
+
     it('shows an error and does not submit an amount it cannot read', async () => {
       const { view, editAmount } = await renderLoaded()
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
@@ -503,6 +560,42 @@ describe('TransactionsScreen', () => {
       expect(view.getByRole('button', { name: 'Save amount' })).toBeDisabled()
       await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
       expect(editAmount).not.toHaveBeenCalled()
+    })
+
+    const waiting = { ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code: 'EUR' } }, appuserSettlementAmount: null, bankSynced: false, fxStatus: 'missing' as const, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' } }
+    it('asks what the account was charged for a purchase that is not converted', async () => {
+      const { view, editAmount } = await renderLoaded([waiting])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      const input = view.getByLabelText('Amount charged in EUR')
+      expect(input.props.value).toBe('')
+      expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
+      await fireEvent.changeText(input, '39.10')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, '-39.10', undefined, undefined, 'EUR')
+    })
+
+    it('reads a sum as the account was charged in the account\'s decimals', async () => {
+      const { view, editAmount } = await renderLoaded([{ ...waiting, accountKey: { ...waiting.accountKey, currencyKey: { code: 'JPY' } } }])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Amount charged in JPY'), '100/3')
+      expect(view.getByText('= 33')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, '-33', undefined, undefined, 'JPY')
+    })
+
+    it.each([
+      { name: 'an expense typed without its sign', item: waiting, typed: '38.25', sent: '-38.25' },
+      { name: 'an expense an earlier edit turned into income', item: { ...waiting, editedSettlementAmount: 40, settlementAmount: 40, uneditedSettlementAmount: -42.5 }, typed: '38.25', sent: '-38.25' },
+      { name: 'a refund typed with a minus', item: { ...waiting, settlementAmount: 42.5 }, typed: '-38.25', sent: '38.25' },
+    ])('sends what the account was charged for $name with the direction of the transaction', async ({ item, typed, sent }) => {
+      const { view, editAmount } = await renderLoaded([item])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), typed)
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, sent, undefined, undefined, 'EUR')
     })
 
     it('discards the draft on cancel without submitting', async () => {
@@ -528,21 +621,28 @@ describe('TransactionsScreen', () => {
     })
   })
 
-  it("leads each row with its merchant's avatar, or its mark without a merchant; the checkbox replaces both while selecting", async () => {
-    const { view } = await renderLoaded([
-      transactionFixture,
-      { ...transactionFixture, transactionKey: 42, transactionMerchantKey: undefined, description: 'Cash withdrawal' },
-    ])
+  it("leads each row with its category's icon, and shows the merchant's avatar with its details; the checkbox replaces the icon while selecting", async () => {
+    const { view } = await renderLoaded()
     const hidden = { includeHiddenElements: true }
-    // "Corner shop" has a merchant and no logo: its initial, on the merchant's colour.
-    expect(view.getByTestId('transaction-merchant-avatar', hidden)).toBeOnTheScreen()
-    expect(view.getByText('C', hidden)).toBeOnTheScreen()
-    // A row without a merchant keeps today's category mark.
     expect(view.getByTestId('transaction-mark', hidden)).toBeOnTheScreen()
-    await startSelecting(view)
     expect(view.queryByTestId('transaction-merchant-avatar', hidden)).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+    expect(view.getByTestId('transaction-merchant-avatar', hidden)).toBeOnTheScreen()
+    await startSelecting(view)
     expect(view.queryByTestId('transaction-mark', hidden)).not.toBeOnTheScreen()
     expect(view.getByRole('checkbox', { name: 'Select Corner shop' })).toBeOnTheScreen()
+  })
+
+  it('shows each day once', async () => {
+    const { view } = await renderLoaded([
+      { ...transactionFixture, transactionKey: 41, transactionDate: '2026-07-18T00:00:00.000Z' },
+      { ...transactionFixture, transactionKey: 42, transactionDate: '2026-07-18T00:00:00.000Z' },
+      { ...transactionFixture, transactionKey: 43, transactionDate: '2026-07-17T00:00:00.000Z' },
+    ])
+    const days = view.getAllByTestId('transaction-day', { includeHiddenElements: true })
+    expect(days).toHaveLength(2)
+    expect(days[0]).toHaveTextContent('18Jul')
+    expect(days[1]).toHaveTextContent('17Jul')
   })
 
   it('shows row checkboxes only in selection mode', async () => {
@@ -679,7 +779,7 @@ describe('TransactionsScreen', () => {
     const { view } = await renderLoaded([unavailable])
     const row = view.getByRole('button', { name: /Account name unavailable, Amount and currency unavailable, Credit/ })
     expect(row).toBeOnTheScreen()
-    expect(view.getByText(/^Account name unavailable · Jul 18/)).toBeOnTheScreen()
+    expect(view.getByText('Account name unavailable')).toBeOnTheScreen()
     expect(view.getByText('Amount and currency unavailable')).toBeOnTheScreen()
     await fireEvent.press(row)
     expect(view.getAllByText('Amount and currency unavailable')).toHaveLength(3)
@@ -823,6 +923,24 @@ describe('TransactionsScreen', () => {
       })
     })
 
+    describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('on a link’s range, counted in Lisbon, in %s', (zone) => {
+      inTimeZone(zone)
+      const july = { fromDate: '2026-06-30T23:00:00.000Z', toDate: '2026-07-31T22:59:59.999Z', timeZone: 'Europe/Lisbon' }
+      const filters = { ...july, needsReview: true }
+
+      it('shows the days it was counted on, and leaves its calendar for a picked range', async () => {
+        const { view, changeFilters } = await renderLoaded([transactionFixture], filters)
+        await openDateRange(view)
+        expect(view.getByLabelText('Custom range from date').props.value).toBe('2026-07-01')
+        expect(view.getByLabelText('Custom range to date').props.value).toBe('2026-07-31')
+        await fireEvent.press(view.getByRole('button', { name: 'Apply date range' }))
+        expect(changeFilters).toHaveBeenLastCalledWith({ needsReview: true, fromDate: new Date(2026, 6, 1).toISOString(), toDate: new Date(2026, 6, 31, 23, 59, 59, 999).toISOString() })
+        await openDateRange(view)
+        await fireEvent.press(view.getByRole('radio', { name: 'Last 30 days' }))
+        expect(changeFilters).toHaveBeenLastCalledWith({ needsReview: true, ...presetRange(30) })
+      })
+    })
+
     it('shows a validation error and does not change filters for an invalid range', async () => {
       const { view, changeFilters } = await renderLoaded([transactionFixture])
       await openDateRange(view)
@@ -840,7 +958,7 @@ describe('TransactionsScreen', () => {
     it('is listed on its own date and in its own month', async () => {
       const booking = { ...transactionFixture, transactionDate: '2026-08-01T00:00:00.000Z' }
       const { view } = await renderLoaded([booking])
-      expect(view.getByText(/^Daily account · Aug 1(, 2026)?$/)).toBeOnTheScreen()
+      expect(view.getByTestId('transaction-day', { includeHiddenElements: true })).toHaveTextContent('1Aug')
       expect(view.getByText('August 2026')).toBeOnTheScreen()
       expect(view.getByRole('button', { name: /^Corner shop,.*, Aug 1, 2026$/ })).toBeOnTheScreen()
     })
@@ -852,7 +970,7 @@ describe('TransactionsScreen', () => {
     it('is listed on its local day', async () => {
       const late = { ...transactionFixture, transactionDate: '2026-08-01T02:30:00.000Z' }
       const { view } = await renderLoaded([late])
-      expect(view.getByText(/^Daily account · Jul 31(, 2026)?$/)).toBeOnTheScreen()
+      expect(view.getByTestId('transaction-day', { includeHiddenElements: true })).toHaveTextContent('31Jul')
       expect(view.getByText('July 2026')).toBeOnTheScreen()
     })
   })

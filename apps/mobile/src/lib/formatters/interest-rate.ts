@@ -1,3 +1,5 @@
+import { roundedHundredths } from './rounded-hundredths'
+
 /**
  * Annual interest rate, converted between what a person types and what the API
  * stores.
@@ -19,7 +21,7 @@ export const MAX_RATE_BPS = 10_000
 
 /** What the user typed (a percentage) -> what the API stores (basis points). */
 export function percentToBasisPoints(percent: number): number {
-  return Math.round(percent * BPS_PER_PERCENT)
+  return roundedHundredths(percent)
 }
 
 /** What the API stores (basis points) -> what the user reads (a percentage). */

@@ -26,7 +26,7 @@ export const MAX_SPLIT_LINES = 50;
 export interface TransactionSplitEditorProps {
   lines: SplitDraftLine[];
   onLinesChange: (lines: SplitDraftLine[]) => void;
-  /** `summarizeSplit(lines, totalUnits, locale)`, computed by the owner, which gates saving. */
+  /** `summarizeSplit(lines, totalUnits, locale, currency)`, computed by the owner, which gates saving. */
   summary: SplitSummary;
   /** The transaction's amount in its settlement currency, in 0.0001 units, signed. */
   totalUnits: bigint;
@@ -56,6 +56,9 @@ export function TransactionSplitEditor({
     onLinesChange(
       lines.map((line, i) => (i === index ? { ...line, ...change } : line)),
     );
+  /** A new amount replaces the percentage the last one came from. */
+  const updateAmount = (index: number, amount: string) =>
+    update(index, { amount, settled: undefined });
 
   const remove = (index: number) =>
     onLinesChange(lines.filter((_, i) => i !== index));
@@ -67,21 +70,34 @@ export function TransactionSplitEditor({
     ]);
 
   const evenly = () => {
-    const amounts = splitEvenly(totalUnits, lines.length);
+    const amounts = splitEvenly(totalUnits, lines.length, currency);
     onLinesChange(
       lines.map((line, i) => ({
         ...line,
         amount: formatUnitsForInput(amounts[i]!, locale),
+        settled: undefined,
       })),
     );
   };
 
-  /** A percentage becomes the figure it stands for once the field is left. */
+  /**
+   * A percentage becomes the figure it stands for once the field is left. The ones left earlier
+   * are written again: this one may have made them 100 together, which shares the whole amount.
+   */
   const settlePercentage = (index: number) => {
     const line = lines[index];
     const units = summary.lines[index]?.units;
     if (!line || !line.amount.trim().endsWith("%") || units == null) return;
-    update(index, { amount: formatUnitsForInput(units, locale) });
+    onLinesChange(
+      lines.map((other, i) => {
+        const settled =
+          i === index ? { percentage: line.amount, totalUnits } : other.settled;
+        const figure = summary.lines[i]?.units;
+        return settled?.totalUnits === totalUnits && figure != null
+          ? { ...other, amount: formatUnitsForInput(figure, locale), settled }
+          : other;
+      }),
+    );
   };
 
   const remaining = summary.remainingUnits;
@@ -132,13 +148,14 @@ export function TransactionSplitEditor({
                   aria-label={t("line-amount", { number })}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? errorId : undefined}
+                  amountCurrency={currency}
                   className="h-9 w-28 px-3"
                   disabled={disabled}
                   value={line.amount}
                   onChange={(event) =>
-                    update(index, { amount: event.target.value })
+                    updateAmount(index, event.target.value)
                   }
-                  onEvaluated={(value) => update(index, { amount: value })}
+                  onEvaluated={(value) => updateAmount(index, value)}
                   onBlur={() => settlePercentage(index)}
                 />
               </div>
@@ -163,9 +180,7 @@ export function TransactionSplitEditor({
                     aria-label={t("fill-remainder-label", { number })}
                     disabled={disabled}
                     onClick={() =>
-                      update(index, {
-                        amount: formatUnitsForInput(filled, locale),
-                      })
+                      updateAmount(index, formatUnitsForInput(filled, locale))
                     }
                   >
                     {t("fill-remainder")}

@@ -123,6 +123,40 @@ test("evaluates an arithmetic expression typed into the amount", () => {
   );
 });
 
+test("a typed sum has the decimals of the currency its amount is in", () => {
+  const codes: Record<string, string> = { "1": "EUR", "2": "JPY", "3": "KWD" };
+  const parse = (input: Record<string, unknown>) =>
+    createTransactionFormSchema(t, "en", {
+      ofAccount: () => "KWD",
+      ofCurrency: (currencyId) => codes[currencyId ?? ""],
+    }).parse({ ...formInput, ...input });
+
+  for (const [settlementCurrencyId, expected] of [
+    ["1", 33.33],
+    ["2", 33],
+    ["3", 33.333],
+    ["unknown", 33.33],
+  ]) {
+    const { settlementAmount } = parse({
+      settlementAmount: "100/3",
+      settlementCurrencyId,
+    });
+    assert.equal(settlementAmount, expected);
+  }
+
+  const values = parse({
+    settlementAmount: "12.345",
+    settlementCurrencyId: "2",
+    hasOriginalAmount: true,
+    originalAmount: "200/3",
+    originalCurrencyId: "2",
+    chargedAmount: "100/3",
+  });
+  assert.equal(values.settlementAmount, 12.345);
+  assert.equal(values.originalAmount, 67);
+  assert.equal(values.chargedAmount, 33.333);
+});
+
 test("an unreadable or blank amount is a form error, not another number", () => {
   for (const settlementAmount of ["12,,5", "1.2.3", "abc", ""]) {
     const result = createTransactionFormSchema(t, "pt").safeParse({
@@ -238,4 +272,17 @@ test("uploads the receipt as multipart form data with the file in the file field
   assert.ok(uploaded instanceof File);
   assert.equal(uploaded.name, "receipt.png");
   assert.match(String(sent.headers.getContentType()), /^multipart\/form-data/);
+});
+
+test("switching off the original currency discards unfinished FX inputs before validation", () => {
+  const body = buildRequest({
+    ...formInput,
+    hasOriginalAmount: false,
+    originalAmount: "12,,5",
+    originalCurrencyId: "47",
+    exchangeRate: "1,2,3",
+  });
+  assert.equal(body.originalAmount, undefined);
+  assert.equal(body.originalCurrencyId, undefined);
+  assert.equal(body.exchangeRate, undefined);
 });

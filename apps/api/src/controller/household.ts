@@ -88,7 +88,7 @@ export async function resendInviteController(req: Request, res: Response) {
   const {
     params: { inviteId },
   } = await zParse(householdInviteIdSchema, req);
-  const invite = await resendHouseholdInvite(DI.em, user, req.householdRole, tenant, inviteId);
+  const invite = await resendHouseholdInvite(DI.em, user, tenant, inviteId);
   return res.status(StatusCodes.OK).json({ invite: serializeInvite(invite) });
 }
 
