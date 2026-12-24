@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { pick } from 'lodash-es';
@@ -450,7 +450,9 @@ export async function updateAccount(req: Request, res: Response) {
   // One transaction: a refused part of the request changes nothing, and a change of who sees the
   // account commits together with the record that matches the household's transfers again.
   const account = await DI.em.transactional(async (tx) => {
-    const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined });
+    // A new opening balance waits for whatever holds the account, such as an import settling its balances.
+    // Between an import's chunks nothing holds it: `countedBackwards` tells by when the import settled.
+    const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined }, openingBalance === undefined ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!found) throw new NotFoundError(`Account not found: ${accountId}`);
     if (accountName !== undefined) found.accountName = accountName;
     let privacyChangedFor: null | number = null;
@@ -472,7 +474,10 @@ export async function updateAccount(req: Request, res: Response) {
       // A synced account's balance is the bank's, whichever provider links it (a SimpleFIN account
       // has only its bank connection); only a manual or CSV account opens on a figure the person typed.
       if (isBankLinkedAccount(found)) throw new BadRequestError('Only a manual account has an opening balance to edit', ERROR_CODE.OPENING_BALANCE_MANUAL_ONLY);
-      if (openingBalance !== undefined) found.openingBalance = openingBalance;
+      if (openingBalance !== undefined) {
+        found.openingBalance = openingBalance;
+        found.openingBalanceStatedAt = new Date();
+      }
       if (openingBalanceDate !== undefined) found.openingBalanceDate = openingBalanceDate;
     }
     await tx.persist(found).flush();

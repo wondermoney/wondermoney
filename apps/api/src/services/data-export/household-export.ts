@@ -237,7 +237,7 @@ class HouseholdExport {
     this.accountRows = await rowsOf(db, sql`
       select a.account_key, a.account_name, a.account_number, a.holder_name, a.account_owner_appuser_key, a.is_private, a.is_joint, a.closed,
         a.balance::text as balance, a.opening_balance::text as opening_balance, ${sql.raw(tsx('a.opening_balance_date'))} as opening_balance_date,
-        ${sql.raw(tsx('a.created_at'))} as created_at,
+        ${sql.raw(tsx('a.opening_balance_stated_at'))} as opening_balance_stated_at, ${sql.raw(tsx('a.created_at'))} as created_at,
         c.code as currency, at.description as account_type, fi.name as institution,
         (a.bank_connection_key is not null or a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
       from account a
@@ -417,6 +417,8 @@ class HouseholdExport {
         name: str(row['account_name']),
         openingBalance: dec(row['opening_balance']),
         openingBalanceDate: str(row['opening_balance_date']),
+        // When a person last set the opening balance (1.21); null when nobody is known to have.
+        openingBalanceStatedAt: str(row['opening_balance_stated_at']),
         ownerMemberId: this.members.get(row['account_owner_appuser_key']),
         // The exporting member's place for the account in their list; null when unordered.
         position: this.accountPositions.get(Number(row['account_key'])) ?? null,
@@ -583,6 +585,8 @@ class HouseholdExport {
         descriptionEditedByUser: bool(row['description_edited_by_user']),
         descriptionRaw: str(row['description_dirty']),
         editedSettlementAmount: dec(row['edited_settlement_amount']),
+        // How the amounts were converted (1.21): `provisional` at an estimated rate.
+        fxStatus: str(row['fx_status']),
         hidden: bool(row['hidden']),
         id: this.transactions.get(row['k']),
         // The plan installment this posted row pays, set together; both null on every other row.
@@ -625,7 +629,7 @@ class HouseholdExport {
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
-        t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
+        t.fx_status, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
         t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
         ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
