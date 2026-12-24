@@ -504,7 +504,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/account/transaction/:transactionId': {
     tag: 'Transactions',
     summary: 'Update a transaction',
-    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null.`,
+    description: `A category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least ${RULE_SUGGESTION_POLICY.minMatches} times within ${RULE_SUGGESTION_POLICY.windowDays} days) answers a \`ruleSuggestion\`; otherwise it is null. An amount edit keeps the transaction's direction: \`updatedAmount\` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount.`,
     request: updateTransactionRequestSchema,
     response: z.object({ ruleSuggestion: ruleSuggestionSchema.nullable(), transaction: updatedTransactionSchema }).passthrough().openapi('TransactionUpdateResponse'),
   },

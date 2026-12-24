@@ -316,9 +316,17 @@ export type FrozenEditTransactionAmount = Readonly<{
 const signedNumericString = z.string().trim().regex(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/)
 const editableDescription = z.string().trim().max(255)
 
+/** The amount typed over a row's size, with the direction the row had before any edit; as typed when it had no amount. */
+export function signedAmountEdit(typed: string, uneditedAmount: number | null): string {
+  if (!uneditedAmount) return typed
+  const size = typed.replace(/^[-+]/, '')
+  return uneditedAmount < 0 && Number(size) !== 0 ? `-${size}` : size
+}
+
 /** Resolves an edit-amount draft into the exact API body. The server, not this client, enforces
  * the magnitude-can-only-shrink-toward-zero rule, since it depends on the transaction's original
- * signed amount, which this draft does not carry. `description` is only included in the payload
+ * signed amount, which this draft does not carry. The caller signs the amount
+ * (`signedAmountEdit`). `description` is only included in the payload
  * when the caller supplied one, so amount-only callers keep sending the original minimal body. */
 export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): FrozenEditTransactionAmount {
   const transactionId = positiveId.parse(draft.transactionId)

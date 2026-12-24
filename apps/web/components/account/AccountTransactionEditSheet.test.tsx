@@ -12,10 +12,15 @@ import rules from "../../messages/en/rules.json";
 import transactions from "../../messages/en/transactions.json";
 import { AccountTransactionEditSheet } from "./AccountTransactionEditSheet";
 
-const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn() }));
+const state = vi.hoisted(() => ({ edit: vi.fn(), fund: vi.fn(), close: vi.fn(), split: vi.fn() }));
 vi.mock("@/lib/utils/useMediaQuery", () => ({ useMediaQuery: () => true }));
 vi.mock("@/lib/api/account/useEditTransaction", () => ({
   default: () => ({ mutateAsync: state.edit }),
+}));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), Link: () => null }));
+vi.mock("@/lib/api/account/useTransactionSplits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/account/useTransactionSplits")>()),
+  useSetTransactionSplits: () => ({ mutateAsync: state.split }),
 }));
 vi.mock("./TransactionActivity", () => ({ default: () => null }));
 vi.mock("./TransactionAttachments", () => ({ TransactionAttachments: () => null }));
@@ -85,6 +90,54 @@ test("opens at the edited amount and can restore the original amount", async () 
       updatedAmount: -100,
     }),
   );
+});
+
+test.each([
+  { name: "an expense typed without its sign", row: transaction, typed: "45", sent: -45 },
+  { name: "income typed with a minus", row: { ...transaction, settlementAmount: 100 }, typed: "-45", sent: 45 },
+  {
+    name: "an expense an earlier edit turned into income",
+    row: { ...transaction, settlementAmount: 75, editedSettlementAmount: 75, uneditedSettlementAmount: -100 },
+    typed: "-75",
+    sent: -75,
+  },
+])("saves $name with the transaction's direction", async ({ row, typed, sent }) => {
+  renderEditor(row);
+  const user = userEvent.setup();
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, typed);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: sent }),
+  );
+});
+
+test("splits an expense whose new amount was typed without its sign", async () => {
+  renderEditor();
+  const user = userEvent.setup();
+  const amount = screen.getByRole("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, "50");
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  const line = (number: number) => screen.getByRole("textbox", { name: `Amount for line ${number}` });
+  await user.clear(line(1));
+  await user.type(line(1), "30");
+  await user.type(line(2), "20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(state.split).toHaveBeenCalledOnce());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -50 });
+  expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-30", "-20"]);
+});
+
+test("leaves an amount alone that was not typed over", async () => {
+  renderEditor({ ...transaction, settlementAmount: 75, editedSettlementAmount: 75, uneditedSettlementAmount: -100 });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Notes" }), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]);
 });
 
 test("offers goal funding for the saved amount in the viewer's currency", async () => {

@@ -24,6 +24,10 @@ export type TransactionViewModel = Readonly<{
   currency: string | null
   settlementAmount: number | null
   settlementCurrency: string | null
+  /** `settlementAmount` with its sign. */
+  storedAmount: number | null
+  /** The amount before any edit, signed: an edit keeps its direction. Null when the row has none. */
+  uneditedAmount: number | null
   balance: number | null
   balanceCurrency: string | null
   convertedBalance: number | null
@@ -113,6 +117,8 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
         ? Math.abs(transaction.editedSettlementAmount)
         : transaction.settlementAmount == null ? null : Math.abs(transaction.settlementAmount),
       settlementCurrency: transaction.settlementCurrencyKey?.code ?? null,
+      storedAmount: transaction.editedSettlementAmount ?? transaction.settlementAmount ?? null,
+      uneditedAmount: transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? null,
       balance: transaction.balance ?? null,
       balanceCurrency: transaction.accountKey.currencyKey.code,
       convertedBalance: transaction.appuserCurrencyBalance ?? null,

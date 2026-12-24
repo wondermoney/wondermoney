@@ -58,7 +58,7 @@ import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedT
 import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
 import { TransactionSplitScreen } from './transaction-split-screen'
-import { BULK_TRANSACTION_LIMIT, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
+import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { TransactionsLead } from './transactions-lead'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
@@ -405,7 +405,9 @@ function TransactionsContent({
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
     const amountMissing = item.settlementAmount === null && amountDraft.trim() === ''
     if (!onEditAmount || (!amountMissing && amountWire === null) || (item.dateEditable && !dateDraft)) return
-    const changedAmount = amountWire !== null && Number(amountWire) !== item.settlementAmount ? amountWire : undefined
+    // The editor shows the size alone: what was typed takes the row's direction, and "-50" over an expense of 50 is no change.
+    const edited = amountWire === null || Number(amountWire) === item.settlementAmount ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
+    const changedAmount = edited !== undefined && Number(edited) !== item.storedAmount ? edited : undefined
     const description = descriptionDraft.trim()
     const changedDescription = description !== (item.description ?? '').trim() ? description : undefined
     const changedDate = item.dateEditable && dateDraft && dateDraft !== localCalendarDay(item.date) ? dateDraft : undefined
