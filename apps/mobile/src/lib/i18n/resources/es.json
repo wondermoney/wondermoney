@@ -2892,6 +2892,13 @@
     "scopeMonth": "Solo al mes seleccionado",
     "scopeNote": "La opción de meses siguientes también actualiza los años siguientes. Los meses anteriores no cambian.",
     "suggestionLabel": "Sugerido a partir de tus gastos: {{amount}}",
+    "suggestionPeriod": {
+      "ANNUALLY": "{{amount}} al año",
+      "BI_ANNUALLY": "{{amount}} dos veces al año",
+      "QUARTERLY": "{{amount}} al trimestre",
+      "MONTHLY_14": "{{amount}}, 14 veces al año",
+      "MONTHLY": "{{amount}} al mes"
+    },
     "suggestionApply": "Aplicar",
     "suggestionNotEnoughData": "Todavía no hay historial suficiente para una sugerencia.",
     "save": "Guardar presupuesto de categoría",

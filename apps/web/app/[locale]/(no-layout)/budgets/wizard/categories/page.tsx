@@ -32,6 +32,7 @@ import useBudgetTemplateByDate from "@/lib/api/budget/useBudgetTemplateByYearAnd
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useUser } from "@/lib/auth/user-context";
+import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
 import {
   completeFirstRunHandoff,
   getFirstRunStepRoute,
@@ -48,6 +49,7 @@ import {
   BUDGET_STARTER_PROFILES,
   type BudgetStarterProfileKey,
   calculateStarterProfileMonthlyTotal,
+  getStarterSuggestionOccurrences,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
@@ -128,11 +130,15 @@ export default function CategoriesPage() {
 
   const currentBudgetRows = budgetRows ?? data;
 
+  const currencyCode = budgetTemplateData?.budget.currencyCode ?? "EUR";
+  const suggestionAmount = useBudgetSuggestionAmount(currencyCode);
+
   const selectedStarterSuggestions = useMemo(() => {
     if (!starterProfileKey) return [];
 
     return applyBudgetStarterProfileToBudgetRows({
       rows: currentBudgetRows ?? [],
+      currency: currencyCode,
       profileKey: starterProfileKey,
       averageMonthlyIncome,
       householdSize: household?.householdSize,
@@ -140,11 +146,21 @@ export default function CategoriesPage() {
     }).suggestions;
   }, [
     averageMonthlyIncome,
+    currencyCode,
     currentBudgetRows,
     dependents,
     household,
     starterProfileKey,
   ]);
+
+  const starterSuggestionOccurrences = useMemo(
+    () =>
+      getStarterSuggestionOccurrences(
+        currentBudgetRows ?? [],
+        selectedStarterSuggestions,
+      ),
+    [currentBudgetRows, selectedStarterSuggestions],
+  );
 
   const totalMonthlyExpenses = useMemo(() => {
     if (!currentBudgetRows) return 0;
@@ -212,8 +228,6 @@ export default function CategoriesPage() {
   const RemainingStatusIcon =
     getBudgetRemainingStatus() === "negative" ? TriangleAlert : ChartLine;
 
-  const currencyCode = budgetTemplateData?.budget.currencyCode ?? "EUR";
-
   const formatCurrencyValue = (amount: number) => {
     return formatCurrency(
       amount,
@@ -258,6 +272,7 @@ export default function CategoriesPage() {
       changedRows,
     } = applyBudgetStarterProfileToBudgetRows({
       rows: currentBudgetRows,
+      currency: currencyCode,
       profileKey: starterProfileKey,
       averageMonthlyIncome,
       householdSize: household?.householdSize,
@@ -320,6 +335,7 @@ export default function CategoriesPage() {
 
   const starterSuggestionTotal = calculateStarterProfileMonthlyTotal(
     selectedStarterSuggestions,
+    currencyCode,
   );
 
   const onApplySuggestions = async (
@@ -574,11 +590,16 @@ export default function CategoriesPage() {
                       {selectedStarterSuggestions.map((suggestion) => (
                         <div
                           key={suggestion.key}
-                          className="bg-background flex items-center justify-between rounded-md px-3 py-2 text-sm"
+                          className="bg-background flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm"
                         >
                           <span>{t(suggestion.labelKey)}</span>
-                          <span className="font-mono font-medium">
-                            {formatCurrencyValue(suggestion.monthlyAmount)}
+                          <span className="text-right font-mono font-medium">
+                            {
+                              suggestionAmount(
+                                suggestion.monthlyAmount,
+                                starterSuggestionOccurrences.get(suggestion.key),
+                              ).label
+                            }
                           </span>
                         </div>
                       ))}

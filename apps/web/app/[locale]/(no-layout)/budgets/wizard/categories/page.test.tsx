@@ -139,13 +139,13 @@ test("the categories step without a budget sends the user to the wizard start", 
   );
 });
 
-function renderWithRent(rent: number) {
+function renderWithRent(rent: number, recurrency: string | null = null) {
   useBudgetWizardStore.getState().setBudgetId(12);
   queries.template = {
     data: {
       budget: {
         incomes: [{ amount: 1000 }],
-        categories: [category(1, "HOUSING", null, rent), category(2, "HOUSING", "RENT_MORTGAGE", rent)],
+        categories: [category(1, "HOUSING", null, rent), { ...category(2, "HOUSING", "RENT_MORTGAGE", rent), category_recurrency: recurrency }],
         currencyCode: "EUR",
       },
     },
@@ -210,4 +210,18 @@ test("a failed save leaves the table as it was", async () => {
 
   await vi.waitFor(() => assert.equal(queries.edit.mutateAsync.mock.calls.length, 1));
   assert.equal(rentRow(), "2:100");
+});
+
+test("a starter suggestion for a yearly category shows and saves a year's amount", async () => {
+  renderWithRent(100, "ANNUALLY");
+
+  await userEvent.click(
+    screen.getByRole("radio", { name: new RegExp(enMessages["budget-starter-profile-single"]) }),
+  );
+  assert.ok(screen.getByText("€4,200.00 a year (€350.00 a month)"));
+  await userEvent.click(screen.getByRole("button", { name: enMessages["budget-starter-profile-apply"] }));
+
+  const [saved] = queries.edit.mutateAsync.mock.calls[0] as [{ categoryKey: number; amount: number }];
+  assert.equal(saved.amount, 4200);
+  await vi.waitFor(() => assert.equal(rentRow(), "2:4200"));
 });

@@ -1,9 +1,10 @@
+import { amountPerOccurrence } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { budgetCategoryWriteSchema, type BudgetCategoryWrite, type BudgetRecurrence, type BudgetSuggestionDto } from './budgets-contract'
-import type { BudgetCategoryChildViewModel } from './budgets-view-model'
+import { occurrencesPerYear, type BudgetCategoryChildViewModel } from './budgets-view-model'
 import { classifyBudgetCategoryWriteFailure, type BudgetCategoryWriteFailure } from './use-budget-category-mutation'
 import { FormSwitchRow } from '@/components/ui/form-row'
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
@@ -47,6 +48,17 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
   }
   const valid = value !== null && budgetCategoryWriteSchema.safeParse(value).success
 
+  // Follows the recurrence picked here: applying it fills the amount per occurrence. Without a
+  // recurrence yet there is no such amount, so it can only be read.
+  const suggested = suggestion?.hasEnoughData ? suggestion.suggested : null
+  const suggestedAmount = suggested === null || recurrence === null ? null : amountPerOccurrence(suggested, occurrencesPerYear[recurrence], currency)
+  const perPeriod = (figure: number, period: BudgetRecurrence) => t(`budgetCategory.suggestionPeriod.${period}`, { amount: formatMoney(figure, { currency, locale }) })
+  const suggestionText = (monthly: number) => {
+    if (suggestedAmount === null || recurrence === null) return perPeriod(monthly, 'MONTHLY')
+    if (recurrence === 'MONTHLY') return formatMoney(monthly, { currency, locale })
+    return `${perPeriod(suggestedAmount, recurrence)} (${perPeriod(monthly, 'MONTHLY')})`
+  }
+
   const save = async () => {
     if (pending || !valid || !value) { setFailure('invalid'); return }
     if (scope === 'following-months') {
@@ -75,10 +87,10 @@ export function BudgetCategoryEditor({ child, currency, year, month, locale, pen
     {failure ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.destructive }]}>{t(`budgetCategory.failures.${failure}`)}</Text> : null}
     <Text style={[styles.label, { color: palette.foreground }]}>{t('budgetCategory.amount')}</Text>
     <TextInput accessibilityLabel={t('budgetCategory.amount')} accessibilityHint={t('budgetCategory.amountHint')} editable={!pending} keyboardType="decimal-pad" value={amountInput} onChangeText={setAmountInput} style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]} />
-    {suggestion?.hasEnoughData && suggestion.suggested !== null ? (
+    {suggested !== null ? (
       <View style={[styles.suggestion, { borderColor: palette.border, backgroundColor: palette.background }]}>
-        <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: formatMoney(suggestion.suggested, { currency, locale }) })}</Text>
-        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending} busy={false} onPress={() => setAmountInput(new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(suggestion.suggested!))} palette={palette} />
+        <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionLabel', { amount: suggestionText(suggested) })}</Text>
+        <EditorButton label={t('budgetCategory.suggestionApply')} disabled={pending || suggestedAmount === null} busy={false} onPress={() => { if (suggestedAmount !== null) setAmountInput(new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(suggestedAmount)) }} palette={palette} />
       </View>
     ) : suggestion ? (
       <Text style={[styles.helper, { color: palette.mutedForeground }]}>{t('budgetCategory.suggestionNotEnoughData')}</Text>
