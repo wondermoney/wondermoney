@@ -16,13 +16,14 @@ import { Tenant } from '@entity/Tenant';
 import { getRef } from '@utils/em-helpers';
 import { ERROR_CODE } from '@utils/errors';
 
-import { consumeInvite, createHouseholdInvite } from '../household-invite.service';
+import { consumeInvite, createHouseholdInvite, getInviteForValidation, resendHouseholdInvite } from '../household-invite.service';
+import { lockTenant } from '../household-membership.service';
 
 /*
  * The seat cap under contention. A household one seat short of `HOUSEHOLD_MAX_MEMBERS` holds two
  * pending invites (an operator lowered the cap after they were sent), and both people accept at the
- * same moment; or two managers invite at once for the last seat. Each count-then-insert runs under
- * the household's row lock, so exactly one wins. Contention needs a real server: PGlite is a single
+ * same moment; or two managers invite, or resend lapsed invites, at once for the last seat. Each
+ * count-then-write runs under the household's row lock, so exactly one wins. Contention needs a real server: PGlite is a single
  * backend (see `pg-test-db.ts`).
  */
 describe.runIf(process.env['TEST_POSTGRES_URL'])('the household seat cap under concurrent requests', () => {
@@ -111,5 +112,125 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('the household seat cap under c
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(await db.em().count(HouseholdInvite, { status: HouseholdInviteStatus.PENDING, tenantKey: { tenantKey: household.tenant.tenantKey } })).toBe(1);
+  });
+
+  describe('resending', () => {
+    const DAY_MS = 86_400_000;
+    const HOLDS_SEAT = { expiresAt: { $gt: new Date() }, status: HouseholdInviteStatus.PENDING };
+
+    async function lapsedInvite(household: Household, email: string): Promise<number> {
+      const key = await invite(household, email);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: key }, { expiresAt: new Date(Date.now() - DAY_MS) });
+      return key;
+    }
+
+    async function asOwner(household: Household) {
+      const em = db.em();
+      const owner = await em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
+      const tenant = await em.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey });
+      return { em, owner, tenant };
+    }
+
+    async function resend(household: Household, key: number) {
+      const { em, owner, tenant } = await asOwner(household);
+      return resendHouseholdInvite(em, owner, tenant, key);
+    }
+
+    async function send(household: Household, email: string) {
+      const { em, owner, tenant } = await asOwner(household);
+      return createHouseholdInvite(em, owner, HouseholdRole.OWNER, tenant, email);
+    }
+
+    async function lockWaiters() {
+      const [row] = await db.em().getConnection().execute<{ n: number }[]>(
+        `select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+      );
+      return row?.n ?? 0;
+    }
+
+    /** Runs the requests against each other: all are held at the household's lock, then let go at once. */
+    async function atOnce(household: Household, requests: (() => Promise<unknown>)[]) {
+      let settled = 0;
+      let running: Promise<PromiseSettledResult<unknown>[]> | undefined;
+      await db.em().transactional(async (tx) => {
+        await lockTenant(tx, household.tenant.tenantKey);
+        running = Promise.allSettled(requests.map((run) => run().finally(() => { settled += 1; })));
+        await vi.waitFor(async () => { expect(settled + await lockWaiters()).toBe(requests.length); }, { interval: 10, timeout: 5000 });
+      });
+      return await running!;
+    }
+
+    const seatsTaken = async (household: Household) =>
+      await activeMembers(household) + await db.em().count(HouseholdInvite, { ...HOLDS_SEAT, tenantKey: { tenantKey: household.tenant.tenantKey } });
+
+    function expectOneRefusedAsFull(results: PromiseSettledResult<unknown>[]) {
+      const refused = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      expect(refused.map((result) => (result.reason as { code?: string }).code)).toEqual([ERROR_CODE.HOUSEHOLD_FULL]);
+    }
+
+    it('gives the last seat to only one of two lapsed invites', async () => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '2');
+      const household = await seedHousehold(db.em());
+      const keys = [await lapsedInvite(household, 'one@example.test'), await lapsedInvite(household, 'two@example.test')];
+
+      expectOneRefusedAsFull(await atOnce(household, keys.map((key) => () => resend(household, key))));
+
+      expect(await seatsTaken(household)).toBe(2);
+    });
+
+    it('gives the last seat to a lapsed invite or a new one, never both', async () => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '2');
+      const household = await seedHousehold(db.em());
+      const key = await lapsedInvite(household, 'one@example.test');
+
+      expectOneRefusedAsFull(await atOnce(household, [() => resend(household, key), () => send(household, 'two@example.test')]));
+
+      expect(await seatsTaken(household)).toBe(2);
+    });
+
+    it('gives a lapsed invite no seat while the last one is being accepted', async () => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '2');
+      const household = await seedHousehold(db.em());
+      const key = await lapsedInvite(household, 'one@example.test');
+      const live = await invite(household, 'two@example.test');
+      const user = await newUser(household, 'two@example.test');
+
+      const results = await atOnce(household, [() => resend(household, key), () => accept(live, user)]);
+
+      expectOneRefusedAsFull(results);
+      expect(results[1]?.status).toBe('fulfilled');
+      expect(await activeMembers(household)).toBe(2);
+      expect(await seatsTaken(household)).toBe(2);
+    });
+
+    it('leaves an invite accepted when it is resent at the same moment', async () => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '2');
+      const household = await seedHousehold(db.em());
+      const key = await invite(household, 'one@example.test');
+      const user = await newUser(household, 'one@example.test');
+
+      const results = await atOnce(household, [() => accept(key, user), () => resend(household, key)]);
+
+      expect(results[0]?.status).toBe('fulfilled');
+      expect((await db.em().findOneOrFail(HouseholdInvite, { householdInviteKey: key })).status).toBe(HouseholdInviteStatus.ACCEPTED);
+      expect(await seatsTaken(household)).toBe(2);
+    });
+
+    it('keeps a resent invite good when its old link is opened at the same moment', async () => {
+      const household = await seedHousehold(db.em());
+      const key = await lapsedInvite(household, 'one@example.test');
+      const { token } = await db.em().findOneOrFail(HouseholdInvite, { householdInviteKey: key });
+
+      let opened: Promise<unknown> | undefined;
+      await db.em().transactional(async (tx) => {
+        await tx.nativeUpdate(HouseholdInvite, { householdInviteKey: key }, { expiresAt: new Date(Date.now() + DAY_MS), token: 'renewed' });
+        // Reads the lapsed invite, then waits to mark it expired until the resend has committed.
+        opened = getInviteForValidation(db.em(), token).catch((error: unknown) => error);
+        await vi.waitFor(async () => { expect(await lockWaiters()).toBe(1); }, { interval: 10, timeout: 5000 });
+      });
+
+      expect(await opened).toMatchObject({ status: 400 });
+      expect((await getInviteForValidation(db.em(), 'renewed')).email).toBe('one@example.test');
+    });
   });
 });

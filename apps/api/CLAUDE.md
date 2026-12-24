@@ -199,8 +199,8 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   Changed by the account owner or the household owner (`PUT /v1/account/:accountId/ownership`),
   only for active members who can see the account.
 - **Invites**: `HouseholdInvite` is a 7-day single-use token carrying the role to join with; a
-  pending one holds a seat. The seat count and the write run under the tenant row lock
-  (`lockTenant`). A new signup joins through the auth callback's `inviteToken`; an existing,
+  pending one holds a seat until it expires, and resending an expired one takes a seat again. The
+  seat count and the write run under the tenant row lock (`lockTenant`). A new signup joins through the auth callback's `inviteToken`; an existing,
   signed-in user joins only by confirming (`POST /v1/household/invites/:token/accept`), and
   only from a household holding no accounts or transactions (nothing is merged). Signing in
   never moves anyone: `provisionHomeTenant` keeps an active membership, else restores the

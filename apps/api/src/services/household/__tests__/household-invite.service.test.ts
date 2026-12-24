@@ -10,10 +10,9 @@ describe('validateInviteForEmail — says why an invite cannot be used', () => {
   const DAY = 24 * 60 * 60 * 1000;
 
   function inviteEm(invite: null | Partial<HouseholdInvite>) {
-    const flush = vi.fn().mockResolvedValue(undefined);
     const em = {
       getRepository: vi.fn(() => ({ getByToken: vi.fn().mockResolvedValue(invite) })),
-      persist: vi.fn().mockReturnValue({ flush }),
+      nativeUpdate: vi.fn().mockResolvedValue(1),
     } as unknown as EntityManager;
     return em;
   }
