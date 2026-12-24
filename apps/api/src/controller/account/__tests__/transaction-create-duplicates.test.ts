@@ -36,8 +36,8 @@ it('warns about a matching real payment when entering a transaction by hand', as
 });
 
 it.each([
-  ['typed now, whose id has the sign of its type', undefined],
-  ['typed before ids had one', 42.5],
+  ['typed by hand, whose id has no sign', undefined],
+  ['from a file, whose id has one', -42.5],
 ])('warns about an entry %s when the amount is sent without a sign', async (_when, storedIdAmount) => {
   const em = db.em();
   const household = await seedHousehold(em);

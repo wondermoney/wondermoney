@@ -138,8 +138,8 @@ function isDedupEnabled(): boolean {
  * identity branch matched. Manual entries carry no provider id, so the only identity is
  * the date+amount fingerprint — which legitimately collides (two identical coffees the same day).
  * The caller still creates the transaction and only *hints* at a possible duplicate; we never block.
- * Looks for the amount signed by its type first, the id entries are stored with, then as it was
- * sent, the id of entries typed before that; never a row going the other way.
+ * Looks for the amount signed by its type first, the id of a file's row, then as it was sent, the
+ * id of an entry typed by hand; never a row going the other way.
  * Returns null (without querying) when the dedup flag is disabled.
  */
 export async function findManualDuplicate(em: FindOneCapableEm, input: ManualDedupInput): Promise<ExistingTransactionMatch | null> {

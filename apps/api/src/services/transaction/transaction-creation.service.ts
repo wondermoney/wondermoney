@@ -257,9 +257,7 @@ class TransactionCreationService {
   private buildTransactionEntity(transaction: Transaction, data: TransactionData, prepared: PreparedTransaction): void {
     transaction.reviewed = true;
     transaction.transactionDate = data.transactionDate;
-    // Signed by the type, as a file's own row is: a payment typed as 20 must not hold the id of a
-    // refund of 20 that day, which an import would then take for this entry and skip.
-    transaction.internalTransactionId = generateInternalTransactionId(data.transactionDate, signTransactionAmount(data.originalAmount ?? data.settlementAmount, prepared.transactionType.name));
+    transaction.internalTransactionId = generateInternalTransactionId(data.transactionDate, data.originalAmount ?? data.settlementAmount);
     transaction.nordigenInternalTransactionId = data.nordigenInternalTransactionId;
     transaction.transactionTypeKey = prepared.transactionType;
     transaction.settlementExchangeRate = data.exchangeRate;
