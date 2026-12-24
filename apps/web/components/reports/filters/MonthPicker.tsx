@@ -65,7 +65,11 @@ function instantIn(timezone: string, date: Date): number {
   // The offset is the one in force at the answer, which a clock change can make another than the
   // first guess's.
   const guess = date.getTime() - offsetAt(date.getTime());
-  return date.getTime() - offsetAt(guess);
+  const answer = date.getTime() - offsetAt(guess);
+  // Where the clocks skip that time neither offset gives it: the later one is the first after it.
+  return offsetAt(answer) === offsetAt(guess)
+    ? answer
+    : Math.max(guess, answer);
 }
 
 /**

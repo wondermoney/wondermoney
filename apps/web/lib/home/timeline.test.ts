@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 
-import { test } from "vitest";
+import { describe, test } from "vitest";
 
 import type { CreditCardSummary } from "@/lib/api/account/useCreditCardSummaries";
 import type { LoanListItem } from "@/lib/api/loan/types";
 import type { RecurringOccurrence } from "@/lib/api/recurring/useRecurringOccurrences";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import { timelineDays, upcomingPayments } from "./timeline";
 
@@ -223,4 +224,19 @@ test("each day holds what moved and what is due, in the timeline's currency only
     days.filter((day) => day.due > 0).map((day) => [day.date.getDate(), day.due]),
     [[1, 635]],
   );
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("a repayment dated with no time is read on its own day", () => {
+    // Exactly the seven days before the loan's 1 January that still settle it.
+    const transactions = [
+      {
+        loanRepayment: { loanKey: 1, loanName: "Mortgage" } as never,
+        transactionDate: "2026-12-25T00:00:00.000Z",
+      },
+    ];
+    assert.deepEqual(names({ loans: [loan], transactions }), []);
+  });
 });

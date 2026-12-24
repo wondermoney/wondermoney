@@ -22,7 +22,9 @@ import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-dupl
  *   2. a transaction no file import described (typed by hand, or from the bank sync), under a
  *      date-and-amount id. While these are at least as many as the rows left, every row is one of
  *      them; else the row naming the same merchant is. A `duplicate`, or a `possible_duplicate`
- *      when nothing says which row it is.
+ *      when nothing says which row it is. One typed by hand at a merchant that shares no word with
+ *      the row's is a `possible_duplicate` by likeness alone (`namesDiffer`), and one going the
+ *      other way (typed before ids had a sign) is no match at all.
  *   3. a bank row with another description, or an entry of which only the date or only the amount
  *      agrees: a `possible_duplicate`, which the person decides.
  *
@@ -40,6 +42,8 @@ export interface SharedIdOutcome {
   /** The matched transaction's id for a `duplicate`, else one no live transaction of the account holds. */
   externalId: string;
   matched: null | number;
+  /** Both sides name a merchant and the names share nothing: only the date and amount are alike. */
+  namesDiffer?: boolean;
   status: 'duplicate' | 'new' | 'possible_duplicate';
 }
 
@@ -93,8 +97,8 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly
   const written = new Set(group.flatMap((row) => row.importedAs ?? []));
   let open = holders.filter(({ transaction }) => !written.has(transaction.transactionKey));
   let left = group.filter((row) => row.importedAs === undefined);
-  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate') => {
-    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, status });
+  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate', namesDiffer = false) => {
+    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, namesDiffer, status });
     open = open.filter((other) => other !== holder);
     left = left.filter((other) => other !== row);
   };
@@ -115,11 +119,19 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly
   }
   pairReviewed('possible_duplicate');
   if (sameOnly) open = [];
-  const undescribed = open.filter((holder) => left.some((row) => agreement(row, holder) === 'undescribed'));
+  // Those a row names first, so none is left with another's row.
+  const undescribed = open.filter((holder) => left.some((row) => agreement(row, holder) === 'undescribed'))
+    .map((holder) => ({ holder, similarity: byName(left, holder.transaction)[0]?.similarity ?? 0 }))
+    .sort((a, b) => b.similarity - a.similarity)
+    .map(({ holder }) => holder);
   const accountForAll = left.length <= undescribed.length;
   for (const holder of undescribed) {
     const [best, next] = byName(left, holder.transaction);
     if (!best) break;
+    if (typedElsewhere(best.row, holder.transaction)) {
+      pair(best.row, holder, 'possible_duplicate', true);
+      continue;
+    }
     const clear = !next || textOf(best.row) === textOf(next.row) || (best.similarity >= MERCHANT_SIMILARITY_THRESHOLD && best.similarity > next.similarity);
     pair(best.row, holder, accountForAll || clear ? 'duplicate' : 'possible_duplicate');
   }
@@ -136,7 +148,7 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly
     const { id, ownId } = row.identity;
     const externalId = [id, ownId, ...group.filter((other) => textOf(other) === textOf(row)).map((other) => other.identity.ownId)].find((candidate) => !taken.has(candidate)) ?? ownId;
     taken.add(externalId);
-    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, status: outcome?.status ?? 'new' });
+    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, namesDiffer: outcome?.namesDiffer, status: outcome?.status ?? 'new' });
   }
   return outcomes;
 }
@@ -145,7 +157,7 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly
 function agreement({ identity, normalized }: IdentifiedRow, { transaction }: SharedIdHolder): 'no' | 'partly' | 'same' | 'undescribed' {
   if (identity.basis === 'date-amount') {
     const imported = importedText(transaction);
-    if (imported === null) return 'undescribed';
+    if (imported === null) return goesOtherWay(transaction, normalized.amount) ? 'no' : 'undescribed';
     return imported === csv.bankRowText(normalized.description) ? 'same' : 'partly';
   }
   const sameDate = transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
@@ -155,6 +167,21 @@ function agreement({ identity, normalized }: IdentifiedRow, { transaction }: Sha
   const sameAmount = [transaction.uneditedSettlementAmount ?? transaction.settlementAmount, stated].some((amount) => typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
   if (sameDate && sameAmount) return 'same';
   return sameDate || sameAmount ? 'partly' : 'no';
+}
+
+/** Whether a transaction takes money the other way than `amount` does. */
+function goesOtherWay({ settlementAmount, uneditedSettlementAmount }: Transaction, amount: number): boolean {
+  return (uneditedSettlementAmount ?? settlementAmount ?? 0) * amount < 0;
+}
+
+/**
+ * Whether a transaction was typed by hand at a merchant whose name shares no word with the row's. A description
+ * alone names no merchant, and a bank sync's names are its own.
+ */
+function typedElsewhere({ normalized }: IdentifiedRow, { description, enableBankingTransactionId, externalTransactionId, nordigenInternalTransactionId, transactionMerchantKey }: Transaction): boolean {
+  if (enableBankingTransactionId || externalTransactionId || nordigenInternalTransactionId) return false;
+  const [merchant, words] = [transactionMerchantKey?.name, description].map((name) => merchantSimilarity(normalized.merchant ?? normalized.description, name));
+  return merchant === 0 && !words;
 }
 
 /** The rows, the one whose merchant is most like the transaction's first; the file's order breaks ties. */

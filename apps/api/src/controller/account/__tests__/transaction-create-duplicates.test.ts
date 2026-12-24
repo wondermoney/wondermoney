@@ -54,3 +54,20 @@ it.each([
   if (storedIdAmount !== undefined) await em.nativeUpdate(Transaction, { accountKey: household.account }, { internalTransactionId: generateInternalTransactionId(date, storedIdAmount) });
   expect((await addManual()).body).toMatchObject({ possibleDuplicate: true });
 });
+
+it('does not warn about a refund of the amount paid', async () => {
+  const em = db.em();
+  const household = await seedHousehold(em);
+  const date = new Date('2026-09-02');
+  const refund = await addTransaction(em, household, { amount: 42.5, date, status: 'BOOKED' });
+  await em.nativeUpdate(Transaction, { transactionKey: refund.transactionKey }, { internalTransactionId: generateInternalTransactionId(date, 42.5) });
+
+  const { body } = await http.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send({
+    settlementAmount: 42.5,
+    settlementCurrencyId: household.currency.currencyKey,
+    transactionDate: date.toISOString(),
+    transactionMerchantName: 'Continente',
+    transactionTypeId: household.types.cardPayment.transactionTypeKey,
+  }).expect(201);
+  expect(body).toMatchObject({ possibleDuplicate: false });
+});

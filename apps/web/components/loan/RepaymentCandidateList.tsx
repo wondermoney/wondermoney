@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { LoanRepaymentCandidate } from "@/lib/api/loan/types";
 import { formatShortDateForLocale } from "@/lib/utils/formatDate";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 /** Why the API suggests a payment (`services/loan/loan-repayment-matching.service.ts`). */
 const REPAYMENT_REASONS = [
@@ -73,7 +74,9 @@ export default function RepaymentCandidateList({
               <div className="text-muted-foreground text-sm">
                 {candidate.transaction.transactionDate
                   ? formatShortDateForLocale(
-                      candidate.transaction.transactionDate,
+                      transactionDisplayDate(
+                        candidate.transaction.transactionDate,
+                      ),
                       locale,
                     )
                   : t("detail.na")}

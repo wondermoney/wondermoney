@@ -198,6 +198,55 @@ describe('rows of a bank statement with the same date and amount', () => {
     expect(await ctx.statuses([['LOJA', -20], ['LOJA', 20]])).toEqual(expected);
   });
 
+  describe('a payment of 20 typed by hand at Padaria do Bairro', () => {
+    /** `olderId`: as entries were stored before their id had the sign of their type. */
+    async function type({ olderId = false } = {}) {
+      const { transactionTypeKey } = await db.em().findOneOrFail(TransactionType, { name: 'PAYMENT' });
+      const typed = await transactionCreationService.createTransaction({
+        accountId: household.account.accountKey, appuserKey: household.appuser.appuserKey, enteredByHand: true, settlementAmount: 20, settlementCurrencyId: household.currency.currencyKey,
+        transactionDate: date(1), transactionMerchantName: 'Padaria do Bairro', transactionTypeId: transactionTypeKey,
+      });
+      if (olderId) await db.em().nativeUpdate(Transaction, { transactionKey: typed.transactionKey }, { internalTransactionId: Buffer.from(`${date(1).getTime()}-20`).toString('base64') });
+    }
+    const amounts = async () => (await live()).map((row) => row.settlementAmount).sort((a, b) => a! - b!);
+
+    it('is not a payment at another merchant, which a one-step import adds', async () => {
+      const ctx = setup();
+      await type();
+      expect(await ctx.statuses([['FARMACIA CENTRAL', -20]])).toEqual(['possible_duplicate']);
+      expect(await ctx.statuses([['FARMACIA CENTRAL', -20], ['PADARIA DO BAIRRO', -20]])).toEqual(['new', 'duplicate']);
+
+      await ctx.stage([['FARMACIA CENTRAL', -20]], { autoCommit: true });
+      expect(await amounts()).toEqual([-20, -20]);
+    });
+
+    it('is the payment at the same merchant, or one whose merchant the file does not name', async () => {
+      const ctx = setup();
+      await type();
+      expect(await ctx.statuses([['COMPRA 4412 PADARIA BAIRRO', -20]])).toEqual(['duplicate']);
+      expect(await ctx.statuses([['COMPRA 4412', -20]])).toEqual(['duplicate']);
+
+      await ctx.stage([['PADARIA DO BAIRRO', -20]], { autoCommit: true });
+      expect(await amounts()).toEqual([-20]);
+    });
+
+    it('each of two typed entries answers for the row of its own merchant', async () => {
+      const ctx = setup();
+      await type();
+      await addTransaction(db.em(), household, { amount: -20, date: date(1), status: 'BOOKED' }).then(({ transactionKey }) => db.em().nativeUpdate(Transaction, { transactionKey }, { description: 'Quiosque Norte', internalTransactionId: Buffer.from(`${date(1).getTime()}--20`).toString('base64') }));
+      expect(await ctx.statuses([['QUIOSQUE NORTE', -20], ['FARMACIA CENTRAL', -20]])).toEqual(['duplicate', 'possible_duplicate']);
+    });
+
+    it('typed before the upgrade, does not swallow a refund of that day', async () => {
+      const ctx = setup();
+      await type({ olderId: true });
+      expect(await ctx.statuses([['PADARIA DO BAIRRO', 20]])).toEqual(['new']);
+
+      await ctx.stage([['PADARIA DO BAIRRO', 20]], { autoCommit: true });
+      expect(await amounts()).toEqual([-20, 20]);
+    });
+  });
+
   it('counts an entry typed by hand, its date changed since, for one row', async () => {
     const ctx = setup();
     const typed = await importedByOlderVersion(ctx, CAFE);

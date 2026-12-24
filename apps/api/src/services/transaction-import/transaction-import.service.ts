@@ -892,7 +892,7 @@ export class TransactionImportService {
       }
       const shared = settled.get(row.sourceRow);
       if (shared) {
-        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null, externalId: shared.externalId, matched: shared.matched, status: shared.status });
+        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null && !shared.namesDiffer, externalId: shared.externalId, matched: shared.matched, status: shared.status });
         if (shared.matched !== null) claimed.set(row.target, (claimed.get(row.target) ?? new Set()).add(shared.matched));
         else unmatched.set(row.target, [...(unmatched.get(row.target) ?? []), { normalized, sourceRow: row.sourceRow }]);
         continue;
@@ -1146,7 +1146,7 @@ export class TransactionImportService {
       for (const row of accountRows) {
         const normalized = row.normalized!;
         const shared = resettled.get(row.transactionImportRowKey);
-        const storedSince = shared && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') ? shared.matched : null;
+        const storedSince = shared && !shared.namesDiffer && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') ? shared.matched : null;
         const nowStored = shared ? storedSince : stored.get(normalized.externalId);
         const arrived = unmatched(row) ? (nowStored ?? undefined) : undefined;
         if (arrived !== undefined) {

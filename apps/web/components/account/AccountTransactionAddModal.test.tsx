@@ -16,9 +16,10 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
-import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, test, vi } from "vitest";
 
 import type { Account } from "@/lib/api/account/useAccounts";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import messages from "../../messages/en/common.json";
 import AccountTransactionAddModal from "./AccountTransactionAddModal";
@@ -595,4 +596,21 @@ test("offline, a receipt is neither read nor saved later", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   assert.equal(calls("/confirm").length, 1);
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("a receipt is saved on the day it was read as", async () => {
+    const { user } = renderPage();
+    mocks.api.post.mockResolvedValue(receipt());
+    await scan(user);
+    await pickType(user);
+
+    const saved = (await submitReceipt(user)).transactionDate as Date;
+    assert.deepEqual(
+      [saved.getFullYear(), saved.getMonth(), saved.getDate()],
+      [2026, 11, 20],
+    );
+  });
 });
