@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+import {
+  invalidateRetypedTransactions,
+  invalidateTransactions,
+} from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 import type { AssistantProposal } from "./types";
@@ -36,13 +39,13 @@ function useDecideAssistantProposal(decision: AssistantProposalDecision) {
       decideAssistantProposal(proposalId, decision),
     // Settled, not only success: a 409 means the proposal changed state
     // (expired, failed) and the lists should show that.
-    onSettled: (_data, error) => {
+    onSettled: (proposal, error) => {
       void queryClient.invalidateQueries({ queryKey: ASSISTANT_PROPOSALS_KEY });
-      // An applied categorization moves the category totals, the reports
-      // and the budgets as well as the lists.
-      if (decision === "apply" && !error) {
-        void invalidateSpendingTotals(queryClient);
-      }
+      if (decision !== "apply" || error) return;
+      // A note or a review shows in the lists; a category moves the totals too.
+      void (proposal?.kind === "categorize_transactions"
+        ? invalidateRetypedTransactions(queryClient)
+        : invalidateTransactions(queryClient));
     },
   });
 }

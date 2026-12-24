@@ -10,6 +10,7 @@ import type { AxiosInstance } from "axios";
 import { invalidateTransactionSplits } from "@/lib/api/account/useTransactionSplits";
 
 import api from "../api";
+import { expenseGroupKeys, settlementSuggestionsRootKey } from "./keys";
 import type {
   CreateExpenseGroupInput,
   ExpenseGroup,
@@ -23,23 +24,6 @@ import type {
   ShareExpenseInput,
   UpdateExpenseGroupInput,
 } from "./types";
-
-/** The domain's query keys: the list, and everything of one group under its own prefix. */
-export const expenseGroupKeys = {
-  all: ["expense-groups"] as const,
-  list: () => ["expense-groups", "list"] as const,
-  group: (groupId: number) => ["expense-groups", "detail", groupId] as const,
-  balances: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "balances"] as const,
-  expenses: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "shares"] as const,
-  expense: (groupId: number, transactionId: number) =>
-    ["expense-groups", "detail", groupId, "shares", transactionId] as const,
-  settlements: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "settlements"] as const,
-  suggestions: (groupId: number, params: SettlementSuggestionParams) =>
-    ["expense-group-settlement-suggestions", groupId, params] as const,
-};
 
 const base = "/v1/expense-groups";
 
@@ -207,9 +191,7 @@ const invalidateTotalsFor = async (qc: QueryClient, transactionKey: number) => {
   await Promise.all([
     // The transaction's history and every spending total.
     invalidateTransactionSplits(qc, transactionKey),
-    qc.invalidateQueries({
-      queryKey: ["expense-group-settlement-suggestions"],
-    }),
+    qc.invalidateQueries({ queryKey: settlementSuggestionsRootKey }),
   ]);
 };
 

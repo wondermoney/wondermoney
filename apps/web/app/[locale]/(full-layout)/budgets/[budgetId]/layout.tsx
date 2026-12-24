@@ -26,7 +26,10 @@ import useBudgetAccounts from "@/lib/api/budget/useBudgetAccounts";
 import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplateAccounts";
 import { budgetYearViewMonth } from "@/lib/budget/period";
 import { budgetVisibilityOf } from "@/lib/budget/visibility";
-import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
+import {
+  invalidateAccounts,
+  invalidateBudgets,
+} from "@/lib/utils/queryInvalidation";
 
 export default function BudgetLayout({ children }: { children: ReactNode }) {
   const t = useTranslations();
@@ -108,38 +111,16 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
       { budgetKey, accountKeys },
       {
         onSuccess: async () => {
-          await Promise.all([
-            queryClient.invalidateQueries({
-              queryKey: ["budget-accounts", budgetKey],
-            }),
-            queryClient.invalidateQueries({
-              queryKey: [
-                "budget-template-year-month",
-                budgetKey,
-                selectedMonth,
-                year,
-              ],
-            }),
-            queryClient.invalidateQueries({
-              queryKey: ["budget-template-year", budgetKey, year],
-            }),
-            // The yearly view's "year to date" totals come from a third,
-            // separately-keyed query (object param, not the positional
-            // budgetKey/year pair above); without invalidating it here it
-            // stays stale until a hard reload.
-            queryClient.invalidateQueries({
-              queryKey: ["budget-template-year-until-month"],
-            }),
-            queryClient.invalidateQueries({ queryKey: ["budget", budgetKey] }),
-          ]);
           // The month/year budget pages fetch their category totals as
           // Server Component props (see budget-month-client.tsx /
-          // budget-year-client.tsx), not via these React Query hooks —
-          // invalidating the client cache alone never touches that data.
-          // router.refresh() re-runs the Server Component fetch so the
-          // "Remaining this month" / per-category totals reflect the newly
-          // linked accounts without a full page reload.
-          router.refresh();
+          // budget-year-client.tsx), not via React Query, so invalidating the
+          // client cache alone never touches that data. router.refresh()
+          // re-runs the Server Component fetch so the "Remaining this month" /
+          // per-category totals reflect the newly linked accounts without a
+          // full page reload.
+          await invalidateBudgets(queryClient, {
+            refresh: () => router.refresh(),
+          });
           setAccountSelectModalIsOpen(false);
           toast.success(t("toast-link-budget-accounts-success"));
         },

@@ -2,8 +2,15 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { creditCardStatementsRootKey } from "@/lib/api/account/creditCardStatementsKeys";
 import { creditCardSummariesRootKey } from "@/lib/api/account/creditCardSummariesKeys";
+import {
+  expenseGroupKeys,
+  settlementSuggestionsRootKey,
+} from "@/lib/api/expense-group/keys";
 import { goalDetailsRootKey, goalsQueryKey } from "@/lib/api/goals/keys";
+import { insightsRootKey } from "@/lib/api/insights/keys";
 import { installmentPlansRootKey } from "@/lib/api/installment-plans/keys";
+import { loanDetailsRootKey, loanKeys } from "@/lib/api/loan/keys";
+import { invalidateSecuredAssets } from "@/lib/api/loan/secured-assets";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
 /**
@@ -57,6 +64,75 @@ export const invalidateAccounts = async (qc: QueryClient) => {
   ]);
 };
 
+/** Which rows are offered as a loan repayment or to settle up with: visible, and not transfers. */
+const invalidateLinkChoices = (qc: QueryClient) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: settlementSuggestionsRootKey }),
+    qc.invalidateQueries({
+      queryKey: loanDetailsRootKey,
+      predicate: (query) => query.queryKey[2] === "repayment-candidates",
+    }),
+  ]);
+
+/**
+ * After a row that was already there changes its amount or its date, or is deleted (alone, with
+ * others or with its account): what a new row moves (`invalidateAccounts`), and what may count it
+ * already. That is the loans it repays, with the assets they are secured against, and the expense
+ * groups it is shared or settled in.
+ */
+export const invalidateMovedTransactions = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateAccounts(qc),
+    qc.invalidateQueries({ queryKey: loanKeys.all }),
+    qc.invalidateQueries({ queryKey: loanDetailsRootKey }),
+    invalidateSecuredAssets(qc),
+    qc.invalidateQueries({ queryKey: expenseGroupKeys.all }),
+    qc.invalidateQueries({ queryKey: settlementSuggestionsRootKey }),
+  ]);
+};
+
+/**
+ * After a row gets another category, or is marked as a transfer or back: every spending total, and
+ * what counts only rows that are not transfers. The API pairs transfers again after either, so a
+ * payment can stop or start settling a bill. A new category also ends a split, an expense group's
+ * shares with it.
+ */
+export const invalidateRetypedTransactions = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateSpendingTotals(qc),
+    ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
+    qc.invalidateQueries({ queryKey: expenseGroupKeys.all }),
+    invalidateLinkChoices(qc),
+  ]);
+};
+
+/**
+ * After rows are hidden or shown again: every spending total, and what is suggested from the rows
+ * in view (installment plans, loan repayments, settling up). The money still moved, so no balance does.
+ */
+export const invalidateHiddenTransactions = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateSpendingTotals(qc),
+    qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
+    invalidateLinkChoices(qc),
+  ]);
+};
+
+/**
+ * After rules ran over the existing rows. A rule can set a category, hide a row and rename it, and
+ * bills, installment plans, loans and expense groups all show or find a row by its name.
+ */
+export const invalidateRuleRun = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateSpendingTotals(qc),
+    qc.invalidateQueries({ queryKey: installmentPlansRootKey }),
+    ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
+    qc.invalidateQueries({ queryKey: expenseGroupKeys.all }),
+    qc.invalidateQueries({ queryKey: settlementSuggestionsRootKey }),
+    qc.invalidateQueries({ queryKey: loanDetailsRootKey }),
+  ]);
+};
+
 /** The net-worth chart's series, under the reports key the live chart reads. */
 export const netWorthHistoryKey = [
   ...reportsKeys.all,
@@ -90,6 +166,7 @@ const invalidateBudgetQueries = async (qc: QueryClient) => {
   ]);
 };
 
+/** After a budget changes: its own screens, budget versus actual, and the pace Home's insights warn about. */
 export const invalidateBudgets = async (
   qc: QueryClient,
   options?: InvalidateBudgetsOptions,
@@ -97,27 +174,40 @@ export const invalidateBudgets = async (
   await Promise.all([
     invalidateBudgetQueries(qc),
     qc.invalidateQueries({ queryKey: reportsKeys.budgetVsActualRoot }),
+    qc.invalidateQueries({ queryKey: insightsRootKey }),
   ]);
   options?.refresh?.();
 };
 
 /**
  * A category's "Counts as spending" flag moves every spending total, and the
- * transaction rows carry the category too.
+ * transaction rows and the recurring items carry the category too.
  */
 export const invalidateCategories = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["categories"] }),
     qc.invalidateQueries({ queryKey: ["configs"] }),
+    qc.invalidateQueries({ queryKey: ["recurring-items"] }),
     invalidateSpendingTotals(qc),
   ]);
 };
 
 /**
- * After a row stops or starts counting as spending (marked as a transfer, or
- * un-marked): the transaction lists, home cash flow, reports and budgets.
+ * After what a row counts as spending changes (split, refunded, repaying a loan): the
+ * transaction lists, home cash flow and insights, reports and budgets.
  */
 export const invalidateSpendingTotals = async (qc: QueryClient) => {
+  await Promise.all([
+    invalidateSpendingOwners(qc),
+    qc.invalidateQueries({ queryKey: insightsRootKey }),
+  ]);
+};
+
+/**
+ * After spending moves between a member and Shared: every total that can be read per member.
+ * Home's insights are the household's, whoever spent it.
+ */
+export const invalidateSpendingOwners = async (qc: QueryClient) => {
   await Promise.all([
     invalidateTransactions(qc),
     qc.invalidateQueries({ queryKey: reportsKeys.all }),

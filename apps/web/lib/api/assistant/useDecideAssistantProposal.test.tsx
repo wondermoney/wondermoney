@@ -8,8 +8,9 @@ import { runMutation } from "@/lib/query/mutation-test-utils";
 import {
   inScreenOrder,
   refetchesAfter,
+  RETYPED_SCREENS,
   screensRefetchedBy,
-  SPENDING_SCREENS,
+  TRANSACTION_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import { ASSISTANT_PROPOSALS_KEY } from "./useAssistantProposals";
@@ -26,8 +27,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-test("an applied categorization refreshes the lists, the category totals, reports and budgets", async () => {
-  apiMock.post.mockResolvedValue({ data: { proposal: { id: 4 } } });
+test("an applied categorization refreshes the lists, the totals, reports, budgets, bills and groups", async () => {
+  apiMock.post.mockResolvedValue({
+    data: { proposal: { id: 4, kind: "categorize_transactions" } },
+  });
 
   const { refetched, twice } = await screensRefetchedBy((client) =>
     runMutation(client, useApplyAssistantProposal, 4),
@@ -38,7 +41,21 @@ test("an applied categorization refreshes the lists, the category totals, report
     "/v1/assistant/proposals/4/apply",
   );
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(RETYPED_SCREENS));
+});
+
+test("an applied review or note refreshes only the lists", async () => {
+  for (const kind of [
+    "mark_transactions_reviewed",
+    "update_transaction_note",
+  ]) {
+    apiMock.post.mockResolvedValue({ data: { proposal: { id: 4, kind } } });
+    const { refetched, twice } = await screensRefetchedBy((client) =>
+      runMutation(client, useApplyAssistantProposal, 4),
+    );
+    assert.deepEqual(twice, []);
+    assert.deepEqual(refetched, inScreenOrder(TRANSACTION_SCREENS));
+  }
 });
 
 test("a dismissed proposal refreshes only the proposals", async () => {

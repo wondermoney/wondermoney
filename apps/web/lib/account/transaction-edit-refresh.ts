@@ -2,7 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { invalidateTags, tagsKey } from "@/lib/api/tag/useTags";
 import {
-  invalidateAccounts,
+  invalidateMovedTransactions,
+  invalidateRetypedTransactions,
   invalidateSpendingTotals,
   invalidateTransactions,
 } from "@/lib/utils/queryInvalidation";
@@ -21,9 +22,11 @@ export interface TransactionEditSaved {
  * One refresh for everything the transaction edit sheet saved, so no query is fetched twice:
  *
  * - an amount or a date moves the account's balance (or its running balance and history): the
- *   accounts, the forecast and every list and total (`invalidateAccounts`); a date also moves
- *   which loan repayments a loan counts;
- * - a transfer flag or a split moves only the spending totals;
+ *   accounts, the forecast and every list and total, the loans it repays and the expense groups
+ *   it is in (`invalidateMovedTransactions`);
+ * - a transfer flag moves the spending totals, the bills and the expense groups
+ *   (`invalidateRetypedTransactions`);
+ * - a split moves only the spending totals;
  * - tags show in the lists and the reports, so alone they refresh those with the tag list,
  *   and with any of the above only the tag list is left to add.
  *
@@ -36,10 +39,12 @@ export async function refreshAfterTransactionEdit(
 ) {
   const totals =
     saved.amount || saved.date
-      ? invalidateAccounts
-      : saved.transfer || saved.split
-        ? invalidateSpendingTotals
-        : null;
+      ? invalidateMovedTransactions
+      : saved.transfer
+        ? invalidateRetypedTransactions
+        : saved.split
+          ? invalidateSpendingTotals
+          : null;
   const anything = totals !== null || saved.tags || saved.notes;
   await Promise.all([
     totals?.(qc),
@@ -54,11 +59,5 @@ export async function refreshAfterTransactionEdit(
           queryKey: ["transaction-history", transactionKey],
         })
       : undefined,
-    ...(saved.date
-      ? [
-          qc.invalidateQueries({ queryKey: ["loans"] }),
-          qc.invalidateQueries({ queryKey: ["loan"] }),
-        ]
-      : []),
   ]);
 }

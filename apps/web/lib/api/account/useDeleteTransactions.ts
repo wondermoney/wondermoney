@@ -1,10 +1,6 @@
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
+import { invalidateMovedTransactions } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -31,12 +27,9 @@ export const skippedBankSyncedIds = (result: DeleteTransactionsResponse) =>
     .flatMap((entry) => entry.transactionIds);
 
 /**
- * A delete (or a hide) moves running balances, account balances and every
- * total, so all of them are refetched, not only the list.
+ * A delete moves running balances, account balances and every total, so all of
+ * them are refetched, not only the list.
  */
-export const invalidateAfterTransactionDelete = (qc: QueryClient) =>
-  invalidateAccounts(qc);
-
 export function useDeleteTransactions() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -50,7 +43,7 @@ export function useDeleteTransactions() {
       );
       return data;
     },
-    onSuccess: () => invalidateAfterTransactionDelete(queryClient),
+    onSuccess: () => invalidateMovedTransactions(queryClient),
   });
 }
 
@@ -61,6 +54,6 @@ export function useDeleteTransaction() {
     mutationFn: async (transactionKey: number) => {
       await api.delete(`/v1/account/transaction/${transactionKey}`);
     },
-    onSuccess: () => invalidateAfterTransactionDelete(queryClient),
+    onSuccess: () => invalidateMovedTransactions(queryClient),
   });
 }

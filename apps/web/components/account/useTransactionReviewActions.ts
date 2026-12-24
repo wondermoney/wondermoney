@@ -10,7 +10,7 @@ import useEditTransactions from "@/lib/api/account/useEditTransactions";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import {
-  invalidateSpendingTotals,
+  invalidateRetypedTransactions,
   invalidateTransactions as invalidateTransactionQueries,
 } from "@/lib/utils/queryInvalidation";
 
@@ -90,8 +90,8 @@ export function useTransactionReviewActions() {
         categoryId,
         reviewed: true,
       });
-      // A new category moves the category totals, reports and budgets too.
-      void invalidateSpendingTotals(queryClient);
+      // A new category moves the totals, reports, budgets, bills and groups too.
+      void invalidateRetypedTransactions(queryClient);
       toast.success(
         t("transaction-category-review-success", {
           count: transactions.length,

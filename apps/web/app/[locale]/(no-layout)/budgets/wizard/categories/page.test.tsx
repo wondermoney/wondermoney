@@ -102,9 +102,11 @@ afterEach(() => {
 test("Finish lands on the budget the wizard just created", async () => {
   useBudgetWizardStore.getState().setBudgetId(12);
   const user = userEvent.setup();
+  const client = new QueryClient();
+  client.setQueryData(["insights", "current"], {});
 
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <CategoriesPage />
       </NextIntlClientProvider>
@@ -119,6 +121,11 @@ test("Finish lands on the budget the wizard just created", async () => {
     destinations.at(-1),
     /^\/budgets\/12\/\d{4}\/\d{1,2}$/,
     `the last navigation wins; got ${JSON.stringify(destinations)}`,
+  );
+  assert.equal(
+    client.getQueryState(["insights", "current"])?.isInvalidated,
+    true,
+    "Home's insights read the new budget",
   );
   // Finish clears the wizard, so the wizard state is ready for a fresh start.
   assert.equal(useBudgetWizardStore.getState().budgetId, undefined);

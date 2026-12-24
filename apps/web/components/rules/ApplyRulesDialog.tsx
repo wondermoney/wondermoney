@@ -29,7 +29,7 @@ import {
   useApplyRules,
   useRuleApplicationCount,
 } from "@/lib/api/rule/useRules";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+import { invalidateRuleRun } from "@/lib/utils/queryInvalidation";
 
 const progressOf = (
   progress: null | Record<string, unknown> | undefined,
@@ -96,7 +96,7 @@ export function ApplyRulesDialog({
     } else {
       toast.error(t("failed"));
     }
-    void invalidateSpendingTotals(queryClient);
+    void invalidateRuleRun(queryClient);
     onClose();
   }, [onClose, progress?.changed, queryClient, status, t]);
 
@@ -127,7 +127,7 @@ export function ApplyRulesDialog({
     if (running && !finished.current) {
       toast.info(t("continues"));
       // What changed so far shows at once; the rest when the lists refetch.
-      void invalidateSpendingTotals(queryClient);
+      void invalidateRuleRun(queryClient);
     }
     onClose();
   };
