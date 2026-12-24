@@ -222,7 +222,7 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
       changes['appuserCurrencyExchangeRate'] = { from: numOrNull(keep.appuserCurrencyExchangeRate), to: numOrNull(identity.appuserCurrencyExchangeRate) };
       changes['appuserCurrencyKey'] = { from: currencyKeyOf(keep.appuserCurrencyKey), to: currencyKeyOf(identity.appuserCurrencyKey) };
       changes['fxStatus'] = { from: keep.fxStatus ?? null, to: identity.fxStatus ?? null };
-      Object.assign(keep, { appuserCurrencyExchangeRate: identity.appuserCurrencyExchangeRate, appuserCurrencyKey: identity.appuserCurrencyKey, appuserSettlementAmount: identity.appuserSettlementAmount, fxStatus: identity.fxStatus, settlementAmount: identity.settlementAmount });
+      Object.assign(keep, { appuserCurrencyExchangeRate: identity.appuserCurrencyExchangeRate, appuserCurrencyKey: identity.appuserCurrencyKey, appuserSettlementAmount: identity.appuserSettlementAmount, fxStatus: identity.fxStatus, settlementAmount: identity.settlementAmount, settlementBasis: identity.settlementBasis });
     } else {
       const nextUnedited = identity.uneditedSettlementAmount ?? identity.settlementAmount;
       changes['uneditedSettlementAmount'] = { from: numOrNull(keep.uneditedSettlementAmount), to: numOrNull(nextUnedited) };

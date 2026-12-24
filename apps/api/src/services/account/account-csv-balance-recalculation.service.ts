@@ -1,6 +1,6 @@
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
-import { accountAppuserTail, accumulateChain, chainAccountAmount, chainAppuserAmount, openingFromTail, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, chainAccountAmount, chainAppuserAmount, isManualAccount, openingFromTail, opensInUserCurrency, storedAppuserBalance } from '@service/transaction/balance-chain.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 
@@ -54,6 +54,8 @@ class AccountCsvBalanceRecalculationService {
     const earliestExisting = existing[0]?.transactionDate?.getTime() ?? Number.POSITIVE_INFINITY;
     const latestExisting = existing.at(-1)?.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
 
+    if (account.openingBalance != null && account.openingBalanceStatedAt != null && isManualAccount(account)) return this.planOnStatedOpening(account, existing, imported, { balance: account.openingBalance, statedAt: account.openingBalanceStatedAt });
+
     if (existing.length === 0) return this.planEmptyAccount(account, imported);
 
     if (bankRefreshed && account.balance != null) return this.planLinkedImports(account, existing, imported);
@@ -69,6 +71,13 @@ class AccountCsvBalanceRecalculationService {
     return this.planMixedImports(account, existing, imported);
   }
 
+  /**
+   * An account whose opening balance a person stated (`openingBalanceStatedAt`): the imported rows
+   * count on top of it and move the balance. It is what the account held before the rows it had
+   * then, so with some of those still there, imported rows older than all there is come before it and
+   * open the account further back. The chain is built from the stated balance, not from the stored
+   * ones: the recalculation that brings those onto it may not have run yet.
+   */
   private planEmptyAccount(account: Account, imported: Transaction[]): AccountCsvBalancePlan {
     const currentBalance = account.balance ?? 0;
     const currentAppuserBalance = accountAppuserTail(account);
@@ -84,6 +93,18 @@ class AccountCsvBalanceRecalculationService {
       items.push({ appuserBalance: forwardAppuser, balance: forward, imported: true, transaction: tx });
     }
     return { accountAppuserBalance: currentAppuserBalance, accountBalance: currentBalance, items };
+  }
+
+  private planOnStatedOpening(account: Account, existing: Transaction[], imported: Transaction[], stated: { balance: number; statedAt: Date }): AccountCsvBalancePlan {
+    const rows = [...existing, ...imported].sort(sortByDateThenKey);
+    const firstExisting = existing[0]?.transactionDate?.getTime() ?? 0;
+    const heldRows = existing.some((tx) => tx.createdAt <= stated.statedAt);
+    const older = heldRows ? imported.filter((tx) => (tx.transactionDate?.getTime() ?? 0) < firstExisting) : [];
+    const appuserCurrencyBalance = opensInUserCurrency(account, rows) ? stated.balance : openingFromTail(existing, { appuserCurrencyBalance: accountAppuserTail(account), balance: stated.balance }).appuserCurrencyBalance;
+    const tail = accumulateChain(rows, openingFromTail(older, { appuserCurrencyBalance, balance: stated.balance }));
+    const added = new Set(imported);
+    const items = rows.map((tx) => ({ appuserBalance: tx.appuserCurrencyBalance ?? null, balance: tx.balance ?? 0, imported: added.has(tx), transaction: tx }));
+    return { accountAppuserBalance: tail.appuserCurrencyBalance, accountBalance: tail.balance, items };
   }
 
   /**

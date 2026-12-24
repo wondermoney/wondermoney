@@ -10,7 +10,7 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
@@ -578,6 +578,8 @@ async function applyTransactionUpdate(
         lockedTransaction.appuserSettlementAmount = converted.amount;
         lockedTransaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
         lockedTransaction.fxStatus = waits ? FxStatus.MISSING : onEstimate(converted.fxStatus, estimated ?? false);
+        // The person's word, unless it is their part of an amount we worked out (`settleForAmountEdit`).
+        if (estimated === undefined && !isForeignToAccount(lockedTransaction)) lockedTransaction.settlementBasis = SettlementBasis.STATED;
         // Mirror the edit onto the chain's stored `settlementAmount` so the helper accumulates from
         // the new value (the chain is the source of truth for the running-balance recomputation;
         // `editedSettlementAmount` is just a flag for callers that care to distinguish edited rows).

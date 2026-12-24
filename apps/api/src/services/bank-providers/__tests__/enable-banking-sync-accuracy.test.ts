@@ -7,14 +7,14 @@ vi.mock('@service/transaction/transaction-deterministic-categorization.service',
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { addCategory, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
-import { Transaction } from '@entity/Transaction';
+import { SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
@@ -343,6 +343,21 @@ describe('Enable Banking syncs after a person or the bank changed a payment', ()
       }
       expect(booked.size).toBe(purchases.length);
     });
+  });
+
+  it('records an amount in the account\'s currency as the bank\'s word, over an estimate the row held, and none for another currency', async () => {
+    const bank = await linkedBank();
+    const rows = [
+      payment({ amount: '90.00', booked: daysAgo(1), date: daysAgo(1), name: 'Bookshop', reference: 'ER-1' }),
+      { ...payment({ amount: '20.00', booked: daysAgo(1), date: daysAgo(1), name: 'Diner', reference: 'ER-2' }), transaction_amount: { amount: '20.00', currency: 'USD' } },
+    ];
+    await currencyFor(db.em(), 'USD');
+    const bases = async () => (await db.em().find(Transaction, { accountKey: bank.account }, { filters: false, orderBy: { transactionKey: 'ASC' } })).map((row) => [Number(row.settlementAmount), row.settlementBasis]);
+    await sync(bank, rows);
+    expect(await bases()).toEqual([[-90, 'stated'], [-20, null]]);
+    await db.em().nativeUpdate(Transaction, { settlementAmount: -90 }, { settlementAmount: -80, settlementBasis: SettlementBasis.ESTIMATED }, { filters: false });
+    await sync(bank, rows);
+    expect(await bases()).toEqual([[-90, 'stated'], [-20, null]]);
   });
 
   it('still books the other payments when looking up one of them fails', async () => {

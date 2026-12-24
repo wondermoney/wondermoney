@@ -602,6 +602,8 @@ class HouseholdExport {
         originalCurrency: str(row['original_currency']),
         reviewed: bool(row['reviewed']),
         settlementAmount: dec(row['settlement_amount']),
+        // Where that amount came from (1.22).
+        settlementBasis: str(row['settlement_basis']),
         settlementCurrency: str(row['settlement_currency']),
         settlementExchangeRate: dec(row['settlement_exchange_rate']),
         statementDateOverride: str(row['statement_date_override']),
@@ -629,7 +631,7 @@ class HouseholdExport {
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
-        t.fx_status, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
+        t.fx_status, t.settlement_basis, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
         t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
         ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,

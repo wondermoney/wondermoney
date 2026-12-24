@@ -11,7 +11,7 @@ import { Appuser } from '@entity/Appuser';
 import type { AppuserTenant } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
@@ -40,7 +40,7 @@ import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/rec
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
-import { accountAppuserTail, accumulateChain, balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, isForeignToAccount, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
@@ -727,7 +727,7 @@ class AccountInitialSyncTransactionService {
     const keepsDescription = existing ? descriptionSetBySomeoneElse(existing) : false;
     const transactionMerchantKey = keepsMerchant ? undefined : await this.resolveMerchant(em, tx, tenant.tenantKey.tenantKey);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
-    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, bankMerchantName, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
+    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, bankMerchantName, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementBasis: isForeignToAccount({ accountKey: account, settlementCurrencyKey: currency }) ? null : SettlementBasis.STATED, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
       if (existing.tenantKey) delete common.tenantKey;
       // A pending row has no running balance. A legacy row stored as booked, and still pending at

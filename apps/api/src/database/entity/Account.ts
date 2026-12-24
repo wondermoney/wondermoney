@@ -106,8 +106,8 @@ export class Account extends Base {
 
   /**
    * When a person last set `openingBalance` itself (`PATCH /v1/account/:accountId`). Settling a row
-   * the account already counted by then never moves it (`foreign-settlement.service.ts`); an older file imported later
-   * still opens the account further back. Null when nobody did, or when it was set before this was
+   * the account already counted by then never moves it (`foreign-settlement.service.ts`), and an imported file counts
+   * on top of it. Only a file older than the rows the account had by then opens it further back. Null when nobody did, or when it was set before this was
    * recorded. The balance typed when an account is created is not one: a file is counted back from it.
    */
   @Property({ columnType: 'timestamptz', nullable: true })

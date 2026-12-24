@@ -12,6 +12,8 @@
  * - **Stated wins.** An amount the person, the file or the bank gives in the account's currency is
  *   taken as it is. Only an amount worked out here is worked out again when a person moves the row
  *   to another day ({@link settledByUs}).
+ * - **Which of these it was** is kept on the row (`settlementBasis`). A row from before it was kept
+ *   is read from its rate and `fxStatus`, as it was then.
  * - **No rate.** A person typing a transaction is asked what they were charged
  *   (`account_amount_required`). An imported row can't ask: it is stored in its own currency, `missing`
  *   and {@link NOT_COUNTED}, and counts in no balance until a rate arrives.
@@ -29,7 +31,7 @@ import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
@@ -47,7 +49,7 @@ import { reconcileSplitsWithAmount } from './transaction-split.service';
 const RATE_SCALE = 8;
 
 type AmountRow = Pick<Transaction,
-  'appuserCurrencyExchangeRate' | 'appuserCurrencyKey' | 'appuserSettlementAmount' | 'editedSettlementAmount' | 'fxStatus' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementCurrencyKey' | 'settlementExchangeRate' | 'transactionDate' | 'uneditedSettlementAmount'>;
+  'appuserCurrencyExchangeRate' | 'appuserCurrencyKey' | 'appuserSettlementAmount' | 'editedSettlementAmount' | 'fxStatus' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementBasis' | 'settlementCurrencyKey' | 'settlementExchangeRate' | 'transactionDate' | 'uneditedSettlementAmount'>;
 
 /** The row's amount in its owner's currency, from its settlement amount. */
 async function convertForOwner(em: EntityManager, row: AmountRow, date: Date, scope: RateScope): Promise<void> {
@@ -73,6 +75,11 @@ function holdsConversion(row: AmountRow): boolean {
   return row.fxStatus != null && row.appuserSettlementAmount !== row.settlementAmount;
 }
 
+/** The basis of an amount worked out at a rate of this `status`. */
+function workedOutAt(status: SettlementRate['status']): SettlementBasis {
+  return status === FxStatus.PROVISIONAL ? SettlementBasis.ESTIMATED : SettlementBasis.EXACT;
+}
+
 /** The rate a row stored before amounts were settled was converted at, when that was into `accountCurrency`. */
 interface SettlementRate {
   rate: number;
@@ -91,11 +98,15 @@ function storedConversion(row: AmountRow, accountCurrency: Currency): null | Set
 /**
  * Put `row`, whose amount is in another currency, in `accountCurrency`: at the rate for its day, or
  * at `stated`, what the account was charged. With neither, the row keeps its amount, is marked not
- * converted, and false is returned. A row already in the account's currency is left alone.
+ * converted, and false is returned. A row already in the account's currency keeps its amount, as stated.
  */
 export async function settleInAccountCurrency(em: EntityManager, row: AmountRow, accountCurrency: Currency, scope: RateScope, stated?: number): Promise<boolean> {
   const { settlementAmount: amount, settlementCurrencyKey: currency, transactionDate: date } = row;
-  if (amount == null || !currency || !date || currency.currencyKey === accountCurrency.currencyKey) return true;
+  if (amount == null || !currency || !date) return true;
+  if (currency.currencyKey === accountCurrency.currencyKey) {
+    row.settlementBasis ??= SettlementBasis.STATED;
+    return true;
+  }
   // What the file or the person gave in the account's currency beside the foreign amount.
   const charged = stated ?? (row.originalAmount != null && row.originalCurrencyKey?.currencyKey === accountCurrency.currencyKey ? row.originalAmount : undefined);
   // A row stored before amounts were settled may hold its conversion already: that one stands. One
@@ -114,6 +125,7 @@ export async function settleInAccountCurrency(em: EntityManager, row: AmountRow,
   row.originalAmount = paid;
   row.originalCurrencyKey = currency;
   row.settlementCurrencyKey = accountCurrency;
+  row.settlementBasis = resolved ? workedOutAt(resolved.status) : SettlementBasis.STATED;
   if (resolved) {
     row.settlementExchangeRate = roundMoney(resolved.rate, RATE_SCALE);
     row.settlementAmount = convertMoney(amount, resolved.rate);
@@ -131,7 +143,8 @@ export async function settleInAccountCurrency(em: EntityManager, row: AmountRow,
 }
 
 /**
- * Whether the row's amount in the account's currency was worked out here rather than stated: its
+ * Whether the row's amount in the account's currency was worked out here rather than stated, as its
+ * `settlementBasis` says. A row without one, or edited since, is read from its amounts: worked out is its
  * original amount at its stored rate, that rate being one of ours (the feed's or the household's
  * own, a removed one included) for a day up to the row's. A rate nobody stored, or an amount that
  * is not what the rate gives, was stated.
@@ -140,6 +153,7 @@ export async function settledByUs(em: EntityManager, row: Transaction, scope: Ra
   const { originalAmount, originalCurrencyKey: from, settlementCurrencyKey: to, settlementExchangeRate: rate, transactionDate: date } = row;
   const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
   if (rate == null || originalAmount == null || settled == null || !from || !to || !date || from.currencyKey === to.currencyKey || isBankSyncedTransaction(row)) return false;
+  if (row.settlementBasis != null && row.editedSettlementAmount == null) return row.settlementBasis !== SettlementBasis.STATED;
   if (!(await storedRateDay(em, { date, from, rate, to }, scope))) return false;
   return isAmountAtRate(settled, originalAmount, rate) || row.editedSettlementAmount != null;
 }
@@ -162,14 +176,15 @@ async function storedRateDay(em: EntityManager, { date, from, rate, to }: { date
 
 /**
  * Whether the row's amount in the account's currency rests on an estimated rate, so a better one
- * for its day works it out again. `fxStatus` also says how the owner's amount was converted: where
- * the owner's currency is another one, the settlement rate's own day decides, and an amount a
- * person edited counts as stated.
+ * for its day works it out again. For a row that doesn't say (`settlementBasis`), `fxStatus` does; but
+ * it also says how the owner's amount was converted, so where the owner's currency is another one,
+ * the settlement rate's own day decides, and an amount a person edited counts as stated.
  */
 export async function isEstimated(em: EntityManager, row: Transaction, scope: RateScope): Promise<boolean> {
   const { fxStatus, originalAmount, originalCurrencyKey: from, settlementCurrencyKey: to, settlementExchangeRate: rate, transactionDate: date } = row;
   if ((fxStatus !== FxStatus.PROVISIONAL && fxStatus !== FxStatus.MISSING) || !rate || originalAmount == null || !from || !to || !date) return false;
   if (from.currencyKey === to.currencyKey || isForeignToAccount(row) || isBankSyncedTransaction(row)) return false;
+  if (row.settlementBasis != null) return row.settlementBasis === SettlementBasis.ESTIMATED;
   if (row.appuserCurrencyKey?.currencyKey === to.currencyKey) return fxStatus === FxStatus.PROVISIONAL;
   if (row.editedSettlementAmount != null || !(await settledByUs(em, row, scope))) return false;
   const day = await storedRateDay(em, { date, from, rate, to }, scope);
@@ -191,6 +206,7 @@ async function settleAgain(em: EntityManager, row: Transaction, next: Settlement
   if (edited != null) row.editedSettlementAmount = amount;
   row.settlementAmount = amount;
   row.settlementExchangeRate = roundMoney(next.rate, RATE_SCALE);
+  row.settlementBasis = workedOutAt(next.status);
   await convertForOwner(em, row, date, scope);
   row.fxStatus = onEstimate(row.fxStatus, next.status === FxStatus.PROVISIONAL);
 }
@@ -224,6 +240,8 @@ export async function resettleForDate(em: EntityManager, row: Transaction, accou
   }
   await convertForOwner(em, row, date, scope);
   row.fxStatus = onEstimate(row.fxStatus, workedOut);
+  // Where only the amounts said it was worked out, they go on saying so.
+  if (workedOut && row.settlementBasis != null) row.settlementBasis = SettlementBasis.ESTIMATED;
 }
 
 /** How {@link restateForeignRows} runs. */
@@ -416,7 +434,8 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
  * the import always was; so was another import's ({@link importsOf}). An account the import itself
  * created opened at zero with a balance added up from the file, so nobody stated that balance, and
  * none of that import's rows count. Nor do those of an import that had settled when a person stated the
- * opening balance itself (`openingBalanceStatedAt`): they count on top of it. One stated while the
+ * opening balance itself (`openingBalanceStatedAt`), or that came when the account held nothing from
+ * before that: they count on top of it. One stated while the
  * import was still storing its rows is moved by it as it settles, so theirs still count back; a
  * restore keeps no session to tell, and takes such rows for settled. Where the evidence is short,
  * the opening balance is the one kept.
@@ -424,13 +443,17 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
 async function countedBackwards(em: EntityManager, account: Account, rows: Transaction[]): Promise<Set<number>> {
   // Deleted rows too: they were there when the import ran.
   const others = await em.find(Transaction, { accountKey: account, transactionDate: { $ne: null } }, {
-    fields: ['accountKey', 'createdAt', 'descriptionDirty', 'enableBankingTransactionId', 'nordigenInternalTransactionId', 'transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' },
+    fields: ['accountKey', 'createdAt', 'deletedAt', 'descriptionDirty', 'enableBankingTransactionId', 'nordigenInternalTransactionId', 'transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' },
   });
   const imports = await importsOf(em, account, others.filter((row) => isImported(row)));
   const backwards = rows.filter((row) => {
     const own = imports.get(row.transactionKey);
     if (!own || own.createdAccount) return false;
-    if (account.openingBalanceStatedAt && own.settledAt <= account.openingBalanceStatedAt.getTime()) return false;
+    const statedAt = account.openingBalanceStatedAt?.getTime();
+    if (statedAt !== undefined) {
+      const heldThen = (other: Pick<Transaction, 'createdAt' | 'deletedAt'>) => other.createdAt.getTime() <= statedAt && (other.deletedAt == null || other.deletedAt.getTime() > own.settledAt);
+      if (own.settledAt <= statedAt || !others.some((other) => imports.get(other.transactionKey)?.id !== own.id && heldThen(other))) return false;
+    }
     return !others.some((other) => other.transactionKey < row.transactionKey && other.transactionDate! <= row.transactionDate! && imports.get(other.transactionKey)?.id !== own.id);
   });
   return new Set(backwards.map((row) => row.transactionKey));

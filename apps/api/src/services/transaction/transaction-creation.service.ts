@@ -8,7 +8,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
-import { Transaction } from '@entity/Transaction';
+import { SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
@@ -328,6 +328,7 @@ class TransactionCreationService {
     transaction.appuserSettlementAmount = converted.amount;
     transaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
     transaction.fxStatus = converted.fxStatus;
+    transaction.settlementBasis = SettlementBasis.STATED;
   }
 
   /**

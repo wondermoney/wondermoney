@@ -212,6 +212,8 @@ const transaction = z.object({
   originalCurrency: currency.nullable(),
   reviewed: z.boolean(),
   settlementAmount: optionalDecimal,
+  /** Where the amount in the account's currency came from (1.22); absent or null: not known. */
+  settlementBasis: z.enum(['estimated', 'exact', 'stated']).nullable().optional(),
   settlementCurrency: currency.nullable(),
   settlementExchangeRate: optionalDecimal,
   /** The card statement the row counts in, when not its own date's (1.8). */
