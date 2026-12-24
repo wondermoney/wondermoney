@@ -20,7 +20,7 @@ import { storageKeyFromUrl } from './row-erasure';
  *
  * | Step | Deleted | 30 days after |
  * |---|---|---|
- * | `deletedAccounts` | a dissolved household's records, the anonymised account record | the account deletion |
+ * | `deletedAccounts` | a dissolved household's records, the anonymised account record, the rows only that person saw | the account deletion |
  * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
