@@ -1010,7 +1010,6 @@
     "moreFilters_zero": "Filters",
     "moreFilters_one": "{{count}} filter",
     "moreFilters_other": "{{count}} filters",
-    "help": "Track every financial movement across all your connected accounts in one organized view.",
     "inView": "Transactions in view",
     "moneyIn": "Money in",
     "moneyOut": "Money out",

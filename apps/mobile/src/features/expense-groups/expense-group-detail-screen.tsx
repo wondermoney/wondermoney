@@ -308,7 +308,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                       leading={(
                         <View style={styles.dated}>
                           {expense.transaction.transactionDate ? <DateBlock date={transactionDisplayDate(expense.transaction.transactionDate)} /> : null}
-                          {category ? <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} /> : <EntityMark glyph="circle-help" />}
+                          {category ? <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} /> : <EntityMark glyph="tag" />}
                         </View>
                       )}
                       meta={[

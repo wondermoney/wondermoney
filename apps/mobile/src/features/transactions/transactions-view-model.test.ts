@@ -37,7 +37,7 @@ describe('transaction view model', () => {
     ])
   })
 
-  it("leads an ordinary row that has a merchant with the merchant's avatar; transfers, the opening row and rows without one keep their mark", () => {
+  it("gives an ordinary row its merchant's avatar; transfers, the opening row and rows without a merchant have none", () => {
     const logo = 'https://api.example.test/v1/account/transaction-merchants/12/logo'
     const rows = mapTransactions({ transactions: [
       { ...transactionFixture, transactionMerchantKey: { transactionMerchantKey: 12, name: 'Starbucks', website: 'https://starbucks.example', logoUrl: null, resolvedLogoUrl: logo } },

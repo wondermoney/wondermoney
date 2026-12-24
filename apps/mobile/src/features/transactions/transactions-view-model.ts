@@ -68,7 +68,7 @@ export type TransactionViewModel = Readonly<{
   synthetic: boolean
   /** The row's lead mark: category, transfer arrows, or the institution on the opening row. */
   mark?: EntityMarkSource
-  /** The merchant's avatar, which leads the row in place of `mark`; null keeps `mark`. */
+  /** The merchant's avatar, shown with the row's details; null when it has none. */
   merchantAvatar?: MerchantAvatarSource | null
   /**
    * How `amount` was converted. `missing`: there is no `amount`; show the original (signed) one it
