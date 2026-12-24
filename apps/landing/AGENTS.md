@@ -350,7 +350,10 @@ funds script on the 10th (and any set by hand: Actions > Landing data refresh), 
 updates one pull request per set into `develop` when the figures changed, from
 `bot/landing-data-refresh` (market data), `bot/landing-offers-refresh` (offers),
 `bot/landing-omie-refresh` (OMIE) or `bot/landing-ppr-refresh` (PPR funds). The offers run also
-checks the indexed-offer formulas against the new export (`indexedPricing.test.ts`).
+checks the indexed-offer formulas against the new export (`indexedPricing.test.ts`): offers are
+matched to a formula by supplier and name, and the suppliers' prices must share one OMIE figure (not
+the one in ERSE's notes, which can be stale). Tests of a refreshed module read its dates from the
+module, never from a literal.
 Those pull requests get no CI run (they are opened with `GITHUB_TOKEN`): close and reopen them
 before merging. A script that fails fails the job and leaves the data as it was. Everything else
 is refreshed by hand, on the calendar below. Run the commands from `apps/landing`.
