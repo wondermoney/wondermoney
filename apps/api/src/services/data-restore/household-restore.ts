@@ -1574,7 +1574,7 @@ class HouseholdRestore {
     let written = 0;
     for (let index = 0; index < values.length; index += BATCH) {
       const result = await this.db.insertInto('watchlist').values(values.slice(index, index + BATCH))
-        .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
+        .onConflict((conflict) => conflict.columns(['appuser_key', 'tenant_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
       written += result.length;
     }
     this.count('watchlist', written);

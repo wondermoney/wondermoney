@@ -234,6 +234,18 @@ test("a refused invite says why in the user's language", async () => {
   ]);
 });
 
+test("a resend refused because the household is full says so in the user's language", async () => {
+  const user = userEvent.setup();
+  renderAs(bea);
+  await user.click(screen.getByRole("button", { name: m.pending.resend }));
+  state.mutations.useResendHouseholdInvite!.calls[0]!.callbacks!.onError!({
+    response: { data: { code: "household_full", message: "full" }, status: 409 },
+  });
+  assert.deepEqual(state.toasts, [
+    { kind: "error", message: m.errors.household_full },
+  ]);
+});
+
 test("an admin invites only members and viewers and manages only those below them", () => {
   renderAs(bea);
 

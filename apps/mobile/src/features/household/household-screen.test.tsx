@@ -273,6 +273,13 @@ describe('HouseholdScreen', () => {
     await waitFor(() => expect(onRevokeInvite).toHaveBeenCalledWith(5))
   })
 
+  it('says the household is full when a resend is refused for it', async () => {
+    const onResendInvite = jest.fn().mockRejectedValue(new ApiError('http', 409, { serverCode: 'household_full' }))
+    const { view, t } = await renderScreen({ state: { status: 'loaded', data: viewAs(1, { pendingInvites: [invite] }) }, onResendInvite })
+    await fireEvent.press(view.getByRole('button', { name: t('household.pending.resendFor', { email: invite.email }) }))
+    expect(await view.findByRole('alert')).toHaveTextContent(t('household.inviteFailures.full'))
+  })
+
   it('lets an admin act on a viewer invite but not an admin invite', async () => {
     const adminInvite: HouseholdInvite = { ...invite, email: 'boss@example.com', householdInviteKey: 6, role: 'admin' }
     const { view, t } = await renderScreen({ state: { status: 'loaded', data: viewAs(2, { pendingInvites: [invite, adminInvite] }) } })

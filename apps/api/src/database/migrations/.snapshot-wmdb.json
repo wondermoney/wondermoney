@@ -34315,11 +34315,12 @@
         {
           "columnNames": [
             "appuser_key",
+            "tenant_key",
             "symbol"
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "watchlist_appuser_key_symbol_unique",
+          "keyName": "watchlist_appuser_key_tenant_key_symbol_unique",
           "primary": false,
           "unique": true
         },
