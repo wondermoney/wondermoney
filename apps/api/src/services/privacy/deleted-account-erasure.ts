@@ -17,7 +17,8 @@ import { eraseRows, ErasureRefused, type ErasureSchema, loadErasureSchema, type 
  *   every row that is the person's alone. When the person was a member of a household that goes
  *   on, the accounts and transactions they added stay with it and point at the record, so the
  *   record stays as that pointer: its key, the placeholder name and address, its language and
- *   currency. Its preferences and its sign-in and onboarding times are cleared.
+ *   currency. Its preferences and its sign-in and onboarding times are cleared, and its watchlists,
+ *   which nobody else sees, are deleted in every household.
  *
  * One person per transaction, so a refusal or a failure for one leaves the others to go ahead.
  * Their files are removed before the transaction commits: when the store refuses one, the person
@@ -143,6 +144,10 @@ async function eraseOne(em: EntityManager, schema: ErasureSchema, appuserKey: nu
       outcome.rows += erased.rows;
       files.push(...erased.files);
     }
+
+    // Nobody else sees a watchlist: the person's go from the households that go on too.
+    const watched = await exec<{ affectedRows?: number }>('delete from watchlist where appuser_key = ?', [appuserKey], 'run');
+    outcome.rows += watched.affectedRows ?? 0;
 
     // Still a member of, or the owner of, a household that goes on: the record is its pointer.
     const anchored = await exec<unknown[]>(

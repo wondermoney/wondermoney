@@ -15,6 +15,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
+import { Watchlist } from '@entity/Watchlist';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 
 import { eraseDeletedAccounts } from '../deleted-account-erasure';
@@ -152,6 +153,26 @@ describe('erasing what an account deletion left, 30 days on', () => {
     const kept = await db.em().findOneOrFail(Appuser, { appuserKey: member.appuserKey }, { filters: false });
     expect(kept).toMatchObject({ emailAddress: `deleted+${member.appuserKey}@deleted.invalid`, firstName: 'Deleted', lastName: 'User', preferences: {} });
     expect(kept.onboardingCompletedAt ?? null).toBeNull();
+  });
+
+  it("erases a deleted member's watchlist in every household that goes on, and nobody else's", async () => {
+    const current = await seedHousehold(db.em());
+    const earlier = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), current);
+    const stays = await addPartner(db.em(), current);
+    const recent = await addPartner(db.em(), current);
+    const em = db.em();
+    for (const [appuser, tenant] of [[member, current.tenant], [member, earlier.tenant], [stays, current.tenant], [recent, current.tenant], [earlier.appuser, earlier.tenant]] as const) {
+      em.create(Watchlist, { appuserKey: appuser, symbol: 'AAPL', tenantKey: tenant }, { partial: true });
+    }
+    await em.flush();
+    await deleteAccount(member, daysAgo(31));
+    await deleteAccount(recent, daysAgo(29));
+
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 2 });
+
+    const left = await query('select appuser_key from watchlist order by watchlist_key');
+    expect(left.map((row) => row['appuser_key'])).toEqual([stays.appuserKey, recent.appuserKey, earlier.appuser.appuserKey]);
   });
 
   it("keeps a former member's own Enable Banking key, which follows them, and erases the owner's", async () => {
