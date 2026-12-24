@@ -410,9 +410,9 @@ export async function getPortfoliosMetrics(req: Request, res: Response) {
 export async function getPortfoliosTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
-    query: { assetId, cursor, fromDate, limit, portfolio, ticker, toDate, type },
+    query: { assetId, cursor, fromDate, limit, portfolio, ticker, timezone, toDate, type },
   } = await zParse(getPortfoliosTransactionRequestSchema, req);
-  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, toDate, types: type }));
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, timeZone: timezone, toDate, types: type }));
 }
 
 /** One portfolio's transactions, a keyset page at a time; another household's portfolio has none. */
@@ -420,9 +420,9 @@ export async function getPortfolioTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { portfolioId },
-    query: { assetId, cursor, fromDate, limit, portfolio, ticker, toDate, type },
+    query: { assetId, cursor, fromDate, limit, portfolio, ticker, timezone, toDate, type },
   } = await zParse(getPortfolioTransactionRequestSchema, req);
-  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioId, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, toDate, types: type }));
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { assetIds: assetId, cursor, fromDate, limit, portfolioId, portfolioIds: portfolio, tenantKey: tenant.tenantKey, tickers: ticker, timeZone: timezone, toDate, types: type }));
 }
 
 /**

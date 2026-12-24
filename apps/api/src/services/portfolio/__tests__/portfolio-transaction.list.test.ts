@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { fromZonedTime } from 'date-fns-tz';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
@@ -373,5 +374,87 @@ describe('portfolio transaction list paging', () => {
     expect(timeline.map((row) => row.transactionDate.toISOString().slice(0, 10))).toEqual(['2026-06-05', '2026-06-04', '2026-06-03', '2026-06-02', '2026-06-01']);
     // The split is counted in the first page's total, as the list shows it.
     expect(pages[0]?.total).toBe(5);
+  });
+
+  describe('of a range of days', () => {
+    /** The days `from` to `to` on the calendar of `timeZone`, as a client sends them. */
+    const days = (from: string, to: string, timeZone: string) => ({
+      fromDate: fromZonedTime(`${from}T00:00:00.000`, timeZone),
+      toDate: fromZonedTime(`${to}T23:59:59.999`, timeZone),
+    });
+    const listed = async (request: Partial<PortfolioTransactionListRequest>) => {
+      asMember(viewer, household.tenant.tenantKey);
+      const pages = await allPages({ limit: 2, portfolioId: setup.portfolio.portfolioKey, ...request });
+      const rows = pages.flatMap((page) => page.transactions) as { transactionDate: Date }[];
+      expect(pages[0]?.total).toBe(rows.length);
+      return rows.map((row) => row.transactionDate.toISOString());
+    };
+    /** Trades dated by day around December, at midnight UTC (imports) and noon UTC (the clients). */
+    const DECEMBER = ['2026-12-31T12:00:00.000Z', '2026-12-31T00:00:00.000Z', '2026-12-01T12:00:00.000Z', '2026-12-01T00:00:00.000Z'];
+    const AROUND = ['2027-01-01T12:00:00.000Z', '2027-01-01T00:00:00.000Z', ...DECEMBER, '2026-11-30T12:00:00.000Z', '2026-11-30T00:00:00.000Z'];
+
+    it.each(['Pacific/Auckland', 'Pacific/Kiritimati', 'Europe/Madrid', 'UTC', 'America/Sao_Paulo', 'Pacific/Pago_Pago'])('lists the trades of its days, page by page, in %s', async (timeZone) => {
+      await trades(AROUND.map((date) => ({ date })));
+      expect(await listed({ ...days('2026-12-01', '2026-12-31', timeZone), timeZone })).toEqual(DECEMBER);
+      expect(await listed({ fromDate: days('2026-12-31', '2026-12-31', timeZone).fromDate, timeZone })).toEqual([...AROUND.slice(0, 2), ...DECEMBER.slice(0, 2)]);
+      expect(await listed({ timeZone, toDate: days('2026-12-01', '2026-12-01', timeZone).toDate })).toEqual([...DECEMBER.slice(2), ...AROUND.slice(-2)]);
+    });
+
+    it('compares a trade with a time by its instant', async () => {
+      // 23:30 on 30 November and 00:30 on 1 December in Auckland.
+      await trades([{ date: '2026-11-30T10:30:00Z' }, { date: '2026-11-30T11:30:00Z' }]);
+      const timeZone = 'Pacific/Auckland';
+      expect(await listed({ ...days('2026-12-01', '2026-12-31', timeZone), timeZone })).toEqual(['2026-11-30T11:30:00.000Z']);
+    });
+
+    it('lists a split on its own day', async () => {
+      await trades([{ date: '2026-06-01T12:00:00Z' }]);
+      setup.em.create(FinancialAssetStockAdjustment, { adjustmentType: 'SPLIT', date: new Date('2026-12-01T00:00:00Z'), denominator: 1, financialAssetKey: setup.asset, name: 'split', numerator: 2, splitRatio: 2 }, { partial: true });
+      await setup.em.flush();
+      const timeZone = 'America/Sao_Paulo';
+      expect(await listed({ ...days('2026-12-01', '2026-12-31', timeZone), timeZone })).toEqual(['2026-12-01T00:00:00.000Z']);
+      expect(await listed({ ...days('2026-11-01', '2026-11-30', timeZone), timeZone })).toEqual([]);
+    });
+
+    it('lists the whole last day when it is sent as a date', async () => {
+      await trades(AROUND.map((date) => ({ date })));
+      expect(await listed({ fromDate: new Date('2026-12-01'), timeZone: 'UTC', toDate: new Date('2026-12-31') })).toEqual(DECEMBER);
+    });
+
+    describe('sent without a time zone', () => {
+      it.each([
+        { fromDate: new Date('2026-12-01T12:00:00.000Z') },
+        { fromDate: new Date('2026-12-01T03:00:00.000Z') },
+        { toDate: new Date('2026-12-31T23:59:59.999Z') },
+        { toDate: new Date('2026-12-31T05:59:59.999Z') },
+        { toDate: new Date('2026-12-31T11:59:59.999Z') },
+        // Days start at these ends in Los Angeles and in Karachi.
+        { fromDate: new Date('2026-12-01T08:00:00.000Z'), toDate: new Date('2026-12-31T18:59:59.999Z') },
+      ])('compares instants when one end is open or the ends disagree: %o', async ({ fromDate, toDate }) => {
+        await trades(AROUND.map((date) => ({ date })));
+        const inside = (date: string) => (!fromDate || new Date(date) >= fromDate) && (!toDate || new Date(date) <= toDate);
+        expect(await listed({ fromDate, toDate })).toEqual(AROUND.filter(inside));
+      });
+
+      // The offset a day starts at names the calendar, unless places on either side of the date line share it.
+      it.each(['Pacific/Fiji', 'Australia/Sydney', 'Asia/Kolkata', 'Europe/Madrid', 'UTC', 'America/Sao_Paulo', 'America/Los_Angeles'])("reads the days from the range's own ends in %s", async (timeZone) => {
+        await trades(AROUND.map((date) => ({ date })));
+        expect(await listed(days('2026-12-01', '2026-12-31', timeZone))).toEqual(DECEMBER);
+      });
+
+      it('lets one end settle the other across a clock change', async () => {
+        await trades(AROUND.map((date) => ({ date })));
+        // From UTC+12 in September to UTC+13 in December.
+        expect(await listed(days('2026-09-01', '2026-12-31', 'Pacific/Auckland'))).toEqual(AROUND.slice(2));
+      });
+
+      it('keeps comparing instants when the ends fit two calendars, or are not whole days', async () => {
+        await trades(AROUND.map((date) => ({ date })));
+        // Midnight at UTC+13 is midnight at UTC-11 the day before.
+        const range = days('2026-12-01', '2026-12-31', 'Pacific/Auckland');
+        expect(await listed(range)).toEqual(AROUND.filter((date) => date >= range.fromDate.toISOString() && date <= range.toDate.toISOString()));
+        expect(await listed({ fromDate: new Date('2026-12-01T00:00:00Z'), toDate: new Date('2026-12-31T00:00:00Z') })).toEqual(DECEMBER.slice(1));
+      });
+    });
   });
 });

@@ -4,6 +4,7 @@ import { parseMemberFilter } from '@service/household/member-attribution';
 import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, FUTURE_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay, isTodayOrEarlierSomewhere } from '@service/portfolio/portfolio-date-bounds';
 import { parsePortfolioTransactionCursor, PORTFOLIO_TRANSACTION_CURSOR_PATTERN } from '@service/portfolio/portfolio-transaction-cursor';
+import { isSupportedTimeZone } from '@service/reports/report-months';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
 import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
@@ -269,6 +270,8 @@ const portfolioTransactionListQuery = z.object({
   limit: boundedLimit({ defaultValue: 100, max: 1000 }),
   portfolio: transactionFilterList(positiveIntId).describe('Only these portfolio IDs, within the requested household or portfolio.'),
   ticker: tickerListSchema,
+  timezone: z.string().refine(isSupportedTimeZone, { error: 'timezone must be a valid IANA time zone name, e.g. Europe/Lisbon' }).optional()
+    .describe("The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."),
   toDate: transactionListDate,
   type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
 }).refine(({ fromDate, toDate }) => !fromDate || !toDate || fromDate <= toDate, {

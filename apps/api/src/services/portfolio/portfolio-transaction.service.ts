@@ -32,6 +32,7 @@ import historicalAssetPriceBackfillClient, { type HistoricalAssetPriceBackfillIt
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './portfolio-date-bounds.js';
 import { type HoldingTransactionTimelineItem, isMoreOversold, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
+import { portfolioTradeDateRangeWhere } from './portfolio-trade-date-range.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
 import { encodePortfolioTransactionCursor, parsePortfolioTransactionCursor, portfolioTransactionCursorWhere } from './portfolio-transaction-cursor.js';
 import { countTransactionSplits, listTransactionSplits, type SyntheticSplitRow } from './portfolio-transaction-splits.js';
@@ -169,6 +170,8 @@ export interface PortfolioTransactionListRequest {
   tenantKey?: number;
   /** Legacy symbol filter; combined with asset IDs when both are supplied. */
   tickers?: readonly string[];
+  /** The viewer's, whose calendar days `fromDate` and `toDate` bound (`portfolio-trade-date-range.ts`). */
+  timeZone?: string;
   toDate?: Date;
   types?: readonly string[];
 }
@@ -358,22 +361,22 @@ class PortfolioTransactionService {
    * so another household's portfolio answers an empty list.
    */
   async listPortfolioTransactions(appuser: Appuser, request: PortfolioTransactionListRequest): Promise<PortfolioTransactionPage> {
-    const { assetIds, cursor, fromDate, limit, portfolioId, portfolioIds, tickers, toDate, types } = request;
+    const { assetIds, cursor, fromDate, limit, portfolioId, portfolioIds, tickers, timeZone, toDate, types } = request;
     const tenantKey = request.tenantKey ?? (DI.em.getFilterParams(TENANT_FILTER) as Partial<TenantContext> | undefined)?.tenantKey;
     const portfolioScope = portfolioWriteScope(appuser, tenantKey);
     const selectedPortfolios = portfolioId == null ? portfolioIds
       : portfolioIds?.length && !portfolioIds.includes(portfolioId) ? [] : [portfolioId];
     const tickerList = tickers?.length ? tickers : undefined;
-    const where: FilterQuery<FinancialTransaction> = {
+    const dates = { from: fromDate, timeZone, to: toDate };
+    // Built per query: the date condition is a raw fragment, which each query consumes.
+    const where = (): FilterQuery<FinancialTransaction> => ({
       deletedAt: undefined,
       ...(tenantKey != null && { tenantKey: { tenantKey } }),
       portfolioKey: { deletedAt: undefined, ...portfolioScope, ...(selectedPortfolios && { portfolioKey: { $in: selectedPortfolios } }) },
       ...(types?.length && { financialTransactionTypeKey: { name: { $in: types.filter((type) => type !== 'STOCK_SPLIT') } } }),
       ...((assetIds?.length || tickerList) && { financialAssetKey: { ...(assetIds?.length && { financialAssetKey: { $in: assetIds } }), ...(tickerList && { symbol: { $in: tickerList } }) } }),
-      ...(fromDate && !toDate && { transactionDate: { $gte: fromDate } }),
-      ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
-      ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
-    };
+      ...portfolioTradeDateRangeWhere(dates),
+    });
     const position = parsePortfolioTransactionCursor(cursor);
     const keyset = position ? portfolioTransactionCursorWhere(position) : null;
     const read = (condition: FilterQuery<FinancialTransaction>, size: number) => DI.em.find(FinancialTransaction, condition, {
@@ -391,9 +394,9 @@ class PortfolioTransactionService {
     });
     // Keep the date index's natural order for dated pages. Undated rows follow the last dated row.
     const fetchSize = limit + 1;
-    const fetched = await read({ $and: [where, keyset ?? { transactionDate: { $ne: null } }] }, fetchSize);
+    const fetched = await read({ $and: [where(), keyset ?? { transactionDate: { $ne: null } }] }, fetchSize);
     if (position?.time !== null && !fromDate && !toDate && fetched.length < fetchSize) {
-      fetched.push(...await read({ $and: [where, { transactionDate: null }] }, fetchSize - fetched.length));
+      fetched.push(...await read({ $and: [where(), { transactionDate: null }] }, fetchSize - fetched.length));
     }
 
     const hasMore = fetched.length > limit;
@@ -404,15 +407,11 @@ class PortfolioTransactionService {
     const pageFrom = nextCursor ? lastRow?.transactionDate : undefined;
     const pageBefore = position?.time == null ? undefined : new Date(position.time);
     const includeSplits = !types?.length || types.includes('STOCK_SPLIT');
-    const splitScope = { appuserKey: appuser.appuserKey, assetIds, fromDate, portfolioId, portfolioIds, tenantKey, tickers: tickerList, toDate };
+    const splitScope = { appuserKey: appuser.appuserKey, assetIds, dates, portfolioId, portfolioIds, tenantKey, tickers: tickerList };
     // The page that first reaches undated trades already includes the oldest remaining splits.
-    const pageSplitRows = includeSplits && position?.time !== null ? await listTransactionSplits(DI.em, {
-      ...splitScope,
-      fromDate: pageFrom && (!fromDate || pageFrom > fromDate) ? pageFrom : fromDate,
-      toDate: pageBefore && (!toDate || pageBefore <= toDate) ? new Date(pageBefore.getTime() - 1) : toDate,
-    }) : [];
+    const pageSplitRows = includeSplits && position?.time !== null ? await listTransactionSplits(DI.em, { ...splitScope, pageBefore, pageFrom }) : [];
     const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...pageSplitRows]);
-    const total = keyset ? null : (await DI.em.count(FinancialTransaction, where)) + (includeSplits ? await countTransactionSplits(DI.em, splitScope) : 0);
+    const total = keyset ? null : (await DI.em.count(FinancialTransaction, where())) + (includeSplits ? await countTransactionSplits(DI.em, splitScope) : 0);
     return { ...(!keyset && { assets: await this.listTransactionAssets(appuser, tenantKey, portfolioId) }), nextCursor, total, transactions: timeline };
   }
 

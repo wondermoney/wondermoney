@@ -1,14 +1,21 @@
 import type { EntityManager } from '@mikro-orm/core';
 
+import type { TransactionDateRange } from '@service/transaction/transaction-date-range';
+
+import { portfolioTradeDateRangeSql } from './portfolio-trade-date-range';
+
 export interface SplitListScope {
   appuserKey: number;
   assetIds?: readonly number[];
-  fromDate?: Date;
+  /** The days listed. */
+  dates?: TransactionDateRange;
+  /** The page's span within them: from `pageFrom` up to, not including, `pageBefore`. */
+  pageBefore?: Date;
+  pageFrom?: Date;
   portfolioId?: number;
   portfolioIds?: readonly number[];
   tenantKey?: number;
   tickers?: readonly string[];
-  toDate?: Date;
 }
 
 export interface SyntheticSplitRow {
@@ -79,13 +86,18 @@ async function querySplits<T>(em: EntityManager, scope: SplitListScope, count: b
     splitConditions.push('a.symbol in (?)');
     bindings.push(scope.tickers);
   }
-  if (scope.fromDate) {
-    splitConditions.push('s.date >= ?');
-    bindings.push(scope.fromDate);
+  const dates = scope.dates && portfolioTradeDateRangeSql('s.date', scope.dates);
+  if (dates) {
+    splitConditions.push(dates.sql);
+    bindings.push(...dates.params);
   }
-  if (scope.toDate) {
-    splitConditions.push('s.date <= ?');
-    bindings.push(scope.toDate);
+  if (scope.pageFrom) {
+    splitConditions.push('s.date >= ?');
+    bindings.push(scope.pageFrom);
+  }
+  if (scope.pageBefore) {
+    splitConditions.push('s.date < ?');
+    bindings.push(scope.pageBefore);
   }
   // UTC days match the holdings timeline: every split on a day precedes that day's trades.
   const day = (column: string) => `(${column} at time zone 'UTC')::date`;

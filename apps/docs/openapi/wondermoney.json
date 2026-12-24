@@ -23024,6 +23024,16 @@
           },
           {
             "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day.",
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -24112,6 +24122,16 @@
             "required": false,
             "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
             "name": "ticker",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day.",
+            "name": "timezone",
             "in": "query"
           },
           {
