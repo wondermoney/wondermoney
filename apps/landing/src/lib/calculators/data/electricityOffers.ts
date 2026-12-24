@@ -11,9 +11,9 @@ export const ELECTRICITY_OFFERS_SOURCE = {
   name: "ERSE, Simulador de preços de energia (exportação das ofertas comerciais)",
   url: "https://simuladorprecos.erse.pt/",
   /** The export this file was generated from (ERSE's csvPath file name). */
-  exportFile: "20261223 064429 CSV.zip",
+  exportFile: "20261224 034503 CSV.zip",
   /** The day ERSE produced the export: the "data as of" the page shows. */
-  exportedOn: "2026-12-23",
+  exportedOn: "2026-12-24",
   /** When this file was generated; offers are those valid on this day. */
   fetchedOn: "2026-12-24",
   offerCount: 571,
