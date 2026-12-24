@@ -745,7 +745,7 @@ describe('running balance chain', () => {
     transactionTypeKey?: number;
   }
 
-  let account: { accountOwnerAppuserKey: typeof appuser; appuserCurrencyBalance: number; balance: number; createdAt: Date };
+  let account: { accountOwnerAppuserKey: typeof appuser; appuserCurrencyBalance: number; balance: number; createdAt: Date; currencyKey: { code: string; currencyKey: number } };
   let stored: Transaction[];
   let nextTransactionKey: number;
 
@@ -780,7 +780,7 @@ describe('running balance chain', () => {
 
   beforeEach(() => {
     resetMocks();
-    account = { accountOwnerAppuserKey: appuser, appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT };
+    account = { accountOwnerAppuserKey: appuser, appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT, currencyKey: currency };
     stored = [];
     nextTransactionKey = 1;
 

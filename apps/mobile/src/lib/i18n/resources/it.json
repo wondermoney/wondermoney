@@ -1247,6 +1247,9 @@
     "type": "Tipo di transazione",
     "amount": "Importo regolato",
     "currency": "Valuta di regolamento",
+    "chargedAmount": "Importo addebitato in {{currency}}",
+    "chargedAmountHint": "Non c'è un tasso di cambio per questa data.",
+    "originalAmount": "Importo originale",
     "merchantSearch": "Nome o ricerca del commerciante",
     "merchantPlaceholder": "Cerca tra i commercianti esistenti o inserisci un nuovo nome",
     "existingMerchant": "Commerciante esistente",
@@ -1283,6 +1286,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "Non hai l'accesso necessario per registrare questa transazione. Non è stato registrato nulla.",
       "mfa": "È richiesta una verifica aggiuntiva. Non è stato registrato nulla.",
+      "charged-amount": "Non c'è un tasso di cambio per questa data. Modifica i dettagli per inserire quanto è stato addebitato sul tuo conto. Non è stato registrato nulla.",
       "validation": "Questi dettagli sono stati rifiutati. Modificali prima di inviarli di nuovo.",
       "cancelled": "La richiesta è stata annullata prima dell'invio. Puoi confermare di nuovo questa transazione rivista."
     },
@@ -1512,6 +1516,7 @@
       "mfa": "È richiesta una verifica aggiuntiva.",
       "cancelled": "La richiesta è stata annullata prima dell'invio.",
       "network": "Controlla la connessione e riprova.",
+      "charged-amount": "Non c'è un tasso di cambio per questa data. Inserisci quanto è stato addebitato sul tuo conto o cambia la data.",
       "validation": "Scegli conto, tipo, valuta e commerciante prima di confermare.",
       "general": "Impossibile completare questa azione. Controlla la connessione e riprova."
     }

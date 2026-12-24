@@ -7,10 +7,11 @@ import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
+import { FxStatus } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
-import { isSettledStatusName, openingFromTail } from '@service/transaction/balance-chain.service';
+import { type ChainRow, isSettledStatusName, openingFromTail } from '@service/transaction/balance-chain.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
@@ -555,10 +556,25 @@ class HouseholdRestore {
    * chain holds. Null for an account with no balance.
    */
   private openingsFromBalance(accountIds: ReadonlySet<number>): Map<number, null | string> {
-    const chains = new Map<number, { settlementAmount: number }[]>([...accountIds].map((id) => [id, []]));
+    const chains = new Map<number, ChainRow[]>([...accountIds].map((id) => [id, []]));
+    const currencyOf = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
+    const currency = (code: null | string | undefined) => {
+      const currencyKey = code == null ? null : this.currency(code);
+      return currencyKey === null ? undefined : { currencyKey };
+    };
     for (const row of this.rows.transactions) {
       if (row.accountId === null || row.date === null || !isSettledStatusName(row.status ?? undefined)) continue;
-      chains.get(row.accountId)?.push({ settlementAmount: Number(row.settlementAmount ?? 0) });
+      // These accounts' balance is the bank's, so a row in another currency counts as a bank's does:
+      // what it cost in the account's currency, which is also what recalculating settles it at.
+      chains.get(row.accountId)?.push({
+        accountKey: { currencyKey: currency(currencyOf.get(row.accountId)) },
+        appuserCurrencyKey: currency(row.userCurrency),
+        appuserSettlementAmount: row.userAmount === null ? null : Number(row.userAmount),
+        bankMerchantName: row.bankMerchantName ?? '',
+        fxStatus: row.userAmount === null ? FxStatus.MISSING : null,
+        settlementAmount: Number(row.settlementAmount ?? 0),
+        settlementCurrencyKey: currency(row.settlementCurrency),
+      });
     }
     return new Map(this.rows.accounts.filter((row) => accountIds.has(row.id)).map((row) => [
       row.id,
@@ -978,6 +994,8 @@ class HouseholdRestore {
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
       const foreign = row.settlementCurrency !== null && row.userCurrency !== null && row.settlementCurrency !== row.userCurrency;
+      // Nor in its account's currency: it had no rate, and still counts in no balance.
+      const foreignToAccount = row.settlementCurrency !== null && row.accountId !== null && accountCurrency.get(row.accountId) !== row.settlementCurrency;
       return {
         account_key: this.accounts.get(row.accountId),
         appuser_currency_balance: own ? row.balance : null,
@@ -996,7 +1014,7 @@ class HouseholdRestore {
         description_edited_by_user: row.descriptionEditedByUser,
         edited_settlement_amount: row.editedSettlementAmount,
         // A row with no amount in the member's currency is left for the FX job to convert.
-        fx_status: row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign ? 'missing' : null),
+        fx_status: row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign || foreignToAccount ? 'missing' : null),
         hidden: row.hidden,
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),

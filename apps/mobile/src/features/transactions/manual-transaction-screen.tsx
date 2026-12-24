@@ -149,6 +149,9 @@ export function ManualTransactionScreen({
     : kindTypes.find((item) => item.transactionTypeKey === chosenTypeId)?.transactionTypeKey ?? null
   const [amount, setAmount] = useState('')
   const [currencyId, setCurrencyId] = useState<number | null>(null)
+  // The two currencies the server found no rate for: the form then asks what was charged.
+  const [unconverted, setUnconverted] = useState<{ accountCurrencyId: number; currencyId: number } | null>(null)
+  const [charged, setCharged] = useState('')
   const [selectedExistingMerchant, setSelectedExistingMerchant] = useState<TransactionMerchantDto | null>(null)
   const [merchantName, setMerchantName] = useState('')
   const [createMerchantIntent, setCreateMerchantIntent] = useState(false)
@@ -196,6 +199,7 @@ export function ManualTransactionScreen({
   // The settlement currency follows the account until someone picks another.
   const accountCurrencyId = currencies.find((item) => item.code === account?.originalCurrencyCode)?.currencyKey ?? null
   const effectiveCurrencyId = currencyId ?? accountCurrencyId
+  const asksCharged = unconverted !== null && unconverted.accountCurrencyId === accountCurrencyId && unconverted.currencyId === effectiveCurrencyId
 
   const selectedAccount = accounts.find((item) => item.accountId === (frozen?.accountId ?? accountId))
   const selectedType = types.find((item) => item.transactionTypeKey === Number(frozen?.payload.transactionTypeId ?? typeId))
@@ -230,9 +234,11 @@ export function ManualTransactionScreen({
   const normalizedAmount = positiveAmount(amount, locale) ?? ''
   const amountValid = normalizedAmount !== ''
   const amountError = amount.trim() !== '' && !amountValid ? t('transactionCreate.errors.amount') : null
+  const chargedAmount = positiveAmount(charged, locale)
+  const chargedError = charged.trim() !== '' && chargedAmount === null ? t('transactionCreate.errors.amount') : null
   const dateValid = isPastOrPresentDay(date)
   const dateError = date !== '' && !dateValid ? t('transactionCreate.errors.date') : null
-  const formReady = accountId !== null && typeId !== null && amountValid && effectiveCurrencyId !== null && dateValid && !merchantIntentMissing
+  const formReady = accountId !== null && typeId !== null && amountValid && effectiveCurrencyId !== null && dateValid && !merchantIntentMissing && (!asksCharged || chargedAmount !== null)
 
   const review = () => {
     setValidationError(false)
@@ -243,6 +249,7 @@ export function ManualTransactionScreen({
         transactionTypeId: typeId as number,
         settlementAmount: normalizedAmount,
         settlementCurrencyId: effectiveCurrencyId as number,
+        ...(asksCharged && chargedAmount !== null ? { charged: { amount: chargedAmount, currencyId: unconverted.accountCurrencyId } } : {}),
         existingMerchantId: selectedExistingMerchant?.transactionMerchantKey,
         newMerchantName: canUseNewMerchant ? merchantName : '',
         categoryId,
@@ -264,6 +271,15 @@ export function ManualTransactionScreen({
   const formattedAmount = frozen && selectedCurrency
     ? formatMoney(Number(frozen.payload.settlementAmount), { locale, currency: selectedCurrency.code })
     : null
+  const originalCurrency = currencies.find((item) => item.currencyKey === Number(frozen?.payload.originalCurrencyId))
+  const formattedOriginal = frozen?.payload.originalAmount && originalCurrency
+    ? formatMoney(Number(frozen.payload.originalAmount), { locale, currency: originalCurrency.code })
+    : null
+  const editDetails = () => {
+    if (outcome === 'charged-amount' && accountCurrencyId !== null && effectiveCurrencyId !== null) setUnconverted({ accountCurrencyId, currencyId: effectiveCurrencyId })
+    setFrozen(null)
+    onEdit()
+  }
   const kinds = manualTransactionKinds.filter((item) => typesOfKind(types, item).length > 0)
   const chooseKind = (next: ManualTransactionKind) => {
     if (next === kind) return
@@ -299,6 +315,7 @@ export function ManualTransactionScreen({
               </View>
               <View style={[styles.reviewList, { borderColor: palette.border }]}>
                 <ReviewRow label={t('transactionCreate.amount')} value={formattedAmount ?? ''} data first />
+                {formattedOriginal ? <ReviewRow label={t('transactionCreate.originalAmount')} value={formattedOriginal} data /> : null}
                 <ReviewRow label={t('transactionCreate.type')} value={selectedType ? t('transactionCreate.typeValue', { type: localizedType, direction: t(`transactions.${direction}`) }) : ''} />
                 <ReviewRow label={t('transactionCreate.account')} value={selectedAccount?.accountName ?? t('accounts.unnamed')} />
                 <ReviewRow label={t('transactionCreate.merchant')} value={merchantLabel} />
@@ -313,7 +330,7 @@ export function ManualTransactionScreen({
               <View style={styles.reviewActions}>
                 {outcome === 'unknown'
                   ? <Button label={t('transactionCreate.unknown.inspect')} onPress={() => onInspect(frozen)} />
-                  : <Button label={t('transactionCreate.edit')} onPress={() => { setFrozen(null); onEdit() }} disabled={pending} variant="secondary" />}
+                  : <Button label={t('transactionCreate.edit')} onPress={editDetails} disabled={pending} variant="secondary" />}
               </View>
             </View>
           ) : (
@@ -349,6 +366,18 @@ export function ManualTransactionScreen({
                 <FormSelectRow key="account" disabled={pending} label={t('transactionCreate.account')} onChange={setAccountId} options={accountOptions} placeholder={t('transactionCreate.choose')} value={accountId} />
                 <FormSelectRow key="type" accessibilityLabel={t('transactionCreate.type')} disabled={pending} label={t('transactionCreate.typeShort')} onChange={setTypeId} options={kindTypes.map((item) => ({ value: item.transactionTypeKey, label: formatManualTransactionType(t, item.name) }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.type')} value={typeId} />
                 <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
+                {asksCharged ? (
+                  <FormTextRow
+                    key="charged"
+                    editable={!pending}
+                    error={chargedError}
+                    hint={t('transactionCreate.chargedAmountHint')}
+                    keyboardType="decimal-pad"
+                    label={t('transactionCreate.chargedAmount', { currency: account?.originalCurrencyCode })}
+                    onChangeText={setCharged}
+                    value={charged}
+                  />
+                ) : null}
                 {/* 0 stands for "no category": category ids are positive. */}
                 <FormSelectRow key="category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
                 {onCreateTag && (tags.status === 'loaded' || (tags.status === 'error' && tags.onRetry)) ? (

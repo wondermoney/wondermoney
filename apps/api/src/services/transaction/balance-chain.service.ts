@@ -5,8 +5,13 @@
  * only means anything if every writer maintains the same invariant, over the same total order, over
  * the same set of rows:
  *
- *     row[1].balance = opening + row[1].settlementAmount
- *     row[n].balance = row[n-1].balance + row[n].settlementAmount
+ *     row[1].balance = opening + chainAccountAmount(row[1])
+ *     row[n].balance = row[n-1].balance + chainAccountAmount(row[n])
+ *
+ * A row's amount is in the account's currency, and is what it adds: a purchase in another currency
+ * is converted once, when it is written (`foreign-settlement.service.ts`). The few rows that stay
+ * in another currency (sent so by the bank, waiting for a rate, or stored before that) add what
+ * {@link chainAccountAmount} says, never an amount without a rate as though it were the account's.
  *
  * There are three writers — manual creation (`transaction-creation.service.ts`), CSV import
  * (`account-csv-balance-recalculation.service.ts`) and bank sync
@@ -53,11 +58,12 @@
  * the top of the transactions list are the two numbers a user actually compares.
  */
 
-import { QueryOrder, raw } from '@mikro-orm/core';
+import { QueryOrder, raw, wrap } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
-import { type FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
+import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { big, moneyEquals, toNumber } from '@utils/money';
 
 /**
@@ -106,11 +112,16 @@ export interface ChainAnchor {
 
 /** Minimal surface of the row the accumulation needs, so the arithmetic is testable without MikroORM. */
 export interface ChainRow {
+  /** The row's account, loaded. Without one the row counts as in the account's currency. */
+  accountKey?: Partial<Pick<Account, 'bankConnectionKey' | 'enableBankingConnectionKey' | 'nordigenRequisitionKey'>> & { currencyKey?: { currencyKey: number } };
   appuserCurrencyBalance?: null | number;
   appuserCurrencyKey?: { currencyKey: number };
   appuserSettlementAmount?: null | number;
   balance?: number;
+  bankMerchantName?: null | string;
+  enableBankingTransactionId?: string;
   fxStatus?: FxStatus | null;
+  nordigenInternalTransactionId?: string;
   settlementAmount?: number;
   settlementCurrencyKey?: { currencyKey: number };
 }
@@ -121,9 +132,10 @@ export interface ChainEntityManager {
   flush(): Promise<void>;
 }
 
-/** A row settled in the user's own currency, so its two amounts and balances are the same. */
-function isInUserCurrency(row: ChainRow): boolean {
-  return row.settlementCurrencyKey != null && row.settlementCurrencyKey.currencyKey === row.appuserCurrencyKey?.currencyKey;
+/** Whether the account's balance is in the user's own currency, so its two balances open alike. */
+function opensInUserCurrency(account: Account, rows: ChainRow[]): boolean {
+  const accountCurrency = (account as Partial<Account>).currencyKey?.currencyKey;
+  return rows.every((row) => row.appuserCurrencyKey != null && row.appuserCurrencyKey.currencyKey === (accountCurrency ?? row.settlementCurrencyKey?.currencyKey));
 }
 
 /** Not linked to any bank provider: its balance is the chain tail, not a provider figure. */
@@ -176,7 +188,7 @@ export function accumulateChain(rows: ChainRow[], opening: ChainBalance): ChainB
   let appuserCurrencyBalance = opening.appuserCurrencyBalance == null ? null : big(opening.appuserCurrencyBalance);
 
   for (const row of rows) {
-    balance = balance.plus(big(row.settlementAmount));
+    balance = balance.plus(big(chainAccountAmount(row)));
     const appuserAmount = chainAppuserAmount(row);
     appuserCurrencyBalance = appuserCurrencyBalance == null || appuserAmount == null ? null : appuserCurrencyBalance.plus(big(appuserAmount));
     row.balance = toNumber(balance);
@@ -186,14 +198,59 @@ export function accumulateChain(rows: ChainRow[], opening: ChainBalance): ChainB
   return { appuserCurrencyBalance: appuserCurrencyBalance == null ? null : toNumber(appuserCurrencyBalance), balance: toNumber(balance) };
 }
 
+/** What {@link chainAccountAmount} reads, for a query that loads only some fields. */
+export const CHAIN_ACCOUNT_AMOUNT_FIELDS = [
+  'accountKey.accountKey', 'accountKey.bankConnectionKey', 'accountKey.currencyKey', 'accountKey.enableBankingConnectionKey', 'accountKey.nordigenRequisitionKey', 'appuserCurrencyKey', 'appuserSettlementAmount',
+  'bankMerchantName', 'enableBankingTransactionId', 'fxStatus', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
+] as const;
+
+/** Whether the row's amount is in another currency than its account's. */
+export function isForeignToAccount(row: Pick<ChainRow, 'accountKey' | 'settlementCurrencyKey'>): boolean {
+  const account = row.accountKey;
+  if (!account || !row.settlementCurrencyKey) return false;
+  // Null when the account is only a reference; a plain row that names no currency has no other.
+  const { isInitialized } = wrap(account) as { isInitialized?: () => boolean };
+  if (!account.currencyKey && isInitialized && !wrap(account).isInitialized()) throw new Error('The balance chain needs the account of its rows loaded');
+  return account.currencyKey != null && account.currencyKey.currencyKey !== row.settlementCurrencyKey.currencyKey;
+}
+
+/**
+ * Not in the account's currency, and with no rate to put it there: "Not converted". The row counts
+ * in neither balance until a rate arrives or a person states what it cost.
+ */
+export function awaitsAccountAmount(row: Pick<ChainRow, 'accountKey' | 'fxStatus' | 'settlementCurrencyKey'>): boolean {
+  return row.fxStatus === FxStatus.MISSING && isForeignToAccount(row);
+}
+
+/**
+ * The amount a row adds to the account's balance: its settlement amount, which is in the account's
+ * currency. In another currency:
+ *
+ * - with no converted amount, nothing ({@link awaitsAccountAmount});
+ * - on a bank account, or sent by a bank, its converted amount when the owner's currency is the
+ *   account's, else nothing: the bank's row stays as sent, and the bank's balance is the anchor;
+ * - on a manual account, a row stored before amounts were settled keeps the effect it has always
+ *   had, so no balance moves by itself. Recalculating the account, or editing the row, settles it.
+ */
+export function chainAccountAmount(row: ChainRow): number | undefined {
+  if (!isForeignToAccount(row)) return row.settlementAmount;
+  if (row.fxStatus === FxStatus.MISSING) return 0;
+  const fromBank = (row.accountKey && isBankLinkedAccount(row.accountKey))
+    || row.enableBankingTransactionId != null || row.bankMerchantName != null || row.nordigenInternalTransactionId?.startsWith(`${SIMPLEFIN_ID_PREFIX}:`);
+  if (!fromBank) return row.settlementAmount;
+  return row.appuserCurrencyKey?.currencyKey === row.accountKey?.currencyKey?.currencyKey ? row.appuserSettlementAmount ?? 0 : 0;
+}
+
 /**
  * The amount a row adds to the user-currency balance, or null when it has none.
  *
- * A row with a status but no converted amount (`missing`) contributes nothing knowable. A row
+ * A row waiting for a rate into the account's currency adds nothing to either balance. Any other
+ * row with a status but no converted amount (`missing`) contributes nothing knowable. A row
  * with neither predates `fxStatus`; it keeps the settlement amount it has always contributed until
  * it is restamped.
  */
-export function chainAppuserAmount(row: Pick<ChainRow, 'appuserSettlementAmount' | 'fxStatus' | 'settlementAmount'>): null | number | undefined {
+export function chainAppuserAmount(row: Pick<ChainRow, 'accountKey' | 'appuserSettlementAmount' | 'fxStatus' | 'settlementAmount' | 'settlementCurrencyKey'>): null | number | undefined {
+  if (awaitsAccountAmount(row)) return 0;
   if (row.appuserSettlementAmount != null) return row.appuserSettlementAmount;
   if (row.fxStatus != null) return null;
   return row.settlementAmount;
@@ -222,7 +279,7 @@ export function openingFromTail(rows: ChainRow[], tail: ChainBalance): ChainBala
   let appuserCurrencyBalance = tail.appuserCurrencyBalance == null ? null : big(tail.appuserCurrencyBalance);
 
   for (const row of rows) {
-    balance = balance.minus(big(row.settlementAmount));
+    balance = balance.minus(big(chainAccountAmount(row)));
     const appuserAmount = chainAppuserAmount(row);
     appuserCurrencyBalance = appuserCurrencyBalance == null || appuserAmount == null ? null : appuserCurrencyBalance.minus(big(appuserAmount));
   }
@@ -359,10 +416,10 @@ export async function recalculateChainFromAccountBalance(
     opening = openingFromTail(rows, tail);
     if (!isBankLinkedAccount(account) && account.openingBalance != null) {
       // A manual account's balance is derived, so the opening balance is the one value to trust.
-      // In the user's currency the chain opens on it too when the rows are in that currency;
+      // In the user's currency the chain opens on it too when the account is in that currency;
       // otherwise there is no converted opening, and that side stays on the account balance.
       opening = {
-        appuserCurrencyBalance: rows.every(isInUserCurrency) ? account.openingBalance : opening.appuserCurrencyBalance,
+        appuserCurrencyBalance: opensInUserCurrency(account, rows) ? account.openingBalance : opening.appuserCurrencyBalance,
         balance: account.openingBalance,
       };
     }
@@ -431,7 +488,7 @@ export async function derivedBalanceFromChain(em: ChainEntityManager, account: A
   const rows = await loadChainRows(em, account, { transactionDate: { $ne: null } });
   const opening = openingFromFirstStoredBalance(rows);
   if (!opening) return null;
-  return toNumber(rows.reduce((sum, row) => sum.plus(big(row.settlementAmount)), big(opening.balance)));
+  return toNumber(rows.reduce((sum, row) => sum.plus(big(chainAccountAmount(row))), big(opening.balance)));
 }
 
 /** Whether two balances differ at the money columns' scale, compared exactly. */
@@ -461,7 +518,7 @@ export function wholeChainOpening(account: Account, rows: ChainRow[]): ChainBala
   if (!isBankLinkedAccount(account) && account.openingBalance != null) {
     const fromTail = account.balance == null ? null : openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance });
     return {
-      appuserCurrencyBalance: rows.every(isInUserCurrency) ? account.openingBalance : fromTail?.appuserCurrencyBalance ?? null,
+      appuserCurrencyBalance: opensInUserCurrency(account, rows) ? account.openingBalance : fromTail?.appuserCurrencyBalance ?? null,
       balance: account.openingBalance,
     };
   }
@@ -492,7 +549,10 @@ export async function removeFromChain(em: ChainEntityManager, account: Account, 
   // A row with no stored balance is no opening (see `recalculateChainFromAccountBalance`). Then the
   // whole remaining chain is rebuilt the way a whole-account rebuild does it (`wholeChainOpening`),
   // and with no known opening at all nothing is written.
-  const unknownOpening = (prior && prior.balance == null) || (!prior && removed.balance == null);
+  // Nor is the balance of an oldest row that waits for a rate: one stored before such rows stopped
+  // counting may still hold its unconverted amount.
+  const unknownOpening = (prior && prior.balance == null)
+    || (!prior && (removed.balance == null || (awaitsAccountAmount(removed) && !isBankLinkedAccount(account) && account.openingBalance != null)));
   const opening: ChainBalance | null = unknownOpening
     ? wholeChainOpening(account, remaining)
     : prior

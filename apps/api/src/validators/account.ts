@@ -37,7 +37,12 @@ export const updateTransactionRequestSchema = z.object({
     statementDateOverride: validDate.nullable().optional(),
     transactionDate: z.iso.date().transform((day) => new Date(day)).optional(),
     updatedAmount: finiteAmount.optional(),
-  }),
+    /**
+     * The currency `updatedAmount` is in: the one the transaction is shown in (the default), or its
+     * account's, to say what the account was charged for a transaction in another currency.
+     */
+    settlementCurrencyId: positiveIntId.optional(),
+  }).refine((body) => body.settlementCurrencyId === undefined || body.updatedAmount !== undefined, { message: 'settlementCurrencyId needs updatedAmount', path: ['settlementCurrencyId'] }),
   params: z.object({ transactionId: positiveIntId }),
 });
 export const getTransactionHistoryRequestSchema = z.object({ params: z.object({ transactionId: positiveIntId }) });

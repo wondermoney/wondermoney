@@ -21,7 +21,7 @@ import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
-import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
+import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
@@ -376,9 +376,9 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
       const amounts = [...entered.map(amount), ...left.map((row) => { const value = amount(row); return value == null ? value : -toNumber(value); })];
       return amounts.some((value) => value == null) ? null : sumMoney(amounts.map((value) => toNumber(value ?? 0)));
     };
-    const balanceDelta = delta((row) => row.settlementAmount);
+    const balanceDelta = delta(chainAccountAmount);
     if (account.balance != null && balanceDelta != null) account.balance = addMoney(account.balance, balanceDelta);
-    const appuserDelta = delta((row) => chainAppuserAmount({ appuserSettlementAmount: row.appuserSettlementAmount, fxStatus: row.fxStatus, settlementAmount: row.settlementAmount }));
+    const appuserDelta = delta(chainAppuserAmount);
     if (account.appuserCurrencyBalance != null && appuserDelta != null) account.appuserCurrencyBalance = addMoney(account.appuserCurrencyBalance, appuserDelta);
   }
   markRemoved(merges, byKey, now);

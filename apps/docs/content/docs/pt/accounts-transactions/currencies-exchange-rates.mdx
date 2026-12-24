@@ -54,6 +54,21 @@ Cada valor noutra moeda é convertido à taxa da sua data. Uma transação ou o 
 
 No telemóvel, as etiquetas aparecem nas mesmas linhas, e os ecrãs de contas e transações leem-nas em voz alta com o valor.
 
+## Compras numa moeda diferente da conta
+
+O saldo de uma conta está na moeda da conta. Quando adicionas, digitalizas ou importas uma transação noutra moeda, o WonderMoney calcula quanto custa na moeda da conta à taxa da sua data, altera o saldo por esse valor e guarda ao lado o valor da compra como original. Uma compra de 42,50 USD a uma taxa de 0,90 retira 38,25 EUR de uma conta em euros.
+
+Esse valor é calculado uma só vez. As taxas posteriores não o alteram. Se o teu banco cobrou outro valor, edita a transação e introduz o valor real. Quando mudas a data, um valor calculado pelo WonderMoney é convertido de novo à taxa da nova data; um valor introduzido por ti mantém-se.
+
+Quando não há taxa para a data:
+
+- **Adicionada à mão ou a partir de um recibo.** O WonderMoney pergunta quanto foi cobrado na tua conta e não guarda nada até o indicares.
+- **Importada de um ficheiro.** A transação fica guardada na sua moeda, marcada como **Não convertido**, e não conta para o saldo. Quando houver uma taxa, é convertida e o saldo muda.
+
+Uma conta ligada ao banco mantém o saldo que o teu banco indica.
+
+As transações guardadas antes de isto funcionar assim são corrigidas quando editas o valor ou [recalculas a conta](/pt/docs/troubleshooting/wrong-balances). Uma transação associada a um reembolso ou a um grupo de despesas partilhadas mantém a sua moeda até a desassociares.
+
 ## Totais que deixam valores de fora
 
 Quando um total deixa de fora valores que não conseguiu converter, di-lo:

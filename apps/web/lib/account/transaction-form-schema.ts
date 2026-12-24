@@ -54,6 +54,12 @@ export const createTransactionFormSchema = (
         .transform((val) => Math.abs(val))
         .pipe(z.number().min(0, t("invalid-value"))),
       settlementCurrencyId: z.string().min(1, t("invalid-value")),
+      // What the account was charged, asked for when no exchange rate gives it.
+      chargedAmount: zOptionalLocaleNumber(locale, t("invalid-amount"), {
+        expressions: true,
+      })
+        .optional()
+        .transform((val) => (val ? Math.abs(val) : undefined)),
       transactionMerchantId: z.string(),
       transactionMerchantName: z.string().trim(),
       categoryId: z.string().optional(),
@@ -107,11 +113,32 @@ export type TransactionFormValues = z.infer<
 >;
 
 /**
+ * The entry with what the account was charged as its amount, in the account's
+ * currency, and the amount typed beside it as the original one.
+ */
+export const withChargedAmount = (
+  values: TransactionFormValues,
+  accountCurrencyId: string,
+): TransactionFormValues =>
+  values.chargedAmount === undefined
+    ? values
+    : {
+        ...values,
+        chargedAmount: undefined,
+        exchangeRate: undefined,
+        originalAmount: values.settlementAmount,
+        originalCurrencyId: values.settlementCurrencyId,
+        settlementAmount: values.chargedAmount,
+        settlementCurrencyId: accountCurrencyId,
+      };
+
+/**
  * The merchant picker stores either an existing merchant's key or a
  * `[NewMerchant]-<name>` placeholder; the API takes the key as a number and
  * creates a new merchant from `transactionMerchantName` when it is absent.
  */
 export const toTransactionRequest = ({
+  chargedAmount: _chargedAmount,
   transactionMerchantId,
   ...values
 }: TransactionFormValues) => ({

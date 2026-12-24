@@ -40,11 +40,13 @@ describe('adding a transaction to an account the caller may write to', () => {
     category?: Category;
     currency?: Currency;
     notes?: string;
+    original?: { amount: string; currency: Currency };
   }
 
   function manualBody(household: Household, choices: Choices) {
     return {
       ...(choices.notes === undefined ? {} : { notes: choices.notes }),
+      ...(choices.original ? { originalAmount: choices.original.amount, originalCurrencyId: String(choices.original.currency.currencyKey) } : {}),
       settlementAmount: '42.50',
       settlementCurrencyId: String((choices.currency ?? household.currency).currencyKey),
       transactionDate: DATE,
@@ -86,6 +88,17 @@ describe('adding a transaction to an account the caller may write to', () => {
     db.em().fork().findOneOrFail(TransactionAuditLog, { eventType: TransactionAuditEventType.CREATED, transactionKey: { transactionKey: transaction?.transactionKey ?? 0 } }, { filters: false });
 
   const keyOf = (ref: unknown) => (ref as null | undefined | { appuserKey: number })?.appuserKey;
+
+  it('leaves a receipt open to confirm again when it asks for the amount charged', async () => {
+    const household = await seedHousehold(db.em());
+    const usd = await currencyFor(db.em(), 'USD');
+
+    const response = await confirmReceipt(household.appuser, household.account, household, { currency: usd });
+
+    expect(response.status).toBe(422);
+    const receipts = await db.em().fork().find(TransactionOCRImport, {}, { filters: false });
+    expect(receipts.map((receipt) => receipt.status)).toEqual([TransactionOCRImportStatus.STARTED]);
+  });
 
   describe.each([
     ['by hand', addByHand],
@@ -143,17 +156,26 @@ describe('adding a transaction to an account the caller may write to', () => {
       expect((await storedRows(household.account)).map((row) => row.notes)).toEqual(['client dinner']);
     });
 
-    it('keeps an amount in another currency than the account in that currency, unconverted without a rate', async () => {
+    it('asks for the amount charged when no rate puts it in the account\'s currency, and stores nothing', async () => {
       const household = await seedHousehold(db.em());
       const usd = await currencyFor(db.em(), 'USD');
 
       const response = await add(household.appuser, household.account, household, { currency: usd });
 
+      expect(response.status).toBe(422);
+      expect(response.body).toMatchObject({ code: ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED, details: { accountCurrency: 'EUR', transactionCurrency: 'USD' } });
+      expect(await storedRows(household.account)).toEqual([]);
+    });
+
+    it('stores the amount charged as the person states it, with the purchase\'s own amount beside it', async () => {
+      const household = await seedHousehold(db.em());
+      const usd = await currencyFor(db.em(), 'USD');
+
+      const response = await add(household.appuser, household.account, household, { original: { amount: '46.20', currency: usd } });
+
       expect(response.status).toBe(201);
-      const rows = await db.em().fork().find(Transaction, { accountKey: { accountKey: household.account.accountKey } }, { filters: false, populate: ['settlementCurrencyKey'] });
-      expect(rows.map((row) => ({ converted: row.appuserSettlementAmount, currency: row.settlementCurrencyKey?.code, fxStatus: row.fxStatus, settlementAmount: row.settlementAmount }))).toEqual([
-        { converted: null, currency: 'USD', fxStatus: FxStatus.MISSING, settlementAmount: -42.5 },
-      ]);
+      const rows = await db.em().fork().find(Transaction, { accountKey: { accountKey: household.account.accountKey } }, { filters: false, populate: ['originalCurrencyKey', 'settlementCurrencyKey'] });
+      expect(rows.map((row) => [row.settlementAmount, row.settlementCurrencyKey?.code, row.originalAmount, row.originalCurrencyKey?.code, row.balance])).toEqual([[-42.5, 'EUR', -46.2, 'USD', 957.5]]);
     });
 
     describe('paid in a currency other than the account owner\'s', () => {

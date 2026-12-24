@@ -329,8 +329,10 @@ export async function dropGroupShares(em: EntityManager, transactions: Transacti
  * kept. Does nothing for a transaction that is not split or whose lines still add up. Flushes.
  *
  * Reads with the hidden filter off: a hidden transaction's split must follow its amount too.
+ *
+ * `sameMoney`: the amount was only put in another currency, so rescaled lines need no new review.
  */
-export async function reconcileSplitsWithAmount(em: EntityManager, transaction: Transaction, context: AuditContext): Promise<SplitReconciliation> {
+export async function reconcileSplitsWithAmount(em: EntityManager, transaction: Transaction, context: AuditContext, { sameMoney = false }: { sameMoney?: boolean } = {}): Promise<SplitReconciliation> {
   const current = sortLines(await liveSplits(em, transaction));
   if (current.length === 0) return 'none';
   const target = effectiveSettlementAmount(transaction);
@@ -349,9 +351,9 @@ export async function reconcileSplitsWithAmount(em: EntityManager, transaction: 
   current.forEach((line, index) => {
     line.amount = rescaled[index]!;
   });
-  const wasReviewed = transaction.reviewed;
-  transaction.reviewed = false;
-  await audit(em, transaction, context, { ...(wasReviewed ? { reviewed: { from: true, to: false } } : {}), splits: { from, to: current.map(auditLine) } });
+  const unreviews = transaction.reviewed && !sameMoney;
+  if (unreviews) transaction.reviewed = false;
+  await audit(em, transaction, context, { ...(unreviews ? { reviewed: { from: true, to: false } } : {}), splits: { from, to: current.map(auditLine) } });
   await em.flush();
   return 'rescaled';
 }

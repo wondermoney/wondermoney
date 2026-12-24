@@ -1247,6 +1247,9 @@
     "type": "Tipo de transação",
     "amount": "Montante de liquidação",
     "currency": "Moeda de liquidação",
+    "chargedAmount": "Montante cobrado em {{currency}}",
+    "chargedAmountHint": "Não há taxa de câmbio para esta data.",
+    "originalAmount": "Montante original",
     "merchantSearch": "Nome ou pesquisa de comerciante",
     "merchantPlaceholder": "Pesquisa comerciantes ou introduz um novo nome",
     "existingMerchant": "Comerciante existente",
@@ -1283,6 +1286,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "Não tens acesso para registar esta transação. Nada foi registado.",
       "mfa": "É necessária verificação adicional. Nada foi registado.",
+      "charged-amount": "Não há taxa de câmbio para esta data. Edita os detalhes para indicares quanto foi cobrado na tua conta. Nada foi registado.",
       "validation": "Estes dados foram rejeitados. Edita-os antes de voltares a submeter.",
       "cancelled": "O pedido foi cancelado antes de ser enviado. Podes voltar a confirmar esta transação revista."
     },
@@ -1512,6 +1516,7 @@
       "mfa": "É necessária verificação adicional.",
       "cancelled": "O pedido foi cancelado antes de ser enviado.",
       "network": "Verifica a tua ligação e tenta novamente.",
+      "charged-amount": "Não há taxa de câmbio para esta data. Indica quanto foi cobrado na tua conta ou muda a data.",
       "validation": "Escolhe uma conta, tipo, moeda e comerciante antes de confirmares.",
       "general": "Não foi possível concluir esta ação. Verifica a tua ligação e tenta novamente."
     }

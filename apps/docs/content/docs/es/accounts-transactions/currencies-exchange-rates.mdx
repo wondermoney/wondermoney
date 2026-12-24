@@ -54,6 +54,21 @@ Cada importe en otra moneda se convierte al tipo de cambio de su fecha. Una tran
 
 En el móvil, las etiquetas aparecen en las mismas filas, y las pantallas de cuentas y transacciones las leen en voz alta con el importe.
 
+## Compras en una moneda distinta de la cuenta
+
+El saldo de una cuenta está en la moneda de la cuenta. Cuando añades, escaneas o importas una transacción en otra moneda, WonderMoney calcula lo que cuesta en la moneda de la cuenta al tipo de su fecha, mueve el saldo por ese importe y guarda al lado el importe de la compra como original. Una compra de 42,50 USD a un tipo de 0,90 resta 38,25 EUR de una cuenta en euros.
+
+Ese importe se calcula una sola vez. Los tipos posteriores no lo cambian. Si tu banco cobró otra cantidad, edita la transacción e introduce el importe real. Al cambiar la fecha, un importe calculado por WonderMoney se convierte de nuevo al tipo de la nueva fecha; uno que introdujiste tú se mantiene.
+
+Cuando no hay tipo de cambio para la fecha:
+
+- **Añadida a mano o desde un recibo.** WonderMoney pregunta cuánto se cobró en tu cuenta y no guarda nada hasta que lo indiques.
+- **Importada de un archivo.** La transacción se guarda en su moneda, marcada como **Sin convertir**, y no cuenta en el saldo. Cuando haya un tipo de cambio, se convierte y el saldo cambia.
+
+Una cuenta conectada al banco mantiene el saldo que indica tu banco.
+
+Las transacciones guardadas antes de que esto funcionara así se corrigen al editar su importe o al [recalcular la cuenta](/es/docs/troubleshooting/wrong-balances). Una vinculada a un reembolso o a un grupo de gastos compartidos conserva su moneda hasta que la desvincules.
+
 ## Totales que dejan importes fuera
 
 Cuando un total deja fuera importes que no pudo convertir, lo indica:

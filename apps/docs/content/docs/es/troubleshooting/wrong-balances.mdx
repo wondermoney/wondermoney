@@ -29,7 +29,8 @@ Qué hace el recálculo:
 - Una cuenta manual o importada parte de su saldo inicial y suma cada transacción liquidada por orden de fecha. El saldo de la cuenta pasa a ser el resultado.
 - Una cuenta conectada al banco se reconstruye hacia atrás desde el saldo que indica tu banco, que nunca se modifica.
 - Los importes guardados sin tipo de cambio se convierten de nuevo cuando ya hay un tipo, y el saldo en tu moneda se actualiza al tipo más reciente.
-- Las transacciones en sí (importes, fechas, descripciones, categorías) no cambian y, en una cuenta que ya es correcta, no cambia nada, así que puedes repetirlo sin problema.
+- Una transacción que siga en una moneda distinta de la cuenta se [convierte a la moneda de la cuenta](/es/docs/accounts-transactions/currencies-exchange-rates#compras-en-una-moneda-distinta-de-la-cuenta), y su importe se guarda como original.
+- Nada más de las transacciones (fechas, descripciones, categorías) cambia y, en una cuenta que ya es correcta, no cambia nada, así que puedes repetirlo sin problema.
 
 Cualquier miembro del hogar que pueda editar la cuenta puede recalcularla; un miembro que solo puede verla, y un observador, no pueden. Cada cuenta se puede recalcular una vez por minuto.
 

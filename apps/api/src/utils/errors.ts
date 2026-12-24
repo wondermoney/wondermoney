@@ -206,6 +206,13 @@ export const ERROR_CODE = {
    * It resets at midnight UTC; say so rather than offering a retry.
    */
   AI_ALLOWANCE_EXHAUSTED: 'ai_allowance_exhausted',
+  /**
+   * A new transaction is in another currency than its account, and no exchange rate is stored to
+   * convert it (422). Nothing was stored. Ask what the account was charged, and send that as the
+   * settlement amount in the account's currency, with the foreign amount as the original one.
+   * `details` has both currency codes: `accountCurrency` and `transactionCurrency`.
+   */
+  ACCOUNT_AMOUNT_REQUIRED: 'account_amount_required',
   /** The transaction is EXPIRED (the bank retracted it): no money moved, so it cannot be funded. */
   TRANSACTION_EXPIRED: 'transaction_expired',
   /**

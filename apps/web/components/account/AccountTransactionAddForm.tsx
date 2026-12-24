@@ -33,6 +33,7 @@ import { Text } from "@/components/ui/Typography";
 import {
   createTransactionFormSchema,
   type TransactionFormValues,
+  withChargedAmount,
 } from "@/lib/account/transaction-form-schema";
 import { createNewMerchantSelection } from "@/lib/account/transaction-merchant";
 import { transactionTemplatePrefill } from "@/lib/account/transaction-template";
@@ -55,12 +56,15 @@ import { TransactionTemplatesMenu } from "./TransactionTemplatesMenu";
 
 interface AccountTransactionAddFormProps {
   accounts: Account[];
+  /** The currencies no exchange rate joins, once the server has said so: ask what was charged. */
+  chargeRequired?: { accountCurrency: string; transactionCurrency: string };
   ocrData?: TransactionOCRInfo;
   onSubmit: (data: TransactionFormValues) => void;
 }
 
 const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   accounts,
+  chargeRequired,
   ocrData,
   onSubmit,
 }) => {
@@ -95,6 +99,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
           ? `[NewMerchant]-${ocrData.transactionMerchantName}`
           : undefined,
       transactionMerchantName: ocrData?.transactionMerchantName ?? "",
+      chargedAmount: undefined,
       hasOriginalAmount: false,
       originalAmount: undefined,
       originalCurrencyId: undefined,
@@ -290,19 +295,38 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
 
   const isCurrencyUnread =
     !!ocrData && !ocrData.settlementCurrencyId && !hasOwnCurrency;
-  // A manual account's balance adds the amount unconverted; a bank account's is the bank's own.
-  const isCountedUnconverted =
-    formAccount?.source === "manual" &&
-    accountCurrency !== undefined &&
-    !!selectedCurrency &&
-    selectedCurrency !== accountCurrency.currencyKey.toString();
+  // Asked only while the entry is still in the two currencies the server found no rate for.
+  const chargedCurrency =
+    chargeRequired &&
+    accountCurrency?.code === chargeRequired.accountCurrency &&
+    configsData?.currencies.find(
+      (currency) => currency.currencyKey.toString() === selectedCurrency,
+    )?.code === chargeRequired.transactionCurrency
+      ? accountCurrency
+      : undefined;
+
+  const submit = (values: TransactionFormValues) => {
+    if (!chargedCurrency) {
+      onSubmit({ ...values, chargedAmount: undefined });
+      return;
+    }
+    if (values.chargedAmount === undefined) {
+      form.setError(
+        "chargedAmount",
+        { message: t("invalid-amount") },
+        { shouldFocus: true },
+      );
+      return;
+    }
+    onSubmit(withChargedAmount(values, chargedCurrency.currencyKey.toString()));
+  };
 
   return (
     <>
       <Form {...form}>
         <FormContent
           className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(submit)}
           id="add-account-transaction-form"
         >
           {!ocrData ? (
@@ -457,17 +481,42 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                   {t("receipt-currency-unread")}
                 </FormDescription>
               ) : null}
-              {isCountedUnconverted ? (
-                <FormDescription className="mt-2">
-                  {t("transaction-currency-not-account", {
-                    currency: accountCurrency.code,
-                  })}
-                </FormDescription>
-              ) : null}
               <FormMessage role="alert" />
             </FormItem>
           )}
         />
+        {chargedCurrency && chargeRequired ? (
+          <FormField
+            control={form.control}
+            name="chargedAmount"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>
+                  {t("transaction-charged-amount", {
+                    currency: chargedCurrency.code,
+                  })}
+                </FormLabel>
+                <FormControl>
+                  <MoneyInput
+                    type="tel"
+                    step="0.01"
+                    min="0"
+                    autoFocus
+                    {...field}
+                    onEvaluated={field.onChange}
+                  />
+                </FormControl>
+                <FormDescription className="mt-2">
+                  {t("transaction-charged-amount-help", {
+                    account: chargedCurrency.code,
+                    currency: chargeRequired.transactionCurrency,
+                  })}
+                </FormDescription>
+                <FormMessage role="alert" />
+              </FormItem>
+            )}
+          />
+        ) : null}
         <FormField
           control={control}
           name="categoryId"

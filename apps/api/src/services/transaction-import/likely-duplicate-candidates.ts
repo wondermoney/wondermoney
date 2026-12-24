@@ -46,20 +46,27 @@ export async function findLikelyDuplicateCandidates(
   for (let start = 0; start < amounts.length; start += AMOUNT_BATCH_SIZE) {
     const ranges = amounts.slice(start, start + AMOUNT_BATCH_SIZE).map((amount) => ({ $gte: subtractMoney(amount, HALF_CENT), $lte: addMoney(amount, HALF_CENT) }));
     const where = {
-      $or: ranges.flatMap((range) => [{ settlementAmount: range }, { editedSettlementAmount: range }]),
+      $or: ranges.flatMap((range) => [{ settlementAmount: range }, { editedSettlementAmount: range }, { originalAmount: range }]),
       accountKey: account.accountKey,
       deletedAt: null,
       tenantKey: scope.tenantKey,
       transactionDate: { $gte: from, $lt: to },
     } as FilterQuery<Transaction>;
-    const transactions = await em.find(Transaction, excludeExpired(where), { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const transactions = await em.find(Transaction, excludeExpired(where), { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['originalCurrencyKey', 'settlementCurrencyKey', 'transactionMerchantKey'] });
     for (const transaction of transactions) found.set(transaction.transactionKey, transaction);
   }
-  return [...found.values()].map((transaction) => ({
-    amounts: [transaction.settlementAmount, transaction.editedSettlementAmount].filter((amount): amount is number => typeof amount === 'number'),
-    currency: transaction.settlementCurrencyKey?.code ?? account.currencyKey.code,
-    date: transaction.transactionDate ?? null,
-    name: transaction.transactionMerchantKey?.name ?? transaction.description ?? transaction.descriptionDirty ?? null,
-    transactionKey: transaction.transactionKey,
-  }));
+  return [...found.values()].flatMap((transaction) => {
+    const candidate = {
+      date: transaction.transactionDate ?? null,
+      name: transaction.transactionMerchantKey?.name ?? transaction.description ?? transaction.descriptionDirty ?? null,
+      transactionKey: transaction.transactionKey,
+    };
+    const settled = transaction.settlementCurrencyKey?.code ?? account.currencyKey.code;
+    const original = transaction.originalCurrencyKey?.code;
+    return [
+      { ...candidate, amounts: [transaction.settlementAmount, transaction.editedSettlementAmount].filter((amount): amount is number => typeof amount === 'number'), currency: settled },
+      // A purchase in another currency is known by that amount too: the file may state it.
+      ...(original && original !== settled && transaction.originalAmount != null ? [{ ...candidate, amounts: [transaction.originalAmount], currency: original }] : []),
+    ];
+  });
 }

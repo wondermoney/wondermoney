@@ -62,6 +62,31 @@ describe('manual transaction screen', () => {
     expect(onRetryMetadata).toHaveBeenCalledTimes(1)
   })
 
+  it('asks what the account was charged when no rate converts the amount, and sends both amounts', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined)
+    const { view, rerender } = await renderScreen({ onSubmit, currencies: [...baseProps.currencies, { currencyKey: 150, code: 'USD', description: 'US Dollar' }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await fillAmount(view)
+    await choose(view, 'Settlement currency', /USD/)
+    await choose(view, 'Existing merchant', 'Cafe')
+    expect(view.queryByLabelText('Amount charged in EUR')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+
+    await rerender({ outcome: 'charged-amount' })
+    expect(view.getByText(/There is no exchange rate for this date/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await rerender({ outcome: null })
+
+    expect(view.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), '11.20')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ settlementAmount: '11.20', settlementCurrencyId: '151', originalAmount: '12.50', originalCurrencyId: '150' }),
+    }))
+  })
+
   it('selects the default transaction type once its metadata loads', async () => {
     const { view, rerender } = await renderScreen({ types: [], loading: true })
     await rerender({ types: baseProps.types, loading: false })

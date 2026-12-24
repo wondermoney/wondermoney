@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { writeEndpoint } from '@/lib/api/runtime-schema'
 
+import { type ChargedAmount, freezeAmounts } from './manual-transaction-contract'
+
 const positiveId = z.number().int().positive()
 
 /** Mirrors core/api's OCR_UPLOAD_ALLOWED_MIME_TYPES (middleware/multer.ts) and the 5 MB
@@ -45,6 +47,7 @@ export type ConfirmTransactionOcrDraft = Readonly<{
   transactionDate: string
   settlementAmount: string
   settlementCurrencyId: number
+  charged?: ChargedAmount
   existingMerchantId?: number | null
   newMerchantName?: string
   categoryId?: number | null
@@ -59,6 +62,8 @@ export type FrozenConfirmTransactionOcr = Readonly<{
     transactionDate: string
     settlementAmount: string
     settlementCurrencyId: number
+    originalAmount?: string
+    originalCurrencyId?: string
     transactionMerchantId?: number
     transactionMerchantName?: string
     categoryIds?: number[]
@@ -67,10 +72,6 @@ export type FrozenConfirmTransactionOcr = Readonly<{
 }>
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-const unsignedPositiveAmount = z.string().trim().regex(/^(?:\d+\.?\d*|\.\d+)$/).refine((value) => {
-  const amount = Number(value)
-  return Number.isFinite(amount) && amount > 0
-})
 const boundedName = z.string().trim().min(1).max(200)
 
 const todayDateOnly = (now: Date): string => {
@@ -97,8 +98,7 @@ export function freezeConfirmTransactionOcr(draft: ConfirmTransactionOcrDraft, n
   const transactionTypeId = positiveId.parse(draft.transactionTypeId)
   const transactionDate = parseTransactionOcrDate(draft.transactionDate, now)
   if (transactionDate === null) throw new Error('Transaction date must be a real, nonfuture date.')
-  const settlementAmount = unsignedPositiveAmount.parse(draft.settlementAmount)
-  const settlementCurrencyId = positiveId.parse(draft.settlementCurrencyId)
+  const amounts = freezeAmounts({ amount: draft.settlementAmount, currencyId: draft.settlementCurrencyId }, draft.charged)
   const existingMerchantId = draft.existingMerchantId == null ? null : positiveId.parse(draft.existingMerchantId)
   const newMerchantName = draft.newMerchantName?.trim() ?? ''
   const merchant = existingMerchantId !== null
@@ -118,8 +118,7 @@ export function freezeConfirmTransactionOcr(draft: ConfirmTransactionOcrDraft, n
       accountId,
       transactionTypeId,
       transactionDate,
-      settlementAmount,
-      settlementCurrencyId,
+      ...amounts,
       ...merchant,
       ...(categoryId === null ? {} : { categoryIds: [categoryId] }),
       ...(description ? { description } : {}),

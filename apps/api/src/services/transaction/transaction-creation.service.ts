@@ -17,14 +17,15 @@ import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { linkTags, resolveTags } from '@service/tag/tag.service';
-import { accumulateChain, isBankLinkedAccount, loadChainRows, SETTLED_TRANSACTION_STATUSES, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accumulateChain, chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, SETTLED_TRANSACTION_STATUSES, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { settleInAccountCurrency } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { signTransactionAmount } from '@service/transaction/transaction-direction';
 import { transactionMerchantService } from '@service/transaction/transaction-merchant.service';
 import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
-import { ConflictError, InternalServerError, NotFoundError } from '@utils/errors';
+import { ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnprocessableEntityError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney } from '@utils/money';
 
@@ -126,6 +127,10 @@ class TransactionCreationService {
         if (account.closed) throw new ConflictError('This account is closed');
         await this.calculateAndSetBalance(em, prepared.transaction, account);
         await em.persist(prepared.transaction).flush();
+        // The bank's balance already counts what the account did, this row included, so the rows on
+        // both sides of it are placed back from that balance now, as the next sync would. An account
+        // moved from GoCardless keeps the balances recorded then: its syncs place the later rows.
+        if (isBankLinkedAccount(account) && account.balance != null && !account.legacyBankHistoryThrough) await recalculateChainFromAccountBalance(em, account);
       });
 
       // Phase 9: Link the resolved category and update the merchant→category signals
@@ -268,7 +273,11 @@ class TransactionCreationService {
   }
 
   /**
-   * Phase 3: Set currencies and calculate amounts, signed by the transaction type's direction
+   * Phase 3: Set currencies and calculate amounts, signed by the transaction type's direction.
+   *
+   * An amount in another currency than the account's is settled in the account's, at the day's
+   * rate (`foreign-settlement.service.ts`). With no rate only the person knows what they were
+   * charged: 422 `account_amount_required`, and nothing is stored.
    */
   private async setCurrencyAndAmounts(
     transaction: Transaction,
@@ -303,6 +312,16 @@ class TransactionCreationService {
     // In the owner's currency, like the account's other rows and its balance in that currency.
     const userCurrency = prepared.owner.currencyKey;
     transaction.appuserCurrencyKey = userCurrency;
+
+    if (transactionCurrency.currencyKey !== prepared.account.currencyKey.currencyKey) {
+      if (await settleInAccountCurrency(DI.em, transaction, prepared.account.currencyKey, rateScope(prepared.appUserTenant.tenantKey))) return;
+      const { code: accountCurrency } = prepared.account.currencyKey;
+      throw new UnprocessableEntityError(
+        `No exchange rate from ${transactionCurrency.code} to ${accountCurrency} for this date. Send the amount charged in ${accountCurrency}, and the ${transactionCurrency.code} amount as the original one`,
+        ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED,
+        { accountCurrency, transactionCurrency: transactionCurrency.code },
+      );
+    }
 
     // Through the one rate resolver: with no rate, no converted amount is stored (`missing`).
     const converted = await convertWithStatus(DI.em, transaction.settlementAmount, transactionCurrency, userCurrency, data.transactionDate, rateScope(prepared.appUserTenant.tenantKey));
@@ -452,10 +471,10 @@ class TransactionCreationService {
       logger.debug('Handling older transaction scenario');
 
       return {
-        appuserCurrencyBalance: firstNewer.fxStatus != null && (firstNewer.appuserCurrencyBalance == null || firstNewer.appuserSettlementAmount == null)
+        appuserCurrencyBalance: firstNewer.fxStatus != null && (firstNewer.appuserCurrencyBalance == null || chainAppuserAmount(firstNewer) == null)
           ? null
           : (firstNewer.appuserCurrencyBalance ?? 0) - (firstNewer.appuserSettlementAmount ?? 0),
-        balance: (firstNewer.balance ?? 0) - (firstNewer.settlementAmount ?? 0),
+        balance: (firstNewer.balance ?? 0) - (chainAccountAmount(firstNewer) ?? 0),
       };
     }
 
