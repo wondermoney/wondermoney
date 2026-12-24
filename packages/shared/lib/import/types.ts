@@ -57,6 +57,21 @@ export type ImportDecision = (typeof IMPORT_DECISIONS)[number];
 export const IMPORT_SESSION_STATUSES = ['waiting_for_upload', 'parsing', 'needs_mapping', 'ready', 'importing', 'succeeded', 'partial', 'failed', 'cancelled', 'expired'] as const;
 export type ImportSessionStatus = (typeof IMPORT_SESSION_STATUSES)[number];
 
+/**
+ * An id that another transaction may have too, with the one that is the row's alone. Only the
+ * account's stored transactions settle which of the two the row is known by, so the import picks
+ * {@link NormalizedImportRow.externalId} from them.
+ * - `date-amount`: a bank parser's id, the same for every row with that date and amount. Rows are
+ *   told apart by description.
+ * - `reference`: a statement's entry number, which a bank may start again in its next file. Rows
+ *   are told apart by date and amount.
+ */
+export interface SharedImportIdentity {
+  basis: 'date-amount' | 'reference';
+  id: string;
+  ownId: string;
+}
+
 /** One transaction as the file states it, whatever the format. */
 export interface NormalizedImportRow {
   /** Signed: negative is money leaving the account. */
@@ -92,6 +107,8 @@ export interface NormalizedImportRow {
   /** The amount in the currency it was charged in, when that differs (a card payment abroad). */
   originalAmount?: number;
   originalCurrency?: string;
+  /** Set when another transaction may have the row's id too. */
+  sharedIdentity?: SharedImportIdentity;
   /** Which account in the file the row belongs to, when the file holds several. */
   sourceAccountLabel?: string;
   /**

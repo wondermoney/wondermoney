@@ -12,6 +12,7 @@ export {
   type SpreadsheetLimits,
   UnsupportedSpreadsheetError,
 } from './parsers/excel-to-json';
+export { bankRowText, OWN_ID_SEPARATOR } from './parsers/banks/repeated-rows';
 export * from './parsers/banks/types';
 
 export { default as getBrokerParser } from './parsers/brokers';
