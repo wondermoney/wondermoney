@@ -49,20 +49,15 @@ test("a recent transaction with no rate shows its original amount, not one label
   assert.ok(screen.getByRole("button", { name: /^Not converted\./ }));
 });
 
-test("a row with a merchant leads with its avatar; a row without keeps the category tile", () => {
+test("a row starts with its day and names its category; one without a category says so", () => {
   const { container } = render(
     <NextIntlClientProvider locale="en" messages={commonMessages}>
       <TransactionsList
         transactions={[
           transaction({
-            transactionKey: 1,
-            transactionMerchantKey: {
-              transactionMerchantKey: 9,
-              name: "Starbucks",
-              website: null,
-              logoUrl: null,
-              resolvedLogoUrl: null,
-            },
+            appuserTransactionCategories: [
+              { name: "FOOD", icon: "cooking-pot", bgColor: "#99f6e4" },
+            ] as Transaction["appuserTransactionCategories"],
           }),
           transaction({ transactionKey: 2 }),
         ]}
@@ -70,9 +65,30 @@ test("a row with a merchant leads with its avatar; a row without keeps the categ
     </NextIntlClientProvider>,
   );
 
-  const avatars = container.querySelectorAll("[data-merchant-avatar]");
-  assert.equal(avatars.length, 1);
-  assert.equal(avatars[0].textContent, "S");
-  assert.match(container.textContent ?? "", /Starbucks/);
-  assert.match(container.textContent ?? "", /Tokyo hotel/);
+  const rows = screen.getAllByRole("listitem");
+  assert.match(rows[0].textContent ?? "", /^2 Nov/);
+  assert.ok(rows[0].querySelector(".category-tile"));
+  assert.match(rows[1].textContent ?? "", /Uncategorized/);
+  assert.equal(container.querySelectorAll(".category-tile").length, 1);
+});
+
+test("money in carries its plus, money out its minus", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <TransactionsList
+        transactions={[
+          transaction({ fxStatus: "exact", appuserSettlementAmount: 2000 }),
+          transaction({
+            transactionKey: 2,
+            fxStatus: "exact",
+            appuserSettlementAmount: -35,
+          }),
+        ]}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  const rows = screen.getAllByRole("listitem");
+  assert.match(rows[0].textContent ?? "", /\+€2,000\.00/);
+  assert.match(rows[1].textContent ?? "", /−€35\.00/);
 });

@@ -10,6 +10,7 @@ import {
   balanceSheet,
   cashflowScale,
   measureGeometry,
+  monthBars,
   monthComparisonRange,
   monthSummary,
   netWorthChanges,
@@ -608,4 +609,26 @@ test("a carry from last month moves what is left and what counts as over plan", 
   const summary = monthSummary(rows, "EUR");
   close(summary.planned, 150, "planned");
   close(summary.left, 5, "left");
+});
+
+test("month bars share one scale, with a short month below the line and this month marked", () => {
+  const { zero, bars } = monthBars(
+    [
+      { date: "2026-12-01T00:00:00.000Z", amount: 100 },
+      { date: "2026-10-01T00:00:00.000Z", amount: 300 },
+      { date: "2026-11-01T00:00:00.000Z", amount: -100 },
+    ],
+    new Date(2026, 11, 24),
+  );
+
+  // 400 from the best month to the worst: three quarters of the plot is above zero.
+  assert.equal(zero, 75);
+  assert.deepEqual(
+    bars.map((bar) => [bar.date.slice(0, 7), bar.size, bar.current]),
+    [
+      ["2026-10", 75, false],
+      ["2026-11", 25, false],
+      ["2026-12", 25, true],
+    ],
+  );
 });

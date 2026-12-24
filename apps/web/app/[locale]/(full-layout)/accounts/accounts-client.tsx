@@ -3,10 +3,7 @@
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
-  Landmark,
   Plus,
-  TrendingDown,
-  TrendingUp,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -24,18 +21,26 @@ import AccountTransactionImportModal from "@/components/account/AccountTransacti
 import BankAccountSyncStatusBanner from "@/components/account/BankAccountSyncStatusBanner";
 import BankConnectionResultNotice from "@/components/account/BankConnectionResultNotice";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
-import MetricsCards from "@/components/account/MetricsCards";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import TransactionsList from "@/components/account/TransactionsList";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { AccountsOnboarding } from "@/components/onboarding/AccountsOnboarding";
 import { Amount } from "@/components/ui/Amount";
+import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { Link } from "@/components/ui/Link";
-import { StatCardsSkeleton } from "@/components/ui/PageSkeleton";
-import { Section } from "@/components/ui/RuledSection";
+import { MonthBars } from "@/components/ui/MonthBars";
+import {
+  LEAD_CHART_CLASS,
+  LeadChange,
+  LeadFigure,
+  LeadStat,
+  PageLead,
+} from "@/components/ui/PageLead";
+import { RowsSkeleton, Section, SectionRow } from "@/components/ui/RuledSection";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
@@ -64,9 +69,7 @@ import {
   getFirstRunStepRoute,
 } from "@/lib/onboarding/firstRunOnboarding";
 import { serverSeed } from "@/lib/query/server-seed";
-import { cn } from "@/lib/utils";
 import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useHydrated } from "@/lib/utils/useHydrated";
 
 import {
@@ -74,15 +77,23 @@ import {
   getAccountsTimeframeRange,
 } from "./accounts-timeframe";
 
-// Code-split heavy chart components
-const AccountsCashflowChart = dynamic(
-  () => import("@/components/account/AccountsCashflowChart"),
-  { loading: () => <Spinner /> },
-);
+// Code-split: the chart library is heavy.
 const AccountBalanceChart = dynamic(
   () => import("@/components/account/AccountBalanceChart"),
-  { loading: () => <Spinner /> },
+  { loading: () => <Skeleton className={LEAD_CHART_CLASS} /> },
 );
+
+/** The change beside the total names the period it is over. */
+const CHANGE_LABELS = {
+  "1M": "accounts-overview-lead.change-1m",
+  "3M": "accounts-overview-lead.change-3m",
+  "6M": "accounts-overview-lead.change-6m",
+  YTD: "accounts-overview-lead.change-ytd",
+  "1Y": "accounts-overview-lead.change-1y",
+} as const;
+
+/** A year of bars is the most the column can hold. */
+const MONTHS_SHOWN = 12;
 
 interface AccountsClientProps {
   serverRenderedAt: number;
@@ -196,7 +207,6 @@ export default function AccountsClient({
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [pendingCsvImport, setPendingCsvImport] = useState(false);
   const [isRecoveryCsvImport, setIsRecoveryCsvImport] = useState(false);
-  const formatCurrency = useFormatCurrency();
 
   const onAddSyncAccountClick = () => {
     setAccountAddModalIsOpen(false);
@@ -407,35 +417,33 @@ export default function AccountsClient({
     : null;
 
   const accountsFreshness = getAggregateFreshness(accountsData?.accounts);
+  const accountCount = accountsData?.accounts?.length ?? 0;
+  const isLoadingMetrics =
+    isLoadingAccountsMetricsData && !isAccountsMetricsPlaceholderData;
+
+  // The newest months first from the API; the bars read left to right.
+  const cashflowMonths = [...(accountsCashflowData?.cashflow ?? [])]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-MONTHS_SHOWN);
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-10 lg:gap-12">
-      {/* Header row */}
-      <div className="flex items-center justify-between gap-2 md:items-start">
-        <div>
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-h-11 items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h1 className="text-foreground text-base font-medium">
-              <span className="sm:hidden">{t("accounts")}</span>
-              <span className="hidden sm:inline">{t("accounts-overview")}</span>
+              {t("navigation.accounts")}
             </h1>
             <span className="hidden sm:inline-flex">
               <AccountsOnboarding />
             </span>
           </div>
-          {/* No subtitle. It read "This is a summary of your accounts,
-              including balance growth, latest transactions and insights" —
-              a description of what the page already shows, above the page
-              showing it. § 9's subtitle rule, applied per route rather than
-              swept: Goals keeps its line, because "set aside budgeted money"
-              explains the envelope concept the feature rests on. */}
-        </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <TimeframeSelect
-            timeframes={timeframes}
-            timeframe={timeframe}
-            setTimeframe={(value) => setTimeframe(value as AccountsTimeframe)}
-          />
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <TimeframeSelect
+              timeframes={timeframes}
+              timeframe={timeframe}
+              setTimeframe={(value) => setTimeframe(value as AccountsTimeframe)}
+            />
             {hasEditableAccounts ? (
               <AccountTransactionImportModal
                 isOpen={isImportModalOpen}
@@ -468,220 +476,219 @@ export default function AccountsClient({
                 }
               />
             ) : null}
-            <AccountAddModal
-              isOpen={accountAddModalIsOpen}
-              setOpen={setAccountAddModalIsOpen}
-              onAddSyncAccountClick={onAddSyncAccountClick}
-              onAddOfflineAccountClick={onAddOfflineAccountClick}
-              trigger={
-                <ToolbarAction
-                  variant="outline"
-                  label={t("add-account")}
-                  icon={<Landmark className="size-4" />}
-                />
-              }
-            />
           </div>
         </div>
-      </div>
 
-      {/* Alerts */}
-      {recoveryBanner}
+        {recoveryBanner}
 
-      {/* Lead: the total balance, then the period's flows as a ruled stat row. */}
-      <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-col sm:gap-8">
-        <div className="min-w-0">
-          <p className="text-muted-foreground sm:text-foreground text-xs sm:text-base sm:font-medium">
-            {t("total-balance")}
-          </p>
-          {/* `flex-wrap`, and the delta group cannot shrink: without either, at
-            320px the 3xl figure took the full line and the change printed on
-            top of it. The figure goes through <Amount> so a missing total is
-            an em-dash with the reason beneath, rather than a sentence sitting
-            in the slot where a number belongs. § 9 rules 1, 3 and 5. */}
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Amount
-              value={totalBalance}
-              currency={balanceCurrency}
-              className="font-mono text-xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl"
-            />
-            {totalBalance !== null && netChange !== null && netChange !== 0 && (
-              <div className="flex min-w-0 flex-wrap items-center gap-1">
-                {netChange > 0 ? (
-                  <TrendingUp className="text-success-text h-3.5 w-3.5" />
-                ) : (
-                  <TrendingDown className="text-destructive-text h-3.5 w-3.5" />
-                )}
-                <Amount
-                  value={netChange}
-                  currency={metricsCurrency}
-                  tone="delta"
-                  signed
-                  className="font-mono text-xs font-medium sm:text-sm"
-                />
-                <span className="text-muted-foreground text-xs">
-                  {t("vs-previous-period")}
-                </span>
+        <PageLead
+          figure={
+            <LeadFigure value={totalBalance} currency={balanceCurrency} />
+          }
+          stats={
+            isLoadingMetrics ? (
+              <div className="flex gap-8" aria-hidden="true">
+                <Skeleton className="h-12 w-28" />
+                <Skeleton className="h-12 w-28" />
               </div>
-            )}
+            ) : metricsAgg ? (
+              <>
+                <LeadStat label={t("inflow")}>
+                  <Amount
+                    value={metricsAgg.inflowCurrent}
+                    currency={metricsCurrency}
+                  />
+                </LeadStat>
+                <LeadStat label={t("outflow")}>
+                  <Amount
+                    value={metricsAgg.outflowCurrent}
+                    currency={metricsCurrency}
+                  />
+                </LeadStat>
+                <LeadStat label={t("accounts-overview-lead.saved")}>
+                  <Amount
+                    value={metricsAgg.inflowCurrent - metricsAgg.outflowCurrent}
+                    currency={metricsCurrency}
+                  />
+                </LeadStat>
+              </>
+            ) : null
+          }
+          aside={
+            <section aria-label={t("balance-growth")}>
+              {balanceChart.isLoading ? (
+                <Skeleton className={LEAD_CHART_CLASS} aria-hidden="true" />
+              ) : balanceChart.isError ? (
+                // A failed request is not an empty chart: say so, and offer to try again.
+                <DataLoadError
+                  error={balanceChart.error}
+                  onRetry={() => void balanceChart.refetch()}
+                />
+              ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
+                // Every account counts on every day, one with no row in the period at its balance,
+                // and today at the balance the list shows: the line ends on the figure beside it.
+                <AccountBalanceChart
+                  compact
+                  className={`${LEAD_CHART_CLASS} aspect-auto w-full`}
+                  currencyCode={balanceChart.data.currencyCode}
+                  points={balanceChart.data.points}
+                />
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  {t("empty-chart-description")}
+                </p>
+              )}
+              {/* An account no rate converts is left out of every point, and named here. */}
+              <UnconvertedAmountsNotice
+                className="mt-3"
+                completeness={balanceChart.data?.completeness}
+              />
+            </section>
+          }
+        >
+          {/* A total summed from bank connections says how old it is: as old as its
+              oldest sync, because it is only as current as its stalest account. */}
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span>
+              {t("accounts-overview-lead.count", { count: accountCount })}
+            </span>
+            {accountsFreshness ? (
+              <DataProvenance
+                className="text-sm"
+                updatedAt={clampSyncedAt(accountsFreshness.oldestSyncedAt)}
+                isStale={accountsFreshness.isStale}
+                errorLabel={
+                  accountsFreshness.hasError
+                    ? t("provenance-balances-stale")
+                    : undefined
+                }
+                label={(time) => t("provenance-balances-updated", { time })}
+              />
+            ) : null}
           </div>
+          {totalBalance !== null &&
+          netChange !== null &&
+          netChange !== 0 &&
+          timeframe !== "ALL" ? (
+            <LeadChange value={netChange} currency={metricsCurrency}>
+              {t(CHANGE_LABELS[timeframe])}
+            </LeadChange>
+          ) : null}
           {totalCompleteness && !totalCompleteness.isComplete ? (
             <UnconvertedAmountsNotice
-              className="mt-1 text-xs"
+              className="text-xs"
               completeness={totalCompleteness}
               scope="total"
             />
           ) : totalBalance === null ? (
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-muted-foreground text-xs">
               {t("total-balance-incomplete")}
             </p>
           ) : null}
-        </div>
-
-        {/* Metrics */}
-        <section className="max-sm:contents">
-          {/* A skeleton in the cards' own shape, not a 96px box with a spinner
-            in it — the spinner told you nothing and then reflowed the page
-            when it stopped. § 9. */}
-          {isLoadingAccountsMetricsData && !isAccountsMetricsPlaceholderData ? (
-            <StatCardsSkeleton />
-          ) : accountsMetricsData?.metrics &&
-            accountsMetricsData.metrics.length > 0 ? (
-            <MetricsCards
-              compactOnMobile
-              className="max-sm:contents max-sm:[&>*]:col-span-1 max-sm:[&>:last-child:nth-child(odd)]:col-span-1"
-              comparePeriods={timeframe !== "ALL"}
-              completeness={accountsMetricsData.completeness}
-              metrics={accountsMetricsData.metrics}
-              userCurrency={metricsCurrency}
+          {isLoadingMetrics ? null : (
+            <UnconvertedAmountsNotice
+              className="text-xs"
+              completeness={accountsMetricsData?.completeness}
             />
-          ) : (
-            <p className="text-muted-foreground text-sm">{t("no-metrics")}</p>
           )}
-        </section>
+        </PageLead>
       </div>
 
-      {/* Spending by category: follows the member filter, its control in the section's head. */}
-      <div className="max-sm:order-1">
-        <AccountsCategorySpending fromDate={fromDate} toDate={toDate} />
-      </div>
-
-      {/* Balance chart */}
-      <Section
-        className="max-sm:order-1"
-        id="balance-growth-heading"
-        title={t("balance-growth")}
-      >
-        <div>
-          {balanceChart.isLoading ? (
-            <div className="flex h-75 items-center justify-center">
-              <Spinner />
-            </div>
-          ) : balanceChart.isError ? (
-            // A failed request is not an empty chart: say so, and offer to try again.
-            <DataLoadError
-              error={balanceChart.error}
-              onRetry={() => void balanceChart.refetch()}
-            />
-          ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
-            // Every account counts on every day, one with no row in the period at its balance, and
-            // today at the balance the list shows: the line ends on the Total balance above.
-            <AccountBalanceChart
-              currencyCode={balanceChart.data.currencyCode}
-              points={balanceChart.data.points}
-            />
-          ) : (
-            <div className="flex h-50 items-center justify-center">
-              <p className="text-muted-foreground text-sm">
-                {t("empty-chart-description")}
-              </p>
-            </div>
-          )}
-          {/* An account no rate converts is left out of every point, and named here. */}
-          <UnconvertedAmountsNotice
-            className="mt-3"
-            completeness={balanceChart.data?.completeness}
-          />
-        </div>
-      </Section>
-
-      {/* Accounts + Transactions grid */}
-      <div className="grid gap-10 lg:grid-cols-5 lg:gap-12">
-        {/* Accounts list */}
-        <div className="min-w-0 lg:col-span-2">
-          <Section id="accounts-list-heading" title={t("accounts")}>
+      <SectionRow>
+        <div className="flex flex-col gap-12">
+          <Section
+            id="accounts-list-heading"
+            title={t("accounts-overview-lead.balances")}
+            aside={
+              <AccountAddModal
+                isOpen={accountAddModalIsOpen}
+                setOpen={setAccountAddModalIsOpen}
+                onAddSyncAccountClick={onAddSyncAccountClick}
+                onAddOfflineAccountClick={onAddOfflineAccountClick}
+                trigger={
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 max-sm:min-h-11"
+                  >
+                    {t("add-account")}
+                  </Button>
+                }
+              />
+            }
+          >
             <AccountsList
               accounts={accountsData?.accounts ?? []}
               completeness={totalCompleteness}
               currencyCode={accountsData?.currencyCode}
               totalBalance={accountsData?.totalBalance}
+              showTotal={false}
             />
           </Section>
-        </div>
 
-        {/* Recent transactions */}
-        <div className="min-w-0 lg:col-span-3">
           <Section
-            id="last-transactions-heading"
-            title={t("last-transactions")}
+            id="cashflow-heading"
+            title={t("accounts-overview-lead.left-over")}
             aside={
-              <Link
-                href="/accounts/transactions"
-                className="text-primary text-sm font-medium no-underline hover:underline"
-              >
-                {t("view-all")}
-              </Link>
+              cashflowMonths.length > 1
+                ? t("accounts-overview-lead.last-months", {
+                    count: cashflowMonths.length,
+                  })
+                : null
             }
           >
-            {isLoadingTransactions ? (
-              <div className="flex h-50 items-center justify-center">
-                <Spinner />
-              </div>
-            ) : transactionsData?.transactions &&
-              transactionsData.transactions.length > 0 ? (
-              <TransactionsList transactions={transactionsData.transactions} />
+            {isLoadingAccountsCashflowData &&
+            !isAccountsCashflowPlaceholderData ? (
+              <Skeleton className="h-44" aria-hidden="true" />
+            ) : cashflowMonths.length > 0 ? (
+              <MonthBars
+                months={cashflowMonths}
+                currency={accountsCashflowData?.completeness?.currencyCode}
+                today={new Date()}
+                label={t("accounts-overview-lead.left-over")}
+              />
             ) : (
-              <div className="flex h-50 items-center justify-center px-4 text-center">
-                <div className="flex flex-col items-center gap-3">
-                  <p className="text-muted-foreground text-sm">
-                    {t("empty-transactions-description")}
-                  </p>
-                  {hasEditableAccounts ? (
-                    <FirstTransactionsActions
-                      onAdd={openAddManualTransactionModal}
-                      onImport={() => setIsImportModalOpen(true)}
-                    />
-                  ) : null}
-                </div>
-              </div>
-            )}
-          </Section>
-        </div>
-      </div>
-
-      {/* Cashflow chart */}
-      <Section id="cashflow-heading" title={t("cashflow")}>
-        <div>
-          {isLoadingAccountsCashflowData &&
-          !isAccountsCashflowPlaceholderData ? (
-            <div className="flex h-75 items-center justify-center">
-              <Spinner />
-            </div>
-          ) : accountsCashflowData?.cashflow &&
-            accountsCashflowData.cashflow.length > 0 ? (
-            <AccountsCashflowChart
-              currencyCode={accountsCashflowData.completeness?.currencyCode}
-              data={accountsCashflowData.cashflow}
-            />
-          ) : (
-            <div className="flex h-50 items-center justify-center">
               <p className="text-muted-foreground text-sm">
                 {t("empty-chart-description")}
               </p>
+            )}
+          </Section>
+        </div>
+
+        <Section
+          id="last-transactions-heading"
+          title={t("last-transactions")}
+          aside={
+            <Link
+              href="/accounts/transactions"
+              className="text-primary text-sm font-medium no-underline hover:underline"
+            >
+              {t("all-transactions")}
+            </Link>
+          }
+        >
+          {isLoadingTransactions ? (
+            <RowsSkeleton rows={8} />
+          ) : transactionsData?.transactions &&
+            transactionsData.transactions.length > 0 ? (
+            <TransactionsList transactions={transactionsData.transactions} />
+          ) : (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground text-sm">
+                {t("empty-transactions-description")}
+              </p>
+              {hasEditableAccounts ? (
+                <FirstTransactionsActions
+                  onAdd={openAddManualTransactionModal}
+                  onImport={() => setIsImportModalOpen(true)}
+                />
+              ) : null}
             </div>
           )}
-        </div>
-      </Section>
+        </Section>
+      </SectionRow>
+
+      {/* Spending by category: follows the member filter, its control in the section's head. */}
+      <AccountsCategorySpending fromDate={fromDate} toDate={toDate} />
 
       {/* Modals */}
       <AccountAddSyncModal
@@ -697,25 +704,6 @@ export default function AccountsClient({
           setIsRecoveryCsvImport(false);
         }}
       />
-      <footer className="order-last">
-        {/* § 9 rule 6. A total summed from bank connections with no "as of"
-            invites the reader to assume it is live. The timestamp is the
-            *oldest* sync in the set, because the total is only as current as
-            its stalest component. */}
-        {accountsFreshness ? (
-          <DataProvenance
-            className="mt-1.5"
-            updatedAt={clampSyncedAt(accountsFreshness.oldestSyncedAt)}
-            isStale={accountsFreshness.isStale}
-            errorLabel={
-              accountsFreshness.hasError
-                ? t("provenance-balances-stale")
-                : undefined
-            }
-            label={(time) => t("provenance-balances-updated", { time })}
-          />
-        ) : null}
-      </footer>
     </div>
   );
 }

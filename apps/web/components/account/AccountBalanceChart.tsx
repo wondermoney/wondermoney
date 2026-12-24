@@ -28,12 +28,18 @@ interface AccountBalanceChartProps {
   forecast?: { currency: string; points: ForecastPoint[] } | null;
   /** One point per day, oldest first, from the API. */
   points: readonly BalanceSeriesPoint[];
+  /**
+   * The balance alone, sized by `className`, for the lead of an overview: no
+   * daily bars, and an axis short enough to sit beside the figure.
+   */
+  compact?: boolean;
+  className?: string;
 }
 
 const AccountBalanceChart: React.FC<AccountBalanceChartProps> = React.memo(
-  ({ currencyCode, forecast, points }) => {
+  ({ currencyCode, forecast, points, compact = false, className }) => {
     const t = useTranslations();
-    const { formatChartDate } = useChartFormatters();
+    const { formatChartDate, formatChartMonth } = useChartFormatters();
     const formatCurrency = useFormatCurrency();
     const chartData = useMemo(
       () =>
@@ -48,10 +54,13 @@ const AccountBalanceChart: React.FC<AccountBalanceChartProps> = React.memo(
       () =>
         pickDateAxisTicks(
           chartData.map((point) => point.x),
-          6,
+          compact ? 4 : 6,
         ),
-      [chartData],
+      [chartData, compact],
     );
+
+    // Beside the figure, a range of months is dated by month, not by day.
+    const spansMonths = compact && chartData.length > 62;
 
     const chartConfig: ChartConfig = useMemo(
       () => ({
@@ -76,19 +85,25 @@ const AccountBalanceChart: React.FC<AccountBalanceChartProps> = React.memo(
         xKey="x"
         xTicks={xTicks}
         areaKeys={["balance"]}
-        barKeys={["dailyAmount"]}
+        barKeys={compact ? [] : ["dailyAmount"]}
         signedBarKeys={["dailyAmount"]}
         lineKeys={["projectedBalance"]}
         dashedLineKeys={["projectedBalance"]}
         data={chartData}
         config={chartConfig}
-        className="h-[300px] md:h-[400px]"
+        className={className ?? "h-[300px] md:h-[400px]"}
+        showLegend={!compact}
         yFormatter={(value) =>
           formatCurrency(Number(value), currencyCode, {
             maximumFractionDigits: 0,
+            ...(compact ? { notation: "compact" } : {}),
           })
         }
-        xFormatter={(value) => formatChartDate(value as string | number | Date)}
+        xFormatter={(value) =>
+          spansMonths
+            ? formatChartMonth(value as string | number | Date)
+            : formatChartDate(value as string | number | Date)
+        }
         tooltipFormatter={(value, name, item) => (
           <div className="flex w-full items-center justify-between gap-2">
             <div className="flex items-center gap-2">
