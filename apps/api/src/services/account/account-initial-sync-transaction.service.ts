@@ -49,6 +49,7 @@ import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getRe
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
 import deterministicCategorizationService from '@service/transaction/transaction-deterministic-categorization.service';
+import { withAccountsLocked } from '@service/transaction/transaction-lock';
 import { enrichTransactionMetadata, isTransactionMetadataEnrichmentEnabled } from '@service/transaction/transaction-metadata-enrichment.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
@@ -315,9 +316,12 @@ class AccountInitialSyncTransactionService {
           if (!staleBalanceAccountIds.has(account.accountId ?? '') && account.balance != null) {
             // A gap near the migration must never shift the already recorded running balances.
             const firstNewDay = startOfNextUtcDay(historyThrough);
-            const suffix = await loadChainRows(em, account, { transactionDate: { $gte: firstNewDay } });
-            accumulateChain(suffix, openingFromTail(suffix, { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance }));
-            await em.flush();
+            const tail = { appuserCurrencyBalance: accountAppuserTail(account), balance: account.balance };
+            await withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], async (tx) => {
+              const suffix = await loadChainRows(tx, account, { transactionDate: { $gte: firstNewDay } });
+              accumulateChain(suffix, openingFromTail(suffix, tail));
+              await tx.flush();
+            });
           }
         } else if (staleBalanceAccountIds.has(account.accountId ?? '')) {
           // No new balance to anchor on: derive it from the chain already stored.
@@ -325,7 +329,7 @@ class AccountInitialSyncTransactionService {
           if (derived) log.info({ accountId: account.accountId, derived: derived.derived, rewritten: derived.changed }, 'Rebuilt account running-balance chain without a new balance');
         } else {
           if (derivedBalanceReplacedAccountIds.has(account.accountId ?? '')) await this.logDerivedBalanceDrift(em, account, connection, log);
-          const { changed: rewritten } = await recalculateChainFromAccountBalance(em, account);
+          const { changed: rewritten } = await withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], (tx) => recalculateChainFromAccountBalance(tx, account));
           if (rewritten > 0) log.info({ accountId: account.accountId, rewritten }, 'Rebuilt account running-balance chain');
         }
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
@@ -431,7 +435,8 @@ class AccountInitialSyncTransactionService {
       for (const account of refreshedAccounts) account.transactionsRefreshedAt = refreshedAt;
       for (const account of answeredAccounts) account.bankUnavailableSince = undefined;
       try {
-        await em.persist([...answeredAccounts, ...goneAccounts]).flush();
+        const marked = [...answeredAccounts, ...goneAccounts];
+        await withAccountsLocked(em, tenant.tenantKey.tenantKey, marked.map((account) => account.accountKey), (tx) => tx.persist(marked).flush());
       } catch (error) {
         log.warn({ error: sanitizeError(error) }, 'Failed to store account sync markers');
       }
@@ -503,7 +508,7 @@ class AccountInitialSyncTransactionService {
    * bank last gave a balance.
    */
   private async deriveStaleBalance(em: EntityManager, account: Account, tenant: AppuserTenant) {
-    const derived = await deriveChainWithoutProviderBalance(em, account);
+    const derived = await withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], (tx) => deriveChainWithoutProviderBalance(tx, account));
     if (!derived?.derived) return derived;
     account.balance = derived.tail.balance;
     // Until the bank sends a balance again, clients show this one as of `refreshedAt`.
@@ -514,7 +519,7 @@ class AccountInitialSyncTransactionService {
       : { amount: null, fxStatus: FxStatus.MISSING };
     account.appuserCurrencyBalance = converted.amount;
     account.fxStatus = converted.fxStatus;
-    await recalculateChainFromAccountBalance(em, account);
+    await withAccountsLocked(em, tenant.tenantKey.tenantKey, [account.accountKey], (tx) => recalculateChainFromAccountBalance(tx, account));
     return derived;
   }
   private emptyResult(requisitionId: string, requisitionKey: number, appuserRef: number): AccountInitialSyncTransactionsResult { return { accountsFailed: 0, accountsProcessed: 0, accountsTotal: 0, appuserKey: getAppuserKey(appuserRef), failedAccountIds: [], requisitionId, requisitionKey, status: 'failed', transactionsCategorized: 0, transactionsCreated: 0, transactionsFailed: 0, transactionsFetched: 0, transactionsSkipped: 0 }; }

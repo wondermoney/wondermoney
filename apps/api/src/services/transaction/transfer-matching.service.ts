@@ -15,6 +15,7 @@ import { big, roundMoney, toNumber } from '@utils/money';
 
 import { isIncomeCategorySql } from './category-spending';
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockAccountsOf } from './transaction-lock';
 import { recordTransferMatchOutbox } from './transfer-match-outbox';
 
 /**
@@ -356,6 +357,7 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   // change, then reject a plan based on their former dates before creating a newer link audit.
   // Otherwise the later link would hide that edit from the durable date-history check.
   const changedKeys = plan.changes.map((change) => change.transactionKey).sort((a, b) => a - b);
+  await lockAccountsOf(em, input.tenantKey, changedKeys);
   for (let start = 0; start < changedKeys.length; start += KEY_LOOKUP_CHUNK) {
     const current = await em.getConnection().execute<{ transaction_date: Date | null; transaction_key: number }[]>(
       `select transaction_key, transaction_date from "transaction"

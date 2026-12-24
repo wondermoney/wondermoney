@@ -58,11 +58,11 @@ export async function applyUserCategorization(em: EntityManager, input: UserCate
   const { actor, category, freshRows = false, transactions } = input;
   const previousCategories = new Map<number, Category | undefined>();
   const write = async (tx: EntityManager) => {
-    const late = freshRows ? new Map<number, AppuserTransactionCategory>() : await lockForCategorizing(tx, transactions);
+    if (!freshRows) await lockForCategorizing(tx, transactions);
     if (!freshRows) await removeSplitsBeforeCategorizing(tx, transactions, actor.appuserKey, category);
 
     for (const transaction of transactions) {
-      const assignment = transaction.appuserTransactionCategories.getItems()[0] ?? late.get(transaction.transactionKey);
+      const assignment = transaction.appuserTransactionCategories.getItems()[0];
       previousCategories.set(transaction.transactionKey, assignment?.categoryKey);
       if (assignment) {
         assignment.categoryKey = category;
@@ -125,23 +125,21 @@ export async function learnMerchantCategories(em: EntityManager, actor: Appuser,
   for (const { category, merchant } of [...latest.values()].sort(byMerchantThenCategory)) await learnAppuserMerchantCategory(em, actor, merchant, category);
 }
 
-/**
- * Lock the rows being categorized (`transaction-lock.ts`), then read the categories that appeared on
- * them after the caller loaded them without one: the AI's, or a partner's, which this choice replaces.
- */
 function isLater(choice: MerchantCategoryChoice, than: MerchantCategoryChoice): boolean {
   const at = choice.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
   const thanAt = than.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
   return at === thanAt ? choice.transactionKey > than.transactionKey : at > thanAt;
 }
 
-async function lockForCategorizing(tx: EntityManager, transactions: Transaction[]): Promise<Map<number, AppuserTransactionCategory>> {
+/**
+ * Lock the rows being categorized (`transaction-lock.ts`), then read their categories again: since
+ * the caller loaded them the AI or a partner may have added one, which this choice replaces, or a
+ * split may have removed the one it was going to change.
+ */
+async function lockForCategorizing(tx: EntityManager, transactions: Transaction[]): Promise<void> {
   const byTenant = Map.groupBy(transactions, (transaction) => transaction.tenantKey?.tenantKey);
   for (const [tenantKey, rows] of byTenant) {
     if (tenantKey !== undefined) await lockTransactionRows(tx, tenantKey, rows.map((row) => row.transactionKey));
   }
-  const without = transactions.filter((transaction) => transaction.appuserTransactionCategories.getItems().length === 0);
-  if (without.length === 0) return new Map();
-  const late = await tx.find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { $in: without } }, { filters: { [HIDDEN_FILTER]: false }, populate: ['categoryKey'] });
-  return new Map(late.map((assignment) => [assignment.transactionKey.transactionKey, assignment]));
+  await tx.populate(transactions, ['appuserTransactionCategories.categoryKey'], { filters: { [HIDDEN_FILTER]: false }, refresh: true });
 }

@@ -51,6 +51,8 @@ interface SuggestionToApply {
   /** The account's owner, whose category it becomes. */
   appuserKey: number | undefined;
   result: { categorySuggestionKey: null | number; confidence: number };
+  /** Whether the transaction was already marked reviewed when the model was asked. */
+  reviewedBefore: boolean;
   tenantKey: number;
   threshold: number;
   transactionKey: number;
@@ -185,6 +187,8 @@ export async function handleTransactionEnrichmentGptJob(
       const outcome = await applySuggestion(em, enrichment.transactionEnrichmentKey, {
         appuserKey: resolveAccountOwnerKey(transaction),
         result: suggestion.result,
+        // As it was loaded, before the model was asked.
+        reviewedBefore: transaction.reviewed,
         tenantKey,
         threshold: config.writeConfidenceThreshold,
         transactionKey,
@@ -392,10 +396,11 @@ function utcDay(date: Date): string {
  * Apply a confident AI suggestion to a still-uncategorized transaction (write mode).
  *
  * The model takes seconds to answer and people don't wait for it, so everything is read again here,
- * under locks. The transaction must still be one the queue would pick: live, not hidden, reviewed,
- * split, categorized by any household member or with `high` confidence (a person's or a rule's
- * choice), nor now described as a transfer or a withdrawal. The category must still be one the
- * household may use. The applied category is marked `ai_suggested` and left `reviewed=false`, so it
+ * under locks. The transaction must still be one the queue would pick: live, not hidden, split,
+ * categorized by any household member or with `high` confidence (a person's or a rule's choice),
+ * nor now described as a transfer or a withdrawal. One marked reviewed since the model was asked is
+ * left alone too; one reviewed before that, as a rule may do, is not. The category must still be
+ * one the household may use. The applied category is marked `ai_suggested` and left `reviewed=false`, so it
  * shows up in the review inbox for the user to confirm or correct — the human always stays in the
  * loop.
  *
@@ -403,12 +408,13 @@ function utcDay(date: Date): string {
  * rules and a person's choice take it too (`transaction-lock.ts`), and deleting a category locks no
  * transaction, so none of them can wait in a circle.
  */
-async function writeSuggestedCategory(em: EntityManager, { appuserKey, result, tenantKey, threshold, transactionKey }: SuggestionToApply): Promise<keyof typeof WRITE_OUTCOMES> {
+async function writeSuggestedCategory(em: EntityManager, { appuserKey, result, reviewedBefore, tenantKey, threshold, transactionKey }: SuggestionToApply): Promise<keyof typeof WRITE_OUTCOMES> {
   if (!clearsWriteThreshold(result, threshold) || appuserKey === undefined) return 'not_eligible';
 
   // Waits for a choice another session has written but not committed.
-  const transaction = await em.findOne(Transaction, { deletedAt: null, hidden: false, reviewed: false, transactionKey }, { lockMode: LockMode.PESSIMISTIC_WRITE });
-  if (!transaction || transaction.categorizationConfidence === CategorizationConfidence.HIGH || isUncategorisableByDescription(transaction)) return 'not_eligible';
+  const transaction = await em.findOne(Transaction, { deletedAt: null, hidden: false, transactionKey }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+  if (!transaction || (transaction.reviewed && !reviewedBefore)) return 'not_eligible';
+  if (transaction.categorizationConfidence === CategorizationConfidence.HIGH || isUncategorisableByDescription(transaction)) return 'not_eligible';
   // User categorization stores the assignment under the acting member, not the account owner.
   const existing = await em.findOne(AppuserTransactionCategory, { deletedAt: null, transactionKey: transaction });
   if (existing || (await isSplit(em, transaction))) return 'not_eligible';
@@ -432,5 +438,6 @@ async function writeSuggestedCategory(em: EntityManager, { appuserKey, result, t
 
   transaction.categorizationConfidence = CategorizationConfidence.MEDIUM;
   transaction.categorizationReason = 'ai_suggested';
+  transaction.reviewed = false;
   return 'applied';
 }

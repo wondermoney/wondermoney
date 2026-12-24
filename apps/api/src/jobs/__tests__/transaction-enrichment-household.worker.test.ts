@@ -266,6 +266,17 @@ describe('transaction enrichment in a household', () => {
     });
   });
 
+  it('applies a suggestion to a row marked reviewed before the model was asked, and puts it back in the review inbox', async () => {
+    const { groceries, household, payment } = await seedPurchase();
+    await change(payment, { reviewed: true });
+
+    const enrichment = await runEnrichment(household, payment, groceries);
+
+    expect(enrichment.status).toBe(TransactionEnrichmentStatus.COMPLETED);
+    expect(await liveAssignments(payment)).toMatchObject([{ categoryKey: { categoryKey: groceries.categoryKey } }]);
+    expect(await stored(payment)).toMatchObject({ categorizationReason: 'ai_suggested', reviewed: false });
+  });
+
   it("never writes another household's category", async () => {
     const { em, household, payment } = await seedPurchase();
     const theirs = await addCategory(em, await seedHousehold(em), 'Theirs');

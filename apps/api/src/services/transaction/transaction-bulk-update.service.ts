@@ -8,6 +8,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { changeTransactionTags } from '@service/tag/tag.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import logger from '@utils/logger';
@@ -58,6 +59,7 @@ export async function applyBulkTransactionChange(
   const tags = { add: change.addTagIds ?? [], remove: change.removeTagIds ?? [] };
   const tagChanges = tags.add.length > 0 || tags.remove.length > 0
     ? await em.transactional(async (tx) => {
+        await lockTransactionRows(tx, tenant.tenantKey, selectedKeys);
         const applied = await changeTransactionTags(tx, { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey }, transactions, tags);
         await tx.flush();
         return applied;
@@ -81,17 +83,20 @@ export async function applyBulkTransactionChange(
   if (shouldSetReviewed) transactionUpdate.reviewed = true;
   if (hidden !== undefined) transactionUpdate.hidden = hidden;
   if (Object.keys(transactionUpdate).length > 0 && selectedKeys.length > 0) {
-    await em.nativeUpdate(
-      Transaction,
-      {
-        deletedAt: undefined,
-        tenantKey: tenant,
-        transactionKey: { $in: selectedKeys },
-      },
-      transactionUpdate,
-      // The selected rows may be hidden ones (to unhide them); the keys already scope the update.
-      { filters: { [HIDDEN_FILTER]: false } },
-    );
+    await em.transactional(async (tx) => {
+      await lockTransactionRows(tx, tenant.tenantKey, selectedKeys);
+      await tx.nativeUpdate(
+        Transaction,
+        {
+          deletedAt: undefined,
+          tenantKey: tenant,
+          transactionKey: { $in: selectedKeys },
+        },
+        transactionUpdate,
+        // The selected rows may be hidden ones (to unhide them); the keys already scope the update.
+        { filters: { [HIDDEN_FILTER]: false } },
+      );
+    });
   }
 
   // Best-effort audit of the bulk review/category/hidden/tag change (one row per transaction),

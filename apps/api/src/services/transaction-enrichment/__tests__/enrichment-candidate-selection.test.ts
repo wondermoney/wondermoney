@@ -84,7 +84,6 @@ describe('transaction enrichment candidate selection', () => {
     ['rows with no merchant', { transactionMerchantKey: null }],
     ['deleted rows', { deletedAt: new Date('2026-08-01T00:00:00Z') }],
     ['hidden rows', { hidden: true }],
-    ['rows a person reviewed and left without a category', { reviewed: true }],
     ['rows already categorized', { categorizationConfidence: CategorizationConfidence.HIGH }],
   ])('queues a new purchase behind more than a batch of old %s', async (_kind, row) => {
     const em = db.em();
@@ -105,6 +104,14 @@ describe('transaction enrichment candidate selection', () => {
     const purchase = await addPurchase(em, household);
 
     expect(await ingest(household)).toEqual([purchase]);
+  });
+
+  it('queues rows marked reviewed that have no category, as a rule leaves them', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const reviewed = await addOldRows(em, household, 2, { reviewed: true });
+
+    expect(await ingest(household)).toEqual(reviewed);
   });
 
   it('works through more than a batch of eligible rows oldest first, a batch per ingestion, each row once', async () => {

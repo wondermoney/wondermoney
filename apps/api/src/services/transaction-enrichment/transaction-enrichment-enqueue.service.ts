@@ -119,8 +119,6 @@ export async function enqueueTransactionEnrichmentForTenant(
       {
         categorizationConfidence: { $in: [CategorizationConfidence.NONE, CategorizationConfidence.LOW] },
         deletedAt: undefined,
-        // A person looked at it and left it without a category.
-        reviewed: false,
         tenantKey,
         transactionMerchantKey: { $ne: null },
         ...(hiddenAiAccountKeys.length > 0
