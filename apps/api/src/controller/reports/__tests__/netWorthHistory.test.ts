@@ -13,7 +13,9 @@ vi.mock('@validators/parser', () => ({
   zParse: vi.fn((_schema: unknown, req: unknown) => Promise.resolve(req)),
 }));
 
-import { getNetWorthHistoryReport } from '../netWorthHistory';
+import { zParse } from '@validators/parser';
+
+import { getNetWorthHistoryReport, getNetWorthHistoryReportCsv } from '../netWorthHistory';
 
 const makeRequest = (query: Record<string, unknown> = {}) =>
   ({ query, tenant: { tenantKey: 113 }, user: { appuserKey: 71 } }) as unknown as Request;
@@ -74,6 +76,35 @@ describe('getNetWorthHistoryReport', () => {
     const { data } = (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { date: string }[] };
     expect(data).toHaveLength(1);
     expect(data[0]?.date).toBe('2026-07-01T00:00:00.000Z');
+  });
+
+  it('reads the range on the calendar the request names', async () => {
+    const query = { timezone: 'America/Sao_Paulo', toDate: '2026-09-01T02:59:59.999Z' };
+    await getNetWorthHistoryReport(makeRequest(query), makeResponse());
+    expect(mocks.getNetWorthHistory).toHaveBeenLastCalledWith({ appuserKey: 71 }, expect.objectContaining({ timeZone: 'America/Sao_Paulo' }));
+  });
+
+  describe('when the request names no time zone and the schema fills one in', () => {
+    const query = { toDate: '2026-08-31T23:59:59.999Z' };
+    const res = () => ({ json: vi.fn(), send: vi.fn(), setHeader: vi.fn() }) as unknown as Response;
+
+    beforeEach(() => {
+      vi.mocked(zParse).mockResolvedValueOnce({ query: { ...query, timezone: 'Europe/Lisbon' } });
+    });
+
+    it('reads the range as unzoned, and still says which calendar it answered in', async () => {
+      const response = res();
+      await getNetWorthHistoryReport(makeRequest(query), response);
+
+      expect(mocks.getNetWorthHistory).toHaveBeenLastCalledWith({ appuserKey: 71 }, expect.objectContaining({ timeZone: undefined }));
+      expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ filters: { ...query, timezone: 'Europe/Lisbon' } }));
+    });
+
+    it('reads the CSV range the same way', async () => {
+      await getNetWorthHistoryReportCsv(makeRequest(query), res());
+
+      expect(mocks.getNetWorthHistory).toHaveBeenLastCalledWith({ appuserKey: 71 }, expect.objectContaining({ timeZone: undefined }));
+    });
   });
 
   it('passes the authenticated user to the net-worth service for privacy scoping', async () => {
