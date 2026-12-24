@@ -366,16 +366,16 @@ export async function rescheduleOpenInstallments(em: EntityManager, input: { acc
   await em.flush();
 }
 
-/**
- * Give a plan its new count, purchase date and total. An installment that is paid, or whose statement
- * has closed, keeps its number, dates and amount: only what is left of the total is split among the
- * others, and only they are dated by the new purchase date. An edit the kept ones leave no room for
- * is refused.
- */
 function datesOf(row: Installment): InstallmentDates {
   return { dueDate: row.dueDate ?? null, scheduledDate: row.scheduledDate, statementDate: row.statementDate ?? null };
 }
 
+/**
+ * Give a plan its new count, purchase date and total. An installment that is paid, or whose statement
+ * has closed, keeps its number, dates and amount: only what is left of the total is split among the
+ * others, and only they are dated by the new purchase date. An edit the kept ones leave no room for
+ * is refused, as is a new purchase date when no other installment is left to follow it.
+ */
 async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { installmentCount: number; purchaseDate: Date; totalAmount: number }, today: Date): Promise<void> {
   const rows = await em.find(Installment, { deletedAt: null, installmentPlanKey: plan }, { orderBy: { installmentNumber: 'asc' }, refresh: true });
   const paid = new Set((await loadPostedRows(em, [plan.installmentPlanKey])).get(plan.installmentPlanKey)?.map((row) => row.installmentNumber));
@@ -383,6 +383,11 @@ async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { in
   const lastKept = kept.at(-1)?.installmentNumber ?? 0;
   if (to.installmentCount < lastKept) {
     throw new BadRequestError(`Installment ${lastKept} is already paid or on a closed statement; the plan cannot have fewer installments`);
+  }
+
+  const isMoved = utcDayNumber(to.purchaseDate) !== utcDayNumber(plan.purchaseDate);
+  if (isMoved && kept.length === to.installmentCount) {
+    throw new BadRequestError('Every installment is already paid or on a closed statement; the purchase date cannot change');
   }
 
   const amounts = new Map(rows.map((row) => [row.installmentNumber, toNumber(row.amount)]));
@@ -399,7 +404,6 @@ async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { in
   }
 
   // With the purchase where it was, only an installment that is new needs a date.
-  const isMoved = utcDayNumber(to.purchaseDate) !== utcDayNumber(plan.purchaseDate);
   const byNumber = new Map(rows.map((row) => [row.installmentNumber, row]));
   const planned = Array.from({ length: to.installmentCount }, (_, index) => byNumber.get(index + 1) ?? null);
   const dates = rescheduleInstallments({

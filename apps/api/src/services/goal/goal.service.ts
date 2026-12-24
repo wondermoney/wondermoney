@@ -15,6 +15,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { loadRateTable, rateScope } from '@service/currency/exchange-rate';
+import { lockGoals } from '@service/transaction/transaction-lock';
 import { EXPIRED_TRANSACTION_STATUS, isExpiredStatusName } from '@service/transaction/transaction-status';
 import { getEffectiveAppuserAmount } from '@utils/account-amounts';
 import { accountNameOrNull } from '@utils/account-name';
@@ -24,7 +25,7 @@ import { convertMoney, Money, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
-import { isGoalMutable, reverseFunding } from './goal-funding-reversal';
+import { isGoalMutable, returnMoneyOfPaymentsDeletedSinceArchived, reverseFunding } from './goal-funding-reversal';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
 export interface ActivityPageInput extends GoalContext { goalKey: number; limit: number; offset: number }
@@ -63,7 +64,7 @@ export class GoalService {
 
   async archiveGoal(input: ArchiveGoalInput): Promise<Goal> {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       const activities = await em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, HIDDEN_TOO);
       if (!this.getBalance(activities).eq(0)) throw new BadRequestError('Goal must have zero balance before archiving');
       goal.status = GoalStatus.ARCHIVED;
@@ -84,7 +85,7 @@ export class GoalService {
       // The available balance is shared across goals and members, even when the
       // individual goals and their currencies never share a row lock.
       await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.GOAL_ASSIGNMENT, input.tenantKey], 'all', em.getTransactionContext());
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
       const existing = await this.getGoalActivities(goal, input, em);
       const amount = this.normalizeAndValidateAmount(input.amount);
@@ -130,7 +131,7 @@ export class GoalService {
 
   async fundTransactionFromGoal(input: FundTransactionFromGoalInput) {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
       const transaction = await this.findTransaction(input.transactionKey, input, em, LockMode.PESSIMISTIC_WRITE);
       // A retracted charge never moved money, so a goal cannot pay for it. PENDING
@@ -333,7 +334,7 @@ export class GoalService {
 
   async linkGoalAccount(input: LinkGoalAccountInput) {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
       const account = await em.findOne(Account, { accountKey: input.accountKey, deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey) });
       if (!account) throw new NotFoundError('Account not found');
@@ -366,7 +367,7 @@ export class GoalService {
 
   async moveMoneyOutOfGoal(input: MoveMoneyOutOfGoalInput) {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       this.assertGoalIsMutable(goal);
       const existing = await this.getGoalActivities(goal, input, em);
       const amount = this.normalizeAndValidateAmount(input.amount);
@@ -382,8 +383,9 @@ export class GoalService {
 
   async restoreGoal(input: RestoreGoalInput): Promise<Goal> {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, ['currencyKey']);
       if (goal.status !== GoalStatus.ARCHIVED) throw new BadRequestError('Goal is not archived');
+      await returnMoneyOfPaymentsDeletedSinceArchived(em, input, goal, new Date());
       goal.status = GoalStatus.ACTIVE;
       goal.archivedAt = undefined;
       em.persist(goal);
@@ -394,7 +396,7 @@ export class GoalService {
 
   async undoTransactionFunding(input: UndoTransactionFundingInput) {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, [], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, []);
       this.assertGoalIsMutable(goal);
       const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
       if (!funding) throw new NotFoundError('Goal transaction funding not found');
@@ -407,7 +409,7 @@ export class GoalService {
 
   async unlinkGoalAccount(input: LinkGoalAccountInput) {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, [], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, []);
       this.assertGoalIsMutable(goal);
       const account = await em.findOne(Account, { accountKey: input.accountKey, deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey) });
       if (!account) throw new NotFoundError('Account not found');
@@ -422,7 +424,7 @@ export class GoalService {
 
   async updateGoal(input: UpdateGoalInput): Promise<Goal> {
     return this.em.transactional(async (em) => {
-      const goal = await this.findGoal(input.goalKey, input, [], em, LockMode.PESSIMISTIC_WRITE);
+      const goal = await this.lockGoal(em, input, []);
       this.assertGoalIsMutable(goal);
       if (input.currencyKey !== undefined && input.currencyKey !== goal.currencyKey.currencyKey) {
         const activities = await this.getGoalActivities(goal, input, em);
@@ -524,12 +526,13 @@ export class GoalService {
     goal.currentBalanceIncludesUntil = balance == null ? undefined : balanceIncludesUntil(now, options);
   }
 
-  private async findGoal(goalKey: number, input: GoalContext, populate: string[] = [], em: EntityManager = this.em, lockMode?: LockMode): Promise<Goal> {
-    const goal = await em.findOne(Goal, { deletedAt: undefined, goalKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { lockMode, populate: Array.from(new Set(['currencyKey', ...populate])) as ('currencyKey' | keyof Goal)[] });
+  private async findGoal(goalKey: number, input: GoalContext, populate: string[] = [], em: EntityManager = this.em, refresh = false): Promise<Goal> {
+    const goal = await em.findOne(Goal, { deletedAt: undefined, goalKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { populate: Array.from(new Set(['currencyKey', ...populate])) as ('currencyKey' | keyof Goal)[], refresh });
     if (!goal) throw new NotFoundError('Goal not found');
     return goal;
   }
 
+  /** The goal as it is once nobody else is changing it, held for the rest of the database transaction. */
   private async findTransaction(transactionKey: number, input: GoalContext, em: EntityManager = this.em, lockMode?: LockMode): Promise<Transaction> {
     // `select-in` loads the status in its own query: a joined populate would put the row lock on
     // the nullable side of an outer join, which Postgres rejects.
@@ -544,6 +547,11 @@ export class GoalService {
 
   private getFundedTransactionAmount(fundings: GoalTransactionFunding[]): Big {
     return fundings.filter((funding) => !funding.reversedAt).reduce((sum, funding) => sum.plus(funding.amount), new Big(0));
+  }
+
+  private async lockGoal(em: EntityManager, input: GoalContext & { goalKey: number }, populate: string[] = []): Promise<Goal> {
+    await lockGoals(em, input.tenantKey, [input.goalKey]);
+    return this.findGoal(input.goalKey, input, populate, em, true);
   }
 
   /** Transactions on this page that this goal still funds (unreversed) and that have expired. */

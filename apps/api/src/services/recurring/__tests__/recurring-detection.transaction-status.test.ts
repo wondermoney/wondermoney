@@ -123,6 +123,19 @@ describe('recurring detection and transaction status', () => {
       await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'paid']]);
     });
 
+    it('give way to the visible copy that comes later', async () => {
+      const household = await confirmedBill(['2026-04-05']);
+      const merchant = await db.em().findOneOrFail(TransactionMerchant, { name: 'Spotify' });
+      const visible = await addTransaction(db.em(), household, { amount: -10.99, date: new Date('2026-04-06T12:00:00Z'), merchant, status: 'BOOKED' });
+      await detect(household);
+      await detect(household);
+      await expect(calendar(household, april)).resolves.toEqual([['2026-04-06', 'paid']]);
+
+      await db.em().nativeUpdate(Transaction, { transactionKey: visible.transactionKey }, { deletedAt: new Date() });
+      await detect(household);
+      await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'paid']]);
+    });
+
     it('add nothing to a dismissed bill, and find no new one', async () => {
       const household = await confirmedBill(['2026-04-05'], RecurringSeriesStatus.dismissed);
       await expect(db.em().count(RecurringOccurrence, {}, { filters: false })).resolves.toBe(3);

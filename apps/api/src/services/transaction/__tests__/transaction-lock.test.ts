@@ -15,6 +15,7 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { Goal } from '@entity/Goal';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
@@ -28,6 +29,7 @@ import accountInitialSyncTransactionService from '@service/account/account-initi
 import { recalculateAccount } from '@service/account/account-recalculation.service';
 import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
+import { GoalService } from '@service/goal/goal.service';
 import { applyRulesToBatch, loadRuleSet } from '@service/rules/rule-application.service';
 import { deleteTag, setTransactionTags } from '@service/tag/tag.service';
 import { getRef } from '@utils/em-helpers';
@@ -345,12 +347,14 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
   /**
    * Another writer takes the account as a balance rebuild and an amount edit do, `write` starts and
    * waits, and the other writer goes on to `next` before it commits. Returns what failed: with the
-   * row or link `next` needs held by `write`, they wait for each other and Postgres ends one.
+   * row or link `next` needs held by `write`, they wait for each other and Postgres ends one. With
+   * `tenantAndRow` it holds that row too.
    */
-  async function behindTheAccount(accountKey: number, write: Session, next: (em: EntityManager) => Promise<unknown>): Promise<string[]> {
+  async function behindTheAccount(accountKey: number, write: Session, next: (em: EntityManager) => Promise<unknown>, tenantAndRow?: [number, number]): Promise<string[]> {
     const other = db.em();
     await other.begin();
     await other.findOneOrFail(Account, { accountKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (tenantAndRow) await lockTransactionRows(other, tenantAndRow[0], [tenantAndRow[1]]);
     const writing = write();
     const outcome = Promise.allSettled([writing]);
     await waiting(1);
@@ -443,6 +447,26 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
       expect(await behindTheAccount(household.account.accountKey, () => setTransactionTags(db.em(), actorOf(household), key!, [tag.tagKey]), writeBalance(key!))).toEqual([]);
 
       expect(await db.em().count(TransactionTag, {}, { filters: false })).toBe(1);
+    });
+
+    it.each(['delete it', 'pay another with it'] as const)('names a goal as a transfer destination while its payment is there to %s', async (action) => {
+      const seeded = await seed();
+      const { em, household } = seeded;
+      const [held, paid] = await store(seeded, household.account, 2);
+      await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 100, balance: 100 });
+      const currencyKey = household.currency.currencyKey;
+      const { goalKey } = await new GoalService(db.em()).createGoal({ ...actorOf(household), currencyKey, name: 'Trip', targetAmount: 100 });
+      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 2, currencyKey, goalKey });
+      const fund = (transactionKey: number) => new GoalService(db.em()).fundTransactionFromGoal({ ...actorOf(household), amount: 1, goalKey, transactionKey });
+      await fund(paid!);
+
+      // The account's holder edits the row the goal is to pay, or another of the deleted one's account.
+      const failed = await behindTheAccount(household.account.accountKey, () => (action === 'delete it' ? removeRows(household, [paid!]) : fund(held!)), (other) =>
+        other.nativeUpdate(Transaction, { transactionKey: held! }, { transferDestinationGoalKey: getRef(other, Goal, goalKey) }, { filters: false }), [household.tenant.tenantKey, held!]);
+
+      expect(failed).toEqual([]);
+      const { summary } = await new GoalService(db.em()).getGoal({ ...actorOf(household), goalKey });
+      expect(summary.availableAmount).toBe(action === 'delete it' ? 2 : 0);
     });
 
     it('clears a transfer destination the member cannot see', async () => {

@@ -48,7 +48,7 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  * - a reimbursement link on either side is removed, so the other side counts in full again
  *   (`transaction-reimbursement.service.ts`);
  * - the money a goal spent on the row returns to the goal, as when a person unlinks the payment
- *   (`goal-funding-reversal.ts`). An archived or completed goal keeps its figures;
+ *   (`goal-funding-reversal.ts`). An archived goal gets it when it is restored;
  * - a share of the row in an expense group is removed. The group's balances and its deletion leave a
  *   deleted transaction out anyway (`expense-group.service.ts`); this keeps the stored rows true too.
  *

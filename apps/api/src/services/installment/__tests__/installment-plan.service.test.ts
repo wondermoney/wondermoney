@@ -441,6 +441,17 @@ describe('installment plans', () => {
       await expect(shown(db.em(), stored)).resolves.toEqual(before);
     });
 
+    it('refuses another purchase date once no installment is open, unless the plan gets longer', async () => {
+      const { em, owner, planned } = await startedPlan();
+      const june = utc('2026-06-15');
+
+      await expect(edit(db.em(), owner, planned, { purchase: '2026-05-10' }, june)).rejects.toMatchObject({ status: 400 });
+      await expect(edit(db.em(), owner, planned, { purchase: '2026-01-10' }, june)).resolves.toBeUndefined();
+
+      await edit(em, owner, planned, { count: 5, purchase: '2026-02-20', total: 150 }, june);
+      expect((await shown(em, planned)).map(([date]) => date)).toEqual(['2026-01-10', '2026-02-10', '2026-03-10', '2026-04-10', '2026-06-20']);
+    });
+
     it('ends the plan on the closed ones when they make up the total', async () => {
       const { em, owner, planned } = await startedPlan();
 

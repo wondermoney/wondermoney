@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { Goal, GoalStatus } from '@entity/Goal';
 import { GoalActivityType } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { Transaction } from '@entity/Transaction';
@@ -148,16 +149,36 @@ describe('goal funding and transaction status', () => {
       expect(activities.filter((activity) => activity.type === GoalActivityType.TRANSACTION_FUNDING_REVERSED).map((activity) => activity.amount).sort()).toEqual([40, 5]);
     });
 
-    it('leaves a finished goal as it is', async () => {
+    it('returns it to an archived goal once that is restored', async () => {
+      const household = await seedHousehold(db.em());
+      const { context, goalKey } = await seedGoalWithMoney(household, 40);
+      const payment = await addTransaction(db.em(), household, { amount: -30, date: today, status: 'BOOKED' });
+      const kept = await addTransaction(db.em(), household, { amount: -10, date: today, status: 'BOOKED' });
+      await new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount: 30, goalKey, transactionKey: payment.transactionKey });
+      await new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount: 10, goalKey, transactionKey: kept.transactionKey });
+      await new GoalService(db.em()).archiveGoal({ ...context, goalKey });
+
+      await expect(remove(context, payment)).resolves.toMatchObject({ deletedTransactionIds: [payment.transactionKey] });
+      await expect(available(household, goalKey)).resolves.toBe(0);
+
+      await new GoalService(db.em()).restoreGoal({ ...context, goalKey });
+      await expect(available(household, goalKey)).resolves.toBe(30);
+      await new GoalService(db.em()).moveMoneyOutOfGoal({ ...context, amount: 30, currencyKey: household.currency.currencyKey, goalKey });
+      await new GoalService(db.em()).archiveGoal({ ...context, goalKey });
+      await new GoalService(db.em()).restoreGoal({ ...context, goalKey });
+      await expect(available(household, goalKey)).resolves.toBe(0);
+    });
+
+    it('returns it to a completed goal', async () => {
       const household = await seedHousehold(db.em());
       const { context, goalKey } = await seedGoalWithMoney(household, 40);
       const payment = await addTransaction(db.em(), household, { amount: -40, date: today, status: 'BOOKED' });
       await new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount: 40, goalKey, transactionKey: payment.transactionKey });
-      await new GoalService(db.em()).archiveGoal({ ...context, goalKey });
+      await db.em().nativeUpdate(Goal, { goalKey }, { status: GoalStatus.COMPLETED });
 
-      await expect(remove(context, payment)).resolves.toMatchObject({ deletedTransactionIds: [payment.transactionKey] });
+      await remove(context, payment);
 
-      await expect(available(household, goalKey)).resolves.toBe(0);
+      await expect(available(household, goalKey)).resolves.toBe(40);
     });
 
     it.skipIf(!process.env['TEST_POSTGRES_URL'])('never leaves money spent on it when both happen at once', async () => {

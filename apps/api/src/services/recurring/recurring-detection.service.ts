@@ -15,7 +15,7 @@ import { big, roundMoney, toNumber } from '@utils/money';
 
 import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
 import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from './recurring-next-date';
-import { expectedDateSettledBy, matchWindowDays } from './recurring-schedule';
+import { expectedDateSettledBy } from './recurring-schedule';
 import { loadPaidRecurringOccurrences } from './recurring-schedule.service';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from './recurring-types';
 
@@ -291,8 +291,8 @@ function addPayment(em: EntityManager, series: RecurringSeries, transaction: Tra
 /**
  * Link each hidden charge to the known bill it pays, as a charge hidden after it was linked already
  * is: hiding changes what lists and reports show, not what was paid. A charge near none of the
- * bill's expected dates, or near a payment the bill already has (the hidden copy of a charge kept
- * twice), is left alone.
+ * bill's expected dates is left alone. So is the hidden copy of a payment kept twice, one that
+ * settles a date another payment does; a visible payment that comes later takes its place.
  */
 async function linkHiddenPayments(em: EntityManager, tenantKey: number, charges: Transaction[], referenceDate: Date): Promise<void> {
   const chargesByGroup = Map.groupBy(
@@ -310,18 +310,28 @@ async function linkHiddenPayments(em: EntityManager, tenantKey: number, charges:
   const bills = known.filter((series) => chargesByGroup.has(groupOf(series)));
   if (bills.length === 0) return;
 
-  const linked = await em.find(RecurringOccurrence, { deletedAt: null, recurringSeriesKey: { $in: bills }, transactionKey: { $in: charges } }, { filters: false });
-  const isLinked = new Set(linked.map((occurrence) => occurrence.transactionKey?.transactionKey));
+  const linked = await em.find(RecurringOccurrence, { recurringSeriesKey: { $in: bills }, transactionKey: { $in: charges } }, { filters: false });
+  const linkOf = new Map(linked.map((occurrence) => [occurrence.transactionKey?.transactionKey, occurrence]));
   const payments = await loadPaidRecurringOccurrences(em, bills, { from: recurringLookbackStart(referenceDate), to: referenceDate });
   for (const series of bills) {
-    const paidOn = payments.filter((payment) => payment.seriesKey === series.recurringSeriesKey).map((payment) => payment.date);
-    for (const charge of chargesByGroup.get(groupOf(series)) ?? []) {
-      const date = charge.transactionDate;
-      if (!date || isLinked.has(charge.transactionKey) || (series.firstSeenAt && date < series.firstSeenAt)) continue;
-      const isCopy = paidOn.some((payment) => Math.abs(payment.getTime() - date.getTime()) <= matchWindowDays(series.cadence) * DAY_MS);
-      if (isCopy || !expectedDateSettledBy(series, date)) continue;
+    const settles = (date: Date) => expectedDateSettledBy(series, date)?.getTime();
+    const settled = new Set(payments
+      .filter((payment) => payment.seriesKey === series.recurringSeriesKey && !linkOf.has(payment.transactionKey ?? undefined))
+      .map((payment) => settles(payment.date)));
+    const hidden = (chargesByGroup.get(groupOf(series)) ?? []).flatMap((charge) =>
+      charge.transactionDate ? [{ charge, link: linkOf.get(charge.transactionKey), paidOn: charge.transactionDate, settledDate: settles(charge.transactionDate) }] : []);
+    const kept = hidden.filter(({ link, settledDate }) => {
+      if (!link || link.deletedAt) return false;
+      if (link.matchStatus !== RecurringOccurrenceMatchStatus.matched || settledDate === undefined || !settled.has(settledDate)) return true;
+      // Not a soft delete: a bill holds one row per charge, and this one may pay it again.
+      em.remove(link);
+      return false;
+    });
+    for (const { settledDate } of kept) settled.add(settledDate);
+    for (const { charge, link, paidOn, settledDate } of hidden) {
+      if (link || settledDate === undefined || settled.has(settledDate) || (series.firstSeenAt && paidOn < series.firstSeenAt)) continue;
       addPayment(em, series, charge);
-      paidOn.push(date);
+      settled.add(settledDate);
     }
   }
 }
