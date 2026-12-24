@@ -2101,6 +2101,13 @@
     "transactionDate": "Data da transação {{date}}",
     "needsReview": "A repartição precisa de revisão",
     "edit": "Editar detalhes do empréstimo",
+    "reopen": {
+      "action": "Reabrir empréstimo",
+      "title": "Reabrir este empréstimo?",
+      "message": "Volta a contar nos totais dos teus empréstimos e no teu património líquido, se estiver incluído nele. O saldo e os pagamentos ficam como estão.",
+      "failed": "Não foi possível reabrir o empréstimo. Tenta novamente.",
+      "unknown": "Não foi possível confirmar se o empréstimo foi reaberto. Atualiza-o antes de tentares novamente."
+    },
     "linkRepayment": "Associar pagamento",
     "editLoan": "Editar empréstimo",
     "providerUnavailable": "Fornecedor indisponível",

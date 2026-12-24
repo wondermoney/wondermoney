@@ -83,6 +83,8 @@ it("keeps a repayment draft when the same link is refreshed", () => {
 
 it.each([
   ["a split the loan refuses", "bad_request", /^This split doesn't fit the loan/],
+  ["more than the bank recorded", "loan_repayment_exceeds_transaction", /^Total payment exceeds/],
+  ["a transaction that is no longer a payment", "loan_repayment_not_outflow", /no longer shows this transaction as a payment/],
   ["any other failure", "internal_error", common["server-error"]],
 ])("says why saving failed: %s", async (_case, code, expected) => {
   mocks.update.mockRejectedValueOnce({ response: { data: { code } } });

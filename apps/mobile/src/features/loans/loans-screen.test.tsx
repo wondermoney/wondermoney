@@ -1,6 +1,8 @@
-import { fireEvent, render, within } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { LoanDetailScreen } from './loan-detail-screen'
@@ -172,5 +174,52 @@ describe('loan screens with values this build does not know', () => {
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans(response) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(view.getByText('Other')).toBeOnTheScreen()
     expect(view.getByText('Status unavailable')).toBeOnTheScreen()
+  })
+})
+
+describe('reopening a loan', () => {
+  const detail = (status: 'ACTIVE' | 'CLOSED' | 'PAID_OFF', onReopen: () => Promise<void>, onRefresh = jest.fn()) => renderScreen(
+    <LoanDetailScreen state={{ status: 'loaded', loan: mapLoan({ ...loanFixture, status }), history: { status: 'loaded', repayments: [] } }} onBack={jest.fn()} onRefresh={onRefresh} onReopen={onReopen} />,
+  )
+  const answer = async (alert: jest.SpyInstance, choice: 'Cancel' | 'Reopen loan') => {
+    const buttons = alert.mock.lastCall?.[2] as { text: string; onPress: () => void }[]
+    await act(async () => { buttons.find((button) => button.text === choice)!.onPress() })
+  }
+  let alert: jest.SpyInstance
+  beforeEach(() => { alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined) })
+  afterEach(() => { alert.mockRestore() })
+
+  it('is offered on a closed or paid-off loan only, and asks first', async () => {
+    const onReopen = jest.fn().mockResolvedValue(undefined)
+    const active = await detail('ACTIVE', onReopen)
+    expect(active.queryByRole('button', { name: 'Reopen loan' })).not.toBeOnTheScreen()
+    await active.unmount()
+    for (const status of ['CLOSED', 'PAID_OFF'] as const) {
+      onReopen.mockClear()
+      const view = await detail(status, onReopen)
+      await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' }))
+      await answer(alert, 'Cancel')
+      expect(onReopen).not.toHaveBeenCalled()
+      await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' }))
+      await answer(alert, 'Reopen loan')
+      expect(onReopen).toHaveBeenCalledTimes(1)
+      await view.unmount()
+    }
+  })
+
+  it('says why it failed, and offers a refresh when the result is unknown', async () => {
+    const onRefresh = jest.fn()
+    const onReopen = jest.fn().mockRejectedValueOnce(new ApiError('household-read-only', 403)).mockRejectedValueOnce(new ApiError('network'))
+    const view = await detail('CLOSED', onReopen, onRefresh)
+    const attempt = async () => { await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' })); await answer(alert, 'Reopen loan') }
+
+    await attempt()
+    expect(view.getByRole('alert', { name: 'You have view-only access to this household, so nothing was changed. Ask an owner or admin if you need to make changes.' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Refresh loan data' })).not.toBeOnTheScreen()
+    await attempt()
+    expect(view.getByRole('alert', { name: /could not confirm/ })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Refresh loan data' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(view.queryByRole('alert', { name: /could not confirm/ })).not.toBeOnTheScreen()
   })
 })

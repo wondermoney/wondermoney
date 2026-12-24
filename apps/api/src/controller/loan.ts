@@ -94,7 +94,7 @@ interface LoanPatchInput {
 
 export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, maximumPaymentAmount: null | number) {
   if (maximumPaymentAmount !== null && exceedsRepaymentLimit(totalPaymentAmount, maximumPaymentAmount)) {
-    throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
+    throw new BadRequestError('totalPaymentAmount exceeds transaction amount', ERROR_CODE.LOAN_REPAYMENT_EXCEEDS_TRANSACTION);
   }
 }
 
@@ -688,7 +688,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     const repayment = await em.refresh(existing, HIDDEN_TOO);
     if (!repayment || repayment.deletedAt) return null;
     if (fundingSettlementAmount(transaction) >= 0) {
-      throw new BadRequestError('Repayment transaction is no longer an outflow');
+      throw new BadRequestError('Repayment transaction is no longer an outflow', ERROR_CODE.LOAN_REPAYMENT_NOT_OUTFLOW);
     }
     const savesAllocation = [body.feeAmount, body.interestAmount, body.principalAmount, body.totalPaymentAmount].some((amount) => amount !== undefined);
     const mergedAllocation = {
@@ -708,7 +708,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     await keepLoanBalancesCovered(em, [loan], () => {
       em.assign(repayment, body);
       // Saving the split, changed or not, is the review: it counts again, and is refused if it still doesn't fit.
-      if (savesAllocation) repayment.needsReview = false;
+      if (savesAllocation) Object.assign(repayment, { needsReview: false, reviewUncheckedSince: null });
       repayment.linkedByAppuserKey = appuser;
       return em.persist(repayment).flush();
     });

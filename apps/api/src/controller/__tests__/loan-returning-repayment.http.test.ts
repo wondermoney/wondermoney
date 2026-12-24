@@ -61,15 +61,16 @@ describe('a repayment the bank brings back', () => {
     const url = `/v1/loan/${loan.loanKey}`;
     const loanApi = loans.as(household.appuser);
     const accountApi = accounts.as(household.appuser);
-    const sync = async (...payments: Payment[]) => {
-      const rows = payments.map(({ amount, date, id, status }): BankSyncTransaction => ({
-        bookingDate: date, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(-amount), currency: 'EUR' }, ...(status ? { status } : {}),
+    const syncAs = async (status: string, ...payments: Payment[]) => {
+      const rows = payments.map(({ amount, date, id, status: rowStatus }): BankSyncTransaction => ({
+        bookingDate: date, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(-amount), currency: 'EUR' }, ...(rowStatus ? { status: rowStatus } : {}),
       }));
       const client = { account: () => ({ getTransactions: () => Promise.resolve({ transactions: { booked: rows, pending: [] } }) }) };
       const { appuserKey } = household.appuser;
       const result = await syncService.syncTransactionsForRequisition({ connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: household.tenant.tenantKey }), fetchWindowDays: 3650 }, { em: db.em(), provider: providerFromClient(client) });
-      expect(result.status).toBe('completed');
+      expect(result.status).toBe(status);
     };
+    const sync = (...payments: Payment[]) => syncAs('completed', ...payments);
     const stored = (id: string) => db.em().findOneOrFail(Transaction, { enableBankingTransactionId: id, tenantKey: household.tenant }, { filters: false, populate: ['transactionStatusKey'] });
     const link = async (id: string, principalAmount: number, interestAmount = 0) => {
       const { transactionKey } = await stored(id);
@@ -84,7 +85,7 @@ describe('a repayment the bank brings back', () => {
       const page = await listTransactions({ filters: { excludeNonSpending: true }, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
       return page as unknown as { totalAmount: number; transactions: { appuserSettlementAmount: null | number; fxStatus: null | string; loanRepayment?: { paused: boolean; principalAmount: number; spendingAmount: number }; transactionKey: number }[] };
     };
-    return { accountApi, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, stored, sync, url };
+    return { accountApi, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, stored, sync, syncAs, url };
   }
 
   const MAY = { amount: 700, date: '2026-05-01', id: 'may' };
@@ -165,6 +166,53 @@ describe('a repayment the bank brings back', () => {
     expect([await outstanding(), (await inReview()).sort((a, b) => a - b)]).toEqual([1000, [may, june]]);
   });
 
+  /** Run `work` while the database refuses `refused`, as a sync that is cut short there. */
+  async function whileRefusing(refused: { table: string; when: string }, work: () => Promise<void>) {
+    const connection = db.em().getConnection();
+    await connection.execute(`create function refuse_write() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+    await connection.execute(`create trigger refuse_write before update on "${refused.table}" for each row when (${refused.when}) execute function refuse_write()`);
+    try {
+      await work();
+    } finally {
+      await connection.execute('drop function refuse_write cascade');
+    }
+  }
+
+  /** May's repayment comes back in a sync that would have made room for it, had it finished. */
+  async function cutShort(refused: { table: string; when: string }, status: string) {
+    const context = await setup();
+    await context.sync(MAY);
+    const may = await context.linked('may', 700);
+    await context.sync({ ...MAY, amount: 100 }, JUNE);
+    const june = await context.linked('june', 700);
+    await whileRefusing(refused, () => context.syncAs(status, MAY, { ...JUNE, amount: 100 }));
+    expect(await context.inReview()).toContain(may);
+    return { ...context, june, may };
+  }
+  const NOT_CHECKED = { table: 'loan_repayment_link', when: 'old.needs_review and not new.needs_review' };
+  const JUNE_NOT_STORED = { table: 'transaction', when: `new.enable_banking_transaction_id = 'june'` };
+
+  it.each([['before its check', NOT_CHECKED, 'completed'], ['before the row that makes room', JUNE_NOT_STORED, 'failed']])('is checked again by the next sync when one stopped %s', async (_when, refused, status) => {
+    const other = await cutShort(NOT_CHECKED, 'completed');
+    const { inReview, june, outstanding, sync } = await cutShort(refused, status);
+
+    await sync(MAY, { ...JUNE, amount: 100 });
+
+    expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+    expect(await other.inReview()).toContain(other.may);
+  });
+
+  it('is left to a person once a later sync has checked it and it still does not fit', async () => {
+    const { inReview, june, loanApi, may, outstanding, sync, url } = await cutShort(JUNE_NOT_STORED, 'failed');
+    await sync(MAY, JUNE);
+    expect([await outstanding(), await inReview()]).toEqual([300, [may]]);
+
+    await loanApi.delete(`${url}/repayments/${june}`).expect(204);
+    await sync(MAY, JUNE);
+
+    expect([await outstanding(), await inReview()]).toEqual([1000, [may]]);
+  });
+
   it('is corrected by an allocation that fits', async () => {
     const { inReview, may, outstanding, save } = await returned();
     const unchanged = { feeAmount: 0, interestAmount: 50, principalAmount: 650, totalPaymentAmount: 700 };
@@ -187,6 +235,39 @@ describe('a repayment the bank brings back', () => {
 
     await loanApi.delete(`${url}/repayments/${may}`).expect(204);
     expect([await outstanding(), await inReview()]).toEqual([1000, []]);
+  });
+
+  it('is corrected on a closed loan once the loan is reopened, which stays open at zero', async () => {
+    const { inReview, loanApi, may, outstanding, save, url } = await returned();
+    const fits = { feeAmount: 0, interestAmount: 400, principalAmount: 300, totalPaymentAmount: 700 };
+    const setStatus = async (status: LoanStatus) => (await loanApi.patch(url).send({ status }).expect(200)).body.loan as object;
+
+    await setStatus(LoanStatus.CLOSED);
+    expect(await save(may, fits)).toEqual([409, 'Cannot modify a closed or paid-off loan']);
+    expect(await setStatus(LoanStatus.ACTIVE)).toMatchObject({ outstandingPrincipal: 300, status: LoanStatus.ACTIVE });
+    expect(await save(may, fits)).toEqual([200, undefined]);
+    expect([await outstanding(), await inReview()]).toEqual([0, []]);
+
+    await setStatus(LoanStatus.PAID_OFF);
+    await setStatus(LoanStatus.ACTIVE);
+    expect((await loanApi.get(url).expect(200)).body.loan).toMatchObject({ outstandingPrincipal: 0, status: LoanStatus.ACTIVE });
+  });
+
+  it('says which rule refused a split', async () => {
+    const { linked, loanApi, stored, sync, url } = await setup();
+    await sync(MAY);
+    const may = await linked('may', 700);
+    const code = async (principalAmount: number) => {
+      const answer = await loanApi.patch(`${url}/repayments/${may}`).send({ feeAmount: 0, interestAmount: 0, principalAmount, totalPaymentAmount: principalAmount });
+      return [answer.status, answer.body.code as string];
+    };
+
+    expect(await code(701)).toEqual([400, 'loan_repayment_exceeds_transaction']);
+    await loanApi.patch(url).send({ openingPrincipalBalance: 700 }).expect(200);
+    await sync({ ...MAY, amount: 900 });
+    expect(await code(800)).toEqual([400, 'bad_request']);
+    await db.em().nativeUpdate(Transaction, { transactionKey: (await stored('may')).transactionKey }, { settlementAmount: 900 });
+    expect(await code(700)).toEqual([400, 'loan_repayment_not_outflow']);
   });
 
   it('counts again on its own while it still fits', async () => {

@@ -7,6 +7,7 @@
       "add": "Añadir préstamo",
       "edit": "Editar préstamo",
       "delete": "Eliminar préstamo",
+      "reopen": "Reabrir préstamo",
       "linkRepayment": "Vincular pago",
       "unlinkRepayment": "Desvincular pago",
       "save": "Guardar cambios"
@@ -115,6 +116,11 @@
         "loadFailedBody": "No se pudo cargar el préstamo seleccionado. Inténtalo de nuevo."
       },
       "loadFailedBody": "No se pudo cargar el préstamo seleccionado. Inténtalo de nuevo.",
+      "reopen": {
+        "title": "¿Reabrir este préstamo?",
+        "description": "Vuelve a contar en los totales de tus préstamos y en tu patrimonio neto, si está incluido en él. El saldo y los pagos se quedan como están.",
+        "failed": "No se pudo reabrir el préstamo. Inténtalo de nuevo."
+      },
       "assumptions": {
         "title": "Detalles del préstamo"
       },
@@ -159,6 +165,7 @@
         "manualAmount": "Introduce los importes del extracto del préstamo en {currency}.",
         "abovePaymentAmount": "El pago total supera el importe registrado por el banco.",
         "splitRefused": "Este desglose no cabe en el préstamo. El capital debe ser mayor que cero y no puede superar lo que se debe en la fecha del pago ni en ninguna fecha posterior.",
+        "notOutflow": "El banco ya no muestra esta transacción como un pago. Elimina la asociación para sacarla del préstamo.",
         "totalPayment": "Pago total",
         "splitMismatch": "El principal, los intereses y las comisiones deben sumar el total del pago.",
         "saveAllocation": "Guardar asignación",

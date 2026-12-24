@@ -177,6 +177,10 @@ export const API_ERROR_CODE = {
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
   /** A loan repayment already splits principal from interest, so it cannot be split (409). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
+  /** A loan repayment's total is more than the bank recorded for its transaction (400). */
+  LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
+  /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
+  LOAN_REPAYMENT_NOT_OUTFLOW: "loan_repayment_not_outflow",
   /** The loan lacks the principal, rate or term a contract schedule needs (422). */
   LOAN_SCHEDULE_UNAVAILABLE: "loan_schedule_unavailable",
   /** The loan lacks the principal, rate or term a payoff projection needs (422). */

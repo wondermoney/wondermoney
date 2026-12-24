@@ -29,6 +29,13 @@ import useLinkLoanRepayment from "@/lib/api/loan/useLinkLoanRepayment";
 import useUpdateLoanRepayment from "@/lib/api/loan/useUpdateLoanRepayment";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
+/** Why the API refused a split. The amounts the form knows can be older than the bank's. */
+const REFUSALS = new Map<string | undefined, string>([
+  [API_ERROR_CODE.BAD_REQUEST, "splitRefused"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_EXCEEDS_TRANSACTION, "abovePaymentAmount"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_NOT_OUTFLOW, "notOutflow"],
+]);
+
 /**
  * Amounts are typed in the reader's locale ("1.234,56" for pt and es); blank or
  * unreadable input is `invalidAmount`, never 0 or another number.
@@ -157,10 +164,9 @@ export default function RepaymentAllocationForm({
         return;
       }
 
+      const refusal = REFUSALS.get(getApiErrorCode(error));
       toast.error(
-        getApiErrorCode(error) === API_ERROR_CODE.BAD_REQUEST
-          ? t("detail.repayments.splitRefused")
-          : tCommon("server-error"),
+        refusal ? t(`detail.repayments.${refusal}`) : tCommon("server-error"),
       );
     }
   };

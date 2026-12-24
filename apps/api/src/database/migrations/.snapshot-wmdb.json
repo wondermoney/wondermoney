@@ -20111,6 +20111,23 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "review_unchecked_since": {
+          "name": "review_unchecked_since",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "tenant_key": {
           "name": "tenant_key",
           "type": "int",

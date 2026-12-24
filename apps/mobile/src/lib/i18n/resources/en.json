@@ -2101,6 +2101,13 @@
     "transactionDate": "Transaction date {{date}}",
     "needsReview": "Allocation needs review",
     "edit": "Edit loan details",
+    "reopen": {
+      "action": "Reopen loan",
+      "title": "Reopen this loan?",
+      "message": "It counts again in your loan totals, and in your net worth if it is included there. Its balance and repayments stay as they are.",
+      "failed": "The loan could not be reopened. Try again.",
+      "unknown": "We could not confirm that the loan was reopened. Refresh it before trying again."
+    },
     "linkRepayment": "Link repayment",
     "editLoan": "Edit loan",
     "providerUnavailable": "Provider unavailable",

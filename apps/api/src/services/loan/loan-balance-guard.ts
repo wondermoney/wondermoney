@@ -67,42 +67,67 @@ export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: reado
  * The bank's transaction always stands, so where {@link keepLoanBalancesCovered} would refuse the
  * change, the transaction's repayment is marked for review instead: its split is kept as it was
  * saved, and counts for nothing until a person saves one that fits. The caller holds the lock on
- * every loan, then the transaction's. Returns the keys of the links it marked, without those that
- * were already in review.
+ * every loan, then the transaction's. Returns the links it marked, without those that were already
+ * in review: once every row is written, the caller checks them again with {@link clearReviewThatFits},
+ * since the order of the bank's rows must not decide what counts.
  */
-export async function reviewRepaymentPastBalance(em: EntityManager, loans: readonly Loan[], transactionKey: number, change: () => Promise<unknown>): Promise<number[]> {
+export async function reviewRepaymentPastBalance(em: EntityManager, loans: readonly Loan[], transactionKey: number, change: () => Promise<unknown>): Promise<LoanRepaymentLink[]> {
   const { overpaid } = await changeBalances(em, loans, change);
   if (overpaid.length === 0) return [];
   const links = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanKey: { $in: overpaid }, needsReview: false, transactionKey: { transactionKey } }, { filters: false, refresh: true });
   for (const link of links) link.needsReview = true;
   await em.flush();
-  return links.map((link) => link.loanRepaymentLinkKey);
-}
-
-/** {@link reviewRepaymentPastBalance} in a transaction of its own, with the locks it needs. */
-export function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<number[]> {
-  return withRepaidLoansLocked(em, tenantKey, transactionKey, (tx, loans) => reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx)));
+  return links;
 }
 
 /**
- * Take the links `linkKeys` of the transaction `transactionKey` out of review where they fit after
- * all. For marks one sync set itself: its later rows can lower or move the repayment that had taken
- * the place, and the order of the bank's rows must not decide what counts.
+ * {@link reviewRepaymentPastBalance} for one row of a bank sync, in a transaction of its own with the
+ * locks it needs. The mark is stored as unchecked, so a sync that stops before {@link checkSyncReviews}
+ * leaves it to the next one.
  */
-export async function clearReviewsThatFit(em: EntityManager, tenantKey: number, transactionKey: number, linkKeys: readonly number[]): Promise<void> {
+export async function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<void> {
   await withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
-    for (const loanRepaymentLinkKey of linkKeys) {
-      const link = await tx.findOne(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanRepaymentLinkKey, needsReview: true, tenantKey: { tenantKey }, transactionKey: { transactionKey } }, { filters: false, refresh: true });
-      if (!link) continue;
-      const { overpaid } = await changeBalances(tx, loans, () => {
-        link.needsReview = false;
-        return tx.flush();
-      });
-      if (overpaid.length === 0) continue;
-      link.needsReview = true;
-      await tx.flush();
-    }
+    const marked = await reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx));
+    for (const link of marked) link.reviewUncheckedSince = new Date();
+    await tx.flush();
   });
+}
+
+/**
+ * Check again the repayments on `accountKeys` that a bank sync marked for review, this one or one
+ * that stopped before it could, the earliest payment first: one that fits after all counts again.
+ * With `complete` (the sync stored every row), one that doesn't is left to a person from now on.
+ * A repayment whose check fails is passed to `onError` and stays unchecked.
+ */
+export async function checkSyncReviews(em: EntityManager, tenantKey: number, accountKeys: readonly number[], complete: boolean, onError: (error: unknown, transactionKey: number) => void): Promise<void> {
+  const unchecked = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), needsReview: true, reviewUncheckedSince: { $ne: null }, tenantKey: { tenantKey }, transactionKey: { accountKey: { accountKey: { $in: [...accountKeys] } }, tenantKey: { tenantKey } } }, {
+    disableIdentityMap: true, fields: ['loanRepaymentLinkKey', 'transactionKey'], filters: false, orderBy: { transactionKey: { transactionDate: 'ASC', transactionKey: 'ASC' } },
+  });
+  for (const { loanRepaymentLinkKey, transactionKey: { transactionKey } } of unchecked) {
+    try {
+      await withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
+        // Read under the lock: a person may have saved the split since.
+        const link = await tx.findOne(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanRepaymentLinkKey, needsReview: true, reviewUncheckedSince: { $ne: null }, tenantKey: { tenantKey } }, { filters: false, refresh: true });
+        if (!link || (!(await clearReviewThatFits(tx, loans, link)) && !complete)) return;
+        link.reviewUncheckedSince = null;
+        await tx.flush();
+      });
+    } catch (error) {
+      onError(error, transactionKey);
+    }
+  }
+}
+
+/** Take `link` out of review where it fits after all, and tell whether it did. The caller holds the lock on `loans`, its own among them, and on its transaction. */
+export async function clearReviewThatFits(em: EntityManager, loans: readonly Loan[], link: LoanRepaymentLink): Promise<boolean> {
+  const { overpaid } = await changeBalances(em, loans, () => {
+    link.needsReview = false;
+    return em.flush();
+  });
+  if (overpaid.length === 0) return true;
+  link.needsReview = true;
+  await em.flush();
+  return false;
 }
 
 /** Run `work` in a transaction that locks the loans `transactionKey` repays, then its row. One that starts over has done no work yet. */
