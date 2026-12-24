@@ -1,5 +1,6 @@
 "use client";
 
+import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { Edit, Filter, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useCallback, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import {
   type PortfolioTransactionItem,
 } from "@/lib/api/portfolio/portfolioTransactionTypes";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { FinancialAssetLogo } from "../FinancialAssetLogo";
@@ -243,7 +245,9 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         () => [
           columnHelper.accessor("transactionDate", {
             header: t("date"),
-            cell: (info) => <TableCellDate value={info.getValue()} />,
+            cell: (info) => (
+              <TableCellDate value={tradeDisplayDate(info.getValue())} />
+            ),
           }),
           columnHelper.display({
             id: "type",
@@ -318,6 +322,9 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                     ? formatCurrency(
                         Number(row.original.settlementUnitAmount),
                         row.original.settlementCurrencyKey.code,
+                        unitPriceDigits(
+                          Number(row.original.settlementUnitAmount),
+                        ),
                       )
                     : null}
                 </CellNumeric>

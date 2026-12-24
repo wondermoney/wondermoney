@@ -223,11 +223,11 @@ describe("in the browser, every transaction hook sends the viewer's time zone", 
     });
   }
 
-  test("portfolio transactions do not, as their dates have no bank bookings", async () => {
+  test("portfolio transactions", async () => {
     const { client, sent } = capture();
 
     await getPortfoliosTransactions(range, client);
 
-    assert.equal(sent.params.timezone, undefined);
+    assert.equal(sent.params.timezone, "America/Sao_Paulo");
   });
 });

@@ -25,7 +25,7 @@ export interface DateRangeParams {
  * Never send a bare `yyyy-MM-dd` for such a range: the API reads it as UTC midnight, which cut a
  * range ending today at the start of the day and shifted the start by the viewer's UTC offset.
  *
- * The transaction endpoints take the viewer's time zone too: use {@link transactionDateRangeParams}.
+ * The account and portfolio transaction endpoints take the viewer's time zone too: use {@link transactionDateRangeParams}.
  *
  * Not for parameters that name a calendar date or month rather than an instant: portfolio
  * snapshot dates (`getPortfolioFromDate`), net worth `toDate`, market data `from`/`to`, budgets
