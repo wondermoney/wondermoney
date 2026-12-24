@@ -294,8 +294,8 @@ its own), `footer?`.
 
 #### `LeadStats`, `LeadStat` (`lead-stats`): web `LeadStat`
 Up to three supporting figures under a page's main one: label 14 muted over an 18pt mono figure,
-wrapping. `LeadStat` takes `label`, `locale` and `value` + `currency`, or `text` for a count or a
-percentage. `LeadStatsSkeleton({ label })` holds the place. An overview uses these; `Stat` is for
+wrapping. `LeadStat` takes `label` and `locale` + `value` + `currency`, or children for a count, a
+percentage or a figure that can be unknown. `LeadStatsSkeleton({ label })` holds the place. An overview uses these; `Stat` is for
 a figure with its own comparison.
 ```tsx
 <LeadStats><LeadStat label={t('x.inflow')} value={in_} currency="EUR" locale={locale} /></LeadStats>

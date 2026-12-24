@@ -39,3 +39,18 @@ export const conservativePortfolioQueryOptions = {
   refetchOnWindowFocus: false,
   staleTime: Number.POSITIVE_INFINITY,
 } as const
+
+/** Where a dashboard's key holds its period (`portfolioDashboardKey`, `aggregatePortfolioDashboardKey`). */
+const PERIOD_ENTRY = 3
+
+/**
+ * Keeps a dashboard on screen while another period of the same one loads. Another portfolio's,
+ * member's or session's figures are never carried over: only the key's period may differ.
+ */
+export function keepWhilePeriodChanges<T>(queryKey: readonly unknown[]) {
+  return (previous: T | undefined, previousQuery: { queryKey: readonly unknown[] } | undefined): T | undefined => {
+    const before = previousQuery?.queryKey
+    const sameRead = before?.length === queryKey.length && queryKey.every((entry, index) => index === PERIOD_ENTRY || entry === before[index])
+    return sameRead ? previous : undefined
+  }
+}

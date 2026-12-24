@@ -162,7 +162,7 @@ Dois retornos para o período escolhido respondem a duas perguntas diferentes.
 - **Retorno ponderado pelo dinheiro** diz como correu o teu dinheiro. É a taxa a que o valor no início do período, cada compra, venda e dividendo nele, e o valor no fim se equilibram: o mesmo cálculo que a função `XIRR` (`XTIR` em português) de uma folha de cálculo. O dinheiro investido durante mais tempo pesa mais.
 
 ### Onde aparece
-No resumo do portefólio, para um portefólio ou para todos em conjunto, em cada período que podes escolher; no relatório de desempenho do portefólio e na sua exportação CSV; e, para o retorno ponderado pelo tempo, no gráfico Comparação com Benchmark, dia a dia.
+Em **Retorno e risco**, na página Portefólios, e em **Retorno**, na página de cada portefólio, em cada período que podes escolher: **O teu dinheiro rendeu** é o retorno ponderado pelo dinheiro e **Os investimentos renderam** é o ponderado pelo tempo. Também no relatório de desempenho do portefólio e na sua exportação CSV; e, para o retorno ponderado pelo tempo, no gráfico Comparação com o mercado, dia a dia.
 
 ### Como ler
 - Quando os dois são próximos, o momento dos teus depósitos e levantamentos fez pouca diferença.
@@ -177,7 +177,7 @@ Tens 10 000 no início do ano. Os preços ficam estáveis até juntares mais 10 
 - Retorno ponderado pelo dinheiro: mais de +10%, porque o dobro do dinheiro estava investido durante a subida.
 
 ### Dias em falta
-Os dois retornos precisam de um valor registado no início e no fim do período. Nos dias em falta dentro desse período, o resumo mantém o último valor disponível e conta os dias em falta. A Comparação com o Índice de Referência deixa lacunas onde não é possível medir o retorno. Um zero registado é um valor válido.
+Os dois retornos precisam de um valor registado no início e no fim do período. Nos dias em falta dentro desse período, o resumo mantém o último valor disponível e conta os dias em falta. A Comparação com o mercado deixa lacunas onde não é possível medir o retorno. Um zero registado é um valor válido.
 
 No relatório de desempenho do portefólio, um período que termina hoje termina no valor atual. Quando uma posição não tem preço atual, esse valor deixa-a de fora, por isso o relatório diz **Uma posição não tem preço atual** por baixo do portefólio e não mostra variação nem retorno, em vez de uma perda. O total também fica sem valor final nem variação.
 
@@ -187,26 +187,25 @@ Movimentos de preço, dividendos, comissões, efeitos cambiais e o período esco
 ### Má interpretação comum
 Nenhum dos dois é o ganho sobre o preço de custo. Compara um benchmark com o retorno ponderado pelo tempo, porque um benchmark também não tem depósitos nem levantamentos.
 
-## Métricas avançadas
+## Retorno e risco
 
 ### O que significa
-Cinco valores que descrevem o retorno e o risco dos teus portefólios em conjunto: **Rendimento anual**, **Volatilidade**, **Índice de Sharpe**, **Drawdown Máximo** e **Nível de risco**. Cada um tem a sua secção abaixo.
+Cinco valores que descrevem o retorno e o risco dos teus portefólios em conjunto: **Rendimento anual**, **Volatilidade**, **Índice de Sharpe**, **Maior queda** (drawdown máximo) e **Nível de risco**. Cada um tem a sua secção abaixo.
 
 ### Onde aparece
-Na secção **Métricas avançadas** da página Portefólios, na web e na app móvel. Abrange todos os teus portefólios em conjunto, ou os portefólios dos membros escolhidos no filtro por membro. A página de um portefólio não a tem.
+Na secção **Retorno e risco** da página Portefólios, na web e na app móvel, por baixo dos dois [retornos](#retorno-ponderado-pelo-tempo-e-pelo-dinheiro) do período. Abrange todos os teus portefólios em conjunto, ou os portefólios dos membros escolhidos no filtro por membro. A página de um portefólio só tem os retornos.
 
 ### Que histórico lê
 - O **Rendimento anual** lê todas as compras, vendas e dividendos registados, seja qual for o período escolhido.
-- Na web, a **Volatilidade**, o **Drawdown Máximo** e o **Nível de risco** leem o histórico diário do portefólio a partir do primeiro dia do período escolhido. Na app móvel leem o histórico todo, e o seletor de período não os altera.
+- A **Volatilidade**, a **Maior queda** e o **Nível de risco** leem o histórico diário do portefólio a partir do primeiro dia do período escolhido.
 - O **Índice de Sharpe** combina o rendimento anual de todo o histórico com a volatilidade de todo o histórico diário disponível, na web e na app móvel. Escolher um período não o altera.
 
 ### Quando falta um valor
-Um valor que não pode ser calculado mostra um motivo curto em vez de um número. Nunca aparece como zero.
+Um valor que não pode ser calculado fica de fora ou mostra um motivo curto em vez de um número. Nunca aparece como zero.
 
-- **Precisa de um ano de histórico**. O rendimento anual e o índice de Sharpe precisam de pelo menos 365 dias entre o primeiro e o último fluxo de caixa líquido diferente de zero. As transações do mesmo momento que se anulam não acrescentam histórico.
-- **Precisa de 3 meses de histórico de preços** e **Precisa de 3 meses de histórico para calcular o risco**: a volatilidade e o nível de risco precisam de pelo menos 90 valores diários. Na web, um período mais curto do que isso, como 1 mês, mostra esta mensagem por mais antigo que seja o portefólio.
+- **O rendimento anual e o índice de Sharpe aparecem com um ano de histórico.** Precisam de pelo menos 365 dias entre o primeiro e o último fluxo de caixa líquido diferente de zero, e ficam de fora até lá. As transações do mesmo momento que se anulam não acrescentam histórico.
+- **Precisa de 3 meses de histórico de preços** e **Precisa de 3 meses de histórico para calcular o risco**: a volatilidade e o nível de risco precisam de pelo menos 90 valores diários. Um período mais curto do que isso, como 1 mês, mostra esta mensagem por mais antigo que seja o portefólio.
 - **Precisa de uma janela de drawdown maior**. O drawdown máximo precisa de pelo menos 30 valores diários e de pelo menos um par de dias consecutivos com um valor inicial positivo.
-- Com entre 1 e 29 dias de histórico no que é lido, a secção acrescenta a nota **O histórico de desempenho precisa de cerca de um mês de snapshots diários.** Sem histórico nenhum, a web não acrescenta nota e a aplicação móvel diz **As métricas de risco precisam de mais histórico de preços.**
 
 Os valores também ficam de fora, com as mesmas mensagens, quando não podem ser medidos na tua moeda: uma transação sem taxa de câmbio para a sua data deixa de fora os valores que a leem, e um dia do histórico que não pode ser convertido deixa de fora a volatilidade, o nível de risco e o drawdown máximo. Uma posição sem valor atual deixa de fora o rendimento anual e o índice de Sharpe até ter um preço. Uma posição com mais unidades vendidas do que compradas deixa os cinco de fora até as transações serem corrigidas.
 
@@ -256,7 +255,7 @@ A volatilidade diz quanto o valor dos teus portefólios variou de um dia para o 
 Um valor mais alto significa variações diárias maiores, para cima ou para baixo. Compara-o apenas com uma volatilidade medida da mesma forma: um valor calculado só com dias de negociação não é diretamente comparável.
 
 ### O que a pode alterar
-Movimentos de preço, taxas de câmbio, a composição das posições e, na web, o período escolhido.
+Movimentos de preço, taxas de câmbio, a composição das posições e o período escolhido.
 
 ### O que não tem em conta
 - Os dias com um valor em falta de um dos lados são ignorados, por isso uma falha no histórico retira esses dias da medida.
@@ -291,7 +290,7 @@ Um índice de Sharpe só é comparável com outro que use a mesma taxa sem risco
 ## Drawdown máximo
 
 ### O que significa
-A maior queda entre um máximo e um mínimo posterior no histórico medido, em percentagem.
+Aparece como **Maior queda**: a maior queda entre um máximo e um mínimo posterior no histórico medido, em percentagem.
 
 ### Como é calculado
 Um índice começa em 100 e move-se em cada dia pelo mesmo retorno diário usado na [volatilidade](#volatilidade-e-nível-de-risco), por isso os depósitos e os levantamentos não o alteram. O drawdown de um dia é `(índice mais alto até então - índice nesse dia) / índice mais alto até então`, e o drawdown máximo é o maior deles.
@@ -300,7 +299,7 @@ Um índice começa em 100 e move-se em cada dia pelo mesmo retorno diário usado
 Um drawdown máximo de 20% significa que, no pior momento, os investimentos estavam 20% abaixo do seu máximo anterior. Não diz quanto tempo durou a queda nem se já foi recuperada. Um valor de 0% significa que o índice nunca fechou abaixo de um máximo anterior.
 
 ### O que o pode alterar
-Movimentos de preço, taxas de câmbio e, na web, o período escolhido: um período mais curto pode deixar de fora uma queda mais antiga e mais profunda.
+Movimentos de preço, taxas de câmbio e o período escolhido: um período mais curto pode deixar de fora uma queda mais antiga e mais profunda.
 
 ### Má interpretação comum
 Não é a perda sobre o teu preço de custo, e não é o máximo que o portefólio pode cair. Indica apenas a pior queda que aconteceu no histórico medido, a partir de valores diários, por isso as variações dentro de um dia não são vistas.
@@ -311,7 +310,7 @@ Não é a perda sobre o teu preço de custo, e não é o máximo que o portefól
 Rendimento em dinheiro pago pelos investimentos, normalmente sob a forma de dividendos ou distribuições semelhantes.
 
 ### Onde aparece
-Listas de transações, resumos de rendimento e vistas de desempenho. A secção **Rendimento de Dividendos** soma as transações de dividendos dos teus portefólios, e o **Calendário** lista as próximas datas de dividendos; ambos são descritos abaixo.
+Listas de transações, resumos de rendimento e vistas de desempenho. A secção **Dividendos** soma as transações de dividendos dos teus portefólios, e **A seguir** lista as próximas datas de dividendos; ambas são descritas abaixo.
 
 ### Como ler
 Considera-o parte do retorno total quando queres a imagem completa.
@@ -319,17 +318,17 @@ Considera-o parte do retorno total quando queres a imagem completa.
 ### O que o pode alterar
 Novos dividendos, reinvestimentos, retenções na fonte e correções.
 
-### Rendimento de Dividendos
-A secção **Rendimento de Dividendos** está na página Portefólios, para todos os teus portefólios em conjunto, e na página de cada portefólio, na web e na app móvel. Só aparece quando os portefólios têm pelo menos uma transação de dividendo. Podes registar dividendos na web e na app móvel e importar linhas de dividendos de um CSV do corretor. Vê [Adicionar transações de portefólio](/pt/docs/portfolio-investments/add-portfolio-transactions#tipos-suportados).
+### Dividendos recebidos
+A secção **Dividendos** está na página Portefólios, para todos os teus portefólios em conjunto, e na página de cada portefólio, na web e na app móvel. Só aparece quando os portefólios têm pelo menos uma transação de dividendo. Podes registar dividendos na web e na app móvel e importar linhas de dividendos de um CSV do corretor. Vê [Adicionar transações de portefólio](/pt/docs/portfolio-investments/add-portfolio-transactions#tipos-suportados).
 
-- **Total de Dividendos** é a soma de todas as transações de dividendos dos portefólios, desde a primeira. Não segue o período escolhido.
-- **Dividendos por Ativo** divide esse total por título, do maior para o menor.
+- O valor ao lado do título é a soma de todas as transações de dividendos dos portefólios, desde a primeira. Não segue o período escolhido.
+- A lista divide esse total por título, do maior para o menor.
 - Os valores estão na tua moeda. Um dividendo registado noutra moeda é convertido à taxa de câmbio da sua data. Um dividendo sem taxa para essa data fica de fora dos totais, e uma nota indica quantos ficaram de fora.
 
 A secção conta apenas transações de dividendos, pelos valores registados. Não vai buscar os dividendos que um título pagou, e não estima rendimento futuro.
 
-### Dividendos futuros no Calendário
-A secção **Calendário** está na página Portefólios, na web. Em **Dividendos Futuros**, lista o ticker e a data ex-dividendo dos dividendos anunciados para os títulos que tens, nos próximos 120 dias, do mais próximo para o mais distante, até dez entradas. Segue o filtro por membro.
+### Dividendos futuros
+A secção **A seguir** está na página Portefólios, na web. Lista o ticker e a data ex-dividendo dos dividendos anunciados para os títulos que tens, nos próximos 120 dias, do mais próximo para o mais distante, até dez entradas. Segue o filtro por membro.
 
 As datas vêm do fornecedor de dados de mercado do servidor. Um dividendo que ainda não foi anunciado não aparece, não é mostrado nenhum valor, e nada é acrescentado às tuas transações quando a data chega.
 

@@ -14,7 +14,7 @@ const holding: HoldingViewModel = {
   gain: 10, gainPercent: 10, id: 8, isInvalid: false, name: 'Example ETF', quantity: 1, symbol: 'EXM', type: 'ETF',
 }
 const overview: PortfolioOverviewViewModel = { assetCount: 1, currency: 'EUR', periodReturn: 1, portfolioCount: 1, portfolios: [], totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110 }
-const detail: PortfolioDetailViewModel = { assetCount: 1, bestPerformer: null, biggestPosition: null, currency: 'EUR', description: null, holdingsCount: 1, id: 3, name: 'Broker', nativeCurrency: 'EUR', periodReturn: null, totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110, holdings: [holding] }
+const detail: PortfolioDetailViewModel = { assetCount: 1, currency: 'EUR', description: null, id: 3, name: 'Broker', nativeCurrency: 'EUR', periodReturn: null, totalGainLoss: 10, totalGainLossPercent: 10, totalValue: 110, holdings: [holding] }
 const detailProps = { performance: { state: { status: 'loading' as const }, period: 'YTD' as const, onSelectPeriod: jest.fn() }, onBack: jest.fn(), onOpenActivity: jest.fn(), onRefresh: jest.fn(), onLogout: jest.fn() }
 const overviewProps = { analyticsState: { status: 'idle' as const }, onEnableAnalytics: jest.fn(), onRetryAnalytics: jest.fn(), onOpenActivity: jest.fn(), onCreatePortfolio: jest.fn(), onRefresh: jest.fn(), onLogout: jest.fn(), onSelectPortfolio: jest.fn() }
 
