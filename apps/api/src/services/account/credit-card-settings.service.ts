@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { AccountType } from '@entity/AccountType';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { rescheduleOpenInstallments } from '@service/installment/installment-plan.service';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 
 import type { CreditCardCycle } from './credit-card-cycle';
 import { findTenantCardAccount } from './credit-card-statement.service';
@@ -24,7 +25,8 @@ export interface CreditCardSettingsInput extends CreditCardCycle {
 export async function saveCreditCardSettings(em: EntityManager, input: CreditCardSettingsInput): Promise<CreditCardDetail> {
   const { accountKey, creditLimit, minimumPaymentPercent, paymentDueDay, statementCloseDay, tenantKey, today } = input;
   return em.transactional(async (tx) => {
-    const account = await findTenantCardAccount(tx, accountKey, tenantKey, { lock: true });
+    await lockAccounts(tx, tenantKey, [accountKey]);
+    const account = await findTenantCardAccount(tx, accountKey, tenantKey);
     const stored = await tx.findOne(CreditCardDetail, { accountKey: { accountKey }, deletedAt: undefined }, { refresh: true });
     const cycleChanged = stored?.statementCloseDay !== statementCloseDay || stored.paymentDueDay !== paymentDueDay;
 

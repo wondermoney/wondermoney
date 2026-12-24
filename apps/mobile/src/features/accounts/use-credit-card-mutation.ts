@@ -25,7 +25,7 @@ export function useCreditCardMutation() {
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: ({ accountId, value }: { accountId: number; value: CreditCardWrite }) => {
+    mutationFn: ({ accountId, value, cycleChanged }: { accountId: number; value: CreditCardWrite; cycleChanged: boolean }) => {
       const body = creditCardWriteSchema.parse(value)
       return runtime.apiClient.write(createUpdateCreditCardEndpoint(accountId), {
         body,
@@ -37,9 +37,11 @@ export function useCreditCardMutation() {
             // Home lists the card with its cycle's dates.
             queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
             // A new cycle dates the card's installments again: its plans, forecast and the calendar.
-            queryClient.invalidateQueries({ queryKey: installmentPlansRootKey(runtime.epochId) }),
-            queryClient.invalidateQueries({ queryKey: ['account', runtime.epochId, accountId, 'forecast'] }),
-            queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId, 'occurrences'] }),
+            ...(cycleChanged ? [
+              queryClient.invalidateQueries({ queryKey: installmentPlansRootKey(runtime.epochId) }),
+              queryClient.invalidateQueries({ queryKey: ['account', runtime.epochId, accountId, 'forecast'] }),
+              queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId, 'occurrences'] }),
+            ] : []),
           ])
         },
       })

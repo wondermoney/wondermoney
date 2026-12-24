@@ -11,6 +11,7 @@ import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { type CreditCardCycle, toCalendarDate, utcDayNumber } from '@service/account/credit-card-cycle';
 import { fundedSettlementAmount } from '@service/transaction/funded-settlement';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { isExpiredStatusName, isPendingStatusName, isPostedStatusName, onlyPosted } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -35,7 +36,7 @@ import { buildInstallmentSuggestions, type InstallmentSuggestion } from './insta
  * Account and transaction lookups go through the same filter.
  *
  * **Locking.** Every write to a plan, its schedule or its links takes its card's row lock first
- * ({@link lockCards}), as a change of the card's cycle does (`credit-card-settings.service.ts`), so
+ * ({@link lockAccounts}), as a change of the card's cycle does (`credit-card-settings.service.ts`), so
  * a schedule is never dated by a cycle that is being replaced.
  */
 
@@ -145,15 +146,9 @@ async function cycleFor(em: EntityManager, accountKey: number): Promise<CreditCa
   return detail ? { paymentDueDay: detail.paymentDueDay, statementCloseDay: detail.statementCloseDay } : null;
 }
 
-/** Lock these cards' rows until the transaction ends, in key order. Taken before any other lock. */
-async function lockCards(em: EntityManager, accountKeys: number[]): Promise<void> {
-  if (accountKeys.length === 0) return;
-  await em.getConnection().execute('select account_key from account where account_key in (?) order by account_key for update', [accountKeys], 'all', em.getTransactionContext());
-}
-
 /** Lock a plan's card, then read the plan again: a 404 when it was deleted meanwhile. */
 async function lockPlan(em: EntityManager, plan: InstallmentPlan): Promise<void> {
-  await lockCards(em, [plan.accountKey.accountKey]);
+  await lockAccounts(em, plan.tenantKey.tenantKey, [plan.accountKey.accountKey]);
   const current = await em.refresh(plan, { populate: PLAN_POPULATE });
   if (!current || current.deletedAt) throw new NotFoundError(`Installment plan not found: ${plan.installmentPlanKey}`);
 }
@@ -290,7 +285,7 @@ export async function createInstallmentPlan(em: EntityManager, input: CreateInst
   if (new Set(links.map((link) => link.transactionKey)).size !== links.length) throw new BadRequestError('Each transaction can pay one installment');
 
   return em.transactional(async (tx) => {
-    await lockCards(tx, [account.accountKey]);
+    await lockAccounts(tx, context.tenantKey, [account.accountKey]);
     const plan = tx.create(InstallmentPlan, {
       accountKey: account,
       categoryKey: category,
@@ -347,6 +342,10 @@ export async function updateInstallmentPlan(em: EntityManager, plan: Installment
  * whose stored statement closed before `today` (`statementStatus`: open through its close day), keep
  * their dates; amounts never change. Run in the transaction that saves the cycle, holding the card's
  * row lock.
+ *
+ * Accepted limit: a wrong closing day can put an unpaid installment on a statement that has already
+ * closed. Correcting the day then keeps that date, since nothing stored tells it from a statement
+ * that closed on the right cycle.
  */
 export async function rescheduleOpenInstallments(em: EntityManager, input: { accountKey: number; cycle: CreditCardCycle; tenantKey: number; today: Date }): Promise<void> {
   const plans = await em.find(InstallmentPlan, { accountKey: { accountKey: input.accountKey }, deletedAt: null, tenantKey: { tenantKey: input.tenantKey } }, { refresh: true });
@@ -589,7 +588,7 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
     ...(input.accountKeys ? { accountKey: { accountKey: { $in: input.accountKeys } } } : {}),
   };
   const cards = new Set((await em.find(InstallmentPlan, where)).map((plan) => plan.accountKey.accountKey));
-  await lockCards(em, [...cards]);
+  await lockAccounts(em, input.tenantKey, [...cards]);
   // Read again under the locks. A plan on a card that had none a moment ago waits for the next run.
   const plans = (await em.find(InstallmentPlan, where, { refresh: true })).filter((plan) => cards.has(plan.accountKey.accountKey));
   if (plans.length === 0) return 0;

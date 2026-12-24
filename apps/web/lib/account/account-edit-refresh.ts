@@ -13,8 +13,8 @@ import {
 export interface AccountEditSaved {
   /** The name (and, when it changed, the joint flag) went through. */
   account: boolean;
-  /** The credit card settings went through. */
-  card: boolean;
+  /** A new closing or due day for the card went through. */
+  cardCycle: boolean;
   /** The joint flag was among what went through. */
   joint: boolean;
   /** Who sees and edits the account. */
@@ -31,7 +31,7 @@ export interface AccountEditSaved {
  * - ownership moves each member's net worth, today and over time;
  * - anything else: the accounts list (name, card settings), this account and its statements (a
  *   card's cycle sets them), and Home's credit cards (a card's name and cycle show there);
- * - card settings also date the card's installments, which the plans, the balance forecast and the
+ * - a new card cycle also dates the card's installments, which the plans, the balance forecast and the
  *   bills calendar show.
  *
  * The first two refresh every card's statements and Home's cards with the transaction lists.
@@ -53,7 +53,7 @@ export async function refreshAfterAccountEdit(
           qc.invalidateQueries({ queryKey: creditCardStatementsKey(accountKey) }),
           qc.invalidateQueries({ queryKey: creditCardSummariesRootKey }),
         ]),
-    ...(saved.card
+    ...(saved.cardCycle
       ? [
           installmentPlansRootKey,
           ["account-forecast"],

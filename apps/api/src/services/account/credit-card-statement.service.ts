@@ -1,4 +1,4 @@
-import { type FilterQuery, LockMode, QueryOrder } from '@mikro-orm/core';
+import { type FilterQuery, QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
@@ -294,12 +294,9 @@ export function mapCreditCardDetail(detail: CreditCardDetail) {
   };
 }
 
-/**
- * The account, scoped to the caller's tenant, or a 404 — another household's id is invisible.
- * `lock` holds its row until the open transaction ends.
- */
-export async function findTenantCardAccount(em: EntityManager, accountKey: number, tenantKey: number, { lock = false }: { lock?: boolean } = {}): Promise<Account> {
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: { tenantKey } }, lock ? { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true } : {});
+/** The account, scoped to the caller's tenant, or a 404 — another household's id is invisible. */
+export async function findTenantCardAccount(em: EntityManager, accountKey: number, tenantKey: number): Promise<Account> {
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: { tenantKey } });
   if (!account) throw new NotFoundError(`Account not found: ${accountKey}`);
   return account;
 }

@@ -17,7 +17,7 @@ import {
 
 const nothing: AccountEditSaved = {
   account: false,
-  card: false,
+  cardCycle: false,
   joint: false,
   sharing: false,
   ownership: false,
@@ -45,18 +45,18 @@ const INSTALLMENTS: Screen[] = [
   "accountForecast",
 ];
 
-test("a card setting also refreshes the card's installments wherever they are projected", async () => {
-  await assertRefreshesOnce({ ...nothing, account: true, card: true }, [
+test("a new card cycle also refreshes the card's installments wherever they are projected", async () => {
+  await assertRefreshesOnce({ ...nothing, account: true, cardCycle: true }, [
     ...ROW,
     ...INSTALLMENTS,
   ]);
   await assertRefreshesOnce(
-    { ...nothing, account: true, card: true, joint: true },
+    { ...nothing, account: true, cardCycle: true, joint: true },
     [...ROW, ...SPENDING_SCREENS, "netWorthHistory", ...INSTALLMENTS],
   );
 });
 
-test("a rename refreshes the accounts list, the account, its statements and Home's cards", async () => {
+test("a rename or another card setting refreshes the accounts list, the account, its statements and Home's cards", async () => {
   await assertRefreshesOnce({ ...nothing, account: true }, ROW);
 });
 
@@ -93,7 +93,7 @@ test("the joint flag and ownership together refresh each screen once", async () 
 
 test("sharing moves everything an account feeds, each screen once, whatever else saved", async () => {
   await assertRefreshesOnce(
-    { account: true, card: true, joint: true, sharing: true, ownership: true },
+    { account: true, cardCycle: true, joint: true, sharing: true, ownership: true },
     ACCOUNT_SCREENS,
   );
 });

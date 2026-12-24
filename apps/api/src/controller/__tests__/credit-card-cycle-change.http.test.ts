@@ -18,6 +18,8 @@ import accountRoutes from '@route/account';
 import installmentPlanRoutes from '@route/installment-plan';
 import { saveCreditCardSettings } from '@service/account/credit-card-settings.service';
 import { createInstallmentPlan, linkPostedInstallments, updateInstallmentPlan } from '@service/installment/installment-plan.service';
+import { linkReimbursement } from '@service/transaction/transaction-reimbursement.service';
+import { setTransactionSplits } from '@service/transaction/transaction-split.service';
 
 type Dates = [scheduled: string, statement: null | string, due: null | string];
 interface Row { amount: number; dueDate: null | string; installmentNumber: number; scheduledDate: string; statementDate: null | string; status: string }
@@ -183,6 +185,12 @@ describe('changing a card’s statement cycle', () => {
   });
 
   describe.runIf(process.env['TEST_POSTGRES_URL'])('while another change of the card is still being saved', () => {
+    /** Resolves once this many sessions of the test wait for a lock. */
+    const waitingSessions = (count: number) => vi.waitFor(async () => {
+      const [row] = await db.em().getConnection().execute<{ waiting: number }[]>("select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+      expect(row?.waiting).toBeGreaterThanOrEqual(count);
+    }, { interval: 20, timeout: 5_000 });
+
     /** Run `first` in a transaction, start `second` and commit only once it waits for the lock. */
     async function whileSaving(first: (tx: EntityManager) => Promise<unknown>, second: () => Promise<void>) {
       const written = Promise.withResolvers<undefined>();
@@ -196,10 +204,7 @@ describe('changing a card’s statement cycle', () => {
       // Started out here, not in the callback: a request sent from there would join its transaction.
       const waiting = second();
       try {
-        await vi.waitFor(async () => {
-          const [row] = await db.em().getConnection().execute<{ waiting: number }[]>("select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
-          expect(row?.waiting).toBeGreaterThan(0);
-        }, { interval: 20, timeout: 5_000 });
+        await waitingSessions(1);
       } finally {
         release.resolve(undefined);
         await Promise.all([holding, waiting]);
@@ -261,6 +266,45 @@ describe('changing a card’s statement cycle', () => {
         async () => { created = (await createPlan(household, '2026-03-01')).installments; },
       );
       expect(created.map((row) => row.dueDate)).toEqual(['2026-03-25', '2026-04-25', '2026-05-25']);
+    });
+
+    /*
+     * A split and a reimbursement lock the transaction first and reach its account last, when their
+     * audit row is stored. Each stops there until the installment write is waiting for the same row.
+     */
+    describe.each(['split', 'reimbursement'] as const)('and the installment’s charge gets a %s', (edit) => {
+      it.each(['link', 'unlink', 'match'] as const)('finishes both it and a %s', async (write) => {
+        const household = await card();
+        const plan = await createPlan(household, '2026-03-01');
+        const charge = await addTransaction(db.em(), household, { amount: -33.33, date: new Date('2026-03-02T12:00:00.000Z'), status: 'BOOKED' });
+        const refund = await addTransaction(db.em(), household, { amount: 20, date: new Date('2026-03-02T12:00:00.000Z'), status: 'BOOKED' });
+        if (write === 'match') await db.em().nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { description: 'LAPTOP PARC 01/03' });
+        const link = `/v1/installment-plans/${plan.key}/installments/1/link`;
+        if (write === 'unlink') await plans.as(household.appuser).post(link).send({ transactionKey: charge.transactionKey }).expect(200);
+        const actor = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+        const edits = {
+          reimbursement: () => linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 10, expenseTransactionKey: charge.transactionKey }),
+          split: () => setTransactionSplits(db.em(), actor, charge.transactionKey, [{ amount: -30, categoryKey: null }, { amount: -3.33, categoryKey: null }]),
+        };
+        const writes = {
+          link: async () => { await plans.as(household.appuser).post(link).send({ transactionKey: charge.transactionKey }).expect(200); },
+          match: async () => { expect(await linkPostedInstallments(db.em(), { accountKeys: [household.account.accountKey], tenantKey: actor.tenantKey })).toBe(1); },
+          unlink: async () => { await plans.as(household.appuser).delete(link).expect(200); },
+        };
+
+        const gate = db.em();
+        await gate.begin();
+        await gate.getConnection().execute('lock table transaction_audit_log in share mode', [], 'run', gate.getTransactionContext());
+        const editing = edits[edit]();
+        await waitingSessions(1);
+        const writing = writes[write]();
+        await waitingSessions(2);
+        await gate.commit();
+        const outcomes = await Promise.allSettled([editing, writing]);
+
+        expect(outcomes.flatMap((outcome) => (outcome.status === 'rejected' ? [String(outcome.reason)] : []))).toEqual([]);
+        expect((await readPlan(household, plan.key))[0]?.status).toBe(write === 'unlink' ? 'unmatched' : 'paid');
+      });
     });
   });
 });
