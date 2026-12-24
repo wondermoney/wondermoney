@@ -64,7 +64,7 @@ oracleProperty<Position, Metrics>({
       corrupt: (trace) => trace.map((item) => item.checkpoint === 'holding metrics'
         ? {
             ...item,
-            value: { currentPrice: 1.0049, currentPriceInAssetCurrency: 1.0049, currentValue: 1000, unrealizedGains: 0, unrealizedGainsPercentage: 0 },
+            value: { currentPriceInAssetCurrency: 1.0049, currentValue: 1000, unrealizedGains: 0, unrealizedGainsPercentage: 0 },
           }
         : item),
       history: { constructed: 'a fractional-cent quote on a large stock position' },

@@ -111,19 +111,22 @@ export function proposeReplacedIncomes(
   return proposal;
 }
 
-const toCents = (amount: number) => Math.round(Number(amount) * 100);
+/** One currency unit in the smallest part a budget income is stored in: four decimals. */
+const UNIT_PARTS = 10_000;
+const toParts = (amount: number) => Math.round(Number(amount) * UNIT_PARTS);
 
 /**
  * A budget's monthly income now, and after saving the handoff incomes: each `amount` is a
  * monthly equivalent, as the budget stores it, and an income that names one of the budget's
- * replaces that one's amount. Added up in cents.
+ * replaces that one's amount. Added up in whole parts, so a dinar's third decimal counts and no
+ * binary noise does.
  */
 export function budgetIncomeTotals(
   budgetIncomes: readonly BudgetIncome[],
   saved: readonly { amount: number; replaceIncomeKey?: number }[],
 ): { after: number; current: number } {
   const current = budgetIncomes.reduce(
-    (sum, income) => sum + toCents(income.amount),
+    (sum, income) => sum + toParts(income.amount),
     0,
   );
   const after = saved.reduce((sum, income) => {
@@ -135,8 +138,8 @@ export function budgetIncomeTotals(
               existing.budgetTemplateIncomeKey === income.replaceIncomeKey,
           );
     return (
-      sum + toCents(income.amount) - (replaced ? toCents(replaced.amount) : 0)
+      sum + toParts(income.amount) - (replaced ? toParts(replaced.amount) : 0)
     );
   }, current);
-  return { after: after / 100, current: current / 100 };
+  return { after: after / UNIT_PARTS, current: current / UNIT_PARTS };
 }

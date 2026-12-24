@@ -32,7 +32,7 @@ test("reopening a cancelled income dialog starts with a fresh form", async () =>
     return (
       <>
         <button type="button" onClick={() => setOpen(true)}>Open income</button>
-        <IncomeNewEditDialog open={open} setOpen={setOpen} />
+        <IncomeNewEditDialog currency="EUR" open={open} setOpen={setOpen} />
       </>
     );
   }
@@ -63,6 +63,7 @@ test("saving the income dialog does not submit the form that renders it", async 
     <NextIntlClientProvider locale="en" messages={enMessages}>
       <form onSubmit={outerSubmit}>
         <IncomeNewEditDialog
+          currency="EUR"
           open
           setOpen={() => {}}
           onNewIncomeCreated={onNewIncomeCreated}
@@ -92,6 +93,7 @@ const renderDialog = (
       messages={locale === "pt" ? ptMessages : enMessages}
     >
       <IncomeNewEditDialog
+        currency="EUR"
         open
         setOpen={() => {}}
         onNewIncomeCreated={onNewIncomeCreated}

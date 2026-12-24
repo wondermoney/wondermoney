@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { createTranslator } from "next-intl";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { afterEach, test } from "vitest";
 
 import { formatCurrencyForLocale } from "@/lib/utils/formatCurrency";
@@ -16,14 +16,17 @@ afterEach(cleanup);
 
 test("the income amount is a real button that opens the edit dialog without submitting the step", () => {
   const { container } = render(
-    <form>
-      <IncomeAmountEditButton
-        id="income-0"
-        amount={2000}
-        label="Edit Salary"
-        onClick={() => {}}
-      />
-    </form>,
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <form>
+        <IncomeAmountEditButton
+          id="income-0"
+          amount={2000}
+          currency="EUR"
+          label="Edit Salary"
+          onClick={() => {}}
+        />
+      </form>
+    </NextIntlClientProvider>,
   );
 
   const button = screen.getByRole("button", { name: "Edit Salary" });
