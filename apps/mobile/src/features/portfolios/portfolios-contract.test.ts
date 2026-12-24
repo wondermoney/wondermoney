@@ -1,3 +1,4 @@
+import { inTimeZone } from '@/test/time-zone'
 import {
   aggregateDashboardResponseSchema,
   aggregatePortfolioDashboardEndpoint,
@@ -43,7 +44,7 @@ import {
   createAggregatePortfolioHoldingsEndpoint,
   createPortfolioAllocationAggregateEndpoint,
   createPortfolioMetricsEndpoint,
-  createPortfolioTopMoversEndpoint,
+  portfolioFromDate,
   portfolioAllocationEndpoint,
   portfolioDividendIncomeEndpoint,
   portfolioMetricsEndpoint,
@@ -70,6 +71,7 @@ const invalidHolding = {
 describe('portfolio endpoint contracts', () => {
   it('uses the five exact read paths and fixed YTD query', () => {
     expect(createPortfolioEndpoint(7).path).toBe('/v1/portfolio/7')
+    expect(createPortfolioDashboardEndpoint(7, '1M').path).toContain('period=1M&')
     expect(createPortfolioDashboardEndpoint(7).path).toBe('/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns,completeness')
     expect(createPortfolioHoldingsEndpoint(7).path).toBe('/v1/portfolio/7/holdings')
     expect(createPortfolioDividendIncomeEndpoint(7).path).toBe('/v1/portfolio/7/dividend-income')
@@ -146,11 +148,19 @@ describe('portfolio endpoint contracts', () => {
     expect(createPortfolioAllocationAggregateEndpoint('shared').path).toBe('/v1/portfolio/allocation?memberKeys=shared')
     expect(createAggregatePortfolioHoldingsEndpoint('12').path).toBe('/v1/portfolio/holdings?memberKeys=12')
     expect(createAggregateDividendIncomeEndpoint('12').path).toBe('/v1/portfolio/dividend-income?memberKeys=12')
+    expect(createPortfolioMetricsEndpoint('12', '2026-01-01').path).toBe('/v1/portfolio/metrics?fromDate=2026-01-01&memberKeys=12')
     expect(createPortfolioMetricsEndpoint('12').path).toBe('/v1/portfolio/metrics?memberKeys=12')
-    expect(createPortfolioTopMoversEndpoint(null, 'YTD', '12').path).toBe('/v1/portfolio/top-movers?period=YTD&limit=5&memberKeys=12')
-    expect(createPortfolioTopMoversEndpoint(7, 'YTD', '12').path).toBe('/v1/portfolio/7/top-movers?period=YTD&limit=5')
     expect([portfolioAllocationEndpoint, aggregatePortfolioHoldingsEndpoint, portfolioDividendIncomeEndpoint, portfolioMetricsEndpoint].map((endpoint) => endpoint.path))
       .toEqual(['/v1/portfolio/allocation', '/v1/portfolio/holdings', '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
+  })
+
+  it('starts a period on the reader\'s own calendar day, and never past the end of a month', () => {
+    const now = new Date(2027, 2, 31, 23, 30)
+    expect(portfolioFromDate('1M', now)).toBe('2027-02-28')
+    expect(portfolioFromDate('6M', now)).toBe('2026-09-30')
+    expect(portfolioFromDate('1Y', now)).toBe('2026-03-31')
+    expect(portfolioFromDate('YTD', now)).toBe('2027-01-01')
+    expect(portfolioFromDate('ALL', now)).toBeUndefined()
   })
 
   it('parses a full performance response and strips fields the API adds', () => {
@@ -218,6 +228,13 @@ describe('portfolio endpoint contracts', () => {
     const parsed = portfolioHoldingsResponseSchema.parse({ holdings: [{ ...invalidHolding, invalidReason: 'MISSING_PRICE', sector: 'Tech' }] }).holdings[0]
     expect(parsed).toMatchObject({ isInvalid: true, invalidReason: 'MISSING_PRICE' })
     expect(parsed).not.toHaveProperty('sector')
+  })
+
+  it('reads a savings certificate that names its trades, as servers up to v1.37.0 send it', () => {
+    const certificate = { allocation: 100, averageBuyPrice: 1, currency: 'EUR', currentPrice: null, currentValue: 1050, financialAssetKey: 9, financialAssetName: 'Certificado', financialAssetSymbol: 'CA-SERIE-F', financialAssetType: 'Savings Certificate', quantity: 1000, relatedTransactionKeys: [4], unrealizedGains: 50, unrealizedGainsPercentage: 5 }
+    const [parsed] = portfolioHoldingsResponseSchema.parse({ holdings: [certificate] }).holdings
+    expect(parsed).toMatchObject({ currentValue: 1050 })
+    expect(parsed).not.toHaveProperty('relatedTransactionKeys')
   })
 
   it('reads an activity item type this build does not know as a transaction row', () => {
@@ -309,7 +326,7 @@ describe('portfolio endpoint contracts', () => {
 
   it('serializes a fixed limit and only validated explicit date filters', () => {
     expect(createPortfolioActivityEndpoint(null).path).toBe('/v1/portfolio/transactions?limit=50')
-    expect(createPortfolioActivityEndpoint(7, { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' }).path).toBe('/v1/portfolio/7/transactions?limit=50&fromDate=2026-07-01T00%3A00%3A00.000Z&toDate=2026-07-31T23%3A59%3A59.999Z')
+    expect(createPortfolioActivityEndpoint(7, { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' }, {}, 'UTC').path).toBe('/v1/portfolio/7/transactions?limit=50&fromDate=2026-07-01T00%3A00%3A00.000Z&toDate=2026-07-31T23%3A59%3A59.999Z&timezone=UTC')
     expect(parsePortfolioActivityFilters('bad', undefined)).toBeNull()
     expect(parsePortfolioActivityFilters('2026-07-01T10:00:00.500Z', '2026-07-01T10:00:00Z')).toBeNull()
     expect(parsePortfolioActivityFilters('2026-07-01T10:00:00Z', '2026-07-01T10:00:00.000Z')).not.toBeNull()
@@ -365,9 +382,30 @@ describe('portfolio endpoint contracts', () => {
       expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, now)).toEqual({ transactionDate: '2026-08-11T12:00:00.000Z' })
     })
 
-    it('can save a trade dated today before noon UTC', () => {
-      const morning = new Date('2026-08-11T08:30:00.000Z')
-      expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, morning)).toEqual({ transactionDate: morning.toISOString() })
+    describe('a range of days', () => {
+      inTimeZone('Pacific/Auckland')
+
+      it('is sent with the calendar it was picked in', () => {
+        expect(createPortfolioActivityEndpoint(null, { toDate: '2026-12-24T10:59:59.999Z' }).path).toBe('/v1/portfolio/transactions?limit=50&toDate=2026-12-24T10%3A59%3A59.999Z&timezone=Pacific%2FAuckland')
+        expect(createPortfolioActivityEndpoint(null).path).toBe('/v1/portfolio/transactions?limit=50')
+      })
+    })
+
+    describe.each([
+      ['Europe/Madrid', '2026-08-10T22:30:00.000Z', '2026-08-11', '2026-08-12'],
+      ['Pacific/Kiritimati', '2026-08-10T10:30:00.000Z', '2026-08-11', '2026-08-12'],
+      ['Europe/Lisbon', '2026-08-11T08:30:00.000Z', '2026-08-11', '2026-08-12'],
+      // Still the 10th in Honolulu, though the 11th in UTC.
+      ['Pacific/Honolulu', '2026-08-11T06:00:00.000Z', '2026-08-10', '2026-08-11'],
+    ])('in %s at %s', (zone, at, today, tomorrow) => {
+      inTimeZone(zone)
+
+      it('saves a trade dated today as that day, and refuses tomorrow', () => {
+        const create = { assetSymbol: 'AAPL', financialTransactionTypeId: 1, settlementCurrencyId: 2, quantity: '1', unitPrice: '1', notes: '' }
+        expect(freezePortfolioTransactionEdit({ transactionDate: today }, new Date(at))).toEqual({ transactionDate: `${today}T12:00:00.000Z` })
+        expect(freezePortfolioTransactionCreate({ ...create, transactionDate: today }, new Date(at)).transactionDate).toBe(`${today}T12:00:00.000Z`)
+        expect(() => freezePortfolioTransactionEdit({ transactionDate: tomorrow }, new Date(at))).toThrow()
+      })
     })
 
     it('rejects a non-positive or malformed quantity/unitPrice', () => {

@@ -60,36 +60,58 @@ describe('toWireDecimalInput', () => {
 
 describe('parseAmountInput', () => {
   it('reads a plain number exactly as before', () => {
-    expect(parseAmountInput('1.234,56', 'pt-PT')).toBe('1234.56')
-    expect(parseAmountInput('1.000', 'es')).toBe('1000')
-    expect(parseAmountInput('1.000', 'en')).toBe('1.000')
-    expect(parseAmountInput('-12,50', 'es')).toBe('-12.50')
+    expect(parseAmountInput('1.234,56', 'pt-PT', 'EUR')).toBe('1234.56')
+    expect(parseAmountInput('1.000', 'es', 'EUR')).toBe('1000')
+    expect(parseAmountInput('1.000', 'en', 'EUR')).toBe('1.000')
+    expect(parseAmountInput('-12,50', 'es', 'EUR')).toBe('-12.50')
   })
 
   it('evaluates an expression in the reader\'s locale', () => {
-    expect(parseAmountInput('12.40+3.15', 'en')).toBe('15.55')
-    expect(parseAmountInput('12,40+3,15', 'pt-PT')).toBe('15.55')
-    expect(parseAmountInput('12,40+3,15', 'es')).toBe('15.55')
-    expect(parseAmountInput('100+27', 'en')).toBe('127')
+    expect(parseAmountInput('12.40+3.15', 'en', 'EUR')).toBe('15.55')
+    expect(parseAmountInput('12,40+3,15', 'pt-PT', 'EUR')).toBe('15.55')
+    expect(parseAmountInput('12,40+3,15', 'es', 'EUR')).toBe('15.55')
+    expect(parseAmountInput('100+27', 'en', 'EUR')).toBe('127')
   })
 
   it('rejects what is neither a number nor a usable expression', () => {
     for (const value of ['', 'abc', '2+', '(2+3', '1/0']) {
-      expect(parseAmountInput(value, 'en')).toBeNull()
+      expect(parseAmountInput(value, 'en', 'EUR')).toBeNull()
     }
+  })
+})
+
+describe('a typed sum in the decimals of its currency', () => {
+  it.each([
+    ['EUR', 33.33],
+    ['JPY', 33],
+    ['KWD', 33.333],
+    [null, 33.33],
+  ])('shows and saves the same amount in %s', (currency, expected) => {
+    expect(amountExpressionResult('100/3', 'en', currency)).toBe(expected)
+    expect(parseAmountInput('100/3', 'en', currency)).toBe(String(expected))
+  })
+
+  it('rounds the result only, and keeps its zeros', () => {
+    expect(parseAmountInput('10/3*3', 'en', 'JPY')).toBe('10')
+    expect(parseAmountInput('50+50', 'en', 'JPY')).toBe('100')
+  })
+
+  it('keeps a plain number as typed, whatever the currency', () => {
+    expect(parseAmountInput('12.345', 'en', 'JPY')).toBe('12.345')
+    expect(amountExpressionResult('12.345', 'en', 'JPY')).toBeNull()
   })
 })
 
 describe('amountExpressionResult', () => {
   it('has no hint for a plain number or a blank field', () => {
-    expect(amountExpressionResult('12.50', 'en')).toBeNull()
-    expect(amountExpressionResult('-12,50', 'pt-PT')).toBeNull()
-    expect(amountExpressionResult('', 'en')).toBeNull()
+    expect(amountExpressionResult('12.50', 'en', 'EUR')).toBeNull()
+    expect(amountExpressionResult('-12,50', 'pt-PT', 'EUR')).toBeNull()
+    expect(amountExpressionResult('', 'en', 'EUR')).toBeNull()
   })
 
   it('returns the result while the text is an expression', () => {
-    expect(amountExpressionResult('12.40+3.15', 'en')).toBe(15.55)
-    expect(amountExpressionResult('12,40+3,15', 'pt-PT')).toBe(15.55)
-    expect(amountExpressionResult('12,40+', 'pt-PT')).toBeNull()
+    expect(amountExpressionResult('12.40+3.15', 'en', 'EUR')).toBe(15.55)
+    expect(amountExpressionResult('12,40+3,15', 'pt-PT', 'EUR')).toBe(15.55)
+    expect(amountExpressionResult('12,40+', 'pt-PT', 'EUR')).toBeNull()
   })
 })

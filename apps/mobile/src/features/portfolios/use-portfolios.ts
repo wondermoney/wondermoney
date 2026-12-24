@@ -8,6 +8,7 @@ import {
   conservativePortfolioQueryOptions,
   isAccessError,
   isInvalidResponse,
+  keepWhilePeriodChanges,
   usePortfolioAccessErrors,
 } from './query-state'
 import { aggregatePortfolioDashboardKey, portfoliosKey } from './query-keys'
@@ -32,6 +33,7 @@ export function usePortfolios(period: PortfolioPerformancePeriod = 'YTD', member
       () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member)),
       () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member, LEGACY_DASHBOARD_INCLUDE)),
     ),
+    placeholderData: keepWhilePeriodChanges(aggregatePortfolioDashboardKey(runtime.epochId, period, member)),
     ...conservativePortfolioQueryOptions,
   })
   const errors = useMemo(() => [portfolios.error, dashboard.error], [dashboard.error, portfolios.error])

@@ -19,6 +19,7 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useLoans } from '@/features/loans/use-loans'
 import { classifyPortfolioLinkFailure, useLinkPortfolioAccount } from '@/features/portfolios/use-portfolio-account-link'
 import { useDashboardLayout } from '@/features/preferences/use-dashboard-layout'
+import { useRecurringOccurrences } from '@/features/recurring/use-recurring-occurrences'
 import { useTransactions } from '@/features/transactions/use-transactions'
 import { hasRealTransaction } from '@/features/transactions/real-transactions'
 import { useTransactionReviewSummary } from '@/features/transactions/use-transaction-review-summary'
@@ -39,11 +40,13 @@ import {
   type ResolvedHistoryPoint,
 } from './home-model'
 import type { BudgetMonthRow, InsightsState, SectionState } from './home-sections'
+import { addDaysTo, dayKey, DAYS_AHEAD, DAYS_BACK, timelineDays, upcomingPayments } from './home-timeline'
 import { monthlyHistoryPoints } from './net-worth-history-view-model'
 import { NetWorthScreen, type HomeSections, type InsightState, type NetWorthViewState } from './net-worth-screen'
-import { useHomeBudgetMonths, useHomeCashflow, useHomeCashflowComparison, useHomePortfolios } from './use-home-data'
+import { useHomeBudgetMonths, useHomeCashflow, useHomeCashflowComparison, useHomeDailyCashflow, useHomePortfolios } from './use-home-data'
 import { useNetWorth } from './use-net-worth'
 import { useNetWorthHistory } from './use-net-worth-history'
+import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { mapNetWorthSummary } from './net-worth-view-model'
 import { showsPortfolioLinkSuggestion, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import { usePortfolioLinkSuggestionDismissal } from './use-portfolio-link-suggestion-dismissal'
@@ -96,6 +99,13 @@ export function NetWorthRoute() {
   const creditCards = useCreditCardSummaries(member, hasCreditCard)
   const latest = useTransactions(latestFilters)
   const reviewSummary = useTransactionReviewSummary()
+  // The cash flow timeline. With a member's filter it only looks back, over the same span: bills,
+  // loans and cards are the household's and do not take the filter.
+  const household = memberFilter === null
+  const daysBack = household ? DAYS_BACK : DAYS_BACK + DAYS_AHEAD
+  const daily = useHomeDailyCashflow(today, daysBack, member)
+  const until = addDaysTo(today, DAYS_AHEAD)
+  const occurrences = useRecurringOccurrences(dayKey(addDaysTo(today, -DAYS_BACK)), dayKey(until))
   const portfolios = useHomePortfolios()
   const insight = useTopSpendingCategory(today, member)
   const insights = useInsights()
@@ -144,13 +154,16 @@ export function NetWorthRoute() {
   } else state = { status: 'error' }
 
   const historyState = sectionOf(history, (data): readonly ResolvedHistoryPoint[] => monthlyHistoryPoints(data.points)
-    .flatMap((point) => point.isComplete && point.totalNetWorth !== null ? [{ date: point.date, value: point.totalNetWorth }] : []))
+    .flatMap((point) => point.totalNetWorth !== null ? [{ date: point.date, isComplete: point.isComplete, value: point.totalNetWorth }] : []))
 
   const monthRows = sectionOf(budgets, () => budgetList.map((budget, index): BudgetMonthRow => {
     const monthQuery = budgetMonths[index]
     return {
       id: budget.budgetKey,
       name: budget.name,
+      year: budget.year,
+      month: budget.month,
+      period: budget.period ?? null,
       href: `/budgets/${budget.budgetKey}/${budget.year}/${budget.month}`,
       onRetry: () => void monthQuery?.refetch(),
       state: sectionOf(monthQuery ?? { isLoading: true }, (data) => {
@@ -162,7 +175,38 @@ export function NetWorthRoute() {
 
   const loansState = sectionOf(loans, (data) => ({ upcoming: upcomingLoanPayments(data.loans, today), hasLoans: data.loans.length > 0 }))
   const creditCardsState = hasCreditCard ? sectionOf(creditCards, (data) => data.creditCards) : null
-  const latestState = sectionOf(latest, (data) => ({ review: reviewSummary.data ?? null, transactions: data.transactions.slice(0, LATEST_SHOWN) }))
+  // "Up to today": a transaction dated ahead is not in it yet.
+  const tomorrow = addDaysTo(today, 1)
+  const latestState = sectionOf(latest, (data) => ({
+    review: reviewSummary.data ?? null,
+    transactions: data.transactions.filter((row) => transactionDisplayDate(row.transactionDate) < tomorrow).slice(0, LATEST_SHOWN),
+  }))
+  const cardsBusy = accounts.isLoading || (hasCreditCard && creditCards.isLoading)
+  const payments = household
+    ? upcomingPayments({
+        bills: occurrences.data?.items ?? [],
+        installments: occurrences.data?.installments,
+        transactions: latest.data?.transactions,
+        loans: loans.data?.loans ?? [],
+        cards: creditCards.data?.creditCards ?? [],
+        today,
+        until,
+      })
+    : []
+  const upcoming = household ? {
+    payments,
+    busy: occurrences.isLoading || loans.isLoading || cardsBusy,
+    failed: [occurrences, loans, accounts].some((source) => source.error && !source.data) || Boolean(hasCreditCard && creditCards.error && !creditCards.data),
+  } : null
+  const timelineState = sectionOf(daily, (data) => {
+    // A server from before daily rows answers by month: nothing to draw, and the lists stand.
+    const currency = data.groupBy === 'day' ? data.completeness?.currencyCode ?? null : null
+    return {
+      completeness: currency === null ? undefined : data.completeness,
+      currency,
+      days: timelineDays({ cashflow: data.cashflow, payments, currency, today, back: daysBack, ahead: household ? DAYS_AHEAD : 0 }),
+    }
+  })
 
   const accountMarks = useMemo(() => new Map((accounts.data?.accounts ?? []).map((account) => [
     account.accountKey,
@@ -233,6 +277,8 @@ export function NetWorthRoute() {
     loans: loansState,
     creditCards: creditCardsState,
     latest: latestState,
+    timeline: timelineState,
+    upcoming,
     insights: insightsState,
     insight: insightState,
     accountMarks,
@@ -272,6 +318,8 @@ export function NetWorthRoute() {
           ...budgetMonths.map((monthQuery) => monthQuery.refetch()),
           cashflow.refetch(),
           cashflowComparison.refetch(),
+          daily.refetch(),
+          occurrences.refetch(),
           insight.refetch(),
           insights.refetch(),
         ])
@@ -283,6 +331,7 @@ export function NetWorthRoute() {
       }}
       onRetryHistory={() => void history.refetch()}
       onRetryLatest={() => void latest.refetch()}
+      onRetryTimeline={() => void daily.refetch()}
       onRetryLoans={() => void loans.refetch()}
       onRetryCreditCards={() => void creditCards.refetch()}
       onViewHistory={() => router.push('/net-worth/history' as unknown as Href)}

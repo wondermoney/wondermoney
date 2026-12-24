@@ -516,12 +516,15 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
       accounts.as(household.appuser).patch(`/v1/account/transaction/${payment.transactionKey}`).send({ notes, updatedAmount });
 
     await update(-49.9899, 'This note should roll back').expect(409);
-    await update(50).expect(409);
+    await update(49.9899).expect(409);
+    await update(0).expect(409);
     const stored = await db.em().findOneOrFail(Transaction, { transactionKey: payment.transactionKey });
     expect(stored.settlementAmount).toBe(-50);
     expect(stored.notes ?? null).toBeNull();
 
     await update(-49.99).expect(200);
+    // Without its sign it is still the payment of 50, which covers the repayment.
+    await update(50).expect(200);
     await as.delete(`${base}/repayments/${loanRepaymentLinkKey}`).expect(204);
     await update(-25).expect(200);
   });

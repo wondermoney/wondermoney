@@ -77,9 +77,15 @@ export function useReportExport<T extends Record<string, unknown>>({
       link.href = url;
       link.download = `${filename}.csv`;
       link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      try {
+        document.body.appendChild(link);
+        link.click();
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
+      } finally {
+        link.remove();
+      }
 
       // Keep the URL around briefly to allow the browser to start the download,
       // then revoke it to avoid leaking memory.

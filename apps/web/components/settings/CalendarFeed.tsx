@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { getApiErrorCode } from "@/lib/api/errors";
@@ -15,7 +15,6 @@ import { formatShortDateForLocale } from "@/lib/utils/formatDate";
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -47,10 +46,15 @@ export default function CalendarFeed() {
   const [totpCode, setTotpCode] = useState("");
   const [createdToken, setCreatedToken] = useState<string | null>(null);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
+  const [pendingWrite, setPendingWrite] = useState<"reset" | "revoke" | null>(null);
+  const writeInFlight = useRef(false);
 
   const createdLink = createdToken ? calendarFeedUrl(createdToken, locale) : null;
 
   const onReset = async () => {
+    if (writeInFlight.current) return;
+    writeInFlight.current = true;
+    setPendingWrite("reset");
     try {
       const result = await reset.mutateAsync(
         totpCode.trim() ? { totpCode: totpCode.trim() } : {},
@@ -70,6 +74,9 @@ export default function CalendarFeed() {
                 : "error-create",
         ),
       );
+    } finally {
+      writeInFlight.current = false;
+      setPendingWrite(null);
     }
   };
 
@@ -84,14 +91,19 @@ export default function CalendarFeed() {
   };
 
   const onRevoke = async () => {
+    if (writeInFlight.current) return;
+    writeInFlight.current = true;
+    setPendingWrite("revoke");
     try {
       await revoke.mutateAsync();
       setCreatedToken(null);
+      setConfirmingRevoke(false);
       toast.success(t("revoked"));
     } catch {
       toast.error(t("error-revoke"));
     } finally {
-      setConfirmingRevoke(false);
+      writeInFlight.current = false;
+      setPendingWrite(null);
     }
   };
 
@@ -157,7 +169,8 @@ export default function CalendarFeed() {
                 <Button
                   type="button"
                   variant="default"
-                  loading={reset.isPending}
+                  loading={pendingWrite === "reset"}
+                  disabled={pendingWrite !== null}
                   onClick={() => void onReset()}
                 >
                   {t("reset")}
@@ -165,6 +178,7 @@ export default function CalendarFeed() {
                 <Button
                   type="button"
                   variant="destructive"
+                  disabled={pendingWrite !== null}
                   onClick={() => setConfirmingRevoke(true)}
                 >
                   {t("revoke")}
@@ -178,7 +192,8 @@ export default function CalendarFeed() {
                 type="button"
                 variant="default"
                 className="self-start"
-                loading={reset.isPending}
+                loading={pendingWrite === "reset"}
+                disabled={pendingWrite !== null}
                 onClick={() => void onReset()}
               >
                 {t("create")}
@@ -192,6 +207,7 @@ export default function CalendarFeed() {
               id={`${id}-totp`}
               inputMode="numeric"
               autoComplete="one-time-code"
+              disabled={pendingWrite !== null}
               value={totpCode}
               maxLength={6}
               placeholder="123456"
@@ -215,17 +231,22 @@ export default function CalendarFeed() {
         </div>
       </section>
 
-      <AlertDialog open={confirmingRevoke} onOpenChange={setConfirmingRevoke}>
+      <AlertDialog
+        open={confirmingRevoke}
+        onOpenChange={(open) => {
+          if (!writeInFlight.current) setConfirmingRevoke(open);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("revoke-title")}</AlertDialogTitle>
             <AlertDialogDescription>{t("revoke-description")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void onRevoke()}>
+            <AlertDialogCancel disabled={pendingWrite !== null}>{t("cancel")}</AlertDialogCancel>
+            <Button type="button" variant="destructive" loading={pendingWrite === "revoke"} onClick={() => void onRevoke()}>
               {t("revoke-confirm")}
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

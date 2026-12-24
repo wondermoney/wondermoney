@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const markWorkerFailure = vi.hoisted(() => vi.fn());
-const logger = vi.hoisted(() => ({ error: vi.fn() }));
+const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn() }));
 
 vi.mock('@service/portfolio/portfolio-csv-parse-preview.service', () => ({
   default: class {
@@ -75,6 +75,18 @@ describe('portfolio csv parse preview worker', () => {
       importSessionId: 7,
       summaryKey: 'parseWorkerError',
     });
+  });
+
+  it('logs a failed read once, with its own class, however often the job is retried', async () => {
+    const parseImportSession = vi.fn()
+      .mockRejectedValueOnce(Object.assign(new Error('PRIVATE'), { $metadata: {} }))
+      .mockRejectedValue(new Error('Import session cannot be parsed'));
+    // The first attempt ends the session; a retry finds it already failed.
+    markWorkerFailure.mockResolvedValueOnce(true).mockResolvedValue(false);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) await expect(handlePortfolioCsvParsePreviewJob(parseJob({ importSessionId: 7 }, 'job-4'), parseDeps(parseImportSession))).rejects.toThrow();
+
+    expect(logger.warn.mock.calls).toEqual([[expect.objectContaining({ failureClass: 'storage', format: 'broker_csv', importSessionId: 7 }), 'Import file could not be read']]);
   });
 
   it('preserves original parse error if failure marking also rejects', async () => {

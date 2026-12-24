@@ -7,9 +7,9 @@ import { PortfoliosRoute } from './portfolios-route'
 import type { PortfolioOverviewViewModel } from './portfolios-view-model'
 
 /*
- * The Portfolios tab has one member filter, in its control row beside the period, and the whole
- * tab follows it: the summary and the portfolios (the dashboard), Performance, Allocation,
- * Advanced metrics, Top Movers, Dividend Income and All Holdings each keep the portfolios the
+ * The Portfolios tab has one member filter, on its title row beside the period, and the whole
+ * tab follows it: the summary and the portfolios (the dashboard), the value chart, Holdings,
+ * Dividends, the benchmark and Return and risk each keep the portfolios the
  * chosen member owns, and a former member's under Shared.
  */
 
@@ -82,7 +82,6 @@ function lastReads() {
     performance: latest((key) => key[0] === 'portfolio-performance'),
     allocation: latest((key) => key[0] === 'portfolio-analytics' && key[2] === 'allocation'),
     metrics: latest((key) => key[0] === 'portfolio-analytics' && key[2] === 'metrics'),
-    topMovers: latest((key) => key[0] === 'portfolio-top-movers'),
     dividends: latest((key) => key[0] === 'portfolio-analytics' && key[2] === 'dividends'),
     holdings: latest((key) => key[0] === 'portfolio-holdings'),
   }
@@ -124,7 +123,7 @@ describe('the Portfolios tab, filtered by member', () => {
 
     expect(view.getAllByTestId('member-filter')).toHaveLength(1)
     expect(within(view.getByTestId('portfolio-performance')).queryByTestId('member-filter')).toBeNull()
-    expect(within(view.getByTestId('portfolio-all-holdings')).queryByTestId('member-filter')).toBeNull()
+    expect(within(view.getByTestId('portfolio-holdings')).queryByTestId('member-filter')).toBeNull()
   })
 
   it('narrows the summary and every section to the chosen member, or to Shared, and back to everyone', async () => {

@@ -1,0 +1,587 @@
+{
+  "redirects": [
+    {
+      "source": "/support",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/support-us",
+      "statusCode": 301
+    },
+    {
+      "source": "/:locale/net-worth-app",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/:locale/net-worth-tracker",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/precos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/precios",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/tarifs",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/preise",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/prezzi",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/pricing",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/refer",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/affiliates",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/indicacoes",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/afiliados",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/referidos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/afiliados",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/parrainage",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/affiliation",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/empfehlungen",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/partnerprogramm",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/referral",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/affiliazione",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "https://app.wonder.money/faq",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/alternativa-excel",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/excel-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/app-financas-portugal",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/personal-finance-app-portugal",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/controlo-gastos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/expense-tracker",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/gestao-financeira",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/personal-financial-management",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/app-financas-portugal",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/app-finanzas-personales",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/controlo-gastos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/control-gastos",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/gestao-financeira",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/gestion-financiera",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/alternativa-excel",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/alternative-excel",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/app-financas-portugal",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/app-finances-personnelles",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/controlo-gastos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/suivi-depenses",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/gestao-financeira",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/gestion-financiere",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/alternativa-excel",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/excel-alternative",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/app-financas-portugal",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/persoenliche-finanz-app",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/controlo-gastos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/ausgaben-verfolgen",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/gestao-financeira",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/finanzverwaltung",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/app-financas-portugal",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/app-finanze-personali",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/controlo-gastos",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/controllo-spese",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/gestao-financeira",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/gestione-finanziaria",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/pt/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/pt/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/alternative-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    }
+  ]
+}

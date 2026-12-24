@@ -45,6 +45,14 @@ async function fillRequiredFields(view: Awaited<ReturnType<typeof renderScreen>>
 }
 
 describe('PortfolioTransactionCreateScreen', () => {
+  it('lets the user retry unavailable transaction details', async () => {
+    const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ metadataError: true, onRetryMetadata })
+    expect(view.getByRole('alert')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
   it('submits the full payload once every required field is filled', async () => {
     const onCreate = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ onCreate })

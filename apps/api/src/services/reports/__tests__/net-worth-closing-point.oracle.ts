@@ -11,6 +11,7 @@ import { getNetWorthHistoryReport } from '../netWorthHistory.service';
 
 interface ClosingValue {
   date: string;
+  isComplete: boolean;
   netWorth: number;
 }
 
@@ -20,7 +21,7 @@ interface Point {
   value: number;
 }
 
-const CLOSING_VALUE = 'each reported month uses its latest complete valuation';
+const CLOSING_VALUE = 'each month closes on its latest complete valuation, else on its latest known total, and is complete only when its last valuation is';
 const input = {
   filters: { includePending: false, includeTransfers: false, timezone: 'UTC' },
   tenant: { tenantKey: 123 },
@@ -33,11 +34,35 @@ oracleProperty<Point[], ClosingValue[]>({
   calibrations: [
     {
       corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly closes'
-        ? { ...item, value: [{ date: '2026-04-01T00:00:00.000Z', netWorth: 1750 }] }
+        ? { ...item, value: [{ date: '2026-04-01T00:00:00.000Z', isComplete: false, netWorth: 1750 }] }
         : item),
       history: { constructed: 'a partial point follows the complete close' },
       law: CLOSING_VALUE,
       name: 'replaces a complete close with a partial valuation',
+    },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly closes'
+        ? { ...item, value: [{ date: '2026-04-01T00:00:00.000Z', isComplete: true, netWorth: 200 }] }
+        : item),
+      history: { constructed: 'a month has only partial or missing valuations' },
+      law: CLOSING_VALUE,
+      name: 'leaves out a month known only in part',
+    },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly closes'
+        ? { ...item, value: [{ date: '2026-04-01T00:00:00.000Z', isComplete: true, netWorth: 3000 }, { date: '2026-05-01T00:00:00.000Z', isComplete: true, netWorth: 23_000 }] }
+        : item),
+      history: { constructed: 'a portfolio is added within a month and first priced in the next' },
+      law: CLOSING_VALUE,
+      name: 'calls a month complete although a later valuation in it is partial',
+    },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'monthly closes'
+        ? { ...item, value: [{ date: '2026-05-01T00:00:00.000Z', isComplete: true, netWorth: 60 }] }
+        : item),
+      history: { constructed: 'a later partial total replaces an earlier one' },
+      law: CLOSING_VALUE,
+      name: 'does not say that a month is known only in part',
     },
   ],
   check: (_history, seen, expected) =>
@@ -56,7 +81,7 @@ oracleProperty<Point[], ClosingValue[]>({
     });
     try {
       const { data: report } = await getNetWorthHistoryReport(input);
-      observe('monthly closes', report.map(({ date, netWorth }) => ({ date, netWorth })));
+      observe('monthly closes', report.map(({ date, isComplete, netWorth }) => ({ date, isComplete, netWorth })));
     } catch (error) {
       observe('monthly closes', { threw: String(error) });
     }
@@ -71,24 +96,29 @@ oracleProperty<Point[], ClosingValue[]>({
       { build: () => [point(3, 'complete', 20_000), point(30, 'partial', 1750)], enters: ['complete', 'partial'], name: 'a partial point follows the complete close' },
       { build: () => [point(30, 'complete', 200), point(45, 'partial', 50), point(60, 'missing', 0)], enters: ['complete', 'missing', 'partial'], name: 'a month has only partial or missing valuations' },
       { build: () => [point(30, 'complete', 0), point(16, 'complete', 750), point(3, 'complete', 900)], enters: ['complete'], name: 'an out-of-order full valuation can close at zero' },
+      { build: () => [point(45, 'partial', 60), point(35, 'partial', 50), point(50, 'missing', 0)], enters: ['missing', 'partial'], name: 'a later partial total replaces an earlier one' },
+      { build: () => [point(3, 'complete', 3000), point(20, 'partial', 3000), point(30, 'partial', 3000), point(50, 'complete', 23_000)], enters: ['complete', 'partial'], name: 'a portfolio is added within a month and first priced in the next' },
+      { build: () => [point(3, 'complete', 900), point(20, 'missing', 0)], enters: ['complete', 'missing'], name: 'nothing is known after the complete close' },
+      { build: () => [point(10, 'missing', 0), point(20, 'missing', 0)], enters: ['missing'], name: 'nothing is known in a month' },
     ],
     fixedSeeds: [1, 2, 3],
     runs: 32,
     states: ['complete', 'missing', 'partial'],
   },
-  id: 'net worth history closes on complete valuations',
+  id: 'net worth history closes on complete valuations, else on known totals',
   law: {
-    authority: 'The monthly closing rule in netWorthHistory.service.ts and the documented completeness distinction in currentNetWorthHistoryPoint.',
+    authority: 'Issue #1822, the maintainer\'s decision there (option A, 2026-12-24): partly known months show the known total, marked as incomplete.',
     limits: 'Monthly snapshots and live history points, including live points that have a numeric subtotal with incomplete data.',
-    statement: 'For each month with a complete valuation, report the latest complete value. A month without a complete valuation has no closing value.',
+    statement: 'For each month with a complete valuation, report the latest complete value. Mark the month complete only when no later valuation in it is partial or missing. A month without a complete valuation reports its latest known total, marked incomplete. A month in which nothing is known has no closing value.',
   },
   model: (history) => {
-    const closes = new Map<number, ClosingValue>();
-    for (const { day, value } of history.filter(({ status }) => status === 'complete').toSorted((a, b) => b.day - a.day)) {
-      const month = asDate(day).getUTCMonth();
-      if (!closes.has(month)) closes.set(month, { date: new Date(Date.UTC(2026, month, 1)).toISOString(), netWorth: value });
-    }
-    return [...closes.values()].reverse();
+    const months = [...new Set(history.map(({ day }) => asDate(day).getUTCMonth()))].toSorted((a, b) => a - b);
+    return months.flatMap((month): ClosingValue[] => {
+      const newestFirst = history.filter((entry) => asDate(entry.day).getUTCMonth() === month).toSorted((a, b) => b.day - a.day);
+      // A complete valuation gives the value even when a later one is not complete; the mark follows the later one.
+      const close = newestFirst.find(({ status }) => status === 'complete') ?? newestFirst.find(({ status }) => status === 'partial');
+      return close ? [{ date: new Date(Date.UTC(2026, month, 1)).toISOString(), isComplete: newestFirst[0]?.status === 'complete', netWorth: close.value }] : [];
+    });
   },
   owns: ['src/services/reports/netWorthHistory.service.ts#closingPointPerMonth'],
   reached: (history) => [...new Set(history.map(({ status }) => status))],

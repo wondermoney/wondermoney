@@ -6,6 +6,7 @@ import { HoldingDetailScreen, type HoldingDetailViewState } from './holding-deta
 import { mapPortfolioActivity } from './portfolio-activity-view-model'
 import { parsePortfolioId } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
+import { isNotFound } from './query-state'
 import { usePortfolioActivity } from './use-portfolio-activity'
 import { useHoldingTotals } from './use-holding-totals'
 import { usePortfolioDetail } from './use-portfolio-detail'
@@ -32,7 +33,7 @@ export function HoldingDetailRoute() {
   let state: HoldingDetailViewState
   if (assetId === null || detail.isInvalidId) state = { status: 'not-found' }
   else if (detail.isAccessTransition || activity.isAccessTransition) state = { status: 'access-transition' }
-  else if (detail.isInitialLoading || activity.isInitialLoading) state = { status: 'loading' }
+  else if (detail.isInitialLoading) state = { status: 'loading' }
   else if (view) {
     if (!holding) state = { status: 'not-found' }
     else {
@@ -41,12 +42,15 @@ export function HoldingDetailRoute() {
         status: 'loaded',
         holding,
         activity: rows,
-        activityUnavailable: activity.data === undefined,
-        refreshing: detail.isRefreshing || activity.isRefreshing,
+        activityLoading: activity.isInitialLoading,
+        activityUnavailable: !activity.isInitialLoading && activity.data === undefined,
+        refreshing: detail.isRefreshing || activity.isRefreshing || (totals.isFetching && totals.data !== undefined),
         activityHasMore: activity.hasMore,
         activityLoadingMore: activity.isLoadingMore,
         activityLoadMoreError: activity.isLoadMoreError,
         totals: totals.data ?? null,
+        totalsStale: totals.isError && totals.data !== undefined,
+        totalsUnavailable: totals.isError && !totals.data && !isNotFound(totals.error),
       }
     }
   } else if (detail.isNotFound) state = { status: 'not-found' }
@@ -61,6 +65,7 @@ export function HoldingDetailRoute() {
         else await detail.refetch()
       }}
       onRetryActivity={activity.refetch}
+      onRetryTotals={totals.refetch}
       onLoadMoreActivity={activity.loadMore}
       onLogout={signOut}
     />

@@ -7,24 +7,23 @@ import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
 import { PortfolioDetailScreen, type PortfolioDetailViewState, type PortfolioDividendIncomeSectionState } from './portfolio-detail-screen'
 import type { PortfolioPerformanceState } from './portfolio-performance-chart'
 import { mapPortfolioPerformance } from './portfolio-performance-view-model'
-import { createPortfolioAllocationEndpoint, createPortfolioTopMoversEndpoint, parsePortfolioId, type PortfolioPerformancePeriod } from './portfolios-contract'
+import { createPortfolioAllocationEndpoint, parsePortfolioId, type PortfolioPerformancePeriod } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
 import { usePortfolioDetail } from './use-portfolio-detail'
 import { usePortfolioDividendIncome } from './use-portfolio-dividend-income'
 import { usePortfolioPerformance } from './use-portfolio-performance'
-import { portfolioAllocationKey, portfolioTopMoversKey } from './query-keys'
+import { portfolioAllocationKey } from './query-keys'
 import { usePortfolioResource } from './use-portfolio-resource'
 
 export function PortfolioDetailRoute() {
   const params = useLocalSearchParams<{ portfolioId?: string | string[] }>()
   const portfolioId = parsePortfolioId(params.portfolioId)
-  const query = usePortfolioDetail(portfolioId)
+  // One period for the page: the chart, the returns and the benchmark.
   const [period, setPeriod] = useState<PortfolioPerformancePeriod>('YTD')
+  const query = usePortfolioDetail(portfolioId, period)
   const performanceQuery = usePortfolioPerformance(portfolioId, period)
   const dividendIncomeQuery = usePortfolioDividendIncome(portfolioId)
   const allocation = usePortfolioResource((epoch) => portfolioAllocationKey(epoch, portfolioId ?? 0), () => createPortfolioAllocationEndpoint(portfolioId!), portfolioId !== null)
-  // Web's detail page has no period select: its top movers, like its summary, are YTD.
-  const topMovers = usePortfolioResource((epoch) => portfolioTopMoversKey(epoch, portfolioId ?? 0, 'YTD'), () => createPortfolioTopMoversEndpoint(portfolioId!, 'YTD'), portfolioId !== null)
   const router = useRouter()
   const { signOut } = useProductRuntime()
   let state: PortfolioDetailViewState
@@ -44,7 +43,7 @@ export function PortfolioDetailRoute() {
       ? { status: 'loaded', data: mapPortfolioPerformance(performanceQuery.data) }
       : { status: 'error' }
 
-  const reportingCurrency = query.data ? query.data.metadata.portfolio.currencyKey.code : null
+  const reportingCurrency = query.data?.dashboard.summary.currency ?? null
   const dividendIncomeState: PortfolioDividendIncomeSectionState = dividendIncomeQuery.isAccessTransition
     ? { status: 'idle' }
     : dividendIncomeQuery.data
@@ -58,14 +57,13 @@ export function PortfolioDetailRoute() {
     performance={{ state: performanceState, period, onSelectPeriod: setPeriod }}
     dividendIncome={dividendIncomeState}
     allocation={allocation.state}
-    topMovers={topMovers.state}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/portfolio') }}
     onOpenSettings={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/settings`)}
     onOpenActivity={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/activity`)}
     onOpenImport={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/import`)}
     onOpenAddTransaction={() => portfolioId !== null && router.push(`/portfolio/${portfolioId}/transaction-create`)}
     onOpenHolding={(assetId) => portfolioId !== null && router.push(`/portfolio/${portfolioId}/holding/${assetId}`)}
-    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), topMovers.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch()]) }}
+    onRefresh={async () => { await Promise.all([query.refetch(), allocation.refetch(), dividendIncomeQuery.refetch(), performanceQuery.refetch()]) }}
     onLogout={signOut}
   />
 }

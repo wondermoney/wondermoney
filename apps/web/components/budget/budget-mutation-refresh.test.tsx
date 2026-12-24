@@ -17,12 +17,10 @@ import BudgetEditModal from "./BudgetEditModal";
  * refresh the route too, or the overview keeps showing the old row.
  */
 
-type Callbacks = { onSuccess?: () => unknown; onSettled?: () => unknown };
-
 const h = vi.hoisted(() => ({
   refresh: vi.fn(),
   edit: vi.fn(),
-  remove: vi.fn(),
+  remove: vi.fn().mockResolvedValue(undefined),
   toastError: vi.fn(),
 }));
 
@@ -30,7 +28,6 @@ vi.mock("sonner", () => ({ toast: { error: h.toastError } }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ refresh: h.refresh }),
 }));
-// Stand-ins that succeed and run the caller's callbacks, as react-query does.
 vi.mock("@/lib/api/budget/useEditBudget", () => ({
   default: () => ({
     mutateAsync: h.edit,
@@ -38,10 +35,7 @@ vi.mock("@/lib/api/budget/useEditBudget", () => ({
 }));
 vi.mock("@/lib/api/budget/useDeleteBudget", () => ({
   default: () => ({
-    mutate: (variables: unknown, callbacks: Callbacks) => {
-      h.remove(variables);
-      void callbacks.onSuccess?.();
-    },
+    mutateAsync: h.remove,
   }),
 }));
 

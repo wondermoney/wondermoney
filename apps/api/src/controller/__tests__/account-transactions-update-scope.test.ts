@@ -19,6 +19,7 @@ const mocked = vi.hoisted(() => {
     findOne: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     flush: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     persist: vi.fn<(...args: unknown[]) => unknown>(),
+    populate: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
     transactional: vi.fn<(cb: (em: unknown) => Promise<unknown>) => Promise<unknown>>(),
   };
   return { em };
@@ -51,7 +52,7 @@ const EDIT_DATE = new Date('2026-01-10T00:00:00.000Z');
 
 function editedTransaction() {
   return {
-    accountKey: { accountKey: 100 },
+    accountKey: { accountKey: 100, currencyKey: { code: 'EUR' } },
     appuserCurrencyBalance: 100,
     appuserCurrencyKey: { code: 'EUR' },
     appuserSettlementAmount: -100,
@@ -89,7 +90,7 @@ function makeReq(overrides: Record<string, unknown> = {}) {
 }
 
 function setupHappyPath({ chain = [editedTransaction()] as Record<string, unknown>[] } = {}) {
-  const account = { accountKey: 100, appuserCurrencyBalance: 500, balance: 500, tenantKey: TENANT };
+  const account = { accountKey: 100, appuserCurrencyBalance: 500, balance: 500, currencyKey: { code: 'EUR' }, tenantKey: TENANT };
   // The chain load returns the same anchor row the controller mutated via findOne — in production
   // they are the same managed entity. Mirror that here so the controller's edit is visible to the
   // chain helper.

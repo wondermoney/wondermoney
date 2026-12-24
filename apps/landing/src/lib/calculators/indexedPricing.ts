@@ -15,7 +15,7 @@
 // the last year at today's terms", not "what will it cost".
 
 import { ERSE_TARIFFS } from "./data/erseTariffs";
-import type { ContractedPowerKva } from "./electricityOfferTypes";
+import type { ContractedPowerKva, ElectricityOffer } from "./electricityOfferTypes";
 import type { TariffOption } from "./electricityTariffComparison";
 import {
   legalTimeOf,
@@ -271,8 +271,11 @@ export interface IndexedFormula {
   supplier: string;
   /** The product, as the supplier names it. */
   product: string;
-  /** The ERSE offers (COD_Proposta) that carry this formula. */
-  offerIds: readonly string[];
+  /**
+   * The names, in ERSE's export, of the supplier's indexed offers that carry this formula. Not their
+   * ids (COD_Proposta): ERSE renumbers a supplier's offers, so an id can pass to another product.
+   */
+  offerName: RegExp;
   basis: OmieBasis;
   /**
    * Whose consumption weighs the quarter-hour prices within a billing month, for the
@@ -451,7 +454,11 @@ export interface IndexedPricing {
   formulas: readonly IndexedFormula[];
 }
 
-/** The formula of an offer, by its ERSE id, or undefined. */
-export function formulaFor(formulas: readonly IndexedFormula[], offerId: string): IndexedFormula | undefined {
-  return formulas.find((formula) => formula.offerIds.includes(offerId));
+/** The formula of an indexed offer, by its supplier and name, or undefined. */
+export function formulaFor(
+  formulas: readonly IndexedFormula[],
+  offer: Pick<ElectricityOffer, "supplier" | "name" | "indexed">,
+): IndexedFormula | undefined {
+  if (!offer.indexed) return undefined;
+  return formulas.find((formula) => formula.supplier === offer.supplier && formula.offerName.test(offer.name));
 }

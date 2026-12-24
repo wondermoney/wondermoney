@@ -51,7 +51,7 @@ const budget: BudgetRow[] = [
   { ...subRow, key: 1, name: "Living", subRows: [subRow] },
 ];
 
-function renderBudget(rows = budget, locale = "en") {
+function renderBudget(rows = budget, locale = "en", monthlyIncome = 2000) {
   render(
     <NextIntlClientProvider locale={locale} messages={enMessages}>
       <BudgetTable
@@ -59,7 +59,7 @@ function renderBudget(rows = budget, locale = "en") {
         budgetKey={3}
         year={2026}
         month={5}
-        monthlyIncome={2000}
+        monthlyIncome={monthlyIncome}
         currency="EUR"
       />
       <button type="button">elsewhere</button>
@@ -138,4 +138,49 @@ test("a rate-limited save rolls the amount back", async () => {
   assert.equal(mocks.notifyRateLimit.mock.calls.length, 1);
   assert.equal(screen.queryAllByDisplayValue("120").length, 0);
   assert.ok(screen.getAllByDisplayValue("100").length > 0);
+});
+
+for (const { label, recurrency, budgeted, field, monthly, share, yearly } of [
+  { label: "monthly", recurrency: 12, budgeted: 105, field: "Amount per month", monthly: null, share: "5.25%", yearly: "€1,260.00" },
+  { label: "yearly", recurrency: 1, budgeted: 1260, field: "Amount per year", monthly: "€105.00", share: "5.25%", yearly: "€1,260.00" },
+  { label: "14-times", recurrency: 14, budgeted: 90, field: "Amount 14 times a year", monthly: "€105.00", share: "5.25%", yearly: "€1,260.00" },
+]) {
+  test(`a ${label} row shows its monthly figure, share of income and yearly total, on phone and desktop`, () => {
+    // The parent plans something else, so a figure found in the child's row is the child's own.
+    renderBudget([{ ...budget[0]!, budgeted: 777, subRows: [{ ...subRow, budgeted, recurrency }] }]);
+
+    const inputs = screen.getAllByRole("textbox", { name: field }) as HTMLInputElement[];
+    const desktop = inputs.find((input) => input.closest("table"))?.closest("tr");
+    const phone = inputs.find((input) => !input.closest("table"))?.closest<HTMLElement>("div.rounded-lg");
+    assert.equal(inputs.length, 2);
+    for (const input of inputs) assert.equal(input.value, String(budgeted));
+
+    for (const row of [desktop, phone]) {
+      assert.ok(row);
+      const text = row.textContent ?? "";
+      assert.ok(text.includes(share), text);
+      assert.ok(text.includes(yearly), text);
+      if (monthly) {
+        assert.ok(text.includes(monthly), text);
+        assert.ok(text.includes(field), text);
+      }
+    }
+  });
+}
+
+test("a budget without income has no share of it to show", () => {
+  renderBudget(budget, "en", 0);
+
+  const text = document.body.textContent ?? "";
+  assert.doesNotMatch(text, /NaN|∞|Infinity|\d%/);
+  // The month's result is still there: €100 planned and nothing coming in.
+  assert.match(text, /-€100\.00/);
+});
+
+test("the footer's shares of income are in the reader's number format", () => {
+  renderBudget(budget, "pt");
+
+  const footer = document.querySelector("tfoot")?.textContent ?? "";
+  assert.match(footer, /5,00\s?%/);
+  assert.match(footer, /95,00\s?%/);
 });

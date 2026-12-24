@@ -1,5 +1,6 @@
 "use client";
 
+import type { ImportFunnel } from "@wondermoney/shared/analytics";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -7,6 +8,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import type {
   PortfolioImportPreviewRow,
   PortfolioImportSessionPreviewResponse,
@@ -15,6 +17,8 @@ import useUpdatePortfolioImportRowInclusion from "@/lib/api/portfolio/useUpdateP
 import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 
 interface PortfolioImportExistingTradesPanelProps {
+  /** What analytics was told of this import so far. */
+  funnel?: ImportFunnel;
   importSessionId: number;
   onPreviewRefetch: () => Promise<unknown>;
   preview: PortfolioImportSessionPreviewResponse;
@@ -41,6 +45,7 @@ function rowNumber(row: PortfolioImportPreviewRow, key: "quantity" | "unitPrice"
  * "Skip all" reach the rest.
  */
 export function PortfolioImportExistingTradesPanel({
+  funnel,
   importSessionId,
   onPreviewRefetch,
   preview,
@@ -66,8 +71,13 @@ export function PortfolioImportExistingTradesPanel({
     setPending(target);
     try {
       await updateInclusion.mutateAsync({ importSessionId, ...decision });
+      funnel?.progressed();
       await onPreviewRefetch();
-    } catch {
+    } catch (error) {
+      funnel?.failed({
+        reason: importFailureReason(error, "review"),
+        step: "review",
+      });
       toast.error(t("server-error"), { duration: 9000 });
     } finally {
       setPending(undefined);

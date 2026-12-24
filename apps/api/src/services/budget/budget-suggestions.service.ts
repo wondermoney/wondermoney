@@ -7,6 +7,7 @@ import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { NotFoundError } from '@utils/errors';
 
+import { type BudgetMonth, budgetMonthOf, shiftBudgetMonth } from './budget-period';
 import {
   type BudgetSuggestion,
   type BudgetSuggestionCategory,
@@ -27,15 +28,16 @@ export interface SuggestBudgetAmountsInput {
   accountKeys: number[];
   budgetKey: number;
   months: 3 | 6 | 12;
-  targetMonth: { month: number; year: number };
+  targetMonth: BudgetMonth;
   tenantKey: number;
   viewerAppuserKey: number;
 }
 
 /**
- * Suggested monthly limits from the household's own spending. The window is the `months` complete
- * budget months before `targetMonth` (each with the days its start day gives it), so a partial
- * current month never counts, including the months before the budget existed. Spending is the
+ * Suggested monthly limits from the household's own spending. The window is the last `months`
+ * complete budget months before `targetMonth` (each with the days its start day gives it),
+ * including the months before the budget existed. The running month and the ones after it are not
+ * complete, so every month ahead gets the suggestion the running month gets. Spending is the
  * budget's spending in the budget's currency: transfers, loan principal and goal funding are left
  * out, refunds net against their month, and a partner's private accounts stay hidden.
  */
@@ -64,12 +66,13 @@ export async function suggestBudgetAmounts(
   const { categories, templateKeys } = await budgetCategories(em, input.budgetKey, input.targetMonth);
   const currency = { code: budget.currencyKey.code, currencyKey: budget.currencyKey.currencyKey };
   const months: BudgetSuggestionMonth[] = [];
+  const windowEnd = earlierMonth(input.targetMonth, budgetMonthOf(budget, new Date()));
 
   // Every month of the window counts by its dates, whether or not the budget has rows for it: the
   // target month's categories are measured in each one, so a budget started this year still
   // suggests from the years of spending before it.
   for (let back = 1; back <= input.months && templateKeys.length > 0; back += 1) {
-    const period = priorMonth(input.targetMonth, back);
+    const period = shiftBudgetMonth(windowEnd, -back);
     const { categories: spending } = await getBudgetSpending({
       accountKeys,
       currency,
@@ -120,8 +123,6 @@ async function budgetCategories(
   return { categories: [...seen].map(([categoryKey, categoryName]) => ({ categoryKey, categoryName })), templateKeys };
 }
 
-/** The month `back` complete months before `target`, crossing years. */
-export function priorMonth(target: { month: number; year: number }, back: number): { month: number; year: number } {
-  const index = target.year * 12 + (target.month - 1) - back;
-  return { month: (index % 12) + 1, year: Math.floor(index / 12) };
+function earlierMonth(left: BudgetMonth, right: BudgetMonth): BudgetMonth {
+  return left.year * 12 + left.month <= right.year * 12 + right.month ? left : right;
 }

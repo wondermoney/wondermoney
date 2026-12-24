@@ -13,18 +13,19 @@ import { useRouter } from "@/i18n/navigation";
 import useBudgetSuggestions from "@/lib/api/budget/useBudgetSuggestions";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
 import {
   getCurrencySymbol,
   SupportedCurrencyCodes,
 } from "@/lib/utils/currencySymbol";
 import { parseLocaleNumber, zLocaleNumber } from "@/lib/utils/number";
+import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import {
   convertMonthlyAmountToAnuallizedMonthlyAmount,
   convertRecurrencyIntoMonthsInYear,
   convertRecurrencyMonthsIntoString,
   Recurrency,
 } from "@/lib/utils/recurrency";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -132,7 +133,7 @@ export function BudgetCategoryEditSheet({
   const editBudgetCategoryMutation = useEditBudgetCategory();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const formatCurrency = useFormatCurrency();
+  const suggestionAmount = useBudgetSuggestionAmount(currency);
   const { data: suggestions } = useBudgetSuggestions(
     { budgetKey, month, year },
     { enabled: open, staleTime: 60_000 },
@@ -140,6 +141,14 @@ export function BudgetCategoryEditSheet({
   const suggestion = suggestions?.categories.find(
     (item) => item.categoryKey === category.key,
   );
+  // Follows the recurrence picked in the form: applying it fills the amount per occurrence.
+  const offer =
+    suggestion?.hasEnoughData && suggestion.suggested !== null
+      ? suggestionAmount(
+          suggestion.suggested,
+          recurrency ? convertRecurrencyIntoMonthsInYear(recurrency) : undefined,
+        )
+      : null;
 
   const onSubmit: SubmitHandler<FormSchema> = async (values) => {
     const amount =
@@ -172,20 +181,9 @@ export function BudgetCategoryEditSheet({
         rolloverEnabled,
         applyToFollowingMonths: values.applyToFollowingMonths,
       });
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year", budgetKey, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey, "forecast"],
-        }),
-      ]);
-      // The month page renders its rows from Server Component props, which
-      // invalidating the client cache never reaches.
-      router.refresh();
+      // Forward edits can affect later months and years. Refresh server-rendered
+      // rows as well as cached budget views and the budget versus actual report.
+      await invalidateBudgets(queryClient, { refresh: () => router.refresh() });
       reset();
       onOpenChange(false);
       toast.success(t("budget-category-updated"));
@@ -294,19 +292,17 @@ export function BudgetCategoryEditSheet({
                 );
               }}
             />
-            {suggestion?.hasEnoughData && suggestion.suggested !== null ? (
+            {offer ? (
               <div className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <Text variant="smallText">
-                  {t("budget-suggestion-label", {
-                    amount: formatCurrency(suggestion.suggested, currency),
-                  })}
+                  {t("budget-suggestion-label", { amount: offer.label })}
                 </Text>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    form.setValue("budgeted", suggestion.suggested!, {
+                    form.setValue("budgeted", offer.amount, {
                       shouldValidate: true,
                     })
                   }

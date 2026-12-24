@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  ACCOUNT_SCREENS,
   inScreenOrder,
-  LOAN_SCREENS,
+  MOVED_SCREENS,
+  RETYPED_SCREENS,
   type Screen,
   screensRefetchedBy,
-  SPENDING_SCREENS,
+  SPLIT_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import {
@@ -35,31 +35,31 @@ async function assertRefreshesOnce(
   assert.deepEqual(refetched, inScreenOrder(screens));
 }
 
-test("an amount moves the account's balance: the accounts, the forecast and every total", async () => {
-  await assertRefreshesOnce({ ...nothing, amount: true }, [
-    ...ACCOUNT_SCREENS,
-    "transactionHistory",
-  ]);
-});
-
-test("a date also moves the loans that count the row as a repayment", async () => {
-  await assertRefreshesOnce({ ...nothing, date: true }, [
-    ...ACCOUNT_SCREENS,
-    "transactionHistory",
-    ...LOAN_SCREENS,
-  ]);
-});
-
-test("a transfer flag or a split moves the spending totals", async () => {
+test("an amount or a date moves the account's balance, every total, the loans it repays and the groups it is in", async () => {
   for (const saved of [
-    { ...nothing, transfer: true },
-    { ...nothing, split: true },
+    { ...nothing, amount: true },
+    { ...nothing, date: true },
   ]) {
-    await assertRefreshesOnce(saved, [
-      ...SPENDING_SCREENS,
-      "transactionHistory",
-    ]);
+    await assertRefreshesOnce(saved, [...MOVED_SCREENS, "transactionHistory"]);
   }
+});
+
+test("a transfer flag moves the spending totals, the bills and the groups", async () => {
+  await assertRefreshesOnce({ ...nothing, transfer: true }, [
+    ...RETYPED_SCREENS,
+    "transactionHistory",
+  ]);
+  await assertRefreshesOnce({ ...nothing, transfer: true, split: true }, [
+    ...RETYPED_SCREENS,
+    "transactionHistory",
+  ]);
+});
+
+test("a split moves the spending totals, the bills and the rows offered to link", async () => {
+  await assertRefreshesOnce({ ...nothing, split: true }, [
+    ...SPLIT_SCREENS,
+    "transactionHistory",
+  ]);
 });
 
 test("tags alone refresh the tag list, the lists and the reports", async () => {
@@ -77,7 +77,7 @@ test("tags alone refresh the tag list, the lists and the reports", async () => {
 test("everything at once refreshes each screen once", async () => {
   await assertRefreshesOnce(
     { amount: true, transfer: true, split: true, tags: true, date: true },
-    [...ACCOUNT_SCREENS, "tags", "transactionHistory", ...LOAN_SCREENS],
+    [...MOVED_SCREENS, "tags", "transactionHistory"],
   );
 });
 

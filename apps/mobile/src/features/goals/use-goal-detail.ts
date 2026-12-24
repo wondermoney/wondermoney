@@ -97,6 +97,7 @@ export function useGoalDetail(goalId: number | null) {
     isLoadingMore: activity.isFetchingNextPage,
     hasMore: !activityUnavailable && activity.hasNextPage,
     loadMore: activity.fetchNextPage,
+    retryActivity: activity.refetch,
     refresh: async () => {
       const detailResult = await detail.refetch()
       if (detailResult.data === undefined || detailResult.error !== null) return false

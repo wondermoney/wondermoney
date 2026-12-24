@@ -36,8 +36,15 @@ import {
   refreshAfterTransactionEdit,
   type TransactionEditSaved,
 } from "@/lib/account/transaction-edit-refresh";
-import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
-import { amountToUnits, toSplitRequest } from "@/lib/account/transaction-split";
+import {
+  editedAmount,
+  effectiveAmount,
+} from "@/lib/account/transaction-reimbursement";
+import {
+  amountToUnits,
+  rescaleSplitRequest,
+  toSplitRequest,
+} from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
   isTransferType,
@@ -57,6 +64,7 @@ import {
   formatLocaleNumberInput,
   parseAmountInput,
   zLocaleNumber,
+  zOptionalLocaleNumber,
 } from "@/lib/utils/number";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
@@ -101,6 +109,7 @@ export type FundGoalTransactionRequest = {
 
 type FormSchema = {
   updatedAmount: number;
+  chargedAmount?: number;
   notes?: string;
   transactionDate?: string;
 };
@@ -124,12 +133,23 @@ export function AccountTransactionEditSheet({
 
   const locale = useLocale();
   const rowAmount = effectiveAmount(transaction);
+  const rowCurrency = transaction.settlementCurrencyKey.code;
+  const accountCurrency = transaction.accountKey.currencyKey.code;
+  const foreign = rowCurrency !== accountCurrency;
+  // Not converted for want of a rate: the person says what the account was charged instead.
+  const awaitsCharge =
+    foreign &&
+    transaction.fxStatus === "missing" &&
+    transaction.bankSynced !== true;
   const savedDate = transaction.dateEditable
     ? localCalendarDay(transaction.transactionDate)
     : undefined;
   const formSchema = z.object({
     updatedAmount: zLocaleNumber(locale, t("invalid-amount"), {
-      expressions: true,
+      expressions: { currency: rowCurrency },
+    }),
+    chargedAmount: zOptionalLocaleNumber(locale, t("invalid-amount"), {
+      expressions: { currency: accountCurrency },
     }),
     notes: z.string().max(1000, t("invalid-notes")).optional(),
     transactionDate: z.iso.date(t("invalid-date")).optional(),
@@ -139,6 +159,7 @@ export function AccountTransactionEditSheet({
     resolver: zodResolver(formSchema),
     defaultValues: {
       updatedAmount: rowAmount,
+      chargedAmount: "",
       notes: transaction.notes ?? "",
       transactionDate: savedDate,
     },
@@ -148,6 +169,9 @@ export function AccountTransactionEditSheet({
     reset,
     formState: { isSubmitting },
   } = form;
+  const changeOpen = (open: boolean) => {
+    if (!isSubmitting) onOpenChange(open);
+  };
   const watchedAmount = useWatch({
     control: form.control,
     name: "updatedAmount",
@@ -161,14 +185,14 @@ export function AccountTransactionEditSheet({
   const splitTotalUnits = useMemo(() => {
     const typed =
       typeof watchedAmount === "string"
-        ? parseAmountInput(watchedAmount, locale)
+        ? parseAmountInput(watchedAmount, locale, rowCurrency)
         : Number(watchedAmount ?? rowAmount);
     return amountToUnits(
       typed !== null && Number.isFinite(typed) && typed !== 0
-        ? typed
+        ? editedAmount(transaction, typed)
         : rowAmount,
     );
-  }, [locale, rowAmount, watchedAmount]);
+  }, [locale, rowAmount, rowCurrency, transaction, watchedAmount]);
   const split = useSplitDraft(transaction, splitTotalUnits);
   const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
@@ -197,7 +221,8 @@ export function AccountTransactionEditSheet({
   const [isTransfer, setIsTransfer] = useState(initialTransfer);
   const [transferDestination, setTransferDestination] =
     useState<TransferDestination | null>(initialDestination);
-  // The row's direction is its stored amount's sign: an amount edit cannot flip it.
+  // The row's direction is its stored amount's sign. An amount edit keeps the direction from before
+  // any edit, so it changes this one only on a row an earlier edit, or the bank, turned around.
   const transferEdit = buildTransferEdit(
     {
       amount: rowAmount,
@@ -231,7 +256,13 @@ export function AccountTransactionEditSheet({
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     // Only what changed is sent: an unchanged amount or tag list is no request.
-    const amountChanged = data.updatedAmount !== rowAmount;
+    const charged = data.chargedAmount
+      ? editedAmount(transaction, data.chargedAmount)
+      : undefined;
+    const updatedAmount =
+      charged ?? editedAmount(transaction, data.updatedAmount);
+    const amountChanged = charged !== undefined || updatedAmount !== rowAmount;
+    let savedSettlement: { amount: number; currency: string } | null = null;
     const dateChanged =
       savedDate !== undefined && data.transactionDate !== savedDate;
     const notes = data.notes?.trim() || null;
@@ -247,10 +278,23 @@ export function AccountTransactionEditSheet({
     let done = false;
     try {
       if (amountChanged) {
-        await editTransactionMutation.mutateAsync({
+        const response = await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
-          updatedAmount: data.updatedAmount,
+          updatedAmount,
+          ...(foreign
+            ? {
+                settlementCurrency:
+                  charged === undefined ? rowCurrency : accountCurrency,
+              }
+            : {}),
         });
+        const row = response?.data.transaction;
+        if (row) {
+          savedSettlement = {
+            amount: row.settlementAmount,
+            currency: row.settlementCurrencyKey.code,
+          };
+        }
         saved.amount = true;
       }
       if (transferChanged) {
@@ -262,9 +306,14 @@ export function AccountTransactionEditSheet({
       }
       if (split.changed) {
         try {
+          const lines = toSplitRequest(split.lines, split.summary);
           await setTransactionSplitsMutation.mutateAsync({
             transactionKey: transaction.transactionKey,
-            lines: toSplitRequest(split.lines, split.summary),
+            // The lines were typed in the row's currency; the amount may be in the account's now.
+            lines:
+              savedSettlement && savedSettlement.currency !== rowCurrency
+                ? rescaleSplitRequest(lines, savedSettlement.amount)
+                : lines,
           });
           saved.split = true;
         } catch (error) {
@@ -310,7 +359,7 @@ export function AccountTransactionEditSheet({
   };
 
   return (
-    <EditSheet open={isOpen} onOpenChange={onOpenChange}>
+    <EditSheet open={isOpen} onOpenChange={changeOpen}>
       <EditContent
         className={
           isDesktop
@@ -348,60 +397,98 @@ export function AccountTransactionEditSheet({
                   )}
                 />
               )}
-              <FormField
-                control={form.control}
-                name="updatedAmount"
-                defaultValue={rowAmount}
-                render={({ field }) => {
-                  const settleExpression = () => {
-                    const result = amountExpressionResult(
-                      String(field.value ?? ""),
-                      locale,
-                    );
-                    if (result === null) return false;
-                    field.onChange(formatLocaleNumberInput(result, locale));
-                    return true;
-                  };
-                  return (
+              {awaitsCharge ? (
+                <FormField
+                  control={form.control}
+                  name="chargedAmount"
+                  render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("amount")}</FormLabel>
+                      <FormLabel>
+                        {t("transaction-charged-amount", {
+                          currency: accountCurrency,
+                        })}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="tel"
                           inputMode="decimal"
                           {...field}
                           value={formatLocaleNumberInput(field.value, locale)}
-                          onBlur={() => {
-                            field.onBlur();
-                            settleExpression();
-                          }}
-                          onKeyDown={(event) => {
-                            // Enter settles the expression; a second Enter submits.
-                            if (event.key === "Enter" && settleExpression()) {
-                              event.preventDefault();
-                            }
-                          }}
                         />
                       </FormControl>
                       <AmountExpressionHint
+                        currency={accountCurrency}
                         locale={locale}
                         value={String(field.value ?? "")}
                       />
                       <FormDescription>
                         {t("original-settlement-amount")}:{" "}
-                        <Amount
-                          value={
-                            transaction.uneditedSettlementAmount ??
-                            transaction.settlementAmount
-                          }
-                          currency={transaction.settlementCurrencyKey.code}
-                        />
+                        <Amount value={rowAmount} currency={rowCurrency} />
+                        {". "}
+                        {t("fx.not-converted-hint", { currency: rowCurrency })}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
-                  );
-                }}
-              />
+                  )}
+                />
+              ) : (
+                <FormField
+                  control={form.control}
+                  name="updatedAmount"
+                  defaultValue={rowAmount}
+                  render={({ field }) => {
+                    const settleExpression = () => {
+                      const result = amountExpressionResult(
+                        String(field.value ?? ""),
+                        locale,
+                        rowCurrency,
+                      );
+                      if (result === null) return false;
+                      field.onChange(formatLocaleNumberInput(result, locale));
+                      return true;
+                    };
+                    return (
+                      <FormItem>
+                        <FormLabel>{t("amount")}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="tel"
+                            inputMode="decimal"
+                            {...field}
+                            value={formatLocaleNumberInput(field.value, locale)}
+                            onBlur={() => {
+                              field.onBlur();
+                              settleExpression();
+                            }}
+                            onKeyDown={(event) => {
+                              // Enter settles the expression; a second Enter submits.
+                              if (event.key === "Enter" && settleExpression()) {
+                                event.preventDefault();
+                              }
+                            }}
+                          />
+                        </FormControl>
+                        <AmountExpressionHint
+                          currency={rowCurrency}
+                          locale={locale}
+                          value={String(field.value ?? "")}
+                        />
+                        <FormDescription>
+                          {t("original-settlement-amount")}:{" "}
+                          <Amount
+                            value={
+                              transaction.uneditedSettlementAmount ??
+                              transaction.settlementAmount
+                            }
+                            currency={transaction.settlementCurrencyKey.code}
+                          />
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+              )}
               {/* Its category, or the lines of its split. */}
               <TransactionSplitField
                 split={split}
@@ -409,14 +496,14 @@ export function AccountTransactionEditSheet({
                 categories={categories}
                 amountChanged={amountFieldChanged}
                 disabled={isSubmitting}
-                onRemoved={() => onOpenChange(false)}
+                onRemoved={() => changeOpen(false)}
               />
               {/* Shared with an expense group: who paid and each person's share. Saves at once. */}
               <TransactionExpenseGroupField
                 transaction={transaction}
                 categories={categories}
                 disabled={isSubmitting}
-                onChanged={() => onOpenChange(false)}
+                onChanged={() => changeOpen(false)}
               />
               {/* Money in paying back an expense, or what paid this expense back. Saves at once. */}
               <TransactionReimbursementField
@@ -564,7 +651,8 @@ export function AccountTransactionEditSheet({
           <Button
             type="button"
             variant="secondary"
-            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            onClick={() => changeOpen(false)}
           >
             {t("cancel")}
           </Button>

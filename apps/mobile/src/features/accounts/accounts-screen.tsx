@@ -11,39 +11,41 @@ import { Badge } from '@/components/ui/badge'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
 import { IconButton } from '@/components/ui/icon-button'
+import { LeadStat, LeadStats, LeadStatsSkeleton } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
-import { attributionMark, attributionName, NO_HOUSEHOLD_MEMBERS, type HouseholdMembersModel } from '@/features/household/member-attribution'
+import { attributionMark, attributionName, NO_HOUSEHOLD_MEMBERS, type HouseholdMembersModel, type MemberFilter } from '@/features/household/member-attribution'
+import { MemberFilterButton } from '@/features/household/member-filter-control'
 import { MemberBadge } from '@/features/household/member-badge'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewLabel } from '@/components/ui/preview-label'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
-import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { type AccountsCompleteness, UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
-import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { translateCategoryName } from '@/lib/formatters/category-name'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { ACCOUNTS_TIMEFRAMES, type AccountsTimeframe } from '@/features/account-insights/accounts-timeframe'
 import { BalanceGrowthChart } from '@/features/account-insights/balance-growth-chart'
 import type { BalancePoint } from '@/features/account-insights/balance-growth'
-import { CashflowChart } from '@/features/account-insights/cashflow-chart'
 import { CategorySpendingList } from '@/features/account-insights/category-spending-list'
-import type { CashflowRow, CategoryRow } from '@/features/account-insights/insights-view-model'
-import { MetricsStats, type MetricsSectionState } from '@/features/account-insights/metrics-stats'
+import type { CategoryRow } from '@/features/account-insights/insights-view-model'
+import type { CashflowDto } from '@/features/account-insights/insights-contract'
+import type { MetricsSectionState } from '@/features/account-insights/metrics-stats'
+import { cashflowScale } from '@/features/net-worth/home-model'
+import { MonthBars } from '@/features/net-worth/month-bars'
+import { LatestTransactionRow } from '@/features/transactions/latest-transaction-row'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 
 import { NoAccountOptionList } from './no-account-options'
 import { canWriteAccount } from './account-access'
 import { aggregateFreshness } from './account-freshness'
 import { FirstTransactionsActions } from './first-transactions-actions'
-import { freshnessStatus } from './balances-provenance'
+import { BalancesProvenance } from './balances-provenance'
 import type { AccountSummaryViewModel } from './accounts-view-model'
 import { FailureState, LoadingState, SectionMessage } from './screen-states'
 
@@ -62,7 +64,8 @@ export type AccountsInsights = Readonly<{
   /** The accounts the balance line left out for want of an exchange rate. */
   balanceCompleteness?: AccountsCompleteness
   transactions: SectionState<readonly TransactionViewModel[]>
-  cashflow: SectionState<readonly CashflowRow[]>
+  /** What was left each month, in the currency its own response names. */
+  cashflow: SectionState<Readonly<{ months: readonly CashflowDto[]; currency: string | null }>>
 }>
 
 export type AccountsData = {
@@ -103,17 +106,31 @@ export type AccountsScreenProps = {
   onReorderAccounts?: (accountIds: number[]) => void | Promise<void>
   /** The household; with more than one member each account row says whose it is (or Shared). */
   members?: HouseholdMembersModel
+  /** Whose spending the categories show; the rest of the screen is the household's. */
+  memberFilter?: Readonly<{ value: MemberFilter; onChange: (value: MemberFilter) => void }>
+  /** The day the current month is drawn against. */
+  today?: Date
 }
 
 const LAST_TRANSACTIONS = 8
 
+/** The change beside the total names the period it is over. */
+const CHANGE_LABELS = {
+  '1M': 'accountsOverview.change1m',
+  '3M': 'accountsOverview.change3m',
+  '6M': 'accountsOverview.change6m',
+  YTD: 'accountsOverview.changeYtd',
+  '1Y': 'accountsOverview.change1y',
+} as const
+
+/** A year of bars is the most the column can hold. */
+const MONTHS_SHOWN = 12
+
 /**
- * Web's Accounts overview (`app/[locale]/(full-layout)/accounts/accounts-client.tsx`)
- * at phone width: title + Help with one "+" (Add transaction / Add account) on
- * the same row, the period select,
- * Total balance with its change and provenance, Inflow / Outflow / Savings
- * rate, then Spending by category, Balance growth, Accounts (with total),
- * Last transactions and Cashflow, each under a ruled section head.
+ * Web's Accounts overview (`app/[locale]/(full-layout)/accounts/accounts-client.tsx`) at phone
+ * width: the total, how many accounts it covers, how fresh it is and how it moved, money in, out
+ * and saved, the balance over the period, then Balances, What was left, Last transactions and
+ * Spending by category. The floating "+" holds web's Add account and Add transaction.
  */
 export function AccountsScreen({
   state,
@@ -129,8 +146,10 @@ export function AccountsScreen({
   onImportTransactions,
   onReorderAccounts,
   members = NO_HOUSEHOLD_MEMBERS,
+  memberFilter,
+  today = new Date(),
 }: AccountsScreenProps) {
-  const formatMoney = useFormatMoney()
+  const moneyLabel = useMoneyLabel()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -211,31 +230,24 @@ export function AccountsScreen({
   ]
 
   const header = (
-    <View style={styles.headerBlock}>
-      <PageHeader
-        action={moreActions.length > 0 ? (
-          <IconButton accessibilityLabel={t('common.moreActions')} icon="more-vertical" onPress={() => setMoreOpen(true)} style={styles.overflow} testID="accounts-more" />
-        ) : undefined}
-        helpLabel={false}
-        helpText={t('accountsOverview.help')}
-        title={t('accountsOverview.title')}
-      />
-    </View>
+    <PageHeader
+      action={(
+        <View style={styles.headerActions}>
+          {/* The period the change, the flows and the lists cover. */}
+          {hasAccounts && insights && onTimeframeChange ? (
+            <IconButton
+              accessibilityLabel={`${t('accountsOverview.period')}, ${t(`accountsOverview.timeframes.${timeframe}`)}`}
+              icon="calendar"
+              onPress={() => setPeriodOpen(true)}
+              testID="accounts-period"
+            />
+          ) : null}
+          {moreActions.length > 0 ? <IconButton accessibilityLabel={t('common.moreActions')} icon="more-vertical" onPress={() => setMoreOpen(true)} testID="accounts-more" /> : null}
+        </View>
+      )}
+      title={t('navigation.accounts')}
+    />
   )
-
-  // The one control: the period the change and the flow stats cover.
-  const periodControl = hasAccounts && insights && onTimeframeChange ? (
-    <View style={styles.controls}>
-      <SelectTrigger
-        accessibilityLabel={t('accountsOverview.period')}
-        icon="calendar"
-        onPress={() => setPeriodOpen(true)}
-        size="sm"
-        testID="accounts-period"
-        value={t(`accountsOverview.timeframes.${timeframe}`)}
-      />
-    </View>
-  ) : null
 
   const sheets = (
     <>
@@ -352,8 +364,12 @@ export function AccountsScreen({
       ? <Text tone="muted" variant="label">{t('accountsOverview.totalIncomplete')}</Text>
       : undefined
   const metrics = insights?.metrics
-  const netChange = metrics?.status === 'loaded' && metrics.compare !== false && metrics.completeness?.isComplete !== false && metrics.summary
-    ? metrics.summary.inflowCurrent - metrics.summary.outflowCurrent
+  const flows = metrics?.status === 'loaded' ? metrics.summary : null
+  const flowsCurrency = metrics?.status === 'loaded' ? metrics.currencyCode ?? metrics.completeness?.currencyCode ?? currency : null
+  const saved = flows ? flows.inflowCurrent - flows.outflowCurrent : null
+  // Unknown while some of the period's money could not be converted; "All time" has nothing to compare with.
+  const change = metrics?.status === 'loaded' && metrics.completeness?.isComplete !== false && timeframe !== 'ALL' && totalBalance !== null && saved
+    ? { value: saved, label: t(CHANGE_LABELS[timeframe]) }
     : null
 
   const freshness = aggregateFreshness(accounts)
@@ -363,36 +379,37 @@ export function AccountsScreen({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl onRefresh={() => void pullToRefresh()} refreshing={pulling} tintColor={palette.primary} />}>
         <View style={styles.page}>
-          {header}
-          {stale}
-
           <View style={styles.lead}>
-            <HeadlineFigure
-              currency={currency}
-              deltas={totalBalance !== null && netChange !== null ? [{ value: netChange, label: t('accountsOverview.vsLastPeriod'), trend: true }] : []}
-              footer={totalFooter}
-              label={t('accountsOverview.totalBalance')}
-              labelIsHeader
-              locale={locale}
-              status={freshnessStatus(freshness, t)}
-              testID="accounts-total-balance"
-              value={totalBalance}
-            />
-            {periodControl}
-            {metrics ? <MetricsStats currency={currency} locale={locale} state={metrics} testID="accounts-metrics" /> : null}
+            {header}
+            {stale}
+            <View style={styles.leadFigure} testID="accounts-total-balance">
+              <HeadlineFigure
+                accessibilityLabel={`${t('accountsOverview.totalBalance')}, ${totalBalance === null ? t('accountsOverview.totalIncomplete') : moneyLabel(totalBalance, { locale, currency })}`}
+                currency={currency}
+                locale={locale}
+                value={totalBalance}
+              />
+              <Text tone="muted" variant="meta">{t('accountsOverview.count', { count: accounts.length })}</Text>
+              <BalancesProvenance freshness={freshness} variant="meta" />
+              {change ? (
+                <View style={styles.change} testID="accounts-change">
+                  <Amount currency={flowsCurrency} delta locale={locale} size="amountBase" value={change.value} />
+                  <Text tone="muted" variant="meta">{change.label}</Text>
+                </View>
+              ) : null}
+              {totalFooter}
+            </View>
+            {metrics?.status === 'loading' ? <LeadStatsSkeleton label={t('accountsOverview.inflow')} testID="accounts-metrics" /> : null}
+            {flows ? (
+              <LeadStats testID="accounts-metrics">
+                <LeadStat currency={flowsCurrency} label={t('accountsOverview.inflow')} locale={locale} value={flows.inflowCurrent} />
+                <LeadStat currency={flowsCurrency} label={t('accountsOverview.outflow')} locale={locale} value={flows.outflowCurrent} />
+                <LeadStat currency={flowsCurrency} label={t('accountsOverview.saved')} locale={locale} value={saved} />
+              </LeadStats>
+            ) : null}
+            {metrics?.status === 'loaded' ? <UnconvertedAmountsNote completeness={metrics.completeness} testID="account-metrics-unconverted" /> : null}
+            {insights ? <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} locale={locale} points={points} testID="accounts-balance-chart" />} /> : null}
           </View>
-
-          {insights ? (
-            <Section title={t('accountsOverview.spendingByCategory')} variant="open">
-              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} total={insights.categoriesTotal} />} />
-            </Section>
-          ) : null}
-
-          {insights ? (
-            <Section title={t('accountsOverview.balanceGrowth')} variant="open">
-              <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} locale={locale} points={points} testID="accounts-balance-chart" />} />
-            </Section>
-          ) : null}
 
           <Section
             action={onReorderAccounts && accounts.length > 1 ? (
@@ -407,7 +424,7 @@ export function AccountsScreen({
                 variant="link"
               />
             ) : undefined}
-            title={t('accountsOverview.accounts')}
+            title={t('accountsOverview.balances')}
             variant="open"
           >
             <View>
@@ -431,18 +448,29 @@ export function AccountsScreen({
                   />
                 ))}
               </List>
-              <View style={[styles.total, { borderTopColor: palette.border }]}>
-                <Text tone="muted" variant="metaStrong">{t('accountsOverview.total')}</Text>
-                {totalBalance === null
-                  ? <Text tone="muted" variant="label">{t('accountsOverview.totalIncomplete')}</Text>
-                  : <Text style={styles.totalFigure} variant="amount">{formatMoney(totalBalance, { locale, currency })}</Text>}
-              </View>
             </View>
           </Section>
 
           {insights ? (
             <Section
-              action={<Button label={t('accountsOverview.viewAll')} onPress={onViewTransactions} size="sm" variant="link" />}
+              aside={insights.cashflow.status === 'loaded' && monthsShown(insights.cashflow.data.months).length > 1
+                ? t('home.cashflow.lastMonths', { count: monthsShown(insights.cashflow.data.months).length })
+                : undefined}
+              title={t('home.cashflow.title')}
+              variant="open"
+            >
+              <SectionBody
+                render={({ months, currency: cashflowCurrency }) => months.length > 0
+                  ? <MonthBars currency={cashflowCurrency} locale={locale} scale={cashflowScale(monthsShown(months))} testID="accounts-months" today={today} />
+                  : <Text tone="muted" variant="meta">{t('accountsOverview.emptyChart')}</Text>}
+                state={insights.cashflow}
+              />
+            </Section>
+          ) : null}
+
+          {insights ? (
+            <Section
+              action={<Button label={t('home.latest.all')} onPress={onViewTransactions} size="sm" variant="link" />}
               title={t('accountsOverview.lastTransactions')}
               variant="open"
             >
@@ -453,8 +481,8 @@ export function AccountsScreen({
                     <FirstTransactionsActions onAdd={hasWritableAccounts ? onCreateTransaction : undefined} onImport={hasWritableAccounts ? onImportTransactions : undefined} />
                   </View>
                 ) : (
-                  <List>
-                    {rows.slice(0, LAST_TRANSACTIONS).map((row, index) => <TransactionRow key={row.id} locale={locale} row={row} separated={index > 0} />)}
+                  <List divided>
+                    {rows.slice(0, LAST_TRANSACTIONS).map((row) => <LatestTransactionRow key={row.id} locale={locale} row={row} />)}
                   </List>
                 )}
                 state={insights.transactions}
@@ -465,8 +493,12 @@ export function AccountsScreen({
           )}
 
           {insights ? (
-            <Section title={t('accountsOverview.cashflow')} variant="open">
-              <SectionBody state={insights.cashflow} render={(rows) => <CashflowChart locale={locale} rows={rows} testID="accounts-cashflow-chart" />} />
+            <Section
+              action={memberFilter ? <MemberFilterButton model={members} onChange={memberFilter.onChange} value={memberFilter.value} /> : undefined}
+              title={t('accountsOverview.spendingByCategory')}
+              variant="open"
+            >
+              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} total={insights.categoriesTotal} />} />
             </Section>
           ) : null}
         </View>
@@ -476,6 +508,11 @@ export function AccountsScreen({
     {fab}
     </View>
   )
+}
+
+/** The newest `MONTHS_SHOWN` months, whatever order the API sends them in. */
+function monthsShown(months: readonly CashflowDto[]): readonly CashflowDto[] {
+  return [...months].sort((a, b) => a.date.localeCompare(b.date)).slice(-MONTHS_SHOWN)
 }
 
 function SectionBody<T>({ state, render }: { state: SectionState<T>; render: (data: T) => React.ReactNode }) {
@@ -509,7 +546,8 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
   const formatMoney = useFormatMoney()
   const name = account.accountName ?? t('accounts.unnamed')
   const differs = account.originalCurrencyCode !== account.primaryCurrencyCode
-  const synced = account.source === 'open_banking' ? formatRelativeTime(account.lastSyncedAt ?? account.refreshedAt, t) : null
+  // A connection up to date says nothing here: the total above is dated, and so is the account's own page.
+  const synced = account.source === 'open_banking' && (account.syncStaleness ?? 'fresh') !== 'fresh' ? formatRelativeTime(account.lastSyncedAt ?? account.refreshedAt, t) : null
   const updated = synced ? t('accounts.updated', { date: synced }) : null
   const shared = !account.isOwnedByViewer && account.ownerFirstName ? t('accountsOverview.sharedBy', { name: account.ownerFirstName }) : null
   const metaLine = [shared, account.institutionDisplayName, updated].filter(Boolean).join(' · ')
@@ -552,9 +590,10 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
           <MemberBadge mark={memberMark} testID="account-member-badge" />
         </View>
       ) : undefined}
+      density="comfortable"
       figure={unconverted
-        ? <Amount currency={account.originalCurrencyCode} locale={locale} value={account.originalBalance} />
-        : <Amount currency={account.primaryCurrencyCode} locale={locale} value={account.convertedBalance} />}
+        ? <Amount currency={account.originalCurrencyCode} locale={locale} size="amountBase" value={account.originalBalance} />
+        : <Amount currency={account.primaryCurrencyCode} locale={locale} size="amountBase" value={account.convertedBalance} />}
       leading={<EntityMark {...accountMark({ logoUrl: account.institutionLogoUrl, institutionName: account.institutionDisplayName, type: account.accountType })} testID="account-mark" />}
       figureMeta={original || available ? (
         <View style={styles.figureMeta}>
@@ -593,29 +632,6 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
   )
 })
 
-/** Web's `TransactionsList` row: merchant or description, date · category · account, the amount. */
-function TransactionRow({ row, locale, separated }: { row: TransactionViewModel; locale: string; separated: boolean }) {
-  const { t } = useTranslation()
-  const date = Number.isFinite(Date.parse(row.date))
-    ? formatTransactionDate(row.date, locale, { month: 'short', day: 'numeric' })
-    : null
-  const title = row.title ?? row.description ?? t('accounts.unnamed')
-  // With no exchange rate the row shows its original amount, marked "Not converted".
-  const value = row.fx.status === 'missing' ? row.fx.amount : row.amount
-  const currency = row.fx.status === 'missing' ? row.fx.currency : row.currency
-  return (
-    <ListRow
-      figure={<Amount currency={currency} locale={locale} value={value} />}
-      leading={<EntityMark {...(row.mark ?? { glyph: 'tag' })} />}
-      meta={[[date, row.category ? translateCategoryName(row.category, t) : null, row.accountName].filter(Boolean).join(' · ')]}
-      separated={separated}
-      title={title}
-    >
-      {row.fx.status === 'exact' ? null : <FxStatusLabel locale={locale} state={row.fx} testID="transaction-fx-status" />}
-    </ListRow>
-  )
-}
-
 /** Web's empty-state preview: the shape of the page with sample accounts, labelled as a preview. */
 function AccountPreview({ locale }: { locale: string }) {
   const { t } = useTranslation()
@@ -646,12 +662,10 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  headerBlock: { gap: themeTokens.spacing[3] },
-  overflow: { marginRight: -11, marginVertical: -6 },
-  controls: { flexDirection: 'row', alignItems: 'center' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
   lead: { gap: themeTokens.spacing[6] },
-  total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3], borderTopWidth: 1, paddingVertical: themeTokens.spacing[3] },
-  totalFigure: { fontWeight: '600' },
+  leadFigure: { gap: themeTokens.spacing[2] },
+  change: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
   figureMeta: { alignItems: 'flex-end' },
   reorder: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginTop: themeTokens.spacing[1] },
   emptyBlock: { alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[6] },

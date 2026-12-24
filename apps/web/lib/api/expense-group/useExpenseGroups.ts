@@ -7,9 +7,13 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
-import { invalidateTransactionSplits } from "@/lib/api/account/useTransactionSplits";
+import {
+  invalidateLinkChoices,
+  invalidateSpendingTotals,
+} from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
+import { expenseGroupKeys } from "./keys";
 import type {
   CreateExpenseGroupInput,
   ExpenseGroup,
@@ -23,23 +27,6 @@ import type {
   ShareExpenseInput,
   UpdateExpenseGroupInput,
 } from "./types";
-
-/** The domain's query keys: the list, and everything of one group under its own prefix. */
-export const expenseGroupKeys = {
-  all: ["expense-groups"] as const,
-  list: () => ["expense-groups", "list"] as const,
-  group: (groupId: number) => ["expense-groups", "detail", groupId] as const,
-  balances: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "balances"] as const,
-  expenses: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "shares"] as const,
-  expense: (groupId: number, transactionId: number) =>
-    ["expense-groups", "detail", groupId, "shares", transactionId] as const,
-  settlements: (groupId: number) =>
-    ["expense-groups", "detail", groupId, "settlements"] as const,
-  suggestions: (groupId: number, params: SettlementSuggestionParams) =>
-    ["expense-group-settlement-suggestions", groupId, params] as const,
-};
 
 const base = "/v1/expense-groups";
 
@@ -201,15 +188,13 @@ const invalidateGroup = (qc: QueryClient, groupId: number) =>
 /**
  * Sharing a transaction rewrites its split by person, and only the household's own people's
  * shares count: the transaction lists, category spending, cash flow, budgets and reports are
- * stale, and so is every settlement suggestion list.
+ * stale, and so are the rows offered to settle up with or as a loan repayment.
  */
 const invalidateTotalsFor = async (qc: QueryClient, transactionKey: number) => {
   await Promise.all([
-    // The transaction's history and every spending total.
-    invalidateTransactionSplits(qc, transactionKey),
-    qc.invalidateQueries({
-      queryKey: ["expense-group-settlement-suggestions"],
-    }),
+    qc.invalidateQueries({ queryKey: ["transaction-history", transactionKey] }),
+    invalidateSpendingTotals(qc),
+    invalidateLinkChoices(qc),
   ]);
 };
 

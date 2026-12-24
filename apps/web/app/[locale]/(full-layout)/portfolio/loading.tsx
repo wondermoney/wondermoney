@@ -1,16 +1,19 @@
-import {
-  CardGridSkeleton,
-  PageHeaderSkeleton,
-  StatCardsSkeleton,
-} from "@/components/ui/PageSkeleton";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
+import { RowsSkeleton } from "@/components/ui/RuledSection";
+import { Skeleton } from "@/components/ui/skeleton";
 
-/** § 9 — summary cards over the portfolio grid, not a centred spinner. */
+/** A skeleton shaped like the page, so nothing moves when the data lands. */
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton />
-      <StatCardsSkeleton count={3} />
-      <CardGridSkeleton count={4} />
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-h-11 items-center justify-between gap-4">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-10 w-44" />
+        </div>
+        <PageLeadSkeleton />
+      </div>
+      <RowsSkeleton rows={6} />
     </div>
   );
 }

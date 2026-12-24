@@ -416,6 +416,19 @@ html {
 }
 
 /* Typography plugin */
+/* A category's icon on its own colour. The stored colours are pastel fills: solid
+ * under their own ink in light mode; in dark mode a pastel block would glare, so the
+ * fill sinks into the canvas and the icon carries the hue. */
+@utility category-tile {
+  background-color: var(--category);
+  color: var(--category-ink);
+
+  @variant dark {
+    background-color: color-mix(in oklab, var(--category) 20%, var(--background));
+    color: color-mix(in oklab, var(--category) 60%, var(--foreground));
+  }
+}
+
 @utility prose {
   --tw-prose-body: var(--color-foreground);
   --tw-prose-headings: var(--color-foreground);

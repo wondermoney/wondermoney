@@ -58,6 +58,7 @@ function YouthMortgageCalculator() {
         onChange={(value) => setInput((current) => ({ ...current, [id]: value }))}
         min={0}
         max={opts.max}
+        kind={opts.prefix ? "amount" : "decimal"}
         step={opts.step ?? 1}
         prefix={opts.prefix}
         suffix={opts.suffix}
@@ -108,6 +109,7 @@ function YouthMortgageCalculator() {
               onChange={setIncome}
               min={0}
               max={YOUTH_MORTGAGE_LIMITS.price}
+              kind="amount"
               step={1}
               prefix="€"
             />

@@ -201,8 +201,6 @@ describe('mobile product i18n', () => {
     expect(esI18n.t('loanEdit.netWorthConfirmExclude')).toContain('no la deuda en sí')
     expect(enI18n.t('more.budgets')).toBe('Budgets')
     expect(pt.t('budgets.remaining')).toBe('Restante')
-    expect(esI18n.t('budgetMonth.accountsNote')).toContain('solo lectura')
-    expect(esI18n.t('budgetMonth.accountsNote')).toContain('no se puede cambiar aquí')
   })
 
   it('keeps duplicate category reconciliation neutral and requires another refresh in every locale', async () => {
@@ -278,6 +276,18 @@ describe('mobile product i18n', () => {
       expect(i18n.t('auth.signup.title')).not.toBe('auth.signup.title')
       expect(i18n.t('auth.errors.emailTaken')).not.toBe('auth.errors.emailTaken')
       expect(i18n.t('auth.validation.confirmMismatch')).not.toBe('auth.validation.confirmMismatch')
+    }
+  })
+
+  it('has no placeholder i18next would print as code', () => {
+    for (const resources of [en, ptPT, es, italian]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
+  })
+
+  it('counts recurring payments in every locale', async () => {
+    for (const locale of ['en', 'pt-PT', 'es', 'it'] as const) {
+      const i18n = await initMobileI18n(locale)
+      expect(i18n.t('recurring.paymentCount', { count: 3 })).toMatch(/^3 \p{L}+$/u)
+      expect(i18n.t('recurring.paymentsSeen', { count: 1 })).toMatch(/^1 /)
     }
   })
 

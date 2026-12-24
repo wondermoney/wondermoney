@@ -50,7 +50,10 @@ describe('MonthComparisonReportScreen', () => {
     expect(view.getByText('Compare months')).toBeOnTheScreen()
     expect(view.getByText('Rent')).toBeOnTheScreen()
     expect(view.getByText('Groceries')).toBeOnTheScreen()
-    // The totals table names both months as column headers.
+    // The change comes first, signed; a change of rate is in points.
+    expect(view.getByText('+€100.00')).toBeOnTheScreen()
+    expect(view.getByText('\u22127 pp')).toBeOnTheScreen()
+    // Every row names both months.
     expect(view.getAllByText(formatMonthLabel(THIS_MONTH, 'en')).length).toBeGreaterThan(0)
     expect(view.getAllByText(formatMonthLabel(LAST_MONTH, 'en')).length).toBeGreaterThan(0)
   })

@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { insightsKey } from "./keys";
 
 export type InsightType = "budget_pace" | "spending_vs_normal";
 export type InsightSeverity = "critical" | "info" | "warning";
@@ -76,7 +77,7 @@ export default function useInsights<R = GetInsightsResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["insights", month ?? "current"],
+    queryKey: insightsKey(month),
     queryFn: () => getInsights(month),
     ...options,
   });

@@ -12,7 +12,7 @@ export const ELECTRICITY_PRICES_SOURCE = {
   /** When Eurostat last updated the dataset (the response's own stamp). */
   updatedOn: "2026-10-19",
   /** When this file was generated from the API. */
-  fetchedOn: "2026-11-19",
+  fetchedOn: "2026-12-24",
   /** Bump when the derivation changes, not when new half-years are appended. */
   version: 1,
   firstPeriod: "2007-S2",

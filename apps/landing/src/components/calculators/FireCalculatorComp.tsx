@@ -109,6 +109,7 @@ function FireCalculatorContent() {
             value={inputs.annualSpending}
             onChange={update("annualSpending")}
             min={0}
+            kind="amount"
             step={1000}
             prefix={"€"}
             helpText={t(k("annualSpendingHelp"))}
@@ -119,6 +120,7 @@ function FireCalculatorContent() {
             value={inputs.currentAssets}
             onChange={update("currentAssets")}
             min={0}
+            kind="amount"
             step={1000}
             prefix={"€"}
             helpText={t(k("currentAssetsHelp"))}
@@ -129,6 +131,7 @@ function FireCalculatorContent() {
             value={inputs.monthlyContribution}
             onChange={update("monthlyContribution")}
             min={0}
+            kind="amount"
             step={50}
             prefix={"€"}
             helpText={t(k("monthlyContributionHelp"))}

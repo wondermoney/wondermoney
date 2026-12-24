@@ -3,12 +3,13 @@ import { format } from 'date-fns';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
-import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import { getLimitedCsvObjectText, parseCsvRows } from '@service/account/csv-upload-boundary.service';
-import { BadRequestError, ConflictError } from '@utils/errors';
+import type { AiNotUsedReason } from '@service/ai/ai-availability';
+import { logImportReadFailure } from '@service/analytics/import-diagnostics';
+import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { requestPortfolioColumnMappingSuggestion, sanitizePortfolioColumnMappingPromptInput } from './portfolio-csv-column-mapping-openai';
@@ -17,9 +18,11 @@ import { type PortfolioColumnMapping, portfolioColumnMappingFields, type Portfol
 import { buildPortfolioColumnMappingPromptInput, generatePortfolioImportInternalTransactionId, inferEmbeddedCurrency, type NonTradeRowKind, nonTradeRowSkip, normalizePortfolioColumnMappingSuggestion, parseMappedNumber, splitCurrencyPrefixedAmount } from './portfolio-csv-column-mapping.utils';
 import { knownBrokerLayoutSuggestion } from './portfolio-csv-known-layouts';
 import { applyPortfolioCsvLayout, normalizeCsvHeader, parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
+import { portfolioTradeDateProblem } from './portfolio-date-bounds';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
 import portfolioImportParserSpecService, { buildPortfolioImportParserSpecPayload, hashPortfolioImportParserSpecPayload, parsePortfolioImportParserSpecPayload, portfolioImportSpecSuggestionValues, resolveSpecColumnMapping } from './portfolio-import-parser-spec.service';
 import { buildPositionsHeuristicSuggestion, isPositionsSession, OPENING_POSITION_NOTE, validateConfirmedPositionsColumnMapping } from './portfolio-import-positions';
+import { identifyImportRows, type ImportedTradeRow } from './portfolio-import-row-identity';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
 
@@ -52,12 +55,16 @@ export interface SuggestPortfolioColumnMappingInput {
   allowModel?: boolean;
   appuser: Appuser;
   importSessionId: number;
+  /** With `allowModel` false: why, when the model would otherwise have been asked. */
+  modelNotUsedReason?: AiNotUsedReason;
   /** Spends one call of the household's daily CSV-mapping allowance; false when it is used up. */
   spendModelCall?: () => Promise<boolean>;
   tenant: { tenantKey: number };
 }
 
 export interface SuggestPortfolioColumnMappingResult {
+  /** Without a suggestion: what kept the model from being asked, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
   columnMapping?: PortfolioColumnMappingSuggestion;
   importSessionId: number;
   mappingSource?: 'disabled' | 'llm' | 'local_heuristic' | 'saved_spec';
@@ -89,6 +96,7 @@ class PortfolioCsvColumnMappingService {
       parsed = await parseColumnMappingRows({ bucket: session.s3Bucket, key: session.s3Key, layout: input.layout }, deps);
     } catch (error) {
       if (error instanceof SpreadsheetBusyError) throw error;
+      logImportReadFailure({ error, format: 'broker_csv', importSessionId: session.portfolioImportSessionKey, kind: 'portfolio' });
       throw new BadRequestError('Invalid CSV layout');
     }
     const { rawRows, rows } = parsed;
@@ -100,8 +108,10 @@ class PortfolioCsvColumnMappingService {
 
     const persistedRows: PortfolioImportRow[] = [];
     const invalidRowSummaries: { failureReason: string; rowNumber: number }[] = [];
-    const seenInternalTransactionIds = new Set<string>();
+    const trades: (ImportedTradeRow & { row: PortfolioImportRow })[] = [];
     let readyRows = 0; let duplicateRows = 0; let invalidRows = 0; let skippedRows = 0;
+    // Read as the mapping says, and refused only for their day: no mark against a saved mapping.
+    let refusedDateRows = 0;
     const skippedRowKinds = new Map<NonTradeRowKind, number>();
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
@@ -120,16 +130,8 @@ class PortfolioCsvColumnMappingService {
         const normalized = positions
           ? this.normalizeConfirmedPositionRow(rawRow, confirmed.columnMapping, effectiveTransformations, context, confirmed.fixedValues, input.asOfDate)
           : this.normalizeConfirmedRow(rawRow, confirmed.columnMapping, effectiveTransformations, context, confirmed.fixedValues, confirmed.derivedValues);
-        const internalTransactionId = normalized['internalTransactionId'] as string;
-        if (seenInternalTransactionIds.has(internalTransactionId)) {
-          duplicateRows++;
-          persistedRows.push(Object.assign(new PortfolioImportRow(), { internalTransactionId, normalizedJson: normalized, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, skipReason: 'Duplicate internalTransactionId', status: PortfolioImportRowStatus.DUPLICATE }));
-          continue;
-        }
-        seenInternalTransactionIds.add(internalTransactionId);
-        const existing = await DI.em.findOne(FinancialTransaction, { deletedAt: undefined, internalTransactionId });
-        const row = Object.assign(new PortfolioImportRow(), { internalTransactionId, normalizedJson: normalized, portfolioImportSessionKey: session, rawJson: rawRow, rowNumber });
-        if (existing) { row.status = PortfolioImportRowStatus.DUPLICATE; row.skipReason = 'Duplicate internalTransactionId'; duplicateRows++; } else { row.status = PortfolioImportRowStatus.READY; readyRows++; }
+        const row = Object.assign(new PortfolioImportRow(), { portfolioImportSessionKey: session, rawJson: rawRow, rowNumber });
+        trades.push({ normalized, raw: rawRow, row, sharedId: normalized['internalTransactionId'] as string });
         persistedRows.push(row);
       } catch (error) {
         invalidRows++;
@@ -138,7 +140,28 @@ class PortfolioCsvColumnMappingService {
       }
     }
 
+    // Several rows can be trades of one order, or alike, so their ids are settled together.
+    const identities = await identifyImportRows(DI.em, trades, context);
+    for (const [index, { normalized, raw, row }] of trades.entries()) {
+      const identity = identities[index];
+      if (!identity) continue;
+      // Asked only of a trade that is not stored: one imported before its date was refused is still a duplicate.
+      const dateProblem = identity.stored ? undefined : portfolioTradeDateProblem(new Date(normalized['date'] as string));
+      if (dateProblem) {
+        invalidRows++;
+        refusedDateRows++;
+        invalidRowSummaries.push({ failureReason: dateProblem, rowNumber: row.rowNumber });
+        Object.assign(row, { failureReason: dateProblem, normalizedJson: { ...raw }, status: PortfolioImportRowStatus.INVALID });
+        continue;
+      }
+      const { internalTransactionId } = identity;
+      row.internalTransactionId = internalTransactionId;
+      row.normalizedJson = { ...normalized, internalTransactionId };
+      if (identity.repeatsEarlierRow || identity.stored) { row.status = PortfolioImportRowStatus.DUPLICATE; row.skipReason = 'Duplicate internalTransactionId'; duplicateRows++; } else { row.status = PortfolioImportRowStatus.READY; readyRows++; }
+    }
+
     if (invalidRows > 0) {
+      invalidRowSummaries.sort((a, b) => a.rowNumber - b.rowNumber);
       const { firstInvalidRowNumbers, invalidRowReasons } = summarizeInvalidRows(invalidRowSummaries);
       const report = { dateFormat: confirmed.transformations.dateFormat, firstInvalidRowNumbers, importSessionId: session.portfolioImportSessionKey, invalidRowReasons, invalidRows, totalRows: rows.length };
       logger.warn(report, 'Portfolio CSV import produced invalid rows');
@@ -170,7 +193,7 @@ class PortfolioCsvColumnMappingService {
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), canConfirm: resolvedCanConfirm, status: session.status };
         await DI.em.persist(session).flush();
-        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
+        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -178,11 +201,11 @@ class PortfolioCsvColumnMappingService {
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
         await DI.em.persist(session).flush();
-        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
+        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       }
     }
-    if (invalidRows > 0) await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
+    if (invalidRows > refusedDateRows) await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
     return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: confirmable, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
   }
 
@@ -221,14 +244,14 @@ class PortfolioCsvColumnMappingService {
       }
     }
 
-    const leaveToUser = async () => {
+    const leaveToUser = async (aiNotUsedReason?: AiNotUsedReason) => {
       session.columnMappingJson = { source: 'error', version: 1, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       session.summaryJson = { ...(session.summaryJson ?? {}), columnMappingWarning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
       await DI.em.persist(session).flush();
-      return { importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
+      return { aiNotUsedReason, importSessionId: session.portfolioImportSessionKey, mappingSource: 'disabled' as const, status: session.status, warning: AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING };
     };
-    if (input.allowModel === false) return leaveToUser();
-    if (input.spendModelCall && !(await input.spendModelCall())) return leaveToUser();
+    if (input.allowModel === false) return leaveToUser(input.modelNotUsedReason);
+    if (input.spendModelCall && !(await input.spendModelCall())) return leaveToUser(ERROR_CODE.AI_ALLOWANCE_EXHAUSTED);
 
     try {
       const promptInput = sanitizePortfolioColumnMappingPromptInput(buildPortfolioColumnMappingPromptInput({ rawRows, rows }));
@@ -354,6 +377,9 @@ class PortfolioCsvColumnMappingService {
     if (!transactionType) throw new Error('Unable to derive transaction type');
     normalized['transactionType'] = transactionType;
     normalized['quantity'] = Math.abs(quantity);
+    // The date is kept to the day, so the time some brokers write beside it only orders the day's trades.
+    const tradeTime = /^\d{8};(\d{6})$/.exec(transactionDate.trim())?.[1];
+    if (tradeTime) normalized['tradeTime'] = tradeTime;
     const internalTransactionId = generatePortfolioImportInternalTransactionId({
       assetIdentity: { assetName, assetSymbol: normalized['assetSymbol'] as string | undefined, isin, ticker },
       brokerId: context.brokerId,
@@ -399,7 +425,6 @@ class PortfolioCsvColumnMappingService {
     if (dateCell) date = this.parseDate(dateCell, transformations.dateFormat);
     else if (asOfDate) date = new Date(`${asOfDate}T00:00:00.000Z`).toISOString();
     else throw new Error('Missing acquisition date');
-    if (new Date(date).getTime() > Date.now() + 86_400_000) throw new Error('Acquisition date is in the future');
 
     const quantity = this.parseOptionalMappedNumber(get('quantity'), transformations);
     if (quantity === undefined) throw new Error('Missing required quantity');
@@ -571,8 +596,8 @@ class PortfolioCsvColumnMappingService {
     return { ...transformations, dateFormat: 'dd/MM/yyyy' };
   }
 
-  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; invalidRows: number; positions?: boolean; rawRows: PortfolioImportCell[][] | undefined; readyRows: number; rows: PortfolioImportRecord[]; session: { columnMappingJson?: Record<string, unknown>; financialBrokerKey?: { financialBrokerKey: number } }; suggestionSource: 'llm' | 'spec' | 'user' }) {
-    if (input.readyRows <= 0 && input.invalidRows <= 0) return;
+  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; positions?: boolean; rawRows: PortfolioImportCell[][] | undefined; readyRows: number; rows: PortfolioImportRecord[]; session: { columnMappingJson?: Record<string, unknown>; financialBrokerKey?: { financialBrokerKey: number } }; suggestionSource: 'llm' | 'spec' | 'user'; unreadableRows: number }) {
+    if (input.readyRows <= 0 && input.unreadableRows <= 0) return;
     // A saved spec is a trade-history layout; a positions mapping must never be offered for one.
     if (input.positions) return;
     try {
@@ -581,7 +606,7 @@ class PortfolioCsvColumnMappingService {
       const confirmedContentHash = hashPortfolioImportParserSpecPayload(payload);
       const appliedParserSpecKey = input.session.columnMappingJson?.['appliedParserSpecKey'];
       const appliedParserSpecContentHash = input.session.columnMappingJson?.['appliedParserSpecContentHash'];
-      if (input.invalidRows > 0) {
+      if (input.unreadableRows > 0) {
         if (typeof appliedParserSpecKey === 'number' && appliedParserSpecContentHash === confirmedContentHash) {
           try { await portfolioImportParserSpecService.recordSpecFailureByKey({ contentHash: confirmedContentHash, parserSpecKey: appliedParserSpecKey }); } catch (error) { logger.warn({ error, importSessionId: input.confirmedInput.importSessionId, parserSpecKey: appliedParserSpecKey }, 'Portfolio import parser spec confirmation failure feedback failed'); }
         }

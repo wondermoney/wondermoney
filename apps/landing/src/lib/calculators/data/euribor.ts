@@ -7,10 +7,10 @@ export const EURIBOR_SOURCE = {
   name: "Banco de Portugal, BPstat: Euribor monthly averages",
   url: "https://bpstat.bportugal.pt/conteudos/quadros/2599",
   /** The day the data was fetched, YYYY-MM-DD. */
-  fetchedOn: "2026-11-19",
+  fetchedOn: "2026-12-24",
   firstMonth: "2000-01",
   /** The latest month in the data: an average over that whole month. */
-  lastMonth: "2026-10",
+  lastMonth: "2026-11",
 } as const;
 
 /** One month: [YYYY-MM, 3 month %, 6 month %, 12 month %], each the monthly average. */
@@ -339,4 +339,5 @@ export const EURIBOR_HISTORY: readonly EuriborRow[] = [
   ["2026-08", 2.5131, 2.7133, 2.9537],
   ["2026-09", 2.635, 2.9216, 3.247],
   ["2026-10", 2.6347, 2.9747, 3.2386],
+  ["2026-11", 2.7875, 3.0326, 3.3139],
 ];

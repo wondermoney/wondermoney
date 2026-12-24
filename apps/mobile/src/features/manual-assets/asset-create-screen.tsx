@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
+import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
@@ -16,7 +17,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { buildManualAssetCreatePayload } from './asset-forms-model'
-import { MANUAL_ASSET_KINDS, type ManualAssetCreateWrite, type ManualAssetKind } from './manual-assets-contract'
+import { MANUAL_ASSET_KINDS, MAX_MANUAL_ASSET_VALUE, type ManualAssetCreateWrite, type ManualAssetKind } from './manual-assets-contract'
 import { localToday } from './manual-assets-view-model'
 import type { ManualAssetWriteFailure } from './use-manual-asset-writes'
 
@@ -28,7 +29,7 @@ export type AssetCurrencyOption = Readonly<{ currencyKey: number; code: string; 
  * has loaded, and is fixed once the asset exists. The ✓ stays disabled until the required fields
  * are valid; an error shows under a row only for what was entered and is wrong.
  */
-export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, outcome, onBack, onCreate }: Readonly<{
+export function AssetCreateScreen({ currencies, userCurrency, loading, metadataError, pending, outcome, onBack, onRetryMetadata, onCreate }: Readonly<{
   currencies: readonly AssetCurrencyOption[]
   /** The viewer's currency code, when known: the one a new asset starts in. */
   userCurrency: string | null
@@ -37,6 +38,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   pending: boolean
   outcome: ManualAssetWriteFailure | null
   onBack: () => void
+  onRetryMetadata?: () => void
   onCreate: (value: ManualAssetCreateWrite) => Promise<void>
 }>) {
   const { t, i18n } = useTranslation()
@@ -53,11 +55,14 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   const [growthStartDate, setGrowthStartDate] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
   const [notes, setNotes] = useState('')
-  // The viewer's own currency until one is chosen; none at all until the list has loaded.
-  const currencyId = chosenCurrencyId ?? currencies.find((currency) => currency.code === userCurrency)?.currencyKey ?? null
+  // Keep the viewer's currency as a default until they make an explicit selection.
+  const currency = chosenCurrencyId === null
+    ? currencies.find((option) => option.code === userCurrency)
+    : currencies.find((option) => option.currencyKey === chosenCurrencyId)
+  const currencyId = currency?.currencyKey ?? null
 
   if (loading) return <StatePage title={t('manualAssetCreate.loading')} onBack={onBack} progress />
-  if (metadataError) return <StatePage title={t('manualAssetCreate.metadataError')} onBack={onBack} />
+  if (metadataError) return <StatePage title={t('manualAssetCreate.metadataError')} onBack={onBack} onRetry={onRetryMetadata} />
 
   // Read in the app's language ("1.234,56" in pt and es), then handed on as dot decimals.
   const decimal = (input: string) => toWireDecimalInput(input, locale)
@@ -76,7 +81,9 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   })
   const invalid: ReadonlySet<string> = result.success ? new Set() : result.invalidFields
   const errorFor = (field: string, entered: string, key: string) => (entered.trim() !== '' && invalid.has(field) ? t(`manualAssetCreate.fieldErrors.${key}`) : null)
-  const currency = currencies.find((item) => item.currencyKey === currencyId) ?? null
+  const amountError = (field: 'value' | 'purchasePrice', entered: string) => Number(decimal(entered)) > MAX_MANUAL_ASSET_VALUE
+    ? t('manualAssetCreate.fieldErrors.amountLimit', { max: MAX_MANUAL_ASSET_VALUE.toLocaleString(locale) })
+    : errorFor(field, entered, field === 'value' ? 'value' : 'amount')
   const today = localToday()
 
   const submit = () => {
@@ -103,7 +110,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
             caption={t('manualAssetCreate.value')}
             currency={currency?.code ?? null}
             editable={!pending}
-            error={errorFor('value', value, 'value')}
+            error={amountError('value', value)}
             locale={locale}
             onChangeText={setValue}
             value={value}
@@ -113,7 +120,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
             <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={setKind} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={kind} />
             <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('manualAssetCreate.choose')} value={currencyId} />
             <DateField key="valued-on" appearance="row" disabled={pending} label={t('manualAssetCreate.valuationDate')} maximumDate={today} onChange={(next) => setValuationDate(next ?? today)} value={valuationDate} />
-            <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={errorFor('purchasePrice', purchasePrice, 'amount')} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
+            <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={amountError('purchasePrice', purchasePrice)} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
             <DateField key="purchase-date" appearance="row" disabled={pending} helperText={t('manualAssetCreate.purchaseHint')} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => setPurchaseDate(next ?? '')} optional value={purchaseDate || null} />
             <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', growthRatePercent, 'growthRate')} hint={t('manualAssetCreate.growthRateHint')} keyboardType="numbers-and-punctuation" label={t('manualAssetCreate.growthRate')} onChangeText={setGrowthRatePercent} placeholder={t('manualAssetCreate.optional')} value={growthRatePercent} />
             <DateField key="growth-start" appearance="row" disabled={pending} error={errorFor('growthStartDate', growthStartDate, 'date') ?? undefined} helperText={t('manualAssetEdit.growthStartDateHint')} label={t('manualAssetEdit.growthStartDate')} onChange={(next) => setGrowthStartDate(next ?? '')} optional value={growthStartDate || null} />
@@ -127,7 +134,7 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
   )
 }
 
-function StatePage({ title, onBack, progress = false }: { title: string; onBack: () => void; progress?: boolean }) {
+function StatePage({ title, onBack, onRetry, progress = false }: { title: string; onBack: () => void; onRetry?: () => void; progress?: boolean }) {
   const { t } = useTranslation()
   const palette = usePalette()
   return (
@@ -135,6 +142,7 @@ function StatePage({ title, onBack, progress = false }: { title: string; onBack:
       <FormBar closeLabel={t('common.close')} onClose={onBack} title={t('manualAssetCreate.title')} />
       <View style={styles.state}>
         <Text accessibilityRole={progress ? 'progressbar' : 'alert'} tone={progress ? 'muted' : 'default'} variant="meta">{title}</Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} size="sm" variant="secondary" /> : null}
       </View>
     </SafeAreaView>
   )
@@ -144,5 +152,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { ...pageColumn, gap: themeTokens.spacing[4] },
-  state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },
+  state: { flex: 1, alignItems: 'flex-start', gap: themeTokens.spacing[3], padding: themeTokens.layout.screenPadding },
 })

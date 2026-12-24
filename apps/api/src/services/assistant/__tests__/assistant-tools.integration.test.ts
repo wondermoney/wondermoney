@@ -84,13 +84,13 @@ describe('AssistantToolsService integration shape', () => {
     mocked.services.listGoals.mockResolvedValue([]);
     mocked.services.recurringSchedule.mockResolvedValue([]);
     mocked.services.viewerAmounts.mockResolvedValue({ amountOf: () => null });
-    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, months: new Map() });
+    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, periods: new Map() });
     mocked.services.spendingLines.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [] });
     mocked.services.budgetSpending.mockResolvedValue({ spent: new Map(), unconverted: [] });
   });
 
   it('redacts deterministic cashflow output and omits unsafe identifiers', async () => {
-    mocked.services.totals.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 2, months: new Map([['', { amount: -30, moneyIn: 120, moneyOut: 150 }]]) });
+    mocked.services.totals.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 2, periods: new Map([['', { amount: -30, moneyIn: 120, moneyOut: 150 }]]) });
 
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});

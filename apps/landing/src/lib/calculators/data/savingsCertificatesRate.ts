@@ -7,11 +7,11 @@ export const SAVINGS_CERTIFICATES_BASE_RATE = {
   /** Annual gross rate in percent, as IGCP fixes it (at most three decimals). */
   rate: 2.5,
   /** The month the rate applies to, YYYY-MM. */
-  month: "2026-11",
+  month: "2026-12",
   /** IGCP's notice for that month. */
-  source: "https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-novembro-de-2026",
+  source: "https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-dezembro-de-2026",
   /** The date on IGCP's notice, YYYY-MM-DD. */
-  publishedOn: "2026-10-30",
+  publishedOn: "2026-11-30",
   /** When this file was generated. */
-  fetchedOn: "2026-11-20",
+  fetchedOn: "2026-12-24",
 } as const;

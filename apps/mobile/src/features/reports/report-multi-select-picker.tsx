@@ -9,14 +9,17 @@ import { Icon } from '@/components/ui/icon'
 
 import type { ReportFilterOption } from './report-filter-options'
 
-export type ReportPickerSearch = Readonly<{
+export type ReportPickerStatus = Readonly<{
+  isLoading: boolean
+  isError: boolean
+  onRetry: () => void
+}>
+
+export type ReportPickerSearch = ReportPickerStatus & Readonly<{
   value: string
   onChange: (query: string) => void
   selectedOptions: readonly ReportFilterOption[]
   onSelectionChange: (selected: readonly string[]) => void
-  isLoading: boolean
-  isError: boolean
-  onRetry: () => void
 }>
 
 export type ReportMultiSelectPickerProps = Readonly<{
@@ -26,6 +29,7 @@ export type ReportMultiSelectPickerProps = Readonly<{
   onChange: (selected: readonly string[]) => void
   palette: Palette
   remoteSearch?: ReportPickerSearch
+  loadStatus?: ReportPickerStatus
 }>
 
 const MAX_VISIBLE_RESULTS = 50
@@ -34,11 +38,12 @@ const MAX_VISIBLE_RESULTS = 50
  * (checkbox rows, toggling membership in `selected` rather than replacing a single value). Used
  * for the reports account/category/merchant filters — each list can run from a handful of entries
  * to hundreds of merchants. */
-export function ReportMultiSelectPicker({ label, options, selected, onChange, palette, remoteSearch }: ReportMultiSelectPickerProps) {
+export function ReportMultiSelectPicker({ label, options, selected, onChange, palette, remoteSearch, loadStatus }: ReportMultiSelectPickerProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const [localQuery, setLocalQuery] = useState('')
   const query = remoteSearch?.value ?? localQuery
+  const status = remoteSearch ?? loadStatus
   const selectedSet = useMemo(() => new Set(selected), [selected])
 
   const filtered = useMemo(() => {
@@ -90,10 +95,10 @@ export function ReportMultiSelectPicker({ label, options, selected, onChange, pa
             style={[styles.search, { color: palette.foreground, borderColor: palette.border }]}
             value={query}
           />
-          {remoteSearch?.isLoading ? <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} /> : remoteSearch?.isError ? (
+          {status?.isLoading ? <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} /> : status?.isError ? (
             <View>
               <Text accessibilityRole="alert" allowFontScaling style={[styles.empty, { color: palette.mutedForeground }]}>{t('common.unavailable')}</Text>
-              <Pressable accessibilityRole="button" onPress={remoteSearch.onRetry} style={styles.clearRow}>
+              <Pressable accessibilityRole="button" onPress={status.onRetry} style={styles.clearRow}>
                 <Text allowFontScaling style={[styles.clearLabel, { color: palette.primary }]}>{t('common.retry')}</Text>
               </Pressable>
             </View>

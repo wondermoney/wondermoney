@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
 import { ManualTransactionScreen, type ManualTransactionScreenProps } from './manual-transaction-screen'
 
@@ -55,6 +56,38 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it('lets the user retry unavailable transaction details', async () => {
+    const onRetryMetadata = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ metadataError: true, onRetryMetadata })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryMetadata).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks what the account was charged when no rate converts the amount, and sends both amounts', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined)
+    const { view, rerender } = await renderScreen({ onSubmit, currencies: [...baseProps.currencies, { currencyKey: 150, code: 'USD', description: 'US Dollar' }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await fillAmount(view)
+    await choose(view, 'Settlement currency', /USD/)
+    await choose(view, 'Existing merchant', 'Cafe')
+    expect(view.queryByLabelText('Amount charged in EUR')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+
+    await rerender({ outcome: 'charged-amount' })
+    expect(view.getByText(/There is no exchange rate for this date/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await rerender({ outcome: null })
+
+    expect(view.getByRole('button', { name: 'Review transaction' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), '11.20')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ settlementAmount: '11.20', settlementCurrencyId: '151', originalAmount: '12.50', originalCurrencyId: '150' }),
+    }))
+  })
+
   it('selects the default transaction type once its metadata loads', async () => {
     const { view, rerender } = await renderScreen({ types: [], loading: true })
     await rerender({ types: baseProps.types, loading: false })
@@ -97,6 +130,19 @@ describe('manual transaction screen', () => {
     view.unmount()
   })
 
+  describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('with the phone in %s', (zone) => {
+    inTimeZone(zone)
+
+    it('reviews the entry on the day it is dated', async () => {
+      const { view } = await renderScreen()
+      const today = new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(new Date())
+      await completeRequiredFields(view)
+      await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+      expect(view.getByText(today)).toBeOnTheScreen()
+      view.unmount()
+    })
+  })
+
   it('evaluates an arithmetic expression typed into the amount', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ onSubmit: submit })
@@ -108,6 +154,48 @@ describe('manual transaction screen', () => {
     await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
     await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
     expect(submit).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ settlementAmount: '15.55' }) }))
+    view.unmount()
+  })
+
+  it.each([['JPY', 88, '33'], ['KWD', 90, '33.333']])('records a sum typed before %s was chosen in its decimals', async (code, currencyKey, expected) => {
+    const submit = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onSubmit: submit, currencies: [...baseProps.currencies, { currencyKey, code, description: null }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await fillAmount(view, '100/3')
+    await fireEvent(view.getByLabelText('Settlement amount'), 'blur')
+    expect(view.getByLabelText('Settlement amount').props.value).toBe('33.33')
+    await choose(view, 'Settlement currency', new RegExp(code))
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(expected)
+    await choose(view, 'Existing merchant', 'Cafe')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ settlementAmount: expected, settlementCurrencyId: String(currencyKey) }) }))
+    view.unmount()
+  })
+
+  it.each([
+    ['EUR', '33.33', 'JPY', '33'],
+    ['JPY', '33', 'EUR', '33.33'],
+  ])('works a sum out again when %s (%s) becomes %s after a failed save', async (from, before, to, after) => {
+    const submit = jest.fn().mockResolvedValue(undefined)
+    const { view, rerender } = await renderScreen({ onSubmit: submit, currencies: [...baseProps.currencies, { currencyKey: 88, code: 'JPY', description: null }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await choose(view, 'Settlement currency', new RegExp(from))
+    await fillAmount(view, '100/3')
+    await fireEvent(view.getByLabelText('Settlement amount'), 'blur')
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(before)
+    await choose(view, 'Existing merchant', 'Cafe')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    await rerender({ outcome: 'access' })
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await rerender({ outcome: null })
+
+    await choose(view, 'Settlement currency', new RegExp(to))
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(after)
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ payload: expect.objectContaining({ settlementAmount: after }) }))
     view.unmount()
   })
 
@@ -134,6 +222,15 @@ describe('manual transaction screen', () => {
     const { view } = await renderScreen({ onCreateTag: jest.fn(), tags: { status: 'error' } })
     expect(view.queryByRole('button', { name: /^Tags \(optional\)/ })).toBeNull()
     view.unmount()
+  })
+
+  it('lets the user retry an unavailable tag list while entering a transaction', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderScreen({ onCreateTag: jest.fn(), tags: { status: 'error', onRetry } })
+    await fireEvent.press(view.getByRole('button', { name: /^Tags \(optional\)/ }))
+    expect(view.getByRole('alert')).toHaveTextContent(/tag/i)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('distinguishes search errors from no matches and requires an explicit create intent while search is unavailable', async () => {

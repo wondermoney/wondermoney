@@ -3,7 +3,7 @@ import { transactionFilterParams, type TransactionFilters } from './transactions
 /**
  * The cache identity of a list: every filter the request sends, and its page size. A filter left
  * out here would let two different lists (two categories from two home insights) share an entry.
- * The time zone is left out: it only qualifies the dates, which are in the key.
+ * The device's time zone is left out: it only qualifies the dates, which are in the key. A link's own is not.
  */
 const sorted = <Value extends number | string>(values: readonly Value[] | undefined) => (
   values ? [...values].sort((left, right) => String(left).localeCompare(String(right), 'en', { numeric: true })) : undefined
@@ -17,7 +17,7 @@ const normalized = (filters: TransactionFilters) => ({
     categoryIds: sorted(filters.categoryIds),
     transactionTypes: sorted(filters.transactionTypes),
     statuses: sorted(filters.statuses),
-  }, ''),
+  }, filters.timeZone ?? ''),
   limit: filters.limit ?? 100,
 })
 

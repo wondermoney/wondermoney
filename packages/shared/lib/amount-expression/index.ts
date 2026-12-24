@@ -11,17 +11,21 @@
  *
  * Money is computed exactly: every operand is the exact decimal the parser reads,
  * the arithmetic runs over fractions of BigInts, never floats, and the result is
- * rounded once, at the end, to cents, half away from zero, so an expense and the
- * same income round alike ("33.35/2" is 16.68, "-33.35/2" is -16.68). `null`
- * means the text is not a usable amount — a blank field, a letter, an
+ * rounded once, at the end, half away from zero, so an expense and the same
+ * income round alike ("33.35/2" is 16.68, "-33.35/2" is -16.68). It is rounded to
+ * the decimals of the field's currency, two when it is unknown: "100/3" is 33.33
+ * in EUR, 33 in JPY and 33.333 in KWD.
+ *
+ * `null` means the text is not a usable amount — a blank field, a letter, an
  * unbalanced parenthesis, a division by zero (exactly zero: "1/(0.1+0.2-0.3)"
  * too), or more than 64 characters — and the caller shows its invalid-amount
  * message instead of saving another figure.
  *
- * This module depends only on the locale decimal parser, so web and mobile can
- * import it directly (`@wondermoney/shared/amount-expression`).
+ * This module depends only on the locale decimal parser and the currency table, so
+ * web and mobile can import it directly (`@wondermoney/shared/amount-expression`).
  */
 
+import { currencyDecimals } from '../budget-recurrence';
 import { parseDecimal } from '../decimal';
 
 /** The longest expression an amount field accepts, in characters. */
@@ -37,7 +41,6 @@ type Fraction = { n: bigint; d: bigint };
 const ZERO = BigInt(0);
 const TWO = BigInt(2);
 const TEN = BigInt(10);
-const HUNDRED = BigInt(100);
 
 /** The exact value of a canonical decimal string from the parser ("1234.56"). */
 function fromDecimal(text: string): Fraction {
@@ -188,33 +191,35 @@ class Parser {
 }
 
 /**
- * The value rounded once to cents, half away from zero, as the JS number nearest
- * those cents; zero cents is `0`, never `-0`.
+ * The value rounded once to `decimals`, half away from zero, as the JS number
+ * nearest that amount; zero is `0`, never `-0`.
  */
-function roundToCents(value: Fraction): number {
-  const scaledNumerator = value.n * HUNDRED;
-  const wholeCents = scaledNumerator / value.d;
+function roundToDecimals(value: Fraction, decimals: number): number {
+  const scaledNumerator = value.n * TEN ** BigInt(decimals);
+  const whole = scaledNumerator / value.d;
   const remainder = scaledNumerator % value.d;
-  // BigInt division truncates toward zero. Doubling the fractional cent adds
-  // one cent in the value's direction exactly when its magnitude reaches a half.
-  const cents = wholeCents + (TWO * remainder) / value.d;
-  // A BigInt has no -0, so zero cents read back as 0.
-  return Number(`${cents}e-2`);
+  // BigInt division truncates toward zero. Doubling the fraction left over
+  // adds one in the value's direction exactly when its magnitude reaches a half.
+  const units = whole + (TWO * remainder) / value.d;
+  // A BigInt has no -0, so zero reads back as 0.
+  return Number(`${units}e-${decimals}`);
 }
 
 /**
  * Evaluates an amount expression written in `locale`, or returns `null` when the
- * text is not a usable amount. A plain number is returned rounded to cents, so
- * callers can use this for every amount field.
+ * text is not a usable amount. The result has the decimals of `currency`, the ISO
+ * code of the field it was typed in; two when that is not known. A plain number is
+ * rounded too: a field that keeps one as typed reads it before asking here.
  */
 export function evaluateAmountExpression(
   input: string,
-  locale: string
+  locale: string,
+  currency?: string | null
 ): number | null {
   if (typeof input !== 'string') return null;
   const text = input.trim();
   if (text === '' || text.length > MAX_AMOUNT_EXPRESSION_LENGTH) return null;
 
   const value = new Parser(tokenize(text), locale).parse();
-  return value === null ? null : roundToCents(value);
+  return value === null ? null : roundToDecimals(value, currencyDecimals(currency ?? ''));
 }

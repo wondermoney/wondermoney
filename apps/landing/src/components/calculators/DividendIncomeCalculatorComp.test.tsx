@@ -28,6 +28,22 @@ it("updates the capital and income without a submit action, preserving the targe
   expect(target.getAttribute("aria-valuenow")).toBe("2000");
 });
 
+it("uses the monthly target it shows, to the cent, after switching from a year", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<DividendIncomeCalculatorComp locale="en" />);
+  const target = screen.getByRole("spinbutton", { name: "Net income target" }) as HTMLInputElement;
+  await user.selectOptions(screen.getByRole("combobox"), "annual");
+  await user.clear(target);
+  await user.type(target, "1000.50");
+  await user.selectOptions(screen.getByRole("combobox"), "monthly");
+  expect(target.value).toBe("83.38");
+  expect(target.getAttribute("aria-valuenow")).toBe("83.38");
+  const capital = container.querySelector("#dividend-capital")?.textContent;
+  await user.clear(target);
+  await user.type(target, "83.38");
+  expect(container.querySelector("#dividend-capital")?.textContent).toBe(capital);
+});
+
 it("hides stale figures on empty or invalid input, links the error, and recovers", async () => {
   const user = userEvent.setup();
   const { container } = render(<DividendIncomeCalculatorComp locale="en" />);

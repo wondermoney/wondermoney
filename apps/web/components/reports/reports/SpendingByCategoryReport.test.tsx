@@ -73,6 +73,9 @@ function renderReport() {
   );
 }
 
+const reportText = () =>
+  screen.getByTestId("spending-by-category-report").textContent ?? "";
+
 afterEach(() => {
   cleanup();
   state.response = undefined;
@@ -127,6 +130,28 @@ test("shows the amount but waits for a successful comparison before showing a tr
   assert.ok(screen.getByLabelText("vs. prior period +100%"));
 });
 
+test("shows no trend when either period leaves out unconverted spending", () => {
+  const prior = [{ ...groceries, totalAmount: 30 }];
+
+  state.response = respond([groceries], 0);
+  state.prior = respond(prior, 9);
+  renderReport();
+  assert.doesNotMatch(reportText(), /vs\. prior period/);
+  cleanup();
+
+  state.response = respond([groceries], 1);
+  state.prior = respond(prior, 0);
+  renderReport();
+  assert.doesNotMatch(reportText(), /vs\. prior period/);
+});
+
+test("shows no trend between periods in different currencies", () => {
+  state.response = respond([groceries], 0, "EUR");
+  state.prior = respond([{ ...groceries, totalAmount: 30 }], 0, "USD");
+  renderReport();
+  assert.doesNotMatch(reportText(), /vs\. prior period/);
+});
+
 test("requests a separate whole day when the selected period is one day", () => {
   state.dates = {
     fromDate: new Date(2026, 2, 29).toISOString(),
@@ -167,4 +192,23 @@ test("amounts carry the currency the report names, not the household's first acc
   const text = screen.getByTestId("spending-by-category-report").textContent ?? "";
   assert.match(text, /\$/);
   assert.doesNotMatch(text, /€/);
+});
+
+test("names spending without a category in the reader's language and lists the largest first", () => {
+  state.response = respond([
+    { ...groceries, categoryKey: "-1", name: "Uncategorized", totalAmount: 5 },
+    groceries,
+  ], 0);
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...messages, uncategorized: "Sem categoria" }}
+    >
+      <SpendingByCategoryReport />
+    </NextIntlClientProvider>,
+  );
+
+  const rows = screen.getAllByRole("listitem");
+  assert.match(rows[0]?.textContent ?? "", /276\.00/);
+  assert.match(rows[1]?.textContent ?? "", /Sem categoria.*5\.00/);
 });

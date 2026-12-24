@@ -17,7 +17,7 @@ export async function addToWatchlist(req: Request, res: Response) {
   const now = new Date();
   await sqlQuery(DI.em).insertInto('watchlist')
     .values({ appuser_key: appuser.appuserKey, created_at: now, symbol: symbol.toUpperCase(), tenant_key: tenant.tenantKey, updated_at: now })
-    .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing())
+    .onConflict((conflict) => conflict.columns(['appuser_key', 'tenant_key', 'symbol']).doNothing())
     .execute();
   return res.sendStatus(204);
 }

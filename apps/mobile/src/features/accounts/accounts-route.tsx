@@ -6,11 +6,12 @@ import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { DEFAULT_ACCOUNTS_TIMEFRAME, getAccountsTimeframeScope, type AccountsTimeframe } from '@/features/account-insights/accounts-timeframe'
 import { toBalancePoints } from '@/features/account-insights/balance-growth'
-import { mapCashflow, mapCategorySpending } from '@/features/account-insights/insights-view-model'
+import { mapCategorySpending } from '@/features/account-insights/insights-view-model'
 import type { MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
 import { useAccountsBalanceSeries } from '@/features/account-insights/use-balance-series'
+import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useToday } from '@/features/net-worth/use-today'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
@@ -39,13 +40,15 @@ export function AccountsRoute() {
   const [timeframe, setTimeframe] = useState<AccountsTimeframe>(DEFAULT_ACCOUNTS_TIMEFRAME)
   const { today, refreshToday } = useToday()
   const scope = useMemo(() => getAccountsTimeframeScope(timeframe, today), [timeframe, today])
-  const insights = useAccountInsights(scope, 6)
+  const members = useHouseholdMembers()
+  const [memberChoice, setMemberChoice] = useState<MemberFilter>(null)
+  const memberFilter = effectiveMemberFilter(memberChoice, members)
+  const insights = useAccountInsights(scope, 6, memberKeysParam(memberFilter))
   const transactionFilters = useMemo(() => ({ fromDate: scope.fromDate, toDate: scope.toDate }), [scope])
   const transactions = useTransactions(transactionFilters)
   // The Balance growth line over the period, summed by the API in one request.
   const balanceSeries = useAccountsBalanceSeries(scope)
   const { signOut } = useProductRuntime()
-  const members = useHouseholdMembers()
   const router = useRouter()
   let state: AccountsViewState
 
@@ -76,7 +79,7 @@ export function AccountsRoute() {
         categoriesCompleteness: insights.categories.data?.completeness,
         categoriesTotal: insights.categories.data?.totalSpending,
         // Each section in the currency its own response names, never the first account's.
-        cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, data.completeness?.currencyCode ?? null)),
+        cashflow: section(insights.cashflow, (data) => ({ months: data.cashflow, currency: data.completeness?.currencyCode ?? null })),
         transactions: mappedTransactions,
         balance: section(balanceSeries, (data) => toBalancePoints(data.points)),
         balanceCompleteness: balanceSeries.data?.completeness,
@@ -92,6 +95,7 @@ export function AccountsRoute() {
 
   return (
     <AccountsScreen
+      memberFilter={{ value: memberFilter, onChange: setMemberChoice }}
       members={members}
       onConnectBank={() => router.push(connectBankHref('add_account'))}
       onCreateAccount={() => router.push('/accounts/create' as Href)}
@@ -111,6 +115,7 @@ export function AccountsRoute() {
       onTimeframeChange={setTimeframe}
       onViewTransactions={() => router.push('/accounts/transactions' as Href)}
       state={state}
+      today={today}
     />
   )
 }

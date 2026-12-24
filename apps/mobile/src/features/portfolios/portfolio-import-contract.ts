@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { aiNotUsedReasonSchema } from '@/features/imports/ai-not-used-reason'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { isValidPortfolioId } from './portfolios-contract'
@@ -93,6 +94,7 @@ export const portfolioImportColumnMappingSuggestionSchema = z.object({
 export type PortfolioImportColumnMappingSuggestionDto = z.infer<typeof portfolioImportColumnMappingSuggestionSchema>
 
 const suggestColumnMappingResponseSchema = z.object({
+  aiNotUsedReason: aiNotUsedReasonSchema,
   // Absent (not merely empty) when the server could not suggest a mapping at all
   // (see AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING) — JSON drops the undefined key entirely.
   columnMapping: portfolioImportColumnMappingSuggestionSchema.optional(),
@@ -281,6 +283,10 @@ export const portfolioImportPreviewResponseSchema = z.object({
     canConfirm: z.boolean(),
     duplicateRows: z.number().int().nonnegative(),
     failedRows: z.number().int().nonnegative(),
+    // Positions files: rows held back because their asset already has trades. Absent on an older API.
+    existingTradeSkippedRows: z.number().int().nonnegative().optional(),
+    // Of a failed import: why, as one of the API's fixed classes. Absent on an older API.
+    failureClass: z.string().optional(),
     failureReason: z.string().optional(),
     importableRows: z.number().int().nonnegative(),
     importedRows: z.number().int().nonnegative(),

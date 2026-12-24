@@ -9,8 +9,11 @@ import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import type { IconName } from '@/components/ui/icon'
+import { IconButton } from '@/components/ui/icon-button'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
+import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
@@ -20,7 +23,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { AssetKind, ManualAssetDto, ManualAssetsResponse } from './manual-assets-contract'
-import { formatDay, shownValue, splitAssets } from './manual-assets-view-model'
+import { formatDay, shownValue, splitAssets, valueByKind } from './manual-assets-view-model'
 
 export type AssetsViewState =
   | { status: 'loading' }
@@ -45,10 +48,11 @@ export function currencyList(currencies: readonly string[], locale: string): str
 }
 
 /**
- * Web's Assets page (`assets/assets-client.tsx`) at phone width: title and description, the total
- * in the viewer's currency (with what it leaves out for want of a rate), the assets that count
- * today, then the archived ones. Adding an asset is the floating "+"; "Add crypto wallet" sits
- * under the total, only on a server that reads wallets (`onCreateWallet` given).
+ * Web's Assets page (`assets/assets-client.tsx`) at phone width: the total in the viewer's
+ * currency (with what it leaves out for want of a rate), how many assets it counts and what each
+ * kind is worth; the assets that count today, then the archived ones. Adding an asset is the
+ * floating "+"; "Add crypto wallet" is the title row's glyph, only on a server that reads wallets
+ * (`onCreateWallet` given).
  */
 export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet, onRefresh }: {
   state: AssetsViewState
@@ -85,16 +89,27 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
               </View>
             ) : (
               <>
-                <PageHeader title={t('manualAssets.title')} description={t('manualAssets.description')} />
-                <View style={styles.summary} testID="assets-summary">
-                  <HeadlineFigure currency={summary.currencyCode} label={t('manualAssets.total')} locale={locale} value={summary.totalValue} />
-                  {/* A partial total never reads as a whole one. */}
-                  {!summary.isComplete ? (
-                    <Text accessibilityRole="alert" tone="muted" variant="meta">
-                      {t('manualAssets.unconverted', { count: summary.unconvertedAssets, currencies: currencyList(summary.unconvertedCurrencies, locale) })}
-                    </Text>
-                  ) : null}
-                  {onCreateWallet ? <Button icon="coins" label={t('cryptoWallet.add')} onPress={onCreateWallet} style={styles.hug} testID="assets-add-wallet" variant="outline" /> : null}
+                <View style={styles.lead}>
+                  <PageHeader
+                    action={onCreateWallet ? <IconButton accessibilityLabel={t('cryptoWallet.add')} icon="coins" onPress={onCreateWallet} testID="assets-add-wallet" /> : undefined}
+                    title={t('manualAssets.title')}
+                  />
+                  <View style={styles.summary} testID="assets-summary">
+                    <View style={styles.figure}>
+                      <HeadlineFigure currency={summary.currencyCode} locale={locale} value={summary.totalValue} />
+                      <Text tone="muted" variant="meta">{t('manualAssets.total')}</Text>
+                      {/* A partial total never reads as a whole one. */}
+                      {!summary.isComplete ? (
+                        <Text accessibilityRole="alert" tone="muted" variant="meta">
+                          {t('manualAssets.unconverted', { count: summary.unconvertedAssets, currencies: currencyList(summary.unconvertedCurrencies, locale) })}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <LeadStats>
+                      <LeadStat label={t('manualAssets.count')}><Text variant="amountLarge">{String(active.length)}</Text></LeadStat>
+                    </LeadStats>
+                    <AssetKinds assets={active} currency={summary.currencyCode} locale={locale} />
+                  </View>
                 </View>
                 {active.length > 0 ? (
                   <List>
@@ -115,6 +130,27 @@ export function AssetsScreen({ state, onOpenAsset, onCreateAsset, onCreateWallet
       </SafeAreaView>
       {/* The empty state's own "Add asset" is the one add there. */}
       {!empty ? <FloatingActionButton accessibilityLabel={t('manualAssets.add')} onPress={onCreateAsset} testID="assets-add" /> : null}
+    </View>
+  )
+}
+
+/** Web's `AssetKinds`: the total split by what the assets are, each kind on the same scale. */
+function AssetKinds({ assets, currency, locale }: { assets: readonly ManualAssetDto[]; currency: string; locale: string }) {
+  const { t } = useTranslation()
+  const kinds = valueByKind(assets)
+  if (kinds.length < 2) return null
+  const most = kinds[0]!.value
+  return (
+    <View style={styles.kinds} testID="asset-kinds">
+      {kinds.map(({ kind, value }) => (
+        <View key={kind} style={styles.kind}>
+          <View style={styles.kindHead}>
+            <Text style={styles.shrink} variant="meta">{t(`manualAssets.kinds.${kind}`)}</Text>
+            <Amount currency={currency} locale={locale} size="amount" value={value} />
+          </View>
+          <ProgressBar track="border" value={most > 0 ? (value / most) * 100 : 0} />
+        </View>
+      ))}
     </View>
   )
 }
@@ -165,7 +201,13 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  summary: { gap: themeTokens.spacing[2] },
+  lead: { gap: themeTokens.spacing[4] },
+  summary: { gap: themeTokens.spacing[5] },
+  figure: { gap: themeTokens.spacing[1] },
+  kinds: { gap: themeTokens.spacing[4] },
+  kind: { gap: themeTokens.spacing[2] },
+  kindHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  shrink: { flexShrink: 1 },
   empty: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

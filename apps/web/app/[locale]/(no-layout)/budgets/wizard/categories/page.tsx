@@ -32,6 +32,7 @@ import useBudgetTemplateByDate from "@/lib/api/budget/useBudgetTemplateByYearAnd
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useUser } from "@/lib/auth/user-context";
+import { useBudgetSuggestionAmount } from "@/lib/budget/useBudgetSuggestionAmount";
 import {
   completeFirstRunHandoff,
   getFirstRunStepRoute,
@@ -41,6 +42,7 @@ import {
   convertBudgetTemplatesIntoRows,
   getBudgetRowMonthlyBudgetedTotal,
   getMonthlyBudgetedValue,
+  shareOf,
 } from "@/lib/utils/budget";
 import {
   applyBudgetAmountSuggestionsToBudgetRows,
@@ -48,8 +50,10 @@ import {
   BUDGET_STARTER_PROFILES,
   type BudgetStarterProfileKey,
   calculateStarterProfileMonthlyTotal,
+  getStarterSuggestionOccurrences,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
+import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -128,11 +132,15 @@ export default function CategoriesPage() {
 
   const currentBudgetRows = budgetRows ?? data;
 
+  const currencyCode = budgetTemplateData?.budget.currencyCode ?? "EUR";
+  const suggestionAmount = useBudgetSuggestionAmount(currencyCode);
+
   const selectedStarterSuggestions = useMemo(() => {
     if (!starterProfileKey) return [];
 
     return applyBudgetStarterProfileToBudgetRows({
       rows: currentBudgetRows ?? [],
+      currency: currencyCode,
       profileKey: starterProfileKey,
       averageMonthlyIncome,
       householdSize: household?.householdSize,
@@ -140,11 +148,21 @@ export default function CategoriesPage() {
     }).suggestions;
   }, [
     averageMonthlyIncome,
+    currencyCode,
     currentBudgetRows,
     dependents,
     household,
     starterProfileKey,
   ]);
+
+  const starterSuggestionOccurrences = useMemo(
+    () =>
+      getStarterSuggestionOccurrences(
+        currentBudgetRows ?? [],
+        selectedStarterSuggestions,
+      ),
+    [currentBudgetRows, selectedStarterSuggestions],
+  );
 
   const totalMonthlyExpenses = useMemo(() => {
     if (!currentBudgetRows) return 0;
@@ -153,10 +171,7 @@ export default function CategoriesPage() {
   }, [currentBudgetRows]);
 
   const budgetRemaining = averageMonthlyIncome - totalMonthlyExpenses;
-  const budgetUtilization =
-    averageMonthlyIncome > 0
-      ? (totalMonthlyExpenses / averageMonthlyIncome) * 100
-      : 0;
+  const budgetUtilization = shareOf(totalMonthlyExpenses, averageMonthlyIncome);
 
   const topCategories = useMemo(() => {
     if (!currentBudgetRows) return { highest: [], lowest: [] };
@@ -212,8 +227,6 @@ export default function CategoriesPage() {
   const RemainingStatusIcon =
     getBudgetRemainingStatus() === "negative" ? TriangleAlert : ChartLine;
 
-  const currencyCode = budgetTemplateData?.budget.currencyCode ?? "EUR";
-
   const formatCurrencyValue = (amount: number) => {
     return formatCurrency(
       amount,
@@ -258,6 +271,7 @@ export default function CategoriesPage() {
       changedRows,
     } = applyBudgetStarterProfileToBudgetRows({
       rows: currentBudgetRows,
+      currency: currencyCode,
       profileKey: starterProfileKey,
       averageMonthlyIncome,
       householdSize: household?.householdSize,
@@ -293,14 +307,7 @@ export default function CategoriesPage() {
       // table, so clicking Apply is what the user sees change.
       setBudgetRows(suggestedRows);
 
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey],
-        }),
-      ]).catch(() => undefined);
+      void invalidateBudgets(queryClient).catch(() => undefined);
 
       toast.success(t("budget-starter-profile-applied"));
     } catch (error) {
@@ -320,6 +327,7 @@ export default function CategoriesPage() {
 
   const starterSuggestionTotal = calculateStarterProfileMonthlyTotal(
     selectedStarterSuggestions,
+    currencyCode,
   );
 
   const onApplySuggestions = async (
@@ -344,14 +352,7 @@ export default function CategoriesPage() {
       setBudgetRows(
         applyBudgetAmountSuggestionsToBudgetRows(currentBudgetRows, updates),
       );
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey],
-        }),
-      ]).catch(() => undefined);
+      void invalidateBudgets(queryClient).catch(() => undefined);
       toast.success(t("budget-suggestions-applied"));
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
@@ -374,6 +375,9 @@ export default function CategoriesPage() {
     // in-progress, resuming/duplicating it instead of starting clean.
     // Capture the id the redirect below needs before clearing state.
     const completedBudgetId = budgetId;
+    // The table saves each amount without a refresh, so the screens already
+    // open elsewhere (the budgets list, Home's insights) learn of them here.
+    void invalidateBudgets(queryClient).catch(() => undefined);
     leaveWizard();
     resetWizard();
 
@@ -458,9 +462,13 @@ export default function CategoriesPage() {
               // A remaining budget is a level that means something different
               // once it goes negative, so it is marked on the breach side only.
               tone="threshold"
-              helper={`${formatPercentage(budgetUtilization / 100, {
-                maximumFractionDigits: 1,
-              })} ${t("budget-utilization").toLowerCase()}`}
+              helper={
+                budgetUtilization === null
+                  ? undefined
+                  : `${formatPercentage(budgetUtilization, {
+                      maximumFractionDigits: 1,
+                    })} ${t("budget-utilization").toLowerCase()}`
+              }
               help={{
                 tooltip:
                   getBudgetRemainingStatus() === "negative"
@@ -574,11 +582,16 @@ export default function CategoriesPage() {
                       {selectedStarterSuggestions.map((suggestion) => (
                         <div
                           key={suggestion.key}
-                          className="bg-background flex items-center justify-between rounded-md px-3 py-2 text-sm"
+                          className="bg-background flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm"
                         >
                           <span>{t(suggestion.labelKey)}</span>
-                          <span className="font-mono font-medium">
-                            {formatCurrencyValue(suggestion.monthlyAmount)}
+                          <span className="text-right font-mono font-medium">
+                            {
+                              suggestionAmount(
+                                suggestion.monthlyAmount,
+                                starterSuggestionOccurrences.get(suggestion.key),
+                              ).label
+                            }
                           </span>
                         </div>
                       ))}

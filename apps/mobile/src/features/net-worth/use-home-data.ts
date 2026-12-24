@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { createCashflowEndpoint, type DateScope } from '@/features/account-insights/insights-contract'
-import { cashflowKey } from '@/features/account-insights/query-keys'
+import { cashflowKey, dailyCashflowKey } from '@/features/account-insights/query-keys'
 import { useInsightQuery } from '@/features/account-insights/use-insight-query'
 import { createBudgetMonthEndpoint } from '@/features/budgets/budgets-contract'
 import { budgetMonthKey } from '@/features/budgets/query-keys'
@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
 import { cashflowFromDate, monthComparisonRange } from './home-model'
+import { addDaysTo } from './home-timeline'
 
 /** Months the cash-flow list shows, as web's home does. */
 export const CASHFLOW_MONTHS = 6
@@ -69,6 +70,17 @@ export function useHomeCashflow(today: Date, memberKeys?: string) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useHomeCashflow requires an authenticated runtime')
   return useInsightQuery(createCashflowEndpoint(scope, memberKeys), cashflowKey(runtime.epochId, scope, memberKeys))
+}
+
+/** Money in and out per day, from `back` days ago to today: the timeline's bars. */
+export function useHomeDailyCashflow(today: Date, back: number, memberKeys?: string) {
+  const scope = useMemo<DateScope>(() => ({
+    fromDate: addDaysTo(today, -back).toISOString(),
+    toDate: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999).toISOString(),
+  }), [back, today])
+  const { runtime } = useProductRuntime()
+  if (!runtime) throw new Error('useHomeDailyCashflow requires an authenticated runtime')
+  return useInsightQuery(createCashflowEndpoint(scope, memberKeys, 'day'), dailyCashflowKey(runtime.epochId, scope, memberKeys))
 }
 
 /** The same days of last month, for this month's change figures. */

@@ -37,6 +37,8 @@ type Props = {
   title?: string;
   description?: string;
   closable?: boolean;
+  /** False keeps it open against Escape, outside clicks, the close button and a swipe. */
+  dismissible?: boolean;
   contentClassName?: string;
   footer?: React.ReactNode;
   visuallyHiddenHeader?: boolean;
@@ -55,6 +57,7 @@ export function DrawerDialog({
   description,
   footer,
   closable,
+  dismissible = true,
   visuallyHiddenHeader = false,
   children,
 }: React.PropsWithChildren<Props>) {
@@ -79,7 +82,12 @@ export function DrawerDialog({
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(newOpen) => {
+          if (newOpen || dismissible) setOpen(newOpen);
+        }}
+      >
         {trigger ? (
           <DialogTrigger asChild>{trigger}</DialogTrigger>
         ) : triggerLabel ? (
@@ -141,7 +149,7 @@ export function DrawerDialog({
   }
 
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
+    <Drawer open={open} onOpenChange={setOpen} dismissible={dismissible}>
       {trigger ? (
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
       ) : triggerLabel ? (

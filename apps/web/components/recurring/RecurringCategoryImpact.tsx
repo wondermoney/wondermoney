@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
 import { cn } from "@/lib/utils";
+import { isCurrencyCode } from "@/lib/utils/formatCurrency";
 import {
   useFormatCurrency,
   useFormatCurrencyForScreenReader,
@@ -13,7 +14,6 @@ import {
 type ImpactItem = RecurringItem;
 
 export interface RecurringCategoryImpactLabels {
-  title?: ReactNode;
   emptyState?: ReactNode;
   uncategorizedLabel?: ReactNode;
   categoryLabel?: (item: ImpactItem) => ReactNode;
@@ -33,6 +33,7 @@ export interface RecurringCategoryImpactProps {
 type CategoryGroup = {
   key: string;
   label: ReactNode;
+  category: ImpactItem["category"];
   amountMax: number;
   amountMin: number;
   count: number;
@@ -50,15 +51,14 @@ const cadenceMonthlyMultiplier: Record<ImpactItem["cadence"], number> = {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isCurrencyCode = (value: unknown): value is string =>
-  typeof value === "string" && /^[A-Z]{3}$/.test(value);
-
 type FormatMoney = ReturnType<typeof useFormatCurrency>;
 type FormatSpoken = ReturnType<typeof useFormatCurrencyForScreenReader>;
 
 // A non-ISO code formats as a plain number with two decimals.
 const formatMoney = (format: FormatMoney, value: number, currencyCode?: string) =>
-  format(value, currencyCode ?? "", { minimumFractionDigits: 2 });
+  isCurrencyCode(currencyCode)
+    ? format(value, currencyCode)
+    : format(value, "", { minimumFractionDigits: 2 });
 
 const getRecurringRange = (item: ImpactItem) => {
   const multiplier = cadenceMonthlyMultiplier[item.cadence];
@@ -104,7 +104,7 @@ const formatAccessibleRange = (
   currencyCode?: string,
 ) => {
   const accessibleMoney = (value: number) =>
-    formatSpoken(value, isCurrencyCode(currencyCode) ? currencyCode : "EUR");
+    formatSpoken(value, currencyCode ?? "");
 
   return min === max
     ? accessibleMoney(min)
@@ -134,7 +134,7 @@ export function RecurringCategoryImpact({
     const baseKey = item.category?.categoryKey
       ? String(item.category.categoryKey)
       : (item.category?.name ?? "uncategorized");
-    const key = `${baseKey}::${itemCurrencyCode ?? "EUR"}`;
+    const key = `${baseKey}::${itemCurrencyCode ?? "unknown"}`;
     const label =
       labels.categoryLabel?.(item) ??
       item.category?.name ??
@@ -145,6 +145,7 @@ export function RecurringCategoryImpact({
     const current = categories.get(key) ?? {
       key,
       label,
+      category: item.category,
       amountMax: 0,
       amountMin: 0,
       count: 0,
@@ -176,36 +177,22 @@ export function RecurringCategoryImpact({
   }
 
   return (
-    <Card className={className}>
-      {labels.title ? (
-        <CardHeader className="pb-3">
-          <div className="text-sm font-medium">{labels.title}</div>
-        </CardHeader>
-      ) : null}
-      <CardContent className={cn("space-y-4", labels.title ? "pt-0" : "pt-6")}>
-        {grouped.map((group) => {
-          const total = totalsByCurrency[group.currencyCode ?? "unknown"] ?? 0;
-          const midpoint = (group.amountMin + group.amountMax) / 2;
-          const share = total > 0 ? (midpoint / total) * 100 : 0;
-          const roundedShare = Math.round(share * 10) / 10;
+    <ul className={cn("flex flex-col gap-4", className)}>
+      {grouped.map((group, index) => {
+        const total = totalsByCurrency[group.currencyCode ?? "unknown"] ?? 0;
+        const midpoint = (group.amountMin + group.amountMax) / 2;
+        const share = total > 0 ? (midpoint / total) * 100 : 0;
+        const roundedShare = Math.round(share * 10) / 10;
 
-          return (
-            <div key={group.key} className="space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">
-                    {group.label}
-                  </div>
-                  <div className="text-muted-foreground text-xs">
-                    {labels.paymentCount?.(group.count) ??
-                      new Intl.NumberFormat(locale).format(group.count)}
-                    <span aria-hidden="true"> · </span>
-                    <span className="sr-only">, </span>
-                    {labels.shareLabel?.(roundedShare) ?? `${roundedShare}%`}
-                  </div>
-                </div>
-
-                <div className="font-mono text-sm font-medium whitespace-nowrap tabular-nums">
+        return (
+          <li key={group.key} className="flex items-center gap-3">
+            <CategoryTile category={group.category} index={index} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-4 text-sm">
+                <span className="text-foreground truncate font-medium">
+                  {group.label}
+                </span>
+                <span className="font-mono whitespace-nowrap tabular-nums">
                   <span className="sr-only">
                     {formatAccessibleRange(
                       formatSpoken,
@@ -222,29 +209,30 @@ export function RecurringCategoryImpact({
                       group.currencyCode,
                     )}
                   </span>
-                </div>
+                </span>
               </div>
-
-              <meter
-                className="sr-only"
-                min={0}
-                max={100}
-                value={roundedShare}
-                aria-label={labels.shareLabel?.(roundedShare)}
-              />
               <div
-                className="bg-muted h-2 overflow-hidden rounded-full"
+                className="bg-border mt-2 h-1.5 overflow-hidden rounded-full"
                 aria-hidden="true"
               >
                 <div
-                  className="bg-primary/70 h-full rounded-full"
+                  className="bg-chart-1 h-full rounded-full"
                   style={{ width: `${share}%` }}
                 />
               </div>
+              <p className="text-muted-foreground mt-1.5 flex justify-between gap-4 text-xs">
+                <span>
+                  {labels.paymentCount?.(group.count) ??
+                    new Intl.NumberFormat(locale).format(group.count)}
+                </span>
+                <span>
+                  {labels.shareLabel?.(roundedShare) ?? `${roundedShare}%`}
+                </span>
+              </p>
             </div>
-          );
-        })}
-      </CardContent>
-    </Card>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

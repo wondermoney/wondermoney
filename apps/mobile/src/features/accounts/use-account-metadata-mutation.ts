@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-transaction-transfer'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 
 import { accountUpdateWriteSchema, createUpdateAccountEndpoint, type AccountUpdateWrite } from './accounts-contract'
@@ -35,15 +35,15 @@ export function useAccountMetadataMutation() {
       return runtime.apiClient.write(createUpdateAccountEndpoint(accountId), {
         body,
         commit: () => {
-          void Promise.all([
-            queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
-            queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true }),
-            // A joint account's money is Shared: every member-filtered list, total and report moves.
-            // That covers Home's credit cards too; otherwise refresh them alone, since they carry the name.
-            body.isJoint !== undefined
-              ? queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })
-              : queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
-          ])
+          // A joint account's money is Shared: every member-filtered list, total and report moves.
+          if (body.isJoint !== undefined) {
+            refreshAfterTransactionChange(queryClient, runtime.epochId, 'account-owner')
+            return
+          }
+          void queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true })
+          void queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true })
+          // Home's credit cards carry the account's name.
+          void queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) })
         },
       })
     },

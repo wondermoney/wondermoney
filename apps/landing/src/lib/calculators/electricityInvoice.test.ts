@@ -257,4 +257,10 @@ describe("filling the comparator form", () => {
     expect(applyInvoiceReading(form, powerOnly)).toEqual({ ...form, contractedPower: 6.9 });
     expect(applyInvoiceReading(form, {})).toEqual(form);
   });
+
+  it("fills in the consumption to two decimals, as the form shows it", () => {
+    const reading = read(EDP_BI_HOURLY);
+    const kwhByPeriod = { ...reading.kwhByPeriod!, value: [140.125, 110, 70] };
+    expect(applyInvoiceReading(form, { ...reading, kwhByPeriod }).periods).toEqual([140.13, 110, 70]);
+  });
 });

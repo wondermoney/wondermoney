@@ -11,7 +11,7 @@ import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -87,12 +87,12 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const chosen = list.find((suggestion) => suggestion.transactionKey === chosenKey)
   const suggestionsReady = suggestions.isSuccess && !suggestions.isFetching && search.trim() === settledSearch
   const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
-  const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
+  const read = useMemo(() => readLinkAmount(amount, capUnits, locale, currency), [amount, capUnits, currency, locale])
 
   const pending = link.isPending || unlink.isPending
   const canSave = linksReady && suggestionsReady && chosen !== undefined && read.units !== null && read.error === null && !pending && !fullyLinked
 
-  const money = (value: number) => (currency ? formatMoneyForDisplay(value, { locale, currency }, amountsHidden) : String(value))
+  const money = (value: number) => formatTransactionMoney(value, locale, currency, amountsHidden)
   const failureMessage = (caught: unknown) => t(`transactions.reimbursement.errors.${classifyReimbursementFailure(caught)}`)
 
   const choose = (suggestion: ReimbursementSuggestionDto) => {
@@ -122,7 +122,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
     const name = linkedTitle(other) ?? t('transactions.unnamed')
     Alert.alert(
       t('transactions.reimbursement.unlinkTitle'),
-      t(unlinkDescriptionKey(item), { amount: formatMoneyForDisplay(reimbursementLinkAmount(item), { locale, currency: item.currencyCode }, amountsHidden), name }),
+      t(unlinkDescriptionKey(item), { amount: formatTransactionMoney(reimbursementLinkAmount(item), locale, item.currencyCode, amountsHidden), name }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -143,7 +143,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
     : read.error ? t(`transactions.reimbursement.amountErrors.${read.error}`) : null
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen" visible>
+    <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
@@ -305,7 +305,7 @@ function SuggestionLine({ suggestion, checked, disabled, first, locale, onPress 
   const where = describeWhere(suggestion, locale)
   const total = suggestion.settlementAmount === null ? null : Math.abs(suggestion.settlementAmount)
   const partly = total !== null && amountToUnits(suggestion.remainingAmount) < amountToUnits(total)
-  const format = (value: number) => (suggestion.currencyCode ? formatMoneyForDisplay(value, { locale, currency: suggestion.currencyCode }, amountsHidden) : String(value))
+  const format = (value: number) => formatTransactionMoney(value, locale, suggestion.currencyCode, amountsHidden)
   const remainingText = format(suggestion.remainingAmount)
   return (
     <Pressable

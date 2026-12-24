@@ -62,6 +62,7 @@ function ElectricVsFuelCalculator() {
           : { ...current, [id]: next })}
         min={id === "ownershipYears" || id === "chargingEfficiency" ? 1 : 0}
         max={COMPARISON_LIMITS[id]}
+        kind={unitPrice ? "decimal" : moneyFields.has(id) ? "amount" : id === "annualDistance" ? "whole" : "decimal"}
         step={unitPrice ? 0.001 : id === "consumption" ? 0.1 : 1}
         prefix={moneyFields.has(id) && !unitPrice ? "€" : undefined}
         suffix={suffix}

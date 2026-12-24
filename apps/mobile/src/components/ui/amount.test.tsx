@@ -166,3 +166,10 @@ describe('Amount', () => {
     })
   })
 })
+
+describe('currency decimals', () => {
+  it('follow ISO 4217, not what the runtime\'s Intl shows', async () => {
+    const view = await renderLocalised(<Amount currency="HUF" locale="en" value={1250.5} />)
+    expect(view.getByLabelText(/^HUF\s1,250\.50$/)).toBeTruthy()
+  })
+})

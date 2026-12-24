@@ -97,6 +97,9 @@ export default function GoalEditDialog({
     (typeof goal.currencyKey === "object" ? goal.currencyKey?.code : undefined);
   const defaults = buildDefaults(goal, locale);
   const original = useRef(defaults);
+  // A balance typed again is a new statement of what is owed today, even when
+  // the number is the same.
+  const balanceEdited = useRef(false);
   const tomorrowIso = useMemo(() => {
     const tomorrow = new Date();
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
@@ -171,6 +174,7 @@ export default function GoalEditDialog({
 
   const resetDraft = useEffectEvent(() => {
     original.current = defaults;
+    balanceEdited.current = false;
     form.reset(defaults);
   });
   const goalKey = goal.goalKey;
@@ -208,7 +212,7 @@ export default function GoalEditDialog({
     if (isDebt) {
       if (money(values.interestRate) !== money(initial.interestRate))
         body.annualInterestRatePercent = money(values.interestRate);
-      if (money(values.currentBalance) !== money(initial.currentBalance))
+      if (balanceEdited.current)
         body.currentBalance = money(values.currentBalance);
       if (money(values.minimumPayment) !== money(initial.minimumPayment))
         body.minimumPayment = money(values.minimumPayment);
@@ -321,6 +325,10 @@ export default function GoalEditDialog({
                       <FormControl>
                         <MoneyInput
                           {...field}
+                          onChange={(event) => {
+                            balanceEdited.current = true;
+                            field.onChange(event);
+                          }}
                           type="tel"
                           currency={currencyCode}
                           placeholder={t(

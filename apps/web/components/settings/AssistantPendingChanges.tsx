@@ -7,6 +7,7 @@ import useAssistantProposals from "@/lib/api/assistant/useAssistantProposals";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { cn } from "@/lib/utils";
 
+import { Button } from "../ui/button";
 import { Heading, Text } from "../ui/Typography";
 
 /**
@@ -21,8 +22,9 @@ export default function AssistantPendingChanges({
   className?: string;
 }) {
   const t = useTranslations("assistant.proposals");
+  const tCommon = useTranslations();
   const aiHidden = useAiHidden();
-  const { data, isError, isLoading } = useAssistantProposals("pending", {
+  const { data, isError, isFetching, isLoading, refetch } = useAssistantProposals("pending", {
     enabled: !aiHidden,
   });
 
@@ -47,9 +49,14 @@ export default function AssistantPendingChanges({
           {t("pendingLoading")}
         </Text>
       ) : isError ? (
-        <Text className="text-destructive-text text-sm">
-          {t("pendingError")}
-        </Text>
+        <div className="space-y-2" role="status">
+          <Text className="text-destructive-text text-sm">
+            {t("pendingError")}
+          </Text>
+          <Button type="button" variant="outline" size="sm" loading={isFetching} onClick={() => void refetch()}>
+            {tCommon("retry")}
+          </Button>
+        </div>
       ) : proposals.length === 0 ? (
         <Text className="text-muted-foreground text-sm">
           {t("pendingEmpty")}

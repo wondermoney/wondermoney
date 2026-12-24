@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deploys one Coolify Docker-image application at a given image tag and waits for the deployment
-# to finish. api-production.yml runs it for the API and the worker.
+# to finish. api-production.yml runs it for the API and the worker, and the *-image.yml workflows
+# for the web app, the docs and landing sites and the PostHog proxy.
 #
 #   DEPLOY_API_BASE=<coolify base URL> COOLIFY_TOKEN=<token> \
 #     .github/scripts/coolify-deploy.sh <application uuid> <image tag> [<label>]

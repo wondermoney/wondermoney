@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
 import { useRecurringItems } from './use-recurring-items'
 import { useRecurringSummary } from './use-recurring-summary'
@@ -23,7 +24,7 @@ describe('recurring hooks', () => {
     await waitFor(() => expect(hook.result.current.summary.data).toEqual(recurringSummaryFixture))
     expect(client.getQueryData(['recurring', 8, 'items'])).toEqual({ items: [] })
     expect(client.getQueryData(['recurring', 8, 'summary'])).toEqual(recurringSummaryFixture)
-    for (const query of client.getQueryCache().findAll({ queryKey: ['recurring', 8] })) expect(query.options).toMatchObject({ retry: false, refetchInterval: false, refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Number.POSITIVE_INFINITY })
+    for (const query of client.getQueryCache().findAll({ queryKey: ['recurring', 8] })) expect(query.options).toMatchObject({ retry: false, refetchInterval: false, refetchOnMount: refetchOnMountWhenInvalidated, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Number.POSITIVE_INFINITY })
     await hook.unmount(); client.clear()
   })
   it('does not auto-refetch on remount after global stale time, while explicit refresh still reads', async () => {

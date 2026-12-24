@@ -22,6 +22,8 @@ export function LoanDetailRoute() {
   const router = useRouter()
   const repaymentPending = loanId !== null && repaymentMutation.isLoanPending(loanId)
   usePreventRemove(repaymentPending)
+  // An edit starts from the amounts shown, so it waits until they are read again after the last one.
+  const repaymentsOutOfDate = [repaymentsQuery, candidatesQuery].some((query) => query.data !== undefined && query.fetchStatus !== 'idle')
   let state: LoanDetailViewState
   if (loanQuery.isInvalidId) state = { status: 'invalid-id' }
   else if (loanQuery.isAccessTransition || repaymentsQuery.isAccessTransition || projectionQuery.isAccessTransition || candidatesQuery.isAccessTransition) state = { status: 'access-transition' }
@@ -34,7 +36,7 @@ export function LoanDetailRoute() {
     else history = { status: 'error' }
     let projection: ProjectionState
     if (projectionQuery.isLoading) projection = { status: 'loading' }
-    else if (projectionQuery.data) projection = { status: 'loaded', projection: mapLoanProjection(projectionQuery.data.projection) }
+    else if (projectionQuery.data) projection = { status: projectionQuery.isRefreshFailure ? 'refresh-error' : 'loaded', projection: mapLoanProjection(projectionQuery.data.projection) }
     else projection = { status: 'error' }
     state = {
       status: loanQuery.isRefreshFailure ? 'refresh-error' : 'loaded',
@@ -57,19 +59,29 @@ export function LoanDetailRoute() {
     if (authoritative && loanId !== null) repaymentMutation.markAuthoritativeRefresh(loanId)
     return authoritative
   }
-  return <LoanDetailScreen state={state} onBack={() => router.replace('/loans')} onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }} onRefresh={async () => { await Promise.all([loanQuery.refetch(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }} repaymentWorkflow={{
-    candidates,
-    pending: repaymentPending,
-    refreshRequired: loanId !== null && repaymentMutation.requiresAuthoritativeRefresh(loanId),
-    onRefreshCandidates: async () => { await candidatesQuery.refetch() },
-    onResolveUnknown: refreshRepaymentAuthority,
-    onWrite: async (write) => {
-      try {
-        await repaymentMutation.mutateAsync(write)
-        return 'success'
-      } catch (error) {
-        return classifyRepaymentWriteFailure(error)
-      }
-    },
-  }} />
+  return (
+    <LoanDetailScreen
+      state={state}
+      onBack={() => router.replace('/loans')}
+      onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
+      onRefresh={async () => { await Promise.all([loanQuery.refetch(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }}
+      onRetryProjection={async () => { await projectionQuery.refetch() }}
+      repaymentWorkflow={{
+        candidates,
+        pending: repaymentPending,
+        refreshing: repaymentsOutOfDate,
+        refreshRequired: loanId !== null && repaymentMutation.requiresAuthoritativeRefresh(loanId),
+        onRefreshCandidates: async () => { await candidatesQuery.refetch() },
+        onResolveUnknown: refreshRepaymentAuthority,
+        onWrite: async (write) => {
+          try {
+            await repaymentMutation.mutateAsync(write)
+            return 'success'
+          } catch (error) {
+            return classifyRepaymentWriteFailure(error)
+          }
+        },
+      }}
+    />
+  )
 }

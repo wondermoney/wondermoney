@@ -36,8 +36,9 @@ export function projectedRows(
   installments: readonly ForecastInstallment[] = [],
 ): ProjectedRow[] {
   return [
-    ...occurrences.map((occurrence) => ({
-      key: `${occurrence.seriesKey}-${occurrence.date}`,
+    ...occurrences.map((occurrence, index) => ({
+      // A late pending payment and the next one can fall on the same day.
+      key: `${occurrence.seriesKey}-${occurrence.date}-${index}`,
       name: occurrence.name,
       date: occurrence.date,
       amount: occurrence.amount,

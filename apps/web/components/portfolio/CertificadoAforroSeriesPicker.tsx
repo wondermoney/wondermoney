@@ -60,10 +60,13 @@ const CA_SERIES_OPTIONS = [
 
 interface CertificadoAforroSeriesPickerProps {
   control: Control<FormInput>;
+  /** A redemption takes the tax status of the subscription it redeems, so it asks for none. */
+  isRedemption?: boolean;
 }
 
 export function CertificadoAforroSeriesPicker({
   control,
+  isRedemption = false,
 }: CertificadoAforroSeriesPickerProps) {
   const t = useTranslations();
   const { setValue } = useFormContext<FormInput>();
@@ -113,7 +116,7 @@ export function CertificadoAforroSeriesPicker({
           </FormItem>
         )}
       />
-      {isAccrualSeries ? (
+      {isAccrualSeries && !isRedemption ? (
         <FormField
           control={control}
           name="taxExempt"

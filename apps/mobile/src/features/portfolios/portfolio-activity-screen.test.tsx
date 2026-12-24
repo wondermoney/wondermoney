@@ -6,8 +6,6 @@ import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
 import { activityCalendarFilters, formatPortfolioActivityTimestamp, PortfolioActivityScreen } from './portfolio-activity-screen'
-import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
-import { DividendIncomeBody, PortfolioMetricsSection } from './portfolio-sections'
 
 async function provider(node: React.ReactNode) {
   const i18n = await initMobileI18n('en')
@@ -33,6 +31,18 @@ describe('portfolio date filters in a non-UTC timezone', () => {
       fromDate: '2026-03-08T05:00:00.000Z',
       toDate: '2026-03-09T03:59:59.999Z',
     })
+  })
+
+  it('keeps date-only trades on their calendar day and groups timed trades by their displayed month', async () => {
+    const dated = { ...transaction, timestamp: '2026-07-01T00:00:00.000Z' }
+    const timed = { ...transaction, id: 'transaction:2', timestamp: '2026-07-01T02:00:00.000Z' }
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [timed, dated] }} aggregate filters={{}} {...callbacks} />)
+    const [datedRow, timedRow] = view.getAllByTestId('portfolio-activity-row')
+    expect(datedRow.props.accessibilityLabel).toContain('Jul 1, 2026')
+    expect(datedRow.props.accessibilityLabel).not.toContain('PM')
+    expect(timedRow.props.accessibilityLabel).toContain('Jun 30, 2026')
+    expect(view.getByText('June 2026')).toBeOnTheScreen()
+    expect(view.getByText('July 2026')).toBeOnTheScreen()
   })
 
   it('opens the range editor on the applied dates and discards a canceled draft', async () => {
@@ -160,33 +170,6 @@ describe('portfolio activity and analytics presentation', () => {
     expect(cached.getByRole('alert')).toHaveTextContent(/remains visible/i)
   })
 
-  it('says why each withheld metric is missing, never a zero, and notes the missing history', async () => {
-    const metrics = { metrics: { annualYield: null, assetAllocation: {}, currentValue: 100, maxDrawdown: null, readiness: { allocation: { status: 'ready' as const }, holdings: { status: 'ready' as const }, performance: { status: 'insufficient_history' as const }, riskMetrics: { status: 'insufficient_history' as const } }, riskLevel: null, sharpeRatio: null, totalReturn: 0, volatility: null } }
-    const view = await provider(<PortfolioMetricsSection state={{ status: 'loaded', data: metrics }} locale="en" />)
-    expect(view.getByText('Advanced metrics')).toBeOnTheScreen()
-    expect(view.getByText(/about a month of daily snapshots/i)).toBeOnTheScreen()
-    expect(view.getAllByText('Needs a year of history')).toHaveLength(2)
-    expect(view.getByText('Needs 3 months of price history')).toBeOnTheScreen()
-    expect(view.queryByText(/0\.0%/)).not.toBeOnTheScreen()
-  })
-
-  it('shows drawdown once the API reports it, beside the figures it still withholds', async () => {
-    const metrics = { metrics: { annualYield: null, assetAllocation: {}, currentValue: 100, maxDrawdown: 4.2, readiness: { allocation: { status: 'ready' as const }, holdings: { status: 'ready' as const }, performance: { status: 'ready' as const }, riskMetrics: { status: 'ready' as const } }, riskLevel: 'Medium' as const, sharpeRatio: 1.234, totalReturn: 12, volatility: null } }
-    const view = await provider(<PortfolioMetricsSection state={{ status: 'loaded', data: metrics }} locale="en" />)
-    expect(view.getByText('4.2%')).toBeOnTheScreen()
-    expect(view.getByText('1.23')).toBeOnTheScreen()
-    expect(view.getByText('Medium')).toBeOnTheScreen()
-  })
-
-  it('lists dividends largest first and never invents a currency', async () => {
-    const data = mapPortfolioDividendIncome({ byAsset: [{ financialAssetKey: 1, symbol: 'AAPL', totalDividends: 4 }, { financialAssetKey: 2, symbol: 'MSFT', totalDividends: 9 }], totalDividends: 13 }, 'EUR')
-    const view = await provider(<DividendIncomeBody data={data} locale="en" />)
-    expect(view.getByLabelText('Total dividends, €13.00')).toBeOnTheScreen()
-    expect(view.getByText('Dividends by Asset')).toBeOnTheScreen()
-    const noCurrency = await provider(<DividendIncomeBody data={mapPortfolioDividendIncome({ byAsset: [{ financialAssetKey: 1, symbol: 'AAPL', totalDividends: 4 }], totalDividends: 4 }, 'eur')} locale="en" />)
-    expect(noCurrency.getAllByText(/currency unavailable/).length).toBeGreaterThan(0)
-  })
-
   describe('transaction deletion', () => {
     afterEach(() => jest.restoreAllMocks())
 
@@ -250,6 +233,26 @@ describe('portfolio activity and analytics presentation', () => {
       await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: '5', unitPrice: undefined, transactionDate: undefined, notes: undefined }))
+    })
+
+    describe.each([
+      ['Pacific/Auckland', '2026-07-19T12:00:00.000Z'],
+      ['America/Sao_Paulo', '2026-07-19T00:00:00.000Z'],
+      // Picked as 19 July in Madrid on the web app, before it saved trades at noon UTC.
+      ['Europe/Madrid', '2026-07-18T22:00:00.000Z'],
+    ])('in %s, a trade stored at %s', (zone, timestamp) => {
+      inTimeZone(zone)
+
+      it('shows and opens on 19 July, and is not moved by saving something else', async () => {
+        const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+        const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, timestamp }] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
+        expect(view.getByText(/Jul 19, 2026/)).toBeOnTheScreen()
+        await openRowMenu(view, 'Edit')
+        expect(view.getByLabelText('Transaction date').props.value).toBe('2026-07-19')
+        await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, expect.objectContaining({ quantity: '5', transactionDate: undefined })))
+      })
     })
 
     it('reads the edited numbers in the app language and sends dot decimals', async () => {

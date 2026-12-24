@@ -1,12 +1,10 @@
 "use client";
 
-import { Landmark } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { ReportFiltersBar } from "@/components/reports/filters/ReportFiltersBar";
-import { ReportEmptyState } from "@/components/reports/primitives";
 import {
   BudgetVsActualReport,
   CashflowReport,
@@ -18,6 +16,7 @@ import {
   SpendingVsNormalReport,
 } from "@/components/reports/reports";
 import { Button } from "@/components/ui/button";
+import { SectionEmpty } from "@/components/ui/RuledSection";
 import { Link } from "@/i18n/navigation";
 import useAccounts from "@/lib/api/account/useAccounts";
 
@@ -28,50 +27,37 @@ export default function ReportsPage() {
   const hasAccounts = accountsData ? accountsData.accounts.length > 0 : true;
 
   return (
-    <PageShell>
-      <PageHeader title={t("title")} />
-
+    <PageShell className="gap-6">
       {!hasAccounts ? (
-        <ReportEmptyState
-          icon={Landmark}
-          title={tRoot("connect-your-bank-account")}
-          description={tRoot("bank-connection-description")}
-          cta={
-            <Button asChild>
-              <Link href="/accounts">{tRoot("add-account")}</Link>
-            </Button>
-          }
-          className="py-16"
-        />
+        <>
+          <PageHeader title={t("title")} />
+          <SectionEmpty
+            title={tRoot("connect-your-bank-account")}
+            body={tRoot("bank-connection-description")}
+            action={
+              <Button asChild>
+                <Link href="/accounts">{tRoot("add-account")}</Link>
+              </Button>
+            }
+          />
+        </>
       ) : (
-        <div className="flex flex-col gap-12">
-          <ReportFiltersBar />
-
-          {/* Flagship Sankey — full width. Each report card is its own
-              labelled region with a visible h2 (ReportCard), so no
-              sr-only label wraps it here. */}
-          <SankeyReport />
-
-          {/* Cash flow + spending breakdown side by side */}
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        <>
+          <ReportFiltersBar title={<PageHeader title={t("title")} />} />
+          <div className="flex flex-col gap-8 sm:gap-12">
+            {/* What the period left, then where the money went, then the
+                comparisons. The tables are five and six columns: side by
+                side, each was cut off at 1280. */}
             <CashflowReport />
             <SpendingByCategoryReport />
+            <SankeyReport />
+            <MonthComparisonReport />
+            <SpendingVsNormalReport />
+            <NetWorthHistoryReport />
+            <BudgetVsActualReport />
+            <PortfolioPerformanceReport />
           </div>
-
-          {/* Two named months, category by category */}
-          <MonthComparisonReport />
-
-          {/* This month's spend against its own normal, tile size = spend, colour = change */}
-          <SpendingVsNormalReport />
-
-          {/* Net worth over time — full width for the trend */}
-          <NetWorthHistoryReport />
-
-          {/* Budget vs actual and portfolio performance are tables of five
-              and six columns: side by side, each was cut off at 1280. */}
-          <BudgetVsActualReport />
-          <PortfolioPerformanceReport />
-        </div>
+        </>
       )}
     </PageShell>
   );

@@ -112,6 +112,7 @@ export default function Notifications() {
   };
 
   const handleMarketingOptOutChange = (nextOptedOut: boolean) => {
+    if (updatePreferences.isPending) return;
     updatePreferences.reset();
     updatePreferences.mutate({ marketingOptOut: nextOptedOut });
   };
@@ -152,6 +153,7 @@ export default function Notifications() {
               ) : null}
 
               <MarketingOptOutControl
+                disabled={updatePreferences.isPending}
                 marketingOptOut={preferencesQuery.data.marketingOptOut}
                 isMutationPending={
                   updatePreferences.isPending &&
@@ -335,6 +337,7 @@ function NotificationPreferenceControl({
 }
 
 interface MarketingOptOutControlProps {
+  disabled: boolean;
   marketingOptOut: boolean;
   isMutationPending: boolean;
   isMutationError: boolean;
@@ -344,6 +347,7 @@ interface MarketingOptOutControlProps {
 }
 
 function MarketingOptOutControl({
+  disabled,
   marketingOptOut,
   isMutationPending,
   isMutationError,
@@ -384,13 +388,13 @@ function MarketingOptOutControl({
           htmlFor={switchId}
           className={cn(
             "flex min-h-11 min-w-11 shrink-0 items-center justify-end",
-            isMutationPending ? "cursor-not-allowed" : "cursor-pointer",
+            disabled ? "cursor-not-allowed" : "cursor-pointer",
           )}
         >
           <Switch
             id={switchId}
             checked={marketingOptOut}
-            disabled={isMutationPending}
+            disabled={disabled}
             aria-label={t(
               marketingOptOut
                 ? "marketingOptOut.toggleOffLabel"

@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { Amount } from "@/components/ui/Amount";
 import { buttonVariants } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { DateBlock } from "@/components/ui/DateBlock";
 import { Link } from "@/components/ui/Link";
 import {
   RowsSkeleton,
@@ -16,7 +17,6 @@ import useLoans from "@/lib/api/loan/useLoans";
 import { upcomingLoanPayments } from "@/lib/home/month-overview";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
-import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 /** A payment date is a calendar day; read it as one, not as UTC midnight. */
 const calendarDay = (iso: string) => {
@@ -26,7 +26,6 @@ const calendarDay = (iso: string) => {
 
 export function LoansSection({ className }: { className?: string }) {
   const t = useTranslations("homeOverview.loans");
-  const formatShortDate = useFormatShortDate();
   const formatPercentage = useFormatPercentage();
   const today = useMemo(() => new Date(), []);
   const { data, isPending, error, refetch } = useLoans();
@@ -67,15 +66,14 @@ export function LoansSection({ className }: { className?: string }) {
           }
         />
       ) : (
-        <ul>
+        <ul className="divide-border divide-y">
           {payments.map((loan) => (
             <li
               key={loan.loanKey}
-              className="border-border grid grid-cols-[4rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b py-3"
+              className="flex items-center gap-3 py-3 first:pt-0"
             >
-              <span className="text-foreground text-sm font-semibold">
-                {formatShortDate(calendarDay(loan.nextPaymentDate ?? ""))}
-              </span>
+              <DateBlock date={calendarDay(loan.nextPaymentDate ?? "")} />
+              <div className="flex min-w-0 flex-1 flex-col">
               <Link
                 href={`/loans/${loan.loanKey}`}
                 className={cn(
@@ -84,12 +82,7 @@ export function LoansSection({ className }: { className?: string }) {
               >
                 {loan.name}
               </Link>
-              <Amount
-                value={loan.regularPaymentAmount}
-                currency={loan.currency.code}
-                className="font-mono text-sm"
-              />
-              <span className="text-muted-foreground col-start-2 col-end-4 text-sm">
+              <span className="text-muted-foreground truncate text-xs">
                 {t.rich("outstanding", {
                   amount: () => (
                     <Amount
@@ -112,6 +105,12 @@ export function LoansSection({ className }: { className?: string }) {
                   : null}
                 {loan.providerName ? `, ${loan.providerName}` : null}
               </span>
+              </div>
+              <Amount
+                value={loan.regularPaymentAmount}
+                currency={loan.currency.code}
+                className="shrink-0 font-mono text-sm"
+              />
             </li>
           ))}
         </ul>

@@ -66,9 +66,11 @@ export function GoalDetailRoute() {
       state={state}
       onBack={() => router.replace('/goals')}
       onRefresh={refresh}
+      onRetryActivity={async () => { await query.retryActivity() }}
       onLoadMore={query.loadMore}
       onLogout={signOut}
       accountContext={accountContext}
+      onRetryAccounts={async () => { await accounts.refetch() }}
       mutationPending={goalWritePending}
       goalWriteUnknown={goalWriteUnknown}
       isGoalWriteBlocked={() => goalId !== null && mutation.isGoalWriteBlocked(goalId)}

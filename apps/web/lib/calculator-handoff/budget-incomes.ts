@@ -3,20 +3,31 @@ import type { BudgetIncome } from "@/lib/api/budget/useBudgetTemplateByYearAndMo
 import type { CalculatorHandoffIncomeKey } from "./schema";
 
 /** The salary word in each of the app's languages (en, pt, es, it), without accents. */
-const SALARY_WORDS = ["salary", "salario", "stipendio"];
+const SALARY_WORDS = [
+  "salary",
+  "salaries",
+  "salario",
+  "salarios",
+  "stipendio",
+  "stipendi",
+];
 
 /** Words naming holiday and Christmas pay in the app's languages, without accents. */
 const ALLOWANCE_WORDS = [
   "allowance",
+  "allowances",
   "holiday",
+  "holidays",
   "christmas",
   "vacation",
   "subsidio",
+  "subsidios",
   "ferias",
   "natal",
   "vacaciones",
   "navidad",
   "paga extra",
+  "pagas extra",
   "ferie",
   "tredicesima",
   "quattordicesima",
@@ -32,8 +43,8 @@ function foldName(name: string) {
 }
 
 const namesAny = (name: string, words: readonly string[]) => {
-  const folded = foldName(name);
-  return words.some((word) => folded.includes(word));
+  const folded = ` ${foldName(name).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return words.some((word) => folded.includes(` ${word} `));
 };
 
 /** A budget's income that can be named to replace: current servers send its key. */

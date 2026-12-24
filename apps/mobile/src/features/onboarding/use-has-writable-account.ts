@@ -8,7 +8,7 @@ import { accountsKey } from '@/features/accounts/query-keys'
 const unauthenticatedEpochId = -1 as AuthEpochId
 
 /**
- * Whether the person can already write to an account: a member who joined a household with a
+ * Whether the person can already write to an open account: a member who joined a household with a
  * shared account, say. Onboarding's "Import a statement" then imports into it, as web's
  * `StatementImportFlow` does, instead of creating an account first. False while the list loads
  * or fails, so the import falls back to the path that creates one.
@@ -30,5 +30,5 @@ export function useHasWritableAccount(): boolean {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   })
-  return (query.data?.accounts ?? []).some(canWriteAccount)
+  return (query.data?.accounts ?? []).some((account) => !account.closed && canWriteAccount(account))
 }

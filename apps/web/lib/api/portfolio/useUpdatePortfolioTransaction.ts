@@ -9,6 +9,8 @@ interface UpdateTransactionRequest {
   body: {
     quantity?: number;
     unitPrice?: number;
+    /** What redeeming a savings certificate paid; null records it at its principal. */
+    amountReceived?: number | null;
     transactionDate?: string;
     financialTransactionTypeId?: string;
     settlementCurrencyId?: string;

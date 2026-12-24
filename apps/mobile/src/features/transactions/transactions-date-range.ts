@@ -33,7 +33,7 @@ export function formatRange(filters: TransactionFilters, locale: string): string
   if (!filters.fromDate && !filters.toDate) return null
   const format = (value: string) => {
     try {
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value))
+      return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: filters.timeZone }).format(new Date(value))
     } catch {
       return value.slice(0, 10)
     }

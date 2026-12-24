@@ -5,7 +5,10 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
+import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
+import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
+import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
 import { userPreferencesSchema } from '@validators/preferences';
 
@@ -27,6 +30,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   that hangs off them: their transactions, and those transactions' categories, splits, tag links,
  *   recurring series and occurrences, goal fundings and loan repayments; budget lines, goal links
  *   and portfolio links to them; and rules that name them in a condition.
+ *   A rule naming a deleted account the member could see is exported without that account.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
  *   categories, templates or in a rule) and may use (`usableMerchantSql`), never the household's
  *   whole merchant table, whose names would describe the other member's private spending. Every
@@ -140,6 +144,8 @@ function dec(value: unknown): null | string {
 
 const str = (value: unknown): null | string => (value === null || value === undefined ? null : String(value));
 const bool = (value: unknown): boolean => value === true || value === 't' || value === 'true';
+/** {@link bool} for a column where null means not known. */
+const boolOrNull = (value: unknown): boolean | null => (value === null || value === undefined ? null : bool(value));
 const int = (value: unknown): null | number => (value === null || value === undefined ? null : Number(value));
 const dayOf = (iso: null | string): null | string => (iso ? iso.slice(0, 10) : null);
 
@@ -195,7 +201,7 @@ class HouseholdExport {
   private readonly transactions = new IdMap();
   private readonly walletAddresses = new IdMap();
 
-  constructor(em: EntityManager, private readonly scope: ExportScope, private readonly deps: HouseholdExportDeps = {}) {
+  constructor(private readonly em: EntityManager, private readonly scope: ExportScope, private readonly deps: HouseholdExportDeps = {}) {
     this.db = sqlQuery(em);
   }
 
@@ -226,12 +232,14 @@ class HouseholdExport {
       order by (au.appuser_key = ${appuserKey}) desc, at.appuser_tenant_key`);
     for (const row of this.memberRows) this.members.add(row['appuser_key']);
 
+    // Not `balance_includes_pending`: a restored account has no bank connection, so nothing would keep
+    // it current. Without it a pending bill counts as paid there (`balanceExcludesPending`).
     this.accountRows = await rowsOf(db, sql`
       select a.account_key, a.account_name, a.account_number, a.holder_name, a.account_owner_appuser_key, a.is_private, a.is_joint, a.closed,
         a.balance::text as balance, a.opening_balance::text as opening_balance, ${sql.raw(tsx('a.opening_balance_date'))} as opening_balance_date,
-        ${sql.raw(tsx('a.created_at'))} as created_at,
+        ${sql.raw(tsx('a.opening_balance_stated_at'))} as opening_balance_stated_at, ${sql.raw(tsx('a.created_at'))} as created_at,
         c.code as currency, at.description as account_type, fi.name as institution,
-        (a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
+        (a.bank_connection_key is not null or a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
       from account a
       left join currency c on c.currency_key = a.currency_key
       left join account_type at on at.account_type_key = a.account_type_key
@@ -409,6 +417,8 @@ class HouseholdExport {
         name: str(row['account_name']),
         openingBalance: dec(row['opening_balance']),
         openingBalanceDate: str(row['opening_balance_date']),
+        // When a person last set the opening balance (1.21); null when nobody is known to have.
+        openingBalanceStatedAt: str(row['opening_balance_stated_at']),
         ownerMemberId: this.members.get(row['account_owner_appuser_key']),
         // The exporting member's place for the account in their list; null when unordered.
         position: this.accountPositions.get(Number(row['account_key'])) ?? null,
@@ -575,6 +585,8 @@ class HouseholdExport {
         descriptionEditedByUser: bool(row['description_edited_by_user']),
         descriptionRaw: str(row['description_dirty']),
         editedSettlementAmount: dec(row['edited_settlement_amount']),
+        // How the amounts were converted (1.21): `provisional` at an estimated rate.
+        fxStatus: str(row['fx_status']),
         hidden: bool(row['hidden']),
         id: this.transactions.get(row['k']),
         // The plan installment this posted row pays, set together; both null on every other row.
@@ -617,12 +629,13 @@ class HouseholdExport {
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
-        t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
+        t.fx_status, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
         t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
-        (t.enable_banking_transaction_id is not null or t.nordigen_internal_transaction_id is not null) as bank_synced,
+        ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
         ${sql.raw(tsx('t.created_at'))} as created_at
       from "transaction" t
+      left join account a on a.account_key = t.account_key
       left join transaction_type tt on tt.transaction_type_key = t.transaction_type_key
       left join transaction_status st on st.transaction_status_key = t.transaction_status_key
       left join currency oc on oc.currency_key = t.original_currency_key
@@ -635,7 +648,7 @@ class HouseholdExport {
     const rows = paged(this.db, (after) => sql`
       select s.transaction_split_key as k, s.transaction_key, s.category_key, s.amount::text as amount, s.notes, s.position, s.expense_group_member_key
       from transaction_split s join "transaction" t on t.transaction_key = s.transaction_key
-      where s.deleted_at is null and s.tenant_key = ${this.scope.tenantKey} and ${this.visibleTransaction('t')} ${limit(after, 's.transaction_split_key')}`);
+      where ${sql.raw(liveSplitLineSql('s'))} and s.tenant_key = ${this.scope.tenantKey} and ${this.visibleTransaction('t')} ${limit(after, 's.transaction_split_key')}`);
     let id = 0;
     for await (const row of rows) {
       id += 1;
@@ -832,7 +845,9 @@ class HouseholdExport {
   }
 
   private ruleCondition(condition: Row): Row {
-    if (condition['field'] === 'account') return { ...condition, values: numberList(condition['values']).map((key) => this.accounts.get(key)) };
+    // Every account deleted leaves an empty list, never no condition: the rule must not come to act
+    // on every account. A restore leaves such a rule out and lists it (`rules_skipped`).
+    if (condition['field'] === 'account') return { ...condition, values: numberList(condition['values']).map((key) => this.accounts.get(key)).filter((value) => value !== null) };
     if (condition['field'] === 'category') {
       const values = Array.isArray(condition['values']) ? (condition['values']) : [];
       return { ...condition, values: values.map((value) => (typeof value === 'number' ? this.categories.get(value) : value)).filter((value) => value !== null) };
@@ -851,12 +866,16 @@ class HouseholdExport {
   }
 
   private async* rules() {
+    // Accounts since deleted that the member could see: a rule goes on without them, as in the app.
+    const deleted = new Set((await rowsOf(this.db, sql`
+      select a.account_key from account a
+      where a.tenant_key = ${this.scope.tenantKey} and a.deleted_at is not null and ${sql.raw(visibleAccountSql('a', this.scope.appuserKey))}`)).map((row) => Number(row['account_key'])));
     let id = 0;
     for (const row of await this.ruleRows()) {
       const conditions = jsonArray(row['conditions']);
       // A rule that names the other member's private account acts on their private transactions:
       // leave it out rather than widen it by dropping the condition.
-      const namesHiddenAccount = conditions.some((condition) => condition['field'] === 'account' && numberList(condition['values']).some((key) => !this.accounts.has(key)));
+      const namesHiddenAccount = conditions.some((condition) => condition['field'] === 'account' && numberList(condition['values']).some((key) => !this.accounts.has(key) && !deleted.has(key)));
       if (namesHiddenAccount) continue;
       id += 1;
       yield {
@@ -984,25 +1003,36 @@ class HouseholdExport {
   }
 
   private async* goalActivities() {
+    const debts = await rowsOf(this.db, sql`
+      select goal_key, ${sql.raw(tsx('current_balance_entered_at'))} as entered_at, current_balance_includes_until as includes_until from goal
+      where tenant_key = ${this.scope.tenantKey} and type = 'debt_paydown' and goal_key = any(${this.goals.keys()})`);
+    const withoutPayment = await spendingWithoutPayments(this.em, this.scope.tenantKey, new Map(debts.map((row) => {
+      const enteredAt = str(row['entered_at']);
+      return [Number(row['goal_key']), { currentBalanceEnteredAt: enteredAt === null ? null : new Date(enteredAt), currentBalanceIncludesUntil: str(row['includes_until']) }];
+    })));
     const rows = paged(this.db, (after) => sql`
-      select ga.goal_activity_key as k, ga.goal_key, ga.type, ga.amount::text as amount, c.code as currency, ${sql.raw(tsx('ga.occurred_at'))} as occurred_at, ga.note,
+      select ga.goal_activity_key as k, ga.goal_key, ga.type, ga.amount::text as amount, c.code as currency, ${sql.raw(tsx('ga.occurred_at'))} as occurred_at, ga.note, ga.counted_amount::text as counted_amount, ga.in_balance_when_spent,
         ga.category_key, ga.transaction_key, ga.appuser_key, ga.created_by_appuser_key, ga.source_type, ga.destination_type
       from goal_activity ga left join currency c on c.currency_key = ga.currency_key
       where ga.tenant_key = ${this.scope.tenantKey} and ga.deleted_at is null and ga.goal_key = any(${this.goals.keys()}) ${limit(after, 'ga.goal_activity_key')}`);
     for await (const row of rows) {
+      const transactionId = this.transactions.get(row['transaction_key']);
+      const kept = transactionId === null ? withoutPayment.get(Number(row['k'])) : undefined;
       yield {
         amount: dec(row['amount']),
         categoryId: this.categories.get(row['category_key']),
+        countedAmount: kept ? String(kept.countedAmount) : dec(row['counted_amount']),
         createdByMemberId: this.members.get(row['created_by_appuser_key']),
         currency: str(row['currency']),
         destinationType: str(row['destination_type']),
         goalId: this.goals.get(row['goal_key']),
+        inBalanceWhenSpent: kept ? kept.inBalanceWhenSpent : boolOrNull(row['in_balance_when_spent']),
         memberId: this.members.get(row['appuser_key']),
         note: str(row['note']),
         occurredAt: str(row['occurred_at']),
         sourceType: str(row['source_type']),
         // The amount is household-wide goal money; the transaction behind it only when visible.
-        transactionId: this.transactions.get(row['transaction_key']),
+        transactionId,
         type: str(row['type']),
       };
     }
@@ -1010,18 +1040,18 @@ class HouseholdExport {
 
   private async* goalFundings() {
     const rows = paged(this.db, (after) => sql`
-      select f.goal_transaction_funding_key as k, f.goal_key, f.transaction_key, f.amount::text as amount, c.code as currency, f.funding_type, ${sql.raw(tsx('f.reversed_at'))} as reversed_at
+      select f.goal_transaction_funding_key as k, f.goal_key, f.transaction_key, f.amount::text as amount, c.code as currency, f.funding_type, f.in_balance_when_spent, ${sql.raw(tsx('f.created_at'))} as created_at, ${sql.raw(tsx('f.reversed_at'))} as reversed_at
       from goal_transaction_funding f join "transaction" t on t.transaction_key = f.transaction_key left join currency c on c.currency_key = f.currency_key
       where f.tenant_key = ${this.scope.tenantKey} and f.deleted_at is null and f.goal_key = any(${this.goals.keys()}) and ${this.visibleTransaction('t')} ${limit(after, 'f.goal_transaction_funding_key')}`);
     for await (const row of rows) {
-      yield { amount: dec(row['amount']), currency: str(row['currency']), fundingType: str(row['funding_type']), goalId: this.goals.get(row['goal_key']), reversedAt: str(row['reversed_at']), transactionId: this.transactions.get(row['transaction_key']) };
+      yield { amount: dec(row['amount']), createdAt: str(row['created_at']), currency: str(row['currency']), fundingType: str(row['funding_type']), goalId: this.goals.get(row['goal_key']), inBalanceWhenSpent: boolOrNull(row['in_balance_when_spent']), reversedAt: str(row['reversed_at']), transactionId: this.transactions.get(row['transaction_key']) };
     }
   }
 
   private async* goalJson() {
     const rows = await rowsOf(this.db, sql`
       select g.goal_key, g.name, g.description, g.icon, g.type, g.status, g.priority, g.target_amount::text as target_amount, ${sql.raw(tsx('g.target_date'))} as target_date,
-        g.current_balance::text as current_balance, g.monthly_contribution_target::text as monthly_contribution_target, g.minimum_payment::text as minimum_payment,
+        g.current_balance::text as current_balance, g.current_balance_includes_until, ${sql.raw(tsx('g.current_balance_entered_at'))} as current_balance_entered_at, g.monthly_contribution_target::text as monthly_contribution_target, g.minimum_payment::text as minimum_payment,
         g.extra_payment::text as extra_payment, g.annual_interest_rate_bps, ${sql.raw(tsx('g.completed_at'))} as completed_at, ${sql.raw(tsx('g.archived_at'))} as archived_at,
         g.loan_key, g.appuser_key, c.code as currency, ${sql.raw(tsx('g.created_at'))} as created_at
       from goal g left join currency c on c.currency_key = g.currency_key
@@ -1034,6 +1064,8 @@ class HouseholdExport {
         createdAt: str(row['created_at']),
         currency: str(row['currency']),
         currentBalance: dec(row['current_balance']),
+        currentBalanceEnteredAt: str(row['current_balance_entered_at']),
+        currentBalanceIncludesUntil: str(row['current_balance_includes_until']),
         description: str(row['description']),
         extraPayment: dec(row['extra_payment']),
         icon: str(row['icon']),
@@ -1398,8 +1430,8 @@ class HouseholdExport {
     const tags = new Map<number, string>();
     if (keys.length === 0) return { categories, tags };
     const splits = await rowsOf(this.db, sql`
-      select transaction_key, category_key from transaction_split
-      where deleted_at is null and tenant_key = ${this.scope.tenantKey} and transaction_key = any(${keys}) order by transaction_key, position`);
+      select transaction_key, category_key from transaction_split s
+      where ${sql.raw(liveSplitLineSql('s'))} and tenant_key = ${this.scope.tenantKey} and transaction_key = any(${keys}) order by transaction_key, position`);
     const splitNames = new Map<number, string[]>();
     for (const row of splits) {
       const key = Number(row['transaction_key']);

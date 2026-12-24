@@ -42,6 +42,9 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -67,9 +70,12 @@ const category = {
   subRows: [],
 };
 
-function renderSheet(overrides: Partial<typeof category> & { rolloverEnabled?: boolean } = {}) {
+function renderSheet(
+  overrides: Partial<typeof category> & { recurrency?: number; rolloverEnabled?: boolean } = {},
+  client = new QueryClient(),
+) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
         <BudgetCategoryEditSheet
           budgetKey={3}
@@ -183,4 +189,52 @@ test("applying the spending suggestion fills the amount and saves it", async () 
 
   await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
   assert.equal((mocks.mutateAsync.mock.calls[0]?.[0] as { amount: number }).amount, 105);
+});
+
+for (const [label, recurrency, amount, offered] of [
+  ["yearly", 1, 1260, "€1,260.00 a year (€105.00 a month)"],
+  ["twice-yearly", 2, 630, "€630.00 twice a year (€105.00 a month)"],
+  ["quarterly", 4, 315, "€315.00 a quarter (€105.00 a month)"],
+  ["14-times", 14, 90, "€90.00, 14 times a year (€105.00 a month)"],
+] as const) {
+  test(`a monthly suggestion for a ${label} category offers and saves the same yearly total`, async () => {
+    renderSheet({ budgeted: 1, recurrency });
+
+    screen.getByText(`Suggested from your spending: ${offered}`);
+    await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestion-apply"] }));
+    await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+
+    await vi.waitFor(() => assert.equal(mocks.mutateAsync.mock.calls.length, 1));
+    assert.equal((mocks.mutateAsync.mock.calls[0]?.[0] as { amount: number }).amount, amount);
+  });
+}
+
+test("changing the recurrence changes the suggestion on offer and leaves the typed amount alone", async () => {
+  const input = renderSheet();
+  screen.getByText("Suggested from your spending: €105.00");
+  await userEvent.clear(input);
+  await userEvent.type(input, "250");
+
+  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(await screen.findByRole("option", { name: enMessages.recurrency_annually }));
+
+  screen.getByText("Suggested from your spending: €1,260.00 a year (€105.00 a month)");
+  assert.equal((input as HTMLInputElement).value, "250");
+});
+
+test("applying a budget edit forward invalidates cached later months and years", async () => {
+  const client = new QueryClient();
+  const keys = [
+    ["budget-template-year-month", 3, 6, 2026],
+    ["budget-template-year-month", 3, 1, 2027],
+    ["budget-template-year", 3, 2027],
+  ];
+  for (const key of keys) client.setQueryData(key, {});
+  const input = renderSheet({}, client);
+  await userEvent.clear(input);
+  await userEvent.type(input, "250");
+  await userEvent.click(screen.getByRole("button", { name: enMessages.save }));
+  await vi.waitFor(() => assert.equal(mocks.refresh.mock.calls.length, 1));
+  for (const key of keys)
+    assert.equal(client.getQueryState(key)?.isInvalidated, true, key.join("/"));
 });

@@ -1,3 +1,6 @@
+import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
+
+import { reportChangePercent } from './report-change'
 import type { PortfolioPerformanceReportRow } from './reports-contract'
 
 export type PortfolioPerformanceReportRowViewModel = PortfolioPerformanceReportRow
@@ -27,7 +30,7 @@ export type PortfolioPerformanceTotals = Readonly<{
 }>
 
 /** Sums in cents so a column of 2-decimal amounts adds up exactly. */
-const sumCents = (values: readonly number[]) => values.reduce((sum, value) => sum + Math.round(value * 100), 0) / 100
+const sumCents = (values: readonly number[]) => values.reduce((sum, value) => sum + roundedHundredths(value), 0) / 100
 const sumKnown = (values: readonly (number | null)[]) => values.some((value) => value === null) ? null : sumCents(values as number[])
 
 /** The percentage is recomputed from the totals (change over start plus contributions), never averaged. */
@@ -41,7 +44,9 @@ function totalsOf(rows: readonly PortfolioPerformanceReportRow[]): PortfolioPerf
     startValue,
     netContributions,
     change,
-    changePercent: change !== null && invested !== null && invested > 0 ? Math.round((change / invested) * 10_000) / 100 : null,
+    changePercent: change !== null && invested !== null
+      ? reportChangePercent(roundedHundredths(change), roundedHundredths(invested), 2)
+      : null,
     dividends: sumKnown(rows.map((row) => row.dividends)),
     endValue: isComplete ? sumKnown(rows.map((row) => row.endValue)) : null,
     isComplete,

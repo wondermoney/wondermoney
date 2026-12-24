@@ -133,3 +133,10 @@ test("the spending-vs-normal request names its month and the viewer's calendar",
   assert.equal(calls[0].params.fromDate, undefined);
   assert.equal(calls[0].params.toDate, undefined);
 });
+
+test("net worth history asks for the months known only in part, which it marks", async () => {
+  const { calls, client } = stubClient();
+  await getNetWorthHistory(buildReportFilters(PERIOD, "Europe/Madrid"), client);
+
+  assert.match(queryStringOf(calls[0]), /includeIncomplete=true/);
+});

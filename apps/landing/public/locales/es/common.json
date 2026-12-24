@@ -4546,7 +4546,7 @@
         "methodMinimum": "La prestación diaria no puede ser inferior a {{min}} (30% del salario mínimo de {{rmmg}}). Si la propia RR es menor, la prestación es igual a la RR.",
         "methodIncrease": "En los tramos del 55% y el 60%, el porcentaje sube 5 puntos cuando se da cualquiera de estas situaciones (art. 17.1 del Decreto-Ley 28/2004): la RR es de 500 euros al mes como máximo, el hogar tiene 3 o más hijos hasta 16 años (o 24 con prestación familiar), o el hogar tiene hijos que reciben la bonificación por discapacidad de la prestación familiar. Las condiciones son alternativas y los 5 puntos se suman una sola vez aunque se cumpla más de una (art. 17.3). La calculadora pregunta por las tres.",
         "methodNetCap": "La prestación diaria tampoco puede superar el valor neto de la RR. La calculadora lo estima con un 11% de Seguridad Social y la tasa de retención de IRS de 2026 del continente para un titular soltero.",
-        "methodGap": "La pérdida de ingresos compara tu sueldo neto normal (14 o 12 pagos, en promedio de 12 meses) con lo que paga la Seguridad Social. Las pagas de vacaciones y Navidad no se reponen por los días de baja.",
+        "methodGap": "La pérdida de ingresos compara tu sueldo neto normal (14 o 12 pagos, en promedio de 12 meses) con lo que paga la Seguridad Social. En una baja de menos de 30 días solo cuenta el sueldo de los días de baja. Las pagas de vacaciones y Navidad no se reponen por los días de baja.",
         "methodBudget": "La diferencia es el ingreso que tienes que cubrir con ahorros o recortando gastos mientras estás de baja. Úsala para dimensionar tu colchón.",
         "methodFormulasLabel": "Fórmulas",
         "formulaReference": "Remuneración de referencia",

@@ -232,7 +232,7 @@ describe('the daily balance series', () => {
       await account(em, owner, 500);
       // A dollar account whose row predates the first dollar rate: its amount is missing for good.
       const dollars = await account(em, owner, 940, { currency: usd });
-      const missing = await row(em, owner, dollars, -60, null, '2026-12-13T10:00:00.000Z');
+      const missing = await row(em, owner, dollars, -60, null, '2026-12-13T10:00:00.000Z', { currency: usd });
       await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
 
       const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
@@ -246,7 +246,7 @@ describe('the daily balance series', () => {
       const owner = await household(em);
       const usd = await currencyFor(em, 'USD');
       const dollars = await account(em, owner, 940, { currency: usd });
-      const missing = await row(em, owner, dollars, -60, null, '2026-12-12T10:00:00.000Z');
+      const missing = await row(em, owner, dollars, -60, null, '2026-12-12T10:00:00.000Z', { currency: usd });
       await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
 
       const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });

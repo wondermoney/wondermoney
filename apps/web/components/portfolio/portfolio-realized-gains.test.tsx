@@ -398,7 +398,7 @@ test("the holdings table has a realized column", () => {
 test("translates the realized gains view in every shipped locale", () => {
   mockReport();
   for (const [locale, heading] of [
-    ["pt", "Ganhos Realizados"],
+    ["pt", "Ganhos realizados"],
     ["es", "Ganancias realizadas"],
   ] as const) {
     const { unmount } = renderWith(

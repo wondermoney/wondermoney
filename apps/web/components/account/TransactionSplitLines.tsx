@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 
 import { CategoryCellContent } from "@/components/CategorySelect";
 import { Amount } from "@/components/ui/Amount";
-import CategoryIcon from "@/components/ui/CategoryIcon";
 import {
   Popover,
   PopoverContent,
@@ -64,22 +63,16 @@ export function TransactionSplitLinesList({
         >
           <div className="min-w-0 space-y-0.5 text-left">
             <CategoryCellContent
-              icon={
-                line.category ? (
-                  <CategoryIcon icon={line.category.icon} />
-                ) : undefined
-              }
-              iconColor={line.category?.bgColor}
+              category={line.category}
               label={categoryLabel(line.category)}
-              muted={!line.category}
             />
             {line.expenseGroupMember ? (
-              <p className="text-muted-foreground pl-6 text-xs break-words">
+              <p className="text-muted-foreground pl-8 text-xs break-words">
                 {line.expenseGroupMember.name}
               </p>
             ) : null}
             {line.notes ? (
-              <p className="text-muted-foreground pl-6 text-xs break-words">
+              <p className="text-muted-foreground pl-8 text-xs break-words">
                 {line.notes}
               </p>
             ) : null}

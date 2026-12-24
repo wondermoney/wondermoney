@@ -138,3 +138,39 @@ test("shows the direction when starting from zero without inventing a percentage
   expect(screen.getByLabelText(reportsMessages.reports.trend.up)).toBeTruthy();
   expect(screen.queryByText(/%/)).toBeNull();
 });
+
+test("withholds the trend across a month the report has no value for", () => {
+  const april: NetWorthPoint = { ...july, date: "2026-04-01T00:00:00.000Z", netWorth: 1000 };
+  state.response = respondWith([april, { ...july, netWorth: 1600 }]);
+  renderReport();
+
+  expect(screen.queryByLabelText(/60%/)).toBeNull();
+  expect(screen.queryByText(reportsMessages.reports.trend.up)).toBeNull();
+});
+
+test("compares January with the December before it", () => {
+  const december: NetWorthPoint = { ...july, date: "2025-12-01T00:00:00.000Z", netWorth: 1000 };
+  const january: NetWorthPoint = { ...july, date: "2026-01-01T00:00:00.000Z", netWorth: 1600 };
+  state.response = respondWith([december, january]);
+  renderReport();
+
+  expect(screen.getByLabelText(`${reportsMessages.reports.trend.up} +60%`)).toBeTruthy();
+});
+
+test("names a month known only in part, and withholds the change into and out of it", () => {
+  const august: NetWorthPoint = { ...july, date: "2026-08-01T00:00:00.000Z", netWorth: 20100 };
+  const whole = { isComplete: true };
+  const partial = { isComplete: false };
+
+  for (const data of [
+    [{ ...june, ...whole }, { ...july, ...partial }],
+    [{ ...july, ...partial }, { ...august, ...whole }],
+  ]) {
+    state.response = respondWith(data);
+    renderReport();
+    expect(screen.getByRole("note").textContent).toMatch(/^Incomplete: Jul 2026\./);
+    expect(screen.queryByLabelText(reportsMessages.reports.trend.up)).toBeNull();
+    expect(screen.queryByLabelText(/%/)).toBeNull();
+    cleanup();
+  }
+});

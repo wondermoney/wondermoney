@@ -23,7 +23,8 @@ pnpm test
 pnpm build
 ```
 
-The build is Vercel SSR output (`@astrojs/vercel`); localized pages are prerendered.
+Production runs in a container: nginx in front of the standalone Node server (`COOLIFY.md`).
+Localized pages are prerendered.
 
 ## Structure
 

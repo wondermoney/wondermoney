@@ -94,9 +94,11 @@ O modelo de bens manuais lê um ficheiro CSV com até 500 bens.
 
 Nada é adicionado a um portefólio até escolheres **Confirmar importação**. Antes disso:
 
-- **Associação de colunas.** O WonderMoney sugere uma associação a partir dos cabeçalhos do ficheiro; confere-a e completa o que faltar.
+- **Associação de colunas.** O WonderMoney sugere uma associação a partir dos cabeçalhos do ficheiro; confere-a e completa o que faltar. Quando os cabeçalhos não chegam e a IA precisa de um email verificado, a importação avisa-te: verifica o teu email e escolhe **Voltar a identificar colunas**, sem carregar o ficheiro outra vez.
 - **Revisão de ativos.** Uma linha cujo ativo não foi associado com confiança vai para a revisão de ativos. Escolhe o título certo entre as sugestões, procura outro símbolo ou ignora o grupo.
-- **Resumo.** As linhas inválidas (sem quantidade, com uma data ilegível) ou duplicadas de linhas já importadas são contadas e deixadas de fora.
+- **Resumo.** As linhas inválidas (sem quantidade, com uma data ilegível, no futuro ou anterior a 1900) ou duplicadas de linhas já importadas são contadas e deixadas de fora.
+- **Ordens executadas em partes.** As linhas com o mesmo ID da transação no corretor mas com data, quantidade, preço ou sentido diferentes são transações separadas, tal como as linhas idênticas sem ID. Uma linha repetida por inteiro com o mesmo ID conta como duplicada. Se importares mais tarde outro ficheiro, com mais linhas ou só com as mais recentes, entram apenas as transações que ainda não existem, seja qual for a ordem do ficheiro.
+- **Transações do mesmo dia.** Mantêm a ordem do ficheiro, lida ao contrário quando o ficheiro começa pelas mais recentes, ou seguem a hora quando a coluna da data a traz. Sem horas, uma venda que ultrapasse o que tinhas nesse momento usa ações compradas no mesmo dia mais à frente na lista.
 - **Linhas que não são transações.** Dinheiro que entra ou sai, comissões, juros, impostos retidos, desdobramentos de ações, transferências sem ações, conversões de moeda e despesas com cartão, como os depósitos e os juros sobre o saldo da Trading 212, ficam de fora sem impedir a importação. O resumo mostra quantas há de cada tipo.
 
 ## Melhores resultados

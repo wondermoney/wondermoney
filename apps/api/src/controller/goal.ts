@@ -64,6 +64,7 @@ export async function createGoal(req: Request, res: Response) {
     targetAmount: targetAmount!,
     targetDate: body.targetDate ?? undefined,
     tenantKey: context.tenantKey,
+    timeZone: body.timezone,
     type: isDebt ? GoalType.DEBT_PAYDOWN : GoalType.SAVE_UP,
   });
   await recordGoalCreated(DI.em, user, { platform: requestPlatform(req), type: isDebt ? 'debt_paydown' : 'save_up' });
@@ -160,6 +161,7 @@ export async function updateGoal(req: Request, res: Response) {
     priority: body.priority,
     targetAmount: body.targetAmount,
     targetDate: body.targetDate,
+    timeZone: body.timezone,
     type: body.type !== undefined ? (body.type === 'debt_paydown' ? GoalType.DEBT_PAYDOWN : GoalType.SAVE_UP) : undefined,
   });
   return res.json({ goal: await readGoal(context, params.goalKey) });

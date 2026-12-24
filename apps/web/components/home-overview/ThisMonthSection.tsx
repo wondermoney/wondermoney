@@ -1,5 +1,6 @@
 "use client";
 
+import { daysLeftInBudgetPeriod } from "@wondermoney/shared/budget-period";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -23,7 +24,6 @@ import {
 } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import {
   formatMonthName,
-  monthPosition,
   monthSummary,
   overPlanLines,
 } from "@/lib/home/month-overview";
@@ -38,6 +38,7 @@ function BudgetMonthRow({
   isPending,
   onRetry,
   href,
+  daysLeft,
 }: {
   budget: BudgetFull;
   data: GetBudgetTemplateByYearAndMonthResponse | undefined;
@@ -45,6 +46,8 @@ function BudgetMonthRow({
   isPending: boolean;
   onRetry: () => void;
   href: string;
+  /** The days left in this budget's month, when the section does not say it for all. */
+  daysLeft: string | null;
 }) {
   const t = useTranslations("homeOverview.month");
   const formatCurrency = useFormatCurrency();
@@ -92,21 +95,21 @@ function BudgetMonthRow({
   }
 
   const currency = data.budget.currencyCode;
-  const summary = monthSummary(rows);
-  const overCount = overPlanLines(rows).length;
+  const summary = monthSummary(rows, currency);
+  const overCount = overPlanLines(rows, currency).length;
   const money = (value: number) => (
     <Amount value={value} currency={currency} className="font-mono" />
   );
 
   return (
-    <li className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-2 border-b py-4 first:pt-0">
+    <li className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-2 border-b py-4 first:pt-0 last:border-b-0">
       {name}
       <p className="flex items-baseline gap-2 text-right">
         <Amount
           value={summary.left}
           currency={currency}
           tone="threshold"
-          className="font-mono text-lg font-medium"
+          className="font-mono text-2xl font-medium"
         />
         <span className="text-muted-foreground text-sm">
           {summary.isOverspent ? t("overspent") : t("left")}
@@ -116,7 +119,6 @@ function BudgetMonthRow({
         className="col-span-2"
         spent={summary.spent}
         planned={summary.planned}
-        scaleMax={Math.max(summary.spent, summary.planned)}
         label={t("measure-label", {
           name: budget.name,
           spent: formatCurrency(summary.spent, currency),
@@ -130,6 +132,7 @@ function BudgetMonthRow({
             planned: () => money(summary.planned),
           })}
         </span>
+        {daysLeft ? <span>{daysLeft}</span> : null}
         {overCount > 0 ? (
           <span className="text-destructive-text">
             {t("over-plan", { count: overCount })}
@@ -170,11 +173,20 @@ export function ThisMonthSection() {
     })),
   );
 
-  const position = monthPosition(today);
-  const aside = t("month.days-left", {
-    days: position.daysLeft,
-    month: formatMonthName(today, locale),
-  });
+  // Each month is the budget's own, on the days the API gives it. Budgets that
+  // start on different days are in different months, so each row says its own;
+  // when all agree the section says it once.
+  const daysLeft = budgets.map((budget) =>
+    t("month.days-left", {
+      days: daysLeftInBudgetPeriod(budget.period, today),
+      month: formatMonthName(
+        new Date(Date.UTC(budget.year, budget.month - 1, 1)),
+        locale,
+        { utc: true },
+      ),
+    }),
+  );
+  const sharedDaysLeft = new Set(daysLeft).size === 1 ? daysLeft[0] : undefined;
 
   if (!hydrated || budgetsQuery.isPending) {
     return (
@@ -218,7 +230,7 @@ export function ThisMonthSection() {
     <Section
       id="month-heading"
       title={t("month.title")}
-      aside={aside}
+      aside={sharedDaysLeft}
       busy={monthQueries.some((query) => query.isPending)}
     >
       <ul className="flex flex-col">
@@ -233,6 +245,7 @@ export function ThisMonthSection() {
               isPending={query?.isPending ?? true}
               onRetry={() => void query?.refetch()}
               href={`/budgets/${budget.budgetKey}/${budget.year}/${budget.month}`}
+              daysLeft={sharedDaysLeft === undefined ? daysLeft[index] : null}
             />
           );
         })}

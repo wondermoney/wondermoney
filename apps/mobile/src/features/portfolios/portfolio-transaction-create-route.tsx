@@ -1,11 +1,12 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
+import { BackControl } from '@/components/ui/back-control'
+import { FailureState } from '@/features/accounts/screen-states'
 import { themeTokens } from '@/theme/tokens'
 
-import { PortfolioFailure } from './portfolio-screen-parts'
 import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateDraftState } from './portfolio-transaction-create-screen'
 import { isManuallyCreatableTransactionType, parsePortfolioId } from './portfolios-contract'
 import { classifyCreatePortfolioTransactionFailure, useCreatePortfolioTransaction, type CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
@@ -24,31 +25,29 @@ export function PortfolioTransactionCreateRoute() {
   const transactionTypes = usePortfolioTransactionTypes()
   const create = useCreatePortfolioTransaction(portfolioId ?? 1)
   const [outcome, setOutcome] = useState<CreatePortfolioTransactionFailure | null>(null)
+  const saving = useRef(false)
 
   const back = () => {
-    if (portfolioId === null) { router.replace('/portfolio' as Href); return }
+    if (portfolioId === null || metadata.isNotFound) { router.replace('/portfolio' as Href); return }
     router.replace({ pathname: '/portfolio/[portfolioId]/activity', params: { portfolioId: String(portfolioId) } } as Href)
   }
 
-  if (portfolioId === null) {
+  const queries = [metadata, currencies, transactionTypes]
+  if (queries.some((query) => query.isAccessTransition)) return null
+
+  if (portfolioId === null || metadata.isNotFound) {
     return (
-      <PortfolioFailure
+      <FailureState
         title={t('portfolioTransactionCreate.states.invalidIdTitle')}
         message={t('portfolioTransactionCreate.states.invalidIdMessage')}
-        retryLabel={t('common.retry')}
-        signOutLabel={t('common.signOut')}
-        backLabel={t('portfolioTransactionCreate.back')}
-        onRetry={async () => back()}
-        onSignOut={async () => undefined}
-        onBack={back}
-        canRetry={false}
-        palette={palette}
+        header={<BackControl fallback="/portfolio" label={t('portfolioTransactionCreate.back')} onPress={back} />}
       />
     )
   }
 
-  const loading = currencies.isPending || transactionTypes.isPending || metadata.isPending
-  const metadataError = !loading && (!currencies.data || !transactionTypes.data)
+  const failedReads = queries.filter((query) => !query.data && !query.isPending)
+  const metadataError = failedReads.length > 0
+  const loading = !metadataError && queries.some((query) => query.isPending)
   const selectableTypes = (transactionTypes.data?.transactionTypes ?? []).filter((type) => isManuallyCreatableTransactionType(type.name))
   const portfolioCurrencyCode = metadata.data?.portfolio.currencyKey.code
   const defaultCurrencyId = currencies.data?.currencies.find((currency) => currency.code === portfolioCurrencyCode)?.currencyKey ?? null
@@ -60,16 +59,21 @@ export function PortfolioTransactionCreateRoute() {
       defaultCurrencyId={defaultCurrencyId}
       loading={loading}
       metadataError={metadataError}
+      retryingMetadata={failedReads.some((query) => query.isFetching)}
       pending={create.isPending}
       outcome={outcome}
       palette={palette}
       onBack={back}
+      onRetryMetadata={async () => { await Promise.all(failedReads.map((query) => query.refetch())) }}
       onCreate={async (draft: PortfolioTransactionCreateDraftState) => {
+        if (saving.current || create.isPending || loading || metadataError) return
+        saving.current = true
         setOutcome(null)
         try {
           await create.mutateAsync(draft)
           back()
         } catch (error) {
+          saving.current = false
           setOutcome(classifyCreatePortfolioTransactionFailure(error))
         }
       }}

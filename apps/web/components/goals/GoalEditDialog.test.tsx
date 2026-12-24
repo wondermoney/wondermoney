@@ -30,7 +30,15 @@ const goal: Goal = {
   targetDate: "2020-04-14T00:00:00.000Z",
 };
 
-function renderGoalEditor() {
+const debt: Goal = {
+  ...goal,
+  annualInterestRateBps: 1000,
+  currentBalance: 600,
+  minimumPayment: 50,
+  type: "debt_paydown",
+};
+
+function renderGoalEditor(initial = goal) {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
@@ -45,7 +53,7 @@ function renderGoalEditor() {
       <GoalEditDialog goal={current} isOpen onOpenChange={vi.fn()} />
     </NextIntlClientProvider>
   );
-  const view = render(editor(goal));
+  const view = render(editor(initial));
   return (current: Goal) => view.rerender(editor(current));
 }
 
@@ -92,4 +100,29 @@ test("refuses a name containing only spaces before sending the edit", async () =
 
   expect(update).not.toHaveBeenCalled();
   expect(screen.getByText(commonMessages["invalid-name"])).toBeTruthy();
+});
+
+test("sends a debt balance typed again as the same number", async () => {
+  const user = userEvent.setup();
+  renderGoalEditor(debt);
+  const balance = screen.getByDisplayValue("600");
+  await user.clear(balance);
+  await user.type(balance, "600");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith({ currentBalance: 600 }),
+  );
+});
+
+test("leaves out a debt balance that was only passed through", async () => {
+  const user = userEvent.setup();
+  renderGoalEditor(debt);
+  await user.click(screen.getByDisplayValue("600"));
+  const name = screen.getByDisplayValue("Old name");
+  await user.clear(name);
+  await user.type(name, "New name");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith({ name: "New name" }),
+  );
 });

@@ -30,7 +30,7 @@ export function NotificationsRoute() {
   const push = usePushSection()
 
   let state: NotificationsViewState
-  if (query.isAccessTransition) state = { status: 'access-transition' }
+  if (query.isAccessTransition || push?.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
     const mapped = mapNotificationPreferences(query.data)
@@ -79,7 +79,7 @@ export function NotificationsRoute() {
 }
 
 /** The push section: only on a server with push on, and only once its switches have loaded. */
-function usePushSection(): PushSectionState | undefined {
+function usePushSection(): (PushSectionState & { isAccessTransition: boolean }) | undefined {
   const pushOn = useConfirmedFeature((features) => features.push)
   const preferences = usePushPreferences(pushOn)
   const toggle = useTogglePushCategory()
@@ -109,7 +109,11 @@ function usePushSection(): PushSectionState | undefined {
   }
 
   return {
+    isAccessTransition: preferences.isAccessTransition,
     preferences: preferences.data ?? null,
+    loadFailed: preferences.isError,
+    refreshing: preferences.isFetching,
+    onRetry: () => { void preferences.refetch() },
     saving: toggle.isPending,
     failure,
     test,

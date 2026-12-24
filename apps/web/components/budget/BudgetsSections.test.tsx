@@ -21,6 +21,11 @@ vi.mock("./BudgetsTable", () => ({
   ),
 }));
 
+vi.mock("./BudgetsNearLimit", () => ({ BudgetsNearLimit: () => null }));
+vi.mock("@/components/goals/GoalsBudgetSection", () => ({
+  default: () => null,
+}));
+
 afterEach(cleanup);
 
 const messages = { ...commonMessages, ...budgetMessages };
@@ -29,12 +34,23 @@ const budget = (
   budgetKey: number,
   name: string,
   visibility?: BudgetFull["visibility"],
-) => ({ budgetKey, name, visibility }) as BudgetFull;
+) => ({
+    accounts: [],
+    budgetKey,
+    categories: [],
+    currencyCode: "EUR",
+    month: 11,
+    name,
+    period: { firstDay: "2026-11-01", lastDay: "2026-11-30" },
+    rolloverComplete: true,
+    visibility,
+    year: 2026,
+  }) as unknown as BudgetFull;
 
 function renderSections(budgets: BudgetFull[]) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <BudgetsSections budgets={budgets} actions={<button>Create</button>} />
+      <BudgetsSections budgets={budgets} />
     </NextIntlClientProvider>,
   );
 }
@@ -45,10 +61,9 @@ test("one kind of budget is one list under the plain heading", () => {
   const headings = screen.getAllByRole("heading", { level: 2 });
   assert.deepEqual(
     headings.map((heading) => heading.textContent),
-    [commonMessages.budgets],
+    [budgetMessages.budgetPage["your-budgets"]],
   );
   assert.equal(screen.getAllByRole("list").length, 1);
-  assert.ok(screen.getByRole("button", { name: "Create" }));
 });
 
 test("household and personal budgets are listed apart, household first", () => {
@@ -75,6 +90,4 @@ test("household and personal budgets are listed apart, household first", () => {
     within(personal).getAllByRole("listitem").map((item) => item.textContent),
     ["Mine"],
   );
-  // The page's one create action, not one per group.
-  assert.equal(screen.getAllByRole("button", { name: "Create" }).length, 1);
 });

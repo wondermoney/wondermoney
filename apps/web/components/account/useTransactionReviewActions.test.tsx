@@ -10,8 +10,8 @@ import { afterEach, test, vi } from "vitest";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import {
   inScreenOrder,
+  RETYPED_SCREENS,
   screensRefetchedBy,
-  SPENDING_SCREENS,
   TRANSACTION_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
@@ -124,7 +124,7 @@ test("categorizing without a suggestion only confirms the change", async () => {
   assert.equal(state.toast.mock.calls.length, 0);
 });
 
-test("categorizing from the review inbox refreshes the category totals, reports and budgets", async () => {
+test("categorizing from the review inbox refreshes the totals, reports, budgets, bills and groups", async () => {
   state.edit.mockResolvedValue({ data: { ruleSuggestion: null } });
 
   const { refetched, twice } = await screensRefetchedBy(async (client) => {
@@ -135,7 +135,7 @@ test("categorizing from the review inbox refreshes the category totals, reports 
   });
 
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(RETYPED_SCREENS));
 });
 
 test("approving from the review inbox refreshes the lists and the review count, not the budgets", async () => {

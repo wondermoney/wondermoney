@@ -103,6 +103,7 @@ describe('the installment split', () => {
   it('gives each installment floor(total / count) cents and the last the remainder', () => {
     expect(splitInstallmentCents(10_000, 3)).toEqual([3333, 3333, 3334])
     expect(splitInstallments(100, 3)).toEqual([33.33, 33.33, 33.34])
+    expect(splitInstallments(10.075, 2)).toEqual([5.04, 5.04])
     expect(splitInstallments(1000, 4)).toEqual([250, 250, 250, 250])
     expect(splitInstallments(0.1 + 0.2, 2)).toEqual([0.15, 0.15])
   })

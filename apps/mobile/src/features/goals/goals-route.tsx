@@ -1,7 +1,7 @@
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { GoalsScreen, type GoalsViewState } from './goals-screen'
 import { mapGoals } from './goals-view-model'
@@ -10,8 +10,8 @@ import { useGoals } from './use-goals'
 import { useGoalCreateUnknownGate } from './use-create-goal'
 
 export function GoalsRoute() {
-  const [view, setView] = useState<'active' | 'archived'>('active')
-  const query = useGoals(view === 'archived')
+  // Archived ones too: the page's filters show them without another request.
+  const query = useGoals(true)
   const restoreMutation = useGoalMutations()
   const unknownGate = useGoalCreateUnknownGate()
   const router = useRouter()
@@ -27,8 +27,7 @@ export function GoalsRoute() {
   if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
-    const mapped = mapGoals(query.data)
-    const data = { goals: view === 'archived' ? mapped.filter((goal) => goal.effectiveStatus === 'archived') : mapped }
+    const data = { goals: mapGoals(query.data) }
     state = query.isRefreshFailure
       ? { status: 'refresh-error', data, refreshing: query.isRefreshing }
       : { status: 'loaded', data, refreshing: query.isRefreshing }
@@ -39,8 +38,6 @@ export function GoalsRoute() {
   return (
     <GoalsScreen
       state={state}
-      view={view}
-      onSelectView={setView}
       onRefresh={async () => { await query.refetch() }}
       onLogout={signOut}
       onViewGoal={(goalId) => router.push({ pathname: '/goals/[goalId]', params: { goalId: String(goalId) } })}

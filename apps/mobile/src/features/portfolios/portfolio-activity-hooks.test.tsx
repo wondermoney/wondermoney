@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
 import { usePortfolioActivity } from './use-portfolio-activity'
 import { usePortfolioAnalytics } from './use-portfolio-analytics'
@@ -33,7 +34,7 @@ describe('portfolio activity and analytics queries', () => {
     await waitFor(() => expect(hook.result.current.data).toEqual(activity))
     expect(mockRead).toHaveBeenCalledTimes(1)
     expect(mockRead.mock.calls[0]?.[0].path).toBe('/v1/portfolio/transactions?limit=50')
-    expect(client.getQueryCache().getAll()[0]?.options).toMatchObject({ retry: false, refetchInterval: false, refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
+    expect(client.getQueryCache().getAll()[0]?.options).toMatchObject({ retry: false, refetchInterval: false, refetchOnMount: refetchOnMountWhenInvalidated, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
     await act(async () => { hook.rerender({}) })
     expect(mockRead).toHaveBeenCalledTimes(1)
     await hook.unmount(); client.clear()
@@ -138,7 +139,7 @@ describe('portfolio activity and analytics queries', () => {
     expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path).sort()).toEqual(['/v1/portfolio/allocation', '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
     await act(async () => { hook.rerender({ enabled: true }) })
     expect(mockRead).toHaveBeenCalledTimes(3)
-    for (const query of client.getQueryCache().getAll()) expect(query.options).toMatchObject({ retry: false, refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
+    for (const query of client.getQueryCache().getAll()) expect(query.options).toMatchObject({ retry: false, refetchOnMount: refetchOnMountWhenInvalidated, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
     await hook.unmount(); client.clear()
   })
 

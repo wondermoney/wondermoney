@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/Typography";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
 import useHoldingAnalyst from "@/lib/api/portfolio/useHoldingAnalyst";
 import { cn } from "@/lib/utils";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 interface HoldingAnalystRatingsProps {
@@ -97,7 +98,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("target-low")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetLow} currency={quoteCurrency!} />
+                <Amount value={data.priceTarget.targetLow} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetLow, quoteCurrency)} />
               </Text>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
@@ -105,7 +106,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("consensus-target")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetConsensus} currency={quoteCurrency!} />
+                <Amount value={data.priceTarget.targetConsensus} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetConsensus, quoteCurrency)} />
               </Text>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
@@ -113,7 +114,7 @@ const HoldingAnalystRatings: React.FC<HoldingAnalystRatingsProps> = ({
                 {t("target-high")}
               </Text>
               <Text className="font-mono text-base font-semibold text-foreground">
-                <Amount value={data.priceTarget.targetHigh} currency={quoteCurrency!} />
+                <Amount value={data.priceTarget.targetHigh} currency={quoteCurrency!} {...unitPriceDigits(data.priceTarget.targetHigh, quoteCurrency)} />
               </Text>
             </div>
           </div>

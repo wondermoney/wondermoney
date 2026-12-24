@@ -91,6 +91,9 @@ const instanceSchema = z.object({
     passwordSignIn: z.boolean().optional(),
     // Mobile push notifications. False or absent on an older server, which needed a setting: off.
     push: z.boolean().optional(),
+    // PDF statement import, on the web only: null when the server has no model for it. Absent on
+    // an older server, and malformed, it reads as absent.
+    statementImport: z.object({}).nullable().optional().catch(undefined),
   }),
   // What to enter in Enable Banking's Control Panel to register an application for this server.
   // Null when Enable Banking is off; absent on an older server, and malformed, it reads as absent.

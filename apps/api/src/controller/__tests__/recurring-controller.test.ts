@@ -268,7 +268,7 @@ describe('recurring controller', () => {
     expect(mocked.findOne).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ deletedAt: null, recurringSeriesKey: 7, tenantKey: 1 }),
-      undefined,
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
     );
     expect(mocked.flush).toHaveBeenCalled();
   });

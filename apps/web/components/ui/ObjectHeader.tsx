@@ -129,7 +129,7 @@ export function ObjectHeader({
                   {icon}
                 </div>
               ) : null}
-              <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+              <h1 className="text-foreground text-base font-medium">
                 {title}
               </h1>
             </div>
@@ -174,7 +174,7 @@ export function ObjectHeader({
             <Amount
               value={value}
               currency={currency}
-              className="font-mono text-4xl leading-tight font-medium tracking-tight lg:text-5xl"
+              className="font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl"
             />
             {secondaryValue !== undefined && secondaryValue !== null ? (
               <Amount

@@ -23,6 +23,7 @@ import { getBudgetSpending } from '@service/budget/spending';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { listFiltersForReport } from '@service/reports/report-filters';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
+import { getSpendingVsNormalReport } from '@service/reports/spendingVsNormal.service';
 import { listTransactions } from '@service/transaction/transaction-list.service';
 import { setTransactionSplits } from '@service/transaction/transaction-split.service';
 import type { TransactionFilterInput } from '@service/transaction/transaction-total.service';
@@ -219,6 +220,36 @@ describe('report and dashboard totals equal the transaction list total', () => {
       expect(report.data.map((row) => [row.name, row.totalAmount])).toEqual([['Groceries', 120]]);
       expect(listed.amount).toBe(-120);
     });
+  });
+
+  it('spending vs normal is the list\'s net spending, pending and refunds included, whatever the merchant, tag or currency filter', async () => {
+    const extra = { currencyKey: 'USD', merchantKeys: ['999999'], tagKeys: ['999999'] };
+    const report = await getSpendingVsNormalReport(reportInput(extra), '2026-07');
+    const { categoryKeys: _all, memberCurrencyCode: _currency, merchantKeys: _merchants, tagKeys: _tags, ...applied } = listFiltersForReport(reportFilters({ includePending: 'true' }));
+    const listed = await list({ ...applied, categoryKeys: { includeUncategorized: false, keys: [scenario.groceries.categoryKey] } });
+
+    // 40 + 70 + 15 (pending) + 10 (settled in euros) - 30 (refund).
+    expect(report.data.rows.find((row) => row.name === 'Groceries')?.total).toBe(105);
+    expect(listed.amount).toBe(-105);
+    // Money out alone leaves the refund out, so it is not the figure.
+    expect(listed.moneyOut).toBe(135);
+  });
+
+  it('spending vs normal is the list with no status filter, a row with no status included and an expired one not', async () => {
+    const report = await getSpendingVsNormalReport(reportInput(), '2026-07');
+    const { statuses: _statuses, ...applied } = listFiltersForReport(reportFilters());
+    const listed = async (name: string) => {
+      const key = Number(report.data.rows.find((row) => row.name === name)?.categoryKey);
+      return (await list({ ...applied, categoryKeys: { includeUncategorized: false, keys: [key] } })).amount;
+    };
+    const total = (name: string) => report.data.rows.find((row) => row.name === name)?.total;
+
+    // 12 (no status) + 18 (no type) + 5 (own private account) + 18 (20 USD).
+    expect(total('Dining')).toBe(53);
+    expect(await listed('Dining')).toBe(-53);
+    // An expired 999 is in neither.
+    expect(total('Groceries')).toBe(105);
+    expect(await listed('Groceries')).toBe(-105);
   });
 
   describe('cash flow report', () => {

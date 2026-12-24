@@ -19,5 +19,5 @@ export function useReportMerchants(search = '') {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   })
-  return { ...query, isSearching: term !== debouncedTerm || query.isFetching }
+  return { ...query, isSearching: term !== debouncedTerm || query.isPending || query.isFetching }
 }

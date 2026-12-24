@@ -109,6 +109,7 @@ function NetWorthCalculatorContent() {
             onChange={setCashSavings}
             min={0}
             max={10000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />
@@ -119,6 +120,7 @@ function NetWorthCalculatorContent() {
             onChange={setInvestments}
             min={0}
             max={10000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />
@@ -129,6 +131,7 @@ function NetWorthCalculatorContent() {
             onChange={setRealEstate}
             min={0}
             max={10000000}
+            kind="amount"
             step={5000}
             prefix={"\u20AC"}
           />
@@ -139,6 +142,7 @@ function NetWorthCalculatorContent() {
             onChange={setVehicles}
             min={0}
             max={1000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />
@@ -149,6 +153,7 @@ function NetWorthCalculatorContent() {
             onChange={setOtherAssets}
             min={0}
             max={10000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />
@@ -166,6 +171,7 @@ function NetWorthCalculatorContent() {
             onChange={setMortgage}
             min={0}
             max={10000000}
+            kind="amount"
             step={5000}
             prefix={"\u20AC"}
           />
@@ -176,6 +182,7 @@ function NetWorthCalculatorContent() {
             onChange={setStudentLoans}
             min={0}
             max={1000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />
@@ -186,6 +193,7 @@ function NetWorthCalculatorContent() {
             onChange={setCreditCardDebt}
             min={0}
             max={500000}
+            kind="amount"
             step={100}
             prefix={"\u20AC"}
           />
@@ -196,6 +204,7 @@ function NetWorthCalculatorContent() {
             onChange={setOtherDebt}
             min={0}
             max={5000000}
+            kind="amount"
             step={500}
             prefix={"\u20AC"}
           />

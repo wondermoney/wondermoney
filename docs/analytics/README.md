@@ -16,6 +16,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |
 | Statement import failure diagnostics | Failed request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
+| Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
 
@@ -90,10 +91,31 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   omit these properties: the breakdown keeps them as `legacy_or_other` / `unavailable`, never
   retroactively attributes them. `unknown` means a new producer could not classify the failure.
   A rejected PUT is `storage` when its HTTP status is known; opaque native failures remain
-  `unknown`, since they do not prove a network cause. API 5xx responses also remain `unknown`.
+  `unknown`, since they do not prove a network cause. API 5xx responses were `unknown` too until
+  the release with #1698, and are `server_error` from it on.
   The new fields reach production only with the web deployment and installed mobile version;
   no historical backfill or new server events are implied. These opt-out-aware client counts
   measure failed attempts, not distinct imports or people; no session identifier is sent.
+- **Why imports fail (#1698).** `import_committed` carries `failed_rows` (a range) and
+  `failure_class` when `result` is `partial`: the breakdown is
+  [`import-partial.sql`](import-partial.sql). Imports committed before the release that adds them
+  have neither, shown as `unavailable`. An import stopped part way because its starter lost access
+  to an account now counts as `partial` with `account_access`; before, it counted as `succeeded`
+  when no row had failed.
+- **Every stop has a reason (#1698).** From the web and mobile releases with #1698, each way an
+  import can stop sends one `import_failed` with the step that failed and a `reason`, portfolio
+  imports included; `unknown` means the cause is not known. An API older than #1698 (a self-hosted
+  server behind its apps) refuses every unreadable file with a plain `bad_request`, so its failed
+  previews are `unknown` too, not `unreadable`. The same stop is sent once until
+  something goes through, so failures are lower for the same trouble than before. `import_mapped`
+  moved too: a statement import sends it once the file has been read, not when it is handed over,
+  so `mapped` drops by the files that cannot be read. Compare across that release with care; an
+  installed app keeps the old meaning until it is updated.
+- **Failures the apps never see** are in the API and worker logs, not PostHog, as fixed fields:
+  `Import file could not be read` (`format`, `failureClass`, one of the `import_failed` reasons),
+  `Import commit did not write every row` (`format`, `failureClass`, `failedRows`, `outcome`), and
+  `Uncommitted imports deleted`, one line per `format` and last `status` with a `count`, written
+  by the daily sweep of expired imports and, for portfolio imports, the daily retention purge.
 
 ## Changing it
 

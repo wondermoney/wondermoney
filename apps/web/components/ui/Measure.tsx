@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
  * shared with its neighbours. The track is the plan, the fill is spending
  * within it, a dark tick marks where the plan ends, and spending past it is
  * hatched. The hatching and the tick are the non-colour cues; the over-plan
- * amount is always printed beside it as well.
+ * amount is always printed beside it as well. Without a shared scale each
+ * amount fills its own plan, and the tick shows only where the plan was passed.
  */
 export function Measure({
   spent,
@@ -17,12 +18,17 @@ export function Measure({
 }: {
   spent: number;
   planned: number;
-  scaleMax: number;
+  /** The largest plan or spend among its neighbours; absent for its own scale. */
+  scaleMax?: number;
   /** Read out in place of the drawing. */
   label: string;
   className?: string;
 }) {
-  const { plan, fill, over } = measureGeometry(spent, planned, scaleMax);
+  const { plan, fill, over } = measureGeometry(
+    spent,
+    planned,
+    scaleMax ?? Math.max(spent, planned),
+  );
 
   return (
     <span
@@ -45,7 +51,7 @@ export function Measure({
           style={{ left: `${plan}%`, width: `${over}%` }}
         />
       ) : null}
-      {plan > 0 ? (
+      {plan > 0 && (scaleMax !== undefined || over > 0) ? (
         <span
           className="bg-foreground absolute -inset-y-1 w-0.5 -translate-x-1/2"
           style={{ left: `${plan}%` }}

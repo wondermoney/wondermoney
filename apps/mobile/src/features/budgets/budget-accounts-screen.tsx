@@ -18,7 +18,7 @@ import type { BudgetAccountsWriteFailure } from './use-budget-accounts-mutation'
 export type BudgetAccountOption = Readonly<{ id: number; name: string | null }>
 
 export type BudgetAccountsScreenProps = Readonly<{
-  status: 'loading' | 'error' | 'ready'
+  status: 'loading' | 'error' | 'not-found' | 'ready'
   accounts: readonly BudgetAccountOption[]
   linkedIds: readonly number[]
   pending: boolean
@@ -34,6 +34,7 @@ export function BudgetAccountsScreen(props: BudgetAccountsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (props.status === 'loading') return <BudgetLoading label={t('budgetAccounts.loading')} palette={palette} />
+  if (props.status === 'not-found') return <BudgetFailure title={t('budgetMonth.notFoundTitle')} message={t('budgetMonth.notFoundMessage')} onBack={props.onBack} palette={palette} />
   if (props.status === 'error') return <BudgetFailure title={t('budgetAccounts.errorTitle')} message={t('budgetAccounts.errorMessage')} onRetry={props.onRefresh} onBack={props.onBack} palette={palette} />
   return <BudgetAccountsForm key={props.linkedIds.join(',')} {...props} palette={palette} />
 }

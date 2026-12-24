@@ -7,8 +7,7 @@ import { initMobileI18n } from '@/lib/i18n'
 import { NetWorthHistoryReportRoute } from './net-worth-history-report-route'
 
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { value: unknown } }) => React.ReactNode }) => props.children({ points: { value: [] } }),
-  Line: () => null,
+  CartesianChart: () => null,
 }))
 
 const mockReplace = jest.fn()
@@ -48,13 +47,13 @@ describe('NetWorthHistoryReportRoute', () => {
 
   it('maps a loaded response into the screen', async () => {
     const view = await renderRoute()
-    expect(view.getByLabelText('Assets, €1,500.00')).toBeTruthy()
+    expect(view.getByText('€1,500.00')).toBeTruthy()
   })
 
   it('labels amounts with the currency the report names, not the first account owner\'s', async () => {
     mockQuery = { ...mockQuery, data: { ...responseData, currencyCode: 'GBP' } }
     const view = await renderRoute()
-    expect(view.getByLabelText('Assets, £1,500.00')).toBeTruthy()
+    expect(view.getByText('£1,500.00')).toBeTruthy()
     expect(view.queryAllByText(/\$/)).toHaveLength(0)
   })
 
@@ -62,7 +61,7 @@ describe('NetWorthHistoryReportRoute', () => {
     const { currencyCode: _named, ...unnamed } = responseData
     mockQuery = { ...mockQuery, data: unnamed }
     const view = await renderRoute()
-    expect(view.getByLabelText('Assets, 1,500.00')).toBeTruthy()
+    expect(view.getByText('1,500.00')).toBeTruthy()
   })
 
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {

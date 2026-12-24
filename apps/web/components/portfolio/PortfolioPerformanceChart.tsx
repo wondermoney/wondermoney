@@ -7,7 +7,8 @@ import { ReferenceDot } from "recharts";
 import { Amount } from "@/components/ui/Amount";
 import { type ChartConfig, ChartTooltip } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
-import { Spinner } from "@/components/ui/Spinner";
+import { LEAD_CHART_CLASS } from "@/components/ui/PageLead";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
 import usePortfolioPerformance, {
   type PortfolioPerformanceReadinessStatus,
@@ -50,7 +51,7 @@ function buildRoundedTicks(minValue: number, maxValue: number) {
 
   const min = Math.min(minValue, maxValue);
   const max = Math.max(minValue, maxValue);
-  const step = getNiceStep(max / 6 || 1);
+  const step = getNiceStep(max / 4 || 1);
   const lower = min >= 0 ? 0 : Math.floor(min / step) * step;
   const upper = max <= 0 ? 0 : Math.ceil(max / step) * step;
   const finalUpper = upper === lower ? upper + step : upper;
@@ -76,6 +77,7 @@ interface PortfolioPerformanceChartProps {
   memberKeys?: string[];
 }
 
+/** What the portfolio was worth each day of the period, sized for a page's lead. */
 const PortfolioPerformanceChart: React.FC<PortfolioPerformanceChartProps> = ({
   portfolioId,
   period,
@@ -142,20 +144,10 @@ const PortfolioPerformanceChart: React.FC<PortfolioPerformanceChartProps> = ({
     if (!chartData.length) return undefined;
 
     const baseTickCount =
-      period === "1M"
-        ? 4
-        : period === "3M"
-          ? 5
-          : period === "6M"
-            ? 6
-            : period === "YTD"
-              ? 6
-              : period === "1Y"
-                ? 7
-                : 8;
+      4;
 
     return Math.min(chartData.length, baseTickCount);
-  }, [chartData.length, period]);
+  }, [chartData.length]);
 
   const xTicks = useMemo(() => {
     if (!chartData.length || !xTickCount) return undefined;
@@ -232,31 +224,30 @@ const PortfolioPerformanceChart: React.FC<PortfolioPerformanceChartProps> = ({
   };
 
   return (
-    <div className="py-1">
+    <div>
       {isLoading ? (
-        <div className="flex h-[300px] items-center justify-center">
-          <Spinner />
-        </div>
+        <Skeleton className={LEAD_CHART_CLASS} aria-hidden="true" />
       ) : !shouldShowChart ? (
-        <div className="flex h-[300px] items-center justify-center px-6 text-center">
-          <div className="max-w-sm space-y-2">
-            <p className="text-muted-foreground text-sm">{statusCopy}</p>
-          </div>
-        </div>
+        <p className="text-muted-foreground max-w-prose text-sm">
+          {statusCopy}
+        </p>
       ) : (
         <div className="space-y-2">
-          <div className="h-[300px]">
+          <div className={LEAD_CHART_CLASS}>
             <AreaLineChartBase
               data={chartData}
               xKey="x"
               series={[{ key: "portfolio", type: "area" }]}
               config={chartConfig}
-              className="h-full"
+              className="aspect-auto h-full w-full"
               xFormatter={(value) =>
                 formatChartDate(value as string | number | Date)
               }
               yFormatter={(value) =>
-                formatCurrency(value, currency, { maximumFractionDigits: 0 })
+                formatCurrency(value, currency, {
+                  maximumFractionDigits: 1,
+                  notation: "compact",
+                })
               }
               xTickCount={xTickCount}
               xTicks={xTicks}

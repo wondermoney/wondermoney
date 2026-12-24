@@ -14,7 +14,9 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
+import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import { Button } from "@/components/ui/button";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import {
   SimpleTable,
   TableBody,
@@ -26,18 +28,15 @@ import {
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { Link } from "@/i18n/navigation";
 import useAccounts from "@/lib/api/account/useAccounts";
-import useCategories from "@/lib/api/category/useCategories";
 import useBudgetVsActual, {
   getBudgetVsActual,
 } from "@/lib/api/reports/budgetVsActual";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import type { BudgetVsActualRow } from "@/lib/api/reports/types";
 import { cn } from "@/lib/utils";
-import {
-  getAllCategories,
-  getCategoryTranslationKey,
-} from "@/lib/utils/categories";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+
+import { useReportCategories } from "./useReportCategories";
 
 function sortByPercentUsedDesc(a: BudgetVsActualRow, b: BudgetVsActualRow) {
   return b.percentUsed - a.percentUsed;
@@ -51,29 +50,12 @@ export function BudgetVsActualReport() {
   const { filters } = useReportFilters();
   const { data, isLoading, error, refetch } = useBudgetVsActual(filters);
   const { data: accountsData } = useAccounts();
-  const { data: categoriesData } = useCategories();
 
   const hasAccounts = accountsData
     ? accountsData.accounts.length > 0
     : undefined;
 
-  const categoryByKey = useMemo(
-    () =>
-      new Map(
-        getAllCategories(categoriesData?.categories ?? []).map((category) => [
-          category.key.toString(),
-          category,
-        ]),
-      ),
-    [categoriesData],
-  );
-
-  const getCategoryName = (row: BudgetVsActualRow) => {
-    const category = categoryByKey.get(row.categoryKey);
-    return category?.isSystemCategory
-      ? tRoot(getCategoryTranslationKey(category.name))
-      : row.name;
-  };
+  const { nameOf, tileOf } = useReportCategories();
 
   // The budgeted amounts are in the budget's currency, and the API reports the actual spending in
   // it too, whoever views the report; it names that currency in `completeness`.
@@ -177,7 +159,7 @@ export function BudgetVsActualReport() {
       data-testid="budget-vs-actual-report"
     >
       <div className="overflow-x-auto">
-        <SimpleTable mobileCards>
+        <SimpleTable mobileCards className={REPORT_TABLE_CLASS}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("category")}</TableHead>
@@ -194,21 +176,11 @@ export function BudgetVsActualReport() {
               return (
                 <TableRow
                   key={row.categoryKey}
-                  className={cn(
-                    "transition-colors",
-                    // The "Over budget" word carries the state; the 4px red
-                    // side stripe on top of it was a third, louder signal.
-                    isOverBudget && "bg-destructive/5",
-                  )}
                 >
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="inline-block size-2 rounded-full"
-                        style={{ backgroundColor: row.color }}
-                        aria-hidden="true"
-                      />
-                      <span>{getCategoryName(row)}</span>
+                      <CategoryTile category={tileOf(row)} size="sm" />
+                      <span>{nameOf(row)}</span>
                       {isOverBudget && (
                         <span className="text-destructive-text text-xs font-medium">
                           {t("overBudget")}

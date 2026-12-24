@@ -18,6 +18,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { accountActor, assertTransactionWritable, onlyWritableTransactions } from '@service/account/account-access';
 import { convertAtLatestRate, loadRateTable, rateScope } from '@service/currency/exchange-rate';
+import { liveGroupSettlementSql, liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import {
   addMonthsClamped,
   buildAmortizationSchedule,
@@ -28,6 +29,7 @@ import {
   scheduledLoanPaymentDate,
 } from '@service/loan/amortization-schedule';
 import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
+import { keepLoanBalancesCovered, principalExceeded } from '@service/loan/loan-balance-guard';
 import {
   calculateLoanProgress,
   calculateNextPaymentDate,
@@ -36,9 +38,10 @@ import {
   exceedsRepaymentLimit,
   validateRepaymentAllocation,
 } from '@service/loan/loan-calculation.service';
+import { isLoanRepayment, isLoanRepaymentSql } from '@service/loan/loan-link';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
 import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matching.service';
-import { fundingSettlementAmount, repaymentFitsTransaction, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
+import { fundingSettlementAmount, repaymentApplies, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
@@ -64,6 +67,9 @@ import {
   updateLoanSchema,
 } from '@validators/loan';
 import { zParse } from '@validators/parser';
+
+/** Hiding a transaction never takes it off its loan. Who may see its account still applies. */
+const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
 
 interface LoanPatchInput {
   amortizationMethod?: LoanAmortizationMethod;
@@ -94,7 +100,7 @@ export function assertAllocationWithinTransactionAmount(totalPaymentAmount: numb
 
 export function assertPrincipalWithinOutstanding(principalAmount: number, outstandingPrincipal: number) {
   if (exceedsRepaymentLimit(principalAmount, outstandingPrincipal)) {
-    throw new BadRequestError('principalAmount exceeds outstanding principal');
+    throw principalExceeded();
   }
 }
 
@@ -153,7 +159,7 @@ export async function createLoanAdjustment(req: Request, res: Response) {
     if (!loan) return null;
     assertLoanActive(loan);
     const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
-    await em.persist(adjustment).flush();
+    await keepLoanBalancesCovered(em, [loan], () => em.persist(adjustment).flush());
     return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), undefined, em) };
   });
   return saved ? res.status(201).json(saved) : res.sendStatus(404);
@@ -187,7 +193,8 @@ export async function deleteLoan(req: Request, res: Response) {
     const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
     if (!loan) return false;
     const [repayments, adjustments, ratePeriods] = await Promise.all([
-      em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+      // Every link, whatever its transaction: hidden, or on an account this member cannot see.
+      em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }, { filters: false }),
       em.find(LoanAdjustment, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
       em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
     ]);
@@ -203,13 +210,18 @@ export async function deleteLoan(req: Request, res: Response) {
 export async function deleteLoanAdjustment(req: Request, res: Response) {
   const { params: { adjustmentId, loanId } } = await zParse(deleteLoanAdjustmentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  const adjustment = await DI.em.findOne(LoanAdjustment, { deletedAt: undefined, loanAdjustmentKey: adjustmentId, loanKey: loan, tenantKey: tenant });
-  if (!adjustment) return res.sendStatus(404);
-  adjustment.deletedAt = new Date();
-  await DI.em.persist(adjustment).flush();
-  return res.status(200).json({ outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date()) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    const adjustment = await em.findOne(LoanAdjustment, { deletedAt: undefined, loanAdjustmentKey: adjustmentId, loanKey: loan, tenantKey: tenant });
+    if (!adjustment) return null;
+    await keepLoanBalancesCovered(em, [loan], () => {
+      adjustment.deletedAt = new Date();
+      return em.persist(adjustment).flush();
+    });
+    return { outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), undefined, em) };
+  });
+  return saved ? res.status(200).json(saved) : res.sendStatus(404);
 }
 
 export async function deleteLoanRatePeriod(req: Request, res: Response) {
@@ -227,15 +239,21 @@ export async function deleteLoanRatePeriod(req: Request, res: Response) {
 export async function deleteLoanRepayment(req: Request, res: Response) {
   const { params: { loanId, repaymentLinkId } } = await zParse(deleteLoanRepaymentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  const repayment = await DI.em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant });
-  if (!repayment) return res.sendStatus(404);
-  // A repayment splits its transaction into principal, interest and fees: a change to that transaction.
-  await assertTransactionWritable(DI.em, repayment.transactionKey.transactionKey, accountActor(req));
-  repayment.deletedAt = new Date();
-  await DI.em.persist(repayment).flush();
-  return res.sendStatus(204);
+  const removed = await DI.em.transactional(async (em) => {
+    // A deleted loan's too: an earlier version could leave the link behind.
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { deleted: true, em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return false;
+    const repayment = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, HIDDEN_TOO);
+    if (!repayment) return false;
+    // A repayment splits its transaction into principal, interest and fees: a change to that transaction.
+    await assertTransactionWritable(em, repayment.transactionKey.transactionKey, accountActor(req));
+    await keepLoanBalancesCovered(em, [loan], () => {
+      repayment.deletedAt = new Date();
+      return em.persist(repayment).flush();
+    });
+    return true;
+  });
+  return res.sendStatus(removed ? 204 : 404);
 }
 
 export async function getLoan(req: Request, res: Response) {
@@ -408,13 +426,12 @@ export async function linkLoanRepayment(req: Request, res: Response) {
     const transaction = await lockOwnedOutflowTransaction(em, transactionKey, tenant);
     if (!transaction) return null;
     await assertTransactionWritable(em, transaction.transactionKey, accountActor(req));
-    const duplicate = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction });
-    if (duplicate) throw new ConflictError('Repayment already linked');
+    if (await isLoanRepayment(em, transaction)) throw new ConflictError('Repayment already linked');
     if (await isSplit(em, transaction)) throw new ConflictError('A split transaction cannot be linked as a loan repayment', ERROR_CODE.TRANSACTION_IS_SPLIT);
-    if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }) > 0) {
+    if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }, HIDDEN_TOO) > 0) {
       throw new ConflictError('Remove the reimbursement before linking the transaction as a loan repayment');
     }
-    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }) > 0) {
+    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, expenseGroupKey: { deletedAt: null }, tenantKey: tenant, transactionKey: transaction }) > 0) {
       throw new ConflictError('Remove the expense group settlement before linking the transaction as a loan repayment', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
     }
 
@@ -435,7 +452,7 @@ export async function linkLoanRepayment(req: Request, res: Response) {
       totalPaymentAmount: body.totalPaymentAmount,
       transactionKey: transaction,
     } as RequiredEntityData<LoanRepaymentLink>);
-    await em.persist(repayment).flush();
+    await keepLoanBalancesCovered(em, [loan], () => em.persist(repayment).flush());
     return serializeWrittenRepayment(repayment, transaction, loan);
   });
   return saved ? res.status(201).json({ repayment: saved }) : res.sendStatus(404);
@@ -475,17 +492,12 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       }] : []),
     ],
     deletedAt: undefined,
+    [raw((alias) => `not ${isLoanRepaymentSql(alias)}`)]: true,
     [raw((alias) => `not exists (
       select 1 from "expense_group_settlement" as settlement
       where settlement."transaction_key" = "${alias}"."transaction_key"
         and settlement."tenant_key" = "${alias}"."tenant_key"
-        and settlement."deleted_at" is null
-    )`)]: true,
-    [raw((alias) => `not exists (
-      select 1 from "loan_repayment_link" as link
-      where link."transaction_key" = "${alias}"."transaction_key"
-        and link."tenant_key" = "${alias}"."tenant_key"
-        and link."deleted_at" is null
+        and ${liveGroupSettlementSql('settlement')}
     )`)]: true,
     [raw((alias) => `not exists (
       select 1 from "transaction_reimbursement" as reimbursement
@@ -497,7 +509,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       select 1 from "transaction_split" as split
       where split."transaction_key" = "${alias}"."transaction_key"
         and split."tenant_key" = "${alias}"."tenant_key"
-        and split."deleted_at" is null
+        and ${liveSplitLineSql('split')}
     )`)]: true,
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
@@ -576,7 +588,7 @@ export async function listLoanRepayments(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, { populate: ['transactionKey'] });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, { ...HIDDEN_TOO, populate: ['transactionKey'] });
   return res.json({ repayments: repayments.map((repayment) => serializeRepayment(repayment, repayment.transactionKey, loan)) });
 }
 
@@ -598,7 +610,8 @@ export async function updateLoan(req: Request, res: Response) {
       const currency = await em.findOne(Currency, { currencyKey: body.currencyKey });
       if (!currency) throw new BadRequestError('Currency not found');
       const history = { deletedAt: null, loanKey: loan, tenantKey: tenant };
-      if (await em.count(LoanRepaymentLink, history) || await em.count(LoanAdjustment, history)) {
+      // Every repayment counts, also one this member cannot see: the refusal says only that there is history.
+      if (await em.count(LoanRepaymentLink, history, { filters: false }) || await em.count(LoanAdjustment, history)) {
         throw new ConflictError('Currency cannot change while the loan has repayments or adjustments');
       }
       patch['currencyKey'] = currency;
@@ -606,8 +619,12 @@ export async function updateLoan(req: Request, res: Response) {
     if (body.securedAssetKey !== undefined) {
       patch['securedAssetKey'] = body.securedAssetKey === null ? null : await findSecurableAsset(em, loanViewer(appuser, tenant), body.securedAssetKey);
     }
-    em.assign(loan, patch, { ignoreUndefined: true });
-    await em.persist(loan).flush();
+    const save = () => {
+      em.assign(loan, patch, { ignoreUndefined: true });
+      return em.persist(loan).flush();
+    };
+    const movesBalance = body.openingBalanceDate !== undefined || body.openingPrincipalBalance !== undefined;
+    await (movesBalance ? keepLoanBalancesCovered(em, [loan], save) : save());
     await em.populate(loan, ['currencyKey']);
     return loan;
   });
@@ -618,17 +635,22 @@ export async function updateLoan(req: Request, res: Response) {
 export async function updateLoanAdjustment(req: Request, res: Response) {
   const { body, params: { adjustmentId, loanId } } = await zParse(updateLoanAdjustmentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  const adjustment = await DI.em.findOne(LoanAdjustment, { deletedAt: undefined, loanAdjustmentKey: adjustmentId, loanKey: loan, tenantKey: tenant });
-  if (!adjustment) return res.sendStatus(404);
-  const type = body.type ?? adjustment.type;
-  const amount = body.amount ?? adjustment.amount;
-  if (type === LoanAdjustmentType.BALANCE_CORRECTION ? amount < 0 : amount <= 0) throw new BadRequestError('Invalid adjustment amount');
-  DI.em.assign(adjustment, body);
-  await DI.em.persist(adjustment).flush();
-  return res.json({ adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date()) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    const adjustment = await em.findOne(LoanAdjustment, { deletedAt: undefined, loanAdjustmentKey: adjustmentId, loanKey: loan, tenantKey: tenant });
+    if (!adjustment) return null;
+    const type = body.type ?? adjustment.type;
+    const amount = body.amount ?? adjustment.amount;
+    if (type === LoanAdjustmentType.BALANCE_CORRECTION ? amount < 0 : amount <= 0) throw new BadRequestError('Invalid adjustment amount');
+    await keepLoanBalancesCovered(em, [loan], () => {
+      em.assign(adjustment, body);
+      return em.persist(adjustment).flush();
+    });
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), undefined, em) };
+  });
+  return saved ? res.json(saved) : res.sendStatus(404);
 }
 
 export async function updateLoanRatePeriod(req: Request, res: Response) {
@@ -657,17 +679,18 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
     if (!loan) return null;
     assertLoanActive(loan);
-    const existing = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
+    const existing = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { ...HIDDEN_TOO, populate: ['loanKey', 'transactionKey'] });
     if (!existing) return null;
     await assertTransactionWritable(em, existing.transactionKey.transactionKey, accountActor(req));
     // Amount edits take the same lock. Read the amount and allocation after acquiring it.
-    const transaction = await em.refresh(existing.transactionKey, { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE, strategy: LoadStrategy.SELECT_IN });
+    const transaction = await em.refresh(existing.transactionKey, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, strategy: LoadStrategy.SELECT_IN });
     if (!transaction) return null;
-    const repayment = await em.refresh(existing);
+    const repayment = await em.refresh(existing, HIDDEN_TOO);
     if (!repayment || repayment.deletedAt) return null;
     if (fundingSettlementAmount(transaction) >= 0) {
       throw new BadRequestError('Repayment transaction is no longer an outflow');
     }
+    const savesAllocation = [body.feeAmount, body.interestAmount, body.principalAmount, body.totalPaymentAmount].some((amount) => amount !== undefined);
     const mergedAllocation = {
       feeAmount: body.feeAmount ?? repayment.feeAmount,
       interestAmount: body.interestAmount ?? repayment.interestAmount,
@@ -677,11 +700,18 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     const validation = validateRepaymentAllocation(mergedAllocation);
     if (!validation.valid) throw new BadRequestError(validation.reason);
     assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey));
-    const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentDateOf(repayment, transaction), repayment, em);
-    assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
-    em.assign(repayment, body);
-    repayment.linkedByAppuserKey = appuser;
-    await em.persist(repayment).flush();
+    // Lowering the principal of a loan already overpaid is a correction, whatever the balance.
+    if (mergedAllocation.principalAmount > repayment.principalAmount) {
+      const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentDateOf(repayment, transaction), repayment, em);
+      assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
+    }
+    await keepLoanBalancesCovered(em, [loan], () => {
+      em.assign(repayment, body);
+      // Saving the split, changed or not, is the review: it counts again, and is refused if it still doesn't fit.
+      if (savesAllocation) repayment.needsReview = false;
+      repayment.linkedByAppuserKey = appuser;
+      return em.persist(repayment).flush();
+    });
     return serializeWrittenRepayment(repayment, transaction, loan);
   });
   return saved ? res.json({ repayment: saved }) : res.sendStatus(404);
@@ -803,9 +833,9 @@ async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, te
     const loan = loansByKey.get(repayment.loanKey.loanKey);
     if (!loan) continue;
     const transaction = repayment.transactionKey;
-    const valid = repaymentFitsTransaction(repayment, transaction, loan);
-    if (repayment.needsReview || !valid) repaymentsNeedingReviewCount++;
-    if (!valid || !isPostedStatusName(transaction.transactionStatusKey?.name)) continue;
+    const applies = repaymentApplies(repayment, transaction, loan);
+    if (!applies) repaymentsNeedingReviewCount++;
+    if (!applies || !isPostedStatusName(transaction.transactionStatusKey?.name)) continue;
     const date = repaymentDateOf(repayment, transaction);
     if (date >= startOfMonth && (repayment.interestAmount > 0 || repayment.feeAmount > 0)) {
       costs.push({ date, fee: repayment.feeAmount, from: loan.currencyKey.code, interest: repayment.interestAmount });
@@ -903,11 +933,11 @@ async function loadOwnedLoan(
   loanId: number,
   appuser: Appuser,
   tenant: Tenant,
-  { em = DI.em, lockMode }: { em?: EntityManager; lockMode?: LockMode.PESSIMISTIC_WRITE } = {},
+  { deleted = false, em = DI.em, lockMode }: { deleted?: boolean; em?: EntityManager; lockMode?: LockMode.PESSIMISTIC_WRITE } = {},
 ) {
   return em.findOne(
     Loan,
-    { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant },
+    { ...(deleted ? {} : { deletedAt: undefined }), loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant },
     // Lock just the loan row so writes to unrelated accounts can proceed.
     lockMode ? { lockMode } : { populate: ['currencyKey'] },
   );
@@ -946,7 +976,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     interestAmount: repayment.interestAmount,
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
     maximumPaymentAmount: repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey),
-    needsReview: repayment.needsReview || !repaymentFitsTransaction(repayment, transaction, loan),
+    needsReview: !repaymentApplies(repayment, transaction, loan),
     notes: repayment.notes ?? null,
     paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,

@@ -102,7 +102,7 @@ jobs:
               echo "branch=bot/landing-offers-refresh"
               echo "title=chore(landing): refresh the electricity offers"
               # The formulas of the indexed offers are checked against each new export's prices.
-              echo "tests=electricityOffers indexedPricing"
+              echo "tests=electricityOffers indexedPricing ElectricityTariffComparison"
             } >> "$GITHUB_OUTPUT"
           elif [ "$set" = ppr ]; then
             {
@@ -116,14 +116,14 @@ jobs:
               echo "scripts=build-omie-prices"
               echo "branch=bot/landing-omie-refresh"
               echo "title=chore(landing): refresh the OMIE prices"
-              echo "tests=indexedPricing omiePrices"
+              echo "tests=indexedPricing omiePrices ElectricityTariffComparison"
             } >> "$GITHUB_OUTPUT"
           else
             {
               echo "scripts=build-euribor build-deposit-rates build-electricity-prices build-fuel-prices build-fuel-stations build-gold-price build-savings-certificates-rate"
               echo "branch=bot/landing-data-refresh"
               echo "title=chore(landing): refresh the market-data snapshots"
-              echo "tests=euribor depositRate electricity fuel termDeposit TermDeposit rateRevision gold CheapestStations savingsCertificates SavingsCertificates"
+              echo "tests=euribor depositRate electricity fuel termDeposit TermDeposit rateRevision gold CheapestStations savingsCertificates SavingsCertificates TripCost"
             } >> "$GITHUB_OUTPUT"
           fi
           echo "set=$set" >> "$GITHUB_OUTPUT"
@@ -192,7 +192,8 @@ jobs:
           repo="$GITHUB_REPOSITORY"
 
           # As-of dates and the latest period, old (develop) and new (working tree), per module.
-          field() { grep -m1 -E "^[[:space:]]*$2:" | sed -E 's/^[^"]*"([^"]*)".*/\1/'; }
+          # Reads to the end: leaving at the first match would kill `git show` (SIGPIPE, exit 141).
+          field() { awk -F'"' -v key="$2" '!seen && $0 ~ "^[[:space:]]*" key ":" { print $2; seen = 1 }'; }
           summary="| Data | Latest period | Source updated or retrieved |"$'\n'"|---|---|---|"$'\n'
           row() { # label file period-field date-field
             local file="$DATA_DIR/$2" old_p new_p old_d new_d

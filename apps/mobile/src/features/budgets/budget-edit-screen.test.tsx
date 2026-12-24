@@ -13,7 +13,9 @@ const model: BudgetEditModel = { id: 7, name: 'Household plan', description: 'Sh
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof BudgetEditScreen>> = {}) => {
   const i18n = await initMobileI18n('en')
   const props: React.ComponentProps<typeof BudgetEditScreen> = { state: { status: 'loaded', model }, onBack: jest.fn(), onRetry: jest.fn(), onSaveMetadata: jest.fn().mockResolvedValue(undefined), pending: false, ...overrides }
-  return { props, view: await render(<I18nextProvider i18n={i18n}><BudgetEditScreen {...props} /></I18nextProvider>) }
+  const editor = (next: Partial<React.ComponentProps<typeof BudgetEditScreen>> = {}) => <I18nextProvider i18n={i18n}><BudgetEditScreen {...props} {...next} /></I18nextProvider>
+  const view = await render(editor())
+  return { props, view, rerender: (next: Partial<React.ComponentProps<typeof BudgetEditScreen>>) => view.rerender(editor(next)) }
 }
 
 describe('budget metadata editor', () => {
@@ -26,9 +28,19 @@ describe('budget metadata editor', () => {
     expect(view.getByLabelText('Description').props.maxLength).toBe(500)
     await fireEvent.changeText(view.getByLabelText('Name'), ' Home plan ')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Home plan', description: 'Shared spending' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Home plan' }))
     expect(view.getByLabelText('Name')).toHaveDisplayValue('Home plan')
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
+  })
+
+  it('saves a renamed budget without overwriting an untouched description changed elsewhere', async () => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view, rerender } = await renderEditor({ onSaveMetadata: save })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'My new name')
+    await rerender({ state: { status: 'loaded', model: { ...model, description: 'Updated elsewhere' } } })
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+
+    expect(save.mock.calls).toEqual([[{ name: 'My new name' }]])
   })
 
   it('saves the carry-overspending switch with the details, only when it changed', async () => {
@@ -39,7 +51,7 @@ describe('budget metadata editor', () => {
     expect(view.getByText(/only unspent money rolls over/)).toBeOnTheScreen()
     await fireEvent(toggle, 'valueChange', false)
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Household plan', description: 'Shared spending', rolloverCarriesOverspend: false }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ rolloverCarriesOverspend: false }))
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
   })
 
@@ -52,7 +64,7 @@ describe('budget metadata editor', () => {
     expect(days.at(-1)?.props.accessibilityLabel).toBe('Day 28')
     await fireEvent.press(view.getByRole('radio', { name: 'Day 25' }))
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Household plan', description: 'Shared spending', periodStartDay: 25 }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ periodStartDay: 25 }))
     await waitFor(() => expect(view.getByRole('button', { name: 'Save details' }).props.accessibilityState.disabled).toBe(true))
   })
 
@@ -97,6 +109,15 @@ describe('budget metadata editor', () => {
     expect(view.getByRole('alert')).toHaveTextContent(/previously loaded budget details/i)
     expect(view.queryByRole('checkbox')).not.toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /account/i })).not.toBeOnTheScreen()
+  })
+
+  it('can retry stale budget details while keeping an unsaved draft', async () => {
+    const onRetry = jest.fn()
+    const { view } = await renderEditor({ state: { status: 'refresh-error', model }, onRetry })
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Unsaved name')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(view.getByLabelText('Name').props.value).toBe('Unsaved name')
   })
 
   describe('delete budget', () => {

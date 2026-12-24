@@ -54,7 +54,10 @@ vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({
 
 afterEach(cleanup);
 
-function renderCard(onApply = vi.fn(async (_updates: { amount: number; categoryKey: number }[]) => {})) {
+function renderCard(
+  onApply = vi.fn(async (_updates: { amount: number; categoryKey: number }[]) => {}),
+  transportRecurrency?: number,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
@@ -72,6 +75,7 @@ function renderCard(onApply = vi.fn(async (_updates: { amount: number; categoryK
             {
               budgeted: 30,
               key: 11,
+              recurrency: transportRecurrency,
               subRows: [],
             },
           ]}
@@ -101,5 +105,20 @@ test("Apply sends one category, and Apply all sends every suggested category", a
   assert.deepEqual(onApply.mock.calls[1]?.[0], [
     { amount: 105, categoryKey: 10 },
     { amount: 40, categoryKey: 11 },
+  ]);
+});
+
+test("a category that is not monthly is offered, applied and applied with all as the same yearly total", async () => {
+  const onApply = renderCard(undefined, 1);
+
+  assert.ok(screen.getByText("Current: €30.00 a year"));
+  assert.ok(screen.getByText(/€480\.00 a year \(€40\.00 a month\)/));
+  await userEvent.click(screen.getAllByRole("button", { name: enMessages["budget-suggestions-apply"] })[1]!);
+  assert.deepEqual(onApply.mock.calls[0]?.[0], [{ amount: 480, categoryKey: 11 }]);
+
+  await userEvent.click(screen.getByRole("button", { name: enMessages["budget-suggestions-apply-all"] }));
+  assert.deepEqual(onApply.mock.calls[1]?.[0], [
+    { amount: 105, categoryKey: 10 },
+    { amount: 480, categoryKey: 11 },
   ]);
 });

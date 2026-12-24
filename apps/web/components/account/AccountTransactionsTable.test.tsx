@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,6 +20,11 @@ import type { Transaction } from "@/lib/api/account/useTransactions";
 import commonMessages from "../../messages/en/common.json";
 import transactionsMessages from "../../messages/en/transactions.json";
 import AccountTransactionsTable from "./AccountTransactionsTable";
+
+const { editMerchant } = vi.hoisted(() => ({ editMerchant: vi.fn() }));
+vi.mock("@/lib/api/account/useEditTransactionMerchant", () => ({
+  default: () => ({ mutateAsync: editMerchant }),
+}));
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
@@ -95,7 +101,10 @@ const row = (
     fxStatus: "exact",
   }) as Transaction;
 
-function renderTable(readOnlyAccountKeys?: ReadonlySet<number>) {
+function renderTable(
+  readOnlyAccountKeys?: ReadonlySet<number>,
+  transactions = [row(1, 3, "Groceries"), row(2, 4, "Rent")],
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, enabled: false } },
   });
@@ -106,7 +115,7 @@ function renderTable(readOnlyAccountKeys?: ReadonlySet<number>) {
         messages={{ ...commonMessages, ...transactionsMessages }}
       >
         <AccountTransactionsTable
-          transactions={[row(1, 3, "Groceries"), row(2, 4, "Rent")]}
+          transactions={transactions}
           categories={[]}
           withFilters={false}
           withPagination={false}
@@ -128,6 +137,37 @@ const tableRow = (description: string): HTMLElement => {
   assert.ok(tr, `no table row for ${description}`);
   return tr;
 };
+
+test("a completed merchant edit cannot replace the merchant on a different inspected transaction", async () => {
+  const first = {
+    transactionMerchantKey: 51,
+    name: "First merchant",
+    logoUrl: null,
+    resolvedLogoUrl: null,
+    website: "https://first.example",
+  };
+  const second = { ...first, transactionMerchantKey: 52, name: "Second merchant", website: "https://second.example" };
+  const saved = { ...first, website: "https://saved.example" };
+  let finish: (value: { transactionMerchant: typeof first }) => void = () => {};
+  editMerchant.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  renderTable(undefined, [
+    { ...row(1, 3, "Groceries"), transactionMerchantKey: first },
+    { ...row(2, 4, "Rent"), transactionMerchantKey: second },
+  ]);
+  fireEvent.click(tableRow("Groceries"));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Edit merchant details" }));
+  const website = screen.getByLabelText("Website");
+  await user.clear(website);
+  await user.type(website, saved.website);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  assert.equal(editMerchant.mock.calls.length, 1);
+  fireEvent.click(tableRow("Rent"));
+  assert.ok(screen.getByText(second.website));
+  await act(async () => finish({ transactionMerchant: saved }));
+  assert.ok(screen.getByText(second.website));
+  assert.equal(screen.queryByText(saved.website), null);
+});
 
 describe("rows of an account shared to view only", () => {
   test("every row keeps its actions when the person may change every account", () => {

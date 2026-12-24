@@ -24,8 +24,8 @@ export const handleTransactionImportJob = async (job: Job<{ correlationId?: unkn
 
 /** The daily sweep of imports in every household: expired, uncommitted ones, and the rows and files of ones committed over 7 days ago. */
 export const handleTransactionImportSweepJob = async (deps: { em?: EntityManager; logger?: Pick<Logger, 'info' | 'warn'>; now?: Date; storage?: TransactionImportSweepStorage } = {}) => {
-  const result = await sweepTransactionImportSessions({ em: deps.em ?? DI.em, now: deps.now ?? new Date(), storage: deps.storage });
   const log = deps.logger ?? logger;
+  const result = await sweepTransactionImportSessions({ em: deps.em ?? DI.em, logger: log, now: deps.now ?? new Date(), storage: deps.storage });
   log.info({ ...result, queue: 'transaction-import.sweep' }, 'Import sweep finished');
   if (result.fileErrors > 0) log.warn({ fileErrors: result.fileErrors, queue: 'transaction-import.sweep' }, 'Import sweep could not remove some uploaded files');
   return result;

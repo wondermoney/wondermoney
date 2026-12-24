@@ -1,16 +1,28 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { formatIsoDate } from '@/components/ui/date-field'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
 import { groupFixture, suggestionFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
+
+jest.mock('react-native', () => {
+  const native = jest.requireActual<typeof import('react-native')>('react-native')
+  return Object.create(native, {
+    Modal: {
+      value: ({ children, onRequestClose, visible = true }: { children: ReactNode; onRequestClose: () => void; visible?: boolean }) =>
+        visible ? <native.View {...{ testID: 'native-settlement-modal', onRequestClose }}>{children}</native.View> : null,
+    },
+  })
+})
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } }, blockAccess: jest.fn() }),
@@ -25,18 +37,21 @@ function serve() {
   })
 }
 
-async function renderScreen(prefill: SettlementPrefill | null = null) {
+async function renderScreen(prefill: SettlementPrefill | null = null, hidden = false) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
-  const view = await render(
+  const screen = (group = groupFixture) => (
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}>
-        <RecordSettlementScreen group={groupFixture} locale="en" onClose={onClose} prefill={prefill} />
-      </I18nextProvider>
-    </QueryClientProvider>,
+      <PrivacyModeProvider hidden={hidden}>
+        <I18nextProvider i18n={i18n}>
+          <RecordSettlementScreen group={group} locale="en" onClose={onClose} prefill={prefill} />
+        </I18nextProvider>
+      </PrivacyModeProvider>
+    </QueryClientProvider>
   )
-  return { view, onClose, client }
+  const view = await render(screen())
+  return { view, onClose, client, refreshGroup: (group: typeof groupFixture) => view.rerender(screen(group)) }
 }
 
 const posted = () => mockWrite.mock.calls.map(([endpoint, options]) => ({ path: endpoint.path, body: options.body }))
@@ -48,6 +63,37 @@ beforeEach(() => {
 })
 
 describe('Record settlement', () => {
+  it('keeps the settlement open when the native close is requested during a save', async () => {
+    let finish!: (value: object) => void
+    mockWrite.mockImplementation(() => new Promise<object>((resolve) => { finish = resolve }))
+    serve()
+    const { view, onClose } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
+    await fireEvent(view.getByTestId('native-settlement-modal'), 'requestClose')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    onClose.mockClear()
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(view.getByTestId('record-settlement-save')).toBeDisabled())
+    await fireEvent(view.getByTestId('native-settlement-modal'), 'requestClose')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => { finish({}) })
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('requires a new payer when the selected person has left the group', async () => {
+    serve()
+    const { view, client, refreshGroup } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })
+    expect(view.getByTestId('record-settlement-save')).toBeEnabled()
+    await refreshGroup({ ...groupFixture, members: groupFixture.members.filter((member) => member.expenseGroupMemberKey !== 3) })
+    expect(view.getByTestId('record-settlement-save')).toBeDisabled()
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    expect(posted()).toEqual([])
+    await fireEvent.press(view.getByRole('button', { name: 'From, Choose' }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Rui' }))
+    await fireEvent.press(view.getByTestId('record-settlement-save'))
+    await waitFor(() => expect(posted()[0]?.body.fromMemberId).toBe(2))
+    client.clear()
+  })
   it('can unlink a transaction after a search filters it out', async () => {
     serve()
     const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' })
@@ -150,4 +196,13 @@ describe('Record settlement', () => {
     expect(onClose).not.toHaveBeenCalled()
     client.clear()
   })
+})
+
+it('masks settlement suggestions without a currency in text and accessible labels', async () => {
+  mockRead.mockResolvedValue({ suggestions: [suggestionFixture({ currencyCode: null, settlementAmount: 876.54, remainingAmount: 743.21 })] })
+  const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' }, true)
+  await view.findByRole('radio', { name: /^Transfer from Sam/ })
+  await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
+  expect(renderedText(view.toJSON())).not.toMatch(/876[.]54|743[.]21/)
+  client.clear()
 })

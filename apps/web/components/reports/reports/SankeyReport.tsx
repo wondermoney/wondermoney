@@ -137,7 +137,6 @@ export function SankeyReport() {
   return (
     <ReportCard
       title={t("title")}
-      subtitle={t("subtitle")}
       headerActions={
         <ExportCsvButton
           requestFn={requestCsv}

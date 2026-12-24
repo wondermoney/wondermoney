@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 const MIN_BUDGET_YEAR = 2000
@@ -232,7 +233,8 @@ export const budgetSchema = z.object({
 })
 
 export const budgetsResponseSchema = z.object({
-  budgets: z.array(budgetSchema),
+  /** `rolloverComplete` is false when a carried amount rests on spending that could not be converted. */
+  budgets: z.array(budgetSchema.extend({ rolloverComplete: z.boolean().optional() })),
 })
 
 export const budgetMonthResponseSchema = z.object({
@@ -241,6 +243,7 @@ export const budgetMonthResponseSchema = z.object({
   hasPreviousMonth: z.boolean(),
   /** False when some carried amount rests on spending that could not be converted. */
   rolloverComplete: z.boolean().default(true),
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
 })
 
 // The year and year-until-month endpoints return the same shape as a month, minus `month` — the
@@ -259,6 +262,7 @@ export const budgetYearSchema = z.object({
 
 export const budgetYearResponseSchema = z.object({
   budget: budgetYearSchema,
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
 })
 
 export type BudgetDto = z.infer<typeof budgetSchema>

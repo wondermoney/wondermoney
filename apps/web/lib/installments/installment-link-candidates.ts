@@ -3,6 +3,7 @@ import type {
   Installment,
   InstallmentPlanDetail,
 } from "@/lib/api/installment-plans/types";
+import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 
 /**
@@ -31,7 +32,7 @@ function dayNumber(value: string): number {
   return Math.round(Date.parse(`${value.slice(0, 10)}T00:00:00.000Z`) / DAY_MS);
 }
 
-const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
+const cents = (amount: number) => roundedHundredths(Math.abs(amount));
 
 /**
  * The days to search for an installment's charge, as local calendar days (the transaction list

@@ -21,6 +21,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
+import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import {
   SimpleTable,
   TableBody,
@@ -240,7 +241,10 @@ export function PortfolioPerformanceReport() {
       <div className="overflow-x-auto">
         <SimpleTable
           mobileCards
-          className="max-sm:[&_tbody_td:first-child]:text-base max-sm:[&_tbody_td:first-child]:font-semibold max-sm:[&_tbody_tr]:gap-y-4 max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:py-5"
+          className={cn(
+            REPORT_TABLE_CLASS,
+            "max-sm:[&_tbody_td:first-child]:text-base max-sm:[&_tbody_td:first-child]:font-semibold max-sm:[&_tbody_tr]:gap-y-4 max-sm:[&_tbody_tr]:border-b max-sm:[&_tbody_tr]:py-5",
+          )}
         >
           <TableHeader>
             <TableRow>

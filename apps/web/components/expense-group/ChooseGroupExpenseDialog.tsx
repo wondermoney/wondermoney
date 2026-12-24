@@ -21,6 +21,7 @@ import {
   groupShareBlocker,
   sharedGroupOf,
 } from "@/lib/expense-group/expense-group";
+import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 import { ShareTransactionInGroup } from "./TransactionExpenseGroupField";
@@ -98,7 +99,7 @@ export function ChooseGroupExpenseDialog({
                           </span>
                           <span className="text-muted-foreground text-xs">
                             {row.accountKey.accountName ?? tRoot("unknown")} ·{" "}
-                            {formatDate(row.transactionDate)}
+                            {formatDate(transactionDisplayDate(row.transactionDate))}
                           </span>
                         </span>
                         <Amount

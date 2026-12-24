@@ -1,3 +1,5 @@
+import { RequestContext } from '@mikro-orm/core';
+import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -5,7 +7,10 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 import { defaultToRepeatableRead, setDefaultIsolation } from '@app/__tests__/__helpers__/default-isolation';
 import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { updateAccount } from '@app/controller/account/accounts';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import { DI } from '@app/database/di';
+import { Account } from '@entity/Account';
 import { BackgroundOperation } from '@entity/BackgroundOperation';
 import { Transaction } from '@entity/Transaction';
 import { type AccountRecalculationResult, runAccountRecalculation, startAccountRecalculation } from '@service/account/account-recalculation.service';
@@ -85,6 +90,35 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('recalculating one account from
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
   }
+
+  it('keeps an opening balance stated while an import holds the account, as said after its rows', async () => {
+    const { account, household } = await corruptedAccount();
+    const { accountKey } = account;
+    const gate = db.em();
+    await gate.begin();
+    let stated: Promise<unknown>;
+    let importedAt: Date;
+    try {
+      await gate.nativeUpdate(Account, { accountKey }, { openingBalance: 142.5 }, { filters: false });
+      stated = RequestContext.create(DI.em, () => updateAccount({
+        body: { openingBalance: 100 }, enqueue: { send: vi.fn().mockResolvedValue('job-1'), sendAfter: vi.fn() }, params: { accountId: String(accountKey) }, query: {}, user: household.appuser,
+      } as unknown as Request, { json: vi.fn(), status: vi.fn().mockReturnThis() } as unknown as Response));
+      await vi.waitFor(async () => {
+        const [row] = await db.em().getConnection().execute<{ waiting: number }[]>("select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+        expect(row?.waiting).toBe(1);
+      }, { timeout: 10_000 });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      importedAt = new Date();
+    } finally {
+      await gate.commit();
+    }
+    await stated;
+
+    // 100 is what the account held when the request was read, too: it is written all the same.
+    const after = await db.em().findOneOrFail(Account, { accountKey }, { filters: false });
+    expect(after.openingBalance).toBe(100);
+    expect(after.openingBalanceStatedAt!.getTime()).toBeGreaterThanOrEqual(importedAt.getTime());
+  });
 
   it('runs two recalculations of one account one after the other', async () => {
     const { account, owner, partner } = await corruptedAccount();

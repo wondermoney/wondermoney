@@ -31,6 +31,7 @@ describe('isUncategorisableByDescription', () => {
     ['Lidl Agradece', 'grocery'],
     ['Petrogal S A', 'fuel'],
     ['Netflix.com', 'a subscription'],
+    ['trfß 12', 'a marker inside a longer word'],
     ['PAG BXVAL- 0502 VIAVERDE', 'a toll payment — categorisable, just categorised wrongly today'],
     ['DD Generali Tranq 49200931040    PT19108811', 'a direct debit names its creditor'],
     ['Purchase at Stradivarius Braga Contactless', 'retail'],

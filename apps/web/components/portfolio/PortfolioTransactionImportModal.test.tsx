@@ -1,0 +1,458 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+
+import messages from "../../messages/en/common.json";
+import PortfolioTransactionImportModal from "./PortfolioTransactionImportModal";
+
+const server = vi.hoisted(() => ({
+  suggestions: [] as Record<string, unknown>[],
+  suggestion: undefined as unknown,
+  posts: [] as string[],
+  /** Every POST, refused or not. */
+  attempts: 0,
+  /** Set while the preview cannot be read, with the HTTP status. */
+  previewRefusal: undefined as number | undefined,
+  uploads: 0,
+  /** Requests that fail, by the end of their path (`upload` for the file itself), with the HTTP status. */
+  refusals: {} as Record<string, number>,
+  /** The preview once its columns are confirmed, or from the start with `skipMapping`. */
+  outcome: undefined as
+    | undefined
+    | { status: string; summary?: Record<string, unknown> },
+  skipMapping: false,
+  track: vi.fn(),
+}));
+
+function refuse(path: string) {
+  const key = Object.keys(server.refusals).find((end) => path.endsWith(end));
+  if (key)
+    throw {
+      response: {
+        data: { message: "private.csv" },
+        status: server.refusals[key],
+      },
+    };
+}
+
+const SUGGEST = "/v1/portfolio-import-sessions/11/column-mapping/suggest";
+
+vi.mock("@/lib/api/api", () => ({
+  default: {
+    get: async (url: string) => {
+      if (!url.includes("/portfolio-import-sessions/11"))
+        return { data: { brokers: [], portfolios: [] } };
+      if (server.previewRefusal)
+        throw { response: { data: {}, status: server.previewRefusal } };
+      const outcome =
+        server.skipMapping ||
+        server.posts.some((post) => post.endsWith("/column-mapping"))
+          ? server.outcome
+          : undefined;
+      return {
+        data: {
+          assetGroups: [],
+          columnMapping: server.suggestion
+            ? { suggestion: server.suggestion }
+            : server.posts.includes(SUGGEST)
+              ? { warning: "unavailable" }
+              : undefined,
+          importSessionId: 11,
+          importType: "trades",
+          limits: { rowsPerBucket: 25 },
+          portfolioId: 7,
+          rows: { duplicate: [], invalid: [], needsAssetReview: [], ready: [] },
+          status: outcome?.status ?? "needs_column_mapping",
+          summary: {
+            duplicateRows: 0,
+            invalidRows: 0,
+            needsAssetReviewRows: 0,
+            readyRows: 0,
+            skippedRows: 0,
+            totalRows: 1,
+            ...outcome?.summary,
+          },
+        },
+      };
+    },
+    post: async (url: string) => {
+      server.attempts += 1;
+      refuse(url);
+      server.posts.push(url);
+      if (url === SUGGEST) {
+        const answer = server.suggestions.shift() ?? {};
+        server.suggestion = answer.columnMapping;
+        return { data: answer };
+      }
+      return {
+        data: {
+          correlationId: "c",
+          importSessionId: 11,
+          s3Bucket: "b",
+          s3Key: "k",
+          status: "waiting_for_upload",
+          uploadUrl: "https://storage.test/upload",
+        },
+      };
+    },
+  },
+}));
+vi.mock("axios", async (importOriginal) => {
+  const upload = async () => {
+    refuse("upload");
+    server.uploads += 1;
+    return { status: 200 };
+  };
+  const actual = await importOriginal<typeof import("axios")>();
+  return {
+    ...actual,
+    default: Object.assign(upload, { post: upload, put: upload }),
+  };
+});
+vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true }));
+vi.mock("@/lib/analytics/track", () => ({ track: server.track }));
+vi.mock("@/lib/auth/client", () => ({ authClient: {} }));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => ({ email: "ana@example.test" }),
+}));
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.scrollIntoView ??= () => {};
+  window.matchMedia ??= ((query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+  URL.createObjectURL ??= () => "blob:preview";
+  URL.revokeObjectURL ??= () => {};
+});
+beforeEach(() => {
+  server.posts = [];
+  server.attempts = 0;
+  server.previewRefusal = undefined;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  server.suggestion = undefined;
+  server.suggestions = [];
+  server.uploads = 0;
+  server.refusals = {};
+  server.outcome = undefined;
+  server.skipMapping = false;
+  server.track.mockClear();
+});
+afterEach(cleanup);
+
+const m = messages as unknown as Record<string, string>;
+
+let client: QueryClient;
+
+/** Picks a file and sends it. */
+async function analyze(file = new File(["Booked on,Paper,Units,Cost each\n"], "trades.csv", { type: "text/csv" })) {
+  render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PortfolioTransactionImportModal
+          defaultPortfolioId="7"
+          isOpen
+          setOpen={() => {}}
+          trigger={null}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  assert.ok(input, "no file input");
+  await user.upload(input, file);
+  await user.click(
+    screen.getByRole("button", { name: m["portfolio-import-upload-analyze"] }),
+  );
+  return user;
+}
+
+/** Picks a file and takes it to the column step. */
+async function toColumnStep() {
+  const user = await analyze();
+  await screen.findByText(m["portfolio-import-column-mapping-title"]);
+  await waitFor(() => assert.ok(server.posts.includes(SUGGEST)));
+  return user;
+}
+
+/** The picker beside a field's label. */
+function picker(labelKey: string) {
+  const row = screen.getByText(m[labelKey]).closest("div.grid");
+  assert.ok(row instanceof HTMLElement);
+  return within(row).getByRole("combobox");
+}
+
+test("an unverified account can match again on the same upload, keeping the columns it picked", async () => {
+  const blocked = {
+    aiNotUsedReason: "email_verification_required",
+    importSessionId: 11,
+    mappingSource: "disabled",
+    status: "needs_column_mapping",
+    warning: "unavailable",
+  };
+  server.suggestions = [
+    blocked,
+    blocked,
+    {
+      columnMapping: {
+        columnMapping: { quantity: "Units", ticker: "Paper", transactionDate: "Booked on" },
+      },
+      importSessionId: 11,
+      mappingSource: "llm",
+      status: "needs_column_mapping",
+    },
+  ];
+  const user = await toColumnStep();
+  await screen.findByTestId("email-verification-notice");
+  assert.equal(
+    screen.queryByText(m["portfolio-import-column-warning-title"]),
+    null,
+  );
+
+  // The person gives "Cost each" to the quantity, which AI will want for "Units".
+  await user.click(picker("portfolio-import-column-quantity"));
+  await user.click(await screen.findByRole("option", { name: "Cost each" }));
+  // A field that is set moves to the folded list.
+  await user.click(await screen.findByRole("button", { name: /more fields/i }));
+
+  const retry = () =>
+    screen.getByRole("button", { name: messages.emailVerification.retryColumns });
+  await user.click(retry());
+  await screen.findByText(messages.emailVerification.notVerifiedYet);
+  assert.match(picker("portfolio-import-column-quantity").textContent ?? "", /Cost each/);
+
+  await user.click(retry());
+  await waitFor(() =>
+    assert.equal(screen.queryByTestId("email-verification-notice"), null),
+  );
+  await waitFor(() =>
+    assert.match(
+      picker("portfolio-import-column-transaction-date").textContent ?? "",
+      /Booked on/,
+    ),
+  );
+  assert.match(picker("portfolio-import-column-quantity").textContent ?? "", /Cost each/);
+  assert.equal(server.uploads, 1);
+});
+
+test("a new try that AI could not answer says so and can be repeated", async () => {
+  const unanswered = {
+    importSessionId: 11,
+    mappingSource: "none",
+    status: "needs_column_mapping",
+    warning: "unavailable",
+  };
+  server.suggestions = [
+    { ...unanswered, aiNotUsedReason: "email_verification_required" },
+    unanswered,
+    unanswered,
+  ];
+  const user = await toColumnStep();
+  await screen.findByTestId("email-verification-notice");
+  const retry = () =>
+    screen.getByRole("button", { name: messages.emailVerification.retryColumns });
+
+  await user.click(retry());
+  await screen.findByText(m["import-columns-match-failed"]);
+  await user.click(retry());
+
+  await waitFor(() =>
+    assert.equal(server.posts.filter((url) => url === SUGGEST).length, 3),
+  );
+  assert.equal(server.uploads, 1);
+});
+
+test.each([undefined, "something_new"])(
+  "without a reason it knows (%s) the general warning stands and no notice shows",
+  async (aiNotUsedReason) => {
+    server.suggestions = [
+      {
+        aiNotUsedReason,
+        importSessionId: 11,
+        mappingSource: "disabled",
+        status: "needs_column_mapping",
+        warning: "unavailable",
+      },
+    ];
+    await toColumnStep();
+
+    await screen.findByText(m["portfolio-import-column-warning-title"]);
+    assert.equal(screen.queryByTestId("email-verification-notice"), null);
+    assert.equal(screen.queryByTestId("ai-allowance-notice"), null);
+  },
+);
+
+const source = { kind: "portfolio", format: "broker_csv" };
+const events = () => server.track.mock.calls.map(([event]) => event);
+const failures = () =>
+  server.track.mock.calls.filter(([event]) => event === "import_failed");
+
+test.each([
+  ["/import-sessions", 403, { step: "upload", phase: "presign", reason: "access_denied" }],
+  ["upload", 403, { step: "upload", phase: "file_put", reason: "storage" }],
+  ["/parse", 409, { step: "read", phase: "import_start", reason: "conflict" }],
+])("a refused %s is one failed import at its own step", async (path, status, stop) => {
+  server.refusals = { [path]: status };
+  await analyze();
+
+  await waitFor(() =>
+    assert.deepEqual(server.track.mock.calls, [
+      ["import_started", source],
+      ["import_failed", { ...source, ...stop }],
+    ]),
+  );
+});
+
+test.each([
+  [{ status: "failed", summary: { failureClass: "too_many_rows" } }, "too_many_rows"],
+  [{ status: "failed", summary: { failureReason: "private.csv" } }, "unknown"],
+  [{ status: "expired" }, "session_expired"],
+])("a file that ends as %j was never mapped", async (outcome, reason) => {
+  server.skipMapping = true;
+  server.outcome = outcome;
+  await analyze();
+
+  await waitFor(() =>
+    assert.deepEqual(failures(), [
+      ["import_failed", { ...source, step: "read", reason }],
+    ]),
+  );
+  assert.deepEqual(events(), ["import_started", "import_failed"]);
+});
+
+test("trying the same file again is the same import, told once", async () => {
+  server.refusals = { "/import-sessions": 503 };
+  const user = await analyze();
+  const retry = () =>
+    screen.findByRole("button", {
+      name: m["portfolio-import-upload-error-retry"],
+    });
+  await user.click(await retry());
+  await waitFor(() => assert.equal(server.attempts, 2));
+  await retry();
+  assert.deepEqual(server.track.mock.calls, [
+    ["import_started", source],
+    [
+      "import_failed",
+      { ...source, step: "upload", phase: "presign", reason: "server_error" },
+    ],
+  ]);
+});
+
+test("a poll that fails while the file is read is no failure: the person sees none of it", async () => {
+  server.skipMapping = true;
+  server.outcome = { status: "parsing" };
+  await analyze();
+  const read = () =>
+    client
+      .getQueryCache()
+      .getAll()
+      .find((query) => query.queryKey.some((part) => part === 11));
+  await waitFor(() => assert.ok(read()?.state.data));
+
+  server.previewRefusal = 503;
+  await act(async () => {
+    await read()!.fetch().catch(() => undefined);
+    // Query tells its observers in a later task: let the dialog render the error.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.equal(read()?.state.status, "error");
+  server.previewRefusal = undefined;
+  server.outcome = {
+    status: "ready_to_import",
+    summary: { canConfirm: true, readyRows: 1 },
+  };
+  await act(() => read()!.fetch().then(() => undefined));
+  await waitFor(() =>
+    assert.deepEqual(events(), ["import_started", "import_mapped"]),
+  );
+});
+
+test("an import whose preview never loads is one failed read", async () => {
+  server.previewRefusal = 503;
+  await analyze();
+  await waitFor(() =>
+    assert.deepEqual(failures(), [
+      ["import_failed", { ...source, step: "read", reason: "server_error" }],
+    ]),
+  );
+});
+
+test("a file read by its own layout is mapped once it is read", async () => {
+  server.skipMapping = true;
+  server.outcome = {
+    status: "ready_to_import",
+    summary: { canConfirm: true, readyRows: 1 },
+  };
+  await analyze();
+  await waitFor(() =>
+    assert.deepEqual(events(), ["import_started", "import_mapped"]),
+  );
+});
+
+test("columns left to the person are neither mapped nor a failure", async () => {
+  server.suggestions = [
+    { importSessionId: 11, mappingSource: "none", status: "needs_column_mapping" },
+  ];
+  await toColumnStep();
+  assert.deepEqual(events(), ["import_started"]);
+});
+
+test("a refused suggestion is one failure at the columns, not one per try", async () => {
+  server.refusals = { "/suggest": 503 };
+  const user = await analyze();
+  const retry = await screen.findByRole("button", {
+    name: m["portfolio-import-column-mapping-error-retry"],
+  });
+  await user.click(retry);
+  await screen.findByRole("button", {
+    name: m["portfolio-import-column-mapping-error-retry"],
+  });
+
+  assert.deepEqual(failures(), [
+    ["import_failed", { ...source, step: "mapping", reason: "server_error" }],
+  ]);
+});
+
+test("a refused file starts no request and says why", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PortfolioTransactionImportModal
+          defaultPortfolioId="7"
+          isOpen
+          setOpen={() => {}}
+          trigger={null}
+        />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+  await userEvent
+    .setup({ applyAccept: false })
+    .upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["x"], "private.zip"),
+    );
+
+  await waitFor(() =>
+    assert.deepEqual(server.track.mock.calls, [
+      ["import_started", source],
+      ["import_failed", { ...source, step: "upload", reason: "unsupported_file" }],
+    ]),
+  );
+  assert.deepEqual(server.posts, []);
+});

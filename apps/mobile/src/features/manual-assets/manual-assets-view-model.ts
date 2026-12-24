@@ -11,6 +11,17 @@ export function splitAssets<T extends Pick<ManualAssetDto, 'archived' | 'name'>>
   }
 }
 
+/** Web's `valueByKind`: what the counted assets are worth per kind, in the reader's currency, largest first. */
+export function valueByKind(assets: readonly Pick<ManualAssetDto, 'kind' | 'valueInUserCurrency'>[]): { kind: ManualAssetDto['kind']; value: number }[] {
+  const totals = new Map<ManualAssetDto['kind'], number>()
+  for (const { kind, valueInUserCurrency } of assets) {
+    // No rate, no value: it is out of the page's total too.
+    if (valueInUserCurrency === null) continue
+    totals.set(kind, (totals.get(kind) ?? 0) + valueInUserCurrency)
+  }
+  return [...totals].map(([kind, value]) => ({ kind, value })).sort((a, b) => b.value - a.value)
+}
+
 /** What the asset is worth on its page: today's value, or for an archived one its last valuation. */
 export function shownValue(asset: Pick<ManualAssetDto, 'archived' | 'lastValuation' | 'value'>): number | null {
   return asset.archived ? (asset.lastValuation?.value ?? null) : asset.value

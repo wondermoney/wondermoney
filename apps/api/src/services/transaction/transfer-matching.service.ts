@@ -9,12 +9,14 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionType } from '@entity/TransactionType';
 import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
+import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 import { big, roundMoney, toNumber } from '@utils/money';
 
 import { isIncomeCategorySql } from './category-spending';
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockAccountsOf } from './transaction-lock';
 import { recordTransferMatchOutbox } from './transfer-match-outbox';
 
 /**
@@ -356,10 +358,11 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   // change, then reject a plan based on their former dates before creating a newer link audit.
   // Otherwise the later link would hide that edit from the durable date-history check.
   const changedKeys = plan.changes.map((change) => change.transactionKey).sort((a, b) => a - b);
+  await lockAccountsOf(em, input.tenantKey, changedKeys);
   for (let start = 0; start < changedKeys.length; start += KEY_LOOKUP_CHUNK) {
     const current = await em.getConnection().execute<{ transaction_date: Date | null; transaction_key: number }[]>(
       `select transaction_key, transaction_date from "transaction"
-        where tenant_key = ? and transaction_key in (?) order by transaction_key for update`,
+        where tenant_key = ? and transaction_key in (?) order by transaction_key for no key update`,
       [input.tenantKey, changedKeys.slice(start, start + KEY_LOOKUP_CHUNK)], 'all', em.getTransactionContext(),
     );
     for (const row of current) {
@@ -860,7 +863,7 @@ async function loadIncomeCategorized(em: EntityManager, tenantKey: number, trans
            union all
            select split.transaction_key, split.category_key
              from "transaction_split" split
-            where split.deleted_at is null and split.tenant_key = ? and split.transaction_key in (?)
+            where ${liveSplitLineSql('split')} and split.tenant_key = ? and split.transaction_key in (?)
          ) line
          join "transaction" t on t.transaction_key = line.transaction_key and t.tenant_key = ?
          join "category" c on c.category_key = line.category_key and c.deleted_at is null

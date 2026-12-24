@@ -1,38 +1,36 @@
 "use client";
 
+import { keepPreviousData } from "@tanstack/react-query";
 import { Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import PortfolioAllocationChart from "@/components/portfolio/PortfolioAllocationChart";
+import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import PortfolioAllocationEmptyState from "@/components/portfolio/PortfolioAllocationEmptyState";
 import PortfolioAllocationGuidance from "@/components/portfolio/PortfolioAllocationGuidance";
 import PortfolioBenchmarkChart from "@/components/portfolio/PortfolioBenchmarkChart";
 import PortfolioClosedPositions from "@/components/portfolio/PortfolioClosedPositions";
-import PortfolioDashboardSummary, {
-  PortfolioFreshness,
-} from "@/components/portfolio/PortfolioDashboardSummary";
+import PortfolioDashboardSummary from "@/components/portfolio/PortfolioDashboardSummary";
 import PortfolioDividendIncome from "@/components/portfolio/PortfolioDividendIncome";
 import PortfolioHistoryStatusBanner from "@/components/portfolio/PortfolioHistoryStatusBanner";
-import PortfolioHoldingsTable from "@/components/portfolio/PortfolioHoldingsTable";
 import PortfolioPerformanceChart from "@/components/portfolio/PortfolioPerformanceChart";
-import PortfolioQuickStats from "@/components/portfolio/PortfolioQuickStats";
+import PortfolioPositions from "@/components/portfolio/PortfolioPositions";
 import PortfolioRealizedGains from "@/components/portfolio/PortfolioRealizedGains";
+import PortfolioReturns from "@/components/portfolio/PortfolioReturns";
 import PortfolioSettingsModal from "@/components/portfolio/PortfolioSettingsModal";
 import PortfolioTargetAllocation from "@/components/portfolio/PortfolioTargetAllocation";
 import PortfolioTargetAllocationEditor from "@/components/portfolio/PortfolioTargetAllocationEditor";
-import PortfolioTopMovers from "@/components/portfolio/PortfolioTopMovers";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
 import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTransactionImportModal";
 import PortfolioUnclassifiedHoldingsBanner from "@/components/portfolio/PortfolioUnclassifiedHoldingsBanner";
 import { Button } from "@/components/ui/button";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
+import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { useRouter } from "@/i18n/navigation";
 import useDeletePortfolio from "@/lib/api/portfolio/useDeletePortfolio";
-import useDividendIncome from "@/lib/api/portfolio/useDividendIncome";
 import type { GetPortfolioResponse } from "@/lib/api/portfolio/usePortfolio";
 import usePortfolio from "@/lib/api/portfolio/usePortfolio";
 import usePortfolioAllocation from "@/lib/api/portfolio/usePortfolioAllocation";
@@ -78,6 +76,8 @@ export default function PortfolioClient({
   const { data: dashboardData, isLoading: isLoadingDashboard } =
     usePortfolioDashboard(portfolioId, period, {
       enabled: !!portfolioId,
+      // Changing the period keeps the page on screen until the new figures arrive.
+      placeholderData: keepPreviousData,
     });
 
   const { data: allocationData } = usePortfolioAllocation(portfolioId);
@@ -97,12 +97,12 @@ export default function PortfolioClient({
     }
   };
 
-  const { data: holdingsData, isLoading: isLoadingHoldings } =
-    usePortfolioHoldings(String(portfolioId), {
-      enabled: !!portfolioId,
-    });
-
-  const { data: dividendData } = useDividendIncome(portfolioId, {
+  const {
+    data: holdingsData,
+    error: holdingsError,
+    isLoading: isLoadingHoldings,
+    refetch: refetchHoldings,
+  } = usePortfolioHoldings(String(portfolioId), {
     enabled: !!portfolioId,
   });
 
@@ -124,14 +124,22 @@ export default function PortfolioClient({
     holdingsData?.holdings !== undefined &&
     holdingsData.holdings.length === 0;
 
+  const timeframes = [
+    { label: t("timeframe-1m"), value: "1M" },
+    { label: t("timeframe-3m"), value: "3M" },
+    { label: t("timeframe-6m"), value: "6M" },
+    { label: t("timeframe-ytd"), value: "YTD" },
+    { label: t("timeframe-1y"), value: "1Y" },
+    { label: t("timeframe-all"), value: "ALL" },
+  ];
+  const periodLabel =
+    timeframes.find((option) => option.value === period)?.label ?? "";
+  const summary = dashboardData?.summary;
+
   return (
-    <div className="flex flex-col gap-4 sm:gap-10 lg:gap-12">
-      {/* Same header shell as the account and goal detail pages, and a way back
-          to the list this was reached from. No `value` is passed: the total
-          leads the summary grid immediately below, and repeating it here is
-          the duplication § 9 rule 5 exists to stop. The subtitle was
-          "Portfolio dashboard" — the page's own name, already in the nav and
-          the title, so it said nothing. */}
+    <div className="flex flex-col gap-8 sm:gap-12">
+      {/* Same header shell as the account and goal detail pages. No `value`: the
+          lead below it is the portfolio's figure. */}
       <ObjectHeader
         mobileActionsWithBack
         backHref="/portfolio"
@@ -139,6 +147,13 @@ export default function PortfolioClient({
         title={portfolioData.portfolio.name}
         actions={
           <>
+            {hasNoHoldings ? null : (
+              <TimeframeSelect
+                timeframes={timeframes}
+                timeframe={period}
+                setTimeframe={(value) => setPeriod(value as Period)}
+              />
+            )}
             <PortfolioTransactionAddModal
               isOpen={isAddTransactionOpen}
               setOpen={setIsAddTransactionOpen}
@@ -212,72 +227,42 @@ export default function PortfolioClient({
       {/* Dashboard content — hidden when no holdings yet */}
       {!hasNoHoldings && (
         <>
-          {/* Summary */}
-          {dashboardData?.summary && (
-            <PortfolioDashboardSummary summary={dashboardData.summary} />
-          )}
-
-          {/* Performance + Allocation */}
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
-            <div className="mb-4">
-              <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                {t("performance")}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-0 lg:grid-cols-3">
-              <div className="lg:border-border lg:col-span-2 lg:border-r">
-                <PortfolioPerformanceChart
-                  portfolioId={portfolioId}
-                  period={period}
-                  currency={dashboardData?.summary?.currency}
-                />
-              </div>
-              <PortfolioAllocationChart
-                portfolioId={portfolioId}
-                currency={
-                  dashboardData?.summary?.currency ??
-                  portfolioData.portfolio.currencyKey.code
-                }
-                showSectorToggle
-              />
-            </div>
-          </section>
-
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
-            <h2 className="text-foreground mb-4 text-lg font-semibold tracking-tight">
-              {t("benchmark-comparison")}
-            </h2>
-            <PortfolioBenchmarkChart
-              portfolioId={portfolioId}
-              period={period}
+          {summary ? (
+            <PortfolioDashboardSummary
+              summary={summary}
+              chart={
+                <section aria-label={t("performance")}>
+                  <PortfolioPerformanceChart
+                    portfolioId={portfolioId}
+                    period={period}
+                    currency={summary.currency}
+                  />
+                </section>
+              }
             />
-          </section>
+          ) : null}
 
-          {/* Top Movers + Quick Stats */}
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-            <section className="border-foreground min-w-0 border-t-2 pt-4">
-              <div className="mb-4">
-                <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                  {t("top-movers")}
-                </h2>
-              </div>
-              <PortfolioTopMovers
+          <PortfolioPositions
+            portfolioId={portfolioId}
+            holdings={holdingsData?.holdings}
+            isLoading={isLoadingHoldings}
+            error={holdingsError}
+            onRetry={() => void refetchHoldings()}
+            period={period}
+            periodLabel={periodLabel}
+          />
+
+          <SectionRow>
+            <Section id="benchmark-heading" title={t("benchmark-comparison")}>
+              <PortfolioBenchmarkChart
                 portfolioId={portfolioId}
                 period={period}
-                currency={dashboardData?.summary?.currency}
               />
-            </section>
-            {dashboardData?.quickStats && (
-              <section className="border-foreground min-w-0 border-t-2 pt-4">
-                <div className="mb-4">
-                  <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                    {t("quick-stats")}
-                  </h2>
-                </div>
-                <PortfolioQuickStats quickStats={dashboardData.quickStats} />
-              </section>
-            )}
-          </div>
+            </Section>
+            {summary ? (
+              <PortfolioReturns summary={summary} periodLabel={periodLabel} />
+            ) : null}
+          </SectionRow>
 
           {/* Target Allocation */}
           <PortfolioUnclassifiedHoldingsBanner
@@ -285,7 +270,7 @@ export default function PortfolioClient({
           />
 
           {portfolioData?.portfolio.targetAllocation ? (
-            <section className="border-foreground min-w-0 border-t-2 pt-4">
+            <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-foreground text-lg font-semibold tracking-tight">
                   {t("target-allocation")}
@@ -325,41 +310,11 @@ export default function PortfolioClient({
             currentTargets={portfolioData?.portfolio.targetAllocation}
           />
 
-          {/* Dividend Income — only shown when portfolio has dividends */}
-          {dividendData &&
-            (dividendData.totalDividends > 0 ||
-              dividendData.completeness?.isComplete === false) && (
-              <section className="border-foreground min-w-0 border-t-2 pt-4">
-                <div className="mb-4">
-                  <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                    {t("dividend-income")}
-                  </h2>
-                </div>
-                <PortfolioDividendIncome
-                  portfolioId={portfolioId}
-                  currency={dashboardData?.summary?.currency}
-                />
-              </section>
-            )}
-
-          {/* Holdings */}
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
-            <div className="mb-4">
-              <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                {t("holdings")}
-              </h2>
-            </div>
-            {isLoadingHoldings ? (
-              <div className="flex h-[100px] items-center justify-center">
-                <Spinner />
-              </div>
-            ) : (
-              <PortfolioHoldingsTable
-                transactions={holdingsData?.holdings ?? []}
-                portfolioId={String(portfolioId)}
-              />
-            )}
-          </section>
+          <PortfolioDividendIncome
+            portfolioId={portfolioId}
+            currency={summary?.currency}
+            holdings={holdingsData?.holdings}
+          />
         </>
       )}
 
@@ -368,9 +323,6 @@ export default function PortfolioClient({
           portfolio has a sale. */}
       <PortfolioRealizedGains portfolioId={portfolioId} />
       <PortfolioClosedPositions portfolioId={portfolioId} />
-      <footer className="order-last">
-        <PortfolioFreshness summary={dashboardData?.summary} />
-      </footer>
     </div>
   );
 }

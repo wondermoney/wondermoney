@@ -134,43 +134,69 @@ describe("zOptionalLocaleNumber", () => {
 
 describe("parseAmountInput", () => {
   it("reads a plain number exactly as before", () => {
-    expect(parseAmountInput("1.234,56", "pt")).toBe(1234.56);
-    expect(parseAmountInput("1.000", "pt")).toBe(1000);
-    expect(parseAmountInput("1.000", "en")).toBe(1);
-    expect(parseAmountInput("-12,50", "es")).toBe(-12.5);
-    expect(parseAmountInput("42", "en")).toBe(42);
+    expect(parseAmountInput("1.234,56", "pt", "EUR")).toBe(1234.56);
+    expect(parseAmountInput("1.000", "pt", "EUR")).toBe(1000);
+    expect(parseAmountInput("1.000", "en", "EUR")).toBe(1);
+    expect(parseAmountInput("-12,50", "es", "EUR")).toBe(-12.5);
+    expect(parseAmountInput("42", "en", "EUR")).toBe(42);
   });
 
   it("evaluates an expression in the reader's locale", () => {
-    expect(parseAmountInput("12.40+3.15", "en")).toBe(15.55);
-    expect(parseAmountInput("12,40+3,15", "pt")).toBe(15.55);
-    expect(parseAmountInput("12,40+3,15", "es")).toBe(15.55);
-    expect(parseAmountInput("2+3*4", "en")).toBe(14);
+    expect(parseAmountInput("12.40+3.15", "en", "EUR")).toBe(15.55);
+    expect(parseAmountInput("12,40+3,15", "pt", "EUR")).toBe(15.55);
+    expect(parseAmountInput("12,40+3,15", "es", "EUR")).toBe(15.55);
+    expect(parseAmountInput("2+3*4", "en", "EUR")).toBe(14);
   });
 
   it("rejects what is neither a number nor a usable expression", () => {
     for (const input of ["", "abc", "1.2.3", "2+", "(2+3", "1/0"]) {
-      expect(parseAmountInput(input, "en")).toBeNull();
+      expect(parseAmountInput(input, "en", "EUR")).toBeNull();
     }
+  });
+});
+
+describe("a typed sum in the decimals of its currency", () => {
+  it.each([
+    ["EUR", 33.33],
+    ["JPY", 33],
+    ["KWD", 33.333],
+    [null, 33.33],
+    [undefined, 33.33],
+  ])("shows and saves the same amount in %s", (currency, expected) => {
+    expect(amountExpressionResult("100/3", "en", currency)).toBe(expected);
+    expect(parseAmountInput("100/3", "en", currency)).toBe(expected);
+    const schema = zLocaleNumber("en", INVALID, { expressions: { currency } });
+    expect(schema.parse("100/3")).toBe(expected);
+  });
+
+  it("rounds the result only, never a step", () => {
+    expect(parseAmountInput("10/3*3", "en", "JPY")).toBe(10);
+  });
+
+  it("keeps a plain number as typed, whatever the currency", () => {
+    expect(parseAmountInput("12.345", "en", "JPY")).toBe(12.345);
+    expect(amountExpressionResult("12.345", "en", "JPY")).toBeNull();
   });
 });
 
 describe("amountExpressionResult", () => {
   it("has no hint for a plain number", () => {
-    expect(amountExpressionResult("12.50", "en")).toBeNull();
-    expect(amountExpressionResult("-12,50", "pt")).toBeNull();
-    expect(amountExpressionResult("", "en")).toBeNull();
+    expect(amountExpressionResult("12.50", "en", "EUR")).toBeNull();
+    expect(amountExpressionResult("-12,50", "pt", "EUR")).toBeNull();
+    expect(amountExpressionResult("", "en", "EUR")).toBeNull();
   });
 
   it("returns the result while the text is an expression", () => {
-    expect(amountExpressionResult("12.40+3.15", "en")).toBe(15.55);
-    expect(amountExpressionResult("12,40+3,15", "pt")).toBe(15.55);
-    expect(amountExpressionResult("12,40+", "pt")).toBeNull();
+    expect(amountExpressionResult("12.40+3.15", "en", "EUR")).toBe(15.55);
+    expect(amountExpressionResult("12,40+3,15", "pt", "EUR")).toBe(15.55);
+    expect(amountExpressionResult("12,40+", "pt", "EUR")).toBeNull();
   });
 });
 
 describe("zLocaleNumber with expressions", () => {
-  const schema = zLocaleNumber("pt", INVALID, { expressions: true });
+  const schema = zLocaleNumber("pt", INVALID, {
+    expressions: { currency: "EUR" },
+  });
 
   it("accepts an expression and keeps plain numbers unchanged", () => {
     expect(schema.parse("12,40+3,15")).toBe(15.55);

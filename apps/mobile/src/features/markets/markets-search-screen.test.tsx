@@ -16,6 +16,7 @@ async function setup(overrides: Partial<MarketsSearchScreenProps> = {}) {
     state: { status: 'idle' },
     query: '',
     onQueryChange: jest.fn(),
+    onRetry: jest.fn(),
     onSelectSymbol: jest.fn(),
     onBack: jest.fn(),
     onOpenWatchlist: jest.fn(),
@@ -52,9 +53,15 @@ describe('MarketsSearchScreen', () => {
     expect(view.getByRole('progressbar')).toBeOnTheScreen()
   })
 
-  it('shows an error state', async () => {
-    const { view } = await setup({ state: { status: 'error' }, query: 'aapl' })
+  it('keeps the query editable and offers a retry after a failed search', async () => {
+    const { view, props } = await setup({ state: { status: 'error' }, query: 'aapl' })
     expect(view.getByRole('header', { name: 'Could not search tickers' })).toBeOnTheScreen()
+    const input = view.getByLabelText('Search tickers')
+    expect(input).toHaveDisplayValue('aapl')
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRetry).toHaveBeenCalledTimes(1)
+    await fireEvent.changeText(input, 'MSFT')
+    expect(props.onQueryChange).toHaveBeenCalledWith('MSFT')
   })
 
   it('shows an invalid-response state', async () => {

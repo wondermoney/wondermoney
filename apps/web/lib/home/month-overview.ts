@@ -1,3 +1,8 @@
+import {
+  isOverPlan,
+  zeroIfUnshown,
+} from "@wondermoney/shared/budget-recurrence";
+
 import type { AccountCashflow } from "@/lib/api/account/useAccountsCashflow";
 import type { LoanListItem } from "@/lib/api/loan/types";
 import type { NetWorth } from "@/lib/api/net-worth/useNetWorth";
@@ -13,9 +18,6 @@ import {
  * screen draws its bars on. Pure functions over the same rows and responses
  * the budget, net-worth, cash-flow and loan screens read, so the figures agree.
  */
-
-/** Half a cent: spending this close to the plan is on plan, not over it. */
-const OVER_PLAN_TOLERANCE = 0.005;
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -35,41 +37,19 @@ export interface MonthSummary {
  * (`calculatePlannedAndSpentValue`), so "left to spend" here is the budget
  * screen's "remaining" to the cent.
  */
-export function monthSummary(rows: BudgetRow[]): MonthSummary {
+export function monthSummary(
+  rows: BudgetRow[],
+  currency: string,
+): MonthSummary {
   const { totalPlanned, totalAvailable, totalSpent } =
-    calculatePlannedAndSpentValue(rows);
-  const left = totalAvailable - totalSpent;
+    calculatePlannedAndSpentValue(rows, currency);
+  const left = zeroIfUnshown(totalAvailable - totalSpent, currency);
 
   return {
     planned: totalPlanned,
     spent: totalSpent,
     left,
-    isOverspent: left < -OVER_PLAN_TOLERANCE,
-  };
-}
-
-export interface MonthPosition {
-  day: number;
-  daysInMonth: number;
-  /** Days after today; today itself counts as gone. */
-  daysLeft: number;
-  /** 0..1, the end of today within the month. */
-  fraction: number;
-}
-
-export function monthPosition(today: Date): MonthPosition {
-  const daysInMonth = new Date(
-    today.getFullYear(),
-    today.getMonth() + 1,
-    0,
-  ).getDate();
-  const day = today.getDate();
-
-  return {
-    day,
-    daysInMonth,
-    daysLeft: daysInMonth - day,
-    fraction: day / daysInMonth,
+    isOverspent: left < 0,
   };
 }
 
@@ -120,16 +100,16 @@ export interface OverPlanLine {
   over: number;
 }
 
-const isOver = (spent: number | undefined, planned: number) =>
-  (spent ?? 0) - planned > OVER_PLAN_TOLERANCE;
-
 /**
  * The most specific lines that spent past their plan, worst first: a
  * subcategory over its own plan names itself (with its parent), and a parent
  * is listed only when it is over and none of its subcategories is, which is
  * spending booked to the parent directly.
  */
-export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
+export function overPlanLines(
+  rows: BudgetRow[],
+  currency: string,
+): OverPlanLine[] {
   const lines: OverPlanLine[] = [];
 
   for (const row of rows) {
@@ -138,7 +118,7 @@ export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
     // plus whatever rollover carried in (the row's available amount).
     const overChildren = row.subRows
       .map((child) => ({ child, planned: getMonthlyAvailableValue(child) }))
-      .filter(({ child, planned }) => isOver(child.spent, planned));
+      .filter(({ child, planned }) => isOverPlan(child.spent ?? 0, planned, currency));
 
     for (const { child, planned } of overChildren) {
       lines.push({
@@ -152,7 +132,7 @@ export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
     }
 
     const rowAvailable = row.budgeted + (row.rolledOver ?? 0);
-    if (overChildren.length === 0 && isOver(row.spent, rowAvailable)) {
+    if (overChildren.length === 0 && isOverPlan(row.spent ?? 0, rowAvailable, currency)) {
       lines.push({
         key: row.key,
         name: row.name,
@@ -185,7 +165,7 @@ export interface BalanceSheetRow {
 }
 
 const counted = (row: BalanceSheetRow) => row.countedInAccountId === undefined;
-const totalOf = (rows: BalanceSheetRow[]) =>
+export const totalOf = (rows: BalanceSheetRow[]) =>
   rows.filter(counted).reduce((sum, row) => sum + row.amount, 0);
 
 export interface BalanceSheetGroup {
@@ -522,4 +502,36 @@ export function formatMonthName(
     ...(options.withYear ? { year: "numeric" } : {}),
     ...(options.utc ? { timeZone: "UTC" } : {}),
   }).format(date);
+}
+
+export interface MonthBar {
+  date: string;
+  amount: number;
+  /** Height as a percentage of the plot, measured from the zero line. */
+  size: number;
+  /** The month in progress. */
+  current: boolean;
+}
+
+/**
+ * Monthly net cash flow as upright bars: months that ended with money left
+ * above the zero line, months that ran short below it, on one scale. Oldest
+ * first. `zero` is the line's place, as a percentage from the top.
+ */
+export function monthBars(
+  points: Array<Pick<AccountCashflow, "date" | "amount">>,
+  today: Date,
+): { zero: number; bars: MonthBar[] } {
+  const { zero: outShare, bars } = cashflowScale(points);
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+  return {
+    zero: 100 - outShare,
+    bars: bars.map((bar) => ({
+      date: bar.date,
+      amount: bar.amount,
+      size: bar.width,
+      current: utcMonthKey(bar.date) === currentMonth,
+    })),
+  };
 }

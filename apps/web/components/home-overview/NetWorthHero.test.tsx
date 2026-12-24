@@ -35,8 +35,20 @@ vi.mock("@/components/account/AccountsFreshness", () => ({
   default: () => null,
 }));
 vi.mock("@/components/ui/charts/area-line-chart-base", () => ({
-  AreaLineChartBase: ({ data }: { data: object[] }) => (
-    <div data-testid="net-worth-chart" data-points={data.length} />
+  AreaLineChartBase: ({
+    data,
+    tooltipValueFormatter,
+  }: {
+    data: { netWorth: number }[];
+    tooltipValueFormatter: (...args: unknown[]) => React.ReactNode;
+  }) => (
+    <div data-testid="net-worth-chart" data-points={data.length}>
+      {data.map((month, index) => (
+        <span key={index} data-testid="tooltip">
+          {tooltipValueFormatter(month.netWorth, "", {}, 0, month)}
+        </span>
+      ))}
+    </div>
   ),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
@@ -63,8 +75,13 @@ vi.mock("@/lib/api/reports/netWorthHistory", () => ({
 
 const messages = { ...commonMessages, ...homeMessages, ...navigationMessages };
 
-const point = (date: string, netWorth: number): NetWorthPoint => ({
+const point = (
+  date: string,
+  netWorth: number,
+  isComplete = true,
+): NetWorthPoint => ({
   date,
+  isComplete,
   netWorth,
   breakdown: { assets: 0, liabilities: 0 },
 });
@@ -94,7 +111,9 @@ beforeEach(() => {
   };
   state.history = [
     point("2025-12-01T00:00:00.000Z", 107026.26),
-    point("2026-10-01T00:00:00.000Z", 137069.69),
+    ...Array.from({ length: 10 }, (_, index) =>
+      point(new Date(Date.UTC(2026, index)).toISOString(), 137069.69),
+    ),
     point("2026-11-01T00:00:00.000Z", 136134.06),
   ];
   state.historyError = null;
@@ -123,7 +142,7 @@ test("net worth is the page's one h1, with its figure, its signed changes and bo
   assert.match(text, /You owe\s*€168,382\.33/);
   assert.equal(
     screen.getByTestId("net-worth-chart").getAttribute("data-points"),
-    "3",
+    "12",
   );
 });
 
@@ -218,4 +237,49 @@ test("a complete net worth carries no warning", () => {
     }),
     null,
   );
+});
+
+test("a month known only in part is drawn and named once, and no change is measured across it", () => {
+  state.history = [
+    point("2026-08-01T00:00:00.000Z", 100000),
+    point("2026-09-01T00:00:00.000Z", 110000, false),
+    point("2026-10-01T00:00:00.000Z", 116134.06, false),
+    point("2026-11-01T00:00:00.000Z", 136134.06),
+  ];
+  const { container } = renderHero();
+
+  assert.equal(
+    screen.getByTestId("net-worth-chart").getAttribute("data-points"),
+    "4",
+  );
+  assert.deepEqual(
+    screen.getAllByTestId("tooltip").map((tooltip) => tooltip.textContent),
+    ["€100,000.00", "€110,000.00 · incomplete", "€116,134.06 · incomplete", "€136,134.06"],
+  );
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /^Incomplete: Sep 2026 – Oct 2026\./,
+  );
+  assert.doesNotMatch(container.textContent ?? "", /since the end of/);
+});
+
+test("whole months carry no note", () => {
+  renderHero();
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("a first price is no gain over a month it was added in, nor over one with nothing known", () => {
+  // The API marks November incomplete: something was added in it after its last complete day.
+  vi.setSystemTime(new Date(2026, 11, 20, 12));
+  state.netWorth = { ...state.netWorth, netWorth: 23000 };
+  const december = point("2026-12-01T00:00:00.000Z", 23000);
+  for (const history of [
+    [point("2026-11-01T00:00:00.000Z", 3000, false), december],
+    [point("2026-10-01T00:00:00.000Z", 3000), december],
+  ]) {
+    state.history = history;
+    const { container } = renderHero();
+    assert.doesNotMatch(container.textContent ?? "", /since the end of/);
+    cleanup();
+  }
 });

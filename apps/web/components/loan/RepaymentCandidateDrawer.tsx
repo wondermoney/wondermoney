@@ -63,6 +63,7 @@ export default function RepaymentCandidateDrawer({
       <div className="space-y-4">
         {selection ? (
           <RepaymentAllocationForm
+            key={initialRepayment ? `saved-${initialRepayment.loanRepaymentLinkKey}` : `candidate-${candidate?.transaction.transactionKey}`}
             {...selection}
             loan={loan}
             onDone={() => {

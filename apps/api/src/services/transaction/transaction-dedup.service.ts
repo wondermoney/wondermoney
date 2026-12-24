@@ -1,11 +1,12 @@
-import type { FilterQuery } from '@mikro-orm/core';
-import type { EntityManager } from '@mikro-orm/core';
-import { generateInternalTransactionId } from '@wondermoney/shared';
+import { type EntityManager, type FilterQuery, raw } from '@mikro-orm/core';
+import { csv, generateInternalTransactionId } from '@wondermoney/shared';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 
+import { signTransactionAmount } from './transaction-direction';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 
 /**
@@ -40,6 +41,8 @@ export interface DedupLookupOptions {
   /** Exclude retracted payments when looking for a duplicate warning for the user. */
   excludeExpired?: boolean;
   includeHidden?: boolean;
+  /** Leave out rows whose stored amount goes the other way than this one: a refund is not the payment. */
+  sameDirectionAs?: number;
 }
 
 type IdentityTerm = { enableBankingTransactionId: string } | { externalTransactionId: string } | { internalTransactionId: string } | { nordigenInternalTransactionId: string };
@@ -65,7 +68,9 @@ export async function findExistingTransaction(em: FindOneCapableEm, criteria: De
   if (orTerms.length === 0) return null;
 
   const identity = { $or: orTerms, accountKey: criteria.accountKey, deletedAt: undefined } as FilterQuery<Transaction>;
-  const where = options.excludeExpired ? excludeExpired(identity) : identity;
+  const direction = options.sameDirectionAs ? { $or: [{ settlementAmount: null }, { settlementAmount: options.sameDirectionAs < 0 ? { $lte: 0 } : { $gte: 0 } }] } : null;
+  const matching = direction ? { $and: [identity, direction] } as FilterQuery<Transaction> : identity;
+  const where = options.excludeExpired ? excludeExpired(matching) : matching;
   return options.includeHidden ? em.findOne(Transaction, where, { filters: { [HIDDEN_FILTER]: false } }) : em.findOne(Transaction, where);
 }
 
@@ -119,6 +124,8 @@ interface ManualDedupInput {
   amount: number;
   nordigenInternalTransactionId?: null | string;
   transactionDate: Date;
+  /** Gives a typed amount its sign, which the clients leave to the type. */
+  transactionTypeId?: number;
 }
 
 function isDedupEnabled(): boolean {
@@ -131,17 +138,24 @@ function isDedupEnabled(): boolean {
  * identity branch matched. Manual entries carry no provider id, so the only identity is
  * the date+amount fingerprint — which legitimately collides (two identical coffees the same day).
  * The caller still creates the transaction and only *hints* at a possible duplicate; we never block.
+ * Looks for the amount signed by its type first, the id of a file's row, then as it was sent, the
+ * id of an entry typed by hand; never a row going the other way.
  * Returns null (without querying) when the dedup flag is disabled.
  */
 export async function findManualDuplicate(em: FindOneCapableEm, input: ManualDedupInput): Promise<ExistingTransactionMatch | null> {
   if (!isDedupEnabled()) return null;
 
-  const internalTransactionId = generateInternalTransactionId(input.transactionDate, input.amount);
-  return findExistingTransactionWithProvenance(em, {
-    accountKey: input.accountKey,
-    internalTransactionId,
-    nordigenInternalTransactionId: input.nordigenInternalTransactionId,
-  }, { excludeExpired: true });
+  const type = input.transactionTypeId === undefined ? null : await em.findOne(TransactionType, { transactionTypeKey: input.transactionTypeId });
+  const signed = type ? signTransactionAmount(input.amount, type.name) : input.amount;
+  for (const amount of signed === input.amount ? [signed] : [signed, input.amount]) {
+    const match = await findExistingTransactionWithProvenance(em, {
+      accountKey: input.accountKey,
+      internalTransactionId: generateInternalTransactionId(input.transactionDate, amount),
+      nordigenInternalTransactionId: input.nordigenInternalTransactionId,
+    }, { excludeExpired: true, sameDirectionAs: type ? signed : undefined });
+    if (match) return match;
+  }
+  return null;
 }
 
 /**
@@ -169,6 +183,71 @@ export async function findImportedTransactionIds(em: Pick<EntityManager, 'find'>
     }
   }
   return found;
+}
+
+/** A transaction stored under one of the ids {@link findTransactionsSharingIds} was given. */
+export interface SharedIdHolder {
+  /** Its file id, or its fingerprint alone when it has no other. */
+  id: string;
+  transaction: Transaction;
+}
+
+/**
+ * For a file import of rows whose ids other transactions may have too (`shared-import-ids.ts`):
+ * every live transaction of the account under one of `ids`, or under a bank parser's own id made
+ * from one of `bases` (what comes before `csv.OWN_ID_SEPARATOR`), oldest first. Hidden and
+ * expired rows count as they do in {@link findImportedTransactionIds}. One query per call.
+ */
+export async function findTransactionsSharingIds(em: Pick<EntityManager, 'find'>, accountKey: number, { bases, ids }: { bases: readonly string[]; ids: readonly string[] }): Promise<SharedIdHolder[]> {
+  if (ids.length === 0) return [];
+  const madeOf = (column: string) => ({ [raw((alias) => `split_part("${alias}".${column}, '${csv.OWN_ID_SEPARATOR}', 1)`)]: { $in: [...new Set(bases)] } });
+  const unique = [...new Set(ids)];
+  const rows = await em.find(
+    Transaction,
+    {
+      $or: [
+        excludeExpired({ $or: [{ internalTransactionId: { $in: unique } }, madeOf('internal_transaction_id')] } as FilterQuery<Transaction>),
+        { nordigenInternalTransactionId: { $in: unique } },
+        madeOf('nordigen_internal_transaction_id'),
+      ],
+      accountKey,
+      deletedAt: undefined,
+    } as FilterQuery<Transaction>,
+    { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionMerchantKey', 'transactionStatusKey'] },
+  );
+  const [wanted, wantedBases] = [new Set(ids), new Set(bases)];
+  const isWanted = (id: null | string | undefined): id is string => Boolean(id) && (wanted.has(id!) || wantedBases.has(id!.split(csv.OWN_ID_SEPARATOR, 1)[0]!));
+  return rows.flatMap((transaction) => {
+    const fingerprint = isExpiredStatusName(transaction.transactionStatusKey?.name) ? undefined : transaction.internalTransactionId;
+    const id = [transaction.nordigenInternalTransactionId, fingerprint].find(isWanted);
+    return id === undefined ? [] : [{ id, transaction }];
+  });
+}
+
+/**
+ * For a file import: which of `ids` a deleted transaction of the account still holds as its unique
+ * `nordigenInternalTransactionId`. Deleted rows are no duplicates, so such a line may be imported
+ * again, once {@link releaseDeletedTransactionId} has freed the id. One query per call.
+ */
+export async function findDeletedTransactionIds(em: Pick<EntityManager, 'find'>, accountKey: number, ids: readonly string[]): Promise<Set<string>> {
+  const unique = [...new Set(ids.filter((id) => id.length > 0))];
+  if (unique.length === 0) return new Set();
+  const rows = await em.find(Transaction, deletedHolder(accountKey, { $in: unique }), { fields: ['nordigenInternalTransactionId'], filters: { [HIDDEN_FILTER]: false } });
+  return new Set(rows.flatMap((row) => (row.nordigenInternalTransactionId ? [row.nordigenInternalTransactionId] : [])));
+}
+
+/**
+ * Take a unique id from the deleted transaction holding it, for the live row about to be stored
+ * under it. The live row needs the id: transfer matching pairs only rows that carry one, and the
+ * unique index keeps two imports from storing the same line. A native update, because it must
+ * reach the database before that row's insert.
+ */
+export async function releaseDeletedTransactionId(em: Pick<EntityManager, 'nativeUpdate'>, accountKey: number, id: string): Promise<void> {
+  await em.nativeUpdate(Transaction, deletedHolder(accountKey, id), { nordigenInternalTransactionId: null }, { filters: { [HIDDEN_FILTER]: false } });
+}
+
+function deletedHolder(accountKey: number, id: string | { $in: string[] }): FilterQuery<Transaction> {
+  return { accountKey, deletedAt: { $ne: null }, nordigenInternalTransactionId: id } as FilterQuery<Transaction>;
 }
 
 /** Boolean convenience over {@link findManualDuplicate} for callers that only need the hint. */

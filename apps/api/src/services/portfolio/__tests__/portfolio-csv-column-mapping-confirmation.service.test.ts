@@ -56,6 +56,8 @@ describe('portfolio csv column mapping confirmation service', () => {
   });
 
   const session = (overrides: Record<string, unknown> = {}) => ({ columnMappingJson: { suggestion: { confidence: 0.9 } }, financialBrokerKey: { financialBrokerKey: 7 }, portfolioImportSessionKey: 11, portfolioKey: { portfolioKey: 12 }, s3Bucket: 'bucket', s3Key: 'key.csv', status: 'needs_column_mapping', summaryJson: {}, tenantKey: { tenantKey: 2 }, ...overrides });
+  /** Every trade looked up is stored already; the session has no draft rows. */
+  const alreadyStored = (entity: { name: string }, where: { internalTransactionId?: { $in: string[] } }) => Promise.resolve(entity.name === 'FinancialTransaction' ? (where.internalTransactionId?.$in ?? []).map((internalTransactionId) => ({ internalTransactionId, quantity: 2, settlementUnitAmount: 10 })) : []);
   const transformations: PortfolioColumnMappingTransformations = { dateFormat: 'yyyy-MM-dd', decimalSeparator: ',', negativeAmountMeansBuy: true, thousandsSeparator: '.' };
   const input = { appuser: { appuserKey: 1 } as unknown as ConfirmPortfolioColumnMappingInput['appuser'], columnMapping: { assetName: 'Asset', currency: 'Currency', externalTransactionId: 'ExtId', quantity: 'Qty', totalAmount: 'Total', transactionDate: 'Date' }, importSessionId: 11, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, tenant: { tenantKey: 2 }, transformations };
 
@@ -823,8 +825,7 @@ describe('portfolio csv column mapping confirmation service', () => {
     mocked.getOwnedSession.mockResolvedValue(session());
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
     mocked.parseCsvRows.mockReturnValue([{ Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', ExtId: 'abc-1', Qty: '2', Total: '20' }]);
-    mocked.find.mockResolvedValue([]);
-    mocked.findOne.mockResolvedValue({ transactionKey: 1 });
+    mocked.find.mockImplementation(alreadyStored);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
     await expect(service.confirmColumnMapping(input)).resolves.toMatchObject({ duplicateRows: 1, status: 'partial' });
@@ -971,8 +972,7 @@ describe('portfolio csv column mapping confirmation service', () => {
     mocked.getOwnedSession.mockResolvedValue(session());
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
     mocked.parseCsvRows.mockReturnValue([{ Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', ExtId: 'abc-1', Qty: '2', Total: '20' }]);
-    mocked.find.mockResolvedValue([]);
-    mocked.findOne.mockResolvedValue({ transactionKey: 1 });
+    mocked.find.mockImplementation(alreadyStored);
 
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
     await service.confirmColumnMapping(input);

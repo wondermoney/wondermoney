@@ -2,6 +2,7 @@ import { endOfDay, startOfDay, subDays } from "date-fns";
 import { notFound } from "next/navigation";
 
 import { getServerApi } from "@/lib/api/api-server";
+import { serverRenderedTradesEnd } from "@/lib/api/portfolio/portfolioTransactionPages";
 import { getPortfolioTransactions } from "@/lib/api/portfolio/usePortfolioTransactions";
 import { serverDataTimestamp } from "@/lib/query/server-seed";
 
@@ -39,7 +40,7 @@ export default async function PortfolioTransactionsPage({
         {
           portfolioId,
           fromDate: defaultDateRange.from,
-          toDate: defaultDateRange.to,
+          toDate: serverRenderedTradesEnd(),
         },
         api,
       ),

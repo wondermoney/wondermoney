@@ -7,14 +7,14 @@
  * - With both marks, the last one is the decimal mark and the earlier ones group digits in
  *   threes: "1,000.50" and "1.000,50" are both 1000.5.
  * - The same mark more than once groups thousands: "1.000.000" is a million.
- * - One mark followed by exactly three digits groups thousands only in a whole-number field
- *   (`grouping`): "1,500" is 1500 as an amount but 1.5 as a rate, where "3,125" is 3.125%.
+ * - One mark followed by exactly three digits groups thousands only in a field that holds an
+ *   amount or a whole number (`grouping`): "1,500" is 1500 as an amount but 1.5 as a rate, where "3,125" is 3.125%.
  *   A leading zero ("0,500") always makes it a decimal.
  * Spaces are ignored, so "1 500" reads as 1500.
  */
 
 export type ParseOptions = {
-  /** True in a whole-number field, where "1,500" is more likely 1500 than 1.5. */
+  /** True in an amount or whole-number field, where "1,500" is more likely 1500 than 1.5. */
   grouping?: boolean;
 };
 
@@ -92,6 +92,18 @@ function plainDigits(value: number): string {
   const text = String(value);
   if (!/e/i.test(text)) return text;
   return value.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
+}
+
+/**
+ * A number to the cent, as an amount field shows it: with three decimals it would read back as
+ * thousands (83.375 as 83,375). A calculator that works out an amount for a field rounds it with
+ * this too, so it uses the number the field shows.
+ */
+export function roundAmount(value: number): number {
+  if (!Number.isFinite(value) || decimalsOf(value) <= 2) return value;
+  // Shifted as text, so 1.005 rounds up although 1.005 * 100 is 100.49999999999999.
+  const cents = Math.round(Number(`${plainDigits(Math.abs(value))}e2`));
+  return cents === 0 ? 0 : (Math.sign(value) * cents) / 100;
 }
 
 /** The text a field shows for a number: empty for NaN, and with `separator` as the decimal mark. */

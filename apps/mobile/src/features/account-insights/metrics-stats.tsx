@@ -38,6 +38,7 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
   const summary = state.summary
   const reportingCurrency = state.currencyCode ?? state.completeness?.currencyCode ?? currency
   const compare = state.compare !== false && state.completeness?.isComplete !== false
+  const rate = state.completeness?.isComplete === false ? null : summary.savingsRate
   const vs = t('accountsOverview.vsLastPeriod')
   return (
     <View style={styles.block} testID={testID}>
@@ -69,7 +70,7 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
           comparison={compare ? summary.netSavingsPast : null}
           comparisonLabel={vs}
           currency={reportingCurrency}
-          helper={t('accountsOverview.netSavingsRate', { rate: percent(summary.savingsRate, locale) })}
+          helper={rate === null ? undefined : t('accountsOverview.netSavingsRate', { rate: percent(rate, locale) })}
           icon="piggy-bank"
           label={t('accountsOverview.savingsRate')}
           locale={locale}

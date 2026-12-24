@@ -14,6 +14,7 @@ vi.mock('../portfolio-transaction.service.js', () => ({ default: { createPortfol
 
 import { PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
+import logger from '@utils/logger';
 
 import service from '../portfolio-import-finalize.service';
 
@@ -384,9 +385,14 @@ describe('portfolio import finalize service', () => {
       { financialAssetKey: { symbol: 'ABC' }, importedFinancialTransactionKey: undefined, internalTransactionId: 'row-1', normalizedJson: { date: '2026-01-01', quantity: 2, settlementCurrencyCode: 'EUR', transactionType: 'BUY', unitPrice: 10 }, portfolioImportRowKey: 1, status: PortfolioImportRowStatus.READY },
       { financialAssetKey: { symbol: 'ABC' }, importedFinancialTransactionKey: undefined, internalTransactionId: 'row-2', normalizedJson: { date: '2026-01-02', quantity: 2, settlementCurrencyCode: 'EUR', transactionType: 'BUY', unitPrice: 10 }, portfolioImportRowKey: 2, status: PortfolioImportRowStatus.READY },
     ]);
-    createPortfolioTransaction.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(undefined);
+    createPortfolioTransaction.mockRejectedValueOnce(new Error('Currency not found: PRIVATE')).mockResolvedValueOnce(undefined);
+    const warn = vi.spyOn(logger, 'warn');
 
     const result = await service.finalizeImportSession({ importSessionId: 456 });
+
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ failedRows: '1', failureClass: 'invalid_currency', format: 'broker_csv', outcome: 'partial' }), expect.any(String));
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('PRIVATE');
+    warn.mockRestore();
 
     expect(result).toMatchObject({ failedRows: 1, importedRows: 1, status: PortfolioImportSessionStatus.PARTIAL });
   });

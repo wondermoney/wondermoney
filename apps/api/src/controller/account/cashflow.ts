@@ -10,10 +10,12 @@ import { zParse } from '@validators/parser';
 import { DI } from '../../app.js';
 
 /**
- * The household's monthly cash flow in the viewer's currency, from the first day the viewer picked
+ * The household's cash flow by month in the viewer's currency, from the first day the viewer picked
  * (a bank booking counts from that calendar day). A month is of the viewer's calendar: a bank
  * booking is in the month of its own date, a card payment in the month of its instant in
- * `timezone` (UTC without one).
+ * `timezone` (UTC without one). With `groupBy=day` it is one entry per day with a transaction, on
+ * the same calendar. The response names its `groupBy`: a server from before it answers by month
+ * whatever was asked, and an app that draws days must be able to tell.
  *
  * Summed by the same query as the transaction list's total (`transaction-totals.ts`): a partner's
  * rows are converted at the rate of their date, a row settled in the viewer's currency is read at
@@ -22,7 +24,7 @@ import { DI } from '../../app.js';
  */
 export async function getAccountsCashflow(req: Request, res: Response) {
   const {
-    query: { fromDate, memberKeys, timezone, toDate },
+    query: { fromDate, groupBy, memberKeys, timezone, toDate },
   } = await zParse(getAccountsCashflowRequestSchema, req);
 
   if (!req.user || !req.tenant) throw new Error('User not found');
@@ -32,25 +34,25 @@ export async function getAccountsCashflow(req: Request, res: Response) {
 
   // `memberKeys`: one member's part of the month, or Shared (`member-attribution.ts`).
   const scope = dashboardScope({ dateRange: { from: fromDate, timeZone: timezone, to: toDate }, members: memberKeys, tenantKey, viewerAppuserKey: viewer.appuserKey });
-  const { completeness, months } = await getTransactionTotals(DI.em, {
-    byMonth: { timeZone: timezone },
+  const { completeness, periods } = await getTransactionTotals(DI.em, {
     currency: { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey },
+    groupBy: { timeZone: timezone, unit: groupBy },
     lines: { spendingOnly: true },
     rows: transactionScopeSql('t', scope),
     tenantKey,
   });
 
-  const cashflow = [...months.entries()].map(([month, total]) => {
+  const cashflow = [...periods.entries()].map(([period, total]) => {
     const income = roundDisplay(total.moneyIn);
     const expenses = roundDisplay(total.moneyOut);
     return {
       amount: roundDisplay(total.amount),
-      date: `${month}-01T00:00:00.000Z`,
+      date: `${groupBy === 'day' ? period : `${period}-01`}T00:00:00.000Z`,
       expenses,
       income,
       // The same rate the cash-flow report and the monthly email state.
       savingsRate: savingsRateNumber(income, expenses),
     };
   });
-  return res.json({ cashflow, completeness });
+  return res.json({ cashflow, completeness, groupBy });
 }

@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_TEMPLATE_NAME_LENGTH } from "@/lib/account/transaction-template";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import {
   invalidateTransactionTemplates,
@@ -53,6 +54,8 @@ export function TransactionTemplateDialog({
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
   const reset = () => {
     setName("");
@@ -63,20 +66,22 @@ export function TransactionTemplateDialog({
     setError(null);
   };
 
-  const close = (next: boolean) => {
-    if (!next) reset();
-    onOpenChange(next);
+  const close = () => {
+    reset();
+    onOpenChange(false);
   };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (inFlight.current) return;
     const trimmedName = name.trim();
     if (!trimmedName) {
       setError(t("transactionTemplates.name-required"));
       return;
     }
+    // A template made here belongs to no account yet, so its currency is not known.
     const parsedAmount =
-      amount.trim() === "" ? null : parseAmountInput(amount, locale);
+      amount.trim() === "" ? null : parseAmountInput(amount, locale, null);
     if (
       amount.trim() !== "" &&
       (parsedAmount === null ||
@@ -87,6 +92,8 @@ export function TransactionTemplateDialog({
       setError(t("transactionTemplates.amount-invalid"));
       return;
     }
+    inFlight.current = true;
+    setSaving(true);
     setError(null);
     try {
       await createTemplate.mutateAsync({
@@ -98,7 +105,7 @@ export function TransactionTemplateDialog({
       });
       await invalidateTransactionTemplates(queryClient);
       toast.success(t("transactionTemplates.created"), { duration: 9000 });
-      close(false);
+      close();
     } catch (caught) {
       toast.error(
         isDemoReadOnlyError(caught)
@@ -106,11 +113,17 @@ export function TransactionTemplateDialog({
           : (getApiErrorMessage(caught) ?? t("transactionTemplates.save-failed")),
         { duration: 9000 },
       );
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={close}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) onOpenChange(true);
+      else if (!inFlight.current) close();
+    }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("transactionTemplates.new-template")}</DialogTitle>
@@ -125,7 +138,8 @@ export function TransactionTemplateDialog({
             </Label>
             <Input
               id="template-name"
-              maxLength={120}
+              maxLength={MAX_TEMPLATE_NAME_LENGTH}
+              disabled={saving}
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("transactionTemplates.name-placeholder")}
@@ -136,6 +150,7 @@ export function TransactionTemplateDialog({
               {t("transactionTemplates.direction")}
             </Label>
             <Select
+              disabled={saving}
               value={direction}
               onValueChange={(value) =>
                 setDirection(value === "in" ? "in" : "out")
@@ -161,6 +176,7 @@ export function TransactionTemplateDialog({
             <Input
               id="template-amount"
               inputMode="decimal"
+              disabled={saving}
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               placeholder={t("transactionTemplates.amount-placeholder")}
@@ -173,6 +189,7 @@ export function TransactionTemplateDialog({
             <Input
               id="template-description"
               maxLength={500}
+              disabled={saving}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
@@ -184,6 +201,7 @@ export function TransactionTemplateDialog({
             <Textarea
               id="template-notes"
               maxLength={1000}
+              disabled={saving}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
             />
@@ -195,14 +213,13 @@ export function TransactionTemplateDialog({
           ) : null}
         </form>
         <DialogFooter>
-          <Button type="button" variant="secondary" onClick={() => close(false)}>
+          <Button type="button" variant="secondary" disabled={saving} onClick={close}>
             {t("cancel")}
           </Button>
           <Button
             type="submit"
             form="new-transaction-template-form"
-            loading={createTemplate.isPending}
-            disabled={createTemplate.isPending}
+            loading={saving}
           >
             {t("save")}
           </Button>

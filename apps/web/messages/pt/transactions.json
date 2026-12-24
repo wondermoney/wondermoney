@@ -1,18 +1,17 @@
 {
   "transactionsPage": {
-    "in-view": "Transações na vista",
+    "in-view": "Transações nesta vista",
     "money-in": "Entradas",
     "money-out": "Saídas",
     "needs-review": "Por rever",
     "review-link": "Rever",
-    "flows-caption": "Entradas e saídas cobrem todas as contas no intervalo de datas, independentemente dos filtros, sem contar as transferências entre as tuas contas nem as categorias que não contam como despesa.",
+    "flows-caption": "Todas as contas nestas datas, sem as transferências entre as tuas contas nem as categorias que não contam como despesa.",
     "report-scope": {
       "title": "Transações por trás de um total de relatório",
       "description": "As transações que este relatório contou, com os filtros dele. Os teus filtros restringem-nas ainda mais.",
       "sum": "Somam",
       "show-all": "Mostrar todas as transações"
     },
-    "view-count": "<value></value> {count, plural, one {transação nesta vista} other {transações nesta vista}}",
     "review-count": "{count, plural, one {# transação por rever} other {# transações por rever}}"
   },
   "transactionTags": {

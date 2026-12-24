@@ -29,7 +29,8 @@ What the recalculation does:
 - A manual or imported account starts from its opening balance and adds each settled transaction in date order. The account's balance becomes the result.
 - A bank-connected account works backwards from the balance your bank reports, which is never changed.
 - Amounts that were stored without an exchange rate are converted again where a rate now exists, and the balance in your currency is refreshed at the latest rate.
-- The transactions themselves (amounts, dates, descriptions, categories) are not changed, and on an account that is already right nothing changes, so it is safe to run more than once.
+- A transaction still in another currency than the account's is [converted to the account's currency](/en/docs/accounts-transactions/currencies-exchange-rates#purchases-in-another-currency-than-the-account), with its own amount kept as the original. With no exchange rate it stops counting in the balance, if it did, until one arrives.
+- Nothing else about the transactions (dates, descriptions, categories) is changed, and on an account that is already right nothing changes, so it is safe to run more than once.
 
 Any household member who can edit the account can recalculate it; a member who can only view it, and a viewer, cannot. Each account can be recalculated once a minute.
 

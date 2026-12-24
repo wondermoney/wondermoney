@@ -127,3 +127,20 @@ describe('financial formatters with native Intl', () => {
     expect(formatPercent(-0, 'en-US')).toBe('0%')
   })
 })
+
+describe('currency decimals', () => {
+  const format = (value: number, currency: string, digits: { minimumFractionDigits?: number; maximumFractionDigits?: number } = {}) => (
+    formatCurrency(value, { locale: 'en', currency, ...digits }).replace(/\s/g, ' ')
+  )
+
+  it('follow ISO 4217, not what the runtime\'s Intl shows', () => {
+    expect(format(1250.5, 'HUF')).toBe('HUF 1,250.50')
+    expect(format(1.2345, 'IQD')).toBe('IQD 1.235')
+    expect(format(1250.5, 'JPY')).toBe('¥1,251')
+  })
+
+  it('give way to the digits a caller asks for', () => {
+    expect(format(1250.5, 'EUR', { maximumFractionDigits: 0 })).toBe('€1,251')
+    expect(format(3250.5, 'JPY', { maximumFractionDigits: 2 })).toBe('¥3,250.5')
+  })
+})

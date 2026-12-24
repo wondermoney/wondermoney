@@ -157,10 +157,15 @@ describe('the YNAB 4 export', () => {
 });
 
 describe('amounts in the file\'s number format', () => {
-  const amounts = async (rows: { inflow?: string; outflow?: string }[]) => {
-    const result = await ynabImportAdapter.parse(csv([WEB_HEADER, ...rows.map((row, index) => webRow({ date: `2026-01-${String(index + 13).padStart(2, '0')}`, ...row }))]), {});
+  const amounts = async (rows: { inflow?: string; outflow?: string }[], options: Parameters<typeof ynabImportAdapter.parse>[1] = {}) => {
+    const result = await ynabImportAdapter.parse(csv([WEB_HEADER, ...rows.map((row, index) => webRow({ date: `2026-01-${String(index + 13).padStart(2, '0')}`, ...row }))]), options);
     return result.rows.map((row) => row.normalized?.amount ?? row.error);
   };
+
+  it('reports a row without an amount while preserving an explicit zero', async () => {
+    expect(await amounts([{}, { inflow: '0.00' }, { outflow: '12.30' }]))
+      .toEqual(['Unreadable amount', 0, -12.3]);
+  });
 
   it('strips the currency symbol and the thousands separator, wherever the symbol sits', async () => {
     expect(await amounts([{ outflow: '$1,234.56' }, { inflow: '€2,000.10' }, { outflow: 'USD 15.00' }, { inflow: '1,000.00 kr' }])).toEqual([-1234.56, 2000.1, -15, 1000]);
@@ -184,6 +189,66 @@ describe('amounts in the file\'s number format', () => {
 
   it('reads a currency with no minor unit, whose every amount has a thousands separator', async () => {
     expect(await amounts([{ outflow: '¥1,234' }, { inflow: '¥250,000' }, { outflow: '¥980' }])).toEqual([-1234, 250000, -980]);
+  });
+
+  it('reads a dot before three digits as thousands when no amount in the file states the decimal', async () => {
+    expect(await amounts([{ inflow: '$0', outflow: '$45.000' }, { inflow: '$250.000', outflow: '$0' }, { inflow: '$0', outflow: '$980' }])).toEqual([-45000, 250000, -980]);
+  });
+
+  it('settles the separator from the inflows and the outflows together', async () => {
+    expect(await amounts([{ outflow: '$45.000' }, { inflow: '$2.250.000' }])).toEqual([-45000, 2250000]);
+    expect(await amounts([{ outflow: '1.234' }, { inflow: '0.500' }])).toEqual([-1.234, 0.5]);
+    expect(await amounts([{ outflow: '1.234' }, { inflow: '1,234' }])).toEqual([-1.234, 1234]);
+  });
+
+  it('does not let a malformed amount decide how the others read', async () => {
+    expect(await amounts([{ outflow: '$45.000' }, { inflow: '₹1,23,456' }])).toEqual([-45000, 'Unreadable amount']);
+  });
+
+  it('keeps a dot before three digits a decimal in a currency with three decimals, by the file or else the account', async () => {
+    const kwd = { accountCurrency: 'KWD' };
+    expect(await amounts([{ outflow: 'KWD 1.234' }], { accountCurrency: 'EUR' })).toEqual([-1.234]);
+    expect(await amounts([{ outflow: 'د.ك.\u200f 1.234' }])).toEqual([-1.234]);
+    expect(await amounts([{ outflow: '1.234' }, { inflow: 'n/a' }], kwd)).toEqual([-1.234, 'Unreadable amount']);
+    expect(await amounts([{ outflow: '1,234' }], kwd)).toEqual([-1234]);
+    expect(await amounts([{ outflow: '$1.234' }], kwd)).toEqual([-1234]);
+    expect(await amounts([{ outflow: '1.234' }], { accountCurrency: 'COP' })).toEqual([-1234]);
+  });
+
+  it.each([
+    ['﷼', 'OMR'],
+    ['Din', 'KWD'],
+    ['TD', 'TND'],
+    ['د.ك.\u200f', 'KWD'],
+  ])('lets the account decide when the file writes a currency that may have three decimals (%s, %s)', async (currency, accountCurrency) => {
+    expect(await amounts([{ outflow: `1.234 ${currency}` }], { accountCurrency })).toEqual([-1.234]);
+    expect(await amounts([{ outflow: `${currency} 1.234` }], { accountCurrency })).toEqual([-1.234]);
+  });
+
+  it.each(['﷼', 'Din'])('reads a currency it does not know (%s) as thousands on an account with two decimals', async (currency) => {
+    expect(await amounts([{ outflow: `1.234 ${currency}` }], { accountCurrency: 'SAR' })).toEqual([-1234]);
+  });
+
+  it.each(['$', 'US$', '€', 'Rs.', 'kr.', 'zł', 'COP', 'EUR'])('reads thousands in a currency known to have no three decimals (%s), whatever the account', async (currency) => {
+    expect(await amounts([{ outflow: `${currency} 1.234` }], { accountCurrency: 'KWD' })).toEqual([-1234]);
+  });
+
+  it('leaves out the dots of a currency abbreviation, on either side of the number', async () => {
+    expect(await amounts([{ inflow: 'Rs.0', outflow: 'Rs.500' }, { inflow: 'Rs.1,250.50', outflow: 'Rs.0' }])).toEqual([-500, 1250.5]);
+    expect(await amounts([{ inflow: 'kr. 0,00', outflow: 'kr. 1.234,50' }, { inflow: '1.234,50 kr.', outflow: '0,00 kr.' }])).toEqual([-1234.5, 1234.5]);
+    expect(await amounts([{ outflow: '-Rs.500' }, { inflow: 'B/.12.50' }])).toEqual([500, 12.5]);
+  });
+
+  it('still reads a decimal written without its leading zero after a symbol or an ISO code', async () => {
+    expect(await amounts([{ outflow: '$.50' }, { inflow: 'USD.75' }])).toEqual([-0.5, 0.75]);
+  });
+
+  it('keeps the ids of a file that already read correctly', async () => {
+    const ids = async (outflows: string[]) => (await ynabImportAdapter.parse(csv([WEB_HEADER, ...outflows.map((outflow) => webRow({ date: '2026-01-15', outflow }))]), {})).rows.map((row) => row.normalized?.externalId);
+
+    expect(await ids(['$1,234.56', '$1,234', '$12.30', '$12.30'])).toEqual(['ynab-fp:2026-01-15|-1234.56|0', 'ynab-fp:2026-01-15|-1234.00|0', 'ynab-fp:2026-01-15|-12.30|0', 'ynab-fp:2026-01-15|-12.30|1']);
+    expect(await ids(['1.234 €', '10,50 €'])).toEqual(['ynab-fp:2026-01-15|-1234.00|0', 'ynab-fp:2026-01-15|-10.50|0']);
+    expect(await ids(['¥1,234', '¥980'])).toEqual(['ynab-fp:2026-01-15|-1234.00|0', 'ynab-fp:2026-01-15|-980.00|0']);
   });
 
   it('nets a row with both an outflow and an inflow, and reads a minus or brackets as a negative', async () => {

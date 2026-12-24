@@ -14,6 +14,13 @@
 
 /** Mirrors `ERROR_CODE` in the API's `utils/errors.ts`. */
 export const API_ERROR_CODE = {
+  /**
+   * An amount in another currency than the account's, on a day with no exchange rate (422). Ask
+   * what the account was charged; see `accountAmountRequired`.
+   */
+  ACCOUNT_AMOUNT_REQUIRED: "account_amount_required",
+  /** Confirming or rejecting a scanned receipt that already has its transaction (409). */
+  RECEIPT_ALREADY_CONFIRMED: "receipt_already_confirmed",
   /** A write on an account, or its transactions, that the caller may only view (403). */
   ACCOUNT_READ_ONLY: "account_read_only",
   /** The account's balances were recalculated less than a minute ago (429, with `Retry-After`). */
@@ -224,6 +231,21 @@ function hasCode(error: unknown, code: ApiErrorCode): boolean {
   return getApiErrorCode(error) === code;
 }
 
+/** The two currencies of an `account_amount_required` error, or `undefined` for any other error. */
+export function accountAmountRequired(
+  error: unknown,
+): { accountCurrency: string; transactionCurrency: string } | undefined {
+  if (!hasCode(error, API_ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED)) return undefined;
+  const details = (error as ApiErrorResponse).response?.data?.details as
+    | { accountCurrency?: unknown; transactionCurrency?: unknown }
+    | undefined;
+  const { accountCurrency, transactionCurrency } = details ?? {};
+  return typeof accountCurrency === "string" &&
+    typeof transactionCurrency === "string"
+    ? { accountCurrency, transactionCurrency }
+    : undefined;
+}
+
 export function isDemoReadOnlyError(error: unknown): boolean {
   const response = (error as ApiErrorResponse | undefined)?.response;
 
@@ -261,6 +283,24 @@ export function isEmailVerificationRequiredError(error: unknown): boolean {
  */
 export function isAiAllowanceExhaustedError(error: unknown): boolean {
   return aiRouteErrorCode(error) === API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED;
+}
+
+/**
+ * Why an import's columns were not matched by AI although it would have been
+ * asked. Sent as `aiNotUsedReason` on a successful answer, not as an error.
+ */
+export type AiNotUsedReason =
+  | typeof API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED
+  | typeof API_ERROR_CODE.EMAIL_VERIFICATION_REQUIRED;
+
+/** The reason when this app knows it; one a newer server sends counts as none. */
+export function knownAiNotUsedReason(
+  reason: string | undefined,
+): AiNotUsedReason | undefined {
+  return reason === API_ERROR_CODE.AI_ALLOWANCE_EXHAUSTED ||
+    reason === API_ERROR_CODE.EMAIL_VERIFICATION_REQUIRED
+    ? reason
+    : undefined;
 }
 
 /**
@@ -307,6 +347,11 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
     code === API_ERROR_CODE.PORTFOLIO_LINK_HELD_BY_MEMBER ||
     code === API_ERROR_CODE.FORBIDDEN
   );
+}
+
+/** The scanned receipt was already saved, by a request whose answer never arrived. */
+export function isReceiptAlreadyConfirmedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.RECEIPT_ALREADY_CONFIRMED);
 }
 
 /** A change to an account, or its transactions, that was shared with the caller to view only. */

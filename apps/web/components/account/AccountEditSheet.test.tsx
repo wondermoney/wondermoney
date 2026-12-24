@@ -40,6 +40,7 @@ const api = vi.hoisted(() => ({
   ownership: undefined as AccountOwnershipResponse | undefined,
   editAccount: vi.fn(),
   updateCard: vi.fn(),
+  invalidate: vi.fn(),
   updateShares: vi.fn(),
   updateOwnership: vi.fn(),
   toastError: vi.fn(),
@@ -50,7 +51,7 @@ vi.mock("sonner", () => ({
   toast: { error: api.toastError, success: () => {} },
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: () => Promise.resolve() }),
+  useQueryClient: () => ({ invalidateQueries: api.invalidate }),
 }));
 vi.mock("@/lib/api/account/useEditAccount", () => ({
   default: () => ({ mutateAsync: api.editAccount }),
@@ -94,7 +95,7 @@ beforeAll(() => {
 beforeEach(() => {
   api.editAccount.mockReset().mockResolvedValue(undefined);
   api.updateCard.mockReset().mockResolvedValue(undefined);
-  api.toastError.mockClear();
+  api.toastError.mockClear(); api.invalidate.mockClear();
   api.updateShares.mockReset().mockResolvedValue(undefined);
   api.updateOwnership.mockReset().mockResolvedValue(undefined);
   api.ownership = undefined;
@@ -275,6 +276,25 @@ describe("credit card settings in the account edit sheet", () => {
     );
     expect(api.updateCard).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ["Credit limit", "2000", false],
+    ["Statement closes on", "3", true],
+    ["Payment due on", "4", true],
+  ])(
+    "a new %s refreshes the card's installments: %s, %s",
+    async (label, value, refreshed) => {
+      renderSheet(card);
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      save();
+      await waitFor(() => expect(api.invalidate).toHaveBeenCalled());
+      expect(api.updateCard).toHaveBeenCalledTimes(1);
+      const roots = api.invalidate.mock.calls.map(
+        ([filter]) => filter.queryKey[0],
+      );
+      expect(roots.includes("installment-plans")).toBe(refreshed);
+    },
+  );
 
   test("reports a refused card update and keeps the entered value for a retry", async () => {
     api.updateCard.mockRejectedValueOnce(new Error("Offline"));

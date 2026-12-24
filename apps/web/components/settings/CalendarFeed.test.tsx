@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -115,6 +115,22 @@ test("revokes the link after confirmation", async () => {
   await user.click(await screen.findByRole("button", { name: "Revoke this link" }));
 
   await waitFor(() => assert.equal(state.revoke.mock.calls.length, 1));
+});
+
+test("blocks another calendar write while revocation is in flight", async () => {
+  let finish = () => {};
+  state.revoke.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+  const user = userEvent.setup();
+  renderFeed(activeToken);
+  await user.click(screen.getByRole("button", { name: "Revoke link" }));
+  await user.click(await screen.findByRole("button", { name: "Revoke this link" }));
+  await user.keyboard("{Escape}");
+  assert.ok(screen.getByRole("alertdialog"));
+  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Revoke this link" }).disabled, true);
+  assert.equal(state.revoke.mock.calls.length, 1);
+
+  await act(async () => finish());
+  assert.equal(screen.queryByRole("alertdialog"), null);
 });
 
 test("explains how to subscribe", () => {

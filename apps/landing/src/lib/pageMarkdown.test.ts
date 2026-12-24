@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { getTransformedRoutes } from "@vercel/routing-utils"
 import { describe, expect, it } from "vitest"
 import { llmsFullTxtPath, markdownPath, pagePathOfMarkdown } from "./markdownCopies"
 import { buildLlmsFullTxt, pageMarkdown, wordsMissingFromPage } from "./pageMarkdown"
@@ -147,35 +145,5 @@ describe("buildLlmsFullTxt", () => {
 
 	it("reports a listed copy that was not built", () => {
 		expect(buildLlmsFullTxt(llmsTxt, (path) => (path === "/en/tools.md" ? undefined : copies.get(path))).missing).toEqual(["/en/tools.md"])
-	})
-})
-
-describe("vercel.json", () => {
-	const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8")) as { headers: Parameters<typeof getTransformedRoutes>[0]["headers"] }
-	const { routes, error } = getTransformedRoutes({ headers: config.headers })
-	// What Vercel sends with a response for `path`, from the routes it builds out of vercel.json.
-	const headersFor = (path: string): Record<string, string> =>
-		Object.fromEntries(
-			(routes ?? []).flatMap((route) => {
-				const { src, headers } = route as { src?: string; headers?: Record<string, string> }
-				const match = src && headers ? new RegExp(src).exec(path) : null
-				return match && headers
-					? Object.entries(headers).map(([key, value]) => [key, value.replace(/\$(\d+)/gu, (_: string, index: string) => match[Number(index)] ?? "")])
-					: []
-			}),
-		)
-
-	it("serves a Markdown copy as text/markdown, canonical to its page", () => {
-		expect(error).toBeNull()
-		expect(headersFor("/en/features/budgeting.md")).toEqual({
-			"Content-Type": "text/markdown; charset=utf-8",
-			Link: '<https://wonder.money/en/features/budgeting>; rel="canonical"',
-		})
-		expect(headersFor("/pt.md").Link).toBe('<https://wonder.money/pt>; rel="canonical"')
-	})
-
-	it("leaves the pages themselves alone", () => {
-		expect(headersFor("/en/features/budgeting")).toEqual({})
-		expect(headersFor("/llms.txt")).toEqual({})
 	})
 })

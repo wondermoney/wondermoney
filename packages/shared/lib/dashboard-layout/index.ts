@@ -22,12 +22,12 @@ import type { OnboardingGoal } from '../onboarding-goals';
 export const DASHBOARD_SECTION_IDS = [
   'net-worth',
   'insights',
-  'this-month',
-  'credit-cards',
-  'balance-sheet',
-  'cashflow',
-  'loans',
   'latest-transactions',
+  'this-month',
+  'cashflow',
+  'balance-sheet',
+  'credit-cards',
+  'loans',
 ] as const;
 
 export type DashboardSectionId = (typeof DASHBOARD_SECTION_IDS)[number];

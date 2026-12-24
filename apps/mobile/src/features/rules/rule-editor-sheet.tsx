@@ -112,7 +112,7 @@ function RuleEditorBody({
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule) : null) ?? seed ?? emptyRuleForm())
+  const [form, setForm] = useState<RuleEditorForm>(() => (rule ? ruleToEditorForm(rule, locale) : null) ?? seed ?? emptyRuleForm())
   const [problems, setProblems] = useState<RuleFormProblems>(EMPTY_PROBLEMS)
   const [saveFailed, setSaveFailed] = useState(false)
   const create = useCreateRule()

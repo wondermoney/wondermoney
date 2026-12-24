@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
+import { invalidateNetWorth, invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
 
 import { loanKeys } from "./keys";
 import { invalidateSecuredAssets } from "./secured-assets";
@@ -15,12 +15,17 @@ import { invalidateSecuredAssets } from "./secured-assets";
 export const invalidateAfterLoanChange = (
   queryClient: QueryClient,
   loanId?: number,
+  options?: { repaymentChanged: boolean },
 ) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: loanKeys.all }),
     loanId === undefined
       ? undefined
       : queryClient.invalidateQueries({ queryKey: loanKeys.detail(loanId) }),
-    invalidateNetWorth(queryClient),
+    // Repayment principal is excluded from spending. The wider refresh
+    // already covers both net worth queries.
+    options?.repaymentChanged
+      ? invalidateSpendingTotals(queryClient)
+      : invalidateNetWorth(queryClient),
     invalidateSecuredAssets(queryClient),
   ]);

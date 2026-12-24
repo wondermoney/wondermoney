@@ -336,6 +336,21 @@ describe('confirmTransactionOCRImportAndCreateTransaction', () => {
     },
   );
 
+  it('says a receipt was already confirmed only when its transaction exists', async () => {
+    const codeFor = async (receipt: Record<string, unknown>) => {
+      mocks.findOne.mockResolvedValueOnce({ transactionOCRImportKey: 5, ...receipt });
+      const next = vi.fn();
+      const req = { body: { ...baseBody }, params: { transactionOCRImportId: 5 }, tenant: { tenantKey: 42 }, user: { appuserKey: 1 } } as unknown as Request;
+      await confirmTransactionOCRImportAndCreateTransaction(req, makeResponse(), next as NextFunction);
+      return (next.mock.calls[0]?.[0] as { code?: string }).code;
+    };
+
+    expect(await codeFor({ status: TransactionOCRImportStatus.SUCCESS, transactionKey: { transactionKey: 99 } })).toBe('receipt_already_confirmed');
+    // Another confirm holds the receipt and may still fail.
+    expect(await codeFor({ status: TransactionOCRImportStatus.SUCCESS })).toBe('conflict');
+    expect(await codeFor({ status: TransactionOCRImportStatus.FAILED })).toBe('conflict');
+  });
+
   it('refuses a racing duplicate confirm when the atomic claim updates 0 rows', async () => {
     mocks.findOne
       .mockResolvedValueOnce({ status: TransactionOCRImportStatus.STARTED, transactionOCRImportKey: 5 })
@@ -399,6 +414,15 @@ describe('rejectTransactionOCRImport', () => {
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 409 }));
     expect(mocks.nativeUpdate).not.toHaveBeenCalled();
+  });
+
+  it('says so when the receipt it is asked to reject has its transaction', async () => {
+    mocks.findOne.mockResolvedValueOnce({ status: TransactionOCRImportStatus.SUCCESS, transactionKey: { transactionKey: 99 }, transactionOCRImportKey: 5 });
+    const next = vi.fn() as NextFunction;
+
+    await rejectTransactionOCRImport(makeReq(), makeResponse(), next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ code: 'receipt_already_confirmed', status: 409 }));
   });
 
   it('returns 200 idempotently when the import is already FAILED', async () => {

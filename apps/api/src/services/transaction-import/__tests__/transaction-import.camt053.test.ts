@@ -5,12 +5,14 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { reconvertFx } from '@service/currency/fx-reconvert.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { ConflictError } from '@utils/errors';
 
@@ -346,5 +348,89 @@ ${entry({ amount: '1.00', creditDebit: 'DBIT', date: '2026-01-15', details: deta
     expect(view.session.status).toBe('failed');
     expect(view.session.errorCode).toBe('doctype');
     expect(view.session.counts).toMatchObject({ new: 0 });
+  });
+
+  describe('a bank that numbers the entries of each statement from 1', () => {
+    const numbered = (ntryRef: string, date: string, amount: string, name: string) => entry({ amount, creditDebit: 'DBIT', date, details: detail({ name, remittance: name }), ntryRef });
+    const january = () => statement(numbered('1', '2026-01-31', '1500.00', 'Landlord'));
+    const february = () => statement(numbered('1', '2026-02-20', '99.00', 'Shoe shop'));
+    const statusesOf = async (ctx: ReturnType<typeof setup>, file: string) => (await staged(ctx, file)).rows.items.map((row) => row.status);
+
+    it('imports the next statement\'s entry 1, and finds both again', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+
+      const view = await staged(ctx, february());
+      expect(view.rows.items.map((row) => row.status)).toEqual(['new']);
+      await commitAndRun(ctx, view.session.id);
+
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500, -99]);
+      expect(await db.em().count(Transaction, { nordigenInternalTransactionId: 'camt:1' })).toBe(1);
+      expect(await statusesOf(ctx, january())).toEqual(['duplicate']);
+      expect(await statusesOf(ctx, february())).toEqual(['duplicate']);
+    });
+
+    it('imports it too when both files were reviewed before either was imported', async () => {
+      const ctx = setup();
+      const [first, second] = [await staged(ctx, january()), await staged(ctx, february())];
+      await commitAndRun(ctx, first.session.id);
+      await commitAndRun(ctx, second.session.id);
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500, -99]);
+    });
+
+    it('asks about an entry that agrees with the stored one only on its amount or only on its date', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+
+      expect(await statusesOf(ctx, statement(numbered('1', '2026-02-28', '1500.00', 'Landlord')))).toEqual(['possible_duplicate']);
+      expect(await statusesOf(ctx, statement(numbered('1', '2026-01-31', '12.00', 'Kiosk')))).toEqual(['possible_duplicate']);
+    });
+
+    it('skips such an entry in a one-step import, which no one reviews', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+      const key = ctx.upload(household.account, statement(numbered('1', '2026-02-01', '1500.00', 'Landlord')));
+      await ctx.service().create(ownerScope(), { accountId: household.account.accountKey, autoCommit: true, format: 'camt053', key });
+      await ctx.runLastJob();
+
+      expect((await storedTransactions()).map((row) => row.amount)).toEqual([-1500]);
+    });
+
+    it('recognises an entry whose amount the person changed', async () => {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, january())).session.id);
+      await db.em().nativeUpdate(Transaction, { accountKey: household.account }, { description: 'Rent', editedSettlementAmount: -750, settlementAmount: -750, uneditedSettlementAmount: -1500 });
+
+      expect(await statusesOf(ctx, january())).toEqual(['duplicate']);
+    });
+  });
+
+  it('opens an account made for statements in another currency at zero, and counts only what a rate converts', async () => {
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const ctx = setup();
+    const line = (amount: string, date: string) => entry({ acctSvcrRef: `R-${date}`, amount, creditDebit: 'CRDT', date }).replace('Ccy="EUR"', 'Ccy="USD"');
+    const first = statement(line('10.00', '2026-01-05'), '<Id><IBAN>PT50000201231234567890154</IBAN></Id>');
+    const second = statement(`${line('42.50', '2026-01-05')}${line('20.00', '2026-01-20')}`, '<Id><IBAN>PT50000201230000000000001</IBAN></Id>');
+    const file = first.replace('  </BkToCstmrStmt>', `${/<Stmt>[\s\S]*<\/Stmt>/.exec(second)![0]}\n  </BkToCstmrStmt>`);
+    const view = await staged(ctx, file);
+    const [mine = '', other = ''] = view.session.sourceAccounts.map((source) => source.label);
+
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, { [mine]: household.account.accountKey }, { create: [other] });
+    await ctx.runLastJob();
+    await commitAndRun(ctx, view.session.id);
+
+    const made = async () => {
+      const account = await db.em().findOneOrFail(Account, { accountKey: { $ne: household.account.accountKey }, tenantKey: household.tenant }, { filters: false });
+      const rows = await db.em().find(Transaction, { accountKey: account }, { filters: false, orderBy: { transactionDate: 'ASC' } });
+      return { balance: account.balance, opening: account.openingBalance, rows: rows.map((row) => row.balance) };
+    };
+    // No rate yet: nothing counts, and nothing is counted one to one.
+    expect(await made()).toEqual({ balance: 0, opening: 0, rows: [0, 0] });
+
+    em.create(ExchangeRate, { date: new Date('2026-01-01T00:00:00Z'), fromCurrency: usd, rate: 0.9, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+    await reconvertFx(db.em(), { now: new Date('2026-02-01T00:00:00Z') });
+    expect(await made()).toEqual({ balance: 56.25, opening: 0, rows: [38.25, 56.25] });
   });
 });

@@ -94,6 +94,29 @@ describe("useReportExport", () => {
     assert.equal(requestFn.mock.calls.length, 2);
   });
 
+  test("releases the temporary link and object URL when the browser refuses the download", async () => {
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => "blob:failed-export");
+    const revoke = vi.fn();
+    URL.revokeObjectURL = revoke;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
+      throw new Error("Download failed");
+    });
+
+    try {
+      const { result } = renderHook(() => useReportExport({ filename: "cashflow", requestFn: async () => [] }), { wrapper });
+      await act(async () => { await result.current.exportData(); });
+      assert.equal(result.current.error?.message, "Download failed");
+      assert.equal(Boolean(document.querySelector('a[download="cashflow.csv"]')), false);
+      assert.deepEqual(revoke.mock.calls, [["blob:failed-export"]]);
+    } finally {
+      document.querySelector('a[download="cashflow.csv"]')?.remove();
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
+  });
+
   test("neutralizes formula prefixes and preserves RFC 4180 quoting in row mode", async () => {
     const raw = await runExportAndReadRawCsv({
       columns: ["=Header", "Formula", "Hyperlink", "Gain", "Quoted"],

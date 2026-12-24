@@ -11,6 +11,7 @@ import { INDEXED_FIXTURE_OFFERS } from "./indexedPricing.fixtures";
 import {
   diagramBasis,
   formulaEnergyPrices,
+  formulaFor,
   profileBasis,
   tarEnergyPrices,
   type IndexedFormula,
@@ -56,8 +57,8 @@ const QUARTER_HOURS = JSON.parse(
 const YEAR = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
 
 /**
- * The OMIE figure ERSE priced an indexed offer at, EUR/MWh: the three-month futures average its
- * notes quote ("... próximos 3 meses (0,15201 €/kWh)"), or null when the notes do not give one.
+ * The OMIE figure ERSE says it priced an indexed offer at, EUR/MWh: the three-month futures average
+ * its notes quote ("... próximos 3 meses (0,15201 €/kWh)"), or null when the notes do not give one.
  */
 function erseFutures(o: ElectricityOffer): number | null {
   const match = /próximos 3 meses \((\d+,\d+) €\/kWh\)/.exec(o.notes);
@@ -144,7 +145,7 @@ const marketFor = (f: IndexedFormula, omie: number) => flatMarket(omie, { months
 function erseCases(offers: readonly ElectricityOffer[]) {
   return CHECKABLE.flatMap((f) =>
     offers
-      .filter((o) => f.offerIds.includes(o.id) && erseFutures(o) !== null)
+      .filter((o) => formulaFor(INDEXED_FORMULAS, o) === f)
       .flatMap((o) =>
         Object.entries(o.prices).flatMap(([power, prices]) =>
           (["simple", "biHourly", "triHourly"] as const)
@@ -154,8 +155,25 @@ function erseCases(offers: readonly ElectricityOffer[]) {
       ),
   );
 }
-function checkAgainstErse([, power, option, f, o]: ReturnType<typeof erseCases>[number]) {
-  const ours = formulaEnergyPrices(f, marketFor(f, erseFutures(o)!), power, option, "daily");
+/** The flat OMIE figures, EUR/MWh, at which the formula gives ERSE's price of each period. */
+function impliedOmie([, power, option, f, o]: ReturnType<typeof erseCases>[number]): number[] {
+  const at = (omie: number) => formulaEnergyPrices(f, marketFor(f, omie), power, option, "daily");
+  const [zero, thousand] = [at(0), at(1000)];
+  if (!zero || !thousand) throw new Error(`${o.id}: the formula does not cover what ERSE lists`);
+  // The checkable formulas have no limits, so they are linear in the market price.
+  return ersePrices(o, power, option).map((erse, index) => ((erse - zero[index]) / (thousand[index] - zero[index])) * 1000);
+}
+const median = (values: readonly number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+};
+/** The one OMIE figure behind an export: the median of the suppliers' own medians. */
+function commonOmie(cases: ReturnType<typeof erseCases>): number {
+  const bySupplier = Map.groupBy(cases, ([, , , f]) => f.supplier);
+  return median([...bySupplier.values()].map((own) => median(own.flatMap(impliedOmie))));
+}
+function checkAgainstErse([, power, option, f, o]: ReturnType<typeof erseCases>[number], omie: number) {
+  const ours = formulaEnergyPrices(f, marketFor(f, omie), power, option, "daily");
   expect(ours, "the formula covers what ERSE lists").not.toBeNull();
   const erse = ersePrices(o, power, option);
   ours!.forEach((price, index) => expect(Math.abs(price - erse[index])).toBeLessThan(1e-4));
@@ -169,7 +187,19 @@ describe("the formulas read the way each supplier reported its offer to ERSE (fr
     for (const f of CHECKABLE) expect(cases.some(([, , , checked]) => checked === f), f.product).toBe(true);
   });
 
-  it.each(cases)("%s at %d kVA, %s", (...item) => checkAgainstErse(item));
+  it.each(cases)("%s at %d kVA, %s", (...item) => checkAgainstErse(item, erseFutures(item[4])!));
+
+  it("finds that figure from the prices alone, and it exposes one supplier's changed terms", () => {
+    expect(Math.abs(commonOmie(cases) - 152.01)).toBeLessThan(0.05);
+    const changed = cases.map(([id, power, option, f, o]): (typeof cases)[number] =>
+      [id, power, option, f.supplier === "END" ? { ...f, adder: f.adder + 0.001 } : f, o]);
+    const omie = commonOmie(changed);
+    expect(Math.abs(omie - 152.01)).toBeLessThan(0.05);
+    for (const item of changed) {
+      if (item[3].supplier === "END") expect(() => checkAgainstErse(item, omie)).toThrow();
+      else checkAgainstErse(item, omie);
+    }
+  });
 
   it("would tell EDP's K1 = 1,10 (média) from 1,08 (Horária) and 1,09 (the gas K1)", () => {
     const edp = formula("EDPC");
@@ -182,25 +212,41 @@ describe("the formulas read the way each supplier reported its offer to ERSE (fr
 });
 
 describe("the formulas against the current snapshot", () => {
-  // Whatever mapped offers this week's export still holds, at ERSE's figure in their own notes. None
-  // is fine (offers come and go); a failure means a supplier changed its terms: read its documents
-  // again and update data/indexedFormulas.ts.
+  // Whatever offers with a formula this week's export still holds, at the one OMIE figure their
+  // prices share. Not the figure in their notes: ERSE has moved the prices and left the text behind
+  // (December 2026: priced at 139,01 EUR/MWh, the notes still said 152,01). None is fine (offers come
+  // and go). A supplier that disagrees with the others changed its terms: read its documents again
+  // and update data/indexedFormulas.ts.
   const cases = erseCases(ELECTRICITY_OFFERS);
-  it.skipIf(cases.length === 0).each(cases.length > 0 ? cases : [])("%s at %d kVA, %s", (...item) => checkAgainstErse(item));
+  const omie = cases.length > 0 ? commonOmie(cases) : 0;
+  it.skipIf(cases.length === 0).each(cases.length > 0 ? cases : [])("%s at %d kVA, %s", (...item) => checkAgainstErse(item, omie));
 
-  it("maps only indexed offers of the formula's supplier, each to one formula", () => {
-    const seen = new Set<string>();
-    for (const f of INDEXED_FORMULAS) {
-      expect(f.offerIds.length).toBeGreaterThan(0);
-      for (const id of f.offerIds) {
-        expect(seen.has(id), id).toBe(false);
-        seen.add(id);
-        const found = ELECTRICITY_OFFERS.find((o) => o.id === id);
-        if (!found) continue;
-        expect(found.indexed, id).toBe(true);
-        expect(found.supplier, id).toBe(f.supplier);
-      }
+  it.skipIf(cases.length === 0)("has at least two suppliers to compare, or a change of terms would go unseen", () => {
+    expect(new Set(cases.map(([, , , f]) => f.supplier)).size).toBeGreaterThan(1);
+  });
+
+  it("gives each indexed offer one formula at most", () => {
+    for (const o of ELECTRICITY_OFFERS.filter((each) => each.indexed)) {
+      const matches = INDEXED_FORMULAS.filter((f) => formulaFor([f], o) !== undefined);
+      expect(matches.length, `${o.id} ${o.name}`).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("formulaFor", () => {
+  it("goes by supplier, indexed status and name, never by an id ERSE may give to another offer", () => {
+    const goldenergy = offer("GOLD_85");
+    expect(formulaFor(INDEXED_FORMULAS, goldenergy)?.product).toBe("Tarifa Index 04/25");
+    expect(formulaFor(INDEXED_FORMULAS, offer("GOLD_87"))?.product).toBe("Tarifa Index 100% Online");
+    // The names of the 23 December 2026 export, two spaces included.
+    for (const name of ["Tarifa Dual Index Eletricidade 100% Online", "Tarifa Index  100% Online (Dual 100% Indexado)"])
+      expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, name })?.product).toBe("Tarifa Index 100% Online");
+    expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, name: "Desconto Máximo Dual" })).toBeUndefined();
+    expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, indexed: false })).toBeUndefined();
+    expect(formulaFor(INDEXED_FORMULAS, { ...goldenergy, supplier: "EDPC" })).toBeUndefined();
+    // Another product than Base Index S, whose terms were not read.
+    expect(formulaFor(INDEXED_FORMULAS, { ...offer("LOGICA_02"), name: "Base Index" })).toBeUndefined();
+    expect(formulaFor(INDEXED_FORMULAS, offer("IBD_46"))).toBeUndefined();
   });
 });
 
@@ -237,7 +283,7 @@ describe("formulaEnergyPrices", () => {
   const base: IndexedFormula = {
     supplier: "TEST",
     product: "Test",
-    offerIds: [],
+    offerName: /^$/,
     basis: "quarterHour",
     weighting: "actual",
     losses: { kind: "fixed", factor: 1 },

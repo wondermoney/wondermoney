@@ -1,6 +1,8 @@
 import type { TransactionType } from "@/lib/api/account/useTransactionTypes";
 import type { TransactionTemplate } from "@/lib/api/transaction-template/useTransactionTemplates";
 
+export const MAX_TEMPLATE_NAME_LENGTH = 120;
+
 /**
  * The transaction types that move money out and in, by the API's stored names. A template
  * carries a direction, not a type, so the add form picks a type that agrees with it.

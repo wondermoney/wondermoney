@@ -9,7 +9,7 @@ vi.mock("@/lib/gtm", () => ({
   getPageType: () => "tools/euribor-today-rates",
 }));
 
-const { default: EuriborCalculatorComp } = await import("./EuriborCalculatorComp");
+const { default: EuriborCalculatorComp, formatMonth } = await import("./EuriborCalculatorComp");
 
 afterEach(() => {
   cleanup();
@@ -18,7 +18,7 @@ afterEach(() => {
 
 it("shows the data date and the tenors, explains edge cases and reports one edit with metadata only", () => {
   render(<EuriborCalculatorComp locale="en" />);
-  expect(document.body.textContent).toContain("Data as of October 2026");
+  expect(document.body.textContent).toContain(`Data as of ${formatMonth("en", EURIBOR_SOURCE.lastMonth)}`);
   expect(document.body.textContent).toContain(EURIBOR_SOURCE.fetchedOn);
   expect(getLatestEuribor().month).toBe(EURIBOR_SOURCE.lastMonth);
   expect(screen.getAllByText("Euribor 3 months").length).toBeGreaterThan(0);

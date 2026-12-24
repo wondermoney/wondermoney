@@ -132,6 +132,7 @@ function DismissalCompensationCalculator() {
           value={input.baseMonthly}
           onChange={(value) => update("baseMonthly", value)}
           min={0}
+          kind="amount"
           max={DISMISSAL_LIMITS.monthly}
           prefix="€"
           helpText={t(k("help.baseMonthly"))}
@@ -143,6 +144,7 @@ function DismissalCompensationCalculator() {
           value={input.seniorityPay}
           onChange={(value) => update("seniorityPay", value)}
           min={0}
+          kind="amount"
           max={DISMISSAL_LIMITS.monthly}
           prefix="€"
           helpText={t(k("help.seniorityPay"))}

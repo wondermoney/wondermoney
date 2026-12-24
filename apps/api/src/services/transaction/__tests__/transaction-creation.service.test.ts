@@ -24,18 +24,24 @@ const mocks = vi.hoisted(() => ({
   triggerRecurringDetectionAfterTransactionIngestion: vi.fn(),
 }));
 
-vi.mock('@app/app', () => ({
-  DI: {
-    em: {
-      count: mocks.count,
-      find: mocks.find,
-      findOne: mocks.findOne,
-      flush: mocks.flush,
-      getRepository: mocks.getRepository,
-      persist: mocks.persist,
-    },
-  },
-}));
+vi.mock('@app/app', () => {
+  const em = {
+    count: mocks.count,
+    find: mocks.find,
+    findOne: mocks.findOne,
+    flush: mocks.flush,
+    getRepository: mocks.getRepository,
+    persist: mocks.persist,
+    populate: vi.fn(),
+    // The account's lock is covered against a real database in `transaction-creation.balances.test.ts`.
+    getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }),
+    getTransactionContext: vi.fn(),
+    isInTransaction: () => true,
+    refresh: (entity: unknown) => Promise.resolve(entity),
+    transactional: (work: (tx: unknown) => Promise<unknown>) => work(em),
+  };
+  return { DI: { em } };
+});
 
 // Account access reads the database directly; who may write is covered against a real database in
 // `controller/account/__tests__/transaction-create.shared-account.http.test.ts`.
@@ -739,7 +745,7 @@ describe('running balance chain', () => {
     transactionTypeKey?: number;
   }
 
-  let account: { accountOwnerAppuserKey: typeof appuser; appuserCurrencyBalance: number; balance: number; createdAt: Date };
+  let account: { accountOwnerAppuserKey: typeof appuser; appuserCurrencyBalance: number; balance: number; createdAt: Date; currencyKey: { code: string; currencyKey: number } };
   let stored: Transaction[];
   let nextTransactionKey: number;
 
@@ -774,7 +780,7 @@ describe('running balance chain', () => {
 
   beforeEach(() => {
     resetMocks();
-    account = { accountOwnerAppuserKey: appuser, appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT };
+    account = { accountOwnerAppuserKey: appuser, appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT, currencyKey: currency };
     stored = [];
     nextTransactionKey = 1;
 

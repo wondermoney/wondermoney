@@ -179,6 +179,19 @@ describe('MoreScreen', () => {
     expect(onSubmitFeedback).not.toHaveBeenCalled()
   })
 
+  it.each(['Cancel', 'Send feedback'])('starts a new feedback draft after %s closes the dialog', async (action) => {
+    const { view } = await renderScreen()
+    const open = () => fireEvent.press(view.getByRole('button', { name: 'Share feedback, opens in the app' }))
+    await open()
+    await fireEvent.press(view.getByRole('radio', { name: 'Bug' }))
+    await fireEvent.changeText(view.getByLabelText('Your feedback'), 'Previous feedback')
+    await fireEvent.press(view.getByRole('button', { name: action }))
+    await waitFor(() => expect(view.queryByLabelText('Your feedback')).not.toBeOnTheScreen())
+    await open()
+    expect(view.getByLabelText('Your feedback')).toHaveDisplayValue('')
+    expect(view.getByRole('radio', { name: 'Bug' })).not.toBeChecked()
+  })
+
   it('shows the connected server version and commit next to the app version', async () => {
     const { view } = await renderScreen({
       serverInfo: { version: '1.2.0', commit: 'abc1234' },

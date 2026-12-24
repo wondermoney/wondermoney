@@ -40,6 +40,8 @@ import { reportFiltersSchema } from '@validators/reports';
  * - suspended: the bank later settled the linked payment at 400, below its 500 allocation, so the
  *   allocation is suspended for review (it no longer applies) and the 400 counts as ordinary
  *   spending, the month 500;
+ * - in review: the payment covers its allocation, but the bank brought it back when the loan had no
+ *   room left for it. It counts as ordinary spending until corrected, the month 600;
  * - another household's: a repayment link of another household names this payment. It is not this
  *   household's link, so the payment spends all 500, as with no link.
  */
@@ -52,7 +54,7 @@ describe('a linked loan repayment counts the same on every screen', () => {
   const day = (dayOfMonth: number) => new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth(), dayOfMonth, 12));
   const RANGE = { fromDate: monthStart.toISOString(), timezone: 'UTC', toDate: new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1) - 1).toISOString() };
 
-  type Variant = 'another household\'s' | 'linked' | 'suspended' | 'unlinked';
+  type Variant = 'another household\'s' | 'in review' | 'linked' | 'suspended' | 'unlinked';
 
   interface Scenario {
     groceries: Category;
@@ -73,7 +75,7 @@ describe('a linked loan repayment counts the same on every screen', () => {
     if (variant !== 'unlinked') {
       const owner = variant === 'another household\'s' ? await seedHousehold(em) : household;
       const loan = em.create(Loan, { currencyKey: owner.currency, name: 'Mortgage', openingBalanceDate: new Date('2020-01-01'), openingPrincipalBalance: 200_000, ownerAppuserKey: owner.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: owner.tenant, type: LoanType.MORTGAGE }, { partial: true });
-      em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 5, interestAmount: 25, linkedByAppuserKey: owner.appuser, loanKey: loan, paymentDate: day(5), principalAmount: 470, tenantKey: owner.tenant, totalPaymentAmount: 500, transactionKey: payment }, { partial: true });
+      em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 5, interestAmount: 25, linkedByAppuserKey: owner.appuser, loanKey: loan, needsReview: variant === 'in review', paymentDate: day(5), principalAmount: 470, tenantKey: owner.tenant, totalPaymentAmount: 500, transactionKey: payment }, { partial: true });
       await em.flush();
     }
     if (variant === 'suspended') {
@@ -162,12 +164,13 @@ describe('a linked loan repayment counts the same on every screen', () => {
 
   const EXPECTED: Record<Variant, Required<Reading>> = {
     'another household\'s': { expenses: 600, mortgage: 500 },
+    'in review': { expenses: 600, mortgage: 500 },
     linked: { expenses: 130, mortgage: 30 },
     suspended: { expenses: 500, mortgage: 400 },
     unlinked: { expenses: 600, mortgage: 500 },
   };
 
-  describe.each(['linked', 'unlinked', 'suspended', 'another household\'s'] as const)('%s', (variant) => {
+  describe.each(['linked', 'unlinked', 'suspended', 'in review', 'another household\'s'] as const)('%s', (variant) => {
     it.each(SURFACES)('in the %s', async (_name, measure) => {
       const reading = await measure(await scenario(variant));
       const expected = Object.fromEntries(Object.keys(reading).map((key) => [key, EXPECTED[variant][key as keyof Reading]]));

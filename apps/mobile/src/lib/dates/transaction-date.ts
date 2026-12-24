@@ -56,6 +56,18 @@ export function formatTransactionDate(value: string, locale: string, options: In
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
+/**
+ * The `transactionDate` to send for an entry of `day` (`YYYY-MM-DD`): the date with no time, as a
+ * bank booking and an edited entry are stored, so it counts on that day in every time zone.
+ * `null` for a day that is not on the calendar.
+ */
+export function dateOnlyTransactionDate(day: string): string | null {
+  const instant = DAY_PATTERN.test(day) ? new Date(`${day}T00:00:00.000Z`) : null
+  if (!instant || Number.isNaN(instant.getTime())) return null
+  const iso = instant.toISOString()
+  return iso.slice(0, 10) === day ? iso : null
+}
+
 /** The local calendar day (`YYYY-MM-DD`) a transaction date falls on: its own date when it is date-only. */
 export function localCalendarDay(value: string | Date): string {
   const date = transactionDisplayDate(value)
@@ -94,6 +106,25 @@ export function localDayRange(fromDay: string, toDay: string): Readonly<{ fromDa
   if (!to) throw new LocalDayRangeError('invalid-to', 'The end date is not a real calendar date.')
   if (from.getTime() > to.getTime()) throw new LocalDayRangeError('order', 'The start date must not be after the end date.')
   return Object.freeze({ fromDate: from.toISOString(), toDate: to.toISOString() })
+}
+
+/** `value` when it is a time zone this device knows, else `undefined`: a link can carry anything. */
+export function supportedTimeZone(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value })
+    return value
+  } catch {
+    return undefined
+  }
+}
+
+/** The calendar day (`YYYY-MM-DD`) a range's bound falls on, in the zone the range was counted in. */
+export function rangeBoundDay(bound: string, timeZone: string | undefined): string {
+  if (!timeZone) return localCalendarDay(bound)
+  const parts = new Intl.DateTimeFormat('en-US', { day: '2-digit', month: '2-digit', timeZone, year: 'numeric' }).formatToParts(new Date(bound))
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((candidate) => candidate.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
 }
 
 /**

@@ -56,9 +56,11 @@ export class FinancialEmailOrchestrationService {
     const reservation = await this.reservations.reserveBudget({ appuserKey: input.appuserKey, crossings: snapshot.crossings ?? [], localDate: input.localDate, snapshot: snapshot as unknown as Record<string, unknown> });
     if (reservation.result !== 'reserved') return { reason: reservation.result === 'suppressed' && reservation.reason === 'no_new_claims' ? 'no_new_claims' : 'reservation_blocked', result: 'suppressed' };
     snapshot = asSnapshot(reservation.snapshot) ?? snapshot;
-    if (!snapshot.rendered) {
-      const newKeys = new Set(reservation.newlyAcquiredCrossingKeys);
-      const filteredFacts = (snapshot.candidateFacts ?? []).filter((fact) => fact.claimThresholds.some((threshold) => newKeys.has(budgetCrossingKey({ budgetKey: fact.budgetKey, budgetTemplateCategoryKey: fact.budgetTemplateCategoryKey, month: fact.month, tenantKey: fact.tenantKey, threshold, year: fact.year }))));
+    const newKeys = new Set(reservation.newlyAcquiredCrossingKeys);
+    const candidateFacts = snapshot.candidateFacts ?? [];
+    const filteredFacts = candidateFacts.filter((fact) => fact.claimThresholds.some((threshold) => newKeys.has(budgetCrossingKey({ budgetKey: fact.budgetKey, budgetTemplateCategoryKey: fact.budgetTemplateCategoryKey, month: fact.month, tenantKey: fact.tenantKey, threshold, year: fact.year }))));
+    // A retry sends the email as saved, unless a crossing in it can no longer be sent.
+    if (!snapshot.rendered || filteredFacts.length < candidateFacts.length) {
       try {
         const rendered = await this.rendering.renderBudget({ ...input, facts: filteredFacts });
         snapshot = { ...snapshot, candidateFacts: filteredFacts, rendered: { headers: rendered.headers, html: rendered.html, subject: rendered.subject, text: rendered.text } };

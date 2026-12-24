@@ -15,9 +15,12 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import {
+  HIDDEN_SCREENS,
   inScreenOrder,
+  RETYPED_SCREENS,
+  type Screen,
   screensRefetchedBy,
-  SPENDING_SCREENS,
+  TRANSACTION_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import enCommon from "../../messages/en/common.json";
@@ -51,7 +54,8 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
 }));
 
-vi.mock("@/lib/api/tag/useTags", () => ({
+vi.mock("@/lib/api/tag/useTags", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   default: () => ({
     data: {
       tags: [
@@ -63,8 +67,12 @@ vi.mock("@/lib/api/tag/useTags", () => ({
   }),
 }));
 
-// The category picker has its own tests; here it only has to render.
-vi.mock("@/components/CategorySelect", () => ({ default: () => null }));
+// The category picker has its own tests; here it only has to pick one.
+vi.mock("@/components/CategorySelect", () => ({
+  default: ({ onChange }: { onChange: (value: string) => void }) => (
+    <button onClick={() => onChange("5")}>Pick a category</button>
+  ),
+}));
 
 vi.mock("sonner", () => ({ toast: state.toast }));
 
@@ -160,23 +168,53 @@ test("adds a tag to every selected row", async () => {
   });
 });
 
-test("a bulk change refreshes cash flow, category spending, net worth, budgets, reports and the review count", async () => {
-  const user = userEvent.setup();
-  state.edit.mockResolvedValue(undefined);
+test.each<[string, string[], object, Screen[]]>([
+  [
+    "a category",
+    ["Pick a category"],
+    { categoryId: "5", reviewed: true },
+    RETYPED_SCREENS,
+  ],
+  ["a hide", ["Hide"], { hidden: true }, HIDDEN_SCREENS],
+  [
+    "a tag",
+    ["Tag", "Add the tag Work"],
+    { addTagIds: [2] },
+    [
+      "tags",
+      "ledger",
+      "pagedLedger",
+      "accountLedger",
+      "netWorthHistory",
+      "spendingReport",
+    ],
+  ],
+  ["a review", ["Reviewed"], { reviewed: true }, TRANSACTION_SCREENS],
+])(
+  "%s for many rows refreshes what it moves, once each, and nothing else",
+  async (_name, path, change, screens) => {
+    const user = userEvent.setup();
+    state.edit.mockResolvedValue(undefined);
 
-  const { refetched, twice } = await screensRefetchedBy(async (client) => {
-    renderControl([row(11), row(12)], undefined, client);
-    await user.click(screen.getByRole("button", { name: "Hide" }));
-    await waitFor(() => assert.equal(state.toast.success.mock.calls.length, 1));
-  });
+    const { refetched, twice } = await screensRefetchedBy(async (client) => {
+      renderControl([row(11), row(12)], undefined, client);
+      const [first, item] = path;
+      await user.click(screen.getByRole("button", { name: first }));
+      if (item)
+        await user.click(await screen.findByRole("menuitem", { name: item }));
+      await waitFor(() =>
+        assert.equal(state.toast.success.mock.calls.length, 1),
+      );
+    });
 
-  assert.deepEqual(state.edit.mock.calls[0]?.[0], {
-    transactionIds: ["11", "12"],
-    hidden: true,
-  });
-  assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
-});
+    assert.deepEqual(state.edit.mock.calls[0]?.[0], {
+      transactionIds: ["11", "12"],
+      ...change,
+    });
+    assert.deepEqual(twice, []);
+    assert.deepEqual(refetched, inScreenOrder(screens));
+  },
+);
 
 test("offers to remove only the tags a selected row carries", async () => {
   const user = userEvent.setup();

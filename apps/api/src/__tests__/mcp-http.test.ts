@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addPartner, addShare, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { DI } from '@app/database/di';
 import { ApiToken } from '@entity/ApiToken';
 import { AssistantAuditLog, AssistantAuditSource } from '@entity/AssistantAuditLog';
 import { AssistantProposal, AssistantProposalSource, AssistantProposalStatus } from '@entity/AssistantProposal';
@@ -41,7 +40,6 @@ const initialize = {
 
 describe('POST /v1/mcp', () => {
   beforeEach(async () => {
-    DI.em = db.em();
     resetMcpToolCallWindows();
     await resetMcpAuthFailures();
   });

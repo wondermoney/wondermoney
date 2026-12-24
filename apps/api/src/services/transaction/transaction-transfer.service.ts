@@ -13,6 +13,7 @@ import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, InternalServerError, NotFoundError } from '@utils/errors';
 
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockTransactionRows } from './transaction-lock';
 
 /**
  * A user re-typing a transaction: "mark as transfer" and its undo.
@@ -113,6 +114,8 @@ export async function retypeTransaction(em: EntityManager, input: RetypeInput): 
     // An account destination the actor cannot see was never loaded, so the flush would not see it
     // go: clear the column itself, in the caller's transaction when there is one.
     if (destinationBefore?.type === 'account' && !transaction.transferDestinationAccountKey) {
+      // Written before the audit entry, which needs the account (`transaction-lock.ts`).
+      await lockTransactionRows(em, tenant.tenantKey, [transaction.transactionKey]);
       await em.nativeUpdate(Transaction, { tenantKey: tenant, transactionKey: transaction.transactionKey }, { transferDestinationAccountKey: null }, { filters: false });
     }
     transaction.transferDestinationAccountKey = destinationAfter?.type === 'account' ? (destinationEntity as Account | null) ?? transaction.transferDestinationAccountKey : undefined;

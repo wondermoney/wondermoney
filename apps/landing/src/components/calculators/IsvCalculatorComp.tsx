@@ -196,6 +196,7 @@ function IsvCalculator() {
           value={input.electricRangeKm}
           onChange={(electricRangeKm) => update({ electricRangeKm })}
           min={0}
+          kind="whole"
           max={ISV_LIMITS.rangeKm}
           suffix="km"
           error={err("electricRangeKm", { max: String(ISV_LIMITS.rangeKm) })}
@@ -225,6 +226,7 @@ function IsvCalculator() {
           onChange={(purchasePrice) => update({ purchasePrice })}
           min={0}
           max={ISV_LIMITS.purchasePrice}
+          kind="amount"
           step={500}
           prefix="€"
           error={err("purchasePrice", { max: formatMoney(locale, ISV_LIMITS.purchasePrice) })}

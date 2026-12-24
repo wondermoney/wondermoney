@@ -7,6 +7,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { Tenant } from '@entity/Tenant';
 import type { AccountActor } from '@service/account/account-access';
+import { lockTenantAsMember } from '@service/household/household-membership.service';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -89,11 +90,13 @@ export async function listReconnectCardQuestions(em: EntityManager, actor: Accou
  * (404), as does anyone else's. `em` must be a system context (no tenant filter): every read here
  * names the household and the person itself, as the consent callback does.
  *
- * The question's connection is locked first: retiring a connection takes the same lock before it
+ * The question's connection is locked before any account: retiring a connection takes the same lock before it
  * counts the accounts left on it, so an account never lands on a connection retired meanwhile.
  */
 export async function answerReconnectCardQuestion(em: EntityManager, questionId: number, actor: AccountActor, answer: ReconnectCardAnswer): Promise<AnswerReconnectCardQuestionResult> {
   return em.transactional(async (tx) => {
+    // Before the connection: a member leaving holds the household and their accounts, then ends it.
+    if (!(await lockTenantAsMember(tx, actor.tenantKey, actor.appuserKey))) throw new NotFoundError(`Question ${questionId} not found`);
     const question = await tx.findOne(
       ReconnectCardQuestion,
       { appuserKey: getRef(tx, Appuser, actor.appuserKey), reconnectCardQuestionKey: questionId, tenantKey: getRef(tx, Tenant, actor.tenantKey) },

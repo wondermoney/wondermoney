@@ -95,6 +95,22 @@ describe('useTickerSearch', () => {
     client.clear()
   })
 
+  it('hides results from the previous term immediately when editing or clearing the search', async () => {
+    mockRead.mockResolvedValue(value)
+    const { client, wrapper } = setup()
+    let term = 'aapl'
+    const hook = await renderHook(() => useTickerSearch(term), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toEqual(value))
+    for (const next of ['msft', '']) {
+      term = next
+      await hook.rerender({})
+      expect(hook.result.current.data).toBeUndefined()
+    }
+    expect(mockRead).toHaveBeenCalledTimes(1)
+    await hook.unmount()
+    client.clear()
+  })
+
   it('uses the exact read policy (no retry, no focus/reconnect refetch)', async () => {
     mockRead.mockResolvedValue(value)
     const { client, wrapper } = setup()

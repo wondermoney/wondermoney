@@ -10,6 +10,12 @@ const draft: LoanCreateDraft = {
 }
 
 describe('buildLoanCreatePayload', () => {
+  it('rounds a half basis point up when storing a mortgage rate', () => {
+    expect(buildLoanCreatePayload({ ...draft, annualInterestRateBps: '1.005' })).toMatchObject({
+      success: true, payload: { annualInterestRateBps: 101 },
+    })
+  })
+
   it('trims text fields and coerces numeric strings into the write payload', () => {
     const result = buildLoanCreatePayload(draft)
     expect(result).toEqual({
@@ -68,11 +74,12 @@ describe('buildLoanCreatePayload', () => {
     expect(buildLoanCreatePayload({ ...draft, openingPrincipalBalance: '0' })).toEqual({ success: false, invalidFields: new Set(['openingPrincipalBalance']) })
     expect(buildLoanCreatePayload({ ...draft, openingPrincipalBalance: 'not-a-number' })).toEqual({ success: false, invalidFields: new Set(['openingPrincipalBalance']) })
     expect(buildLoanCreatePayload({ ...draft, openingBalanceDate: 'not-a-date' })).toEqual({ success: false, invalidFields: new Set(['openingBalanceDate']) })
-    // 101% is out of range; 101 basis points (1.01%) is not — this fails on a
-    // field with no UI mapping (annualInterestRateBps isn't in
-    // LoanCreateField), so it surfaces as an empty invalid-field set rather
-    // than a false positive on an unrelated field.
-    expect(buildLoanCreatePayload({ ...draft, annualInterestRateBps: '101' })).toEqual({ success: false, invalidFields: new Set() })
+    expect(buildLoanCreatePayload({ ...draft, annualInterestRateBps: '101' })).toEqual({ success: false, invalidFields: new Set(['annualInterestRateBps']) })
     expect(buildLoanCreatePayload({ ...draft, termMonths: '0' })).toEqual({ success: false, invalidFields: new Set() })
+  })
+
+  it.each(['-0.001', '100.001'])('rejects entered rate %s even when it rounds inside the allowed range', (rate) => {
+    expect(buildLoanCreatePayload({ ...draft, annualInterestRateBps: rate }))
+      .toEqual({ success: false, invalidFields: new Set(['annualInterestRateBps']) })
   })
 })

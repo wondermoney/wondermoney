@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 
 import api from "../api";
+import type { AiNotUsedReason } from "../errors";
 
 /** Which column holds each field, by position, and how its dates and amounts are written. */
 export interface StatementColumns {
@@ -31,13 +32,18 @@ export interface StatementMapping {
 export type StatementSource = "bank" | "columns" | "model" | "person" | "none";
 
 export interface StatementPreview {
+  /** With `source` `none`: why AI was not asked for the columns, when it would have been. */
+  aiNotUsedReason?: AiNotUsedReason;
+  /** Every date could be day first or month first; `mapping.dateFormat` is the order used. */
   ambiguousDateFormat: boolean;
   bankName?: string;
   firstDate?: string;
+  /** The format the import reads the file with, by its content. Absent on an older server. */
+  format?: string;
   headers: string[];
   invalidRows: number;
   lastDate?: string;
-  /** Absent when the bank's parser read the file. Incomplete when `source` is `none`. */
+  /** Absent when the bank's parser, or the WonderMoney CSV template's, read the file. Incomplete when `source` is `none`. */
   mapping?: StatementMapping;
   sample: {
     amount: number;

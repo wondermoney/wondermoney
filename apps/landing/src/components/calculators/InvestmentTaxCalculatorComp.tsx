@@ -84,6 +84,7 @@ function InvestmentTaxCalculator() {
         value={input.operations[index][field]}
         onChange={(value) => setOperation(index, { [field]: value })}
         min={0}
+        kind={field === "days" ? "whole" : "amount"}
         max={field === "days" ? INVESTMENT_TAX_LIMITS.days : INVESTMENT_TAX_LIMITS.amount}
         prefix={field === "days" ? undefined : "€"}
         suffix={field === "days" ? t(k("fields.daysUnit")) : undefined}
@@ -102,6 +103,7 @@ function InvestmentTaxCalculator() {
         value={input[field]}
         onChange={(value) => setInput((current) => ({ ...current, [field]: value }))}
         min={0}
+        kind="amount"
         max={INVESTMENT_TAX_LIMITS.amount}
         prefix="€"
         helpText={t(k(`help.${field}`), values)}

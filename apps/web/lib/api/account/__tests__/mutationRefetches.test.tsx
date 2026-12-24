@@ -6,10 +6,10 @@ import { afterEach, test, vi } from "vitest";
 
 import { runMutation } from "@/lib/query/mutation-test-utils";
 import {
-  ACCOUNT_SCREENS,
   inScreenOrder,
+  MOVED_SCREENS,
+  RETYPED_SCREENS,
   screensRefetchedBy,
-  SPENDING_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import { useUpdateAccountOwnership } from "../useAccountOwnership";
@@ -35,7 +35,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-test("deleting transactions refreshes the accounts and every list, total, report and budget, once each", async () => {
+test("deleting transactions refreshes the accounts, the loans, the groups and every list, total, report and budget, once each", async () => {
   apiMock.delete.mockResolvedValue({
     data: { deletedTransactionIds: [11], skipped: [] },
   });
@@ -45,7 +45,7 @@ test("deleting transactions refreshes the accounts and every list, total, report
   );
 
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(ACCOUNT_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
 test("deleting one transaction refreshes the same screens as a bulk delete", async () => {
@@ -56,7 +56,7 @@ test("deleting one transaction refreshes the same screens as a bulk delete", asy
   );
 
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(ACCOUNT_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
 test("deleting an account refreshes cash flow, net worth, spending, budgets, reports and the paged lists, once each", async () => {
@@ -67,7 +67,7 @@ test("deleting an account refreshes cash flow, net worth, spending, budgets, rep
   );
 
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(ACCOUNT_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
 test("reordering accounts refetches the accounts list and Home's cards only", async () => {
@@ -80,7 +80,7 @@ test("reordering accounts refetches the accounts list and Home's cards only", as
   assert.deepEqual(refetched, ["accounts", "cardSummaries"]);
 });
 
-test("an inline category change refreshes the paged ledgers, the review count and every spending total", async () => {
+test("an inline category change refreshes the paged ledgers, the review count, every spending total, the bills and the groups", async () => {
   apiMock.patch.mockResolvedValue({ data: {} });
 
   const { refetched, twice } = await screensRefetchedBy((client) =>
@@ -95,7 +95,7 @@ test("an inline category change refreshes the paged ledgers, the review count an
     { categoryKey: "4" },
   ]);
   assert.deepEqual(twice, []);
-  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
+  assert.deepEqual(refetched, inScreenOrder(RETYPED_SCREENS));
 });
 
 test("saving ownership or sharing leaves the refresh to the edit sheet, which runs it once", async () => {

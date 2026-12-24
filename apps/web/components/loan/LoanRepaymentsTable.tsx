@@ -25,7 +25,7 @@ const calendarDay = (iso: string) => {
 
 export default function LoanRepaymentsTable({
   loan,
-  repayments,
+  repayments: unsorted,
   loading,
   error,
   onRetry,
@@ -42,13 +42,20 @@ export default function LoanRepaymentsTable({
 }) {
   const t = useTranslations("loans");
   const formatShortDate = useFormatShortDate();
+  // Newest first, as every other list of payments.
+  const repayments = [...unsorted].sort((a, b) =>
+    b.paymentDate.localeCompare(a.paymentDate),
+  );
   const money = (value: number) => (
     <Amount value={value} currency={loan.currency.code} className="font-mono" />
   );
 
   if (error && repayments.length === 0) {
     return (
-      <Section id="loan-repayments-heading" title={t("detail.repayments.title")}>
+      <Section
+        id="loan-repayments-heading"
+        title={t("detail.repayments.title")}
+      >
         <DataLoadError error={error} onRetry={onRetry} />
       </Section>
     );
@@ -123,7 +130,7 @@ export default function LoanRepaymentsTable({
       </ul>
       <div className="hidden overflow-x-auto md:block">
         <SimpleTable>
-          <TableHeader className="bg-background [&_tr]:border-foreground [&_th]:text-xs">
+          <TableHeader className="bg-background">
             <TableRow>
               <TableHead className="pl-0 lg:pl-0">
                 {t("detail.repayments.date")}

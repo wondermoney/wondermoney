@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { ApiError } from '@/lib/api/errors'
+import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 
@@ -12,20 +14,20 @@ import { pushPreferencesKey } from './query-keys'
 export function usePushPreferences(enabled: boolean) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('Push preferences require an authenticated runtime')
-  return useQuery({
+  return useGuardedQuery(useQuery({
     enabled,
     queryKey: pushPreferencesKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(pushPreferencesEndpoint),
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
-  })
+  }))
 }
 
 export type PushToggleResult = EnablePushOutcome | { status: 'disabled'; preferences: PushPreferencesDto }
 
 export function useTogglePushCategory(deps: Omit<PushDeps, 'api'> = { device: expoPushDevice, store: securePushTokenStore }) {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Push preferences require an authenticated runtime')
   const queryClient = useQueryClient()
   return useMutation({
@@ -36,6 +38,9 @@ export function useTogglePushCategory(deps: Omit<PushDeps, 'api'> = { device: ex
       if (!next) return { status: 'disabled', preferences: await disablePushCategory({ api, device: deps.device }, category) }
       return enablePushCategory({ ...deps, api }, category)
     },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+    },
     onSuccess: (result) => {
       if (result.status === 'enabled' || result.status === 'disabled') {
         queryClient.setQueryData(pushPreferencesKey(runtime.epochId), result.preferences)
@@ -45,11 +50,14 @@ export function useTogglePushCategory(deps: Omit<PushDeps, 'api'> = { device: ex
 }
 
 export function useSendTestPush() {
-  const { runtime } = useProductRuntime()
+  const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('Push preferences require an authenticated runtime')
   return useMutation({
     retry: false,
     networkMode: 'always',
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
+    },
     mutationFn: () => runtime.apiClient.write(sendTestPushEndpoint, { commit: () => undefined }),
   })
 }

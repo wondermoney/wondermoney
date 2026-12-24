@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
+import { forgetTransactionImportFunnel } from './transaction-import-funnel'
 import { TransactionImportReviewRoute, type TransactionImportReviewRouteProps } from './transaction-import-review-route'
 
 const mockRead = jest.fn()
@@ -90,6 +91,7 @@ async function renderReview(overrides: Partial<TransactionImportReviewRouteProps
   const invalidate = jest.spyOn(client, 'invalidateQueries')
   const props: TransactionImportReviewRouteProps = {
     sessionId: SESSION_ID,
+    mapped: true,
     expiresAt: '2026-11-17T10:00:00.000Z',
     accounts: [{ id: 7, name: 'Daily account' }],
     onFinished: jest.fn(),
@@ -106,8 +108,10 @@ async function renderReview(overrides: Partial<TransactionImportReviewRouteProps
 
 const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mock.calls.filter(([filters]) => typeof (filters as { predicate?: unknown } | undefined)?.predicate === 'function')
 
+const failures = () => captured.mock.calls.flatMap(([event, properties]) => (event === 'import_failed' ? [[properties.step, properties.reason]] : []))
+
 describe('TransactionImportReviewRoute', () => {
-  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset(); forgetTransactionImportFunnel() })
 
   it('explains why a YNAB register with conflicting number formats failed', async () => {
     const server = fakeServer({ status: 'failed', format: 'ynab' })
@@ -279,7 +283,7 @@ describe('TransactionImportReviewRoute', () => {
     const statement = { kind: 'transactions', format: 'statement' }
     expect(captured.mock.calls).toEqual([
       ['import_reviewed', statement],
-      ['import_failed', { ...statement, step: 'commit' }],
+      ['import_failed', { ...statement, step: 'commit', reason: 'network' }],
       ['import_reviewed', statement],
     ])
     client.clear()
@@ -308,6 +312,8 @@ describe('TransactionImportReviewRoute', () => {
     expect(await view.findByText('This import expired before it was finished. Start again with the file.')).toBeOnTheScreen()
     expect(view.queryByTestId('transaction-import-review-failure')).not.toBeOnTheScreen()
     await waitFor(() => expect(props.onFinished).toHaveBeenCalled())
+    // One stop, told by the refused request.
+    expect(failures()).toEqual([['commit', 'conflict']])
     client.clear()
   })
 
@@ -406,5 +412,94 @@ describe('TransactionImportReviewRoute', () => {
     await waitFor(() => expect(mockWrite.mock.calls.at(-1)?.[0].path).toBe(`${BASE}/account-mapping`))
     expect(mockWrite.mock.calls.at(-1)?.[1].body).toEqual({ mapping: { PT50000201231234567890154: 9 } })
     client.clear()
+  })
+
+  describe('analytics', () => {
+    it('says once that the file was read, also when the person leaves the review and returns', async () => {
+      const server = fakeServer({ status: 'parsing' })
+      const onMapped = jest.fn()
+      const first = await renderReview({ mapped: false, onMapped })
+      await waitFor(() => expect(mockRead).toHaveBeenCalled())
+      expect(captured).not.toHaveBeenCalled()
+      server.state.status = 'ready'
+      server.state.format = 'generic-csv'
+      await act(async () => { await first.client.invalidateQueries() })
+      await waitFor(() => expect(captured.mock.calls).toEqual([['import_mapped', { kind: 'transactions', format: 'generic-csv' }]]))
+      expect(onMapped).toHaveBeenCalledTimes(1)
+      await first.view.unmount(); first.client.clear()
+
+      const again = await renderReview({ mapped: false, onMapped })
+      await again.view.findByRole('button', { name: 'Import 2 transactions' })
+      expect(captured).toHaveBeenCalledTimes(1)
+      again.client.clear()
+    })
+
+    it('does not say it again for an import resumed after the app restarted', async () => {
+      fakeServer()
+      const { view, client } = await renderReview({ mapped: true })
+      await view.findByRole('button', { name: 'Import 2 transactions' })
+      expect(captured).not.toHaveBeenCalled()
+      client.clear()
+    })
+
+    it.each([
+      ['columns_not_found', 'columns_not_found'],
+      ['too_many_columns', 'too_many_columns'],
+      ['unreadable', 'unreadable'],
+      ['a_newer_code', 'unknown'],
+    ])('says why a file ended with %s, and never that it was mapped', async (errorCode, reason) => {
+      const server = fakeServer({ status: 'failed' })
+      server.state.errorCode = errorCode
+      const { client } = await renderReview({ mapped: false })
+      await waitFor(() => expect(captured.mock.calls).toEqual([['import_failed', { kind: 'transactions', format: 'statement', step: 'read', reason }]]))
+      await act(async () => { await client.invalidateQueries() })
+      expect(captured).toHaveBeenCalledTimes(1)
+      client.clear()
+    })
+
+    it('says a file only web can review stopped here', async () => {
+      fakeServer({ format: 'ynab' })
+      const { client } = await renderReview()
+      await waitFor(() => expect(failures()).toEqual([['review', 'unsupported_file']]))
+      client.clear()
+    })
+
+    it('says why a row choice was refused, but not a refused cancel', async () => {
+      fakeServer()
+      const { view, client } = await renderReview()
+      await view.findByRole('checkbox', { name: 'Import row 2' })
+      mockWrite.mockRejectedValueOnce(new ApiError('account-read-only', 403))
+      await fireEvent.press(view.getByRole('checkbox', { name: 'Import row 2' }))
+      await waitFor(() => expect(failures()).toEqual([['review', 'access_denied']]))
+      mockWrite.mockRejectedValueOnce(new ApiError('http', 503))
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel import' }))
+      await view.findByTestId('transaction-import-review-failure')
+      expect(failures()).toHaveLength(1)
+      client.clear()
+    })
+
+    it('says once that the review could not be loaded, however often it is read again', async () => {
+      mockRead.mockRejectedValue(new ApiError('http', 503))
+      const { client } = await renderReview()
+      await waitFor(() => expect(failures()).toEqual([['review', 'server_error']]))
+      await act(async () => { await client.invalidateQueries() })
+      expect(failures()).toHaveLength(1)
+      client.clear()
+    })
+
+    it('says an import that is gone expired when the person is told so', async () => {
+      mockRead.mockRejectedValue(new ApiError('http', 404))
+      const { client } = await renderReview({ expiresAt: '2026-11-11T10:00:00.000Z' })
+      await waitFor(() => expect(failures()).toEqual([['review', 'session_expired']]))
+      client.clear()
+    })
+
+    it('says nothing of an import let go of silently, gone before it expired', async () => {
+      mockRead.mockRejectedValue(new ApiError('http', 404))
+      const { props, client } = await renderReview()
+      await waitFor(() => expect(props.onGone).toHaveBeenCalled())
+      expect(captured).not.toHaveBeenCalled()
+      client.clear()
+    })
   })
 })

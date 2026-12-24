@@ -24,6 +24,7 @@ import {
   previewShares,
   sharedGroupOf,
   toShareRequest,
+  yourTotals,
 } from "./expense-group";
 
 const units = (amount: number) => amountToUnits(amount);
@@ -43,25 +44,23 @@ test("equal: each share rounds to the cent, the remainder on the first person", 
     units(-100),
     "equal",
     [person(1), person(2), person(3)],
-    "en",
-  );
+    "en", "EUR");
   assert.deepEqual(amounts(preview), [-33.34, -33.33, -33.33]);
   assert.equal(preview.problem, null);
   assert.equal(preview.remainingUnits, 0n);
 });
 
-test("equal: half a cent rounds up, and the first person absorbs it the other way", () => {
-  // 10 / 6 = 1.6666… → 1.67 each, the first takes 10 - 5 × 1.67 = 1.65.
+test("equal: half a cent rounds up, and the first people give the extra cents back", () => {
+  // 10 / 6 = 1.6666… → 1.67 each is 10.02, so the first two take a cent less.
   const preview = previewShares(
     units(10),
     "equal",
     [1, 2, 3, 4, 5, 6].map((key) => person(key)),
-    "en",
-  );
-  assert.deepEqual(amounts(preview), [1.65, 1.67, 1.67, 1.67, 1.67, 1.67]);
+    "en", "EUR");
+  assert.deepEqual(amounts(preview), [1.66, 1.66, 1.67, 1.67, 1.67, 1.67]);
   // 0.05 / 2 = 0.025 → 0.03, the first 0.02.
   assert.deepEqual(
-    amounts(previewShares(units(-0.05), "equal", [person(1), person(2)], "en")),
+    amounts(previewShares(units(-0.05), "equal", [person(1), person(2)], "en", "EUR")),
     [-0.02, -0.03],
   );
 });
@@ -71,14 +70,13 @@ test("equal: a share that rounds to nothing cannot be saved", () => {
     units(-0.01),
     "equal",
     [person(1), person(2), person(3)],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(preview.problem, "zero-share");
 });
 
 test("nobody to share with is a problem", () => {
   assert.equal(
-    previewShares(units(-10), "equal", [], "en").problem,
+    previewShares(units(-10), "equal", [], "en", "EUR").problem,
     "no-people",
   );
 });
@@ -88,8 +86,7 @@ test("amounts: positive magnitudes that must add up to the whole, signed like it
     units(-50),
     "amounts",
     [person(1, "20"), person(2, "30")],
-    "en",
-  );
+    "en", "EUR");
   assert.deepEqual(amounts(preview), [-20, -30]);
   assert.equal(preview.problem, null);
 
@@ -97,8 +94,7 @@ test("amounts: positive magnitudes that must add up to the whole, signed like it
     units(-50),
     "amounts",
     [person(1, "20"), person(2, "25.5")],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(short.problem, "unassigned");
   assert.equal(short.remainingUnits, units(4.5));
 
@@ -106,8 +102,7 @@ test("amounts: positive magnitudes that must add up to the whole, signed like it
     units(-50),
     "amounts",
     [person(1, "20"), person(2, "35")],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(over.problem, "over-assigned");
   assert.equal(over.remainingUnits, units(-5));
 });
@@ -118,8 +113,7 @@ test("amounts: a blank, zero or unreadable amount is a line problem", () => {
       units(-50),
       "amounts",
       [person(1, "50"), person(2, value)],
-      "en",
-    );
+      "en", "EUR");
     assert.equal(preview.problem, "line-errors", value);
   }
   // Read in the reader's locale.
@@ -127,8 +121,7 @@ test("amounts: a blank, zero or unreadable amount is a line problem", () => {
     units(-1000.5),
     "amounts",
     [person(1, "1.000,5")],
-    "pt",
-  );
+    "pt", "EUR");
   assert.equal(pt.problem, null);
 });
 
@@ -137,8 +130,7 @@ test("percentages: they must make exactly 100, with at most two decimals", () =>
     units(-90),
     "percentages",
     [person(1, "50"), person(2, "25"), person(3, "25")],
-    "en",
-  );
+    "en", "EUR");
   assert.deepEqual(amounts(preview), [-45, -22.5, -22.5]);
   assert.equal(preview.problem, null);
 
@@ -146,8 +138,7 @@ test("percentages: they must make exactly 100, with at most two decimals", () =>
     units(-90),
     "percentages",
     [person(1, "50"), person(2, "25.5")],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(short.problem, "unassigned");
   assert.equal(short.remainingPercent, 24.5);
 
@@ -155,8 +146,7 @@ test("percentages: they must make exactly 100, with at most two decimals", () =>
     units(-90),
     "percentages",
     [person(1, "60"), person(2, "50%")],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(over.problem, "over-assigned");
   assert.equal(over.remainingPercent, -10);
 
@@ -164,8 +154,7 @@ test("percentages: they must make exactly 100, with at most two decimals", () =>
     units(-90),
     "percentages",
     [person(1, "33.333"), person(2, "66.667")],
-    "en",
-  );
+    "en", "EUR");
   assert.equal(precise.problem, "line-errors");
   assert.equal(precise.shares[0]!.error, "too-precise");
 });
@@ -176,17 +165,42 @@ test("percentages: the rounding remainder goes on the largest percentage", () =>
     units(-100),
     "percentages",
     [person(1, "33.33"), person(2, "33.34"), person(3, "33.33")],
-    "en",
-  );
+    "en", "EUR");
   assert.deepEqual(amounts(preview), [-33.33, -33.34, -33.33]);
   // 10 at 33.33/33.33/33.34: 3.33 + 3.33, the largest takes 3.34.
   const ten = previewShares(
     units(10),
     "percentages",
     [person(1, "33.33"), person(2, "33.33"), person(3, "33.34")],
-    "en",
-  );
+    "en", "EUR");
   assert.deepEqual(amounts(ten), [3.33, 3.33, 3.34]);
+});
+
+test.each([
+  ["JPY", -1000, [-334, -333, -333], -1001, [-501, -250, -250]],
+  ["EUR", -100, [-33.34, -33.33, -33.33], -10.01, [-5.01, -2.5, -2.5]],
+  ["KWD", -10, [-3.334, -3.333, -3.333], -1.001, [-0.501, -0.25, -0.25]],
+])(
+  "shares round to the smallest amount %s has, as the API does",
+  (currency, equalTotal, equal, percentTotal, percent) => {
+    const everyone = [person(1), person(2), person(3)];
+    assert.deepEqual(
+      amounts(previewShares(units(equalTotal), "equal", everyone, "en", currency)),
+      equal,
+    );
+    const percents = [person(1, "50"), person(2, "25"), person(3, "25")];
+    assert.deepEqual(
+      amounts(previewShares(units(percentTotal), "percentages", percents, "en", currency)),
+      percent,
+    );
+  },
+);
+
+test("yen between more people than divide it: one yen apart, never refused", () => {
+  const people = [1, 2, 3, 4, 5, 6, 7, 8].map((key) => person(key));
+  const preview = previewShares(units(-20), "equal", people, "en", "JPY");
+  assert.deepEqual(amounts(preview), [-2, -2, -2, -2, -3, -3, -3, -3]);
+  assert.equal(preview.problem, null);
 });
 
 test("toShareRequest sends what each method needs, positive", () => {
@@ -195,7 +209,7 @@ test("toShareRequest sends what each method needs, positive", () => {
     toShareRequest(
       "amounts",
       people,
-      previewShares(units(-50), "amounts", people, "en"),
+      previewShares(units(-50), "amounts", people, "en", "EUR"),
     ),
     [
       { memberId: 1, amount: 20 },
@@ -207,7 +221,7 @@ test("toShareRequest sends what each method needs, positive", () => {
     toShareRequest(
       "percentages",
       percents,
-      previewShares(units(-50), "percentages", percents, "en"),
+      previewShares(units(-50), "percentages", percents, "en", "EUR"),
     ),
     [
       { memberId: 1, percentage: 60 },
@@ -219,7 +233,7 @@ test("toShareRequest sends what each method needs, positive", () => {
     toShareRequest(
       "equal",
       equal,
-      previewShares(units(-50), "equal", equal, "en"),
+      previewShares(units(-50), "equal", equal, "en", "EUR"),
     ),
     [{ memberId: 1 }, { memberId: 2 }],
   );
@@ -230,11 +244,28 @@ test("toShareRequest sends what each method needs, positive", () => {
 // ---------------------------------------------------------------------------------------------
 
 test("a positive balance is owed, a negative one owes, zero is settled", () => {
-  assert.equal(balanceStatus(12.5), "owed");
-  assert.equal(balanceStatus(-0.01), "owes");
-  assert.equal(balanceStatus(0), "settled");
-  assert.equal(balanceStatus(0.00001), "settled");
+  assert.equal(balanceStatus(12.5, "EUR"), "owed");
+  assert.equal(balanceStatus(-0.01, "EUR"), "owes");
+  assert.equal(balanceStatus(0, "EUR"), "settled");
+  assert.equal(balanceStatus(0.00001, "EUR"), "settled");
 });
+
+test.each([
+  ["JPY", 1, 0.67],
+  ["EUR", 0.01, 0.0067],
+  ["KWD", 0.001, 0.0007],
+])(
+  "less than the smallest amount %s has is settled",
+  (currency, smallest, less) => {
+    assert.equal(balanceStatus(smallest, currency), "owed");
+    assert.equal(balanceStatus(-smallest, currency), "owes");
+    assert.equal(balanceStatus(less, currency), "settled");
+    assert.equal(balanceStatus(-less, currency), "settled");
+    const balance = { currencyCode: currency, amount: less };
+    assert.deepEqual(nonZeroBalances([balance]), []);
+    assert.deepEqual(yourTotals([{ yourBalances: [balance] }]), []);
+  },
+);
 
 test("only the currencies where the viewer is not square", () => {
   assert.deepEqual(
@@ -497,5 +528,17 @@ test("an edit that changes nothing sends nothing", () => {
   assert.equal(
     groupEditChanges(lisbon, { name: " Lisbon trip ", currencyCode: "eur" }),
     null,
+  );
+});
+
+test("your totals: both sides per currency, exact, and square balances left out", () => {
+  const eur = (amount: number) => ({ currencyCode: "EUR", amount });
+  assert.deepEqual(
+    yourTotals([
+      { yourBalances: [eur(20.1)] },
+      { yourBalances: [eur(0.2), { currencyCode: "USD", amount: 0 }] },
+      { yourBalances: [eur(-5)] },
+    ]),
+    [{ currencyCode: "EUR", owed: 20.3, owes: 5, net: 15.3 }],
   );
 });
