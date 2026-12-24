@@ -5376,8 +5376,6 @@
     }
   },
   "accountsOverview": {
-    "title": "Resumen de cuentas",
-    "help": "Este es un resumen de tus cuentas, incluyendo evolución del saldo, últimas transacciones e insights.",
     "period": "Periodo",
     "timeframes": {
       "1M": "1 mes",
@@ -5405,16 +5403,13 @@
     "balanceGrowth": "Evolución del saldo",
     "emptyTransactions": "Tu flujo de caja aparecerá aquí cuando haya transacciones disponibles. Conecta una cuenta bancaria, añade transacciones manualmente o importa un extracto bancario para empezar a seguir el dinero que entra y sale.",
     "emptyChart": "Esto se completa cuando haya transacciones.",
-    "accounts": "Cuentas",
     "reorder": "Reordenar",
     "done": "Listo",
     "moveUp": "Mover {{name}} hacia arriba",
     "moveDown": "Mover {{name}} hacia abajo",
     "reorderError": "No se pudo guardar el nuevo orden.",
-    "total": "Total",
     "lastTransactions": "Últimas transacciones",
     "viewAll": "Ver todo",
-    "cashflow": "Flujo de caja",
     "accountBalance": "Saldo de la cuenta",
     "balanceAsOf": "Saldo a {{date}}",
     "available": "Disponible",
@@ -5435,7 +5430,16 @@
     "deleteAccount": "Eliminar cuenta",
     "accountDetails": "Detalles de la cuenta",
     "sectionUnavailable": "No se pudo cargar esta sección. Desliza hacia abajo para intentarlo de nuevo.",
-    "linkedAccount": "Vincular una cuenta bancaria"
+    "linkedAccount": "Vincular una cuenta bancaria",
+    "count_one": "en {{count}} cuenta",
+    "count_other": "en {{count}} cuentas",
+    "change1m": "en el último mes",
+    "change3m": "en los últimos 3 meses",
+    "change6m": "en los últimos 6 meses",
+    "changeYtd": "este año",
+    "change1y": "en el último año",
+    "saved": "Ahorro",
+    "balances": "Saldos"
   },
   "settings": {
     "title": "Configuración",

@@ -44,7 +44,7 @@ const insights: AccountsInsights = {
   categories: { status: 'loaded', data: [{ id: 4, name: 'Groceries', amount: -75, currency: 'EUR', transactionCount: 3 }] },
   balance: { status: 'loaded', data: [] },
   transactions: { status: 'loaded', data: [] },
-  cashflow: { status: 'loaded', data: [] },
+  cashflow: { status: 'loaded', data: { months: [], currency: 'EUR' } },
 }
 
 async function renderScreen(state: React.ComponentProps<typeof AccountsScreen>['state'], extra: Partial<React.ComponentProps<typeof AccountsScreen>> = {}) {
@@ -58,11 +58,11 @@ async function renderScreen(state: React.ComponentProps<typeof AccountsScreen>['
 }
 
 describe('AccountsScreen', () => {
-  it('leads with the title and one add action, the period, total balance with change, then the flow stats', async () => {
+  it('leads with the total, what it covers and how it moved, then the flows, with one add action', async () => {
     const onTimeframeChange = jest.fn()
     const onCreateTransaction = jest.fn()
     const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights } }, { onTimeframeChange, onCreateTransaction })
-    expect(view.getByRole('header', { name: 'Accounts overview' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Accounts' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Period, Year to Date' })).toBeOnTheScreen()
     // The floating "+" holds both add actions.
     expect(view.queryByRole('button', { name: 'Add account' })).not.toBeOnTheScreen()
@@ -71,19 +71,48 @@ describe('AccountsScreen', () => {
     expect(view.getByRole('menuitem', { name: /^Add account/ })).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('menuitem', { name: 'Add transaction' }))
     expect(onCreateTransaction).toHaveBeenCalledTimes(1)
-    expect(view.getByText('Total balance')).toBeOnTheScreen()
-    // The total's change, then each stat's comparison.
-    expect(view.getAllByText('vs last period')).toHaveLength(4)
-    for (const label of ['Inflow', 'Outflow', 'Savings rate']) expect(view.getByText(label)).toBeOnTheScreen()
-    expect(view.getByText('Net savings this period, 60% of inflow')).toBeOnTheScreen()
+    expect(view.getByTestId('accounts-total-balance')).toHaveTextContent(/in 2 accounts/)
+    // Money in less money out, over the period the calendar button names.
+    expect(view.getByTestId('accounts-change')).toHaveTextContent('+€180.00this year')
+    expect(view.getByTestId('accounts-metrics')).toHaveTextContent('Inflow€300.00Outflow€120.00Saved€180.00')
     const headers = view.getAllByRole('header').map((node) => node.props.children)
-    expect(headers).toEqual(expect.arrayContaining(['Spending by category', 'Balance growth', 'Accounts', 'Last transactions', 'Cashflow']))
-    expect(headers.indexOf('Spending by category')).toBeLessThan(headers.indexOf('Accounts'))
-    expect(headers.indexOf('Accounts')).toBeLessThan(headers.indexOf('Cashflow'))
+    expect(headers).toEqual(['Accounts', 'Balances', 'What was left', 'Last transactions', 'Spending by category'])
     expect(view.getByText('Groceries')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Period, Year to Date' }))
     await fireEvent.press(view.getByRole('radio', { name: '1 Month' }))
     expect(onTimeframeChange).toHaveBeenCalledWith('1M')
+  })
+
+  it('compares nothing over all time, and says nothing of the change while some money is unconverted', async () => {
+    const all = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, timeframe: 'ALL' } } })
+    expect(all.view.queryByTestId('accounts-change')).toBeNull()
+    all.view.unmount()
+    const metrics = { ...insights.metrics, completeness: { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 1, unconvertedCurrencies: ['USD'] } } as AccountsInsights['metrics']
+    const partial = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, metrics } } })
+    expect(partial.view.queryByTestId('accounts-change')).toBeNull()
+    expect(partial.view.getByTestId('account-metrics-unconverted')).toBeOnTheScreen()
+  })
+
+  it('draws what was left each month oldest first, a year at most, with every month read out', async () => {
+    const months = Array.from({ length: 14 }, (_, index) => ({ date: new Date(Date.UTC(2026, 11 - index, 1)).toISOString(), amount: index === 0 ? -50 : 100 }))
+    const cashflow = { status: 'loaded' as const, data: { months, currency: 'EUR' } }
+    const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, cashflow } } }, { today: new Date(2026, 11, 24) })
+    expect(view.getByText('Last 12 months')).toBeOnTheScreen()
+    const read = view.getAllByLabelText(/^[A-Z][a-z]{2}, -?€/).map((node) => node.props.accessibilityLabel)
+    expect(read).toHaveLength(12)
+    expect(read[0]).toBe('Jan, €100')
+    expect(read[11]).toBe('Dec, -€50')
+    // On a long range only this month's figure is drawn.
+    expect(view.getByTestId('accounts-months')).toHaveTextContent('JanFebMarAprMayJunJulAugSepOctNov-€50Dec')
+  })
+
+  it('dates a connection only when it has fallen behind, since the total is dated', async () => {
+    const account = { ...complete.accounts[0]!, syncStaleness: 'fresh' as const }
+    const fresh = await renderScreen({ status: 'loaded', data: { ...complete, accounts: [account] } })
+    expect(fresh.view.getByTestId('account-row')).not.toHaveTextContent(/Updated/)
+    fresh.view.unmount()
+    const stale = await renderScreen({ status: 'loaded', data: { ...complete, accounts: [{ ...account, syncStaleness: 'stale' }] } })
+    expect(stale.view.getByTestId('account-row')).toHaveTextContent(/Updated/)
   })
 
   it('shows the reader-currency balance per row, the account currency beside it, and a total', async () => {
@@ -131,13 +160,13 @@ describe('AccountsScreen', () => {
       transactions: [{ ...transactionFixture, transactionDate: '2026-03-01T00:00:00.000Z' }],
     }) }
     const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, transactions } } })
-    expect(view.queryByText(/^Mar 1 ·/)).toBeOnTheScreen()
+    expect(view.getByLabelText('March 1')).toBeOnTheScreen()
   })
 
   it('shows a last transaction with no exchange rate in its own currency, marked, and an estimated one with its rate date', async () => {
     const transactions = { status: 'loaded' as const, data: mapTransactions({ transactions: [unconvertedTransactionFixture, estimatedTransactionFixture, transactionFixture] }) }
     const { view } = await renderScreen({ status: 'loaded', data: { ...complete, insights: { ...insights, transactions } } })
-    const labels = view.getAllByTestId('transaction-fx-status')
+    const labels = view.getAllByTestId('latest-transaction-fx-status')
     expect(labels).toHaveLength(2)
     expect(labels[0]).toHaveTextContent('Not converted')
     expect(labels[1]).toHaveTextContent(/Estimated.*Nov 3, 2026/)
@@ -379,7 +408,7 @@ describe('AccountsScreen with values this build does not know', () => {
     }
     const { view } = await renderScreen({ status: 'loaded', data: mixed })
     const expected = formatCurrency(1750, { locale: 'en', currency: 'USD' })
-    expect(view.getAllByText(expected).length).toBeGreaterThanOrEqual(2)
+    expect(view.getByText(expected)).toBeOnTheScreen()
     expect(view.queryByTestId('accounts-total-unconverted')).toBeNull()
     expect(view.queryByTestId('balance-chart-unconverted')).toBeNull()
   })
