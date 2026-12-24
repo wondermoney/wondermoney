@@ -19,7 +19,7 @@ const template: TransactionTemplateDto = {
   transactionMerchant: null,
 }
 
-const renderSheet = async ({ visible = true, current = null as TransactionTemplateDto | null } = {}) => {
+const renderSheet = async ({ visible = true, current = null as TransactionTemplateDto | null, currency = null as string | null } = {}) => {
   const i18n = await initMobileI18n('en')
   const onSave = jest.fn()
   const onDelete = jest.fn()
@@ -27,6 +27,7 @@ const renderSheet = async ({ visible = true, current = null as TransactionTempla
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <TemplateEditorSheet
+        currency={currency}
         onClose={onClose}
         onDelete={current ? onDelete : undefined}
         onSave={onSave}
@@ -55,6 +56,13 @@ describe('template editor sheet', () => {
       description: null,
       notes: null,
     })
+  })
+
+  it.each([[null, 33.33], ['JPY', 33], ['KWD', 33.333]])('saves a sum in the decimals of its account\'s currency (%s)', async (currency, expected) => {
+    const { view, onSave } = await renderSheet({ current: template, currency })
+    await fireEvent.changeText(view.getByLabelText('Amount'), '100/3')
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: expected }))
   })
 
   it('keeps the draft open during a write and allows dismissal after failure', async () => {

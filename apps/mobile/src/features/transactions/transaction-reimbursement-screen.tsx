@@ -87,7 +87,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const chosen = list.find((suggestion) => suggestion.transactionKey === chosenKey)
   const suggestionsReady = suggestions.isSuccess && !suggestions.isFetching && search.trim() === settledSearch
   const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
-  const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
+  const read = useMemo(() => readLinkAmount(amount, capUnits, locale, currency), [amount, capUnits, currency, locale])
 
   const pending = link.isPending || unlink.isPending
   const canSave = linksReady && suggestionsReady && chosen !== undefined && read.units !== null && read.error === null && !pending && !fullyLinked

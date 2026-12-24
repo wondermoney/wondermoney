@@ -15,6 +15,8 @@ import type { TransactionTemplateDirection, TransactionTemplateDto, TransactionT
 type TemplateEditorSheetProps = {
   visible: boolean
   template: TransactionTemplateDto | null
+  /** The currency of the template's account; `null` when it names none, so none is known. */
+  currency: string | null
   pending: boolean
   onClose: () => void
   onSave: (input: TransactionTemplateInput) => Promise<void> | void
@@ -26,7 +28,7 @@ export function TemplateEditorSheet(props: TemplateEditorSheetProps) {
   return <TemplateEditorForm key={`${props.template?.transactionTemplateKey ?? 'new'}-${props.visible}`} {...props} />
 }
 
-function TemplateEditorForm({ visible, template, pending, onClose, onSave, onDelete }: TemplateEditorSheetProps) {
+function TemplateEditorForm({ visible, template, currency, pending, onClose, onSave, onDelete }: TemplateEditorSheetProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [name, setName] = useState(template?.name ?? '')
@@ -58,7 +60,7 @@ function TemplateEditorForm({ visible, template, pending, onClose, onSave, onDel
 
   const submit = async () => {
     const trimmedName = name.trim()
-    const parsed = parseAmountInput(amount, locale)
+    const parsed = parseAmountInput(amount, locale, currency)
     const parsedAmount = parsed === null ? null : Number(parsed)
     const nextNameError = trimmedName ? null : t('transactionTemplates.nameRequired')
     const nextAmountError = amount.trim() !== '' && (

@@ -148,6 +148,7 @@ export function TransactionSplitEditor({
                   aria-label={t("line-amount", { number })}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? errorId : undefined}
+                  amountCurrency={currency}
                   className="h-9 w-28 px-3"
                   disabled={disabled}
                   value={line.amount}

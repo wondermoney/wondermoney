@@ -128,6 +128,79 @@ describe("MoneyInput", () => {
     expect(input.value).toBe("12.50");
   });
 
+  /** A field that stores what it settles, beside the currency it is in. */
+  function MoneyForm({ slot = false }: { slot?: boolean }) {
+    const [value, setValue] = useState("");
+    const [currency, setCurrency] = useState("EUR");
+    return (
+      <>
+        <MoneyInput
+          aria-label="Amount"
+          {...(slot
+            ? { currencySlot: <span>picker</span>, amountCurrency: currency }
+            : { currency })}
+          onChange={(event) => setValue(event.target.value)}
+          onEvaluated={setValue}
+          value={value}
+        />
+        {["EUR", "JPY", "KWD"].map((code) => (
+          <button key={code} type="button" onClick={() => setCurrency(code)}>
+            {`to ${code}`}
+          </button>
+        ))}
+      </>
+    );
+  }
+  const amountValue = () =>
+    screen.getByLabelText<HTMLInputElement>("Amount").value;
+
+  it.each([
+    ["EUR", "33.33"],
+    ["JPY", "33"],
+    ["KWD", "33.333"],
+  ])("settles a sum to the decimals of %s, as its hint said", async (code, expected) => {
+    const user = userEvent.setup();
+    renderMoneyInput(<MoneyForm />);
+    await user.click(screen.getByText(`to ${code}`));
+
+    await user.type(screen.getByLabelText("Amount"), "100/3");
+    expect(screen.getByText(`= ${expected}`)).toBeTruthy();
+    await user.tab();
+
+    expect(amountValue()).toBe(expected);
+  });
+
+  it.each([false, true])(
+    "works a settled sum out again when its currency changes (own picker: %s)",
+    async (slot) => {
+      const user = userEvent.setup();
+      renderMoneyInput(<MoneyForm slot={slot} />);
+
+      await user.type(screen.getByLabelText("Amount"), "100/3");
+      await user.click(screen.getByText("to JPY"));
+      expect(amountValue()).toBe("33");
+
+      // From the sum itself, not from the 33 it had become.
+      await user.click(screen.getByText("to KWD"));
+      expect(amountValue()).toBe("33.333");
+      await user.click(screen.getByText("to EUR"));
+      expect(amountValue()).toBe("33.33");
+    },
+  );
+
+  it("leaves a plain number alone when the currency changes, even one typed over a sum", async () => {
+    const user = userEvent.setup();
+    renderMoneyInput(<MoneyForm />);
+
+    await user.type(screen.getByLabelText("Amount"), "100/3");
+    await user.tab();
+    await user.clear(screen.getByLabelText("Amount"));
+    await user.type(screen.getByLabelText("Amount"), "33.33");
+    await user.click(screen.getByText("to JPY"));
+
+    expect(amountValue()).toBe("33.33");
+  });
+
   it("does not evaluate when the field is not opted in", async () => {
     const user = userEvent.setup();
     renderMoneyInput(<ControlledMoneyInput />);

@@ -95,6 +95,22 @@ describe("InstallmentPlanFormDialog", () => {
     assert.equal(state.create.mock.calls.length, 0);
   });
 
+  test("plans a total typed as a sum in the decimals of the card's currency", async () => {
+    const user = userEvent.setup();
+    state.create.mockResolvedValue({});
+    renderForm({
+      ...createMode,
+      currency: "JPY",
+      draft: { description: "Phone", installmentCount: 3 },
+    });
+    await user.type(screen.getByLabelText(/Total/), "1000/3");
+    assert.ok(screen.getByText("= 333"));
+    assert.match(screen.getByTestId("installment-preview").textContent ?? "", /111/);
+    await user.click(screen.getByRole("button", { name: "Create plan" }));
+    await waitFor(() => assert.equal(state.create.mock.calls.length, 1));
+    assert.equal(state.create.mock.calls[0]![0].totalAmount, 333);
+  });
+
   test("keeps all linked suggestion rows inside the schedule", async () => {
     const user = userEvent.setup();
     renderForm({

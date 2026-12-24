@@ -110,6 +110,16 @@ describe("parseSplitLineAmount", () => {
   });
 });
 
+test("a line typed as a sum takes the decimals of the currency, a plain one stays as typed", () => {
+  const line = (text: string, currency: string) =>
+    parseSplitLineAmount(text, units("100"), "en", currency).units;
+  assert.equal(line("100/3", "EUR"), units("33.33"));
+  assert.equal(line("100/3", "JPY"), units("33"));
+  assert.equal(line("100/3", "KWD"), units("33.333"));
+  assert.equal(line("300/3", "JPY"), units("100"));
+  assert.equal(line("33.3", "JPY"), units("33.3"));
+});
+
 describe("summarizeSplit", () => {
   const total = units("-100");
 

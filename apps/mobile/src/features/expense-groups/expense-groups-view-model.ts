@@ -60,11 +60,11 @@ export type SharePreview = Readonly<{
   problem: SharePreviewProblem | null
 }>
 
-/** A magnitude typed in the reader's format, in units; a leading sign is ignored. */
-function readMagnitude(text: string, locale: string, { positiveOnly = false } = {}): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
+/** A magnitude typed in the reader's format, in units; a leading sign is ignored. A percentage has no `currency`. */
+function readMagnitude(text: string, locale: string, currency: string | null, { positiveOnly = false } = {}): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
   const trimmed = text.trim()
   if (trimmed === '') return { units: null, error: null }
-  const parsed = parseAmountInput(trimmed, locale)
+  const parsed = parseAmountInput(trimmed, locale, currency)
   if (parsed === null || (positiveOnly && (parsed.startsWith('-') || trimmed.endsWith('%')))) return { units: null, error: 'invalid' }
   const units = decimalToUnits(parsed.replace(/^[-+]/, ''))
   if (units === null) return { units: null, error: 'too-precise' }
@@ -100,7 +100,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
 
   if (method === 'amounts') {
     const results = lines.map((line) => {
-      const read = readMagnitude(line.value, locale)
+      const read = readMagnitude(line.value, locale, currency)
       return { units: read.units, percent: null, error: read.error }
     })
     const assigned = results.reduce((sum, line) => sum + (line.units ?? 0n), 0n)
@@ -109,7 +109,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   }
 
   const percents = lines.map((line): Readonly<{ percent: bigint | null; error: ShareLineError | null }> => {
-    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale, { positiveOnly: true })
+    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale, null, { positiveOnly: true })
     if (read.units === null) return { percent: null, error: read.error }
     // Two decimals at most: 12.345% is refused, as the API refuses it.
     if (read.units % 100n !== 0n) return { percent: null, error: 'too-precise' }
@@ -326,8 +326,8 @@ export type SettlementAmountError = 'invalid' | 'too-precise' | 'zero' | 'over'
 export type SettlementAmountResult = Readonly<{ units: bigint | null; error: SettlementAmountError | null }>
 
 /** Reads a settlement's amount as a positive magnitude; more than `capUnits` (a linked transaction's remainder) is over. */
-export function readSettlementAmount(input: string, locale: string, capUnits: bigint | null = null): SettlementAmountResult {
-  const read = readMagnitude(input, locale, { positiveOnly: true })
+export function readSettlementAmount(input: string, locale: string, currency: string, capUnits: bigint | null = null): SettlementAmountResult {
+  const read = readMagnitude(input, locale, currency, { positiveOnly: true })
   if (read.error === 'over-100') return { units: null, error: 'invalid' }
   if (read.error) return { units: null, error: read.error }
   if (read.units === null) return { units: null, error: null }

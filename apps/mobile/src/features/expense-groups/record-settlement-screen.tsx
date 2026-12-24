@@ -69,7 +69,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const linkable = canLinkSettlement(members, fromId, toId)
   const suggestions = useSettlementSuggestions(group.expenseGroupKey, { fromMemberId: fromId, toMemberId: toId, currencyCode, search: settledSearch }, linkable)
   const capUnits = linked ? amountToUnits(linked.remainingAmount) : null
-  const read = useMemo(() => readSettlementAmount(amount, locale, capUnits), [amount, capUnits, locale])
+  const read = useMemo(() => readSettlementAmount(amount, locale, currencyCode, capUnits), [amount, capUnits, currencyCode, locale])
   const samePerson = fromId !== null && fromId === toId
   const hasPayer = members.some((member) => member.expenseGroupMemberKey === fromId)
   const hasRecipient = members.some((member) => member.expenseGroupMemberKey === toId)

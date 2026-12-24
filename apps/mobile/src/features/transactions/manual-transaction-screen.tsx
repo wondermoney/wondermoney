@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { AmountEntry } from '@/components/ui/amount-entry'
+import { AmountEntry, type SettledSum } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
@@ -81,8 +81,8 @@ const localToday = () => {
 }
 
 /** The typed amount as the API takes it (a dot decimal), read in the app's language; `null` unless it is positive. */
-const positiveAmount = (value: string, locale: string) => {
-  const parsed = parseAmountInput(value, locale)
+const positiveAmount = (value: string, locale: string, currency: string | null | undefined) => {
+  const parsed = parseAmountInput(value, locale, currency)
   return parsed !== null && Number(parsed) > 0 ? parsed : null
 }
 
@@ -149,6 +149,8 @@ export function ManualTransactionScreen({
     ? defaultTypeOfKind(types, kind)?.transactionTypeKey ?? null
     : kindTypes.find((item) => item.transactionTypeKey === chosenTypeId)?.transactionTypeKey ?? null
   const [amount, setAmount] = useState('')
+  // The review takes the amount field away; the sum typed in it is still there on "Edit details".
+  const amountSum = useState<SettledSum | null>(null)
   const [currencyId, setCurrencyId] = useState<number | null>(null)
   // The two currencies the server found no rate for: the form then asks what was charged.
   const [unconverted, setUnconverted] = useState<{ accountCurrencyId: number; currencyId: number } | null>(null)
@@ -182,6 +184,7 @@ export function ManualTransactionScreen({
     const nextKind: ManualTransactionKind = template.direction === 'out' ? 'expense' : 'income'
     setKind(nextKind)
     setTypeId(defaultTypeOfKind(types, nextKind)?.transactionTypeKey ?? null)
+    amountSum[1](null)
     setAmount(template.amount === null ? '' : formatNumberInput(template.amount, locale))
     setDescription(template.description ?? '')
     setNotes(template.notes ?? '')
@@ -232,10 +235,10 @@ export function ManualTransactionScreen({
 
   // Errors show for what was entered and is wrong; a field not filled yet only
   // keeps the ✓ disabled.
-  const normalizedAmount = positiveAmount(amount, locale) ?? ''
+  const normalizedAmount = positiveAmount(amount, locale, selectedCurrency?.code) ?? ''
   const amountValid = normalizedAmount !== ''
   const amountError = amount.trim() !== '' && !amountValid ? t('transactionCreate.errors.amount') : null
-  const chargedAmount = positiveAmount(charged, locale)
+  const chargedAmount = positiveAmount(charged, locale, account?.originalCurrencyCode)
   const chargedError = charged.trim() !== '' && chargedAmount === null ? t('transactionCreate.errors.amount') : null
   const dateValid = isPastOrPresentDay(date)
   const dateError = date !== '' && !dateValid ? t('transactionCreate.errors.date') : null
@@ -352,6 +355,7 @@ export function ManualTransactionScreen({
                 error={amountError}
                 locale={locale}
                 onChangeText={setAmount}
+                settledSumState={amountSum}
                 value={amount}
               />
               {kinds.length > 1 ? (
@@ -444,6 +448,7 @@ export function ManualTransactionScreen({
         </View>
       </ScrollView>
       <TemplateEditorSheet
+        currency={accounts.find((item) => item.accountId === editingTemplate?.account?.accountKey)?.originalCurrencyCode ?? null}
         onClose={() => { if (!templatesPending) setTemplateEditorOpen(false) }}
         onDelete={editingTemplate && onDeleteTemplate
           ? async () => {
