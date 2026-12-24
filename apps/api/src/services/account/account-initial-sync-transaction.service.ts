@@ -735,7 +735,7 @@ class AccountInitialSyncTransactionService {
       // A pending row has no running balance. A legacy row stored as booked, and still pending at
       // the provider, would otherwise keep the stale balance it was given, and net-worth history
       // reads the latest non-null balance whatever the status.
-      if (pending) Object.assign(existing as unknown as Record<string, unknown>, NO_RUNNING_BALANCE);
+      if (pending) Object.assign(common, NO_RUNNING_BALANCE);
       // Emit a DEDUP_SKIPPED audit row so we can measure the false-positive-skip
       // rate (matchedOn=internalTransactionId with a *different* bank id on the existing row).
       // Best-effort: the audit service never throws, and the write is inside the same em.
@@ -774,11 +774,13 @@ class AccountInitialSyncTransactionService {
       if (keepsDescription) delete common.description;
       const previousId = existing.enableBankingTransactionId;
       let reviewed: number[] = [];
-      const write = (tx: EntityManager) => tx.persist(Object.assign(existing, common)).flush();
       try {
         // A loan this row repays may have no room for what the bank says now: its repayment then needs review.
-        if (movesRepayment(existing, common)) reviewed = await writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write);
-        else await write(em);
+        const guarded = movesRepayment(existing, common);
+        await writeIsolated(em, existing, common as Partial<Transaction>, async (write) => {
+          if (guarded) reviewed = await writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write);
+          else await write(em);
+        });
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
@@ -857,8 +859,7 @@ class AccountInitialSyncTransactionService {
         const from = stored.transactionStatusKey?.name;
         if (from === expiredStatus.name) continue;
         const balanceBefore = stored.balance ?? null;
-        Object.assign(stored as unknown as Record<string, unknown>, NO_RUNNING_BALANCE, { transactionStatusKey: expiredStatus });
-        await em.persist(stored).flush();
+        await writeIsolated(em, stored, { ...NO_RUNNING_BALANCE, transactionStatusKey: expiredStatus } as unknown as Partial<Transaction>);
         await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(stored.appuserKey), changes: { balance: { from: balanceBefore, to: null }, reason: { from: null, to: `provider_status:${row.providerStatus ?? 'unknown'}` }, transactionStatusKey: { from: from ?? null, to: expiredStatus.name } }, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: 'enable-banking-voided', tenantKey: stored.tenantKey?.tenantKey ?? 0, transactionKey: stored.transactionKey });
       } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Retracting a voided transaction failed'); }
     }
@@ -1041,8 +1042,7 @@ class AccountInitialSyncTransactionService {
       for (const key of keys) {
         const pending = pendingByKey.get(key);
         if (!pending) continue;
-        pending.transactionStatusKey = expiredStatus;
-        await em.persist(pending).flush();
+        await writeIsolated(em, pending, { transactionStatusKey: expiredStatus });
         await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: pending.appuserKey?.appuserKey ?? 0, changes: { transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-expiry', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: key });
       }
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
@@ -1897,14 +1897,22 @@ function sanitizeError(thrown: unknown) { const error = reportableSyncError(thro
 function sanitizeMerchantName(value?: string) { return value ? value.normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 255) || undefined : undefined; }
 
 /**
- * Write `changes` onto `entity` and flush. If the flush fails the changes are undone in memory:
- * a failed flush leaves the entity dirty, and the next flush on this entity manager would retry the
- * same write (and fail the same way) on behalf of whatever unrelated row it was meant to save.
+ * Write `changes` onto `entity` and flush, inside the transaction `run` opens when it is given. If
+ * that fails the entity is put back as the database has it: a failed flush leaves it dirty, and the
+ * next flush on this entity manager would retry the same write on behalf of whatever unrelated row it
+ * was meant to save, failing the same way or storing it outside the checks `run` makes.
  */
-async function writeIsolated<T extends object>(em: EntityManager, entity: T, changes: Partial<T>): Promise<void> {
+async function writeIsolated<T extends object>(em: EntityManager, entity: T, changes: Partial<T>, run: (write: (tx: EntityManager) => Promise<void>) => Promise<void> = (write) => write(em)): Promise<void> {
   const before = Object.fromEntries(Object.keys(changes).map((key) => [key, entity[key as keyof T]])) as Partial<T>;
-  Object.assign(entity, changes);
-  try { await em.persist(entity).flush(); } catch (error) { Object.assign(entity, before); throw error; }
+  try {
+    await run((tx) => tx.persist(Object.assign(entity, changes)).flush());
+  } catch (error) {
+    Object.assign(entity, before);
+    // What the flush itself touched (`updatedAt`, and the copy a later flush compares with, when a
+    // transaction rolled back after it). Best-effort: the values above are already undone.
+    await em.refresh(entity, { filters: false }).catch((failure: unknown) => { logger.warn({ error: sanitizeError(failure) }, 'Reading a transaction again after its write failed did not work'); });
+    throw error;
+  }
 }
 
 export default new AccountInitialSyncTransactionService();

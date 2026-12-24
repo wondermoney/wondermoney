@@ -38,7 +38,7 @@ describe('a repayment the bank brings back', () => {
   const loans = tenantHttp('/v1/loan', loanRoutes);
   const accounts = tenantHttp('/v1/account', accountRoutes);
 
-  interface Payment { amount: number; date: string; id: string; status?: string }
+  interface Payment { amount: number; date: string; id: string; list?: 'pending' | 'voided'; payee?: string; status?: string }
 
   /** What the bank answers for one account; a function decides at each request. */
   type Feed = (() => Promise<Payment[]>) | Payment[];
@@ -69,15 +69,21 @@ describe('a repayment the bank brings back', () => {
     const loanApi = loans.as(household.appuser);
     const accountApi = accounts.as(household.appuser);
     const syncBoth = async (status: string, first: Feed, other: Feed, window: { fetchWindowDays: number; maxFetchWindowDays?: number } = { fetchWindowDays: 3650 }) => {
-      const booked = async (feed: Feed) => (typeof feed === 'function' ? await feed() : feed).map(({ amount, date, id, status: rowStatus }): BankSyncTransaction => ({
-        bookingDate: date, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(-amount), currency: 'EUR' }, ...(rowStatus ? { status: rowStatus } : {}),
+      const toRows = (payments: Payment[]) => payments.map(({ amount, date, id, payee, status: rowStatus }): BankSyncTransaction => ({
+        bookingDate: date, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(-amount), currency: 'EUR' }, ...(payee ? { creditorName: payee } : {}), ...(rowStatus ? { status: rowStatus } : {}),
       }));
-      const client = { account: (id: string) => ({ getTransactions: async () => ({ transactions: { booked: await booked(id === second.accountId ? other : first), pending: [] } }) }) };
+      const client = { account: (id: string) => ({ getTransactions: async () => {
+        const feed = id === second.accountId ? other : first;
+        const payments = typeof feed === 'function' ? await feed() : feed;
+        const listed = (list?: Payment['list']) => toRows(payments.filter((payment) => payment.list === list));
+        return { transactions: { booked: listed(), pending: listed('pending'), voided: listed('voided') } };
+      } }) };
       const { appuserKey } = household.appuser;
       const result = await syncService.syncTransactionsForRequisition({ connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: household.tenant.tenantKey }), ...window }, { em: db.em(), provider: providerFromClient(client) });
       expect(result.status).toBe(status);
+      return result;
     };
-    const syncAs = (status: string, ...payments: Payment[]) => syncBoth(status, payments, []);
+    const syncAs = async (status: string, ...payments: Payment[]) => { await syncBoth(status, payments, []); };
     const sync = (...payments: Payment[]) => syncAs('completed', ...payments);
     const stored = (id: string) => db.em().findOneOrFail(Transaction, { enableBankingTransactionId: id, tenantKey: household.tenant }, { filters: false, populate: ['transactionStatusKey'] });
     const link = async (id: string, principalAmount: number, interestAmount = 0) => {
@@ -93,7 +99,7 @@ describe('a repayment the bank brings back', () => {
       const page = await listTransactions({ filters: { excludeNonSpending: true }, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
       return page as unknown as { totalAmount: number; transactions: { appuserSettlementAmount: null | number; fxStatus: null | string; loanRepayment?: { paused: boolean; principalAmount: number; spendingAmount: number }; transactionKey: number }[] };
     };
-    return { accountApi, connection, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, second, stored, sync, syncAs, syncBoth, url };
+    return { account, accountApi, connection, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, second, stored, sync, syncAs, syncBoth, url };
   }
 
   const MAY = { amount: 700, date: '2026-05-01', id: 'may' };
@@ -174,15 +180,18 @@ describe('a repayment the bank brings back', () => {
     expect([await outstanding(), (await inReview()).sort((a, b) => a - b)]).toEqual([1000, [may, june]]);
   });
 
-  /** Run `work` while the database refuses `refused`, as a sync that is cut short there. */
-  async function whileRefusing(refused: { table: string; when: string }, work: () => Promise<void>) {
+  /** Run `work` while the database refuses `refused`, every time or only `once`, as a sync that is cut short there. */
+  async function whileRefusing<T>(refused: { once?: boolean; table: string; when: string }, work: () => Promise<T>): Promise<T> {
     const connection = db.em().getConnection();
-    await connection.execute(`create function refuse_write() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+    // A sequence keeps counting when the write it counted is rolled back.
+    await connection.execute('create sequence refused_writes');
+    await connection.execute(`create function refuse_write() returns trigger language plpgsql as $$ begin if nextval('refused_writes') > 1 and ${refused.once ? 'true' : 'false'} then return new; end if; raise exception 'refused'; end $$`);
     await connection.execute(`create trigger refuse_write before update on "${refused.table}" for each row when (${refused.when}) execute function refuse_write()`);
     try {
-      await work();
+      return await work();
     } finally {
       await connection.execute('drop function refuse_write cascade');
+      await connection.execute('drop sequence refused_writes');
     }
   }
 
@@ -258,7 +267,7 @@ describe('a repayment the bank brings back', () => {
   });
 
   /** A sync whose later rows make room for May's repayment, with `meanwhile` run after it marked it. */
-  async function whileMarked(meanwhile: (context: Awaited<ReturnType<typeof onTwoAccounts>>) => Promise<void>) {
+  async function whileMarked(meanwhile: (context: Awaited<ReturnType<typeof onTwoAccounts>>) => Promise<unknown>) {
     const context = await onTwoAccounts();
     await context.secondReadDaysAgo(0);
     const meanwhileOnce = vi.fn(async () => {
@@ -276,6 +285,60 @@ describe('a repayment the bank brings back', () => {
   it('counts again when the sync that marked it makes room, though a shorter one checked it first', async () => {
     const { inReview, june, outstanding } = await whileMarked(({ syncBoth }) => syncBoth('completed', [MAY], []));
     expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+  });
+
+  const MAY_ROW = "new.enable_banking_transaction_id = 'may'";
+
+  it.each([
+    ['one that moves the repayment', MAY],
+    ['one that does not', { ...MAY, amount: 100, payee: 'Lender' }],
+  ])('a stored row whose update is refused fails its own account only: %s', async (_case, may) => {
+    const { account, inReview, june, may: mayLink, outstanding, secondReadDaysAgo, stored, syncBoth } = await onTwoAccounts();
+    await secondReadDaysAgo(0);
+    const refused = { table: 'transaction', when: MAY_ROW };
+    const result = await whileRefusing(refused, () => syncBoth('partial', [may], [{ ...JUNE, amount: 650 }, { amount: 20, date: '2026-06-02', id: 'new' }]));
+
+    expect(result.failedAccountIds).toEqual([account.accountId]);
+    expect((await stored('june')).settlementAmount).toBe(-650);
+    expect((await stored('new')).settlementAmount).toBe(-20);
+    expect(await stored('may')).toMatchObject({ bankMerchantName: 'may', settlementAmount: -100 });
+    // Both are paused: the bank took less than their allocations.
+    expect([await outstanding(), await inReview()]).toEqual([1000, [mayLink, june]]);
+  });
+
+  it.each([
+    ['the bank cancelled', { amount: 5, date: '2026-05-20', id: 'gone' }, [{ amount: 5, date: '2026-05-20', id: 'gone', list: 'voided' as const }]],
+    ['the bank stopped listing', { amount: 5, date: '2026-05-20', id: 'gone', list: 'pending' as const }, []],
+  ])('a row %s whose update is refused keeps no other row from being stored', async (_case, gone, listed) => {
+    const { stored, sync } = await setup();
+    await sync(gone);
+    const before = (await stored('gone')).transactionStatusKey?.name;
+    await whileRefusing({ table: 'transaction', when: "new.enable_banking_transaction_id = 'gone'" }, () => sync(...listed, { ...MAY, amount: 20 }));
+    expect([(await stored('gone')).transactionStatusKey?.name, (await stored('may')).settlementAmount]).toEqual([before, -20]);
+
+    await sync(...listed, { ...MAY, amount: 20 });
+    expect((await stored('gone')).transactionStatusKey?.name).toBe('EXPIRED');
+  });
+
+  it('is never stored outside the loan check after its update was refused once, and the next sync stores it', async () => {
+    const { inReview, may, outstanding, secondReadDaysAgo, stored, syncBoth } = await onTwoAccounts();
+    await secondReadDaysAgo(0);
+    await whileRefusing({ once: true, table: 'transaction', when: `${MAY_ROW} and new.settlement_amount = -700` }, () => syncBoth('partial', [MAY], [JUNE]));
+    expect([(await stored('may')).settlementAmount, await outstanding(), await inReview()]).toEqual([-100, 300, [may]]);
+
+    await syncBoth('completed', [MAY], [JUNE]);
+    expect([(await stored('may')).settlementAmount, await outstanding(), await inReview()]).toEqual([-700, 300, [may]]);
+  });
+
+  it('does not write over a change made after the update that could not mark it was undone', async () => {
+    const { outstanding, secondReadDaysAgo, stored, syncBoth } = await onTwoAccounts();
+    await secondReadDaysAgo(0);
+    const { transactionKey } = await stored('may');
+    await whileRefusing({ table: 'loan_repayment_link', when: 'new.needs_review and not old.needs_review' }, () => syncBoth('partial', [MAY], async () => {
+      await db.em().nativeUpdate(Transaction, { transactionKey }, { settlementAmount: -50 });
+      return [JUNE];
+    }));
+    expect([(await stored('may')).settlementAmount, await outstanding()]).toEqual([-50, 300]);
   });
 
   it('keeps the split a person saved while the sync that marked it was still running', async () => {
