@@ -397,7 +397,7 @@ class ChangeWriter {
   private async writeTags(transaction: Transaction, additions: NonNullable<PlannedChanges['addTags']>, audit: AuditChanges): Promise<NonNullable<PlannedChanges['addTags']>> {
     const tenantKey = getRef(this.em, Tenant, this.tenantKey);
     // Re-read after locking so a concurrent rule or manual tag edit cannot use the same free slot.
-    const current = this.dryRun ? transaction.transactionTags.getItems() : await this.em.find(TransactionTag, { tenantKey, transactionKey: transaction });
+    const current = this.dryRun ? transaction.transactionTags.getItems() : await this.em.find(TransactionTag, { tenantKey, transactionKey: transaction }, { filters: { [HIDDEN_FILTER]: false } });
     const before = current.map((link) => link.tagKey.tagKey).sort((a, b) => a - b);
     const remaining = MAX_TAGS_PER_TRANSACTION - before.length;
     if (remaining <= 0) return [];

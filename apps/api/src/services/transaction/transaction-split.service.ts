@@ -7,11 +7,11 @@ import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCa
 import type { Category } from '@entity/Category';
 import { ExpenseGroupExpense } from '@entity/ExpenseGroupExpense';
 import type { ExpenseGroupMember } from '@entity/ExpenseGroupMember';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
+import { isLoanRepayment } from '@service/loan/loan-link';
 import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
@@ -177,7 +177,7 @@ export function toSplitLineDtos(transaction: Transaction): SplitLineDto[] {
 export async function setTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
   const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
-    if (await txEm.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction }) > 0) {
+    if (await isLoanRepayment(txEm, transaction)) {
       throw new ConflictError('A loan repayment cannot be split', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
     }
     assertValidLines(lines, effectiveSettlementAmount(transaction));

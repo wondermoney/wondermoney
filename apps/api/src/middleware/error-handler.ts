@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 
 import { APP_ENV } from '@config/env';
 import { ERROR } from '@utils/constants';
+import { isDatabaseError } from '@utils/database-error';
 import { sanitizeRequestForLogging } from '@utils/error-sanitizer';
 import { ERROR_CODE, statusToErrorCode } from '@utils/errors';
 import logger from '@utils/logger';
@@ -42,7 +43,9 @@ export function errorHandler(err: HttpError, req: Request, res: Response, next: 
     return;
   }
   const status = errorStatus(err);
-  const code: string = typeof err.code === 'string' ? err.code : err instanceof ZodError ? ERROR_CODE.VALIDATION_FAILED : statusToErrorCode(status);
+  // A database error's code and text (constraint, column and value names) are for the log only.
+  const fromDatabase = isDatabaseError(err);
+  const code: string = typeof err.code === 'string' && !fromDatabase ? err.code : err instanceof ZodError ? ERROR_CODE.VALIDATION_FAILED : statusToErrorCode(status);
 
   if (isServerFault(err)) {
     const sanitized = sanitizeRequestForLogging(req.path, {
@@ -99,5 +102,5 @@ export function errorHandler(err: HttpError, req: Request, res: Response, next: 
     const message = status >= 500 ? ERROR.SERVER : err.message || ERROR.SERVER;
     return res.status(status).json({ code, message, ...details });
   }
-  return res.status(status).json({ code, message: err.message || ERROR.SERVER, ...details });
+  return res.status(status).json({ code, message: fromDatabase ? ERROR.SERVER : err.message || ERROR.SERVER, ...details });
 }

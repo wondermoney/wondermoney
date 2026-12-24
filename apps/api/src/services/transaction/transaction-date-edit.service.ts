@@ -39,7 +39,7 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
     row.appuserCurrencyExchangeRate = converted.rate ?? undefined;
     row.fxStatus = converted.fxStatus;
   }
-  const repayments = await em.find(LoanRepaymentLink, { deletedAt: null, tenantKey: { tenantKey }, transactionKey: row });
+  const repayments = await em.find(LoanRepaymentLink, { deletedAt: null, tenantKey: { tenantKey }, transactionKey: row }, { filters: false });
   for (const repayment of repayments) repayment.paymentDate = date;
   await em.flush();
 

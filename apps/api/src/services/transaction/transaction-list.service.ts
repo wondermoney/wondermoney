@@ -16,6 +16,7 @@ import { loadSharedAccountKeys, visibleAccountWhere } from '@service/account/acc
 import { type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { accountAttributionDto, loadActiveMembers, transactionAttributionDto, type TransactionAttributionDto } from '@service/household/member-attribution';
+import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
@@ -194,8 +195,8 @@ async function describeTransactionsFx(transactions: Transaction[], scope: RateSc
 async function loadLoanRepayments(transactions: Transaction[]): Promise<Map<number, LoanRepaymentLink[]>> {
   const links = await DI.em.find(
     LoanRepaymentLink,
-    { deletedAt: undefined, loanKey: { deletedAt: undefined }, transactionKey: { $in: transactions } },
-    { populate: ['loanKey'] },
+    { ...liveLoanLinkWhere(), transactionKey: { $in: transactions } },
+    { filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
   );
   const byTransaction = new Map<number, LoanRepaymentLink[]>();
   for (const link of links) {
@@ -396,7 +397,7 @@ async function loadRecurringSeries(transactions: Transaction[], tenantKey: numbe
       recurringSeriesKey: { deletedAt: undefined, tenantKey: { tenantKey } },
       transactionKey: { transactionKey: { $in: transactions.map((transaction) => transaction.transactionKey) } },
     },
-    { populate: ['recurringSeriesKey'] },
+    { filters: { [HIDDEN_FILTER]: false }, populate: ['recurringSeriesKey'] },
   );
   for (const occurrence of occurrences) {
     if (!occurrence.transactionKey) continue;

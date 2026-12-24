@@ -119,7 +119,7 @@ describe('applyRulesToTransactions', () => {
       expect(await db.em().count(TransactionMerchant, { name: 'Netflix International' }, { filters: false })).toBe(1);
     });
 
-    it('fills only the remaining tag slots in rule action order', async () => {
+    it.each([false, true])('fills only the remaining tag slots in rule action order (hidden: %s)', async (hidden) => {
       const { owner } = await households();
       const em = db.em();
       const tags = Array.from({ length: MAX_TAGS_PER_TRANSACTION + 1 }, (_, index) =>
@@ -127,7 +127,7 @@ describe('applyRulesToTransactions', () => {
       await em.flush();
       const first = tags[MAX_TAGS_PER_TRANSACTION]!;
       const second = tags[MAX_TAGS_PER_TRANSACTION - 1]!;
-      const payment = await netflixPayment(owner);
+      const payment = await netflixPayment(owner, { hidden });
       for (const tag of tags.slice(0, -2)) {
         em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: payment }, { partial: true });
       }
@@ -136,7 +136,7 @@ describe('applyRulesToTransactions', () => {
 
       await apply(owner, [payment]);
 
-      const links = await db.em().find(TransactionTag, { transactionKey: payment });
+      const links = await db.em().find(TransactionTag, { transactionKey: payment }, { filters: false });
       expect(links).toHaveLength(MAX_TAGS_PER_TRANSACTION);
       expect(links.map((link) => link.tagKey.tagKey)).toContain(first.tagKey);
       expect(links.map((link) => link.tagKey.tagKey)).not.toContain(second.tagKey);

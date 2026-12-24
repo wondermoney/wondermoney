@@ -2,6 +2,7 @@ import { EntityManager, LockMode } from '@mikro-orm/core';
 import Big from 'big.js';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -47,13 +48,16 @@ export interface RestoreGoalInput extends GoalContext { goalKey: number }
 export interface UndoTransactionFundingInput extends GoalContext { goalKey: number; goalTransactionFundingKey: number }
 export interface UpdateGoalInput extends DebtGoalFields, GoalContext { currencyKey?: number; description?: null | string; goalKey: number; monthlyContributionTarget?: null | number; name?: string; priority?: number; targetAmount?: number; targetDate?: Date | null }
 
+/** What a goal paid for still left it when the transaction is hidden. Who may see its account still applies. */
+const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
+
 export class GoalService {
   constructor(private readonly em: EntityManager) {}
 
   async archiveGoal(input: ArchiveGoalInput): Promise<Goal> {
     return this.em.transactional(async (em) => {
       const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
-      const activities = await em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) });
+      const activities = await em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, HIDDEN_TOO);
       if (!this.getBalance(activities).eq(0)) throw new BadRequestError('Goal must have zero balance before archiving');
       goal.status = GoalStatus.ARCHIVED;
       goal.archivedAt = new Date();
@@ -188,7 +192,7 @@ export class GoalService {
     const activities = await em.find(GoalActivity, {
       deletedAt: undefined,
       tenantKey: getRef(em, Tenant, input.tenantKey),
-    }, { populate: ['currencyKey'] });
+    }, { ...HIDDEN_TOO, populate: ['currencyKey'] });
 
     const accountRates = await loadAccountRates(em, accounts, viewerCurrency, asOf, rateScope(input.tenantKey));
     const assignedByCurrency = new Map<string, Big>();
@@ -216,7 +220,7 @@ export class GoalService {
 
   async getGoal(input: GetGoalInput) {
     const goal = await this.findGoal(input.goalKey, input, ['accountLinks', 'accountLinks.accountKey', 'currencyKey']);
-    const activities = await this.em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) }, { orderBy: { occurredAt: 'desc' } });
+    const activities = await this.em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
     return { goal: this.serializeGoal(goal), summary: this.buildSummary(goal, activities, input.now ?? new Date()) };
   }
 
@@ -242,7 +246,7 @@ export class GoalService {
       deletedAt: undefined,
       goalKey: { goalKey: { $in: goals.map((goal) => goal.goalKey) } },
       tenantKey: getRef(this.em, Tenant, input.tenantKey),
-    });
+    }, HIDDEN_TOO);
     const activitiesByGoal = Map.groupBy(activities, (activity) => activity.goalKey.goalKey);
     const balances = goals.map((goal) => ({
       balance: remainingGoalDebt(goal.targetAmount, goal.currentBalance, this.getBalance(activitiesByGoal.get(goal.goalKey) ?? []).toNumber()),
@@ -297,7 +301,7 @@ export class GoalService {
       { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) },
       // The key breaks ties between entries recorded at the same instant, so offset pages never
       // repeat one entry and skip another.
-      { limit: input.limit, offset: input.offset, orderBy: [{ occurredAt: 'desc' }, { goalActivityKey: 'desc' }], populate: ['currencyKey'] },
+      { ...HIDDEN_TOO, limit: input.limit, offset: input.offset, orderBy: [{ occurredAt: 'desc' }, { goalActivityKey: 'desc' }], populate: ['currencyKey'] },
     );
     const expiredFundedTransactionKeys = await this.getExpiredFundedTransactionKeys(goal, activities, input);
     const entries = activities.map((activity) =>
@@ -370,7 +374,7 @@ export class GoalService {
     return this.em.transactional(async (em) => {
       const goal = await this.findGoal(input.goalKey, input, [], em, LockMode.PESSIMISTIC_WRITE);
       this.assertGoalIsMutable(goal);
-      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
+      const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
       if (!funding) throw new NotFoundError('Goal transaction funding not found');
       if (funding.reversedAt) throw new BadRequestError('Goal transaction funding already reversed');
       funding.reversedAt = new Date();
@@ -520,12 +524,12 @@ export class GoalService {
       reversedAt: null,
       tenantKey: getRef(this.em, Tenant, input.tenantKey),
       transactionKey: { transactionKey: { $in: transactionKeys }, transactionStatusKey: { name: EXPIRED_TRANSACTION_STATUS } },
-    });
+    }, HIDDEN_TOO);
     return new Set(fundings.map((funding) => funding.transactionKey.transactionKey));
   }
 
   private async getGoalActivities(goal: Goal, input: GoalContext, em: EntityManager = this.em): Promise<GoalActivity[]> {
-    return em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, { orderBy: { occurredAt: 'desc' } });
+    return em.find(GoalActivity, { deletedAt: undefined, goalKey: goal, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, orderBy: { occurredAt: 'desc' } });
   }
 
   private async getTransactionFundings(transaction: Transaction, input: GoalContext, em: EntityManager = this.em): Promise<GoalTransactionFunding[]> {
@@ -533,7 +537,7 @@ export class GoalService {
       deletedAt: undefined,
       tenantKey: getRef(em, Tenant, input.tenantKey),
       transactionKey: transaction,
-    });
+    }, HIDDEN_TOO);
   }
 
   private normalizeAmount(amount: number): number {

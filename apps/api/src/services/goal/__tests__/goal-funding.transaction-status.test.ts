@@ -75,6 +75,23 @@ describe('goal funding and transaction status', () => {
     expect(funding.reversedAt).toBeInstanceOf(Date);
   });
 
+  it('keeps counting a funding whose transaction is hidden, and reverses it on request', async () => {
+    const household = await seedHousehold(db.em());
+    const { context, goalKey } = await seedGoalWithMoney(household);
+    const charge = await addTransaction(db.em(), household, { amount: -80, date: today, status: 'BOOKED' });
+    const other = await addTransaction(db.em(), household, { amount: -80, date: today, status: 'BOOKED' });
+    const funding = await new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount: 80, goalKey, transactionKey: charge.transactionKey });
+    await db.em().nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { hidden: true });
+
+    await expect(available(household, goalKey)).resolves.toBe(20);
+    await expect(new GoalService(db.em()).fundTransactionFromGoal({ ...context, amount: 80, goalKey, transactionKey: other.transactionKey })).rejects.toMatchObject({ status: 400 });
+    const page = await new GoalService(db.em()).getGoalActivity({ ...context, goalKey, limit: 50, offset: 0 });
+    expect(page.activities.some((activity) => activity.type === GoalActivityType.SPENT_FROM_GOAL)).toBe(true);
+
+    await new GoalService(db.em()).undoTransactionFunding({ ...context, goalKey, goalTransactionFundingKey: funding.goalTransactionFundingKey });
+    await expect(available(household, goalKey)).resolves.toBe(100);
+  });
+
   it('flags the activity of a still-active funding whose transaction expired', async () => {
     const household = await seedHousehold(db.em());
     const { charge, context, goalKey } = await fundThenExpire(household);
