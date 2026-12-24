@@ -541,6 +541,19 @@ describe('TransactionsScreen', () => {
       expect(editAmount).not.toHaveBeenCalled()
     })
 
+    it('asks what the account was charged for a purchase that is not converted', async () => {
+      const waiting = { ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code: 'EUR' } }, appuserSettlementAmount: null, bankSynced: false, fxStatus: 'missing' as const, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' } }
+      const { view, editAmount } = await renderLoaded([waiting])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      const input = view.getByLabelText('Amount charged in EUR')
+      expect(input.props.value).toBe('')
+      expect(view.queryByLabelText('Transaction amount')).not.toBeOnTheScreen()
+      await fireEvent.changeText(input, '39.10')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, '-39.10', undefined, undefined, 'EUR')
+    })
+
     it('discards the draft on cancel without submitting', async () => {
       const { view, editAmount } = await renderLoaded()
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))

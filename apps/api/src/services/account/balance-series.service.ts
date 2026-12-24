@@ -10,6 +10,8 @@ import { visibleAccountWhere } from '@service/account/account-access';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { ACCOUNT_BALANCE_POPULATE, valueAccountsIn } from '@service/currency/account-balance';
 import { loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
+import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
+import { NOT_COUNTED } from '@service/transaction/balance-chain.service';
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { NotFoundError } from '@utils/errors';
 import { Money } from '@utils/money';
@@ -316,10 +318,13 @@ function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
 /**
  * SQL: the amount the row aliased `t` adds to its account's chain currency (`chainAppuserAmount`).
  * An ownerless account is tracked in its own currency, so its rows count at `settlement_amount`.
- * A row waiting for a rate into its account's currency adds nothing (`awaitsAccountAmount`).
+ * A row waiting for a rate into its account's currency adds nothing, unless it is one a manual
+ * account counted unconverted before (`NOT_COUNTED`), whose amount here is not known.
  */
 const CHAIN_AMOUNT_SQL = sql.raw(
-  `case when t.fx_status = 'missing' and t.settlement_currency_key <> member_account.currency_key then 0
+  `case when t.fx_status = 'missing' and t.settlement_currency_key <> member_account.currency_key and (t.settlement_exchange_rate = ${NOT_COUNTED}
+      or num_nonnulls(member_account.bank_connection_key, member_account.enable_banking_connection_key, member_account.nordigen_requisition_key, t.enable_banking_transaction_id, t.bank_merchant_name) > 0
+      or t.nordigen_internal_transaction_id like '${SIMPLEFIN_ID_PREFIX}:%') then 0
     when member_account.account_owner_appuser_key is null then t.settlement_amount else coalesce(t.appuser_settlement_amount, case when t.fx_status is null then t.settlement_amount end) end`,
 );
 

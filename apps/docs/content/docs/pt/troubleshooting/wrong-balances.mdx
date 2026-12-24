@@ -29,7 +29,7 @@ O que o recálculo faz:
 - Uma conta manual ou importada parte do saldo inicial e soma cada transação liquidada por ordem de data. O saldo da conta passa a ser o resultado.
 - Uma conta ligada ao banco é reconstruída para trás a partir do saldo que o teu banco indica, que nunca é alterado.
 - Os valores guardados sem taxa de câmbio são convertidos de novo quando já existe uma taxa, e o saldo na tua moeda é atualizado à taxa mais recente.
-- Uma transação ainda numa moeda diferente da conta é [convertida para a moeda da conta](/pt/docs/accounts-transactions/currencies-exchange-rates#compras-numa-moeda-diferente-da-conta), e o seu valor fica guardado como original.
+- Uma transação ainda numa moeda diferente da conta é [convertida para a moeda da conta](/pt/docs/accounts-transactions/currencies-exchange-rates#compras-numa-moeda-diferente-da-conta), e o seu valor fica guardado como original. Sem taxa de câmbio, deixa de contar para o saldo, se contava, até haver uma.
 - Nada mais nas transações (datas, descrições, categorias) muda e, numa conta que já está certa, nada muda, por isso podes repeti-lo sem receio.
 
 Qualquer membro do agregado que possa editar a conta pode recalculá-la; um membro que só a pode ver, e um observador, não podem. Cada conta pode ser recalculada uma vez por minuto.

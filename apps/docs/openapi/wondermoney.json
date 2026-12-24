@@ -11306,7 +11306,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount. `updatedAmount` is in the currency the transaction is shown in; send the account's currency as `settlementCurrencyId` to say what the account was charged for a purchase in another currency.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency.",
         "security": [
           {
             "bearerAuth": []
@@ -11454,16 +11454,9 @@
                       }
                     ]
                   },
-                  "settlementCurrencyId": {
-                    "anyOf": [
-                      {
-                        "type": "number"
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^[1-9]\\d*$"
-                      }
-                    ]
+                  "settlementCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 }
               }

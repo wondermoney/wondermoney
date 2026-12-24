@@ -10,8 +10,8 @@
  * each account it changed.
  *
  * A row waiting for a rate into its account's currency is settled there first
- * (`foreign-settlement.service.ts`), and only then counts in the balance. Once settled it is in the
- * account's currency, and no later run moves that amount.
+ * (`foreign-settlement.service.ts`), and only then counts in the balance. One settled at an
+ * estimated rate is settled again at a better one. Once exact, no later run moves that amount.
  *
  * Rules, so a run can be repeated at will:
  * - A row only moves up: `missing` (or unstamped) → `provisional` → `exact`, or a provisional row
@@ -41,7 +41,7 @@ import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { conversionAt, convertWithStatus, type FxConversion, loadRateTable, type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { awaitsAccountAmount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
-import { restateForeignRows } from '@service/transaction/foreign-settlement.service';
+import { isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import logger from '@utils/logger';
@@ -200,10 +200,15 @@ async function reconvertRow(em: EntityManager, account: Account, row: Transactio
   if (row.settlementAmount == null || !row.settlementCurrencyKey || !row.appuserCurrencyKey || !row.transactionDate) return false;
   // Not counted in the account yet, so not in reports either, until it has an amount there.
   if (awaitsAccountAmount(row) && !isBankSyncedTransaction(row)) return false;
-  const converted = await convertWithStatus(em, row.settlementAmount, row.settlementCurrencyKey, row.appuserCurrencyKey, row.transactionDate, scope);
+  const converted = await onSettlement(em, row, await convertWithStatus(em, row.settlementAmount, row.settlementCurrencyKey, row.appuserCurrencyKey, row.transactionDate, scope), scope);
   if (!isUpgrade(row, converted)) return false;
   await writeConversion(em, account, row, converted, source);
   return true;
+}
+
+/** An amount settled at an estimated rate is no better in its owner's currency. */
+async function onSettlement(em: EntityManager, row: Transaction, converted: FxConversion, scope: RateScope): Promise<FxConversion> {
+  return { ...converted, fxStatus: onEstimate(converted.fxStatus, await isEstimated(em, row, scope)) };
 }
 
 /** Store `converted` on `row`, recorded as a system edit. */
@@ -285,7 +290,7 @@ async function reconvertAccountPair(em: EntityManager, accountKey: number, pair:
     const times = dated.map(({ date }) => date.getTime());
     const rates = await loadRateTable(em, [{ from: pair.fromCurrency, to: pair.toCurrency }], { from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }, scope);
     for (const { date, row, settlementAmount } of dated) {
-      const converted = conversionAt(settlementAmount, rates.resolve(pair.fromCurrency, pair.toCurrency, date));
+      const converted = await onSettlement(em, row, conversionAt(settlementAmount, rates.resolve(pair.fromCurrency, pair.toCurrency, date)), scope);
       if (sameConversion(row, converted)) continue;
       // One on a manual account from before amounts were settled still counts in its balance: it
       // keeps its amount for want of a rate, or waits for one into the account's currency.
@@ -365,7 +370,8 @@ async function findAccountsToCheck(em: EntityManager): Promise<number[]> {
 
 /**
  * The household's live accounts that hold a row in the pair, are in `fromCurrency` with an owner in
- * `toCurrency`, or are in `toCurrency` with a row in `fromCurrency` waiting for a rate.
+ * `toCurrency`, or are in `toCurrency` with a row in `fromCurrency` waiting for a rate or settled at an
+ * estimated one.
  */
 async function findHouseholdAccountsInPair(em: EntityManager, pair: FxOverridePair): Promise<number[]> {
   const db = sqlQuery(em);
@@ -395,15 +401,14 @@ async function findHouseholdAccountsInPair(em: EntityManager, pair: FxOverridePa
   const waiting = db
     .selectFrom('transaction as t')
     .innerJoin('account as a', 'a.account_key', 't.account_key')
-    .innerJoin('currency as sc', 'sc.currency_key', 't.settlement_currency_key')
     .innerJoin('currency as ac', 'ac.currency_key', 'a.currency_key')
     .select('a.account_key')
     .where('a.deleted_at', 'is', null)
     .where('a.tenant_key', '=', pair.tenantKey)
     .where('t.tenant_key', '=', pair.tenantKey)
     .where('t.deleted_at', 'is', null)
-    .where(sql<boolean>`t.fx_status = 'missing'`)
-    .where('sc.code', '=', pair.fromCurrency)
+    .where(sql<boolean>`((t.fx_status = 'missing' and t.settlement_currency_key <> a.currency_key and t.settlement_currency_key = (select currency_key from currency where code = ${pair.fromCurrency}))
+      or (t.fx_status in ('missing', 'provisional') and t.settlement_currency_key = a.currency_key and t.original_currency_key = (select currency_key from currency where code = ${pair.fromCurrency})))`)
     .where('ac.code', '=', pair.toCurrency);
   const rows = await balances.union(withRows).union(waiting).execute();
   return rows.map((row) => Number(row.account_key)).sort((a, b) => a - b);

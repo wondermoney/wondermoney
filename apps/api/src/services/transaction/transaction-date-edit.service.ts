@@ -5,10 +5,11 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { FxStatus, type Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { rateScope } from '@service/currency/exchange-rate';
+import { assertRepaymentsStayCovered } from '@service/loan/loan-repayment-validity';
 import { BadRequestError } from '@utils/errors';
 
 import { accumulateChain, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, wholeChainOpening } from './balance-chain.service';
-import { resettleForDate, settledByUs } from './foreign-settlement.service';
+import { isWorkedOut, resettleForDate } from './foreign-settlement.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { reconcileSplitsWithAmount } from './transaction-split.service';
 
@@ -35,11 +36,13 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
   const opening = bankLinked ? null : wholeChainOpening(account, await loadChainRows(em, account, { transactionDate: { $ne: null } }));
   await em.populate(account, ['currencyKey'], { filters: false });
   const scope = rateScope(tenantKey);
-  const ours = await settledByUs(em, row, scope);
+  const workedOut = await isWorkedOut(em, row, scope);
   const amountBefore = row.settlementAmount;
   // Keep the original ingest fingerprint. Some older statement rows have no separate file ID.
   row.transactionDate = date;
-  await resettleForDate(em, row, account, date, ours, scope);
+  await resettleForDate(em, row, account, date, workedOut, scope);
+  // Another day's rate can leave less than the loan repayment it is linked to.
+  if (row.settlementAmount !== amountBefore) await assertRepaymentsStayCovered(em, row, tenantKey);
   if (row.settlementAmount !== amountBefore) await reconcileSplitsWithAmount(em, row, { actorAppuserKey: actorKey, actorType: TransactionAuditActorType.USER, source: 'transaction-date-edit' }, { sameMoney: true });
   const repayments = await em.find(LoanRepaymentLink, { deletedAt: null, tenantKey: { tenantKey }, transactionKey: row }, { filters: false });
   for (const repayment of repayments) repayment.paymentDate = date;

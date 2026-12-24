@@ -9,7 +9,6 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Rule } from '@entity/Rule';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -21,14 +20,12 @@ import { convertWithStatus, type FxConversion, rateScope } from '@service/curren
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
 import { keepLoanBalancesCovered, lockLoansRepaidBy, repaysUnlockedLoan } from '@service/loan/loan-balance-guard';
-import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
-import { liveLoanLinkWhere } from '@service/loan/loan-link';
-import { fundingSettlementAmount, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
+import { assertRepaymentsStayCovered } from '@service/loan/loan-repayment-validity';
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
-import { restateForeignRows, settledByUs } from '@service/transaction/foreign-settlement.service';
+import { isEstimated, onEstimate, restateForeignRows, settledByUs } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
@@ -51,7 +48,7 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
-import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
+import { BadRequestError, ConflictError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
 import { addMoney, big, convertMoney, roundMoney } from '@utils/money';
 import {
@@ -444,6 +441,13 @@ class LoanLinkedMeanwhileError extends Error {}
  * {@link applyTransactionUpdate} in a transaction of its own that holds the row's loans, account
  * and row. Locking comes before any write, so an edit that starts over has done nothing yet.
  */
+interface AmountEdit {
+  amount: number;
+  /** Worked out from an estimated rate, so a better one for the day works it out again. */
+  estimated?: boolean;
+  raisesOriginal: boolean;
+}
+
 async function applyLockedTransactionUpdate(transaction: Transaction, body: Parameters<typeof applyTransactionUpdate>[1], context: AuthedContext) {
   for (let restarts = 0; restarts <= MAX_EDIT_RESTARTS; restarts += 1) {
     try {
@@ -457,7 +461,7 @@ async function applyLockedTransactionUpdate(transaction: Transaction, body: Para
 
 async function applyTransactionUpdate(
   initialTransaction: Transaction,
-  { attributedAppuserKey, categoryKey, description, notes, settlementCurrencyId, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { attributedAppuserKey, categoryKey, description, notes, settlementCurrency, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount: requestedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
   { tenant, tenantKey, user }: AuthedContext,
   amountEditEm?: EntityManager,
 ) {
@@ -468,29 +472,12 @@ async function applyTransactionUpdate(
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   let updatedAmount = requestedAmount === undefined ? undefined : withUneditedSign(transaction, requestedAmount);
+  let estimated: boolean | undefined;
   let raisesOriginal = false;
   if (lockedEdit && updatedAmount !== undefined) {
-    ({ amount: updatedAmount, raisesOriginal } = await settleForAmountEdit(em, lockedEdit, { amount: updatedAmount, currencyKey: settlementCurrencyId, editorKey: user.appuserKey }));
+    ({ amount: updatedAmount, estimated, raisesOriginal } = await settleForAmountEdit(em, lockedEdit, { amount: updatedAmount, currency: settlementCurrency, editorKey: user.appuserKey }));
   }
-  if (updatedAmount !== undefined) {
-    const repayments = await em.find(
-      LoanRepaymentLink, { ...liveLoanLinkWhere(), tenantKey: tenant, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
-    );
-    if (repayments.length > 0) {
-      const byCurrency = new Map<number, ReturnType<typeof big>>();
-      for (const repayment of repayments) {
-        const currency = repayment.loanKey.currencyKey.currencyKey;
-        byCurrency.set(currency, big(byCurrency.get(currency)).plus(repayment.totalPaymentAmount));
-      }
-      const underfunded = [...byCurrency].some(([currency, allocated]) => {
-        const maximum = repaymentPaymentMaximum(transaction, currency, updatedAmount);
-        return maximum !== null && exceedsRepaymentLimit(allocated, maximum);
-      });
-      if (fundingSettlementAmount(transaction, updatedAmount) >= 0 || underfunded) {
-        throw new ConflictError('Adjust the loan repayment before changing this transaction amount', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
-      }
-    }
-  }
+  if (updatedAmount !== undefined) await assertRepaymentsStayCovered(em, transaction, tenantKey, updatedAmount);
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (transactionType !== undefined || transferDestination !== undefined) {
     // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
@@ -584,12 +571,12 @@ async function applyTransactionUpdate(
         if (!settlementCurrencyKey || !appuserCurrencyKey) throw new InternalServerError('Transaction currencies not set');
         // A row still waiting for a rate into its account's currency stays not converted.
         const waits = isForeignToAccount(lockedTransaction) && lockedTransaction.fxStatus === FxStatus.MISSING && !isBankSyncedTransaction(lockedTransaction);
-        const converted: FxConversion = waits
+        const converted: FxConversion = waits && lockedTransaction.appuserSettlementAmount == null
           ? { amount: null, fxStatus: FxStatus.MISSING, rate: null }
           : await convertWithStatus(em, updatedAmount, settlementCurrencyKey, appuserCurrencyKey, lockedTransaction.transactionDate ?? new Date(), rateScope(tenant));
         lockedTransaction.appuserSettlementAmount = converted.amount;
         lockedTransaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
-        lockedTransaction.fxStatus = converted.fxStatus;
+        lockedTransaction.fxStatus = waits ? FxStatus.MISSING : onEstimate(converted.fxStatus, estimated ?? false);
         // Mirror the edit onto the chain's stored `settlementAmount` so the helper accumulates from
         // the new value (the chain is the source of truth for the running-balance recomputation;
         // `editedSettlementAmount` is just a flag for callers that care to distinguish edited rows).
@@ -678,15 +665,6 @@ async function applyTransactionUpdate(
   return { ruleSuggestion, transaction };
 }
 
-/**
- * What an amount edit writes, in the currency the row is in once it is settled.
- *
- * A row in another currency than its account's is put in the account's first. The amount is then
- * what the account was charged when the request says it is in the account's currency, and otherwise
- * in the currency the row was shown in, converted at the same rate; with no rate the row waits as
- * it was. An amount may not go above the one before any edit, except one we converted, or that the
- * request states as charged for a purchase in another currency: those can be corrected upwards.
- */
 async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
   const accountKey = transaction.accountKey?.accountKey;
   if (accountKey == null) throw new NotFoundError('Account not found');
@@ -713,17 +691,25 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
   return { account, loans, transaction: lockedTransaction };
 }
 
-async function settleForAmountEdit(em: EntityManager, { account, transaction }: Awaited<ReturnType<typeof lockTransactionForEdit>>, input: { amount: number; currencyKey?: number; editorKey: number }): Promise<{ amount: number; raisesOriginal: boolean }> {
+/**
+ * What an amount edit writes, in the currency the row is in once it is settled.
+ *
+ * A row in another currency than its account's is put in the account's first. The amount is then
+ * what the account was charged when the request says it is in the account's currency, and otherwise
+ * in the currency the row was shown in, converted at the same rate; with no rate the row waits as
+ * it was. An amount may not go above the one before any edit, except one we converted, or that the
+ * request states as charged for a purchase in another currency: those can be corrected upwards.
+ */
+async function settleForAmountEdit(em: EntityManager, { account, transaction }: Awaited<ReturnType<typeof lockTransactionForEdit>>, input: { amount: number; currency?: string; editorKey: number }): Promise<AmountEdit> {
   await em.populate(account, ['currencyKey'], { filters: false });
   await em.populate(transaction, ['originalCurrencyKey'], { filters: false });
-  const accountCurrencyKey = account.currencyKey.currencyKey;
-  const shownCurrencyKey = transaction.settlementCurrencyKey?.currencyKey;
+  const accountCurrency = account.currencyKey.code;
   const fromBank = isBankSyncedTransaction(transaction);
   const foreign = isForeignToAccount(transaction);
-  if (input.currencyKey !== undefined && input.currencyKey !== shownCurrencyKey && (input.currencyKey !== accountCurrencyKey || fromBank)) {
+  if (input.currency !== undefined && input.currency !== transaction.settlementCurrencyKey?.code && (input.currency !== accountCurrency || fromBank)) {
     throw new BadRequestError('The amount must be in the transaction\'s currency or its account\'s');
   }
-  const states = input.currencyKey === accountCurrencyKey && !fromBank;
+  const states = input.currency === accountCurrency && !fromBank;
   const exceeds = (amount: number) => exceedsUneditedAmount(transaction, amount);
   const refuse = () => new BadRequestError('Amount cannot be greater than the original amount');
   const restate = async (stated?: number) => {
@@ -735,7 +721,7 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   // from the bank's balance: rebuilt with the edit, the difference would land in that balance.
   if (isBankLinkedAccount(account) && (fromBank || !foreign) && !account.legacyBankHistoryThrough) await restate();
   if (foreign && states) {
-    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund or an expense group in its own currency. Unlink it first');
+    if (!(await restate(input.amount))) throw new ConflictError('This transaction is linked to a refund, a loan repayment or an expense group in its own currency. Unlink it first');
     return { amount: input.amount, raisesOriginal: true };
   }
   if (foreign && !fromBank) {
@@ -744,12 +730,12 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
     if (!(await restate())) return { amount: input.amount, raisesOriginal: false };
     // With no rate on the row, its amount in the account's currency was stated: the edit keeps the proportion.
     const { settlementAmount, settlementExchangeRate: rate } = transaction;
-    if (rate != null) return { amount: convertMoney(input.amount, rate), raisesOriginal: false };
+    if (rate != null) return { amount: convertMoney(input.amount, rate), estimated: await isEstimated(em, transaction, rateScope(account.tenantKey)), raisesOriginal: false };
     return { amount: shown ? roundMoney(big(input.amount).times(settlementAmount ?? 0).div(shown)) : settlementAmount ?? 0, raisesOriginal: false };
   }
   if (!exceeds(input.amount)) return { amount: input.amount, raisesOriginal: false };
   const original = transaction.originalCurrencyKey?.currencyKey;
-  const correctable = (states && original !== undefined && original !== accountCurrencyKey) || (await settledByUs(em, transaction, rateScope(account.tenantKey)));
+  const correctable = (states && original !== undefined && original !== account.currencyKey.currencyKey) || (await settledByUs(em, transaction, rateScope(account.tenantKey)));
   if (!correctable) throw refuse();
   return { amount: input.amount, raisesOriginal: true };
 }

@@ -410,7 +410,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     const { em, household, loan } = await seedLoan();
     const usd = await currencyFor(em, 'USD');
     const payment = await addTransaction(em, household, { amount: -80, currency: usd, date: new Date('2026-03-10'), status: 'BOOKED' });
-    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { enableBankingTransactionId: 'bank-1', originalAmount: -100, originalCurrencyKey: household.currency });
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { originalAmount: -100, originalCurrencyKey: household.currency });
     const as = http.as(household.appuser);
     const base = `/v1/loan/${loan.loanKey}`;
     const allocation = (totalPaymentAmount: number) => ({ feeAmount: 0, interestAmount: 0, principalAmount: totalPaymentAmount, totalPaymentAmount });

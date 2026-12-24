@@ -30,6 +30,11 @@ export type FxInput = Readonly<{
   /** The amount in its own currency. */
   original: number | null | undefined
   fromCurrency: string | null | undefined
+  /**
+   * A transaction row. In the user's own currency it is still marked for its purchase's currency:
+   * put in the account's at an old rate, or not yet.
+   */
+  isTransaction?: boolean
   toCurrency: string | null | undefined
 }>
 
@@ -37,7 +42,8 @@ const EXACT: FxState = Object.freeze({ status: 'exact' })
 
 export function resolveFxState(input: FxInput): FxState {
   const { fromCurrency, toCurrency } = input
-  if (fromCurrency && toCurrency && fromCurrency === toCurrency) return EXACT
+  const marked = input.isTransaction === true && (input.fxStatus === 'missing' || input.fxStatus === 'provisional')
+  if (fromCurrency && toCurrency && fromCurrency === toCurrency && !marked) return EXACT
   const missing: FxState = { status: 'missing', amount: input.original ?? null, currency: fromCurrency ?? null }
   if (input.fxStatus === 'missing') return missing
   if (input.fxStatus === 'provisional') return { status: 'provisional', rateDate: input.fxRateDate ?? null }

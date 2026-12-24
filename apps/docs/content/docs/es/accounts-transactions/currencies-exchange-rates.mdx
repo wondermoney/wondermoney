@@ -58,16 +58,16 @@ En el móvil, las etiquetas aparecen en las mismas filas, y las pantallas de cue
 
 El saldo de una cuenta está en la moneda de la cuenta. Cuando añades, escaneas o importas una transacción en otra moneda, WonderMoney calcula lo que cuesta en la moneda de la cuenta al tipo de su fecha, mueve el saldo por ese importe y guarda al lado el importe de la compra como original. Una compra de 42,50 USD a un tipo de 0,90 resta 38,25 EUR de una cuenta en euros.
 
-Ese importe se calcula una sola vez. Los tipos posteriores no lo cambian. Si tu banco cobró otra cantidad, edita la transacción e introduce el importe real. Al cambiar la fecha, un importe calculado por WonderMoney se convierte de nuevo al tipo de la nueva fecha; uno que introdujiste tú se mantiene.
+Ese importe se calcula una sola vez y los tipos posteriores no lo cambian. La excepción es un importe marcado como **Estimado**, calculado a un tipo de más de una semana: se vuelve a calcular, y el saldo con él, cuando hay un tipo mejor para su día. Si tu banco cobró otra cantidad, edita la transacción e introduce el importe real, que después se mantiene. Al cambiar la fecha, un importe calculado por WonderMoney se convierte de nuevo al tipo de la nueva fecha; uno que introdujiste tú se mantiene. Si la nueva fecha no tiene tipo de cambio, el importe se mantiene y se marca como **Estimado**.
 
 Cuando no hay tipo de cambio para la fecha:
 
 - **Añadida a mano o desde un recibo.** WonderMoney pregunta cuánto se cobró en tu cuenta y no guarda nada hasta que lo indiques.
-- **Importada de un archivo.** La transacción se guarda en su moneda, marcada como **Sin convertir**, y no cuenta en el saldo. Cuando haya un tipo de cambio, se convierte y el saldo cambia.
+- **Importada de un archivo.** La transacción se guarda en su moneda, marcada como **Sin convertir**, y no cuenta en el saldo. Cuando haya un tipo de cambio, se convierte y el saldo cambia. Para no esperar, edítala e indica cuánto se cobró en tu cuenta.
 
 Una cuenta conectada al banco mantiene el saldo que indica tu banco.
 
-Las transacciones guardadas antes de que esto funcionara así se corrigen al editar su importe o al [recalcular la cuenta](/es/docs/troubleshooting/wrong-balances). Una vinculada a un reembolso o a un grupo de gastos compartidos conserva su moneda hasta que la desvincules.
+Las transacciones guardadas antes de que esto funcionara así se corrigen al editar su importe o al [recalcular la cuenta](/es/docs/troubleshooting/wrong-balances). Hasta entonces mantienen el efecto que tenían en el saldo. Una sin tipo de cambio deja de contar en el saldo cuando haces cualquiera de las dos cosas, hasta que haya un tipo o indiques cuánto se cobró. Una vinculada a un reembolso, a un pago de préstamo o a un grupo de gastos compartidos conserva su moneda hasta que la desvincules.
 
 ## Totales que dejan importes fuera
 

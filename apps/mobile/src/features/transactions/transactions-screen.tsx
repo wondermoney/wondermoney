@@ -149,7 +149,7 @@ type Props = Readonly<{
   onBulkDelete?: (transactionIds: BulkScope) => Promise<BulkDeleteOutcome>
   /** Delete one row from its menu. Omitted, the action is not offered. */
   onDeleteOne?: (transactionId: number) => Promise<DeleteOneResult>
-  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string) => Promise<ReviewResult>
+  onEditAmount?: (transactionId: number, updatedAmount: string | undefined, description?: string, transactionDate?: string, settlementCurrency?: string) => Promise<ReviewResult>
   /** The household's tags, for the filter and the picker. Omitted or failed, both stay hidden. */
   tags?: TagsState
   /** Replace a transaction's tags. Omitted, rows show their tags read-only. */
@@ -391,7 +391,7 @@ function TransactionsContent({
   const startEditAmount = useCallback((item: TransactionViewModel) => {
     setExpandedId(item.id)
     setEditingAmountId(item.id)
-    setAmountDraft(item.settlementAmount !== null ? formatNumberInput(item.settlementAmount, locale) : '')
+    setAmountDraft(item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '')
     setDescriptionDraft(item.description ?? '')
     setDateDraft(item.dateEditable ? localCalendarDay(item.date) : null)
   }, [locale])
@@ -403,11 +403,15 @@ function TransactionsContent({
   // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
   const amountWire = parseAmountInput(amountDraft, locale)
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
-    const amountMissing = item.settlementAmount === null && amountDraft.trim() === ''
+    const amountMissing = (item.settlementAmount === null || item.chargedCurrency !== null) && amountDraft.trim() === ''
     if (!onEditAmount || (!amountMissing && amountWire === null) || (item.dateEditable && !dateDraft)) return
     // The editor shows the size alone: what was typed takes the row's direction, and "-50" over an expense of 50 is no change.
     const edited = amountWire === null || Number(amountWire) === item.settlementAmount ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
-    const changedAmount = edited !== undefined && Number(edited) !== item.storedAmount ? edited : undefined
+    const changedEdit = edited !== undefined && Number(edited) !== item.storedAmount ? edited : undefined
+    // What the account was charged takes the purchase's direction too.
+    const charged = amountWire === null || Number(amountWire) === 0 ? undefined : signedAmountEdit(amountWire, item.uneditedAmount)
+    const changedAmount = item.chargedCurrency === null ? changedEdit : charged
+    const amountCurrency = changedAmount === undefined || item.settlementCurrency === item.balanceCurrency ? undefined : item.chargedCurrency ?? item.settlementCurrency ?? undefined
     const description = descriptionDraft.trim()
     const changedDescription = description !== (item.description ?? '').trim() ? description : undefined
     const changedDate = item.dateEditable && dateDraft && dateDraft !== localCalendarDay(item.date) ? dateDraft : undefined
@@ -418,7 +422,9 @@ function TransactionsContent({
     void (async () => {
       setAmountSubmitting(true)
       setReviewResult(null)
-      const result = changedDate
+      const result = amountCurrency
+        ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate, amountCurrency)
+        : changedDate
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
         : await onEditAmount(item.id, changedAmount, changedDescription)
       setReviewResult(result)
@@ -1590,9 +1596,9 @@ const TransactionRow = memo(function TransactionRow({
               {item.dateEditable ? <DateField disabled={editing.amountSubmitting} label={t('transactionCreate.date')} onChange={editing.onDateChange} value={editing.dateDraft} /> : null}
               <TextField
                 editable={!editing.amountSubmitting}
-                hint={amountExpressionHint}
+                hint={amountExpressionHint ?? (item.chargedCurrency ? t('transactionCreate.chargedAmountHint') : null)}
                 keyboardType="numbers-and-punctuation"
-                label={t('transactions.editAmountInput')}
+                label={item.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: item.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
                 onBlur={() => {
                   const result = amountExpressionResult(editing.amountDraft, locale)
@@ -1613,7 +1619,7 @@ const TransactionRow = memo(function TransactionRow({
               />
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
-                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && (item.settlementAmount !== null || editing.amountDraft.trim() !== '')) || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
+                <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
               </View>
             </View>
           ) : (

@@ -309,10 +309,10 @@ export function createDeleteTransactionEndpoint(transactionId: number) {
   return writeEndpoint({ method: 'DELETE', path: `/v1/account/transaction/${transactionId}`, schema: z.undefined(), successStatuses: [204] })
 }
 
-export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; description?: string; transactionDate?: string }>
+export type EditTransactionAmountDraft = Readonly<{ transactionId: number; updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
 export type FrozenEditTransactionAmount = Readonly<{
   transactionId: number
-  payload: Readonly<{ updatedAmount?: string; description?: string; transactionDate?: string }>
+  payload: Readonly<{ updatedAmount?: string; settlementCurrency?: string; description?: string; transactionDate?: string }>
 }>
 
 const signedNumericString = z.string().trim().regex(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/)
@@ -329,7 +329,9 @@ export function signedAmountEdit(typed: string, uneditedAmount: number | null): 
  * the magnitude-can-only-shrink-toward-zero rule, since it depends on the transaction's original
  * signed amount, which this draft does not carry. The caller signs the amount
  * (`signedAmountEdit`). `description` is only included in the payload
- * when the caller supplied one, so amount-only callers keep sending the original minimal body. */
+ * when the caller supplied one, so amount-only callers keep sending the original minimal body.
+ * `settlementCurrency` says which currency the amount is in, for a row in another currency than its
+ * account's: the row's, or the account's, to say what the account was charged. */
 export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): FrozenEditTransactionAmount {
   const transactionId = positiveId.parse(draft.transactionId)
   const updatedAmount = draft.updatedAmount === undefined ? undefined : signedNumericString.parse(draft.updatedAmount)
@@ -341,6 +343,7 @@ export function freezeEditTransactionAmount(draft: EditTransactionAmountDraft): 
     transactionId,
     payload: Object.freeze({
       ...(updatedAmount === undefined ? {} : { updatedAmount }),
+      ...(updatedAmount === undefined || draft.settlementCurrency === undefined ? {} : { settlementCurrency: currency.shape.code.parse(draft.settlementCurrency) }),
       ...(description === undefined ? {} : { description }),
       ...(transactionDate === undefined ? {} : { transactionDate }),
     }),

@@ -17,8 +17,11 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
+import { Loan } from '@entity/Loan';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { FxStatus, Transaction } from '@entity/Transaction';
+import { TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
@@ -26,6 +29,8 @@ import { recalculateAccount } from '@service/account/account-recalculation.servi
 import { getBalanceSeries } from '@service/account/balance-series.service';
 import { getCreditCardStatementDetail, getCreditCardStatements } from '@service/account/credit-card-statement.service';
 import { reconvertFx, reconvertFxForOverride } from '@service/currency/fx-reconvert.service';
+import { loadLoanBalances } from '@service/loan/loan-balance';
+import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { TransactionImportService } from '@service/transaction-import/transaction-import.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
@@ -138,6 +143,28 @@ describe('a transaction in another currency than its account', () => {
     return row.transactionKey;
   };
   const recalculate = (account: Account) => recalculateAccount(db.em(), account.accountKey, { now: NOW });
+  const refresh = () => reconvertFx(db.em(), { now: NOW });
+  /** A row from before conversions were stamped, whose stored conversion is its own amount. */
+  const unstamped = async (account: Account, date: number, balance: number) => {
+    const key = await legacyRow(account, date, { balance, converted: null, owned: balance });
+    await db.em().nativeUpdate(Transaction, { transactionKey: key }, { appuserSettlementAmount: -42.5, fxStatus: null });
+    return key;
+  };
+  /** Link the row as a repayment of a new loan of 1,000; returns what is owed on it, read now. */
+  const repay = async (transactionKey: number, principalAmount: number) => {
+    const em = db.em();
+    const loan = em.create(Loan, {
+      amortizationMethod: LoanAmortizationMethod.FRENCH, annualInterestRateBps: 500, currencyKey: h.currency, includeInNetWorth: true, name: 'Loan', openingBalanceDate: new Date('2026-01-01T00:00:00Z'), openingPrincipalBalance: 1000,
+      ownerAppuserKey: h.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.VARIABLE, status: LoanStatus.ACTIVE, tenantKey: h.tenant, type: LoanType.MORTGAGE,
+    }, { partial: true });
+    em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: h.appuser, loanKey: loan, paymentDate: midnight(5), principalAmount, tenantKey: h.tenant, totalPaymentAmount: principalAmount, transactionKey: await em.findOneOrFail(Transaction, { transactionKey }) }, { partial: true });
+    await em.flush();
+    return async () => {
+      const fresh = db.em();
+      const owed = await fresh.findOneOrFail(Loan, { loanKey: loan.loanKey }, { filters: false });
+      return (await loadLoanBalances(fresh, [owed])).outstandingPrincipal(owed, NOW);
+    };
+  };
 
   describe('typed on a manual account', () => {
     it('moves the balance by the amount converted at its day', async () => {
@@ -290,7 +317,7 @@ describe('a transaction in another currency than its account', () => {
       await enter(account, 3, 10, h.currency);
       await importFile(account, [{ date: 5 }]);
       const [, row] = await db.em().find(Transaction, { accountKey: account }, { orderBy: { transactionDate: 'ASC' } });
-      expect(await patch(row!.transactionKey, { settlementCurrencyId: h.currency.currencyKey, updatedAmount: -39 })).toBeNull();
+      expect(await patch(row!.transactionKey, { settlementCurrency: 'EUR', updatedAmount: -39 })).toBeNull();
       expect(await stored(account)).toMatchObject({ balance: 951, owned: 951, rows: [{}, { amount: '-39 EUR', fx: 'exact', original: '-42.5 USD' }] });
     });
 
@@ -299,7 +326,9 @@ describe('a transaction in another currency than its account', () => {
       const gbp = await currencyFor(db.em(), 'GBP');
       const account = await open();
       const key = await enter(account, 5, 42.5);
-      expect(await patch(key, { settlementCurrencyId: gbp.currencyKey, updatedAmount: -39 })).toMatchObject({ status: 400 });
+      expect(await patch(key, { settlementCurrency: gbp.code, updatedAmount: -39 })).toMatchObject({ status: 400 });
+      // Sent by a screen that still shows the row as it was before it was converted.
+      expect(await patch(key, { settlementCurrency: 'USD', updatedAmount: -40 })).toMatchObject({ status: 400 });
       expect(await stored(account)).toMatchObject({ balance: 961.75 });
     });
   });
@@ -485,6 +514,306 @@ describe('a transaction in another currency than its account', () => {
       expect(await patch(first!.transactionKey, { updatedAmount: -9 })).toBeNull();
       expect(await stored(account)).toMatchObject({ balance: 1001 });
     });
+  });
+
+  describe('stored before its amount was settled, with no rate', () => {
+    it('keeps its effect through a rate refresh that settles nothing', async () => {
+      const account = await open();
+      await legacyRow(account, 5, { balance: 957.5, converted: null, owned: null });
+      const before = await stored(account);
+      expect(await refresh()).toMatchObject({ accountsRebuilt: 0, transactionsReconverted: 0 });
+      expect(await stored(account)).toEqual(before);
+      expect(await db.em().count(TransactionAuditLog, {}, { filters: false })).toBe(0);
+    });
+
+    it('leaves the days before it out of the balance chart, where what it cost is not known', async () => {
+      const account = await open();
+      await enter(account, 3, 10, h.currency);
+      await legacyRow(account, 5, { balance: 947.5, converted: null, owned: null });
+      const chart = () => getBalanceSeries(db.em(), { fromDate: midnight(3), now: NOW, scope: { accountKey: account.accountKey }, tenantKey: h.tenant.tenantKey, toDate: noon(6), viewerAppuserKey: h.appuser.appuserKey });
+      expect((await chart()).points.map((point) => [point.date, point.balance])).toEqual([['2026-09-05', 947.5], ['2026-09-06', 947.5]]);
+      await recalculate(account);
+      expect((await chart()).points.map((point) => point.balance)).toEqual([990, 990, 990, 990]);
+    });
+
+    it.each([
+      { date: 7, imported: 947, settled: 951.25, when: 'after' },
+      // The balance already included a row older than every other one, so the opening balance moves.
+      { date: 3, imported: 957, settled: 961.25, when: 'before' },
+    ])('is counted once by an import of a row $when it, and settled once by a rate', async ({ date, imported, settled: expected }) => {
+      const account = await open();
+      await legacyRow(account, 5, { balance: 957.5, converted: null, owned: null });
+      await legacyRow(account, 6, { amount: 0, balance: 957.5, converted: 0, owned: null });
+      await importFile(account, [{ amount: 10, currency: h.currency, date }, { amount: 0.5, currency: h.currency, date: 8 }]);
+      expect(await stored(account)).toMatchObject({ balance: imported });
+      await rate(usd, h.currency, 0.9);
+      await refresh();
+      const settled = await stored(account);
+      expect(settled).toMatchObject({ balance: expected });
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: expected, opening: settled.opening });
+    });
+
+    it('keeps the opening balance when a file adds a newer row', async () => {
+      const account = await open();
+      await legacyRow(account, 5, { balance: 957.5, converted: null, owned: null });
+      await importFile(account, [{ amount: 10, currency: h.currency, date: 7 }]);
+      expect(await stored(account)).toMatchObject({ balance: 947.5, opening: 1000 });
+      await rate(usd, h.currency, 0.9);
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 951.75, opening: 1000, owned: 951.75, rows: [{ amount: '-38.25 EUR', balance: 961.75 }, { balance: 951.75 }] });
+    });
+
+    it('keeps its effect when an earlier row is typed or deleted, and stops counting when recalculated', async () => {
+      const account = await open();
+      await legacyRow(account, 5, { balance: 957.5, converted: null, owned: null });
+      const key = await enter(account, 3, 10, h.currency);
+      expect(await stored(account)).toMatchObject({ balance: 947.5 });
+      await remove(key);
+      expect(await stored(account)).toMatchObject({ balance: 957.5 });
+      await recalculate(account);
+      const recalculated = await stored(account);
+      expect(recalculated).toMatchObject({ balance: 1000, opening: 1000, owned: 1000, rows: [{ amount: '-42.5 USD', fx: 'missing' }] });
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toEqual(recalculated);
+      await rate(usd, h.currency, 0.9);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 961.75, opening: 1000 });
+    });
+
+    it('stops counting when edited in its own currency', async () => {
+      const account = await open();
+      const key = await legacyRow(account, 5, { balance: 957.5, converted: null, owned: null });
+      expect(await patch(key, { updatedAmount: -40 })).toBeNull();
+      expect(await stored(account)).toMatchObject({ balance: 1000, rows: [{ amount: '-40 USD', fx: 'missing' }] });
+    });
+
+    it('is not settled at an unconverted amount stored as its conversion', async () => {
+      const account = await open();
+      await unstamped(account, 5, 957.5);
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 1000, rows: [{ amount: '-42.5 USD', fx: 'missing', ownAmount: null }] });
+      await rate(usd, h.currency, 0.9);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 961.75, rows: [{ amount: '-38.25 EUR', fx: 'exact' }] });
+
+      const other = await open();
+      await unstamped(other, 5, 957.5);
+      await recalculate(other);
+      expect(await stored(other)).toMatchObject({ balance: 961.75, rows: [{ amount: '-38.25 EUR' }] });
+
+      const edited = await open();
+      expect(await patch(await unstamped(edited, 5, 957.5), { updatedAmount: -40 })).toBeNull();
+      expect(await stored(edited)).toMatchObject({ balance: 964, rows: [{ amount: '-36 EUR' }] });
+    });
+
+    it('keeps the amount its owner\'s currency already had', async () => {
+      const owner = await addPartner(db.em(), h, { currency: usd });
+      const account = await addAccount(db.em(), h, { appuserCurrencyBalance: 1100, balance: 1000, owner });
+      await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { openingBalance: 1000 });
+      const key = await legacyRow(account, 5, { balance: 957.5, converted: -42.5, owned: 1057.5 });
+      await db.em().nativeUpdate(Transaction, { transactionKey: key }, { appuserCurrencyExchangeRate: null, appuserCurrencyKey: usd });
+      await recalculate(account);
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 1000, rows: [{ amount: '-42.5 USD', fx: 'missing', ownAmount: -42.5 }] });
+      await rate(usd, h.currency, 0.9);
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 961.75, rows: [{ amount: '-38.25 EUR', fx: 'exact', ownAmount: -42.5 }] });
+    });
+  });
+
+  describe('repaying a loan', () => {
+    it('is not moved to a day whose rate no longer covers the repayment', async () => {
+      await rate(usd, h.currency, 0.9, 1);
+      await rate(usd, h.currency, 0.8, 8);
+      await rate(usd, h.currency, 0.95, 12);
+      const account = await open();
+      const key = await enter(account, 5, 100);
+      const owed = await repay(key, 90);
+      const before = await stored(account);
+      expect(await patch(key, { transactionDate: '2026-09-09' })).toMatchObject({ code: 'transaction_has_loan_repayment', status: 409 });
+      expect([await owed(), await stored(account)]).toEqual([910, before]);
+      expect(await patch(key, { transactionDate: '2026-09-13' })).toBeNull();
+      expect([await owed(), (await stored(account)).balance]).toEqual([910, 905]);
+    });
+
+    it('is left as it was by Recalculate and by a rate, whichever it had', async () => {
+      const account = await open();
+      const converted = await repay(await legacyRow(account, 5, { amount: -100, balance: 900, converted: -90, owned: 910 }), 92);
+      const waiting = await repay(await legacyRow(account, 6, { amount: -100, balance: 800, converted: null, owned: null }), 92);
+      await recalculate(account);
+      expect([await converted(), await waiting(), (await stored(account)).balance]).toEqual([908, 908, 800]);
+      await rate(usd, h.currency, 0.9, 1);
+      await refresh();
+      await recalculate(account);
+      expect([await converted(), await waiting(), (await stored(account)).balance]).toEqual([908, 908, 800]);
+    });
+  });
+
+  describe('converted at an estimated rate', () => {
+    const estimated = async () => {
+      await rate(usd, h.currency, 0.5, 1);
+      const account = await open();
+      await enter(account, 3, 10, h.currency);
+      return account;
+    };
+    const purchase = { amount: '-21.25 EUR', fx: 'provisional', original: '-42.5 USD', ownAmount: -21.25 };
+
+    it.each(['typed', 'imported'] as const)('is worked out again for a %s row when a better rate for its day arrives, until it is exact', async (how) => {
+      const account = await estimated();
+      if (how === 'typed') await enter(account, 19, 42.5);
+      else await importFile(account, [{ date: 19 }]);
+      const first = await stored(account);
+      expect(first).toMatchObject({ balance: 968.75, rows: [{}, purchase] });
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toEqual(first);
+
+      await rate(usd, h.currency, 0.6, 5);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 964.5, rows: [{}, { amount: '-25.5 EUR', fx: 'provisional' }] });
+      await rate(usd, h.currency, 0.9, 18);
+      expect(await refresh()).toMatchObject({ transactionsReconverted: 1 });
+      const exact = await stored(account);
+      expect(exact).toMatchObject({ balance: 951.75, opening: 1000, owned: 951.75, rows: [{}, { amount: '-38.25 EUR', balance: 951.75, fx: 'exact', original: '-42.5 USD', ownAmount: -38.25 }] });
+      expect(await db.em().count(TransactionAuditLog, { source: 'fx-reconvert' }, { filters: false })).toBe(2);
+
+      await rate(usd, h.currency, 0.7, 19);
+      expect(await refresh()).toMatchObject({ transactionsReconverted: 0 });
+      await recalculate(account);
+      expect(await stored(account)).toEqual(exact);
+    });
+
+    it('is worked out again by Recalculate, and stays estimated where an older row was', async () => {
+      const account = await estimated();
+      const key = await legacyRow(account, 19, { balance: 947.5, converted: -21.25, owned: 968.75 });
+      await db.em().nativeUpdate(Transaction, { transactionKey: key }, { appuserCurrencyExchangeRate: 0.5, fxStatus: FxStatus.PROVISIONAL });
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 968.75, rows: [{}, purchase] });
+      await rate(usd, h.currency, 0.9, 18);
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 951.75, rows: [{}, { amount: '-38.25 EUR', fx: 'exact' }] });
+    });
+
+    it('keeps the balance a person stated for an account the file filled', async () => {
+      await rate(usd, h.currency, 0.5, 1);
+      const account = await open();
+      await importFile(account, [{ date: 19 }]);
+      await rate(usd, h.currency, 0.9, 18);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 1000, opening: 1038.25, rows: [{ amount: '-38.25 EUR', fx: 'exact' }] });
+    });
+
+    it('takes the household\'s own better rate, never another household\'s', async () => {
+      const account = await estimated();
+      await enter(account, 19, 42.5);
+      const other = await seedHousehold(db.em());
+      await override(0.7, 18, other);
+      await reconvertFxForOverride(db.em(), { fromCurrency: 'USD', tenantKey: other.tenant.tenantKey, toCurrency: 'EUR' }, { now: NOW });
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 968.75, rows: [{}, purchase] });
+      await override(0.9, 18);
+      await reconvertFxForOverride(db.em(), { fromCurrency: 'USD', tenantKey: h.tenant.tenantKey, toCurrency: 'EUR' }, { now: NOW });
+      expect(await stored(account)).toMatchObject({ balance: 951.75, rows: [{}, { amount: '-38.25 EUR', fx: 'exact' }] });
+    });
+
+    it('does not touch an amount a person stated, or one a repayment counts on', async () => {
+      const account = await estimated();
+      const corrected = await enter(account, 17, 42.5);
+      await patch(corrected, { updatedAmount: -20 });
+      await enter(account, 18, 30, h.currency, { originalAmount: 42.5, originalCurrencyId: usd.currencyKey });
+      const owed = await repay(await enter(account, 19, 42.5), 21.25);
+      const before = await stored(account);
+      expect(before).toMatchObject({ balance: 918.75, rows: [{}, { fx: 'exact' }, { fx: 'exact' }, purchase] });
+      await rate(usd, h.currency, 0.9, 16);
+      await refresh();
+      await recalculate(account);
+      expect([await stored(account), await owed()]).toEqual([before, 978.75]);
+    });
+
+    it('keeps the part an edit took of an older row, at the better rate', async () => {
+      await rate(usd, h.currency, 0.5, 1);
+      const account = await open();
+      const key = await legacyRow(account, 19, { balance: 957.5, converted: null, owned: null });
+      await patch(key, { updatedAmount: -40 });
+      expect(await stored(account)).toMatchObject({ balance: 980, rows: [{ amount: '-20 EUR', fx: 'provisional' }] });
+      await rate(usd, h.currency, 0.9, 18);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 964, rows: [{ amount: '-36 EUR', fx: 'exact', original: '-42.5 USD' }] });
+    });
+
+    it('is an estimate after a move to a day with no rate, until that day has one', async () => {
+      await rate(usd, h.currency, 0.9, 4);
+      const account = await open();
+      const key = await enter(account, 5, 42.5);
+      await patch(key, { transactionDate: '2026-09-02' });
+      expect(await stored(account)).toMatchObject({ balance: 961.75, rows: [{ amount: '-38.25 EUR', fx: 'provisional' }] });
+      await rate(usd, h.currency, 0.8, 2);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 966, rows: [{ amount: '-34 EUR', fx: 'exact' }] });
+    });
+
+    it('is told apart from an estimate into the owner\'s currency', async () => {
+      const gbp = await currencyFor(db.em(), 'GBP');
+      const owner = await addPartner(db.em(), h, { currency: gbp });
+      const account = await addAccount(db.em(), h, { appuserCurrencyBalance: 800, balance: 1000, owner });
+      await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { openingBalance: 1000 });
+      await rate(h.currency, gbp, 0.8, 1);
+      await rate(usd, h.currency, 0.9, 14);
+      await enter(account, 15, 42.5);
+      await enter(account, 19, 10, h.currency);
+      expect(await stored(account)).toMatchObject({ balance: 951.75, rows: [{ amount: '-38.25 EUR', fx: 'provisional', ownAmount: -30.6 }, {}] });
+      // Later rates for both pairs: only the owner's amount was an estimate.
+      await rate(usd, h.currency, 0.7, 15);
+      await rate(h.currency, gbp, 0.9, 15);
+      await refresh();
+      expect(await stored(account)).toMatchObject({ balance: 951.75, rows: [{ amount: '-38.25 EUR', fx: 'exact', ownAmount: -34.425 }, {}] });
+    });
+  });
+
+  it('moves only the balances it should on an account from before, through a refresh, an import and a typed row', async () => {
+    const gbp = await currencyFor(db.em(), 'GBP');
+    const account = await open();
+    const old = async (date: number, balance: number, fields: Record<string, unknown>, converted: null | number = null) => {
+      const key = await legacyRow(account, date, { balance, converted, owned: null });
+      await db.em().nativeUpdate(Transaction, { transactionKey: key }, fields);
+      return key;
+    };
+    await old(2, 957.5, { settlementCurrencyKey: gbp });
+    await old(3, 915, {}, -38.25);
+    await old(12, 872.5, { appuserCurrencyExchangeRate: 0.5, fxStatus: FxStatus.PROVISIONAL }, -21.25);
+    await old(13, 830, { appuserSettlementAmount: -42.5, fxStatus: null });
+    const owed = await repay(await old(14, 787.5, {}, -38.25), 40);
+    const balances = async () => { const at = await stored(account); return { balance: at.balance, opening: at.opening, rows: at.rows.map((row) => row.balance) }; };
+    const amounts = async () => (await stored(account)).rows.map((row) => row.amount);
+
+    // The rates arrive for USD: every old row already counts something, so nothing moves by itself.
+    await rate(usd, h.currency, 0.9, 11);
+    await refresh();
+    expect(await balances()).toEqual({ balance: 787.5, opening: 1000, rows: [957.5, 915, 872.5, 830, 787.5] });
+    await importFile(account, [{ amount: 10, currency: h.currency, date: 10 }, { amount: 20, date: 15 }]);
+    expect(await balances()).toEqual({ balance: 759.5, opening: 1000, rows: [957.5, 915, 905, 862.5, 820, 777.5, 759.5] });
+    await enter(account, 1, 5, h.currency);
+    expect(await balances()).toEqual({ balance: 754.5, opening: 1000, rows: [995, 952.5, 910, 900, 857.5, 815, 772.5, 754.5] });
+
+    // The rate the first row waited for moves the balance by what it had wrong: 42.50 becomes 51.
+    await rate(gbp, h.currency, 1.2, 1);
+    await refresh();
+    expect(await balances()).toEqual({ balance: 746, opening: 1000, rows: [995, 944, 901.5, 891.5, 849, 806.5, 764, 746] });
+
+    // Recalculate settles the rest, but the one that repays a loan.
+    await recalculate(account);
+    const after = { balance: 758.75, opening: 1000, rows: [995, 944, 905.75, 895.75, 857.5, 819.25, 776.75, 758.75] };
+    expect(await balances()).toEqual(after);
+    expect(await amounts()).toEqual(['-5 EUR', '-51 EUR', '-38.25 EUR', '-10 EUR', '-38.25 EUR', '-38.25 EUR', '-42.5 USD', '-18 EUR']);
+    await refresh();
+    await recalculate(account);
+    expect(await balances()).toEqual(after);
+    expect(await owed()).toBe(960);
   });
 
   it('counts in a card statement by what it cost the card, and by nothing while not converted', async () => {

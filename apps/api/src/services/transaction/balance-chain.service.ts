@@ -124,6 +124,7 @@ export interface ChainRow {
   nordigenInternalTransactionId?: string;
   settlementAmount?: number;
   settlementCurrencyKey?: { currencyKey: number };
+  settlementExchangeRate?: number;
 }
 
 /** The EntityManager surface these helpers need. Keeps the service mockable in unit tests. */
@@ -201,7 +202,7 @@ export function accumulateChain(rows: ChainRow[], opening: ChainBalance): ChainB
 /** What {@link chainAccountAmount} reads, for a query that loads only some fields. */
 export const CHAIN_ACCOUNT_AMOUNT_FIELDS = [
   'accountKey.accountKey', 'accountKey.bankConnectionKey', 'accountKey.currencyKey', 'accountKey.enableBankingConnectionKey', 'accountKey.nordigenRequisitionKey', 'appuserCurrencyKey', 'appuserSettlementAmount',
-  'bankMerchantName', 'enableBankingTransactionId', 'fxStatus', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey',
+  'bankMerchantName', 'enableBankingTransactionId', 'fxStatus', 'nordigenInternalTransactionId', 'settlementAmount', 'settlementCurrencyKey', 'settlementExchangeRate',
 ] as const;
 
 /** Whether the row's amount is in another currency than its account's. */
@@ -215,42 +216,56 @@ export function isForeignToAccount(row: Pick<ChainRow, 'accountKey' | 'settlemen
 }
 
 /**
- * Not in the account's currency, and with no rate to put it there: "Not converted". The row counts
- * in neither balance until a rate arrives or a person states what it cost.
+ * `settlementExchangeRate` of a row in another currency than its account's that was stored, or
+ * recalculated, with no rate: it counts at nothing. It tells such a row from one stored before
+ * amounts were settled, which was counted unconverted and keeps its effect on the balance until a
+ * rate, a recalculation or an edit settles it. A real rate is never 0.
  */
+export const NOT_COUNTED = 0;
+
+/** Not in the account's currency, and with no rate to put it there: "Not converted". */
 export function awaitsAccountAmount(row: Pick<ChainRow, 'accountKey' | 'fxStatus' | 'settlementCurrencyKey'>): boolean {
   return row.fxStatus === FxStatus.MISSING && isForeignToAccount(row);
+}
+
+/** Sent by a bank, or on an account a bank refreshes: the balance is the bank's figure. */
+function countsAsBankRow(row: ChainRow): boolean {
+  return (row.accountKey != null && isBankLinkedAccount(row.accountKey))
+    || row.enableBankingTransactionId != null || row.bankMerchantName != null || (row.nordigenInternalTransactionId?.startsWith(`${SIMPLEFIN_ID_PREFIX}:`) ?? false);
+}
+
+/** Waiting for an amount in the account's currency, and counting in neither balance meanwhile. */
+function countsNothing(row: ChainRow): boolean {
+  return awaitsAccountAmount(row) && (row.settlementExchangeRate === NOT_COUNTED || countsAsBankRow(row));
 }
 
 /**
  * The amount a row adds to the account's balance: its settlement amount, which is in the account's
  * currency. In another currency:
  *
- * - with no converted amount, nothing ({@link awaitsAccountAmount});
  * - on a bank account, or sent by a bank, its converted amount when the owner's currency is the
  *   account's, else nothing: the bank's row stays as sent, and the bank's balance is the anchor;
+ * - on a manual account, nothing while it waits for a rate ({@link NOT_COUNTED});
  * - on a manual account, a row stored before amounts were settled keeps the effect it has always
  *   had, so no balance moves by itself. Recalculating the account, or editing the row, settles it.
  */
 export function chainAccountAmount(row: ChainRow): number | undefined {
   if (!isForeignToAccount(row)) return row.settlementAmount;
-  if (row.fxStatus === FxStatus.MISSING) return 0;
-  const fromBank = (row.accountKey && isBankLinkedAccount(row.accountKey))
-    || row.enableBankingTransactionId != null || row.bankMerchantName != null || row.nordigenInternalTransactionId?.startsWith(`${SIMPLEFIN_ID_PREFIX}:`);
-  if (!fromBank) return row.settlementAmount;
+  if (countsNothing(row)) return 0;
+  if (!countsAsBankRow(row)) return row.settlementAmount;
   return row.appuserCurrencyKey?.currencyKey === row.accountKey?.currencyKey?.currencyKey ? row.appuserSettlementAmount ?? 0 : 0;
 }
 
 /**
  * The amount a row adds to the user-currency balance, or null when it has none.
  *
- * A row waiting for a rate into the account's currency adds nothing to either balance. Any other
+ * A row that counts in no balance while it waits for a rate adds nothing here either. Any other
  * row with a status but no converted amount (`missing`) contributes nothing knowable. A row
  * with neither predates `fxStatus`; it keeps the settlement amount it has always contributed until
  * it is restamped.
  */
-export function chainAppuserAmount(row: Pick<ChainRow, 'accountKey' | 'appuserSettlementAmount' | 'fxStatus' | 'settlementAmount' | 'settlementCurrencyKey'>): null | number | undefined {
-  if (awaitsAccountAmount(row)) return 0;
+export function chainAppuserAmount(row: ChainRow): null | number | undefined {
+  if (countsNothing(row)) return 0;
   if (row.appuserSettlementAmount != null) return row.appuserSettlementAmount;
   if (row.fxStatus != null) return null;
   return row.settlementAmount;
@@ -549,8 +564,8 @@ export async function removeFromChain(em: ChainEntityManager, account: Account, 
   // A row with no stored balance is no opening (see `recalculateChainFromAccountBalance`). Then the
   // whole remaining chain is rebuilt the way a whole-account rebuild does it (`wholeChainOpening`),
   // and with no known opening at all nothing is written.
-  // Nor is the balance of an oldest row that waits for a rate: one stored before such rows stopped
-  // counting may still hold its unconverted amount.
+  // Nor is the balance of an oldest row a bank sent with no rate: stored before such rows stopped
+  // counting, it may still hold its unconverted amount.
   const unknownOpening = (prior && prior.balance == null)
     || (!prior && (removed.balance == null || (awaitsAccountAmount(removed) && !isBankLinkedAccount(account) && account.openingBalance != null)));
   const opening: ChainBalance | null = unknownOpening

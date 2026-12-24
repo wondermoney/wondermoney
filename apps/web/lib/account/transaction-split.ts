@@ -297,6 +297,30 @@ export function toSplitRequest(
   });
 }
 
+/**
+ * The lines of a split drafted for one amount, shared over another in the same proportions: an old
+ * purchase in another currency is saved in its account's. The last line takes the rounding.
+ */
+export function rescaleSplitRequest<T extends { amount: string }>(
+  lines: T[],
+  total: number,
+): T[] {
+  const units = lines.map((line) => decimalToUnits(line.amount) ?? 0n);
+  const from = units.reduce((sum, line) => sum + line, 0n);
+  const to = amountToUnits(total);
+  if (from === 0n) return lines;
+  let left = to;
+  return lines.map((line, index) => {
+    const share =
+      index === lines.length - 1
+        ? left
+        : (sign(to) * (abs(units[index]!) * abs(to) + abs(from) / 2n)) /
+          abs(from);
+    left -= share;
+    return { ...line, amount: unitsToDecimal(share) };
+  });
+}
+
 let nextLineId = 0;
 /** A fresh key for a new line. */
 export function newSplitLineId(): string {

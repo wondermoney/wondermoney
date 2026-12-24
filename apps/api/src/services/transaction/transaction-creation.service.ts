@@ -17,7 +17,7 @@ import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { linkTags, resolveTags } from '@service/tag/tag.service';
-import { accumulateChain, chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, SETTLED_TRANSACTION_STATUSES, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accumulateChain, awaitsAccountAmount, chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, SETTLED_TRANSACTION_STATUSES, storedAppuserBalance } from '@service/transaction/balance-chain.service';
 import { settleInAccountCurrency } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -473,7 +473,7 @@ class TransactionCreationService {
       return {
         appuserCurrencyBalance: firstNewer.fxStatus != null && (firstNewer.appuserCurrencyBalance == null || chainAppuserAmount(firstNewer) == null)
           ? null
-          : (firstNewer.appuserCurrencyBalance ?? 0) - (firstNewer.appuserSettlementAmount ?? 0),
+          : (firstNewer.appuserCurrencyBalance ?? 0) - (awaitsAccountAmount(firstNewer) ? 0 : firstNewer.appuserSettlementAmount ?? 0),
         balance: (firstNewer.balance ?? 0) - (chainAccountAmount(firstNewer) ?? 0),
       };
     }
