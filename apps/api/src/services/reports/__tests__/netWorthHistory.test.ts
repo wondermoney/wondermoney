@@ -14,13 +14,13 @@ import { buildNetWorthHistoryCsv, getNetWorthHistoryReport } from '../netWorthHi
 import { REPORT_DEFAULT_TIME_ZONE } from '../report-months';
 
 describe('buildNetWorthHistoryCsv', () => {
-  it('flattens the breakdown into columns with 2-decimal amounts, naming the currency they are in', () => {
+  it('flattens the breakdown into columns with 2-decimal amounts, naming the currency they are in and the months known only in part', () => {
     const csv = buildNetWorthHistoryCsv({
       currencyCode: 'USD',
-      data: [{ breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', netWorth: 1500 }],
+      data: [{ breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', isComplete: true, netWorth: 1500 }, { breakdown: { assets: 1700, liabilities: 100 }, date: '2026-08-01T00:00:00.000Z', isComplete: false, netWorth: 1600 }],
     });
 
-    expect(csv).toBe('﻿date,netWorth,assets,liabilities,currency\n2026-07-01T00:00:00.000Z,1500.00,1600.00,100.00,USD\n');
+    expect(csv).toBe('﻿date,netWorth,assets,liabilities,currency,isComplete\n2026-07-01T00:00:00.000Z,1500.00,1600.00,100.00,USD,true\n2026-08-01T00:00:00.000Z,1600.00,1700.00,100.00,USD,false\n');
   });
 });
 
@@ -118,9 +118,9 @@ describe('getNetWorthHistoryReport period filtering', () => {
     const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
     expect(rows).toEqual([
-      { breakdown: { assets: 900, liabilities: 0 }, date: '2026-07-01T00:00:00.000Z', netWorth: 900 },
-      { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-08-01T00:00:00.000Z', netWorth: 1500 },
-      { breakdown: { assets: 1700, liabilities: 100 }, date: '2026-09-01T00:00:00.000Z', netWorth: 1600 },
+      { breakdown: { assets: 900, liabilities: 0 }, date: '2026-07-01T00:00:00.000Z', isComplete: true, netWorth: 900 },
+      { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-08-01T00:00:00.000Z', isComplete: true, netWorth: 1500 },
+      { breakdown: { assets: 1700, liabilities: 100 }, date: '2026-09-01T00:00:00.000Z', isComplete: true, netWorth: 1600 },
     ]);
   });
 
@@ -147,6 +147,18 @@ describe('getNetWorthHistoryReport period filtering', () => {
 
     const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
-    expect(rows.map((row) => row.netWorth)).toEqual([1000]);
+    expect(rows.map((row) => [row.netWorth, row.isComplete])).toEqual([[1000, false]]);
+  });
+
+  it('marks a month incomplete when something added later in it has no value, until its first price', async () => {
+    const at = (date: string, accountsTotal: number, isComplete: boolean, portfoliosTotal: null | number) =>
+      ({ accountsTotal, date, isComplete, loansTotal: 0, manualAssetsTotal: 0, portfoliosTotal, totalNetWorth: accountsTotal + (portfoliosTotal ?? 0) });
+    mocks.getNetWorthHistory.mockResolvedValue({
+      points: [at('2026-11-03', 3000, true, 0), at('2026-11-20', 3000, false, null), at('2026-11-30', 3000, false, null), at('2026-12-20', 3000, true, 20_000)],
+    });
+
+    const { data: rows } = await getNetWorthHistoryReport(makeInput());
+
+    expect(rows.map((row) => [row.date.slice(0, 7), row.netWorth, row.isComplete])).toEqual([['2026-11', 3000, false], ['2026-12', 23_000, true]]);
   });
 });

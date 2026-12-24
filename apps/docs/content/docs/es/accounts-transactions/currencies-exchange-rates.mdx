@@ -74,6 +74,7 @@ Las transacciones guardadas antes de que esto funcionara así se corrigen al edi
 Cuando un total deja fuera importes que no pudo convertir, lo indica:
 
 - **Patrimonio neto.** Un signo de aviso junto a la cifra en Inicio abre una explicación de cuántas cuentas, préstamos o carteras quedaron fuera y qué monedas no tienen tipo de cambio. El balance de debajo la repite.
+- **Historial del patrimonio neto.** El gráfico de Inicio, la evolución en la aplicación móvil y el informe de patrimonio mantienen un mes en el que no se pudo valorar algo, por ejemplo una cartera cuyas posiciones nunca tuvieron precio. El mes muestra el total de todo lo demás, o el último total anterior a que se añadiera algo sin valor, y una nota bajo el gráfico lo señala como incompleto. No se cuenta ninguna variación desde un mes así, hasta él ni pasando por él, de modo que un primer precio no aparece como una ganancia. Un mes en el que no se pudo valorar nada queda fuera del gráfico, y tampoco se cuenta ninguna variación que pase por él. El CSV exportado tiene una columna `isComplete`, que es `false` en un mes incompleto.
 - **Cuentas.** El total de la página Cuentas aparece como no disponible, con un aviso que nombra las monedas sin tipo de cambio.
 - **Informes, presupuestos y flujo de caja.** Una nota bajo el total indica cuántas transacciones quedaron fuera y en qué monedas.
 

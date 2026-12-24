@@ -588,6 +588,7 @@
     "stale": "Impossibile aggiornare. È mostrato l'andamento caricato in precedenza.",
     "unavailable": "Non disponibile",
     "incomplete": "Mese parziale",
+    "incompleteMonths": "Incompleto: {{months}}. Questi totali escludono ciò che non aveva un valore noto.",
     "empty": {
       "title": "Ancora nessun andamento",
       "message": "Servono almeno due mesi di dati per mostrare un andamento."

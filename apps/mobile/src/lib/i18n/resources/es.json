@@ -588,6 +588,7 @@
     "stale": "No se pudo actualizar. Mostrando la evolución cargada anteriormente.",
     "unavailable": "No disponible",
     "incomplete": "Mes parcial",
+    "incompleteMonths": "Incompleto: {{months}}. Estos totales dejan fuera lo que no tenía un valor conocido.",
     "empty": {
       "title": "Aún sin evolución",
       "message": "Necesitamos al menos dos meses de datos para mostrar una evolución."

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
+import { IncompleteMonthsNote } from '@/features/net-worth/incomplete-months-note'
 import { NetWorthChart } from '@/features/net-worth/net-worth-chart'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -85,12 +86,15 @@ export function NetWorthHistoryReportBody({ state, currencyCode, exportState, on
       <ReportEmptyState description={t('reports.netWorthHistory.emptyMessage')} icon="trending-up" title={t('reports.netWorthHistory.emptyTitle')} />
     ) : (
       <View style={styles.body}>
-        <NetWorthChart
-          accessibilityLabel={title}
-          currency={currencyCode ?? ''}
-          locale={locale}
-          points={report.points.map((point, index) => ({ date: report.dates[index]!, value: point.value }))}
-        />
+        <View style={styles.chart}>
+          <NetWorthChart
+            accessibilityLabel={title}
+            currency={currencyCode ?? ''}
+            locale={locale}
+            points={report.points.map((point, index) => ({ date: report.dates[index]!, value: point.value }))}
+          />
+          <IncompleteMonthsNote points={report.months} />
+        </View>
         {report.latestBreakdown ? (
           <LeadStats>
             <LeadStat currency={currencyCode} label={t('reports.netWorthHistory.assets')} locale={locale} value={report.latestBreakdown.assets} />
@@ -124,4 +128,5 @@ export function NetWorthHistoryReportScreen({ state, preset, currencyCode, filte
 
 const styles = StyleSheet.create({
   body: { gap: themeTokens.spacing[6] },
+  chart: { gap: themeTokens.spacing[3] },
 })

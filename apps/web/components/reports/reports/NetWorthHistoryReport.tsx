@@ -8,6 +8,10 @@ import { useMemo } from "react";
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
 import { useReportFilters } from "@/components/reports/filters/useReportFilters";
 import {
+  IncompleteMonthMark,
+  IncompleteMonthsNote,
+} from "@/components/reports/IncompleteMonthsNote";
+import {
   ReportAmount,
   ReportCard,
   ReportEmptyState,
@@ -23,6 +27,7 @@ import useNetWorthHistory, {
   getNetWorthHistory,
 } from "@/lib/api/reports/netWorthHistory";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
+import { isWholeMonth } from "@/lib/reports/incomplete-months";
 import {
   isMonthAfter,
   monthlyNetWorthPoints,
@@ -49,9 +54,11 @@ export function NetWorthHistoryReport() {
     [filters],
   );
 
+  const monthly = useMemo(
+    () => (data?.data ? monthlyNetWorthPoints(data.data) : []),
+    [data],
+  );
   const chartData = useMemo(() => {
-    if (!data?.data) return [];
-    const monthly = monthlyNetWorthPoints(data.data);
     const labels = netWorthAxisLabels(
       monthly.map((point) => point.date),
       locale,
@@ -60,8 +67,9 @@ export function NetWorthHistoryReport() {
       date: point.date,
       month: labels[index],
       netWorth: point.netWorth,
+      isWhole: isWholeMonth(point),
     }));
-  }, [data, locale]);
+  }, [monthly, locale]);
 
   const chartConfig = useMemo<ChartConfig>(
     () => ({
@@ -74,16 +82,16 @@ export function NetWorthHistoryReport() {
   );
 
   const trend = useMemo(() => {
-    const points = data?.data ? monthlyNetWorthPoints(data.data) : undefined;
-    const latest = points?.at(-1);
-    const previous = points?.at(-2);
+    const latest = monthly.at(-1);
+    const previous = monthly.at(-2);
     // Month on month: the API leaves out a month it cannot value, and then the point before is not
-    // last month's.
+    // last month's. A month known only in part counts other things than its neighbour.
     if (!latest || !previous || !isMonthAfter(latest.date, previous.date)) {
       return null;
     }
+    if (!isWholeMonth(latest) || !isWholeMonth(previous)) return null;
     return periodTrend(latest.netWorth, previous.netWorth);
-  }, [data]);
+  }, [monthly]);
 
   const latestBreakdown = data?.data.at(-1)?.breakdown;
 
@@ -135,12 +143,18 @@ export function NetWorthHistoryReport() {
                 maximumFractionDigits: 0,
               })
             }
-            tooltipValueFormatter={(value) => (
-              <span className="font-mono whitespace-nowrap tabular-nums">
-                {formatAmountText(Number(value), currencyKey)}
+            tooltipValueFormatter={(value, _name, _item, _index, month) => (
+              <span className="ml-4 whitespace-nowrap">
+                <span className="font-mono tabular-nums">
+                  {formatAmountText(Number(value), currencyKey)}
+                </span>
+                {(month as (typeof chartData)[number]).isWhole ? null : (
+                  <IncompleteMonthMark />
+                )}
               </span>
             )}
           />
+          <IncompleteMonthsNote points={monthly} />
           {latestBreakdown ? (
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
               <LeadStat label={t("assets")}>

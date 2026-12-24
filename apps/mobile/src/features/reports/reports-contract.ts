@@ -122,6 +122,8 @@ export type SankeyData = z.infer<typeof sankeyDataSchema>
 
 export const reportNetWorthPointSchema = z.object({
   date: z.string(),
+  /** False when the amounts leave out something that could not be valued; older APIs send complete months only. */
+  isComplete: z.boolean().optional(),
   netWorth: z.number().finite(),
   breakdown: z.object({
     assets: z.number().finite(),
@@ -243,10 +245,11 @@ export function createSankeyEndpoint(filters: ReportFilters) {
   })
 }
 
+/** Asks for the months known only in part too, which the server leaves out for a client that doesn't mark them. */
 export function createNetWorthHistoryReportEndpoint(filters: ReportFilters) {
   return readEndpoint({
     method: 'GET',
-    path: `/v1/reports/net-worth-history?${reportQuery(filters)}`,
+    path: `/v1/reports/net-worth-history?${reportQuery(filters)}&includeIncomplete=true`,
     schema: netWorthHistoryReportResponseSchema,
   })
 }

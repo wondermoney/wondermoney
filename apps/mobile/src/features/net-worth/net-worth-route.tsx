@@ -154,7 +154,7 @@ export function NetWorthRoute() {
   } else state = { status: 'error' }
 
   const historyState = sectionOf(history, (data): readonly ResolvedHistoryPoint[] => monthlyHistoryPoints(data.points)
-    .flatMap((point) => point.isComplete && point.totalNetWorth !== null ? [{ date: point.date, value: point.totalNetWorth }] : []))
+    .flatMap((point) => point.totalNetWorth !== null ? [{ date: point.date, isComplete: point.isComplete, value: point.totalNetWorth }] : []))
 
   const monthRows = sectionOf(budgets, () => budgetList.map((budget, index): BudgetMonthRow => {
     const monthQuery = budgetMonths[index]

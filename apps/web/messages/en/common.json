@@ -3153,6 +3153,10 @@
     "too-soon": "This account was recalculated less than a minute ago. Try again shortly.",
     "error": "The recalculation could not be started. Try again."
   },
+  "incomplete-months": {
+    "note": "Incomplete: {months}. These totals leave out what had no known value.",
+    "mark": "incomplete"
+  },
   "fx": {
     "not-converted": "Not converted",
     "not-converted-hint": "No exchange rate for {currency} yet, so this amount stays in {currency} and is left out of totals.",

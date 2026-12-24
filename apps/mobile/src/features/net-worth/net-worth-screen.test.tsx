@@ -34,6 +34,7 @@ const data: NetWorthData = {
 const sections: HomeSections = {
   history: { status: 'loaded', data: [
     { date: '2025-12-31', value: 900 },
+    ...Array.from({ length: 9 }, (_, index) => ({ date: new Date(Date.UTC(2026, index + 1, 0)).toISOString().slice(0, 10), value: 1300 })),
     { date: '2026-10-31', value: 1300 },
     { date: '2026-11-05', value: 1200 },
   ] },
@@ -102,6 +103,18 @@ describe('NetWorthScreen (Home)', () => {
     expect(view.getByRole('tab', { name: '1Y' })).toBeSelected()
     await fireEvent.press(view.getByRole('tab', { name: '3M' }))
     expect(view.getByLabelText('Net worth at the close of each month, July 2026 to October 2026')).toBeOnTheScreen()
+  })
+
+  it('names the months in the chart that are known only in part, once', async () => {
+    const months = [
+      { date: '2026-08-31', isComplete: true, value: 1000 },
+      { date: '2026-09-30', isComplete: false, value: 700 },
+      { date: '2026-10-31', isComplete: false, value: 750 },
+    ]
+    const { view } = await renderScreen({}, { history: { status: 'loaded', data: months } })
+    expect(view.getAllByTestId('incomplete-months-note')).toHaveLength(1)
+    expect(view.getByText(/^Incomplete: Sep 2026 – Oct 2026\./)).toBeOnTheScreen()
+    expect(view.queryByText(/since the end of/)).not.toBeOnTheScreen()
   })
 
   it('withholds changes from complete history when today’s net worth is partial', async () => {

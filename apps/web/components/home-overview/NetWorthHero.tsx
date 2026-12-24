@@ -3,6 +3,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo } from "react";
 
+import {
+  IncompleteMonthMark,
+  IncompleteMonthsNote,
+} from "@/components/reports/IncompleteMonthsNote";
 import { Amount } from "@/components/ui/Amount";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
@@ -32,6 +36,7 @@ import {
   type MemberFilter,
   memberKeysFor,
 } from "@/lib/household/member-attribution";
+import { comparableMonths, isWholeMonth } from "@/lib/reports/incomplete-months";
 import {
   monthlyNetWorthPoints,
   netWorthAxisLabels,
@@ -124,6 +129,7 @@ export function NetWorthHero({
     return points.map((point, index) => ({
       month: labels[index],
       netWorth: point.netWorth,
+      isWhole: isWholeMonth(point),
     }));
   }, [points, locale]);
   const chartConfig = useMemo<ChartConfig>(
@@ -178,7 +184,8 @@ export function NetWorthHero({
     );
   }
 
-  const comparablePoints = (summary.unconverted?.count ?? 0) > 0 ? [] : points;
+  const comparablePoints =
+    (summary.unconverted?.count ?? 0) > 0 ? [] : comparableMonths(points);
   const changes = netWorthChanges(comparablePoints, summary.netWorth, today);
   const formatAxisMoney = (value: number) =>
     formatAmountText(value, currency, {
@@ -225,12 +232,18 @@ export function NetWorthHero({
           className={LEAD_CHART_CLASS}
           yAxisWidth="auto"
           yFormatter={(value) => formatAxisMoney(value)}
-          tooltipValueFormatter={(value) => (
-            <span className="font-mono whitespace-nowrap tabular-nums">
-              {formatAmountText(Number(value), currency)}
+          tooltipValueFormatter={(value, _name, _item, _index, month) => (
+            <span className="ml-4 whitespace-nowrap">
+              <span className="font-mono tabular-nums">
+                {formatAmountText(Number(value), currency)}
+              </span>
+              {(month as (typeof chartData)[number]).isWhole ? null : (
+                <IncompleteMonthMark />
+              )}
             </span>
           )}
         />
+        <IncompleteMonthsNote points={points} />
       </figure>
     );
   }
