@@ -3,8 +3,16 @@
  *
  * Given the booked rows arriving in a sync and the account's currently-stored PENDING rows, decide
  * which pending each booked row would promote. Each pending can be claimed at most once, so two
- * identical booked rows never both promote the same pending. Ambiguous booked rows (more than one
- * candidate pending) are left alone — we never guess with money.
+ * identical booked rows never both promote the same pending. Of several candidates, one is taken only
+ * when it makes no difference or the feed tells them apart (`settleCandidates`, `pairWhenAllBooked`):
+ *
+ * - candidates the bank sent alike (same day, amount and names) are interchangeable, so one of them
+ *   books and the others stay: two identical holds become two booked rows, never three;
+ * - of candidates dated or named apart, the ones still listed as pending give way to the ones that
+ *   left the feed (`listed`), since a booked hold leaves it;
+ * - candidates that have all left the feed, with as many booked rows to take them, book in date order.
+ *
+ * Any other ambiguous booked row is left alone — we never guess with money.
  *
  * The planner runs the exact pass over every booked row before the loose pass, so a loose match can
  * never take a pending a later booked row would have matched exactly. Each planned promotion carries
@@ -86,9 +94,15 @@ export interface BookedMatchable extends MatchableTransaction {
   fallbackTransactionDate?: Date;
 }
 
+/** A stored pending to plan. `listed`: whether the bank still lists it as pending; unknown when omitted. */
+export interface PendingMatchable extends MatchableTransaction {
+  listed?: boolean;
+  transactionKey: number;
+}
+
 export function planPromotions(
   bookedRows: BookedMatchable[],
-  pendingRows: (MatchableTransaction & { transactionKey: number })[],
+  pendingRows: PendingMatchable[],
   options?: MatchOptions,
 ): PlannedPromotion[] {
   const plan = planOnDates(bookedRows, pendingRows, options);
@@ -113,33 +127,76 @@ function consume<T>(available: T[], claimed: T): void {
   if (index !== -1) available.splice(index, 1);
 }
 
+/** Whether the bank sent two pendings alike, so that it makes no difference which of them books. */
+function sentAlike(a: PendingMatchable, b: PendingMatchable): boolean {
+  const sent = ({ counterparty, currencyCode, otherNames, settlementAmount, transactionDate }: PendingMatchable) =>
+    JSON.stringify([counterparty ?? null, currencyCode, (otherNames ?? []).map((name) => name ?? null), settlementAmount, transactionDate.getTime()]);
+  return sent(a) === sent(b);
+}
+
+/** Of candidates the bank sent alike: one that left the feed, else the last stored, whose repeat number a shorter feed drops first. */
+function lastOfAlike(candidates: PendingMatchable[]): PendingMatchable | undefined {
+  return [...candidates].sort((a, b) => Number(a.listed ?? true) - Number(b.listed ?? true) || b.transactionKey - a.transactionKey)[0];
+}
+
+/** The one of several candidates a booked row takes, or the candidates still in question; see the module docblock. */
+function settleCandidates(candidates: PendingMatchable[]): PendingMatchable[] {
+  const alike = (rows: PendingMatchable[]) => rows.every((row) => rows[0] !== undefined && sentAlike(rows[0], row));
+  const gone = candidates.filter((pending) => pending.listed === false);
+  const open = alike(candidates) || gone.length === 0 ? candidates : gone;
+  // Of several, one still shown at the bank's amount goes before one a person edited.
+  const unedited = open.filter((pending) => pending.shownAmount === undefined || pending.shownAmount === pending.settlementAmount);
+  const left = unedited.length > 0 && (unedited.length === 1 || alike(unedited)) ? unedited : open;
+  const taken = alike(left) ? lastOfAlike(left) : undefined;
+  return taken ? [taken] : left;
+}
+
+/** Ambiguous booked rows, with the pendings each may be, that take all of those pendings between them: paired in date order. */
+function pairWhenAllBooked(ambiguous: { bookedIndex: number; bookedOn: Date; candidates: PendingMatchable[] }[], available: PendingMatchable[]): { bookedIndex: number; pending: PendingMatchable }[] {
+  const groups = new Map<string, typeof ambiguous>();
+  for (const row of ambiguous) {
+    const candidates = row.candidates.filter((pending) => available.includes(pending));
+    const key = candidates.map((pending) => pending.transactionKey).sort((a, b) => a - b).join();
+    groups.set(key, [...(groups.get(key) ?? []), { ...row, candidates }]);
+  }
+  return [...groups.values()].flatMap((rows) => {
+    const pendings = [...(rows[0]?.candidates ?? [])].sort((a, b) => a.transactionDate.getTime() - b.transactionDate.getTime() || a.transactionKey - b.transactionKey);
+    if (pendings.length !== rows.length || pendings.some((pending) => pending.listed !== false)) return [];
+    const booked = [...rows].sort((a, b) => a.bookedOn.getTime() - b.bookedOn.getTime() || a.bookedIndex - b.bookedIndex);
+    return booked.flatMap(({ bookedIndex }, index) => (pendings[index] ? [{ bookedIndex, pending: pendings[index] }] : []));
+  });
+}
+
 /** The two passes over the booked rows' own dates. */
 function planOnDates(
   bookedRows: MatchableTransaction[],
-  pendingRows: (MatchableTransaction & { transactionKey: number })[],
+  pendingRows: PendingMatchable[],
   options?: MatchOptions,
 ): PlannedPromotion[] {
   const available = [...pendingRows];
   const plan: PlannedPromotion[] = [];
+  const ambiguous: { bookedIndex: number; bookedOn: Date; candidates: PendingMatchable[] }[] = [];
   const looseCandidates: number[] = [];
+  const promote = (bookedIndex: number, pending: PendingMatchable, matchPass: PendingMatchPass) => {
+    // The pass that found it, read again for the amount difference it records.
+    const booked = bookedRows[bookedIndex];
+    const matched = booked && findPendingMatchInPass(booked, [pending], matchPass, options);
+    if (matched?.status !== 'promote') return;
+    plan.push({ amountDifference: matched.amountDifference, bookedIndex, matchPass, pendingKey: pending.transactionKey });
+    consume(available, pending);
+  };
 
   // Pass 1: every exact match claims its pending first, so a loose match can never take a pending
   // that a later booked row would have matched exactly.
   bookedRows.forEach((booked, bookedIndex) => {
-    let result = findPendingMatchInPass(booked, available, 'exact', options);
-    // Of several alike, one still shown at the bank's amount goes before one a person edited.
-    if (result.status === 'ambiguous') {
-      const unedited = findPendingMatchInPass(booked, result.candidates.filter((pending) => pending.shownAmount === undefined || pending.shownAmount === pending.settlementAmount), 'exact', options);
-      if (unedited.status === 'promote') result = unedited;
-    }
-    if (result.status === 'promote') {
-      plan.push({ amountDifference: result.amountDifference, bookedIndex, matchPass: 'exact', pendingKey: result.pending.transactionKey });
-      consume(available, result.pending);
-      return;
-    }
+    const result = findPendingMatchInPass(booked, available, 'exact', options);
+    if (result.status === 'no_match') { looseCandidates.push(bookedIndex); return; }
+    const [pending, ...others] = result.status === 'promote' ? [result.pending] : settleCandidates(result.candidates);
+    if (pending && others.length === 0) promote(bookedIndex, pending, 'exact');
     // An ambiguous exact match is left alone: falling through to the looser pass would guess.
-    if (result.status === 'no_match') looseCandidates.push(bookedIndex);
+    else if (pending) ambiguous.push({ bookedIndex, bookedOn: booked.transactionDate, candidates: [pending, ...others] });
   });
+  for (const { bookedIndex, pending } of pairWhenAllBooked(ambiguous, available)) promote(bookedIndex, pending, 'exact');
 
   // Pass 2: the loose pass only sees booked rows with no exact candidate and pendings no exact
   // match claimed.
@@ -147,9 +204,9 @@ function planOnDates(
     const booked = bookedRows[bookedIndex];
     if (!booked) continue;
     const result = findPendingMatchInPass(booked, available, 'loose', options);
-    if (result.status !== 'promote') continue;
-    plan.push({ amountDifference: result.amountDifference, bookedIndex, matchPass: 'loose', pendingKey: result.pending.transactionKey });
-    consume(available, result.pending);
+    if (result.status === 'no_match') continue;
+    const [pending, ...others] = result.status === 'promote' ? [result.pending] : settleCandidates(result.candidates);
+    if (pending && others.length === 0) promote(bookedIndex, pending, 'loose');
   }
 
   return plan.sort((a, b) => a.bookedIndex - b.bookedIndex);

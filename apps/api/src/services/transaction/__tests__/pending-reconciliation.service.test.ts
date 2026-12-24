@@ -11,7 +11,7 @@ import { TransactionAuditService } from '../transaction-audit.service';
 
 const base = { counterparty: 'acme', currencyCode: 'EUR', transactionDate: new Date('2026-07-15T00:00:00.000Z') };
 const booked = (over: Partial<typeof base> & { settlementAmount: number }) => ({ ...base, ...over });
-const pending = (over: Partial<typeof base> & { settlementAmount: number; transactionKey: number }) => ({ ...base, ...over });
+const pending = (over: Partial<typeof base> & { listed?: boolean; settlementAmount: number; transactionKey: number }) => ({ ...base, ...over });
 
 describe('planPromotions', () => {
   it('plans one promotion when a booked row matches a single stored pending', () => {
@@ -31,12 +31,36 @@ describe('planPromotions', () => {
     expect(plan).toEqual([{ amountDifference: 0, bookedIndex: 0, matchPass: 'exact', pendingKey: 7 }]);
   });
 
-  it('skips ambiguous booked rows (two pendings match one booked)', () => {
-    const plan = planPromotions(
-      [booked({ settlementAmount: -20 })],
-      [pending({ settlementAmount: -20, transactionKey: 7 }), pending({ settlementAmount: -20, transactionKey: 8 })],
-    );
-    expect(plan).toEqual([]);
+  it('books one of two pendings the bank sent alike, the one that left the feed first, and leaves the other', () => {
+    const alike = (listed: (boolean | undefined)[]) => listed.map((state, index) => pending({ listed: state, settlementAmount: -20, transactionKey: 7 + index }));
+    const taken = (listed: (boolean | undefined)[]) => planPromotions([booked({ settlementAmount: -20 })], alike(listed)).map((promotion) => promotion.pendingKey);
+    expect(taken([undefined, undefined])).toEqual([8]);
+    expect(taken([true, true])).toEqual([8]);
+    expect(taken([false, true])).toEqual([7]);
+  });
+
+  describe('two pendings of one amount and shop on different days', () => {
+    const monday = new Date('2026-07-06T00:00:00.000Z');
+    const tuesday = new Date('2026-07-07T00:00:00.000Z');
+    const wednesday = new Date('2026-07-08T00:00:00.000Z');
+    const coffees = (listed: [boolean, boolean]) => [pending({ listed: listed[0], settlementAmount: -1.2, transactionDate: monday, transactionKey: 7 }), pending({ listed: listed[1], settlementAmount: -1.2, transactionDate: tuesday, transactionKey: 8 })];
+    const bookedOn = (transactionDate: Date) => booked({ settlementAmount: -1.2, transactionDate });
+    const pairs = (rows: Parameters<typeof planPromotions>[0], listed: [boolean, boolean]) => planPromotions(rows, coffees(listed)).map(({ bookedIndex, pendingKey }) => [bookedIndex, pendingKey]);
+
+    it('books the one the bank no longer lists as pending', () => {
+      expect(pairs([bookedOn(wednesday)], [false, true])).toEqual([[0, 7]]);
+      expect(pairs([bookedOn(wednesday)], [true, false])).toEqual([[0, 8]]);
+    });
+
+    it('books both in date order when both left the feed and two rows booked', () => {
+      expect(pairs([bookedOn(wednesday), bookedOn(tuesday)], [false, false])).toEqual([[0, 8], [1, 7]]);
+    });
+
+    it('leaves them alone when nothing tells which one booked', () => {
+      expect(pairs([bookedOn(wednesday)], [false, false])).toEqual([]);
+      expect(pairs([bookedOn(wednesday)], [true, true])).toEqual([]);
+      expect(pairs([bookedOn(wednesday), bookedOn(tuesday)], [true, true])).toEqual([]);
+    });
   });
 
   it('matches each booked row to its own distinct pending', () => {
