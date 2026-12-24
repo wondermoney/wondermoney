@@ -228,16 +228,19 @@ class PortfolioSnapshotService {
   /**
    * Whether the portfolio had a known value, zero included, on some day before `day`. If so, a day
    * on which nothing held has a value gets a row that says so, or readers would carry the last
-   * value over it. A portfolio that never had one is not marked.
+   * value over it. A rebuild does not mark a portfolio that never had one.
    */
   private async wasKnownBefore(em: EntityManager, portfolio: Portfolio, timeline: HoldingTimelineItem[], day: Date): Promise<boolean> {
     const portfolioKey = { portfolioKey: portfolio.portfolioKey };
-    const previous = await em.findOne(PortfolioSnapshot, { deletedAt: undefined, portfolioKey, snapshotDate: { $lt: day } }, { orderBy: { snapshotDate: 'desc' } });
+    const before = { deletedAt: undefined, portfolioKey, snapshotDate: { $lt: day } };
+    const previous = await em.findOne(PortfolioSnapshot, before, { orderBy: { snapshotDate: 'desc' } });
     if (!previous) return false;
-    if ((previous.appuserCurrencyTotalValue ?? previous.totalValue) !== 0) return true;
+    if ((previous.appuserCurrencyTotalValue ?? previous.totalValue ?? 0) !== 0) return true;
+    if (await em.count(PortfolioSnapshot, { ...before, $or: [{ appuserCurrencyTotalValue: { $ne: 0 } }, { totalValue: { $ne: 0 } }] }) > 0) return true;
 
-    // The nightly update also writes zero for holdings that never had a value, so a zero is known
-    // only when it was written before the first trade, or when some day since had a value.
+    // The nightly update marks holdings that never had a value too, and used to write them as zero.
+    // So a zero or a row with no value is known only when written before the first trade, or when
+    // some day since had a value.
     const firstDay = firstTradeDay(timeline);
     if (!firstDay || await em.count(PortfolioSnapshot, { deletedAt: undefined, portfolioKey, snapshotDate: { $lt: firstDay } }) > 0) return true;
     const valuation = await this.loadValuation(em, portfolio, portfolio.portfolioOwnerAppuserKey.currencyKey, timeline, firstDay, day);
@@ -331,7 +334,6 @@ class PortfolioSnapshotService {
       const timeline = await this.loadTimeline(tx, portfolio, portfolio.portfolioOwnerAppuserKey.currencyKey);
       const [valued] = await this.valueDays(tx, portfolio, timeline, today, today);
       if (valued) await this.assertRatesLoaded(tx, portfolio, [valued]);
-      const isMarkedUnknown = !valued || (valued.isUnknown && await this.wasKnownBefore(tx, portfolio, timeline, today));
 
       // Read under the lock: a rebuild that went first may have replaced today's row.
       let snapshot = await tx.findOne(PortfolioSnapshot, { portfolioKey: { portfolioKey: portfolioId }, snapshotDate: today });
@@ -343,7 +345,9 @@ class PortfolioSnapshotService {
         tx.persist(snapshot);
       }
       snapshot.appuserCurrencyKey = portfolio.portfolioOwnerAppuserKey.currencyKey;
-      Object.assign(snapshot, isMarkedUnknown ? NO_FIGURES : valued.figures);
+      // A portfolio that never had a value gets the row with no figures too, though a rebuild gives
+      // it none: readers would otherwise carry over it a zero an earlier version wrote.
+      Object.assign(snapshot, !valued || valued.isUnknown ? NO_FIGURES : valued.figures);
 
       await tx.flush();
       return snapshot;
