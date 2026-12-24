@@ -342,7 +342,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   links that visitor to the account in PostHog (`docs/landing-attribution.md`).
 - **Retention.** The daily `privacy.retention-purge` job (`services/privacy/retention-purge.service.ts`)
   deletes the personal data the privacy policy keeps for `PERSONAL_DATA_RETENTION_DAYS` (30): a
-  household its owner's account deletion dissolved and the anonymised account record, retired
+  household its owner's account deletion dissolved and the anonymised account record
+  (kept when a household goes on, without the rows only that person saw: `OWN_ROWS` in
+  `deleted-account-erasure.ts`), retired
   Enable Banking keys, the assistant/MCP audit log, sent email and notification records, sign-in
   devices, delivered analytics events, receipt scans and portfolio imports, files included. A household is erased
   through its foreign keys (`services/privacy/row-erasure.ts`), so a new table with a `tenant_key`
