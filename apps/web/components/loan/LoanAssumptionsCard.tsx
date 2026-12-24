@@ -12,13 +12,7 @@ import {
   LOAN_TYPE_LABEL_KEY,
 } from "@/lib/loans/loan-labels";
 
-export default function LoanAssumptionsCard({
-  loan,
-  action,
-}: {
-  loan: LoanDetail;
-  action?: ReactNode;
-}) {
+export default function LoanAssumptionsCard({ loan }: { loan: LoanDetail }) {
   const t = useTranslations("loans");
   const securedAsset = loan.securedAsset;
   const rows: Array<readonly [string, ReactNode]> = [
@@ -71,7 +65,6 @@ export default function LoanAssumptionsCard({
           </div>
         ))}
       </dl>
-      {action ? <div className="mt-4">{action}</div> : null}
     </Section>
   );
 }

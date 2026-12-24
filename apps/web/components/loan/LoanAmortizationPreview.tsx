@@ -1,9 +1,10 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
+import { Button } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase, useChartFormatters } from "@/components/ui/charts";
 import { Section } from "@/components/ui/RuledSection";
@@ -18,6 +19,7 @@ import {
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import type { LoanDetail, LoanScheduleRow } from "@/lib/api/loan/types";
 import useLoanSchedule from "@/lib/api/loan/useLoanSchedule";
+import { dayString } from "@/lib/manual-assets/asset-view";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
@@ -27,7 +29,14 @@ const calendarDay = (iso: string) => {
   return new Date(year, month - 1, day);
 };
 
-export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) {
+/** A year of payments; a mortgage has hundreds. */
+const ROWS_SHOWN = 12;
+
+export default function LoanAmortizationPreview({
+  loan,
+}: {
+  loan: LoanDetail;
+}) {
   const t = useTranslations("loans");
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
@@ -35,12 +44,28 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
   const { formatCompactCurrency } = useChartFormatters();
   const { data, error, isError, isLoading } = useLoanSchedule(loan.loanKey);
   const schedule = data?.schedule;
+  const [showAll, setShowAll] = useState(false);
+  const allRows = schedule?.rows ?? [];
+  // The next year of payments is what a person comes for; the last one once it is over.
+  const today = dayString(new Date());
+  const nextRow = allRows.findIndex(
+    (row) => !row.paid && row.date.slice(0, 10) >= today,
+  );
+  const firstShown = Math.max(
+    0,
+    Math.min(
+      nextRow === -1 ? allRows.length : nextRow,
+      allRows.length - ROWS_SHOWN,
+    ),
+  );
+  const rows = showAll
+    ? allRows
+    : allRows.slice(firstShown, firstShown + ROWS_SHOWN);
 
   // The schedule spans years, so the axis names the year as well as the month.
   // `calendarDay` keeps the date from shifting in negative-offset time zones.
   const chartDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
+    () => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
     [locale],
   );
 
@@ -84,9 +109,7 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
       busy={isLoading}
     >
       {isLoading ? (
-        <p className="text-muted-foreground text-sm">
-          {t("detail.loading")}
-        </p>
+        <p className="text-muted-foreground text-sm">{t("detail.loading")}</p>
       ) : isError ? (
         <p className="text-muted-foreground text-sm">
           {getApiErrorCode(error) === API_ERROR_CODE.LOAN_SCHEDULE_UNAVAILABLE
@@ -124,7 +147,10 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
             keys={["principal", "interest"]}
             config={chartConfig}
             stacked
-            barSize={Math.max(2, Math.min(12, Math.floor(720 / chartData.length)))}
+            barSize={Math.max(
+              2,
+              Math.min(12, Math.floor(720 / chartData.length)),
+            )}
             radius={0}
             className="mb-8 h-[240px]"
             xFormatter={(value) =>
@@ -140,7 +166,7 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
 
           {/* Phone: each row restacks; the figures never scroll off-screen. */}
           <ul className="md:hidden">
-            {schedule.rows.map((row) => (
+            {rows.map((row) => (
               <li
                 key={row.number}
                 className="border-border flex items-start justify-between gap-3 border-b py-3"
@@ -162,7 +188,8 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-sm">{money(row.payment)}</span>
                   <span className="text-muted-foreground text-xs">
-                    {t("detail.amortization.balance")} {money(row.endingBalance)}
+                    {t("detail.amortization.balance")}{" "}
+                    {money(row.endingBalance)}
                   </span>
                   <span className="text-xs">{status(row)}</span>
                 </div>
@@ -177,9 +204,7 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
                   <TableHead className="pl-0 lg:pl-0">
                     {t("detail.amortization.columns.number")}
                   </TableHead>
-                  <TableHead>
-                    {t("detail.amortization.columns.date")}
-                  </TableHead>
+                  <TableHead>{t("detail.amortization.columns.date")}</TableHead>
                   <TableHead className="text-right">
                     {t("detail.amortization.columns.payment")}
                   </TableHead>
@@ -198,7 +223,7 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {schedule.rows.map((row) => (
+                {rows.map((row) => (
                   <TableRow key={row.number}>
                     <TableCell className="text-muted-foreground pl-0 font-mono lg:pl-0">
                       {row.number}
@@ -226,6 +251,19 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
               </TableBody>
             </SimpleTable>
           </div>
+          {allRows.length > ROWS_SHOWN ? (
+            <Button
+              type="button"
+              variant="link"
+              className="mt-3 h-auto p-0 max-sm:min-h-11"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((shown) => !shown)}
+            >
+              {showAll
+                ? t("detail.amortization.showLess")
+                : t("detail.amortization.showAll", { count: allRows.length })}
+            </Button>
+          ) : null}
         </>
       )}
     </Section>

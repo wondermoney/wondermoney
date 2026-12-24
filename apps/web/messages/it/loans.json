@@ -1,8 +1,7 @@
 {
   "loans": {
     "page": {
-      "title": "Prestiti",
-      "description": "Tieni traccia di prestiti, piani di rimborso e saldi in un unico posto."
+      "title": "Prestiti"
     },
     "actions": {
       "add": "Aggiungi prestito",
@@ -87,15 +86,16 @@
     "summary": {
       "totalOutstanding": "Debito residuo",
       "monthlyRepayment": "Rate mensili",
-      "interestAndFees": "Interessi e commissioni",
-      "netWorthImpact": "Impatto sul patrimonio netto",
       "repaymentsNeedingReview": "Da rivedere",
       "outstandingPrincipal": "Capitale residuo",
       "regularPayment": "Rata ordinaria",
       "annualRate": "Tasso annuo",
       "remainingTerm": "Durata residua",
       "progress": "Avanzamento del rimborso",
-      "progressLabel": "{value}% rimborsato"
+      "progressLabel": "{value}% rimborsato",
+      "interestAndFeesThisMonth": "Interessi e commissioni di questo mese",
+      "repaidOf": "<repaid></repaid> di <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# prestito resta fuori dal totale} other {# prestiti restano fuori dal totale}}: non c'è ancora un tasso di cambio per la valuta."
     },
     "detail": {
       "actions": {
@@ -116,7 +116,7 @@
       },
       "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova.",
       "assumptions": {
-        "title": "Ipotesi del prestito"
+        "title": "Dettagli del prestito"
       },
       "repayments": {
         "title": "Rimborsi",
@@ -192,7 +192,9 @@
           "interest": "Interessi",
           "balance": "Debito residuo",
           "status": "Stato"
-        }
+        },
+        "showAll": "Mostra tutti i {count} pagamenti",
+        "showLess": "Mostra meno"
       },
       "payoff": {
         "title": "Previsione di estinzione",

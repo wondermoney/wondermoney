@@ -5,52 +5,46 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
-import LoansSummaryCards from "@/components/loan/LoansSummaryCards";
+import LoansLead from "@/components/loan/LoansLead";
 import LoansTable from "@/components/loan/LoansTable";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import DataLoadError from "@/components/ui/DataLoadError";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { useRouter } from "@/i18n/navigation";
 import useLoanOverview from "@/lib/api/loan/useLoanOverview";
 import useLoans from "@/lib/api/loan/useLoans";
-import useNetWorth from "@/lib/api/net-worth/useNetWorth";
+
+import LoansSkeleton from "./loading";
 
 export default function LoansClient() {
   const t = useTranslations("loans");
-  const tCommon = useTranslations();
   const router = useRouter();
-  const { data: overviewData } = useLoanOverview();
-  const { data: loansData, isLoading: isLoansLoading } = useLoans();
-  const {
-    data: netWorthData,
-    isLoading: isNetWorthLoading,
-    isError: isNetWorthError,
-  } = useNetWorth();
+  const overviewQuery = useLoanOverview();
+  const loansQuery = useLoans();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [selectedLoanKey, setSelectedLoanKey] = useState<number | null>(null);
-  const loans = loansData?.loans ?? [];
-  const selectedLoan = loans.find((c) => c.loanKey === selectedLoanKey) ?? null;
-  const hasLoans = loans.length > 0;
-  const totalOutstanding =
-    overviewData?.overview.totalOutstandingAmount ??
-    overviewData?.overview.totalOutstandingDebt ??
-    0;
-  // The API totals in the user's currency, converting loans held in another one.
-  const monthlyRepaymentTotal =
-    overviewData?.overview.monthlyRepaymentTotal ??
-    loans.reduce((sum, c) => sum + (c.regularPaymentAmount || 0), 0);
-  const netWorthImpact = netWorthData
-    ? -(netWorthData.netWorth.liabilitiesTotal ?? 0)
-    : null;
-  const netWorthImpactLabel =
-    isNetWorthLoading && !netWorthData
-      ? tCommon("loading")
-      : isNetWorthError && !netWorthData
-        ? tCommon("unavailable")
-        : undefined;
+  const loans = loansQuery.data?.loans ?? [];
+  const overview = overviewQuery.data?.overview;
+  const drawer = (
+    <LoanFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
+  );
 
-  if (!hasLoans && !isLoansLoading) {
+  if (loansQuery.isLoading) return <LoansSkeleton />;
+
+  // A failed request is not an empty list.
+  if (loansQuery.isError && !loansQuery.data) {
+    return (
+      <DataLoadError
+        error={loansQuery.error}
+        onRetry={() => void loansQuery.refetch()}
+      />
+    );
+  }
+
+  if (loans.length === 0) {
     return (
       <Card className="border-border p-6">
         <div className="space-y-4">
@@ -91,10 +85,7 @@ export default function LoansClient() {
                     {t("table.outstanding")}
                   </div>
                   <div className="mt-1 font-mono">
-                    <Amount
-                      value={0}
-                      currency={netWorthData?.netWorth.currencyCode ?? "EUR"}
-                    />
+                    <Amount value={0} currency={overview?.currency ?? "EUR"} />
                   </div>
                 </div>
                 <div className="bg-background rounded-md p-3">
@@ -111,61 +102,40 @@ export default function LoansClient() {
             {t("actions.add")}
           </Button>
         </div>
-        <LoanFormDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
+        {drawer}
       </Card>
     );
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-h-11 items-center justify-between gap-4">
           <h1 className="text-foreground text-base font-medium">
             {t("page.title")}
           </h1>
-          <p className="text-muted-foreground text-sm">
-            {t("page.description")}
-          </p>
+          <ToolbarAction
+            label={t("actions.add")}
+            icon={<Plus className="size-4" aria-hidden="true" />}
+            onClick={() => setDrawerOpen(true)}
+          />
         </div>
-        <Button onClick={() => setDrawerOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          {t("actions.add")}
-        </Button>
+        {overview ? (
+          <LoansLead overview={overview} loans={loans} />
+        ) : overviewQuery.isError ? (
+          <DataLoadError
+            error={overviewQuery.error}
+            onRetry={() => void overviewQuery.refetch()}
+          />
+        ) : (
+          <PageLeadSkeleton />
+        )}
       </div>
-      <LoansSummaryCards
-        // Each figure carries the currency its own response names: the overview's for its
-        // totals, net worth's for the impact. Never the first loan's, which may be a partner's
-        // in another currency; a response that names none shows the plain figure.
-        currencyCode={overviewData?.overview.currency ?? null}
-        netWorthCurrencyCode={netWorthData?.netWorth.currencyCode ?? null}
-        totalOutstandingAmount={totalOutstanding}
-        monthlyRepaymentTotal={monthlyRepaymentTotal}
-        // This month's interest and fees, which is what the label says. The
-        // lifetime `totalInterestAmount` used to take precedence when present.
-        interestAndFeesThisMonth={
-          overviewData?.overview.interestFeesThisMonth ?? 0
-        }
-        netWorthImpact={netWorthImpact ?? 0}
-        netWorthImpactLabel={netWorthImpactLabel}
-        // Repayments needing review, as labelled. `overdueLoansCount` (loans,
-        // not repayments) used to take precedence when present.
-        repaymentsNeedingReview={
-          overviewData?.overview.repaymentsNeedingReviewCount ?? 0
-        }
-      />
       <LoansTable
         loans={loans}
         onRowClick={(loanKey) => router.push(`/loans/${loanKey}`)}
-        onEdit={(loan) => {
-          setSelectedLoanKey(loan.loanKey);
-          setDrawerOpen(true);
-        }}
       />
-      <LoanFormDrawer
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        loan={selectedLoan}
-      />
+      {drawer}
     </div>
   );
 }

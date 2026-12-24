@@ -2,7 +2,6 @@ import { Archive, ArrowLeft, MoreHorizontal, Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 
-import GoalProgressBar from "@/components/goals/GoalProgressBar";
 import GoalStatusBadge from "@/components/goals/GoalStatusBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,13 +10,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Link } from "@/components/ui/Link";
+import { LeadProgress } from "@/components/ui/LeadProgress";
 import { ObjectHeader } from "@/components/ui/ObjectHeader";
+import { LeadStat } from "@/components/ui/PageLead";
 import type { Goal, GoalSummary } from "@/lib/api/goals/types";
-import {
-  formatGoalDate,
-  formatGoalPercentage,
-} from "@/lib/goals/format";
+import { formatGoalDate, formatGoalPercentage } from "@/lib/goals/format";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
 function getCurrency(goal: Goal) {
@@ -69,10 +66,12 @@ export default function GoalDetailHeader({
       title={goal.name}
       subtitle={goal.description || undefined}
       badges={
-        <GoalStatusBadge
-          label={t(`goals.status-${goal.status}`)}
-          status={goal.status}
-        />
+        goal.status === "active" ? null : (
+          <GoalStatusBadge
+            label={t(`goals.status-${goal.status}`)}
+            status={goal.status}
+          />
+        )
       }
       value={summary.availableAmount}
       currency={currency}
@@ -125,36 +124,27 @@ export default function GoalDetailHeader({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-muted-foreground text-xs">
-              {t("goals.target-amount")}
-            </p>
-            <p className="font-mono text-lg font-semibold">
-              {formatGoalCurrency(goal.targetAmount, currency, locale)}
-            </p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">
-              {t("goals.progress")}
-            </p>
-            <p className="font-mono text-lg font-semibold">
-              {formatGoalPercentage(progress, locale)}
-            </p>
-          </div>
+      <div className="grid items-end gap-8 lg:grid-cols-2 lg:gap-16">
+        <dl className="flex flex-wrap gap-x-8 gap-y-4">
+          <LeadStat label={t("goals.target-amount")}>
+            {formatGoalCurrency(goal.targetAmount, currency, locale)}
+          </LeadStat>
           {goal.targetDate ? (
-            <div>
-              <p className="text-muted-foreground text-xs">
-                {t("goals.target-date")}
-              </p>
-              <p className="font-mono text-lg font-semibold">
+            <LeadStat label={t("goals.target-date")}>
+              <span className="font-sans">
                 {formatGoalDate(goal.targetDate, locale, "UTC")}
-              </p>
-            </div>
+              </span>
+            </LeadStat>
           ) : null}
-        </div>
-        <GoalProgressBar value={progress} />
+        </dl>
+        <LeadProgress
+          value={progress}
+          start={
+            <span className="text-foreground font-mono">
+              {formatGoalPercentage(progress, locale)}
+            </span>
+          }
+        />
       </div>
     </ObjectHeader>
   );

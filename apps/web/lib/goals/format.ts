@@ -23,7 +23,9 @@ export function formatGoalDate(
   locale: string,
   timeZone?: string,
 ): string {
-  return new Intl.DateTimeFormat(normalizeGoalLocale(locale), {
+  // Not `pt-PT`: its short month falls back to digits ("23/06/2027"), unlike
+  // every other date in the app.
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     timeZone,

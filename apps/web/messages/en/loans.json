@@ -1,8 +1,7 @@
 {
   "loans": {
     "page": {
-      "title": "Loans",
-      "description": "Track loans, repayment plans, and balances in one place."
+      "title": "Loans"
     },
     "actions": {
       "add": "Add loan",
@@ -87,15 +86,16 @@
     "summary": {
       "totalOutstanding": "Outstanding debt",
       "monthlyRepayment": "Monthly repayments",
-      "interestAndFees": "Interest & fees",
-      "netWorthImpact": "Net worth impact",
       "repaymentsNeedingReview": "Need review",
       "outstandingPrincipal": "Outstanding principal",
       "regularPayment": "Regular payment",
       "annualRate": "Annual rate",
       "remainingTerm": "Remaining term",
       "progress": "Repayment progress",
-      "progressLabel": "{value}% repaid"
+      "progressLabel": "{value}% repaid",
+      "interestAndFeesThisMonth": "Interest and fees this month",
+      "repaidOf": "<repaid></repaid> of <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}"
     },
     "detail": {
       "actions": {
@@ -116,7 +116,7 @@
       },
       "loadFailedBody": "We couldn't load the selected loan. Please try again.",
       "assumptions": {
-        "title": "Loan assumptions"
+        "title": "Loan details"
       },
       "repayments": {
         "title": "Repayments",
@@ -192,7 +192,9 @@
           "interest": "Interest",
           "balance": "Balance",
           "status": "Status"
-        }
+        },
+        "showAll": "Show all {count} payments",
+        "showLess": "Show fewer"
       },
       "payoff": {
         "title": "Payoff projection",

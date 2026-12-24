@@ -18,7 +18,7 @@ export default function LoanProgressIndicator({
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <Progress value={capped} className="h-2 flex-1 rounded" />
+      <Progress value={capped} className="bg-border h-2 flex-1 rounded" />
       <span className="text-muted-foreground min-w-16 text-right text-xs">
         {label}
       </span>

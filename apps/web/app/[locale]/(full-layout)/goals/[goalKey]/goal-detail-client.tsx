@@ -58,7 +58,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
   const isDebt = goal.type === "debt_paydown";
 
   return (
-    <div className="flex flex-col gap-10 lg:gap-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
       <GoalDetailHeader
         goal={goal}
         summary={summary}
@@ -78,10 +78,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
           ) : (
             <GoalFundingPanel goal={goal} summary={summary} />
           )}
-          <GoalActivityList
-            activity={activity}
-            currencyCode={currencyCode}
-          />
+          <GoalActivityList activity={activity} currencyCode={currencyCode} />
         </div>
         <GoalAccountContext goal={goal} />
       </div>
