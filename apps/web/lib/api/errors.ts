@@ -362,6 +362,11 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
   );
 }
 
+/** A change to a closed or paid-off loan, from a page that read it while it was active. */
+export function isLoanClosedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_CLOSED);
+}
+
 /** The scanned receipt was already saved, by a request whose answer never arrived. */
 export function isReceiptAlreadyConfirmedError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.RECEIPT_ALREADY_CONFIRMED);

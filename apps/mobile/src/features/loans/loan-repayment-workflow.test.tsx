@@ -176,6 +176,13 @@ describe('LoanRepaymentWorkflow', () => {
     await view.rerender(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow {...props} loan={{ ...loan, status: 'CLOSED' }} /></I18nextProvider>)
     expect(view.getByRole('alert')).toHaveTextContent(/closed or paid off/)
     expect(view.queryByRole('button', { name: 'Confirm change' })).not.toBeOnTheScreen()
+
+    // Reopened: the edit is back, and can be saved.
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow {...props} loan={loan} /></I18nextProvider>)
+    expect(view.queryByRole('alert')).not.toBeOnTheScreen()
+    onWrite.mockResolvedValue('success')
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm change' }))
+    expect(onWrite).toHaveBeenCalledTimes(2)
     view.unmount()
   })
 })

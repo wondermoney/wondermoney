@@ -116,6 +116,7 @@
         "loadFailedBody": "We couldn't load the selected loan. Please try again."
       },
       "loadFailedBody": "We couldn't load the selected loan. Please try again.",
+      "loanClosed": "This loan is closed or paid off. Reopen it to make changes.",
       "reopen": {
         "title": "Reopen this loan?",
         "description": "It counts again in your loan totals and, if it is included there, in your net worth, past months too. Its balance and repayments stay as they are.",
@@ -167,7 +168,6 @@
         "abovePaymentAmount": "Total payment exceeds the amount recorded by the bank.",
         "splitRefused": "This split doesn't fit the loan. The principal must be above zero and can't be more than the loan owes on the payment's date or any later date.",
         "notOutflow": "The bank no longer shows this transaction as a payment. Remove the association to take it off the loan.",
-        "loanClosed": "This loan is closed or paid off. Reopen it to link or edit repayments.",
         "totalPayment": "Total payment",
         "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",

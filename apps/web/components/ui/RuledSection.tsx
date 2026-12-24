@@ -66,13 +66,15 @@ export function SectionEmpty({
   action,
 }: {
   title: string;
-  body: string;
+  body?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="border-border flex flex-col items-start gap-2 border-b pb-6">
       <p className="text-foreground text-base font-medium">{title}</p>
-      <p className="text-muted-foreground max-w-prose text-sm">{body}</p>
+      {body ? (
+        <p className="text-muted-foreground max-w-prose text-sm">{body}</p>
+      ) : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );

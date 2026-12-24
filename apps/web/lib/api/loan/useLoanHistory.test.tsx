@@ -28,11 +28,13 @@ function Buttons() {
     <>
       <button
         onClick={() =>
-          void adjustments.create.mutateAsync({
-            type: "FEE",
-            effectiveDate: "2026-01-01",
-            amount: 2,
-          })
+          void adjustments.create
+            .mutateAsync({
+              type: "FEE",
+              effectiveDate: "2026-01-01",
+              amount: 2,
+            })
+            .catch(() => undefined)
         }
       >
         Add adjustment
@@ -107,4 +109,17 @@ it("refreshes the loan (with its schedule, projection and lists), the loan total
     ["manual-assets"],
     ["manual-asset"],
   ]);
+});
+
+it.each([
+  ["loan_closed", [["loan", 5]]],
+  ["conflict", []],
+])("reads the loan again when a change is refused because it is closed: %s", async (code, expected) => {
+  apiMock.post.mockRejectedValue({ response: { data: { code }, status: 409 } });
+  const invalidated = setup();
+  fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
+
+  await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
+  expect(invalidated).toEqual(expected);
 });

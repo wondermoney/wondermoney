@@ -33,10 +33,10 @@ import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
 
 /** Why the API refused a split. The amounts the form knows can be older than the bank's. */
 const REFUSALS = new Map<string | undefined, string>([
-  [API_ERROR_CODE.BAD_REQUEST, "splitRefused"],
+  [API_ERROR_CODE.BAD_REQUEST, "repayments.splitRefused"],
   [API_ERROR_CODE.LOAN_CLOSED, "loanClosed"],
-  [API_ERROR_CODE.LOAN_REPAYMENT_EXCEEDS_TRANSACTION, "abovePaymentAmount"],
-  [API_ERROR_CODE.LOAN_REPAYMENT_NOT_OUTFLOW, "notOutflow"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_EXCEEDS_TRANSACTION, "repayments.abovePaymentAmount"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_NOT_OUTFLOW, "repayments.notOutflow"],
 ]);
 
 /**
@@ -177,7 +177,7 @@ export default function RepaymentAllocationForm({
       }
       const refusal = REFUSALS.get(code);
       toast.error(
-        refusal ? t(`detail.repayments.${refusal}`) : tCommon("server-error"),
+        refusal ? t(`detail.${refusal}`) : tCommon("server-error"),
       );
     }
   };

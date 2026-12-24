@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { isLoanClosedError } from "../errors";
 import { loanKeys } from "./keys";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type {
@@ -65,16 +66,23 @@ function useLoanHistoryMutations<Body>(
   const queryClient = useQueryClient();
   // `["loan", id]` covers the loan, its schedule, projection and this list.
   const onSuccess = () => invalidateAfterLoanChange(queryClient, loanId);
+  // Closed since the page loaded: read again, the page offers to reopen it.
+  const onError = (error: unknown) => {
+    if (!isLoanClosedError(error)) return;
+    void queryClient.invalidateQueries({ queryKey: loanKeys.detail(loanId) });
+  };
   const path = `/v1/loan/${loanId}/${resource}`;
 
   return {
     create: useMutation({
       mutationFn: (body: Body) => api.post(path, body),
+      onError,
       onSuccess,
     }),
     update: useMutation({
       mutationFn: ({ key, body }: { key: number; body: Partial<Body> }) =>
         api.patch(`${path}/${key}`, body),
+      onError,
       onSuccess,
     }),
     remove: useMutation({

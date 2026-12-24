@@ -53,6 +53,12 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
   const reviewed = closed ? null : openReview
   const [unlink, setUnlink] = useState<LoanRepaymentViewModel | null>(null)
   const [failure, setFailure] = useState<RepaymentWriteFailure | null>(null)
+  // Reopened: the refusal that said the loan was closed no longer holds.
+  const [wasClosed, setWasClosed] = useState(closed)
+  if (wasClosed !== closed) {
+    setWasClosed(closed)
+    if (!closed && failure === 'closed') setFailure(null)
+  }
   const [failureAction, setFailureAction] = useState<FrozenRepaymentWrite['type'] | null>(null)
   const [validation, setValidation] = useState(false)
   const locked = pending || refreshing || refreshRequired
@@ -114,7 +120,7 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
     <View style={styles.titleBlock}><Text accessibilityRole="header" style={[styles.heading, { color: palette.foreground }]}>{t('loanRepayment.title')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.classificationOnly')}</Text></View>
     {failure ? <Text accessibilityRole="alert" style={[styles.alert, { color: palette.foreground, borderColor: palette.border }]}>{t(failure === 'not-found' && failureAction === 'link' ? 'loanRepayment.result.staleCandidate' : `loanRepayment.result.${failure}`)}</Text> : null}
 
-    {reviewed ? <View style={[styles.review, { borderColor: palette.border, backgroundColor: palette.muted }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t(reviewed.type === 'link' ? 'loanRepayment.reviewLink' : 'loanRepayment.reviewEdit')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.reviewHelper')}</Text><AllocationSummary write={reviewed} money={money} palette={palette} /><View style={styles.actions}><Action label={t('common.cancel')} onPress={() => setReviewed(null)} palette={palette} disabled={pending} /><Action label={pending ? t('loanRepayment.saving') : t('loanRepayment.confirm')} onPress={() => execute(reviewed)} palette={palette} primary disabled={pending || failure === 'demo' || failure === 'access' || failure === 'mfa' || failure === 'not-found' || failure === 'conflict' || failure === 'closed'} busy={pending} /></View></View> : null}
+    {reviewed ? <View style={[styles.review, { borderColor: palette.border, backgroundColor: palette.muted }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t(reviewed.type === 'link' ? 'loanRepayment.reviewLink' : 'loanRepayment.reviewEdit')}</Text><Text style={[styles.body, { color: palette.mutedForeground }]}>{t('loanRepayment.reviewHelper')}</Text><AllocationSummary write={reviewed} money={money} palette={palette} /><View style={styles.actions}><Action label={t('common.cancel')} onPress={() => setReviewed(null)} palette={palette} disabled={pending} /><Action label={pending ? t('loanRepayment.saving') : t('loanRepayment.confirm')} onPress={() => execute(reviewed)} palette={palette} primary disabled={pending || failure === 'demo' || failure === 'access' || failure === 'mfa' || failure === 'not-found' || failure === 'conflict'} busy={pending} /></View></View> : null}
 
     {unlink ? <View style={[styles.review, { borderColor: palette.destructiveText }]}><Text accessibilityRole="header" style={[styles.subheading, { color: palette.foreground }]}>{t('loanRepayment.unlinkTitle')}</Text><Text style={[styles.body, { color: palette.foreground }]}>{t('loanRepayment.unlinkMessage', { amount: money(unlink.total) })}</Text><View style={styles.actions}><Action label={t('loanRepayment.keepLinked')} onPress={() => setUnlink(null)} palette={palette} disabled={pending} /><Action label={pending ? t('loanRepayment.unlinking') : t('loanRepayment.confirmUnlink')} onPress={() => execute(freezeRepaymentWrite({ type: 'unlink', loanId: loan.id, repaymentLinkId: unlink.id }))} palette={palette} primary disabled={pending} busy={pending} /></View></View> : null}
 
