@@ -20,6 +20,7 @@ import {
   getAggregateTopMoversRequestSchema,
   getAssetPriceHistoryRequestSchema,
   getAssetPriceOverrideRequestSchema,
+  getCertificateRedemptionEstimateRequestSchema,
   getHoldingMarketDataRequestSchema,
   getHoldingTotalsRequestSchema,
   getPortfolioAllocationRequestSchema,
@@ -144,6 +145,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
   const { tenantKey, user } = authedContext(req);
   const {
     body: {
+      amountReceived,
       assetSymbol,
       brokerId,
       feeAmount,
@@ -162,6 +164,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
   } = await zParse(createPortfolioTransactionRequestSchema, req);
 
   const transaction = await portfolioTransactionService.createPortfolioTransaction(user, {
+    amountReceived,
     assetSymbol,
     brokerId,
     feeAmount,
@@ -253,6 +256,13 @@ export async function deletePortfolioTransaction(req: Request, res: Response) {
 export async function getBrokers(_req: Request, res: Response) {
   const brokers = await DI.em.find(FinancialBroker, {});
   return res.json({ brokers });
+}
+
+/** What a savings certificate redemption would pay, for the form that records it to fill in. */
+export async function getCertificateRedemptionEstimate(req: Request, res: Response) {
+  const { tenantKey, user } = authedContext(req);
+  const { params: { portfolioId }, query } = await zParse(getCertificateRedemptionEstimateRequestSchema, req);
+  return res.json(await portfolioTransactionService.estimateCertificateRedemption(user, { ...query, portfolioId }, tenantKey));
 }
 
 export async function getDividendIncome(req: Request, res: Response) {

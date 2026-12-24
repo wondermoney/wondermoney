@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/node';
 import { DI } from '@app/app';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
 import logger from '@utils/logger';
+import { big, roundDisplay } from '@utils/money';
 
 import {
   CERTIFICADO_AFORRO_SERIES_CONSTANTS,
@@ -122,6 +123,35 @@ function accrueCertificateLot(lot: HoldingBatch, terms: CertificateTerms, until:
     taxExempt,
   });
   return { ...accrual, premiumBrackets, subscriptionDay, taxExempt };
+}
+
+/**
+ * What `principal` of `lots` (oldest first, as a sale takes them) is worth in euros on the day of
+ * `asOfDate`, to the cent, from the accrual the holdings show ({@link accrueCertificateLot}). A
+ * static series is worth its principal, as there. Null when the lots hold less than `principal`,
+ * or when one of them can't be valued.
+ */
+export async function estimateCertificateLotsValue(lots: HoldingBatch[], principal: number, asOfDate: Date, em: EntityManager): Promise<null | number> {
+  const taken: HoldingBatch[] = [];
+  let left = big(principal);
+  for (const lot of lots) {
+    if (left.lte(0)) break;
+    const held = big(lot.remaining_batch);
+    const consumed = held.lt(left) ? held : left;
+    if (consumed.lte(0)) continue;
+    taken.push({ ...lot, remaining_batch: Number(consumed) });
+    left = left.minus(consumed);
+  }
+  if (taken.length === 0 || left.gt(0)) return null;
+
+  const terms = await loadCertificateTerms(taken, em);
+  try {
+    const value = taken.reduce((sum, lot) => sum.plus(isStaticSeries(lot.financial_asset_symbol) ? big(lot.remaining_batch) : big(accrueCertificateLot(lot, terms, asOfDate).accruedValue)), big(0));
+    return roundDisplay(value);
+  } catch (error) {
+    logger.warn({ error, symbol: taken[0]?.financial_asset_symbol }, 'Could not estimate what redeeming a Savings Certificate pays');
+    return null;
+  }
 }
 
 /** A certificate position's worth in euros: its value with interest, and the principal still held. */

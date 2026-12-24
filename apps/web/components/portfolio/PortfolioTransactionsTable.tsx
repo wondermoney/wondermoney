@@ -717,6 +717,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                 ticker: editingTransaction.financialAssetKey.symbol,
                 quantity: editingTransaction.quantity,
                 unitPrice: editingTransaction.settlementUnitAmount,
+                settlementAmount: editingTransaction.settlementAmount,
                 transactionDate: new Date(
                   editingTransaction.transactionDate,
                 ).toISOString(),

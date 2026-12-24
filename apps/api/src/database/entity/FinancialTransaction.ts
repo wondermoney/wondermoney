@@ -58,6 +58,12 @@ export class FinancialTransaction extends Base {
   @Property({ columnType: 'numeric(18,8)' })
   quantity!: number;
 
+  /**
+   * What the trade moved, signed as `quantity`: quantity times the unit amount, except the
+   * redemption of a savings certificate, where it is the amount received when that is known
+   * (`quantity` is the principal redeemed and the unit amount stays 1). A sale's proceeds, gain and
+   * cash flow are read from it.
+   */
   @Property({ columnType: 'numeric(18,4)' })
   settlementAmount!: number;
 

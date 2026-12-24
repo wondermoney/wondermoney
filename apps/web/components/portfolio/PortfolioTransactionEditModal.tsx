@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { tradeDateOfDay, tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -23,6 +23,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import useUpdatePortfolioTransaction from "@/lib/api/portfolio/useUpdatePortfolioTransaction";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
+import { isSavingsCertificateSymbol } from "@/lib/portfolio/savings-certificate";
 import { validateTradeAmounts } from "@/lib/portfolio/transaction-amounts";
 import {
   buildCurrencyOptions,
@@ -49,6 +50,10 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
+import {
+  RedemptionAmountField,
+  useRedemptionAmount,
+} from "./RedemptionAmountField";
 
 interface TransactionData {
   portfolioId: number;
@@ -56,6 +61,7 @@ interface TransactionData {
   ticker: string;
   quantity: string;
   unitPrice: string;
+  settlementAmount?: string | null;
   transactionDate: string;
   financialTransactionTypeId: number;
   settlementCurrencyId: number;
@@ -80,6 +86,10 @@ const createFormSchema = (t: (key: string) => string, locale: string) =>
       financialTransactionTypeId: z.string(),
       quantity: zLocaleNumber(locale, t("invalid-amount")),
       unitPrice: zLocaleNumber(locale, t("invalid-amount")),
+      amountReceived: zOptionalLocaleNumber(
+        locale,
+        t("invalid-amount"),
+      ).refine((value) => value === undefined || value > 0, t("invalid-amount")),
       settlementCurrencyId: z.string(),
       brokerId: z.string().optional(),
       feeAmount: zOptionalLocaleNumber(locale, t("invalid-amount")),
@@ -136,6 +146,14 @@ const PortfolioTransactionEditModal = (
       )
     : undefined;
 
+  const typeName = (typeId: number | string) =>
+    configsData?.financialTransactionTypes.find(
+      (type) => Number(type.financialTransactionTypeKey) === Number(typeId),
+    )?.name;
+  // A redemption saved at its principal is one whose amount received was never given.
+  const savedPrincipal = Math.abs(Number(data.quantity));
+  const savedAmount = Math.abs(Number(data.settlementAmount ?? data.quantity));
+
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -143,8 +161,15 @@ const PortfolioTransactionEditModal = (
         ? tradeDisplayDate(data.transactionDate)
         : undefined,
       financialTransactionTypeId: data.financialTransactionTypeId.toString(),
-      quantity: formatWireDecimalInput(data.quantity, locale),
+      // A sale is stored with a negative quantity; the principal redeemed reads as an amount.
+      quantity: formatWireDecimalInput(
+        isSavingsCertificateSymbol(data.ticker)
+          ? String(data.quantity).replace(/^-/, "")
+          : data.quantity,
+        locale,
+      ),
       unitPrice: formatWireDecimalInput(data.unitPrice, locale),
+      amountReceived: undefined as string | undefined,
       settlementCurrencyId: data.settlementCurrencyId.toString(),
       brokerId: data.brokerId?.toString(),
       feeAmount:
@@ -166,6 +191,7 @@ const PortfolioTransactionEditModal = (
   const {
     control,
     handleSubmit,
+    setValue,
     formState: { isSubmitting },
   } = methods;
   const [settlementCurrencyId, feeCurrencyId, originalCurrencyId] = useWatch({
@@ -175,8 +201,44 @@ const PortfolioTransactionEditModal = (
   const enableFees = useWatch({ control, name: "hasFees" });
   const enableOriginalCurrency = useWatch({ control, name: "addOriginalCurrency" });
 
+  const savedDate = new Date(data.transactionDate);
+  /** The date saved with the trade while it stays on its day, else the new day's. */
+  const savedOrMovedDate = (picked: Date) => {
+    const moved = tradeDateOfDay(picked);
+    const openedOn = tradeDateOfDay(tradeDisplayDate(data.transactionDate));
+    return moved.getTime() === openedOn.getTime() ? savedDate : moved;
+  };
+  const [typeId, day, principal] = useWatch({
+    control,
+    name: ["financialTransactionTypeId", "transactionDate", "quantity"],
+  });
+  const isRedemption =
+    isSavingsCertificateSymbol(data.ticker) && typeName(typeId) === "SELL";
+  const redemption = useRedemptionAmount({
+    assetSymbol: data.ticker,
+    enabled: isRedemption,
+    fill: useCallback(
+      (value: string) => setValue("amountReceived", value),
+      [setValue],
+    ),
+    portfolioId: data.portfolioId,
+    principal,
+    recorded:
+      typeName(data.financialTransactionTypeId) === "SELL"
+        ? {
+            amount: savedAmount === savedPrincipal ? undefined : savedAmount,
+            principal: savedPrincipal,
+          }
+        : undefined,
+    transactionDate: day ? savedOrMovedDate(day).toISOString() : undefined,
+    transactionId: data.transactionId,
+  });
+
   const onSubmit: SubmitHandler<FormProps> = async (formData: any) => {
     const body: Record<string, any> = {
+      ...(isRedemption
+        ? { amountReceived: formData.amountReceived ?? null }
+        : {}),
       quantity: formData.quantity,
       unitPrice: formData.unitPrice,
       financialTransactionTypeId: formData.financialTransactionTypeId,
@@ -188,9 +250,8 @@ const PortfolioTransactionEditModal = (
     };
 
     // Sent only when it was moved to another day, so saving anything else keeps the stored date.
-    const transactionDate = tradeDateOfDay(formData.transactionDate);
-    const openedOn = tradeDateOfDay(tradeDisplayDate(data.transactionDate));
-    if (transactionDate.getTime() !== openedOn.getTime()) {
+    const transactionDate = savedOrMovedDate(formData.transactionDate);
+    if (transactionDate.getTime() !== savedDate.getTime()) {
       body.transactionDate = transactionDate.toISOString();
     }
 
@@ -261,7 +322,7 @@ const PortfolioTransactionEditModal = (
           size="lg"
           type="submit"
           loading={isSubmitting}
-          disabled={isSubmitting}
+          disabled={isSubmitting || redemption.isFilling}
           form="edit-portfolio-transaction-form"
         >
           {t("save")}
@@ -396,7 +457,11 @@ const PortfolioTransactionEditModal = (
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="font-semibold" required>
-                    {t("quantity")}
+                    {t(
+                      isRedemption
+                        ? "portfolio-ca-principal-redeemed-label"
+                        : "quantity",
+                    )}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -412,43 +477,50 @@ const PortfolioTransactionEditModal = (
               )}
             />
 
-            <FormField
-              control={control}
-              name="unitPrice"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required className="font-semibold">
-                    {t("unit-price")}
-                  </FormLabel>
-                  <FormControl>
-                    <MoneyInput
-                      type="tel"
-                      step="any"
-                      min="0"
-                      {...field}
-                      value={(field.value as string) ?? ""}
-                      currencySlot={
-                        <ComboBoxForm
-                          triggerClassName={CURRENCY_TRIGGER_CLASS}
-                          field={{
-                            value: settlementCurrencyId,
-                          }}
-                          onSelect={(opt) => {
-                            methods.setValue(
-                              "settlementCurrencyId",
-                              opt?.value || "",
-                            );
-                          }}
-                          placeholder={t("currency")}
-                          options={buildCurrencyOptions(configsData?.currencies)}
-                        />
-                      }
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {isRedemption ? (
+              <RedemptionAmountField
+                {...redemption}
+                labelClassName="font-semibold"
+              />
+            ) : (
+              <FormField
+                control={control}
+                name="unitPrice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required className="font-semibold">
+                      {t("unit-price")}
+                    </FormLabel>
+                    <FormControl>
+                      <MoneyInput
+                        type="tel"
+                        step="any"
+                        min="0"
+                        {...field}
+                        value={(field.value as string) ?? ""}
+                        currencySlot={
+                          <ComboBoxForm
+                            triggerClassName={CURRENCY_TRIGGER_CLASS}
+                            field={{
+                              value: settlementCurrencyId,
+                            }}
+                            onSelect={(opt) => {
+                              methods.setValue(
+                                "settlementCurrencyId",
+                                opt?.value || "",
+                              );
+                            }}
+                            placeholder={t("currency")}
+                            options={buildCurrencyOptions(configsData?.currencies)}
+                          />
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
 
           <FormField

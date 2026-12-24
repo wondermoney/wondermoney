@@ -350,8 +350,24 @@ export const getPortfolioHistoryStatusRequestSchema = z.object({
   }),
 });
 
+/** What redeeming a savings certificate paid, in the settlement currency; `quantity` is the principal. */
+const amountReceived = finiteAmount.refine((value) => value > 0, 'Must be greater than zero');
+
+export const getCertificateRedemptionEstimateRequestSchema = z.object({
+  params: z.object({
+    portfolioId: positiveIntId,
+  }),
+  query: z.object({
+    assetSymbol: tickerSymbolSchema.describe('The série, such as `CA-SERIE-F`.'),
+    quantity: finiteAmount.refine((value) => value > 0, 'Must be greater than zero').describe('The principal to redeem, in euros.'),
+    transactionDate: portfolioTradeDate.describe('The day of the redemption, as an ISO date or timestamp.'),
+    transactionId: positiveIntId.optional().describe('A recorded redemption to leave out, when estimating it again.'),
+  }),
+});
+
 export const createPortfolioTransactionRequestSchema = z.object({
   body: z.object({
+    amountReceived: amountReceived.optional(),
     assetSymbol: tickerSymbolSchema,
     brokerId: z.number().optional(),
     feeAmount: finiteAmount.optional(),
@@ -373,6 +389,7 @@ export const createPortfolioTransactionRequestSchema = z.object({
 
 export const updatePortfolioTransactionRequestSchema = z.object({
   body: z.object({
+    amountReceived: amountReceived.nullable().optional(),
     brokerId: z.number().nullable().optional(),
     feeAmount: finiteAmount.nullable().optional(),
     feeCurrencyId: positiveIntId.nullable().optional(),

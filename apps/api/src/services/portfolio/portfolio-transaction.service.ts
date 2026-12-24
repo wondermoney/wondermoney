@@ -26,11 +26,11 @@ import { convertMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service.js';
 import { CERTIFICADO_AFORRO_SERIES_CONSTANTS } from './certificado-aforro-calculation.service.js';
-import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service.js';
+import { estimateCertificateLotsValue, SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service.js';
 import { resolveOrCreateFinancialAsset } from './financial-asset.service.js';
 import historicalAssetPriceBackfillClient, { type HistoricalAssetPriceBackfillItem, toYmd } from './historical-asset-price-backfill-client.js';
 import { portfolioTradeDateProblem } from './portfolio-date-bounds.js';
-import { type HoldingTransactionTimelineItem, isMoreOversold, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
+import { buildSplitAdjustedHoldingBatches, type HoldingTransactionTimelineItem, isMoreOversold, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { portfolioTradeDateRangeWhere } from './portfolio-trade-date-range.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
@@ -39,7 +39,28 @@ import { countTransactionSplits, listTransactionSplits, type SyntheticSplitRow }
 import { portfolioWriteScope } from './portfolio-write-scope.js';
 import { syncStockSplitsForAsset } from './stock-split-sync.service.js';
 
+interface CertificateRedemptionRequest {
+  assetSymbol: string;
+  portfolioId: number;
+  /** The principal to redeem, in euros. */
+  quantity: number;
+  transactionDate: Date;
+  /** The redemption being edited, left out of the trades before it. */
+  transactionId?: number;
+}
+
+/** What a redemption would pay by the app's own accrual; null when it can't tell. */
+export interface CertificateRedemptionEstimate {
+  currencyCode: 'EUR';
+  estimatedAmount: null | number;
+}
+
 interface CreateTransactionParams {
+  /**
+   * What the redemption (SELL) of a savings certificate paid, in the settlement currency; its
+   * `quantity` is the principal redeemed. Absent: not known, recorded as the principal.
+   */
+  amountReceived?: number;
   assetSymbol: string;
   brokerId?: number;
   externalTransactionId?: string;
@@ -74,6 +95,8 @@ interface QuantityValidationTransaction {
 }
 
 interface UpdateTransactionParams {
+  /** As on create. Null forgets it: the redemption is recorded at its principal. */
+  amountReceived?: null | number;
   brokerId?: null | number;
   feeAmount?: null | number;
   feeCurrencyId?: null | number;
@@ -105,6 +128,8 @@ const SELL_QUANTITY_EXCEEDS_HOLDINGS_MESSAGE = 'Sell quantity exceeds available 
 
 export const TRANSACTION_TYPE_CHANGE_MESSAGE =
   'A transaction can only change between buy and sell. To turn a trade into a dividend or back, delete it and record a new transaction.';
+
+const AMOUNT_RECEIVED_MESSAGE = 'amountReceived is only for the redemption (SELL) of a savings certificate';
 
 const TRADE_TYPE_NAMES: ReadonlySet<string | undefined> = new Set(['BUY', 'SELL']);
 
@@ -443,6 +468,32 @@ class PortfolioTransactionService {
   }
 
   /**
+   * What redeeming `quantity` of a savings certificate on a day would pay: the value that day,
+   * interest included, of the lots a sale dated then takes from (the oldest still held). Null when
+   * the app can't value them, or when less than `quantity` is held.
+   */
+  async estimateCertificateRedemption(
+    appuser: Appuser,
+    { assetSymbol, portfolioId, quantity, transactionDate, transactionId }: CertificateRedemptionRequest,
+    tenantKey?: number,
+  ): Promise<CertificateRedemptionEstimate> {
+    const portfolio = await DI.em.findOne(Portfolio, { deletedAt: undefined, portfolioKey: portfolioId, ...portfolioWriteScope(appuser, tenantKey) });
+    if (!portfolio) throw new NotFoundError('Portfolio not found');
+    const trades = await DI.em.find(FinancialTransaction, {
+      deletedAt: undefined,
+      financialAssetKey: { financialAssetTypeKey: { name: SAVINGS_CERTIFICATE_TYPE_NAME }, symbol: assetSymbol },
+      portfolioKey: { portfolioKey: portfolioId },
+      transactionDate: { $lte: transactionDate },
+      ...(tenantKey == null ? {} : { tenantKey: { tenantKey } }),
+    }, { populate: ['financialAssetKey.financialAssetTypeKey', 'financialTransactionTypeKey'] });
+    // Trades of one instant count in the order they were recorded, so an edited one precedes the later ones.
+    const earlier = trades.filter((trade) => trade.transactionKey !== transactionId
+      && (transactionId === undefined || trade.transactionDate?.getTime() !== transactionDate.getTime() || trade.transactionKey < transactionId));
+    const lots = buildSplitAdjustedHoldingBatches(earlier.flatMap((trade) => (trade.financialAssetKey ? [this.toHoldingTimelineTransaction(trade, portfolioId, trade.financialAssetKey)] : [])));
+    return { currencyCode: 'EUR', estimatedAmount: await estimateCertificateLotsValue(lots, quantity, transactionDate, DI.em) };
+  }
+
+  /**
    * Create a new portfolio transaction, and return it once it is committed (with its type).
    */
   async createPortfolioTransaction(
@@ -460,6 +511,7 @@ class PortfolioTransactionService {
       : { enqueue: requireMaintenanceEnqueue(deps?.enqueue), skip: false as const };
     const em = entityManager ?? DI.em;
     const {
+      amountReceived,
       assetSymbol,
       brokerId,
       feeAmount,
@@ -543,6 +595,9 @@ class PortfolioTransactionService {
     if (!financialTransactionType) {
       throw new NotFoundError('Financial transaction type not found');
     }
+    if (amountReceived !== undefined && !(isSavingsCertificate && financialTransactionType.name === 'SELL')) {
+      throw new BadRequestError(AMOUNT_RECEIVED_MESSAGE);
+    }
 
     // Validate and fetch broker if provided
     let financialBroker: FinancialBroker | null = null;
@@ -575,8 +630,8 @@ class PortfolioTransactionService {
     const normalizedQuantity = normalizePortfolioTransactionQuantity(financialTransactionType.name, quantity);
     financialTransaction.quantity = normalizedQuantity;
     financialTransaction.settlementUnitAmount = unitPrice;
-    const settlementAmount = convertMoney(unitPrice, normalizedQuantity);
-    financialTransaction.settlementAmount = settlementAmount;
+    // Signed as the quantity is. Every reader of a sale takes its proceeds from this amount.
+    financialTransaction.settlementAmount = amountReceived === undefined ? convertMoney(unitPrice, normalizedQuantity) : convertMoney(amountReceived, -1);
     financialTransaction.settlementCurrencyKey = settlementCurrency;
     financialTransaction.notes = notes;
     financialTransaction.internalTransactionId = params.internalTransactionId ?? generateManualPortfolioTransactionId();
@@ -695,6 +750,9 @@ class PortfolioTransactionService {
       }
     }
 
+    // What the stored amount was worked out from, or recorded for.
+    const before = { quantity: transaction.quantity, type: transaction.financialTransactionTypeKey?.name, unitPrice: transaction.settlementUnitAmount };
+
     // Update fields if provided
     if (params.transactionDate !== undefined) {
       transaction.transactionDate = params.transactionDate;
@@ -729,22 +787,28 @@ class PortfolioTransactionService {
     // a valid Savings Certificate transaction (e.g. `{quantity: 5000, unitPrice: 1}`) could be
     // edited to `{quantity: 1, unitPrice: 5000}`, reproducing the same silent-wrong-valuation bug
     // via the update path.
-    if (params.unitPrice !== undefined && transaction.financialAssetKey) {
-      await entityManager.populate(transaction.financialAssetKey, ['financialAssetTypeKey']);
-      const isSavingsCertificate = transaction.financialAssetKey.financialAssetTypeKey?.name === SAVINGS_CERTIFICATE_TYPE_NAME;
-      if (isSavingsCertificate && params.unitPrice !== 1) {
-        throw new BadRequestError(
-          'Savings Certificate transactions must have unitPrice = 1 (quantity is the subscribed principal in euros)',
-        );
-      }
+    const changesAmounts = [params.amountReceived, params.financialTransactionTypeId, params.quantity, params.unitPrice].some((value) => value !== undefined);
+    if (changesAmounts && transaction.financialAssetKey) await entityManager.populate(transaction.financialAssetKey, ['financialAssetTypeKey']);
+    const isSavingsCertificate = changesAmounts && transaction.financialAssetKey?.financialAssetTypeKey?.name === SAVINGS_CERTIFICATE_TYPE_NAME;
+    if (isSavingsCertificate && params.unitPrice !== undefined && params.unitPrice !== 1) {
+      throw new BadRequestError(
+        'Savings Certificate transactions must have unitPrice = 1 (quantity is the subscribed principal in euros)',
+      );
     }
+    const isRedemption = isSavingsCertificate && transaction.financialTransactionTypeKey?.name === 'SELL';
+    if (params.amountReceived != null && !isRedemption) throw new BadRequestError(AMOUNT_RECEIVED_MESSAGE);
 
     if (params.unitPrice !== undefined) {
       transaction.settlementUnitAmount = params.unitPrice;
     }
 
-    // Recalculate settlement amount if quantity or price changed
-    if (params.quantity !== undefined || params.unitPrice !== undefined || params.financialTransactionTypeId !== undefined) {
+    // Recalculate settlement amount if quantity or price changed. A redemption's amount received is
+    // kept while the principal it was paid for stands: a client that doesn't know it sends every
+    // field on any edit. Once the principal changes without a new amount, it is no longer known.
+    const isSameTrade = before.quantity === transaction.quantity && before.unitPrice === transaction.settlementUnitAmount && before.type === transaction.financialTransactionTypeKey?.name;
+    if (params.amountReceived != null) {
+      transaction.settlementAmount = convertMoney(params.amountReceived, -1);
+    } else if (isRedemption ? params.amountReceived === null || !isSameTrade : params.quantity !== undefined || params.unitPrice !== undefined || params.financialTransactionTypeId !== undefined) {
       transaction.settlementAmount = convertMoney(transaction.settlementUnitAmount, transaction.quantity);
     }
 
