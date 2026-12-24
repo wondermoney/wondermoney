@@ -8,6 +8,12 @@ import { isIsoCalendarDay } from '@utils/iso-date';
 
 export const BASE_CURRENCY = 'EUR';
 
+/** The currencies the ECB publishes a rate for, the euro among them. */
+export const ECB_CURRENCIES: ReadonlySet<string> = new Set([
+  'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY',
+  'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR',
+]);
+
 /** One day of the feed: units of each currency per euro. */
 export interface EcbSeries { date: string; rates: Record<string, number> }
 export interface ExchangeRateRow { date: Date; from_currency_key: number; rate: number; to_currency_key: number }

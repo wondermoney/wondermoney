@@ -7,6 +7,9 @@ import type { Appuser } from '@entity/Appuser';
 import { Portfolio } from '@entity/Portfolio';
 import { NotFoundError } from '@utils/errors';
 
+import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service';
+import { isCashAssetType } from './portfolio-currency.utils';
+
 export type PortfolioHistoryStatus = 'partial' | 'processing' | 'ready' | 'unavailable';
 
 export interface PortfolioHistoryStatusResponse {
@@ -19,7 +22,7 @@ export interface PortfolioHistoryStatusResponse {
   status: PortfolioHistoryStatus;
 }
 
-interface BuyRangeRow { earliest_buy_date: Date | string; financial_asset_key: number; latest_created_at: Date | string; }
+interface BuyRangeRow { asset_type: null | string; earliest_buy_date: Date | string; financial_asset_key: number; latest_created_at: Date | string; }
 interface PriceRow { date: Date | string; financial_asset_key: number; }
 interface SnapshotRangeRow { earliest_snapshot_date: Date | null | string; latest_snapshot_date: Date | null | string; }
 
@@ -44,12 +47,15 @@ class PortfolioHistoryStatusService {
         'ft.financial_asset_key',
         sql<Date | string>`MIN(ft.transaction_date)`.as('earliest_buy_date'),
         sql<Date | string>`MAX(ft.created_at)`.as('latest_created_at'),
+        'fat.name as asset_type',
       ])
+      .innerJoin('financial_asset as fa', 'fa.financial_asset_key', 'ft.financial_asset_key')
+      .leftJoin('financial_asset_type as fat', 'fat.financial_asset_type_key', 'fa.financial_asset_type_key')
       .where((eb) => (tenantKey == null ? eb('ft.appuser_key', '=', appuser.appuserKey) : eb('ft.tenant_key', '=', tenantKey)))
       .where('ft.portfolio_key', '=', portfolioId)
       .where('ft.deleted_at', 'is', null)
       .where('ft.financial_transaction_type_key', '=', FINANCIAL_TRANSACTION_TYPES.BUY)
-      .groupBy('ft.financial_asset_key')
+      .groupBy(['ft.financial_asset_key', 'fat.name'])
       .execute()) as BuyRangeRow[];
 
     const assetsTotal = buyRows.length;
@@ -68,6 +74,11 @@ class PortfolioHistoryStatusService {
     let assetsReady = 0;
     let latestPendingCreatedAt: Date | null = null;
     for (const row of buyRows) {
+      // Certificates are valued by their accrual and cash at one: neither waits for prices.
+      if (row.asset_type === SAVINGS_CERTIFICATE_TYPE_NAME || isCashAssetType(row.asset_type ?? '')) {
+        assetsReady += 1;
+        continue;
+      }
       const earliestBuyDate = normalizeDate(row.earliest_buy_date);
       const requiredFrom = getNextBusinessDayOnOrAfter(earliestBuyDate > tenYearsAgo ? startOfUTCDay(earliestBuyDate) : tenYearsAgo);
       const prices = (await db

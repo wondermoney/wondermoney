@@ -15,7 +15,7 @@ import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import service from '../historical-asset-price-backfill.service';
 
 
-beforeEach(() => { em.getKysely.mockReturnValue(kyselyDouble().db); em.find.mockReset(); eodhd.getEndOfDayPrices.mockReset(); snapSvc.backfillSnapshotsForPortfolio.mockReset(); });
+beforeEach(() => { vi.stubEnv('EODHD_API_KEY', 'test'); em.getKysely.mockReturnValue(kyselyDouble().db); em.find.mockReset(); eodhd.getEndOfDayPrices.mockReset(); snapSvc.backfillSnapshotsForPortfolio.mockReset(); });
 
 describe('historical asset price backfill service', () => {
   it('skips when coverage exists', async () => {
@@ -52,11 +52,23 @@ describe('historical asset price backfill service', () => {
     expect(result.skipped).toBe(1);
     expect(eodhd.getEndOfDayPrices).not.toHaveBeenCalled();
   });
-  it('reports per-item failures', async () => {
+  it('reports per-item failures, and still rebuilds the history when no download worked', async () => {
     em.find.mockRejectedValueOnce(new Error('db down'));
-    const result = await service.backfillHistoricalAssetPrices({ items: [{ financialAssetId: 7, symbol: 'AAPL', transactionDate: '2026-05-20' }], portfolioId: 1 });
+    const result = await service.backfillHistoricalAssetPrices({ items: [{ financialAssetId: 7, symbol: 'AAPL', transactionDate: '2026-05-20' }], portfolioId: 1 }, { now: new Date('2026-05-22T12:00:00Z') });
     expect(result.failed).toBe(1);
-    expect(snapSvc.backfillSnapshotsForPortfolio).not.toHaveBeenCalled();
+    expect(snapSvc.backfillSnapshotsForPortfolio).toHaveBeenCalledWith(1, new Date('2026-05-20T00:00:00.000Z'));
+  });
+  it('rebuilds from the earliest trade, not from the earliest asset with a price', async () => {
+    em.find.mockResolvedValue([]);
+    eodhd.getEndOfDayPrices.mockImplementation(async (symbol: string) => (symbol === 'AAPL' ? [{ close: 100, date: '2026-06-01' }] : []));
+    await service.backfillHistoricalAssetPrices({
+      items: [
+        { earliestTransactionDate: '2026-01-15', financialAssetId: 9, symbol: 'CA-SERIE-F' },
+        { earliestTransactionDate: '2026-06-01', financialAssetId: 7, symbol: 'AAPL' },
+      ],
+      portfolioId: 1,
+    }, { now: new Date('2026-06-05T12:00:00Z') });
+    expect(snapSvc.backfillSnapshotsForPortfolio).toHaveBeenCalledExactlyOnceWith(1, new Date('2026-01-15T00:00:00.000Z'));
   });
   it('inserts fetched prices with the provider that supplied them, ignoring a day already stored', async () => {
     const database = kyselyDouble();

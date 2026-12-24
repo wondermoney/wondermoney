@@ -1,24 +1,19 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import type { Big as BigType } from 'big.js';
 import { isAfter } from 'date-fns';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
-import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { DI } from '@app/database/di';
-import { anyOf, toDate as parseDatabaseDate, sqlQuery } from '@app/database/sql';
-import { Appuser } from '@entity/Appuser';
+import { sqlQuery } from '@app/database/sql';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { FinancialAsset } from '@entity/FinancialAsset';
-import { FinancialAssetStockAdjustment } from '@entity/FinancialAssetStockAdjustment';
-import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
-import { convertAtLatestRate, FEED_RATES_ONLY } from '@service/currency/exchange-rate';
+import { ECB_CURRENCIES } from '@service/market-data/ecb-reference-rates';
+import { firstTradeDay, holdsUnpricedTypes, PortfolioValuation } from '@service/portfolio/portfolio-daily-valuation';
 import { MIN_PORTFOLIO_DATE } from '@service/portfolio/portfolio-date-bounds';
-import logger from '@utils/logger';
-import { big, roundDisplay } from '@utils/money';
+import type { HoldingTimelineItem } from '@service/portfolio/portfolio-holdings.utils';
 
 /**
  * How long the nightly update waits for a portfolio's snapshot lock. A rebuild left holding it in
@@ -34,6 +29,20 @@ const LOCK_NOT_AVAILABLE = '55P03';
  * of work, so a long history never sits in the identity map waiting for one flush.
  */
 export const SNAPSHOT_WRITE_CHUNK = 1_000;
+
+type SnapshotFigures = Pick<PortfolioSnapshot, 'appuserCurrencyCostBasis' | 'appuserCurrencyTotalValue' | 'costBasis' | 'totalValue'>;
+
+/** A day whose value is unknown: no figure at all, never zero. */
+const NO_FIGURES: SnapshotFigures = { appuserCurrencyCostBasis: undefined, appuserCurrencyTotalValue: undefined, costBasis: undefined, totalValue: undefined };
+
+interface ValuedDay {
+  day: Date;
+  figures: SnapshotFigures;
+  /** Something is held and none of it has a value: no price, or no exchange rate, by that day. */
+  isUnknown: boolean;
+  /** The rates a holding lacks by that day, and the figure each leaves it out of. */
+  missingRates: { figure: 'appuserCurrencyTotalValue' | 'totalValue'; from: string; to: string }[];
+}
 
 /**
  * Service for managing portfolio snapshots (daily value records)
@@ -81,8 +90,20 @@ class PortfolioSnapshotService {
 
   /**
    * The daily snapshots a backfill would write, without writing them: every day from `fromDate`
-   * (default: the first trade) to `toDate` (default: today) with a positive value. It never starts
-   * before `MIN_PORTFOLIO_DATE`: a trade or price stored before the validators refused earlier
+   * (default: the first trade) to `toDate` (default: today), none before the first trade.
+   *
+   * A day on which nothing is held any more is worth zero, and is written so. A day on which
+   * something is held but nothing held has a value (no price or exchange rate yet) is unknown,
+   * never zero: once the portfolio had a known value, zero included, it gets a row with no value,
+   * so readers that carry the latest value forward stop there; before that it gets no row.
+   *
+   * It throws, so nothing is written, when the rates a stored value needs are gone
+   * (`assertRatesLoaded`).
+   *
+   * A portfolio with savings certificates or cash always starts at its first trade: rebuilds used
+   * to leave both out, and rows kept from then would show a false jump at `fromDate`.
+   *
+   * It never starts before `MIN_PORTFOLIO_DATE`: a trade or price stored before the validators refused earlier
    * dates counts from that day, as if made on it. Reads stored
    * prices and exchange rates only; it never calls the market-data provider. Null when the range
    * is empty. `em` as for `backfillSnapshotsForPortfolio`.
@@ -92,236 +113,62 @@ class PortfolioSnapshotService {
     const today = startOfUtcDay(new Date());
     const endDate = startOfUtcDay(toDate ?? today);
 
-    const transactions = await em.find(
-      FinancialTransaction,
-      {
-        deletedAt: undefined,
-        portfolioKey: { portfolioKey: portfolioId },
-      },
-      {
-        orderBy: { transactionDate: 'asc' },
-        populate: ['financialAssetKey.currencyKey', 'financialAssetKey.financialAssetTypeKey', 'financialTransactionTypeKey', 'settlementCurrencyKey', 'feeCurrencyKey'],
-      },
-    );
-
-    const buySellTransactions = transactions.filter((tx) => {
-      const name = tx.financialTransactionTypeKey?.name;
-      return name === 'BUY' || name === 'SELL';
-    });
-
-    const stockSplits = await em.find(
-      FinancialAssetStockAdjustment,
-      {
-        adjustmentType: 'SPLIT',
-        deletedAt: undefined,
-        financialAssetKey: {
-          financialAssetKey: {
-            $in: [
-              ...new Set(
-                buySellTransactions
-                  .map((tx) => tx.financialAssetKey?.financialAssetKey)
-                  .filter((k): k is number => k != null),
-              ),
-            ],
-          },
-        },
-      },
-      { orderBy: { date: 'asc' }, populate: ['financialAssetKey'] },
-    );
-
-    const earliestTransactionDate = buySellTransactions[0]?.transactionDate
-      ? startOfUtcDay(buySellTransactions[0].transactionDate)
-      : null;
-    const requestedStart = startOfUtcDay(fromDate ?? earliestTransactionDate ?? today);
-    // Trades and prices before it still count: the day loop applies every earlier event on its
-    // first day, and the price cursor carries the last earlier price forward.
-    const startDate = isAfter(MIN_PORTFOLIO_DATE, requestedStart) ? new Date(MIN_PORTFOLIO_DATE) : requestedStart;
+    const timeline = await this.loadTimeline(em, portfolio, portfolio.portfolioOwnerAppuserKey.currencyKey);
+    const firstDay = firstTradeDay(timeline);
+    const requestedStart = startOfUtcDay(fromDate ?? firstDay ?? today);
+    const wholeStart = firstDay && holdsUnpricedTypes(timeline) && isAfter(requestedStart, firstDay) ? firstDay : requestedStart;
+    // Trades and prices before it still count: the valuation applies them all on its first day.
+    const startDate = isAfter(MIN_PORTFOLIO_DATE, wholeStart) ? new Date(MIN_PORTFOLIO_DATE) : wholeStart;
     if (isAfter(startDate, endDate)) return null;
 
-    const snapshotsToPersist: PortfolioSnapshot[] = [];
-    if (buySellTransactions.length) {
-      const assetKeys = Array.from(
-        new Set(
-          buySellTransactions
-            .map((tx) => tx.financialAssetKey?.financialAssetKey)
-            .filter((assetKey): assetKey is number => assetKey != null),
-        ),
-      );
-      const pricesByAsset = await this.loadHistoricalPrices(em, assetKeys, endDate, portfolio.tenantKey.tenantKey);
-      const sameCurrency =
-        portfolio.currencyKey.currencyKey === portfolio.portfolioOwnerAppuserKey.currencyKey.currencyKey;
-      const exchangeRateCache = new Map<string, Map<string, number>>();
-      const getExchangeRates = async (fromCurrency: Currency, toCurrency: Currency) => {
-        const cacheKey = `${fromCurrency.currencyKey}:${toCurrency.currencyKey}`;
-        let rates = exchangeRateCache.get(cacheKey);
-        if (!rates) {
-          rates = await this.loadExchangeRates(em, endDate, fromCurrency, toCurrency);
-          exchangeRateCache.set(cacheKey, rates);
-        }
-        return rates;
-      };
-      const portfolioToAppuserRates = sameCurrency
-        ? new Map<string, number>()
-        : await getExchangeRates(portfolio.currencyKey, portfolio.portfolioOwnerAppuserKey.currencyKey);
-      const holdings = new Map<number, { assetCurrency?: Currency; lots: { quantity: number; totalCost: BigType }[] }>();
-      const assetToPortfolioRatesByCurrency = new Map<number, Map<string, number>>();
-      const priceCursors = new Map<number, number>();
-      const latestPrices = new Map<number, number>();
-      const events = [
-        ...buySellTransactions.map((tx) => ({
-          date: startOfUtcDay(tx.transactionDate ?? new Date(0)),
-          order: 1,
-          transaction: tx,
-          type: 'TX' as const,
-        })),
-        ...stockSplits.map((split) => ({ date: startOfUtcDay(split.date), order: 0, split, type: 'SPLIT' as const })),
-      ].sort((a, b) => a.date.getTime() - b.date.getTime() || a.order - b.order);
-      let eventIdx = 0;
+    const snapshots: PortfolioSnapshot[] = [];
+    const firstValued = firstDay && isAfter(firstDay, startDate) ? firstDay : startDate;
+    if (!firstDay || isAfter(firstValued, endDate)) return { endDate, snapshots, startDate };
 
-      for (let currentDate = startDate; !isAfter(currentDate, endDate); currentDate = addUtcDays(currentDate, 1)) {
-        while (eventIdx < events.length) {
-          const event = events[eventIdx];
-          if (!event || isAfter(event.date, currentDate)) break;
-          eventIdx++;
-          if (event.type === 'SPLIT') {
-            const ratio = this.getSplitRatio(event.split);
-            if (ratio == null) continue;
-            const assetKey = event.split.financialAssetKey.financialAssetKey;
-            const holding = holdings.get(assetKey);
-            if (!holding) continue;
-            for (const lot of holding.lots) {
-              lot.quantity *= ratio;
-            }
-            holdings.set(assetKey, holding);
-            continue;
-          }
-          const tx = event.transaction;
-          if (!tx.transactionDate) continue;
-          if (!tx.financialAssetKey) continue;
-          const assetKey = tx.financialAssetKey.financialAssetKey;
-          const typeName = tx.financialTransactionTypeKey?.name;
-          if (!assetKey || !typeName) continue;
-          const holding = holdings.get(assetKey) ?? { assetCurrency: tx.financialAssetKey.currencyKey, lots: [] };
-          if (typeName === 'BUY') {
-            // Settlement first: a lot with no settlement rate is skipped, as it was before fees
-            // counted, rather than failing the whole backfill on its fee.
-            let settlementCost = big(Math.abs(tx.settlementAmount));
-            const settlementCurrency = tx.settlementCurrencyKey as Currency | undefined;
-            if (settlementCurrency && settlementCurrency.currencyKey !== portfolio.currencyKey.currencyKey) {
-              const rates = await getExchangeRates(settlementCurrency, portfolio.currencyKey);
-              const rate = this.getCarryForwardRate(rates, tx.transactionDate);
-              if (rate == null) continue;
-              settlementCost = settlementCost.times(big(rate));
-            }
-            const isSavingsCertificate = tx.financialAssetKey.financialAssetTypeKey?.name === 'Savings Certificate';
-            const feeAmount = isSavingsCertificate ? 0 : Math.abs(tx.feeAmount ?? 0);
-            let feeCost = big(0);
-            if (feeAmount > 0) {
-              // A fee we cannot convert counts as zero, as in holdings: one bad fee must not
-              // abort the backfill (or the transaction edit that triggers it).
-              const feeCurrency = tx.feeCurrencyKey;
-              if (feeCurrency?.currencyKey === portfolio.currencyKey.currencyKey) feeCost = big(feeAmount);
-              else {
-                const rate = feeCurrency ? this.getCarryForwardRate(await getExchangeRates(feeCurrency, portfolio.currencyKey), tx.transactionDate) : undefined;
-                if (isValidFeeExchangeRate(rate)) feeCost = big(feeAmount).times(big(rate));
-                else {
-                  logger.warn(
-                    { feeCurrency: feeCurrency?.code ?? null, portfolioId, transactionKey: tx.transactionKey },
-                    'Portfolio fee left out of snapshot cost basis: it cannot be converted to the portfolio currency',
-                  );
-                }
-              }
-            }
-            holding.lots.push({ quantity: tx.quantity, totalCost: settlementCost.plus(feeCost) });
-          } else if (typeName === 'SELL' && holding.lots.length > 0) {
-            if (portfolio.costBasisMethod === PortfolioCostBasisMethod.AVERAGE) {
-              relieveAtAverageCost(holding.lots, Math.abs(tx.quantity));
-            } else {
-              let sellQuantity = Math.abs(tx.quantity);
-              while (sellQuantity > 0 && holding.lots.length > 0) {
-                const lot = holding.lots[0];
-                if (!lot) break;
-                const consumed = Math.min(sellQuantity, lot.quantity);
-                const available = lot.quantity;
-                const lotCostPerShare = lot.totalCost.div(big(lot.quantity));
-                lot.quantity = available - consumed;
-                lot.totalCost = consumed === available
-                  ? big(0)
-                  : lot.totalCost.minus(lotCostPerShare.times(big(consumed)));
-                sellQuantity -= consumed;
-                if (lot.quantity <= 0) holding.lots.shift();
-              }
-            }
-          }
-          holdings.set(assetKey, holding);
-        }
-
-        // Exact decimal arithmetic throughout (no float accumulation of the per-holding
-        // multiply); rounded once on write.
-        let totalValue = big(0);
-        let costBasis = big(0);
-        for (const [assetKey, holding] of holdings) {
-          const quantity = holding.lots.reduce((sum, lot) => sum + lot.quantity, 0);
-          const costBasisForAsset = holding.lots.reduce<BigType>((sum, lot) => sum.plus(lot.totalCost), big(0));
-          if (quantity <= 0) continue;
-          const prices = pricesByAsset.get(assetKey);
-          if (!prices?.length) continue;
-          let price = latestPrices.get(assetKey) ?? null;
-          let cursor = priceCursors.get(assetKey) ?? 0;
-          while (cursor < prices.length) {
-            const priceRow = prices[cursor];
-            if (!priceRow || isAfter(startOfUtcDay(priceRow.date), currentDate)) break;
-            price = priceRow.price;
-            cursor++;
-          }
-          priceCursors.set(assetKey, cursor);
-          if (price !== null) latestPrices.set(assetKey, price);
-          if (price === null) continue;
-          const assetCurrency = holding.assetCurrency ?? portfolio.currencyKey;
-          let assetToPortfolioRate = 1;
-          if (assetCurrency.currencyKey !== portfolio.currencyKey.currencyKey) {
-            let rates = assetToPortfolioRatesByCurrency.get(assetCurrency.currencyKey);
-            if (!rates) {
-              rates = await getExchangeRates(assetCurrency, portfolio.currencyKey);
-              assetToPortfolioRatesByCurrency.set(assetCurrency.currencyKey, rates);
-            }
-            const rate = this.getCarryForwardRate(rates, currentDate);
-            if (rate == null) continue;
-            assetToPortfolioRate = rate;
-          }
-          totalValue = totalValue.plus(big(quantity).times(big(price)).times(big(assetToPortfolioRate)));
-          costBasis = costBasis.plus(costBasisForAsset);
-        }
-        if (totalValue.lte(0)) continue;
-        const appuserRate = sameCurrency ? 1 : this.getCarryForwardRate(portfolioToAppuserRates, currentDate);
-        if (appuserRate == null) {
-          throw new Error(
-            `Missing exchange rate for ${portfolio.currencyKey.code} to ${portfolio.portfolioOwnerAppuserKey.currencyKey.code} on ${currentDate.toISOString()}`,
-          );
-        }
-        const appuserCurrencyTotalValue = roundDisplay(totalValue.times(big(appuserRate)));
-        const appuserCurrencyCostBasis = roundDisplay(costBasis.times(big(appuserRate)));
-        const newSnapshot = new PortfolioSnapshot();
-        newSnapshot.portfolioKey = portfolio;
-        newSnapshot.snapshotDate = currentDate;
-        newSnapshot.currencyKey = portfolio.currencyKey;
-        newSnapshot.totalValue = roundDisplay(totalValue);
-        newSnapshot.costBasis = roundDisplay(costBasis);
-        newSnapshot.appuserCurrencyTotalValue = appuserCurrencyTotalValue;
-        newSnapshot.appuserCurrencyCostBasis = appuserCurrencyCostBasis;
-        newSnapshot.appuserCurrencyKey = portfolio.portfolioOwnerAppuserKey.currencyKey;
-        snapshotsToPersist.push(newSnapshot);
-      }
+    const days = await this.valueDays(em, portfolio, timeline, firstValued, endDate);
+    await this.assertRatesLoaded(em, portfolio, days);
+    let known: boolean | undefined;
+    for (const { day, figures, isUnknown } of days) {
+      if (!isUnknown) known = true;
+      else known ??= await this.wasKnownBefore(em, portfolio, timeline, firstValued);
+      if (!known) continue;
+      snapshots.push(Object.assign(new PortfolioSnapshot(), {
+        appuserCurrencyKey: portfolio.portfolioOwnerAppuserKey.currencyKey,
+        currencyKey: portfolio.currencyKey,
+        portfolioKey: portfolio,
+        snapshotDate: day,
+        ...(isUnknown ? NO_FIGURES : figures),
+      }));
     }
-
-    return { endDate, snapshots: snapshotsToPersist, startDate };
+    return { endDate, snapshots, startDate };
   }
 
-  private getCarryForwardRate(exchangeRates: Map<string, number>, date: Date): null | number {
-    for (const [rateDate, value] of exchangeRates) {
-      if (rateDate <= startOfUtcDay(date).toISOString()) return value;
+  /**
+   * Throws, so nothing is written, when `days` lack a rate and would take a stored value away: any
+   * missing rate between the portfolio's currency and its owner's, or a rate the ECB publishes of
+   * which none is stored at all (the feed has not loaded). Rates that only start later leave the
+   * days before them without that holding's value.
+   */
+  private async assertRatesLoaded(em: EntityManager, portfolio: Portfolio, days: ValuedDay[]): Promise<void> {
+    const incomplete = days.filter(({ missingRates }) => missingRates.length > 0);
+    if (incomplete.length === 0) return;
+    const rows = await em.find(PortfolioSnapshot, { deletedAt: undefined, portfolioKey: { portfolioKey: portfolio.portfolioKey }, snapshotDate: { $gte: incomplete[0]?.day, $lte: incomplete.at(-1)?.day } }, { disableIdentityMap: true });
+    const stored = new Map(rows.map((row) => [row.snapshotDate.getTime(), row]));
+    const own = new Set([portfolio.currencyKey.code, portfolio.portfolioOwnerAppuserKey.currencyKey.code]);
+    const loaded = new Map<string, boolean>();
+    for (const { day, figures, missingRates } of incomplete) {
+      for (const { figure, from, to } of missingRates) {
+        const value = stored.get(day.getTime())?.[figure];
+        if (!value) continue;
+        const pair = `${from} to ${to}`;
+        if (!own.has(from)) {
+          if (value === figures[figure] || !ECB_CURRENCIES.has(from) || !ECB_CURRENCIES.has(to)) continue;
+          if (!loaded.has(pair)) loaded.set(pair, await em.count(ExchangeRate, { fromCurrency: { code: from }, toCurrency: { code: to } }) > 0);
+          if (loaded.get(pair)) continue;
+        }
+        throw new Error(`Missing exchange rate for ${pair} on ${day.toISOString()}: the stored history of portfolio ${portfolio.portfolioKey} is kept`);
+      }
     }
-    return null;
   }
 
   private async getPortfolio(em: EntityManager, portfolioId: number): Promise<Portfolio> {
@@ -335,62 +182,70 @@ class PortfolioSnapshotService {
     return portfolio;
   }
 
-  private getSplitRatio(split: FinancialAssetStockAdjustment): null | number {
-    const numerator = Number(split.numerator);
-    const denominator = Number(split.denominator);
-    if (Number.isFinite(numerator) && Number.isFinite(denominator) && numerator > 0 && denominator > 0)
-      return numerator / denominator;
-    const ratio = Number(split.splitRatio);
-    return Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+  private async loadTimeline(em: EntityManager, portfolio: Portfolio, currency: Currency): Promise<HoldingTimelineItem[]> {
+    const { default: portfolioHoldingsService } = await import('./portfolio-holdings.service');
+    return portfolioHoldingsService.getPortfolioTimeline(portfolio, { code: currency.code, currencyKey: currency.currencyKey }, em);
   }
 
-  private async loadExchangeRates(em: EntityManager, toDate: Date, fromCurrency: Currency, toCurrency: Currency) {
-    if (fromCurrency.currencyKey === toCurrency.currencyKey) return new Map<string, number>();
-
-    const rates = await em.find(
-      ExchangeRate,
-      {
-        date: { $lte: toDate },
-        fromCurrency,
-        toCurrency,
-      },
-      { orderBy: { date: 'desc' } },
-    );
-
-    return new Map(rates.map((rate) => [startOfUtcDay(rate.date).toISOString(), rate.rate]));
+  private loadValuation(em: EntityManager, portfolio: Portfolio, currency: Currency, timeline: HoldingTimelineItem[], from: Date, to: Date): Promise<PortfolioValuation> {
+    return PortfolioValuation.load(em, { currencyCode: currency.code, from, method: portfolio.costBasisMethod, tenantKey: portfolio.tenantKey.tenantKey, timeline, to });
   }
 
-  private async loadHistoricalPrices(em: EntityManager, assetKeys: number[], toDate: Date, tenantKey?: number) {
-    if (!assetKeys.length) return new Map<number, { date: Date; price: number }[]>();
+  /** The figures of a snapshot on each day of the range, for the nightly update and the rebuilds alike. */
+  private async valueDays(em: EntityManager, portfolio: Portfolio, timeline: HoldingTimelineItem[], from: Date, to: Date): Promise<ValuedDay[]> {
+    const ownerCurrency = portfolio.portfolioOwnerAppuserKey.currencyKey;
+    const owner = await this.loadValuation(em, portfolio, ownerCurrency, timeline, from, to);
+    // Valued in its own currency from the same trades, not converted back from the owner's: two
+    // conversions would lose what the rates' round trip loses.
+    const own = portfolio.currencyKey.currencyKey === ownerCurrency.currencyKey
+      ? null
+      : await this.loadValuation(em, portfolio, portfolio.currencyKey, await this.loadTimeline(em, portfolio, portfolio.currencyKey), from, to);
 
-    const prices = (await sqlQuery(em)
-      .selectFrom('financial_asset_price')
-      .select(['financial_asset_key', 'date', 'price'])
-      .where(anyOf('financial_asset_key', assetKeys))
-      .where('date', '<=', toDate)
-      .orderBy('date', 'asc')
-      .execute()) as { date: Date | string; financial_asset_key: number; price: number }[];
+    const days: ValuedDay[] = [];
+    for (let day = from; !isAfter(day, to); day = addUtcDays(day, 1)) {
+      const ownerWorth = owner.worthOn(day);
+      const worth = own?.worthOn(day) ?? ownerWorth;
+      // A holding with no rate to the portfolio's currency leaves only that currency's total unknown.
+      const isComplete = worth.valued === ownerWorth.valued;
+      days.push({
+        day,
+        figures: {
+          appuserCurrencyCostBasis: ownerWorth.costBasis,
+          appuserCurrencyTotalValue: ownerWorth.totalValue,
+          costBasis: isComplete ? worth.costBasis : undefined,
+          totalValue: isComplete ? worth.totalValue : undefined,
+        },
+        isUnknown: ownerWorth.valued === 0 && ownerWorth.unvalued > 0,
+        missingRates: [
+          ...ownerWorth.missingRates.map((from) => ({ figure: 'appuserCurrencyTotalValue' as const, from, to: ownerCurrency.code })),
+          ...(own ? worth.missingRates : []).map((from) => ({ figure: 'totalValue' as const, from, to: portfolio.currencyKey.code })),
+        ],
+      });
+    }
+    return days;
+  }
 
-    // The household's overrides replace the market price on their own day. Raw SQL bypasses the
-    // tenant filter, so the tenant and soft-delete predicates are explicit.
-    const overrides = tenantKey === undefined ? [] : (await sqlQuery(em)
-      .selectFrom('financial_asset_price_override')
-      .select(['financial_asset_key', 'date', 'price'])
-      .where(anyOf('financial_asset_key', assetKeys))
-      .where('tenant_key', '=', tenantKey)
-      .where('deleted_at', 'is', null)
-      .where('date', '<=', toDate)
-      .execute()) as { date: Date | string; financial_asset_key: number; price: number }[];
-    const effective = new Map<string, { date: Date | string; financial_asset_key: number; price: number }>();
-    for (const row of [...prices, ...overrides]) effective.set(`${row.financial_asset_key}:${parseDatabaseDate(row.date).toISOString().slice(0, 10)}`, row);
+  /**
+   * Whether the portfolio had a known value, zero included, on some day before `day`. If so, a day
+   * on which nothing held has a value gets a row that says so, or readers would carry the last
+   * value over it. A portfolio that never had one is not marked.
+   */
+  private async wasKnownBefore(em: EntityManager, portfolio: Portfolio, timeline: HoldingTimelineItem[], day: Date): Promise<boolean> {
+    const portfolioKey = { portfolioKey: portfolio.portfolioKey };
+    const previous = await em.findOne(PortfolioSnapshot, { deletedAt: undefined, portfolioKey, snapshotDate: { $lt: day } }, { orderBy: { snapshotDate: 'desc' } });
+    if (!previous) return false;
+    if ((previous.appuserCurrencyTotalValue ?? previous.totalValue) !== 0) return true;
 
-    return [...effective.values()].sort((a, b) => parseDatabaseDate(a.date).getTime() - parseDatabaseDate(b.date).getTime()).reduce((map, price) => {
-      const assetKey = price.financial_asset_key;
-      const bucket = map.get(assetKey) ?? [];
-      bucket.push({ date: parseDatabaseDate(price.date), price: price.price });
-      map.set(assetKey, bucket);
-      return map;
-    }, new Map<number, { date: Date; price: number }[]>());
+    // The nightly update also writes zero for holdings that never had a value, so a zero is known
+    // only when it was written before the first trade, or when some day since had a value.
+    const firstDay = firstTradeDay(timeline);
+    if (!firstDay || await em.count(PortfolioSnapshot, { deletedAt: undefined, portfolioKey, snapshotDate: { $lt: firstDay } }) > 0) return true;
+    const valuation = await this.loadValuation(em, portfolio, portfolio.portfolioOwnerAppuserKey.currencyKey, timeline, firstDay, day);
+    for (let current = firstDay; isAfter(day, current); current = addUtcDays(current, 1)) {
+      const { unvalued, valued } = valuation.worthOn(current);
+      if (valued > 0 || unvalued === 0) return true;
+    }
+    return false;
   }
 
   /**
@@ -433,26 +288,7 @@ class PortfolioSnapshotService {
   }
 
   /**
-   * Calculate portfolio value and cost basis from holdings (under the portfolio's method).
-   */
-  private async calculatePortfolioMetrics(
-    appuser: Appuser,
-    portfolioId: number,
-    tenantKey: number,
-    em: EntityManager,
-  ): Promise<{ costBasis: number; totalValue: number }> {
-    const { default: portfolioHoldingsService } = await import('./portfolio-holdings.service');
-    // Priced with the household's own overrides, like the backfilled days before it.
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, undefined, tenantKey, em);
-
-    const totalValue = holdings.reduce((sum, h) => sum + (h.currentValue || 0), 0);
-    const costBasis = holdings.reduce((sum, h) => sum + h.averageBuyPrice * h.quantity, 0);
-
-    return { costBasis, totalValue };
-  }
-
-  /**
-   * Writes today's snapshot of a portfolio from its current holdings: the nightly job's update.
+   * Writes today's snapshot of a portfolio, valued as a rebuild values it: the nightly job's update.
    *
    * Stale market prices are fetched first, outside any lock, so a slow provider never holds up
    * the portfolio's rebuilds. Then, like `backfillSnapshotsForPortfolio`, it takes the
@@ -492,47 +328,22 @@ class PortfolioSnapshotService {
       const today = startOfUtcDay(new Date());
       const portfolio = await this.getPortfolio(tx, portfolioId);
 
-      // Calculate metrics from holdings under the portfolio's cost basis method. Holdings are
-      // valued in the owner's currency, so these are the user-currency figures; the
-      // portfolio-currency ones are converted from them.
-      // Converting them again, portfolio to owner, counted a foreign-currency portfolio twice, and
-      // an exact-date rate lookup valued it at nothing on days without a rate.
-      const { costBasis: appuserCurrencyCostBasis, totalValue: appuserCurrencyTotalValue } = await this.calculatePortfolioMetrics(
-        portfolio.portfolioOwnerAppuserKey,
-        portfolioId,
-        portfolio.tenantKey.tenantKey,
-        tx,
-      );
-
-      const appuserCurrency = portfolio.portfolioOwnerAppuserKey.currencyKey;
-      const portfolioCurrency = portfolio.currencyKey;
-      const totalValue = await convertAtLatestRate(tx, appuserCurrencyTotalValue, appuserCurrency, portfolioCurrency, today, FEED_RATES_ONLY);
-      const costBasis = await convertAtLatestRate(tx, appuserCurrencyCostBasis, appuserCurrency, portfolioCurrency, today, FEED_RATES_ONLY);
+      const timeline = await this.loadTimeline(tx, portfolio, portfolio.portfolioOwnerAppuserKey.currencyKey);
+      const [valued] = await this.valueDays(tx, portfolio, timeline, today, today);
+      if (valued) await this.assertRatesLoaded(tx, portfolio, [valued]);
+      const isMarkedUnknown = !valued || (valued.isUnknown && await this.wasKnownBefore(tx, portfolio, timeline, today));
 
       // Read under the lock: a rebuild that went first may have replaced today's row.
-      let snapshot = await tx.findOne(PortfolioSnapshot, {
-        portfolioKey: { portfolioKey: portfolioId },
-        snapshotDate: today,
-      });
-
-      if (snapshot) {
-        snapshot.totalValue = totalValue ?? undefined;
-        snapshot.costBasis = costBasis ?? undefined;
-        snapshot.appuserCurrencyTotalValue = appuserCurrencyTotalValue;
-        snapshot.appuserCurrencyCostBasis = appuserCurrencyCostBasis;
-        snapshot.appuserCurrencyKey = appuserCurrency;
-      } else {
+      let snapshot = await tx.findOne(PortfolioSnapshot, { portfolioKey: { portfolioKey: portfolioId }, snapshotDate: today });
+      if (!snapshot) {
         snapshot = new PortfolioSnapshot();
         snapshot.portfolioKey = portfolio;
         snapshot.snapshotDate = today;
-        snapshot.totalValue = totalValue ?? undefined;
-        snapshot.costBasis = costBasis ?? undefined;
         snapshot.currencyKey = portfolio.currencyKey;
-        snapshot.appuserCurrencyTotalValue = appuserCurrencyTotalValue;
-        snapshot.appuserCurrencyCostBasis = appuserCurrencyCostBasis;
-        snapshot.appuserCurrencyKey = appuserCurrency;
         tx.persist(snapshot);
       }
+      snapshot.appuserCurrencyKey = portfolio.portfolioOwnerAppuserKey.currencyKey;
+      Object.assign(snapshot, isMarkedUnknown ? NO_FIGURES : valued.figures);
 
       await tx.flush();
       return snapshot;
@@ -557,30 +368,6 @@ class PortfolioSnapshotService {
 function addUtcDays(date: Date | string, days: number): Date {
   const utcDate = startOfUtcDay(date);
   return new Date(Date.UTC(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate() + days));
-}
-
-function isValidFeeExchangeRate(rate: unknown): rate is number {
-  return typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
-}
-
-/**
- * Relieves `quantity` from the lots at the running average of the open position, which the sale
- * leaves unchanged: scaling every lot's quantity and cost by the same factor keeps each lot's
- * cost per unit (and so the pool's average) constant. Only the totals are read afterwards.
- */
-function relieveAtAverageCost(lots: { quantity: number; totalCost: BigType }[], quantity: number): void {
-  const totalQuantity = lots.reduce((sum, lot) => sum + lot.quantity, 0);
-  if (totalQuantity <= 0) return;
-  const consumed = Math.min(Math.abs(quantity), totalQuantity);
-  if (consumed <= 0) return;
-  const factor = big(totalQuantity - consumed).div(big(totalQuantity));
-  for (const lot of lots) {
-    lot.quantity *= Number(factor.toString());
-    lot.totalCost = lot.totalCost.times(factor);
-  }
-  for (let index = lots.length - 1; index >= 0; index--) {
-    if ((lots[index]?.quantity ?? 0) <= 1e-12) lots.splice(index, 1);
-  }
 }
 
 function startOfUtcDay(date: Date | string): Date {

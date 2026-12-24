@@ -766,7 +766,7 @@ async function loadAccountBalancesAt(accounts: Account[], tenantKey: AppuserTena
 }
 
 /**
- * Each portfolio's latest snapshot holding a value on or before each point, keyed by point time
+ * Each portfolio's latest snapshot on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
  */
 function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
@@ -782,9 +782,9 @@ async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates
     { deletedAt: undefined, portfolioKey: { $in: portfolios }, snapshotDate: { $lt: nextUtcDay(lastPoint) } },
     { orderBy: [{ snapshotDate: 'ASC' }, { portfolioSnapshotKey: 'ASC' }], populate: ['appuserCurrencyKey', 'currencyKey'] },
   );
-  // A snapshot with no value at all says nothing about the portfolio; an older one stands in.
+  // A snapshot with no value at all says the portfolio's value is unknown from that day (nothing it
+  // still holds has a price): it supersedes the older ones, so a value sold since is not carried on.
   const snapshots = rows
-    .filter((row) => row.appuserCurrencyTotalValue != null || row.totalValue != null)
     .map((row) => ({ portfolioKey: row.portfolioKey.portfolioKey, time: new Date(row.snapshotDate).getTime(), value: storedSnapshotValue(row, ownerCurrency.get(row.portfolioKey.portfolioKey)) }));
 
   // One sweep: points and snapshots both run oldest first, each point keeping the newest so far.

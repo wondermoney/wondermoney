@@ -7,6 +7,7 @@ import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transactio
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { anyOf, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import type { Appuser } from '@entity/Appuser';
+import type { Portfolio } from '@entity/Portfolio';
 import { FEED_RATES_ONLY } from '@service/currency/exchange-rate';
 import { completenessFromCounts, currencyKeySql, loadDailyRates, type ReportCompleteness, type UnconvertedCount } from '@service/reports/report-currency';
 import logger from '@utils/logger';
@@ -632,6 +633,15 @@ class PortfolioHoldingsService {
     const validRows = transactionRows.filter((row) => !invalidKeys.has(getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key']))));
     const gaps = conversionGaps(validRows, this.buildTimelineFromRows(validRows, splitRows), costBasisMethod);
     return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), gaps, currency);
+  }
+
+  /**
+   * A portfolio's trades and splits as the holdings replay them, at amounts in `currency`. The
+   * daily history values each day from it, so it agrees with the holdings.
+   */
+  async getPortfolioTimeline(portfolio: Portfolio, currency: ViewerCurrency, em: EntityManager): Promise<HoldingTimelineItem[]> {
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(portfolio.portfolioOwnerAppuserKey.appuserKey, portfolio.portfolioKey, portfolio.tenantKey.tenantKey, em, currency);
+    return this.buildTimelineFromRows(transactionRows, splitRows);
   }
 
   private async getInvalidHoldings(appuserKey: number, currency: string, portfolioId?: number): Promise<PortfolioHolding[]> {
