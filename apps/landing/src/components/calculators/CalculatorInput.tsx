@@ -1,4 +1,4 @@
-import NumericInput from "./NumericInput";
+import NumericInput, { type NumericInputKind } from "./NumericInput";
 import { Field, fieldDescribedBy } from "@/components/ui/field";
 
 interface Props {
@@ -10,6 +10,8 @@ interface Props {
   min?: number;
   max?: number;
   step?: number;
+  /** What the field holds; it decides whether "1.500" is 1500 or 1.5 (`NumericInput`). */
+  kind?: NumericInputKind;
   suffix?: string;
   prefix?: string;
   helpText?: string;
@@ -25,6 +27,7 @@ export default function CalculatorInput({
   min,
   max,
   step = 1,
+  kind,
   suffix,
   prefix,
   helpText,
@@ -42,6 +45,7 @@ export default function CalculatorInput({
         min={min}
         max={max}
         step={step}
+        kind={kind}
         prefix={prefix}
         suffix={suffix}
         aria-invalid={error ? true : undefined}

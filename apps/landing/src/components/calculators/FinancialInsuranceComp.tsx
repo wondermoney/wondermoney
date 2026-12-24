@@ -96,6 +96,7 @@ function FinancialInsuranceComparison() {
           onChange={(value) => update("amount", value)}
           min={0}
           max={FINANCIAL_INSURANCE_MAX_AMOUNT}
+          kind="amount"
           step={500}
           prefix="€"
           error={amountError}

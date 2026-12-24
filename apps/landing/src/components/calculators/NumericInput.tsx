@@ -10,6 +10,15 @@ import {
   stepNumericValue,
 } from "@/lib/calculators/numericInput";
 
+/**
+ * What a number field holds, which decides how it reads one separator followed by exactly three
+ * digits ("1.500"):
+ * - `amount`: money. 1500.
+ * - `whole`: a quantity counted in whole units that can pass a thousand (km, kWh, cm³, a year). 1500.
+ * - `decimal`: a rate, a percentage, a price per unit, or a quantity with decimals. 1.5.
+ */
+export type NumericInputKind = "amount" | "whole" | "decimal";
+
 type Props = Omit<
   InputProps,
   "type" | "value" | "defaultValue" | "onChange" | "min" | "max" | "step" | "inputMode"
@@ -19,7 +28,10 @@ type Props = Omit<
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  /** How far the arrow keys move; it has no say in how the text is read. */
   step?: number;
+  /** `decimal` unless stated: every money field states `amount` (`amountFields.test.tsx`). */
+  kind?: NumericInputKind;
 };
 
 /**
@@ -29,8 +41,8 @@ type Props = Omit<
  *
  * It is a text input rather than type="number", so a comma works as the decimal separator and
  * no browser rewrites a partial entry; the arrow keys still step by `step` within min and max.
- * With a whole-number `step` the field reads "1,500" and "1.500" as 1500; with a fractional
- * one (a rate) they stay decimals (`parseNumericInput`).
+ * `kind` says what the field holds, and so whether "1,500" and "1.500" are 1500 or 1.5
+ * (`parseNumericInput`).
  *
  * It draws the shared `Input`, so `prefix`, `suffix` and `wrapperClassName` work as there, and
  * sets the figure in Geist Mono.
@@ -49,12 +61,13 @@ export default function NumericInput({
   min,
   max,
   step = 1,
+  kind = "decimal",
   onBlur,
   onKeyDown,
   className,
   ...rest
 }: Props) {
-  const parseOptions = { grouping: Number.isInteger(step) };
+  const parseOptions = { grouping: kind !== "decimal" };
   const [text, setText] = useState(() => formatNumericInput(value));
   // The number `text` stands for. When `value` moves away from it, the parent changed the
   // value itself and the field shows the new one.

@@ -729,6 +729,7 @@ function ElectricityTariffComparison({
                     onChange={(value) => update("bill", value)}
                     min={0}
                     max={COMPARATOR_LIMITS.maxMonthlyBill}
+                    kind="amount"
                     step={5}
                     prefix="€"
                     helpText={fromBill !== undefined ? t(k("help.billKwh"), { kwh: kwhText(fromBill) }) : undefined}
@@ -745,6 +746,7 @@ function ElectricityTariffComparison({
                     onChange={(value) => update("monthlyKwh", value)}
                     min={0}
                     max={COMPARATOR_LIMITS.maxMonthlyKwh}
+                    kind="whole"
                     step={10}
                     suffix="kWh"
                     error={errorOf("monthlyKwh")}
@@ -793,6 +795,7 @@ function ElectricityTariffComparison({
                   value={form.total}
                   onChange={(value) => update("total", value)}
                   min={0}
+                  kind="whole"
                   step={10}
                   suffix="kWh"
                   helpText={t(k("help.total"))}
@@ -810,6 +813,7 @@ function ElectricityTariffComparison({
                       value={form.periods[index]}
                       onChange={(value) => setListValue("periods", index, value)}
                       min={0}
+                      kind="whole"
                       step={10}
                       suffix="kWh"
                       error={errorOf(`period${index}`)}

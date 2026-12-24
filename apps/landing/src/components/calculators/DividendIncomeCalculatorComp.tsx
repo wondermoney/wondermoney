@@ -79,6 +79,7 @@ function DividendIncomeContent() {
             value={input[field]}
             onChange={(value) => edit({ ...input, [field]: value })}
             {...limits}
+            kind={currency ? "amount" : "decimal"}
             prefix={currency ? "€" : undefined}
             suffix={currency ? undefined : "%"}
             error={!calculation.ok && calculation.errors[field] ? copy(`errors.${field}`) : undefined}

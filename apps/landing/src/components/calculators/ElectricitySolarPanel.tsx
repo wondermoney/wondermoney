@@ -526,6 +526,7 @@ export function ElectricitySolarPanel({
               onChange={(value) => set("installationCost", value)}
               min={0}
               max={SOLAR_LIMITS.maxInstallationCost}
+              kind="amount"
               step={100}
               prefix="€"
               helpText={t(k("solar.installationCostHelp"))}

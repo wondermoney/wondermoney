@@ -54,6 +54,7 @@ function IndexProjectionContent() {
         onChange={(value) => setInput((current) => ({ ...current, [id]: value }))}
         min={min}
         max={max}
+        kind={units.prefix ? "amount" : "decimal"}
         step={step}
         helpText={t(`${key}.range`, { min: formatNumber(locale, min), max: formatNumber(locale, max) })}
         {...units}

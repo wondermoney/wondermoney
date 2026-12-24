@@ -93,6 +93,7 @@ function TermDepositCalculatorContent() {
             onChange={edit(setAmount)}
             min={0}
             max={TERM_DEPOSIT_LIMITS.maxAmount}
+            kind="amount"
             step={500}
             prefix={"€"}
             error={errorFor("amount")}

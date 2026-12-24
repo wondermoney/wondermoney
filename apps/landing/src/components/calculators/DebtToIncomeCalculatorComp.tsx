@@ -181,6 +181,7 @@ function DebtToIncomeCalculatorContent() {
               setMonthlyIncome(toAmount(value));
             }}
             min={0}
+            kind="amount"
             step={50}
             prefix={"€"}
             helpText={t(k("incomeHelp"))}
@@ -212,6 +213,7 @@ function DebtToIncomeCalculatorContent() {
                     />
                     <NumericInput
                       min={0}
+                      kind="amount"
                       step={10}
                       value={row.amount}
                       onChange={(value) => updateRow(row.id, { amount: toAmount(value) })}
@@ -295,6 +297,7 @@ function DebtToIncomeCalculatorContent() {
                   setChangeAmount(toAmount(value));
                 }}
                 min={0}
+                kind="amount"
                 step={10}
                 prefix={"€"}
               />
@@ -309,6 +312,7 @@ function DebtToIncomeCalculatorContent() {
                 setAddAmount(toAmount(value));
               }}
               min={0}
+              kind="amount"
               step={10}
               prefix={"€"}
             />

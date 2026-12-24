@@ -145,6 +145,7 @@ function Sp500HistoryCalculator() {
             onChange={(value) => update("initial", value)}
             min={0}
             max={SP500_HISTORY_LIMITS.maxAmount}
+            kind="amount"
             step={1000}
             prefix="$"
             helpText={t(k("help.initial"))}
@@ -157,6 +158,7 @@ function Sp500HistoryCalculator() {
             onChange={(value) => update("annualContribution", value)}
             min={0}
             max={SP500_HISTORY_LIMITS.maxAmount}
+            kind="amount"
             step={500}
             prefix="$"
             helpText={t(k("help.contribution"))}

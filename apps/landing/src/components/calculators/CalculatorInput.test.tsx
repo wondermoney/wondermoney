@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CalculatorInput from "./CalculatorInput";
+import type { NumericInputKind } from "./NumericInput";
 
 afterEach(cleanup);
 
@@ -17,6 +18,7 @@ type HarnessProps = {
   min?: number;
   max?: number;
   step?: number;
+  kind?: NumericInputKind;
 };
 
 /** A parent holding the value as a calculator does; `received` is every number it was given. */
@@ -186,18 +188,43 @@ describe("CalculatorInput", () => {
     expect(input.hasAttribute("aria-valuenow")).toBe(false);
   });
 
-  it.each(["1,500", "1.500"])("reads %s in an amount field as 1500", async (typed) => {
-    const { input, received, user } = setup({ initial: 0, step: 500 });
+  it.each([0.01, 1, 500])("reads a thousands separator in an amount field whatever its step (%d)", async (step) => {
+    for (const typed of ["1.500", "1,500", "1 500"]) {
+      const { input, received, user } = setup({ initial: 0, step, kind: "amount" });
+      await user.clear(input);
+      await user.type(input, typed);
+      expect(input.value).toBe(typed);
+      expect(received.at(-1)).toBe(1500);
+      await user.tab();
+      expect(input.value).toBe("1500");
+      cleanup();
+    }
+  });
+
+  it.each([
+    ["1,500.50", 1500.5, "1500.5"],
+    ["1.500,50", 1500.5, "1500,5"],
+    ["12.50", 12.5, "12.5"],
+    ["12,5", 12.5, "12,5"],
+  ])("keeps the decimals of %s in an amount field", async (typed, expected, tidied) => {
+    const { input, received, user } = setup({ initial: 0, step: 0.01, kind: "amount" });
     await user.clear(input);
     await user.type(input, typed);
     expect(input.value).toBe(typed);
-    expect(received.at(-1)).toBe(1500);
+    expect(received.at(-1)).toBe(expected);
     await user.tab();
-    expect(input.value).toBe("1500");
+    expect(input.value).toBe(tidied);
   });
 
-  it("reads 3,125 in a rate field as 3.125", async () => {
-    const { input, received, user } = setup({ initial: 7, step: 0.5 });
+  it("reads a thousands separator in a whole-number field", async () => {
+    const { input, received, user } = setup({ initial: 0, kind: "whole" });
+    await user.clear(input);
+    await user.type(input, "1.598");
+    expect(received.at(-1)).toBe(1598);
+  });
+
+  it.each([0.5, 1])("reads 3,125 as 3.125 in a field that says nothing, whatever its step (%d)", async (step) => {
+    const { input, received, user } = setup({ initial: 7, step });
     await user.clear(input);
     await user.type(input, "3,125");
     expect(input.value).toBe("3,125");
@@ -205,24 +232,12 @@ describe("CalculatorInput", () => {
   });
 
   it.each([
-    ["1,000.50", "1000.5"],
-    ["1.000,50", "1000,5"],
-  ])("types %s key by key as 1000.5", async (typed, tidied) => {
-    const { input, received, user } = setup({ initial: 0, step: 500 });
-    await user.clear(input);
-    await user.type(input, typed);
-    expect(input.value).toBe(typed);
-    expect(received.at(-1)).toBe(1000.5);
-    await user.tab();
-    expect(input.value).toBe(tidied);
-  });
-
-  it.each([
     ["€1500", 1500],
     ["1 500,00 €", 1500],
+    ["1.500 €", 1500],
     ["1.000,50", 1000.5],
   ])("takes the pasted %j", async (pasted, expected) => {
-    const { input, received, user } = setup({ initial: 0, step: 50 });
+    const { input, received, user } = setup({ initial: 0, step: 0.01, kind: "amount" });
     await user.clear(input);
     await user.paste(pasted);
     expect(received.at(-1)).toBe(expected);

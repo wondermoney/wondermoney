@@ -7,14 +7,14 @@
  * - With both marks, the last one is the decimal mark and the earlier ones group digits in
  *   threes: "1,000.50" and "1.000,50" are both 1000.5.
  * - The same mark more than once groups thousands: "1.000.000" is a million.
- * - One mark followed by exactly three digits groups thousands only in a whole-number field
- *   (`grouping`): "1,500" is 1500 as an amount but 1.5 as a rate, where "3,125" is 3.125%.
+ * - One mark followed by exactly three digits groups thousands only in a field that holds an
+ *   amount or a whole number (`grouping`): "1,500" is 1500 as an amount but 1.5 as a rate, where "3,125" is 3.125%.
  *   A leading zero ("0,500") always makes it a decimal.
  * Spaces are ignored, so "1 500" reads as 1500.
  */
 
 export type ParseOptions = {
-  /** True in a whole-number field, where "1,500" is more likely 1500 than 1.5. */
+  /** True in an amount or whole-number field, where "1,500" is more likely 1500 than 1.5. */
   grouping?: boolean;
 };
 
