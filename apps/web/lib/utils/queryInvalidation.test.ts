@@ -17,6 +17,7 @@ import {
   RECURRING_SCREENS,
   refetchedTwice,
   refetchesAfter,
+  RETYPED_SCREENS,
   type Screen,
   screensRefetchedBy,
   SPENDING_SCREENS,
@@ -30,6 +31,7 @@ import {
   invalidateCategories,
   invalidateNetWorth,
   invalidateRecurring,
+  invalidateRuleRun,
   invalidateSpendingTotals,
   invalidateTransactions,
 } from "./queryInvalidation";
@@ -69,14 +71,28 @@ test("invalidateSpendingTotals adds the reports and the budgets", async () => {
   );
 });
 
+test("a rule run refreshes what a category, a hidden row and a new name move, once", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateRuleRun(qc),
+    [
+      ...RETYPED_SCREENS,
+      "account",
+      "accounts",
+      "installmentPlans",
+      "loan",
+      "loanRepayments",
+    ],
+  );
+});
+
 test("invalidateAccounts refreshes the accounts, their forecast and bills calendar, and everything built from their rows", async () => {
   await assertRefreshesOnce((qc) => invalidateAccounts(qc), ACCOUNT_SCREENS);
 });
 
-test("invalidateCategories refreshes the category lists and every spending total, once", async () => {
+test("invalidateCategories refreshes the category lists, every spending total and the recurring items that name it, once", async () => {
   await assertRefreshesOnce(
     (qc) => invalidateCategories(qc),
-    [...SPENDING_SCREENS, "categories", "configs"],
+    [...SPENDING_SCREENS, "categories", "configs", "recurringItems"],
   );
 });
 
@@ -107,6 +123,10 @@ test("invalidateBudgets refreshes route-backed budget overview data", async () =
   assert.ok(
     refetched.includes("budgetsFull"),
     "budget edit/delete should invalidate the full budgets list used by overview rows",
+  );
+  assert.ok(
+    refetched.includes("insights"),
+    "Home's insights warn about the budget's pace",
   );
   assert.equal(
     refreshCount,

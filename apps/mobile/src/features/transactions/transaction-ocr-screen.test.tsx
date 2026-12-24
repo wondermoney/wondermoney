@@ -203,6 +203,19 @@ describe('TransactionOcrScreen', () => {
     expect(onBack).toHaveBeenCalled()
   })
 
+  it.each([
+    ['en', 'This receipt was already saved. If you changed anything since, edit the transaction.'],
+    ['es', 'Este recibo ya estaba guardado. Si has cambiado algo desde entonces, edita la transacción.'],
+    ['pt-PT', 'Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.'],
+    ['it', 'Questa ricevuta era già stata salvata. Se hai modificato qualcosa nel frattempo, modifica la transazione.'],
+  ])('says a receipt was already saved, and offers the same ways on: %s', async (language, message) => {
+    const onBack = jest.fn()
+    const { view } = await renderScreen({ phase: 'succeeded', alreadySaved: true }, { onBack }, language)
+    expect(view.getByRole('alert')).toHaveTextContent(message)
+    await fireEvent.press(view.getAllByRole('button').at(-2)!)
+    expect(onBack).toHaveBeenCalled()
+  })
+
   it('shows a scan failure reason and retries via onReset', async () => {
     const onReset = jest.fn()
     const { view } = await renderScreen({ phase: 'error', reason: 'network' }, { onReset })

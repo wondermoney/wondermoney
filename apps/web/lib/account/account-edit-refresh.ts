@@ -6,7 +6,7 @@ import { installmentPlansRootKey } from "@/lib/api/installment-plans/keys";
 import {
   invalidateAccounts,
   invalidateNetWorth,
-  invalidateSpendingTotals,
+  invalidateSpendingOwners,
 } from "@/lib/utils/queryInvalidation";
 
 /** What the account edit sheet saved, whether or not a later step failed. */
@@ -27,7 +27,7 @@ export interface AccountEditSaved {
  * One refresh for everything the account edit sheet saved, so no query is fetched twice:
  *
  * - sharing moves what every list, total and detail shows, so everything an account feeds;
- * - the joint flag moves who the spending belongs to, so every spending total (net worth too);
+ * - the joint flag moves who the spending belongs to, so every total read per member (net worth too);
  * - ownership moves each member's net worth, today and over time;
  * - anything else: the accounts list (name, card settings), this account and its statements (a
  *   card's cycle sets them), and Home's credit cards (a card's name and cycle show there);
@@ -63,7 +63,7 @@ export async function refreshAfterAccountEdit(
     qc.invalidateQueries({ queryKey: ["accounts"], exact: true }),
     qc.invalidateQueries({ queryKey: ["account", accountKey] }),
     spending
-      ? invalidateSpendingTotals(qc)
+      ? invalidateSpendingOwners(qc)
       : saved.ownership
         ? invalidateNetWorth(qc)
         : undefined,

@@ -1491,6 +1491,7 @@
     "confirm": "Confirm and record",
     "confirming": "Recording…",
     "succeeded": "Transaction recorded.",
+    "alreadySaved": "This receipt was already saved. If you changed anything since, edit the transaction.",
     "scanAnother": "Scan another receipt",
     "done": "Done",
     "tryAgain": "Try again",

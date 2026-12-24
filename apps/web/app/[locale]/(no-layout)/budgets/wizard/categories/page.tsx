@@ -53,6 +53,7 @@ import {
   getStarterSuggestionOccurrences,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
+import { invalidateBudgets } from "@/lib/utils/queryInvalidation";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -306,14 +307,7 @@ export default function CategoriesPage() {
       // table, so clicking Apply is what the user sees change.
       setBudgetRows(suggestedRows);
 
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey],
-        }),
-      ]).catch(() => undefined);
+      void invalidateBudgets(queryClient).catch(() => undefined);
 
       toast.success(t("budget-starter-profile-applied"));
     } catch (error) {
@@ -358,14 +352,7 @@ export default function CategoriesPage() {
       setBudgetRows(
         applyBudgetAmountSuggestionsToBudgetRows(currentBudgetRows, updates),
       );
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["budget-template-year-month", budgetKey, month, year],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["budget", budgetKey],
-        }),
-      ]).catch(() => undefined);
+      void invalidateBudgets(queryClient).catch(() => undefined);
       toast.success(t("budget-suggestions-applied"));
     } catch (error) {
       if (isDemoReadOnlyError(error)) {
@@ -388,6 +375,9 @@ export default function CategoriesPage() {
     // in-progress, resuming/duplicating it instead of starting clean.
     // Capture the id the redirect below needs before clearing state.
     const completedBudgetId = budgetId;
+    // The table saves each amount without a refresh, so the screens already
+    // open elsewhere (the budgets list, Home's insights) learn of them here.
+    void invalidateBudgets(queryClient).catch(() => undefined);
     leaveWizard();
     resetWizard();
 

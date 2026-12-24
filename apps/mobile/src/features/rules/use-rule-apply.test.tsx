@@ -15,10 +15,10 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 const affected = [
   ['transactions', 4, 'aggregate', {}], ['transactions', 4, 'review-summary'], ['account', 4, 7, 'credit-card-statements'],
   ['account-insights', 4, 'category-spending'], ['budgets', 'list', 4], ['budgets', 'month', 4, 1, 2026, 12],
-  ['recurring', 4, 'items'], ['reports', 4, 'spending-by-category'], ['insights', 4, 'current'],
+  ['recurring', 4, 'items'], ['reports', 4, 'spending-by-category'], ['insights', 4, 'current'], ['accounts', 4],
 ]
-// A rule sets what a row is, never its amount: no balance moves.
-const unaffected = [['accounts', 4], ['net-worth', 4], ['goals', 4], ['rules', 'read', 4], ['categories', 4], ['transactions', 3, 'aggregate', {}], ['insights', 3, 'current']]
+// A rule sets what a row is, never its amount: only the available balance moves, when it hides a pending row.
+const unaffected = [['net-worth', 4], ['goals', 4], ['rules', 'read', 4], ['categories', 4], ['transactions', 3, 'aggregate', {}], ['insights', 3, 'current']]
 
 async function runApply(status: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

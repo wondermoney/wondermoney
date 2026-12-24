@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { TransferEdit } from "@/lib/account/transaction-transfer";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+import { invalidateRetypedTransactions } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -58,7 +58,8 @@ export interface TransactionCategoryEditRequest {
 /**
  * One row's category, picked inline in a list. A new category moves the
  * row's place under a category filter, the review count, the category
- * totals, the reports and the budgets, so all of them are refetched.
+ * totals, the reports, the budgets, the bills and the expense groups, so all of
+ * them are refetched.
  */
 export const useEditTransactionCategory = () => {
   const queryClient = useQueryClient();
@@ -68,7 +69,7 @@ export const useEditTransactionCategory = () => {
       categoryKey,
     }: TransactionCategoryEditRequest) =>
       api.patch(`/v1/account/transaction/${transactionKey}`, { categoryKey }),
-    onSuccess: () => invalidateSpendingTotals(queryClient),
+    onSuccess: () => invalidateRetypedTransactions(queryClient),
   });
 };
 

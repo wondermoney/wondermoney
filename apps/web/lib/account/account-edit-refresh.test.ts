@@ -5,9 +5,9 @@ import { test } from "vitest";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
+  MEMBER_SPENDING_SCREENS,
   type Screen,
   screensRefetchedBy,
-  SPENDING_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import {
@@ -52,7 +52,7 @@ test("a new card cycle also refreshes the card's installments wherever they are 
   ]);
   await assertRefreshesOnce(
     { ...nothing, account: true, cardCycle: true, joint: true },
-    [...ROW, ...SPENDING_SCREENS, "netWorthHistory", ...INSTALLMENTS],
+    [...ROW, ...MEMBER_SPENDING_SCREENS, "netWorthHistory", ...INSTALLMENTS],
   );
 });
 
@@ -64,10 +64,10 @@ test("a failed save still refreshes the account, in case a step before it went t
   await assertRefreshesOnce(nothing, ROW);
 });
 
-test("the joint flag moves every spending total, net worth among them", async () => {
+test("the joint flag moves every total read per member, net worth among them, not Home's insights", async () => {
   await assertRefreshesOnce({ ...nothing, account: true, joint: true }, [
     ...ROW,
-    ...SPENDING_SCREENS,
+    ...MEMBER_SPENDING_SCREENS,
     "netWorthHistory",
   ]);
 });
@@ -87,7 +87,7 @@ test("ownership shares move net worth today and over time", async () => {
 test("the joint flag and ownership together refresh each screen once", async () => {
   await assertRefreshesOnce(
     { ...nothing, account: true, joint: true, ownership: true },
-    [...ROW, ...SPENDING_SCREENS],
+    [...ROW, ...MEMBER_SPENDING_SCREENS],
   );
 });
 

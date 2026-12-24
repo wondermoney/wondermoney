@@ -4,6 +4,8 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 
+import { expenseGroupKeys } from "@/lib/api/expense-group/keys";
+import { insightsKey } from "@/lib/api/insights/keys";
 import { installmentPlanKeys } from "@/lib/api/installment-plans/keys";
 import { loanKeys } from "@/lib/api/loan/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
@@ -71,6 +73,7 @@ export const SCREENS = {
   netWorth: ["net-worth"],
   netWorthHistory: reportsKeys.netWorthHistory({}),
   spendingReport: reportsKeys.spendingByCategory({}),
+  insights: insightsKey(),
   categories: ["categories"],
   configs: ["configs"],
   budgetsFull: ["budgets-full"],
@@ -87,6 +90,11 @@ export const SCREENS = {
   loan: loanKeys.detail(5),
   loanRepayments: loanKeys.repayments(5),
   loanRepaymentCandidates: loanKeys.repaymentCandidates(5),
+  manualAssets: ["manual-assets"],
+  manualAsset: ["manual-asset", 9],
+  expenseGroups: expenseGroupKeys.list(),
+  expenseGroupBalances: expenseGroupKeys.balances(2),
+  settlementSuggestions: expenseGroupKeys.suggestions(2, {}),
   portfolios: ["portfolios"],
   portfolio: ["portfolio", 3],
   portfolioDashboard: ["portfolio-dashboard", 3, "YTD"],
@@ -130,8 +138,8 @@ export const TRANSACTION_SCREENS: Screen[] = [
   "cardSummaries",
 ];
 
-/** What `invalidateSpendingTotals` refreshes: those, the reports and the budgets. */
-export const SPENDING_SCREENS: Screen[] = [
+/** What `invalidateSpendingOwners` refreshes: those, the reports and the budgets. */
+export const MEMBER_SPENDING_SCREENS: Screen[] = [
   ...TRANSACTION_SCREENS,
   "netWorthHistory",
   "spendingReport",
@@ -139,6 +147,12 @@ export const SPENDING_SCREENS: Screen[] = [
   "budget",
   "budgetForecast",
   "budgetMonth",
+];
+
+/** What `invalidateSpendingTotals` refreshes: those, and Home's insights. */
+export const SPENDING_SCREENS: Screen[] = [
+  ...MEMBER_SPENDING_SCREENS,
+  "insights",
 ];
 
 /** The recurring series and their projections, but the budget forecast. */
@@ -149,6 +163,12 @@ export const RECURRING_SCREENS: Screen[] = [
   "accountForecast",
 ];
 
+/** The rows offered to link: to a loan as a repayment, or to a group as a settlement. */
+export const LINK_CHOICE_SCREENS: Screen[] = [
+  "loanRepaymentCandidates",
+  "settlementSuggestions",
+];
+
 /** What `invalidateAccounts` refreshes. */
 export const ACCOUNT_SCREENS: Screen[] = [
   "account",
@@ -157,6 +177,7 @@ export const ACCOUNT_SCREENS: Screen[] = [
   "installmentPlans",
   ...RECURRING_SCREENS,
   ...SPENDING_SCREENS,
+  ...LINK_CHOICE_SCREENS,
 ];
 
 /** The loans list and overview, and loan 5 with its repayments and candidates. */
@@ -166,6 +187,46 @@ export const LOAN_SCREENS: Screen[] = [
   "loan",
   "loanRepayments",
   "loanRepaymentCandidates",
+];
+
+/** The expense groups, group 2's balances and the rows offered to settle up in it. */
+export const EXPENSE_GROUP_SCREENS: Screen[] = [
+  "expenseGroups",
+  "expenseGroupBalances",
+  "settlementSuggestions",
+];
+
+/** What `invalidateSplitTransactions` refreshes: a split set, changed or removed. */
+export const SPLIT_SCREENS: Screen[] = [
+  ...SPENDING_SCREENS,
+  ...RECURRING_SCREENS,
+  ...LINK_CHOICE_SCREENS,
+];
+
+/** What `invalidateRetypedTransactions` refreshes: a new category, or a transfer marked. */
+export const RETYPED_SCREENS: Screen[] = [
+  ...SPENDING_SCREENS,
+  ...RECURRING_SCREENS,
+  ...EXPENSE_GROUP_SCREENS,
+  "loanRepaymentCandidates",
+];
+
+/** What `invalidateHiddenTransactions` refreshes: rows hidden, or shown again. */
+export const HIDDEN_SCREENS: Screen[] = [
+  ...SPENDING_SCREENS,
+  "account",
+  "accounts",
+  "installmentPlans",
+  ...LINK_CHOICE_SCREENS,
+];
+
+/** What `invalidateMovedTransactions` refreshes: an amount or a date changed, or a delete. */
+export const MOVED_SCREENS: Screen[] = [
+  ...ACCOUNT_SCREENS,
+  ...LOAN_SCREENS,
+  "manualAssets",
+  "manualAsset",
+  ...EXPENSE_GROUP_SCREENS,
 ];
 
 /** The portfolios list and portfolio 3's page, with a holding's totals. */

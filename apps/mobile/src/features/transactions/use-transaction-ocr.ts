@@ -24,7 +24,7 @@ export type TransactionOcrPhase =
   | { phase: 'scanning' }
   | { phase: 'review'; scan: TransactionOcrScanDto; confirmError?: TransactionOcrFailure }
   | { phase: 'confirming'; scan: TransactionOcrScanDto }
-  | { phase: 'succeeded' }
+  | { phase: 'succeeded'; alreadySaved?: true }
   | { phase: 'error'; reason: TransactionOcrFailure }
 
 export type ConfirmTransactionOcrInput = Omit<ConfirmTransactionOcrDraft, 'transactionOcrImportId'>
@@ -43,6 +43,11 @@ function classifyFailure(error: unknown): TransactionOcrFailure {
   if (isChargedAmountRequired(error)) return 'charged-amount'
   return 'general'
 }
+
+/** A confirm that went through before but whose answer was lost: the transaction is already there. */
+const isAlreadyConfirmed = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 409 && error.serverCode === 'receipt_already_confirmed'
+)
 
 /**
  * Mirrors web's scan -> review -> confirm/reject flow (useCreateTransactionOcr ->
@@ -76,6 +81,12 @@ export function useTransactionOcr() {
     }
   }, [blockOnAccessError, runtime])
 
+  /** The receipt was saved by an earlier try: show the transaction it added instead of an error. */
+  const finishAlreadySaved = useCallback(() => {
+    refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+    setState({ phase: 'succeeded', alreadySaved: true })
+  }, [queryClient, runtime])
+
   const confirm = useCallback(async (input: ConfirmTransactionOcrInput) => {
     if (state.phase !== 'review') return
     const { scan: activeScan } = state
@@ -94,10 +105,11 @@ export function useTransactionOcr() {
       })
       setState({ phase: 'succeeded' })
     } catch (error) {
+      if (isAlreadyConfirmed(error)) return finishAlreadySaved()
       blockOnAccessError(error)
       setState({ phase: 'review', scan: activeScan, confirmError: classifyFailure(error) })
     }
-  }, [blockOnAccessError, queryClient, runtime, state])
+  }, [blockOnAccessError, finishAlreadySaved, queryClient, runtime, state])
 
   const reject = useCallback(async (): Promise<'success' | TransactionOcrFailure> => {
     if (state.phase !== 'review') return 'general'
@@ -106,10 +118,14 @@ export function useTransactionOcr() {
       setState({ phase: 'idle' })
       return 'success'
     } catch (error) {
+      if (isAlreadyConfirmed(error)) {
+        finishAlreadySaved()
+        return 'success'
+      }
       blockOnAccessError(error)
       return classifyFailure(error)
     }
-  }, [blockOnAccessError, runtime, state])
+  }, [blockOnAccessError, finishAlreadySaved, runtime, state])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 

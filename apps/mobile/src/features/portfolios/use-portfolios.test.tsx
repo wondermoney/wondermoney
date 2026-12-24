@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
 import { createPortfolioTopMoversEndpoint } from './portfolios-contract'
 import { portfolioTopMoversKey } from './query-keys'
@@ -40,7 +41,7 @@ describe('portfolio query hooks', () => {
     await waitFor(() => expect(hook.result.current.data).toBeDefined())
     expect(mockRead).toHaveBeenCalledTimes(2)
     expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path).sort()).toEqual(['/v1/portfolio', '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness'])
-    for (const query of client.getQueryCache().getAll()) expect(query.options).toMatchObject({ refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
+    for (const query of client.getQueryCache().getAll()) expect(query.options).toMatchObject({ refetchOnMount: refetchOnMountWhenInvalidated, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
     await hook.rerender({})
     expect(mockRead).toHaveBeenCalledTimes(2)
     expect(mockWrite).not.toHaveBeenCalled()

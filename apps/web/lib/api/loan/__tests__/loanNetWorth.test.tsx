@@ -113,6 +113,8 @@ test("every loan change refreshes net worth today and the chart's history", asyn
 });
 
 const NET_WORTH: Screen[] = ["netWorth", "netWorthHistory"];
+/** A loan's balance is the debt of the asset it is secured against. */
+const ASSETS: Screen[] = ["manualAssets", "manualAsset"];
 
 test("creating a loan refreshes the loans list and overview and net worth, each once", async () => {
   mockApi();
@@ -122,7 +124,7 @@ test("creating a loan refreshes the loans list and overview and net worth, each 
   assert.deepEqual(twice, []);
   assert.deepEqual(
     refetched,
-    inScreenOrder([...NET_WORTH, "loans", "loansOverview"]),
+    inScreenOrder([...NET_WORTH, ...ASSETS, "loans", "loansOverview"]),
   );
 });
 
@@ -135,7 +137,7 @@ test("a change to a loan refreshes the list, the overview and everything on its 
     assert.deepEqual(twice, [], `${name}: fetched twice`);
     assert.deepEqual(
       refetched,
-      inScreenOrder([...NET_WORTH, ...LOAN_SCREENS]),
+      inScreenOrder([...NET_WORTH, ...ASSETS, ...LOAN_SCREENS]),
       name,
     );
   }
@@ -146,6 +148,6 @@ test("repayment allocations refresh transaction rows, spending reports and budge
   for (const [name, run] of REPAYMENT_CHANGES) {
     const { refetched, twice } = await screensRefetchedBy(run);
     assert.deepEqual(twice, [], name);
-    assert.deepEqual(refetched, inScreenOrder([...SPENDING_SCREENS, ...LOAN_SCREENS]), name);
+    assert.deepEqual(refetched, inScreenOrder([...SPENDING_SCREENS, ...ASSETS, ...LOAN_SCREENS]), name);
   }
 });
