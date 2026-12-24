@@ -1,3 +1,4 @@
+import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -205,7 +206,7 @@ const ZERO_TOLERANCE = 1e-6
  * base of zero or less (a carried overspend past the plan) gives no share, or one whose sign
  * contradicts the amount.
  */
-const shareOf = (value: number, base: number): number | null => (base > ZERO_TOLERANCE ? value / base : null)
+export const shareOf = (value: number, base: number): number | null => (base > ZERO_TOLERANCE ? value / base : null)
 
 export const formatPercent = (value: number, locale: string) => {
   try {
@@ -322,7 +323,7 @@ export function BudgetOverviewTable({ rows, currency, locale }: {
         </View>
       </View>
       {rows.map((row) => {
-        const remaining = row.budgeted - row.spent
+        const remaining = zeroIfUnshown(row.budgeted - row.spent, currency)
         const share = shareOf(remaining, row.budgeted)
         return (
           <View

@@ -196,7 +196,7 @@ export default function BudgetMonthClient({
           planned={totalPlanned ?? 0}
           available={totalAvailable ?? 0}
           spent={totalSpent ?? 0}
-          overPlanCount={data ? overPlanLines(data).length : 0}
+          overPlanCount={data ? overPlanLines(data, budgetCategoriesData.budget.currencyCode).length : 0}
           currency={budgetCategoriesData.budget.currencyCode}
         />
         <UnconvertedAmountsNotice

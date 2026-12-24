@@ -1,4 +1,5 @@
 import { evaluateAmountExpression } from "@wondermoney/shared/amount-expression";
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import { parseDecimal } from "@wondermoney/shared/decimal";
 
 import { formatWireDecimalInput } from "@/lib/utils/number";
@@ -14,14 +15,18 @@ import { formatWireDecimalInput } from "@/lib/utils/number";
  *
  * Lines are typed as magnitudes: a line of a -100 purchase is entered as "60", and every line
  * takes the transaction's sign, which the API requires anyway. A line may also be typed as a
- * percentage of the transaction ("25%"), worked out to the cent.
+ * percentage of the transaction ("25%"), worked out to the currency's decimals.
  */
 
 /** The API stores line amounts with four decimals. */
 export const SPLIT_AMOUNT_DECIMALS = 4;
 const UNIT = 10n ** BigInt(SPLIT_AMOUNT_DECIMALS);
-/** One cent in units: even splits and percentages round to cents. */
-const CENT = UNIT / 100n;
+/**
+ * The currency's smallest amount in units (a cent, a whole yen, a fils): even splits and
+ * percentages round to it, so the figures shown are the figures saved.
+ */
+const smallestAmount = (currency: string) =>
+  10n ** BigInt(SPLIT_AMOUNT_DECIMALS - currencyDecimals(currency));
 
 export interface SplitDraftLine {
   /** Stable key for React while the user adds and removes lines. */
@@ -100,9 +105,9 @@ export function formatUnitsForInput(units: bigint, locale: string): string {
   return formatWireDecimalInput(unitsToDecimal(abs(units)), locale);
 }
 
-/** Rounds a non-negative units value to the nearest cent, halves up. */
-function roundToCent(units: bigint): bigint {
-  return ((units + CENT / 2n) / CENT) * CENT;
+/** Rounds a non-negative units value to the nearest multiple of `step`, halves up. */
+function roundToStep(units: bigint, step: bigint): bigint {
+  return ((units + step / 2n) / step) * step;
 }
 
 /**
@@ -116,12 +121,13 @@ function expressionAsDecimal(input: string, locale: string): string | null {
 
 /**
  * Reads one line as typed. Blank is no amount yet (not an error until saving); a percentage is
- * a share of `totalUnits`, rounded to the cent. The result carries the transaction's sign.
+ * a share of `totalUnits`, rounded to `currency`'s decimals. The result carries the transaction's sign.
  */
 export function parseSplitLineAmount(
   input: string,
   totalUnits: bigint,
   locale: string,
+  currency: string,
 ): SplitLineResult {
   const text = input.trim();
   if (text === "") return { units: null, error: null };
@@ -137,7 +143,10 @@ export function parseSplitLineAmount(
     const share = decimalToUnits(parsed.replace(/^-/, ""));
     if (share === null) return { units: null, error: "invalid" };
     // share is the percentage in units (25% → 250000), so total * share / (100 * UNIT).
-    magnitude = roundToCent((abs(totalUnits) * share) / (100n * UNIT));
+    magnitude = roundToStep(
+      (abs(totalUnits) * share) / (100n * UNIT),
+      smallestAmount(currency),
+    );
   } else {
     magnitude = decimalToUnits(parsed.replace(/^-/, ""));
     if (magnitude === null) return { units: null, error: "too-precise" };
@@ -151,9 +160,10 @@ export function summarizeSplit(
   lines: SplitDraftLine[],
   totalUnits: bigint,
   locale: string,
+  currency: string,
 ): SplitSummary {
   const results = lines.map((line) =>
-    parseSplitLineAmount(line.amount, totalUnits, locale),
+    parseSplitLineAmount(line.amount, totalUnits, locale, currency),
   );
   const assignedUnits = results.reduce(
     (sum, line) => sum + (line.units ?? 0n),
@@ -175,21 +185,26 @@ export function summarizeSplit(
 }
 
 /**
- * `totalUnits` shared over `count` lines in whole cents; the leftover cents go one each to the
- * first lines, and anything below a cent (a four-decimal total) to the first line, so the lines
- * always add up exactly.
+ * `totalUnits` shared over `count` lines in `currency`'s smallest amount (cents, whole yen); the
+ * leftover ones go one each to the first lines, and anything below it (a four-decimal total) to the
+ * first line, so the lines always add up exactly.
  */
-export function splitEvenly(totalUnits: bigint, count: number): bigint[] {
+export function splitEvenly(
+  totalUnits: bigint,
+  count: number,
+  currency: string,
+): bigint[] {
   if (count < 1) return [];
   const n = BigInt(count);
   const magnitude = abs(totalUnits);
-  const cents = magnitude / CENT;
-  const subCent = magnitude % CENT;
-  const base = cents / n;
-  const extra = cents % n;
+  const step = smallestAmount(currency);
+  const steps = magnitude / step;
+  const rest = magnitude % step;
+  const base = steps / n;
+  const extra = steps % n;
   return Array.from({ length: count }, (_, index) => {
-    const lineCents = base + (BigInt(index) < extra ? 1n : 0n);
-    const units = lineCents * CENT + (index === 0 ? subCent : 0n);
+    const lineSteps = base + (BigInt(index) < extra ? 1n : 0n);
+    const units = lineSteps * step + (index === 0 ? rest : 0n);
     return sign(totalUnits) * units;
   });
 }

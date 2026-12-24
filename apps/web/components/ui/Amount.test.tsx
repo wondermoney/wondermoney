@@ -211,3 +211,10 @@ test("a caller that asks for more or fewer decimals still gets them", () => {
   assert.equal(digits(0, "EUR"), "€1,235");
   assert.equal(digits(0, "KWD"), "KWD 1,235");
 });
+
+test("decimals follow ISO 4217, not what the runtime's Intl shows", () => {
+  assert.match(
+    renderAmount({ value: 1250.5, currency: "HUF" }).textContent ?? "",
+    /1,250\.50/,
+  );
+});

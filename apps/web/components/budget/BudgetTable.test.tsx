@@ -128,3 +128,11 @@ test("a category spent to the cent keeps its real 0%", () => {
   assert.ok(percentages().includes("0%"));
   assert.equal(screen.queryAllByText("—").length, 0);
 });
+
+test("a line spent exactly to its plan has nothing left and is not over budget", () => {
+  renderTable([child({ budgeted: 0.3, spent: 0.1 + 0.2 })]);
+
+  assert.equal(screen.queryAllByText(commonMessages["over-budget"]).length, 0);
+  assert.ok(percentages().includes("0%"));
+  assert.equal(percentages().filter((text) => /^[−-]/.test(text ?? "")).length, 0);
+});

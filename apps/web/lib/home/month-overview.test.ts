@@ -75,7 +75,7 @@ const october: BudgetRow[] = [
 /* ---------- left to spend ---------- */
 
 test("left to spend is what the month plans minus what it has spent", () => {
-  const summary = monthSummary([row(1, "A", 100, 30), row(2, "B", 50, 5)]);
+  const summary = monthSummary([row(1, "A", 100, 30), row(2, "B", 50, 5)], "EUR");
 
   close(summary.planned, 150, "planned");
   close(summary.spent, 35, "spent");
@@ -84,7 +84,7 @@ test("left to spend is what the month plans minus what it has spent", () => {
 });
 
 test("left to spend goes negative, and says so, once spending passes the plan", () => {
-  const summary = monthSummary([row(1, "A", 100, 130.5)]);
+  const summary = monthSummary([row(1, "A", 100, 130.5)], "EUR");
 
   close(summary.left, -30.5, "left");
   assert.equal(summary.isOverspent, true);
@@ -95,13 +95,13 @@ test("a parent's plan is what its children plan per month, as on the budget scre
   const yearly = { ...sub(2, "VEHICLE_INSURANCE", 600, 0), recurrency: 1 };
   const summary = monthSummary([
     row(1, "TRANSPORTATION", 680, 0, [yearly, sub(3, "FUEL", 80, 0)]),
-  ]);
+  ], "EUR");
 
   close(summary.planned, 130, "planned");
 });
 
 test("a month with no categories plans and spends nothing", () => {
-  const summary = monthSummary([]);
+  const summary = monthSummary([], "EUR");
 
   assert.deepEqual(
     { planned: summary.planned, spent: summary.spent, left: summary.left },
@@ -146,7 +146,7 @@ test("spending with no plan is drawn entirely as overspend", () => {
 /* ---------- over-plan detection ---------- */
 
 test("over-plan lists the most specific lines that spent past their plan, worst first", () => {
-  const lines = overPlanLines(october);
+  const lines = overPlanLines(october, "EUR");
 
   assert.deepEqual(
     lines.map((line) => [line.name, line.parentName]),
@@ -164,7 +164,7 @@ test("a parent over plan is listed itself when none of its children are", () => 
   // Spending booked to the parent category directly, not to any child.
   const lines = overPlanLines([
     row(4, "TRANSPORTATION", 100, 140, [sub(20, "FUEL", 100, 60)]),
-  ]);
+  ], "EUR");
 
   assert.deepEqual(
     lines.map((line) => [line.name, line.parentName]),
@@ -174,12 +174,12 @@ test("a parent over plan is listed itself when none of its children are", () => 
 });
 
 test("a fraction of a cent past the plan is not over plan", () => {
-  assert.deepEqual(overPlanLines([row(1, "FOOD", 100, 100.004)]), []);
-  assert.equal(overPlanLines([row(1, "FOOD", 100, 100.01)]).length, 1);
+  assert.deepEqual(overPlanLines([row(1, "FOOD", 100, 100.004)], "EUR"), []);
+  assert.equal(overPlanLines([row(1, "FOOD", 100, 100.01)], "EUR").length, 1);
 });
 
 test("a standalone category with spending but no plan is over plan by all of it", () => {
-  const lines = overPlanLines([row(9, "MyCustomCategory", 0, 12)]);
+  const lines = overPlanLines([row(9, "MyCustomCategory", 0, 12)], "EUR");
 
   assert.equal(lines.length, 1);
   close(lines[0].over, 12, "over");
@@ -516,7 +516,7 @@ test("next loan payments are the active loans' upcoming dates, soonest first", (
 test("a yearly subcategory is over plan against its monthly share, not its yearly sum", () => {
   // €600 a year plans €50 a month; €60 spent this month is €10 over.
   const yearly = { ...sub(22, "VEHICLE_INSURANCE", 600, 60), recurrency: 1 };
-  const lines = overPlanLines([row(4, "TRANSPORTATION", 50, 60, [yearly])]);
+  const lines = overPlanLines([row(4, "TRANSPORTATION", 50, 60, [yearly])], "EUR");
 
   assert.equal(lines.length, 1);
   assert.equal(lines[0].name, "VEHICLE_INSURANCE");
@@ -602,10 +602,10 @@ test("a carry from last month moves what is left and what counts as over plan", 
   // Groceries spent past its plan but within plan plus surplus; cafes stayed
   // under plan but past what the carried overspend left.
   assert.deepEqual(
-    overPlanLines(rows).map((line) => [line.name, line.over]),
+    overPlanLines(rows, "EUR").map((line) => [line.name, line.over]),
     [["CAFE_RESTAURANTS_BARS", 15]],
   );
-  const summary = monthSummary(rows);
+  const summary = monthSummary(rows, "EUR");
   close(summary.planned, 150, "planned");
   close(summary.left, 5, "left");
 });

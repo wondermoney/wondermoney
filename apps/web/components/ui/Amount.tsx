@@ -1,12 +1,12 @@
 "use client";
 
+import { currencyFractionDigits } from "@wondermoney/shared/budget-recurrence";
 import { useLocale, useTranslations } from "next-intl";
 
 import { maskMoneyParts } from "@/lib/privacy/mask";
 import { usePrivacyMode } from "@/lib/privacy/usePrivacyMode";
 import { cn } from "@/lib/utils";
 import {
-  amountDecimals,
   FINANCIAL_VALUE_LAYOUT,
   getAmountClassName,
   getDeltaClassName,
@@ -136,23 +136,22 @@ export function Amount({
     );
   }
 
-  const ownDigits = amountDecimals(currency);
-  const fractionDigits = amountDecimals(currency, {
+  const digits = currencyFractionDigits(currency, {
     minimumFractionDigits,
     maximumFractionDigits,
   });
   // A zero shown with a minus ("−€0.00") reads as money out: a negated 0, or an
   // amount smaller than the last digit shown, displays as an unsigned zero.
   const shown =
-    Math.round(Math.abs(value) * 10 ** fractionDigits) === 0 ? 0 : value;
+    Math.round(Math.abs(value) * 10 ** digits.maximumFractionDigits) === 0
+      ? 0
+      : value;
 
   const parts = new Intl.NumberFormat(locale, {
     ...(isCurrencyCode(currency)
       ? { style: "currency" as const, currency }
       : { style: "decimal" as const }),
-    minimumFractionDigits:
-      minimumFractionDigits ?? Math.min(ownDigits, fractionDigits),
-    maximumFractionDigits: fractionDigits,
+    ...digits,
     signDisplay: signed ? ("exceptZero" as const) : ("auto" as const),
   }).formatToParts(shown);
 

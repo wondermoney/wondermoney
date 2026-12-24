@@ -1,5 +1,6 @@
 "use client";
 
+import { isOverPlan } from "@wondermoney/shared/budget-recurrence";
 import { MoreHorizontal, Pencil, Trash } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -125,7 +126,11 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           totalSpent,
           totalBudgeted: totalPlanned,
           progress,
-          isOverBudget: totalSpent > totalAvailable,
+          isOverBudget: isOverPlan(
+            totalSpent,
+            totalAvailable,
+            budget.currencyCode,
+          ),
         };
       }),
     [budgets],
@@ -312,6 +317,27 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             );
           }
 
+          // A carried overspend used the plan up: there is no share to print,
+          // so the words take its place under a full bar.
+          if (progress === null && isOverBudget) {
+            return (
+              <div className="flex flex-col gap-1">
+                <Progress
+                  aria-hidden="true"
+                  value={100}
+                  className="h-2 rounded"
+                  indicatorClassName="bg-destructive"
+                />
+                <Text
+                  variant="smallText"
+                  className="text-destructive-text block whitespace-nowrap"
+                >
+                  {t("over-budget")}
+                </Text>
+              </div>
+            );
+          }
+
           if (totalSpent === 0) {
             return (
               <Text
@@ -323,10 +349,11 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
             );
           }
 
-          // With nothing left to spend by a carried overspend there is no
-          // share to print, only a full bar and the words.
-          const progressCapped =
-            progress === null ? 100 : Math.min(progress * 100, 100);
+          // Empty for a net refund, also when there is no share to print.
+          const progressCapped = Math.min(
+            Math.max((progress ?? 0) * 100, 0),
+            100,
+          );
           return (
             <div className="flex items-center gap-2">
               {/* The bar restates the percentage beside it, so it is hidden

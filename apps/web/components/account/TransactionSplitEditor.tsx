@@ -26,7 +26,7 @@ export const MAX_SPLIT_LINES = 50;
 export interface TransactionSplitEditorProps {
   lines: SplitDraftLine[];
   onLinesChange: (lines: SplitDraftLine[]) => void;
-  /** `summarizeSplit(lines, totalUnits, locale)`, computed by the owner, which gates saving. */
+  /** `summarizeSplit(lines, totalUnits, locale, currency)`, computed by the owner, which gates saving. */
   summary: SplitSummary;
   /** The transaction's amount in its settlement currency, in 0.0001 units, signed. */
   totalUnits: bigint;
@@ -67,7 +67,7 @@ export function TransactionSplitEditor({
     ]);
 
   const evenly = () => {
-    const amounts = splitEvenly(totalUnits, lines.length);
+    const amounts = splitEvenly(totalUnits, lines.length, currency);
     onLinesChange(
       lines.map((line, i) => ({
         ...line,

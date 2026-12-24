@@ -1,5 +1,6 @@
 "use client";
 
+import { zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
 import { useTranslations } from "next-intl";
 
 import { Amount } from "@/components/ui/Amount";
@@ -28,7 +29,7 @@ export function BudgetMonthLead({
   currency: SupportedCurrencyCodes;
 }) {
   const t = useTranslations("budgetPage");
-  const left = available - spent;
+  const left = zeroIfUnshown(available - spent, currency);
   const overspent = left < 0;
   const cell =
     "border-border min-w-0 sm:border-l sm:px-6 sm:first:border-l-0 sm:first:pl-0";

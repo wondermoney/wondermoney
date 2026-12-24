@@ -1,4 +1,4 @@
-import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
+import { currencyFractionDigits } from "@wondermoney/shared/budget-recurrence";
 
 export const isCurrencyCode = (
   currency: string | null | undefined,
@@ -17,11 +17,7 @@ export const amountDecimals = (
     "minimumFractionDigits" | "maximumFractionDigits"
   > = {},
 ) =>
-  options.maximumFractionDigits ??
-  Math.max(
-    isCurrencyCode(currency) ? currencyDecimals(currency) : 2,
-    options.minimumFractionDigits ?? 0,
-  );
+  currencyFractionDigits(currency, options).maximumFractionDigits;
 
 export const normalizeFinancialLocale = (locale?: string) =>
   locale === "pt" ? "pt-PT" : locale;
@@ -111,7 +107,11 @@ const formatCurrencyValue = (
     notation: "standard",
     currency,
     ...options,
-    maximumFractionDigits: amountDecimals(currency, options),
+    // Both digits are given, so server and browser agree whatever their Intl
+    // says. A compact figure keeps no trailing zeros: "€12K", not "€12.0K".
+    ...(options?.notation === "compact"
+      ? { maximumFractionDigits: amountDecimals(currency, options) }
+      : currencyFractionDigits(currency, options)),
   }).format(val);
 };
 

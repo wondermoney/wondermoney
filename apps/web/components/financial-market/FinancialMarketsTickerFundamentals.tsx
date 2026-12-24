@@ -211,9 +211,17 @@ const FinancialMarketsTickerFundamentals: React.FC<
           value={
             quote.yearLow != null && quote.yearHigh != null ? (
               <>
-                <Amount value={quote.yearLow} currency={currency} />
+                <Amount
+                  value={quote.yearLow}
+                  currency={currency}
+                  {...unitPriceDigits(quote.yearLow, currency)}
+                />
                 {" – "}
-                <Amount value={quote.yearHigh} currency={currency} />
+                <Amount
+                  value={quote.yearHigh}
+                  currency={currency}
+                  {...unitPriceDigits(quote.yearHigh, currency)}
+                />
               </>
             ) : (
               "-"

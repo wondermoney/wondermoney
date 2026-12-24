@@ -1,5 +1,6 @@
 "use client";
 
+import { zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
 import { useTranslations } from "next-intl";
 import { CSSProperties } from "react";
 
@@ -95,7 +96,11 @@ const BudgetOverviewTable: React.FC<BudgetOverviewTableProps> = ({
           <Amount value={getValue()} currency={currency} />
           {row.original.remainingPercentage === null
             ? null
-            : ` (${formatPercentage(row.original.remainingPercentage)})`}
+            : ` (${formatPercentage(
+                zeroIfUnshown(getValue(), currency) === 0
+                  ? 0
+                  : row.original.remainingPercentage,
+              )})`}
         </CellNumeric>
       ),
     }),

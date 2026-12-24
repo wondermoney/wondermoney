@@ -96,3 +96,18 @@ test("a unit price keeps decimals its currency does not have", () => {
   assert.equal(price(12.5, "EUR"), "€12.50");
   assert.equal(price(0.000012, "JPY"), "¥0.000012");
 });
+
+test("decimals follow ISO 4217, not what the runtime's Intl shows", () => {
+  const format = (value: number, currency: string, options?: Intl.NumberFormatOptions) =>
+    plain(formatCurrencyForLocale(value, currency, "en", options));
+
+  assert.equal(format(1250.5, "HUF"), "HUF 1,250.50");
+  assert.equal(format(1250, "COP"), "COP 1,250.00");
+  assert.equal(format(1.2345, "IQD"), "IQD 1.235");
+  assert.equal(format(1250.5, "HUF", { maximumFractionDigits: 0 }), "HUF 1,251");
+  assert.equal(format(12000, "HUF", { maximumFractionDigits: 1, notation: "compact" }), "HUF 12K");
+  assert.match(
+    formatCurrencyForScreenReader(1250.5, "HUF", "en"),
+    /1,250\.50/,
+  );
+});

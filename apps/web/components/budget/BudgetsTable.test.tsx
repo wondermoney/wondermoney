@@ -70,10 +70,45 @@ test("a budget's progress is its spending against plan plus carry", () => {
   assert.match(renderBudget(70, 100, 40), /50%/);
 });
 
-test("a plan used up by a carried overspend is over budget, with no percentage", () => {
-  const row = renderBudget(40, 100, -150);
+const barTransform = () =>
+  (
+    document.querySelector('[data-slot="progress-indicator"]') ??
+    document.querySelector('[role="progressbar"] > *, [aria-hidden="true"] > *')
+  )?.getAttribute("style") ?? "";
 
-  assert.doesNotMatch(row, /%/);
+/** The over-budget words, when anyone can see them. */
+const visibleOverBudget = () =>
+  screen
+    .queryAllByText(commonMessages["over-budget"])
+    .filter((element) => !element.classList.contains("sr-only")).length;
+
+test.each([
+  ["with spending", 40],
+  ["before any spending", 0],
+])(
+  "a plan used up by a carried overspend says over budget in words, %s",
+  (_label, spent) => {
+    const row = renderBudget(spent, 100, -150);
+
+    assert.doesNotMatch(row, /%/);
+    assert.equal(visibleOverBudget(), 1);
+    assert.match(barTransform(), /translateX\(-?0%\)/);
+  },
+);
+
+test("with nothing available, a net refund within the limit leaves the bar empty", () => {
+  const row = renderBudget(-60, 100, -150);
+
   assert.match(row, /—/);
-  assert.match(row, new RegExp(commonMessages["over-budget"]));
+  assert.doesNotMatch(row, new RegExp(commonMessages["over-budget"]));
+  assert.match(barTransform(), /translateX\(-100%\)/);
+});
+
+test("a budget spent exactly to its plan is not over it", () => {
+  const spent = 0.1 + 0.2;
+  assert.ok(spent > 0.3);
+  const row = renderBudget(spent, 0.3, 0);
+
+  assert.match(row, /100%/);
+  assert.doesNotMatch(row, new RegExp(commonMessages["over-budget"]));
 });

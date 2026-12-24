@@ -282,3 +282,47 @@ test("a transaction shared in a group offers no split editing: its shares are th
   assert.ok(screen.getByText("Groceries"));
   assert.equal((save() as HTMLButtonElement).disabled, true);
 });
+
+test("a percentage of a yen purchase leaves a remainder that can be typed as shown", async () => {
+  const user = userEvent.setup();
+  renderField(
+    purchase({
+      settlementAmount: -1010,
+      settlementCurrencyKey: { code: "JPY" } as Transaction["settlementCurrencyKey"],
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  await user.clear(amountInput(1));
+  await user.type(amountInput(1), "33%");
+  await user.tab();
+
+  assert.equal(amountInput(1).value, "333");
+  assert.match(remainder().textContent ?? "", /677/);
+
+  await user.type(amountInput(2), "677");
+  assert.match(remainder().textContent ?? "", /Fully assigned/);
+  assert.equal((save() as HTMLButtonElement).disabled, false);
+});
+
+test("a yen split saved with decimals opens with its own figures and nothing to save", () => {
+  const saved = (amount: number, position: number) => ({
+    transactionSplitKey: position + 1,
+    amount,
+    appuserAmount: amount,
+    category: null,
+    notes: null,
+    position,
+  });
+  renderField(
+    purchase({
+      settlementAmount: -1010,
+      settlementCurrencyKey: { code: "JPY" } as Transaction["settlementCurrencyKey"],
+      splits: [saved(-333.3, 0), saved(-676.7, 1)] as Transaction["splits"],
+    }),
+  );
+
+  assert.equal(amountInput(1).value, "333.3");
+  assert.equal(amountInput(2).value, "676.7");
+  assert.match(remainder().textContent ?? "", /Fully assigned/);
+  assert.equal((save() as HTMLButtonElement).disabled, true);
+});

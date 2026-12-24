@@ -43,11 +43,11 @@ describe("parseSplitLineAmount", () => {
   const total = units("-100");
 
   test("takes the transaction's sign from a typed magnitude", () => {
-    assert.deepEqual(parseSplitLineAmount("60", total, "en"), {
+    assert.deepEqual(parseSplitLineAmount("60", total, "en", "EUR"), {
       units: units("-60"),
       error: null,
     });
-    assert.deepEqual(parseSplitLineAmount("40", units("100"), "en"), {
+    assert.deepEqual(parseSplitLineAmount("40", units("100"), "en", "EUR"), {
       units: units("40"),
       error: null,
     });
@@ -55,55 +55,55 @@ describe("parseSplitLineAmount", () => {
 
   test("reads the number in the reader's locale", () => {
     assert.equal(
-      parseSplitLineAmount("1.234,56", units("-2000"), "pt-PT").units,
+      parseSplitLineAmount("1.234,56", units("-2000"), "pt-PT", "EUR").units,
       units("-1234.56"),
     );
     assert.equal(
-      parseSplitLineAmount("12,5", total, "pt-PT").units,
+      parseSplitLineAmount("12,5", total, "pt-PT", "EUR").units,
       units("-12.5"),
     );
     // "1.000" is a thousand to a pt reader and one to an en reader.
     assert.equal(
-      parseSplitLineAmount("1.000", units("-5000"), "pt-PT").units,
+      parseSplitLineAmount("1.000", units("-5000"), "pt-PT", "EUR").units,
       units("-1000"),
     );
     assert.equal(
-      parseSplitLineAmount("1.000", units("-5000"), "en").units,
+      parseSplitLineAmount("1.000", units("-5000"), "en", "EUR").units,
       units("-1"),
     );
   });
 
   test("works a percentage out to the cent", () => {
-    assert.equal(parseSplitLineAmount("25%", total, "en").units, units("-25"));
+    assert.equal(parseSplitLineAmount("25%", total, "en", "EUR").units, units("-25"));
     assert.equal(
-      parseSplitLineAmount("33,3 %", units("-10"), "pt-PT").units,
+      parseSplitLineAmount("33,3 %", units("-10"), "pt-PT", "EUR").units,
       units("-3.33"),
     );
   });
 
   test("evaluates a typed expression, in the reader's locale", () => {
     assert.equal(
-      parseSplitLineAmount("25+35", total, "en").units,
+      parseSplitLineAmount("25+35", total, "en", "EUR").units,
       units("-60"),
     );
     assert.equal(
-      parseSplitLineAmount("25,00+35,00", total, "pt-PT").units,
+      parseSplitLineAmount("25,00+35,00", total, "pt-PT", "EUR").units,
       units("-60"),
     );
-    assert.equal(parseSplitLineAmount("1/0", total, "en").error, "invalid");
-    assert.equal(parseSplitLineAmount("2+", total, "en").error, "invalid");
+    assert.equal(parseSplitLineAmount("1/0", total, "en", "EUR").error, "invalid");
+    assert.equal(parseSplitLineAmount("2+", total, "en", "EUR").error, "invalid");
   });
 
   test("blank is not an error yet; garbage, zero and five decimals are", () => {
-    assert.deepEqual(parseSplitLineAmount("  ", total, "en"), {
+    assert.deepEqual(parseSplitLineAmount("  ", total, "en", "EUR"), {
       units: null,
       error: null,
     });
-    assert.equal(parseSplitLineAmount("abc", total, "en").error, "invalid");
-    assert.equal(parseSplitLineAmount("0", total, "en").error, "zero");
-    assert.equal(parseSplitLineAmount("0%", total, "en").error, "zero");
+    assert.equal(parseSplitLineAmount("abc", total, "en", "EUR").error, "invalid");
+    assert.equal(parseSplitLineAmount("0", total, "en", "EUR").error, "zero");
+    assert.equal(parseSplitLineAmount("0%", total, "en", "EUR").error, "zero");
     assert.equal(
-      parseSplitLineAmount("1.00001", total, "en").error,
+      parseSplitLineAmount("1.00001", total, "en", "EUR").error,
       "too-precise",
     );
   });
@@ -116,49 +116,48 @@ describe("summarizeSplit", () => {
     const summary = summarizeSplit(
       [line("33.33"), line("33.33"), line("33.34")],
       total,
-      "en",
-    );
+      "en", "EUR");
     assert.equal(summary.remainingUnits, 0n);
     assert.equal(summary.problem, null);
   });
 
   test("reports what is left to assign, signed like the total", () => {
-    const summary = summarizeSplit([line("60"), line("")], total, "en");
+    const summary = summarizeSplit([line("60"), line("")], total, "en", "EUR");
     assert.equal(summary.remainingUnits, units("-40"));
     assert.equal(summary.problem, "line-errors");
 
-    const short = summarizeSplit([line("60"), line("30")], total, "en");
+    const short = summarizeSplit([line("60"), line("30")], total, "en", "EUR");
     assert.equal(short.remainingUnits, units("-10"));
     assert.equal(short.problem, "unassigned");
   });
 
   test("lines over the total are over-assigned", () => {
-    const summary = summarizeSplit([line("100"), line("40")], total, "en");
+    const summary = summarizeSplit([line("100"), line("40")], total, "en", "EUR");
     assert.equal(summary.remainingUnits, units("40"));
     assert.equal(summary.problem, "over-assigned");
   });
 
   test("a split needs two lines", () => {
     assert.equal(
-      summarizeSplit([line("100")], total, "en").problem,
+      summarizeSplit([line("100")], total, "en", "EUR").problem,
       "too-few-lines",
     );
   });
 
   test("an unreadable line blocks saving even when the rest add up", () => {
-    const summary = summarizeSplit([line("100"), line("x")], total, "en");
+    const summary = summarizeSplit([line("100"), line("x")], total, "en", "EUR");
     assert.equal(summary.problem, "line-errors");
   });
 });
 
 describe("splitEvenly", () => {
   test("shares out whole cents, leftovers on the first lines", () => {
-    assert.deepEqual(splitEvenly(units("-100"), 3).map(unitsToDecimal), [
+    assert.deepEqual(splitEvenly(units("-100"), 3, "EUR").map(unitsToDecimal), [
       "-33.34",
       "-33.33",
       "-33.33",
     ]);
-    assert.deepEqual(splitEvenly(units("10"), 4).map(unitsToDecimal), [
+    assert.deepEqual(splitEvenly(units("10"), 4, "EUR").map(unitsToDecimal), [
       "2.5",
       "2.5",
       "2.5",
@@ -172,7 +171,7 @@ describe("splitEvenly", () => {
       ["0.07", 3],
       ["-1234.56", 7],
     ] as const) {
-      const lines = splitEvenly(units(total), count);
+      const lines = splitEvenly(units(total), count, "EUR");
       assert.equal(lines.length, count);
       assert.equal(
         lines.reduce((sum, value) => sum + value, 0n),
@@ -205,9 +204,42 @@ describe("fillRemainder", () => {
 
 test("toSplitRequest sends exact decimals, ids and trimmed notes", () => {
   const lines = [line("60", "7", " Food "), line("40", null)];
-  const summary = summarizeSplit(lines, units("-100"), "en");
+  const summary = summarizeSplit(lines, units("-100"), "en", "EUR");
   assert.deepEqual(toSplitRequest(lines, summary), [
     { amount: "-60", categoryId: 7, notes: "Food" },
     { amount: "-40", categoryId: null, notes: null },
   ]);
+});
+
+describe("a currency's own decimals", () => {
+  test("a percentage of a yen amount is whole yen, so the shown figures add up", () => {
+    const total = units("-1010");
+    const summary = summarizeSplit([line("33%"), line("677")], total, "en", "JPY");
+
+    assert.equal(summary.lines[0]!.units, units("-333"));
+    assert.equal(summary.remainingUnits, 0n);
+    assert.equal(summary.problem, null);
+  });
+
+  test("a percentage of a dinar amount keeps three decimals", () => {
+    const summary = summarizeSplit([line("33%"), line("6.774")], units("10.11"), "en", "KWD");
+
+    assert.equal(summary.lines[0]!.units, units("3.336"));
+    assert.equal(summary.problem, null);
+  });
+
+  test("an even split shares whole yen, and dinars to the fils", () => {
+    assert.deepEqual(splitEvenly(units("-1000"), 3, "JPY").map(unitsToDecimal), ["-334", "-333", "-333"]);
+    assert.deepEqual(splitEvenly(units("10"), 3, "KWD").map(unitsToDecimal), ["3.334", "3.333", "3.333"]);
+  });
+
+  test("an amount typed or saved earlier is never rounded", () => {
+    const summary = summarizeSplit([line("333.3"), line("676.7")], units("-1010"), "en", "JPY");
+
+    assert.deepEqual(
+      summary.lines.map((entry) => unitsToDecimal(entry.units!)),
+      ["-333.3", "-676.7"],
+    );
+    assert.equal(summary.problem, null);
+  });
 });

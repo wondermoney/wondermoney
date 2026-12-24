@@ -1,3 +1,4 @@
+import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import type { TFunction } from 'i18next'
 
 import { parseSafeCategoryColor } from '@/features/categories/categories-view-model'
@@ -99,15 +100,16 @@ export const normalizePlannedMonthly = (rawAmount: number, recurrence: BudgetRec
   rawAmount * (recurrence === null ? 1 : occurrencesPerYear[recurrence]) / 12
 )
 
-const metrics = (planned: number, spent: number): BudgetTotals => {
+const metrics = (planned: number, spent: number, currency: string): BudgetTotals => {
+  const remaining = zeroIfUnshown(planned - spent, currency)
   const progressPercentage = planned > 0 ? (spent / planned) * 100 : null
   return {
     planned,
     spent,
-    remaining: planned - spent,
+    remaining,
     progressPercentage,
     meterPercentage: progressPercentage === null ? 0 : Math.min(100, Math.max(0, progressPercentage)),
-    overspent: spent > planned,
+    overspent: remaining < 0,
   }
 }
 
@@ -123,7 +125,7 @@ const swatch = (row: BudgetCategoryRowDto) => ({
  * the raw amount instead; the two agree for monthly lines, and this keeps the shown plan, the
  * carried line and the remaining figure adding up for the others.
  */
-const mapChildRow = (row: BudgetCategoryRowDto, name: string): BudgetCategoryChildViewModel => {
+const mapChildRow = (row: BudgetCategoryRowDto, name: string, currency: string): BudgetCategoryChildViewModel => {
   const budgeted = normalizePlannedMonthly(row.category_budgeted_amount, row.category_recurrency)
   return {
     id: row.category_key,
@@ -135,7 +137,7 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string): BudgetCategoryChi
     rolledOver: row.category_rolled_over,
     rolloverEnabled: row.category_rollover_enabled,
     rolloverIncomplete: row.category_rollover_incomplete,
-    ...metrics(budgeted + row.category_rolled_over, row.category_amount),
+    ...metrics(budgeted + row.category_rolled_over, row.category_amount, currency),
   }
 }
 
@@ -143,7 +145,7 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string): BudgetCategoryChi
  * months) category rows using the exact same field shape, so the same recurrence-normalized
  * planned/spent math applies unchanged. A system category arrives as its key and shows in the
  * person's language. */
-function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], t: TFunction): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetTotals }> {
+function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: string, t: TFunction): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetTotals }> {
   const parentRows = rows.filter((row) => row.child_category_name === null)
   const childRows = rows.filter((row) => row.child_category_name !== null)
   const categories = parentRows.map((parent): BudgetCategoryGroupViewModel => {
@@ -151,7 +153,7 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], t: TFunction
       .filter((child) => child.parent_category_key == null
         ? child.parent_category_name === parent.parent_category_name
         : child.parent_category_key === parent.category_key)
-      .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t)))
+      .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t), currency))
     const planned = children.reduce((sum, child) => sum + child.planned, 0)
     return {
       id: parent.category_key,
@@ -164,13 +166,13 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], t: TFunction
       rolledOver: children.reduce((sum, child) => sum + child.rolledOver, 0),
       rolloverEnabled: children.some((child) => child.rolloverEnabled),
       rolloverIncomplete: children.some((child) => child.rolloverIncomplete),
-      ...metrics(planned, parent.category_amount),
+      ...metrics(planned, parent.category_amount, currency),
     }
   })
   const planned = categories.reduce((sum, category) => sum + category.planned, 0)
   // Parent spent values already aggregate their children. Never sum both levels.
   const spent = parentRows.reduce((sum, parent) => sum + parent.category_amount, 0)
-  return { categories, totals: metrics(planned, spent) }
+  return { categories, totals: metrics(planned, spent, currency) }
 }
 
 const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName: string | null | undefined }[]) => Array.from(
@@ -181,7 +183,7 @@ const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName:
 )
 
 export function mapBudget(dto: BudgetDto, t: TFunction, authoritativePeriod?: { year: number; month: number }): BudgetViewModel {
-  const { categories, totals } = mapBudgetCategories(dto.categories, t)
+  const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
     id: dto.budgetKey,
     name: dto.name,
@@ -211,7 +213,7 @@ const calculateAnnualIncome = (incomes: readonly { amount: number }[]): number =
 )
 
 export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
-  const { categories, totals } = mapBudgetCategories(dto.categories, t)
+  const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
     id: dto.budgetKey,
     name: dto.name,
@@ -297,19 +299,15 @@ export function adjacentBudgetPeriod(year: number, month: number, direction: -1 
   return { year, month: month + direction }
 }
 
-/** Web's `OVER_PLAN_TOLERANCE` (`lib/home/month-overview.ts`): half a cent is not over. */
-const OVER_PLAN_TOLERANCE = 0.005
-const isOver = (spent: number, planned: number) => spent - planned > OVER_PLAN_TOLERANCE
-
 /**
  * Web's `overPlanLines(rows).length`: the most specific lines that spent past their plan. A
  * subcategory counts on its own; a parent counts only when none of its children is over.
  */
 export function overPlanLineCount(categories: readonly BudgetCategoryGroupViewModel[]): number {
   return categories.reduce((count, category) => {
-    const overChildren = category.children.filter((child) => isOver(child.spent, child.planned)).length
+    const overChildren = category.children.filter((child) => child.overspent).length
     if (overChildren > 0) return count + overChildren
-    return count + (isOver(category.spent, category.planned) ? 1 : 0)
+    return count + (category.overspent ? 1 : 0)
   }, 0)
 }
 

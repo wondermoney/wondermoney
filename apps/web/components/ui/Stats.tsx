@@ -1,6 +1,7 @@
 "use client";
 
 import NumberFlow, { Format } from "@number-flow/react";
+import { currencyFractionDigits } from "@wondermoney/shared/budget-recurrence";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
@@ -20,6 +21,12 @@ export type StatsItem = {
   notice?: ReactNode;
   unavailableValueLabel?: string;
 };
+
+/** Money in its currency's own decimals, given to `Intl` rather than left to it. */
+const withCurrencyDigits = (format?: Format): Format | undefined =>
+  format?.style === "currency"
+    ? { ...format, ...currencyFractionDigits(format.currency, format) }
+    : format;
 
 interface StatsProps {
   stats: StatsItem[];
@@ -144,7 +151,7 @@ export default function Stats({
                     <NumberFlow
                       locales={numberLocale}
                       value={item.value}
-                      format={item.formatOptions}
+                      format={withCurrencyDigits(item.formatOptions)}
                     />
                   ) : (
                     <span

@@ -1,3 +1,5 @@
+import { zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
+
 import { BudgetCategory } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import type { BudgetRow, BudgetRowLike, BudgetSubRow } from "@/lib/budget/rows";
 
@@ -19,9 +21,12 @@ export const getMonthlyBudgetedValue = (row: BudgetRowLike) =>
 export const getMonthlyAvailableValue = (row: BudgetRowLike) =>
   getMonthlyBudgetedValue(row) + (row.rolledOver ?? 0);
 
-/** What the row has left this month: available minus spent (negative when over). */
-export const getBudgetRowRemaining = (row: BudgetRowLike) =>
-  getMonthlyAvailableValue(row) - (row.spent ?? 0);
+/**
+ * What the row has left this month: available minus spent (negative when over),
+ * and 0 for a difference too small to show in `currency`.
+ */
+export const getBudgetRowRemaining = (row: BudgetRowLike, currency: string) =>
+  zeroIfUnshown(getMonthlyAvailableValue(row) - (row.spent ?? 0), currency);
 
 /** Below this a sum of amounts is zero: what floating point leaves of 0.1 + 0.2 - 0.3. */
 const ZERO_TOLERANCE = 1e-6;

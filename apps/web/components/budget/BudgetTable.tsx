@@ -106,7 +106,7 @@ function MobileBudgetCategoriesList({
         // Measured against what the month may spend: the plan plus what
         // rollover carried in.
         const parentAvailable = getMonthlyAvailableValue(parentRow);
-        const parentRemaining = getBudgetRowRemaining(parentRow);
+        const parentRemaining = getBudgetRowRemaining(parentRow, currency);
         const parentProgress = getBudgetRowProgress(parentRow);
         const parentName = parentRow.isSystemCategory
           ? t(getCategoryTranslationKey(parentRow.name))
@@ -209,7 +209,7 @@ function MobileBudgetCategoriesList({
                       row.recurrency,
                     );
                   const available = getMonthlyAvailableValue(row);
-                  const remaining = getBudgetRowRemaining(row);
+                  const remaining = getBudgetRowRemaining(row, currency);
                   const progress = getBudgetRowProgress(row);
 
                   return (
@@ -638,7 +638,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
             // Against what the month may spend: the plan plus what
             // rollover carried in.
             const available = getMonthlyAvailableValue(row.original);
-            const remaining = getBudgetRowRemaining(row.original);
+            const remaining = getBudgetRowRemaining(row.original, currency);
             const remainingPercentage = shareOf(remaining, available);
 
             return (

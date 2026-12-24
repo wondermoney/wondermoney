@@ -1,3 +1,8 @@
+import {
+  isOverPlan,
+  zeroIfUnshown,
+} from "@wondermoney/shared/budget-recurrence";
+
 import type { AccountCashflow } from "@/lib/api/account/useAccountsCashflow";
 import type { LoanListItem } from "@/lib/api/loan/types";
 import type { NetWorth } from "@/lib/api/net-worth/useNetWorth";
@@ -13,9 +18,6 @@ import {
  * screen draws its bars on. Pure functions over the same rows and responses
  * the budget, net-worth, cash-flow and loan screens read, so the figures agree.
  */
-
-/** Half a cent: spending this close to the plan is on plan, not over it. */
-const OVER_PLAN_TOLERANCE = 0.005;
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -35,16 +37,19 @@ export interface MonthSummary {
  * (`calculatePlannedAndSpentValue`), so "left to spend" here is the budget
  * screen's "remaining" to the cent.
  */
-export function monthSummary(rows: BudgetRow[]): MonthSummary {
+export function monthSummary(
+  rows: BudgetRow[],
+  currency: string,
+): MonthSummary {
   const { totalPlanned, totalAvailable, totalSpent } =
     calculatePlannedAndSpentValue(rows);
-  const left = totalAvailable - totalSpent;
+  const left = zeroIfUnshown(totalAvailable - totalSpent, currency);
 
   return {
     planned: totalPlanned,
     spent: totalSpent,
     left,
-    isOverspent: left < -OVER_PLAN_TOLERANCE,
+    isOverspent: left < 0,
   };
 }
 
@@ -95,16 +100,16 @@ export interface OverPlanLine {
   over: number;
 }
 
-const isOver = (spent: number | undefined, planned: number) =>
-  (spent ?? 0) - planned > OVER_PLAN_TOLERANCE;
-
 /**
  * The most specific lines that spent past their plan, worst first: a
  * subcategory over its own plan names itself (with its parent), and a parent
  * is listed only when it is over and none of its subcategories is, which is
  * spending booked to the parent directly.
  */
-export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
+export function overPlanLines(
+  rows: BudgetRow[],
+  currency: string,
+): OverPlanLine[] {
   const lines: OverPlanLine[] = [];
 
   for (const row of rows) {
@@ -113,7 +118,7 @@ export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
     // plus whatever rollover carried in (the row's available amount).
     const overChildren = row.subRows
       .map((child) => ({ child, planned: getMonthlyAvailableValue(child) }))
-      .filter(({ child, planned }) => isOver(child.spent, planned));
+      .filter(({ child, planned }) => isOverPlan(child.spent ?? 0, planned, currency));
 
     for (const { child, planned } of overChildren) {
       lines.push({
@@ -127,7 +132,7 @@ export function overPlanLines(rows: BudgetRow[]): OverPlanLine[] {
     }
 
     const rowAvailable = row.budgeted + (row.rolledOver ?? 0);
-    if (overChildren.length === 0 && isOver(row.spent, rowAvailable)) {
+    if (overChildren.length === 0 && isOverPlan(row.spent ?? 0, rowAvailable, currency)) {
       lines.push({
         key: row.key,
         name: row.name,

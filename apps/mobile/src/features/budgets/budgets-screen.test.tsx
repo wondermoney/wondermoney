@@ -57,6 +57,33 @@ describe('budget screens', () => {
     expect(onOpenBudget).toHaveBeenCalledWith(7, 2026, 7)
   })
 
+  describe('a budget with nothing available this month', () => {
+    const show = (spent: number, planned: number, rolledOver: number) => renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: spent }, rolloverChildRow(rolledOver, { category_amount: spent, category_budgeted_amount: planned })] }, fixtureT)] }} onOpenBudget={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} />)
+    type View = Awaited<ReturnType<typeof show>>
+    const width = (view: View) => StyleSheet.flatten(view.getByTestId('budget-progress-7').props.style).width
+
+    it.each([40, 0])('says over budget with a full bar when a carried overspend used up the plan (%i spent)', async (spent) => {
+      const view = await show(spent, 100, -150)
+      expect(view.getByText('Over budget')).toBeOnTheScreen()
+      expect(view.queryByText(/Nothing budgeted/)).toBeNull()
+      expect(width(view)).toBe('100%')
+      expect(view.getByRole('button', { name: /Progress, Over budget$/ })).toBeOnTheScreen()
+    })
+
+    it('leaves the bar empty when a net refund keeps it within the limit', async () => {
+      const view = await show(-60, 100, -150)
+      expect(view.queryByText(/Over budget|Nothing budgeted/)).toBeNull()
+      expect(view.getByText('—')).toBeOnTheScreen()
+      expect(width(view)).toBe('0%')
+    })
+
+    it('still says nothing is budgeted when there is no plan', async () => {
+      const view = await show(20, 0, 0)
+      expect(view.getByText(/Nothing budgeted yet/)).toBeOnTheScreen()
+      expect(width(view)).toBe('0%')
+    })
+  })
+
   it('labels a personal budget and groups the list into household and personal only when both kinds exist', async () => {
     const i18n = await initMobileI18n('en')
     const household = mapBudget(budgetFixture, fixtureT)

@@ -95,8 +95,8 @@ function BudgetMonthRow({
   }
 
   const currency = data.budget.currencyCode;
-  const summary = monthSummary(rows);
-  const overCount = overPlanLines(rows).length;
+  const summary = monthSummary(rows, currency);
+  const overCount = overPlanLines(rows, currency).length;
   const money = (value: number) => (
     <Amount value={value} currency={currency} className="font-mono" />
   );

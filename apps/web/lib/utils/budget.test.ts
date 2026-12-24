@@ -271,19 +271,19 @@ test("same-named budget groups keep their own children's planned amounts", () =>
 test("a row with a carry has the plan plus the carry to spend, and remaining and progress measure against that", () => {
   const surplus = { budgeted: 100, spent: 120, recurrency: 12, rolledOver: 40 };
   assert.equal(getMonthlyAvailableValue(surplus), 140);
-  assert.equal(getBudgetRowRemaining(surplus), 20);
+  assert.equal(getBudgetRowRemaining(surplus, "EUR"), 20);
   assert.equal(getBudgetRowProgress(surplus), 120 / 140);
 
   // An overspend carried in leaves less than the plan.
   const overspend = { budgeted: 100, spent: 80, recurrency: 12, rolledOver: -25 };
   assert.equal(getMonthlyAvailableValue(overspend), 75);
-  assert.equal(getBudgetRowRemaining(overspend), -5);
+  assert.equal(getBudgetRowRemaining(overspend, "EUR"), -5);
 });
 
 test("without rollover, available is the plan as the Planned column shows it", () => {
   const yearly = { budgeted: 1200, spent: 50, recurrency: 1 };
   assert.equal(getMonthlyAvailableValue(yearly), 100);
-  assert.equal(getBudgetRowRemaining(yearly), 50);
+  assert.equal(getBudgetRowRemaining(yearly, "EUR"), 50);
   assert.equal(getBudgetRowProgress({ budgeted: 0, spent: 10 }), null);
   assert.equal(getBudgetRowProgress({ budgeted: 100, spent: 0 }), 0);
 });
