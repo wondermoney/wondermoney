@@ -37,6 +37,8 @@ it("shows the example, explains edge cases and tracks one edit with metadata onl
 
   fireEvent.change(days, { target: { value: "3" } });
   expect(headline()).toBe(euros(0));
+  // Three days of pay lost, not a month of it.
+  expect(screen.getAllByText("−€136.13")).toHaveLength(2);
   expect(screen.getByText(/Every day of this leave is a waiting day/)).toBeTruthy();
   expect(pushGtmEvent).toHaveBeenCalledExactlyOnceWith({
     event: "tool_used", tool: "sick_pay", page_type: "tools/portugal-sick-pay-calculator",
