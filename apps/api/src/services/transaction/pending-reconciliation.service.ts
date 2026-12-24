@@ -10,10 +10,12 @@
  * does when it books, and is not dated after the booked row (`settle`, `pairAllGone`):
  *
  * - candidates the bank sent alike (same day, amount and names) are interchangeable, so one of them
- *   books for each that left: two identical holds become two booked rows. A visible one goes before
- *   one the person hid, or the payment would book out of sight;
+ *   books for each that left: two identical holds become two booked rows;
  * - of candidates dated or named apart, the one that left the feed books, not those still listed;
  * - candidates that have all left it, with as many booked rows and no other claim, book in date order.
+ *
+ * A pending the person hid books only when it is the only one the booked row could ever be. One that
+ * had a twin (`contested`) never does: the payment would book out of sight.
  *
  * The planner runs the exact pass over every booked row before the loose pass, so a loose match can
  * never take a pending a later booked row would have matched exactly. Each planned promotion carries
@@ -97,7 +99,7 @@ export interface BookedMatchable extends MatchableTransaction {
 
 /** A stored pending to plan. */
 export interface PendingMatchable extends MatchableTransaction {
-  /** Whether a booked row stored earlier may be its booked version too: it then books only once it left the feed. */
+  /** Whether a booked row stored earlier may be its booked version too: it then books only once it left the feed, and never when hidden. */
   contested?: boolean;
   /** Whether the person hid it. */
   hidden?: boolean;
@@ -150,10 +152,10 @@ export function isDatedAfter(pending: MatchableTransaction, booked: BookedMatcha
   return pending.transactionDate.getTime() > bookedOn;
 }
 
-/** The only candidate still shown at the bank's amount: it goes before those a person edited, but a hidden one never before a visible one. */
+/** The only candidate still shown at the bank's amount: it goes before those a person edited, unless the person hid it. */
 function onlyUnedited(candidates: PendingMatchable[]): PendingMatchable | undefined {
   const [pending, ...others] = candidates.filter(isUnedited);
-  return others.length === 0 && (!pending?.hidden || candidates.every((candidate) => candidate.hidden)) ? pending : undefined;
+  return others.length === 0 && !pending?.hidden ? pending : undefined;
 }
 
 /** Which pendings of one plan are free, and which of several candidates may still be taken; see the module docblock. */
@@ -161,7 +163,7 @@ interface AmbiguousRow { booked: MatchableTransaction; bookedIndex: number; cand
 
 class PendingPool {
   readonly available: PendingMatchable[];
-  /** Those `contested`, and those left over when another candidate beside them was taken: they book only once they left the feed. */
+  /** Those `contested`, and those left over when another candidate beside them was taken: see `isHeld`. */
   private readonly contested: Set<PendingMatchable>;
   private readonly gone: Set<PendingMatchable>;
 
@@ -173,8 +175,11 @@ class PendingPool {
 
   hasLeft(pending: PendingMatchable): boolean { return this.gone.has(pending); }
 
+  /** Remembers the hidden ones among several candidates, so that none books later as the only one left. */
+  contestHidden(candidates: PendingMatchable[]): void { for (const pending of candidates) if (pending.hidden) this.contested.add(pending); }
+
   /** Whether a booked row must leave this pending alone although it is its only candidate left. */
-  isHeld(pending: PendingMatchable): boolean { return this.contested.has(pending) && !this.gone.has(pending); }
+  isHeld(pending: PendingMatchable): boolean { return this.contested.has(pending) && (Boolean(pending.hidden) || !this.gone.has(pending)); }
 
   /** The one of several candidates `booked` takes, when the feed tells. */
   settle(booked: MatchableTransaction, candidates: PendingMatchable[]): PendingMatchable | undefined {
@@ -184,7 +189,7 @@ class PendingPool {
     // Alike, which one is missing from the feed says only how many booked.
     const [taken] = [...(same ? candidates : gone)].sort((a, b) =>
       Number(a.hidden ?? false) - Number(b.hidden ?? false) || Number(isUnedited(b)) - Number(isUnedited(a)) || Number(this.gone.has(b)) - Number(this.gone.has(a)) || b.transactionKey - a.transactionKey);
-    if (!taken || isDatedAfter(taken, booked)) return undefined;
+    if (!taken || taken.hidden || isDatedAfter(taken, booked)) return undefined;
     // One left the feed and one books: a twin taken in its place leaves it standing for the one listed.
     if (!this.gone.has(taken) && gone[0]) this.gone.delete(gone[0]);
     for (const pending of candidates) if (pending !== taken) this.contested.add(pending);
@@ -235,6 +240,7 @@ function planOnDates(
   bookedRows.forEach((booked, bookedIndex) => {
     const result = findPendingMatchInPass(booked, pool.available, 'exact', options);
     if (result.status === 'no_match') { looseCandidates.push(bookedIndex); return; }
+    if (result.status === 'ambiguous') pool.contestHidden(result.candidates);
     // An ambiguous exact match is left alone: falling through to the looser pass would guess.
     const single = result.status === 'promote' ? result.pending : onlyUnedited(result.candidates);
     const pending = single ?? (result.status === 'ambiguous' && !options?.singleOnly ? pool.settle(booked, result.candidates) : undefined);
@@ -249,6 +255,7 @@ function planOnDates(
     const booked = bookedRows[bookedIndex];
     if (!booked) continue;
     const result = findPendingMatchInPass(booked, pool.available, 'loose', options);
+    if (result.status === 'ambiguous') pool.contestHidden(result.candidates);
     if (result.status === 'promote' && !pool.isHeld(result.pending)) promote(bookedIndex, result.pending, 'loose');
   }
 

@@ -44,7 +44,7 @@ import { applyCategorizationOutcome } from '@service/transaction/categorization-
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
-import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
+import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
 import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
@@ -895,7 +895,7 @@ class AccountInitialSyncTransactionService {
       };
       // The booked rows some pending could be, by the row they are already stored as (looked up once
       // each: a second booked row alike another is one of its own).
-      const fresh: number[] = []; const storedApart = new Map<number, number>(); const known = new Set<number>();
+      const fresh: number[] = []; const booksOwn: number[] = []; const storedApart = new Map<number, number>(); const known = new Set<number>();
       for (const [index, matchable] of bookedMatchables.entries()) {
         const row = booked[index];
         if (!row || !pendingMatchables.some((pending) => planPromotions([matchable], [pending]).length > 0)) continue;
@@ -907,11 +907,13 @@ class AccountInitialSyncTransactionService {
         known.add(existing.transactionKey);
         const own = pendingMatchables.find((pending) => pending.transactionKey === existing.transactionKey);
         // Stored under this row's own id: it books that pending, and no other booked row takes it.
-        if (own) { planFor([index], [own]); free = free.filter((pending) => pending !== own); } else storedApart.set(index, existing.transactionKey);
+        if (own) { booksOwn.push(index); planFor([index], [own]); free = free.filter((pending) => pending !== own); } else storedApart.set(index, existing.transactionKey);
       }
       // A new booked row takes its pending before one stored by an earlier sync can make a ghost of it.
       const mayBeOneOf = (pending: PendingMatchable, indexes: number[]) => indexes.some((index) => planPromotions(bookedMatchables.slice(index, index + 1), [pending]).length > 0);
-      planFor(fresh, free.map((pending) => ({ ...pending, contested: mayBeOneOf(pending, [...storedApart.keys()]) })));
+      // A hidden one is checked against every booked row stored too: the bank may no longer list its twin.
+      const besideHidden = await this.bookedRowsBeside(em, account, free.filter((pending) => pending.hidden), statuses.booked, (rows) => bankMerchantNames(em, tenant.tenantKey.tenantKey, rows, ruleWritten));
+      planFor(fresh, free.map((pending) => ({ ...pending, contested: mayBeOneOf(pending, [...storedApart.keys(), ...(pending.hidden ? booksOwn : [])]) || (pending.hidden && besideHidden.some((row) => planPromotions([row], [pending]).length > 0)) })));
       const missing = new Map(free.filter((pending) => !pending.listed && wasAskedAbout(pending.transactionDate, { coveredFrom, now: new Date() })).map((pending) => [pending.transactionKey, pending]));
       if (statuses.expired && missing.size > 0 && storedApart.size > 0) {
         // One an earlier sync booked from its own pending says nothing about another pending, except
@@ -961,6 +963,15 @@ class AccountInitialSyncTransactionService {
       } catch (error) { logger.warn({ error: sanitizeError(error), transactionKey: pendingKey }, 'Pending promotion failed'); }
     }
     return handled;
+  }
+
+  /** The booked rows stored within the match window of `pendings`, hidden ones included, as the planner compares them. */
+  private async bookedRowsBeside(em: EntityManager, account: Account, pendings: PendingMatchable[], bookedStatus: null | TransactionStatus, bankNames: (rows: Transaction[]) => Promise<(row: Transaction) => string | undefined>): Promise<PendingMatchable[]> {
+    if (!bookedStatus || pendings.length === 0) return [];
+    const days = pendings.map((pending) => pending.transactionDate.getTime()); const window = DEFAULT_DATE_WINDOW_DAYS * 86_400_000;
+    const rows = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionDate: { $gte: new Date(Math.min(...days) - window), $lte: new Date(Math.max(...days) + window) }, transactionStatusKey: bookedStatus }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const bankNameOf = await bankNames(rows);
+    return rows.map((row) => pendingMatchableOf(row, bankNameOf(row)));
   }
 
   /**

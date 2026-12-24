@@ -275,6 +275,21 @@ describe('Enable Banking syncs after a person or the bank changed a payment', ()
       expect((await stored(bank)).map(({ key, status }) => ({ key, status }))).toEqual([{ key: first?.key, status: 'BOOKED' }, { key: second?.key, status: 'PENDING' }]);
     });
 
+    it.each([{ gives: 'still gives', refused: undefined }, { gives: 'refuses', refused: 4 }])('keep a later payment in sight when the hidden one is left over and the bank $gives the days the first booked', async ({ refused }) => {
+      const bank = await linkedBank();
+      const booking = (n: number, age: number, date: number) => payment({ amount: '30.00', booked: daysAgo(age), date: daysAgo(date), name: 'Pingo Doce', reference: `ER-${n}` });
+      await sync(bank, [hold(6), hold(6)], { fetchWindowDays: 10 });
+      const [first, second] = await stored(bank);
+      await db.em().nativeUpdate(Transaction, { transactionKey: second?.key }, { hidden: true }, { filters: false });
+      await sync(bank, [booking(1, 5, 6)], { fetchWindowDays: 10 });
+      if (refused) refusesBefore = daysAgo(refused);
+      await sync(bank, [booking(1, 5, 6), booking(2, 2, 2)], { fetchWindowDays: 4 });
+
+      const rows = await db.em().fork().find(Transaction, { accountKey: bank.account, hidden: false }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+      expect(rows.map((row) => row.enableBankingEntryReference)).toEqual(['ER-1', 'ER-2']);
+      expect(rows[0]?.transactionKey).toBe(first?.key);
+    });
+
     it('stay when a sync lists them in neither state, beside payments the bank sent booked', async () => {
       const bank = await linkedBank();
       const direct = [payment({ amount: '30.00', booked: daysAgo(4), date: daysAgo(4), name: 'Pingo Doce', reference: 'ER-8' }), payment({ amount: '30.00', booked: daysAgo(3), date: daysAgo(3), name: 'Pingo Doce', reference: 'ER-9' })];

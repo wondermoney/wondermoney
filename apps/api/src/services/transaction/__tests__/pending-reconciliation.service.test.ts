@@ -46,11 +46,16 @@ describe('planPromotions', () => {
       expect(taken([{}, {}])).toEqual([]);
     });
 
-    it('book the visible one before the hidden one, once', () => {
+    it('book the visible one, and never the hidden one', () => {
       const two = [booked({ settlementAmount: -20 }), booked({ settlementAmount: -20 })];
       expect(taken([{ listed: false }, { hidden: true, listed: false }])).toEqual([7]);
       expect(taken([{ listed: true }, { hidden: true, listed: false }], two)).toEqual([7]);
-      expect(taken([{ listed: false }, { hidden: true, listed: false }], two)).toEqual([7, 8]);
+      expect(taken([{ listed: false }, { hidden: true, listed: false }], two)).toEqual([7]);
+      expect(taken([{ hidden: true, listed: false }, { hidden: true, listed: false }], two)).toEqual([]);
+    });
+
+    it('still book a hidden one that never had a twin', () => {
+      expect(taken([{ hidden: true, listed: false }])).toEqual([7]);
     });
 
     it('are left alone by a booked row dated before them', () => {
