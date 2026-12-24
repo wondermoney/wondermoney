@@ -7,6 +7,7 @@ import { effectiveSettlementAmount } from '@service/transaction/transaction-spli
 import { big } from '@utils/money';
 
 import { exceedsRepaymentLimit, REPAYMENT_LIMIT_TOLERANCE } from './loan-calculation.service';
+import { LINK_LOAN, liveLoanLinkSql } from './loan-link';
 
 type Payment = Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementCurrencyKey' | 'uneditedSettlementAmount'>;
 
@@ -42,7 +43,7 @@ export function repaymentFitsTransaction(
   return fundingSettlementAmount(transaction) < 0 && (maximum === null || !exceedsRepaymentLimit(link.totalPaymentAmount, maximum));
 }
 
-/** SQL form of {@link repaymentFitsTransaction}. Callers scope the transaction and its status. */
+/** SQL form of {@link repaymentFitsTransaction}, for a link to a live loan. Callers scope the transaction and its status. */
 export function appliedRepaymentSql(linkAlias: string, transactionAlias: string): string {
   const link = `"${linkAlias}"`;
   const tx = `"${transactionAlias}"`;
@@ -50,16 +51,11 @@ export function appliedRepaymentSql(linkAlias: string, transactionAlias: string)
   const currency = `coalesce(${tx}."settlement_currency_key", ${tx}."original_currency_key")`;
   const bankSettlement = `coalesce(${tx}."unedited_settlement_amount", ${tx}."settlement_amount")`;
   const maximum = `case
-    when ${currency} is null or ${currency} = repayment_loan."currency_key" then -${amount}
-    when ${tx}."original_currency_key" = repayment_loan."currency_key" and ${tx}."original_amount" < 0 and ${bankSettlement} < 0
+    when ${currency} is null or ${currency} = ${LINK_LOAN}."currency_key" then -${amount}
+    when ${tx}."original_currency_key" = ${LINK_LOAN}."currency_key" and ${tx}."original_amount" < 0 and ${bankSettlement} < 0
       then round(-${tx}."original_amount" * ${amount} / ${bankSettlement}, 4)
     end`;
-  return `${link}."deleted_at" is null
-    and ${link}."tenant_key" = ${tx}."tenant_key"
+  return `${link}."tenant_key" = ${tx}."tenant_key"
     and ${amount} < 0
-    and exists (
-      select 1 from "loan" as repayment_loan
-      where repayment_loan."loan_key" = ${link}."loan_key" and repayment_loan."tenant_key" = ${link}."tenant_key"
-        and coalesce(${link}."total_payment_amount" <= (${maximum}) + ${REPAYMENT_LIMIT_TOLERANCE}, true)
-    )`;
+    and ${liveLoanLinkSql(linkAlias, `coalesce(${link}."total_payment_amount" <= (${maximum}) + ${REPAYMENT_LIMIT_TOLERANCE}, true)`)}`;
 }

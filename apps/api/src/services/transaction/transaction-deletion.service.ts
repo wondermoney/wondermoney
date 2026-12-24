@@ -169,7 +169,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
         deleted.push(row.transactionKey);
       }
 
-      const links = await tx.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { $in: rows } });
+      const links = await tx.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { $in: rows } }, { filters: false });
       for (const link of links) link.deletedAt = now;
       await removeReimbursementLinksOf(tx, actor, rows, now);
       await tx.flush();

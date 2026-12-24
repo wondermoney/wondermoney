@@ -20,7 +20,9 @@ import { accountActor, assertTransactionsWritable, assertTransactionWritable, lo
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
+import { keepLoanBalancesCovered, lockLoansRepaidBy, repaysUnlockedLoan } from '@service/loan/loan-balance-guard';
 import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
+import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { fundingSettlementAmount, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
@@ -407,10 +409,9 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   if (body.description !== undefined) await assertTransactionWritable(DI.em, transactionId, accountActor(req));
   try {
     const previousDate = transaction.transactionDate;
-    // A conflicting amount edit must also roll back any other fields in the request.
-    const changesBalanceAndDescription = body.description !== undefined && body.transactionDate !== undefined;
-    const applied = body.updatedAmount !== undefined || changesBalanceAndDescription
-      ? await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em))
+    // An amount or date the loan it repays cannot take must also roll back any other fields in the request.
+    const applied = body.updatedAmount !== undefined || body.transactionDate !== undefined
+      ? await applyLockedTransactionUpdate(transaction, body, context)
       : await applyTransactionUpdate(transaction, body, context);
     let updated = applied.transaction;
     if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
@@ -420,18 +421,37 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
       // same date sent again moves nothing.
       const dateMoved = body.transactionDate !== undefined && previousDate?.getTime() !== updated.transactionDate?.getTime();
       const dateEditedKeys = dateMoved ? [updated.transactionKey] : [];
-      const matched = await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
-      // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
-      // on another, which may have changed the row's type.
-      if (body.updatedAmount !== undefined || (matched && matched.rowsChanged > 0)) {
-        updated = await rereadEditedTransaction(updated, context);
-      }
+      await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
+      // Answer with the row as stored: the edit ran on its own unit of work, and matching on
+      // another, which may have changed the row's type.
+      updated = await rereadEditedTransaction(updated, context);
     }
     return res.json(await transactionUpdateResponse(updated, applied.ruleSuggestion, context));
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof BadRequestError) { next(error); return; }
     throw error;
   }
+}
+
+/** How often an edit starts over because its row was linked to a loan while it waited for a lock. */
+const MAX_EDIT_RESTARTS = 3;
+
+/** The row was linked to a loan after its loans were locked: the edit must roll back and lock again. */
+class LoanLinkedMeanwhileError extends Error {}
+
+/**
+ * {@link applyTransactionUpdate} in a transaction of its own that holds the row's loans, account
+ * and row. Locking comes before any write, so an edit that starts over has done nothing yet.
+ */
+async function applyLockedTransactionUpdate(transaction: Transaction, body: Parameters<typeof applyTransactionUpdate>[1], context: AuthedContext) {
+  for (let restarts = 0; restarts <= MAX_EDIT_RESTARTS; restarts += 1) {
+    try {
+      return await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
+    } catch (error) {
+      if (!(error instanceof LoanLinkedMeanwhileError)) throw error;
+    }
+  }
+  throw new ConflictError('The transaction changed during the edit. Try again');
 }
 
 async function applyTransactionUpdate(
@@ -449,7 +469,7 @@ async function applyTransactionUpdate(
   if (updatedAmount !== undefined) {
     if (exceedsUneditedAmount(transaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
     const repayments = await em.find(
-      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], populate: ['loanKey'] },
+      LoanRepaymentLink, { ...liveLoanLinkWhere(), tenantKey: tenant, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
     );
     if (repayments.length > 0) {
       const byCurrency = new Map<number, ReturnType<typeof big>>();
@@ -529,9 +549,10 @@ async function applyTransactionUpdate(
   if (attributedAppuserKey !== undefined) {
     await updateTransactionAttribution(em, { appuser: user, tenant }, transaction, attributedAppuserKey);
   }
-  if (updatedAmount !== undefined || transactionDate !== undefined) {
-    const edit = async (em: EntityManager) => {
-      const { account, transaction: lockedTransaction } = lockedEdit ?? await lockTransactionForEdit(em, transaction, tenant);
+  if (lockedEdit) {
+    const { account, loans, transaction: lockedTransaction } = lockedEdit;
+    // A repayment's date and amount are part of its loan's balance.
+    await keepLoanBalancesCovered(em, loans, async () => {
       if (updatedAmount !== undefined) {
         const auditBefore = {
           appuserCurrencyBalance: lockedTransaction.appuserCurrencyBalance,
@@ -613,14 +634,9 @@ async function applyTransactionUpdate(
           row: lockedTransaction,
           tenantKey: tenant.tenantKey,
         });
-        transaction.transactionDate = lockedTransaction.transactionDate;
-        transaction.balance = lockedTransaction.balance;
-        transaction.appuserCurrencyBalance = lockedTransaction.appuserCurrencyBalance;
-        transaction.appuserSettlementAmount = lockedTransaction.appuserSettlementAmount;
       }
-    };
-    if (lockedEdit) await edit(em);
-    else await em.transactional(edit);
+      await em.flush();
+    });
   }
   // A statement override moves the row between credit-card statements without touching its date,
   // its amount or any balance. `null` clears it, so the transaction date decides again.
@@ -653,6 +669,8 @@ async function applyTransactionUpdate(
 async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
   const accountKey = transaction.accountKey?.accountKey;
   if (accountKey == null) throw new NotFoundError('Account not found');
+  // A loan this row repays comes first, as the loan's own routes lock it before the transaction.
+  const loans = await lockLoansRepaidBy(em, tenant.tenantKey, transaction.transactionKey);
   // Hold the account lock before locking its row, as balance maintenance does.
   const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!account) throw new NotFoundError('Account not found');
@@ -669,7 +687,9 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
     strategy: LoadStrategy.SELECT_IN,
   });
   if (!lockedTransaction) throw new NotFoundError('Transaction not found');
-  return { account, transaction: lockedTransaction };
+  // One linked while this waited cannot be locked now: its own routes lock the loan, then the row.
+  if (await repaysUnlockedLoan(em, tenant.tenantKey, transaction.transactionKey, loans)) throw new LoanLinkedMeanwhileError();
+  return { account, loans, transaction: lockedTransaction };
 }
 
 /**

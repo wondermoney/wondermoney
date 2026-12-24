@@ -10,13 +10,13 @@ import { ExpenseGroup } from '@entity/ExpenseGroup';
 import { ExpenseGroupExpense, ExpenseGroupSplitMethod } from '@entity/ExpenseGroupExpense';
 import { ExpenseGroupMember } from '@entity/ExpenseGroupMember';
 import { ExpenseGroupSettlement } from '@entity/ExpenseGroupSettlement';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadSharedAccountKeys, writableAccountWhere } from '@service/account/account-access';
+import { isLoanRepayment, isLoanRepaymentSql } from '@service/loan/loan-link';
 import { fundedSettlementAmount, fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -550,7 +550,7 @@ function settlementCandidateSql(alias: string): string {
       and s.expense_group_member_key is not null and s.deleted_at is null)
     and not exists (select 1 from transaction_reimbursement r where
       (r.expense_transaction_key = ${key} or r.reimbursement_transaction_key = ${key}) and r.deleted_at is null)
-    and not exists (select 1 from loan_repayment_link l where l.transaction_key = ${key} and l.deleted_at is null)
+    and not ${isLoanRepaymentSql(alias)}
     and abs(${fundedSettlementAmountSql(alias)}) > coalesce((select sum(s.amount)
       from expense_group_settlement s where s.transaction_key = ${key} and s.deleted_at is null), 0)`;
 }
@@ -584,13 +584,13 @@ async function addMemberRow(em: EntityManager, actor: Actor, group: ExpenseGroup
 async function assertFreeForGroup(em: EntityManager, transaction: Transaction, options: { allowShared: boolean }): Promise<void> {
   const conflict = (message: string) => new ConflictError(message, ERROR_CODE.EXPENSE_GROUP_TRANSACTION_CONFLICT);
   if (isTransfer(transaction)) throw conflict('A transfer between your own accounts cannot be shared or settle a debt');
-  const [repayments, reimbursements, settlements, shares] = await Promise.all([
-    em.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction }, { filters: false }),
+  const [isRepayment, reimbursements, settlements, shares] = await Promise.all([
+    isLoanRepayment(em, transaction),
     em.count(TransactionReimbursement, { $or: [{ expenseTransactionKey: transaction }, { reimbursementTransactionKey: transaction }], deletedAt: null }, { filters: false }),
     em.count(ExpenseGroupSettlement, { deletedAt: null, transactionKey: transaction }, { filters: false }),
     options.allowShared ? Promise.resolve(0) : em.count(TransactionSplit, { deletedAt: null, expenseGroupMemberKey: { $ne: null }, transactionKey: transaction }, { filters: false }),
   ]);
-  if (repayments > 0) throw conflict('A loan repayment cannot be shared or settle a debt');
+  if (isRepayment) throw conflict('A loan repayment cannot be shared or settle a debt');
   if (reimbursements > 0) throw conflict('A transaction linked as a reimbursement cannot be shared or settle a debt');
   if (settlements > 0 && options.allowShared) throw conflict('A transaction that settles a debt cannot be shared');
   if (shares > 0) throw conflict('A shared expense cannot also settle a debt');
