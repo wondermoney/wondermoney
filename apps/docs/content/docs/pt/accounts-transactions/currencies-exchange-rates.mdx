@@ -74,6 +74,7 @@ As transações guardadas antes de isto funcionar assim são corrigidas quando e
 Quando um total deixa de fora valores que não conseguiu converter, di-lo:
 
 - **Património líquido.** Um sinal de aviso ao lado do valor na página inicial abre uma explicação de quantas contas, empréstimos ou portefólios ficaram de fora e que moedas não têm taxa. O balanço por baixo repete-a.
+- **Histórico do património.** O gráfico da página inicial, a evolução na aplicação móvel e o relatório de património mantêm um mês em que não foi possível avaliar alguma coisa, por exemplo um portefólio cujas posições nunca tiveram preço. O mês mostra o total de tudo o resto, ou o último total antes de ter sido adicionado algo sem valor, e uma nota por baixo do gráfico indica-o como incompleto. Nenhuma variação é contada a partir de um mês assim, até ele ou passando por ele, por isso um primeiro preço não aparece como um ganho. Um mês em que não foi possível avaliar nada fica fora do gráfico, e também não é contada nenhuma variação que passe por ele. O CSV exportado tem uma coluna `isComplete`, que é `false` num mês incompleto.
 - **Contas.** O total na página Contas aparece como indisponível, com um aviso que indica as moedas sem taxa.
 - **Relatórios, orçamentos e fluxo de caixa.** Uma nota por baixo do total diz quantas transações ficaram de fora e em que moedas.
 

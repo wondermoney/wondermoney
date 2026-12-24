@@ -92,7 +92,7 @@ describe('net-worth history of a household with portfolios in two currencies', (
 
     const history = await new NetWorthService().getNetWorthHistory(household.appuser, { months: 3 });
 
-    expect(pointAt(history, 1)).toMatchObject({ isComplete: false, portfoliosTotal: null, totalNetWorth: null });
+    expect(pointAt(history, 1)).toMatchObject({ isComplete: false, portfoliosTotal: 1000, totalNetWorth: 1000 });
   });
 
   it('leaves a point incomplete when the snapshot\'s first rate is published after its day', async () => {
@@ -100,7 +100,7 @@ describe('net-worth history of a household with portfolios in two currencies', (
 
     const history = await new NetWorthService().getNetWorthHistory(household.appuser, { months: 3 });
 
-    expect(pointAt(history, 2)).toMatchObject({ isComplete: false, portfoliosTotal: null });
+    expect(pointAt(history, 2)).toMatchObject({ isComplete: false, portfoliosTotal: 1000 });
     expect(pointAt(history, 1)).toMatchObject({ isComplete: true, portfoliosTotal: 1400 });
   });
 

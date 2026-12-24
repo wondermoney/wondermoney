@@ -60,8 +60,18 @@ describe('NetWorthHistoryReportScreen', () => {
     expect(view.getByText('€1,500.00')).toBeOnTheScreen()
   })
 
+  it('names a month known only in part and states no change into it', async () => {
+    const partial = mapNetWorthHistoryReport({ data: [
+      { date: '2026-06-01', isComplete: true, netWorth: 1000, breakdown: { assets: 1200, liabilities: 200 } },
+      { date: '2026-07-01', isComplete: false, netWorth: 1200, breakdown: { assets: 1500, liabilities: 300 } },
+    ] })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: partial }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    expect(view.getByText(/^Incomplete: Jul 2026\./)).toBeOnTheScreen()
+    expect(view.queryByLabelText(/since last month/)).toBeNull()
+  })
+
   it('shows an honest empty state with no history', async () => {
-    const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], dates: [], trend: null, latestBreakdown: null } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
+    const view = await renderWithI18n({ state: { status: 'loaded', report: { points: [], dates: [], months: [], trend: null, latestBreakdown: null } }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() })
     expect(view.getByText('No history yet')).toBeOnTheScreen()
   })
 

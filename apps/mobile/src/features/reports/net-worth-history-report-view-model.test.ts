@@ -28,6 +28,12 @@ describe('net-worth history report view model', () => {
     expect(result.latestBreakdown).toEqual({ assets: 1500, liabilities: 300 })
   })
 
+  it('states no change into or out of a month known only in part', () => {
+    const [june, july, august] = [point('2026-06-01', 1000), { ...point('2026-07-01', 1200), isComplete: false }, point('2026-08-01', 21_200)]
+    expect(mapNetWorthHistoryReport({ data: [june, july] })).toMatchObject({ points: [{ value: 1000 }, { value: 1200 }], trend: null })
+    expect(mapNetWorthHistoryReport({ data: [july, august] }).trend).toBeNull()
+  })
+
   it('treats fewer than two points as no trend', () => {
     expect(mapNetWorthHistoryReport({ data: [] }).trend).toBeNull()
     expect(mapNetWorthHistoryReport({ data: [point('2026-06-01', 1000)] }).trend).toBeNull()

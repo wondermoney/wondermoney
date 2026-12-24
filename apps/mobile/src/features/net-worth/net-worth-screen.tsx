@@ -51,6 +51,7 @@ import {
 import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
@@ -426,6 +427,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
             locale={locale}
             points={ranged}
           />
+          <IncompleteMonthsNote points={ranged} />
           {/* Only the ranges the history endpoint covers: monthly closes, at most twelve months. */}
           {points.length > CHART_RANGES[0].months + 1 ? (
             <SegmentedControl

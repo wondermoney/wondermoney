@@ -99,7 +99,7 @@ import {
   getRealizedGainsRequestSchema,
 } from '@validators/portfolio';
 import { recurringListSchema, recurringOccurrencesQuerySchema } from '@validators/recurring';
-import { monthComparisonQuerySchema, reportsQuerySchema, spendingVsNormalQuerySchema } from '@validators/reports';
+import { monthComparisonQuerySchema, netWorthHistoryReportQuerySchema, reportsQuerySchema, spendingVsNormalQuerySchema } from '@validators/reports';
 import { listRulePresetsRequestSchema, rulePresetParamsRequestSchema } from '@validators/rule-preset';
 import { setTransactionTagsRequestSchema } from '@validators/tag';
 import { getTransactionImportSchema } from '@validators/transaction-import';
@@ -173,7 +173,7 @@ import {
   marketSchemas,
   accountMetricsSchema,
   metricsSchema,
-  netWorthHistoryPointSchema,
+  netWorthHistorySchema,
   netWorthSchema,
   operationSchema,
   operationStartedSchema,
@@ -862,8 +862,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/net-worth/history': {
     tag: 'Net worth',
     summary: 'Get net worth history',
+    description: 'Each point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.',
     request: netWorthHistoryQuerySchema,
-    response: listResponse('NetWorthHistoryList', 'history', netWorthHistoryPointSchema),
+    response: netWorthHistorySchema,
   },
 
   // ---------------------------------------------------------------------------
@@ -1193,12 +1194,14 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/reports/net-worth-history': {
     tag: 'Reports',
     summary: 'Report net worth history',
-    request: reportsQuerySchema,
+    description: 'One row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.',
+    request: netWorthHistoryReportQuerySchema,
     response: reportSchema,
   },
   'GET /v1/reports/net-worth-history.csv': {
     tag: 'Reports',
     summary: 'Export net worth history as CSV',
+    description: 'One row per month. `isComplete` is `false` on a month that ends with something that could not be valued.',
     request: reportsQuerySchema,
     response: csvFileSchema,
     contentType: 'text/csv',

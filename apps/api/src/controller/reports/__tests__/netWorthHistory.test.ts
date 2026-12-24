@@ -51,8 +51,8 @@ describe('getNetWorthHistoryReport', () => {
     expect(res.json).toHaveBeenCalledWith({
       currencyCode: 'EUR',
       data: [
-        { breakdown: { assets: 1000, liabilities: 0 }, date: '2026-06-01T00:00:00.000Z', netWorth: 1000 },
-        { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', netWorth: 1500 },
+        { breakdown: { assets: 1000, liabilities: 0 }, date: '2026-06-01T00:00:00.000Z', isComplete: true, netWorth: 1000 },
+        { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', isComplete: true, netWorth: 1500 },
       ],
       filters: expect.any(Object),
       generatedAt: expect.any(String),
@@ -104,6 +104,39 @@ describe('getNetWorthHistoryReport', () => {
       await getNetWorthHistoryReportCsv(makeRequest(query), res());
 
       expect(mocks.getNetWorthHistory).toHaveBeenLastCalledWith({ appuserKey: 71 }, expect.objectContaining({ timeZone: undefined }));
+    });
+  });
+
+  describe('a month known only in part', () => {
+    beforeEach(() => {
+      mocks.getNetWorthHistory.mockResolvedValue({
+        currencyCode: 'EUR',
+        points: [
+          { accountsTotal: 800, date: '2026-06-30', isComplete: true, loansTotal: 0, portfoliosTotal: 200, totalNetWorth: 1000 },
+          { accountsTotal: 900, date: '2026-07-31', isComplete: false, loansTotal: 0, portfoliosTotal: null, totalNetWorth: 900 },
+        ],
+      });
+    });
+    const rowsFor = async (query: Record<string, unknown>) => {
+      const res = makeResponse();
+      await getNetWorthHistoryReport(makeRequest(query), res);
+      return (res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { isComplete: boolean; netWorth: number }[]; filters: object };
+    };
+
+    it('is left out for a client that does not say it can mark one', async () => {
+      expect((await rowsFor({})).data.map((row) => row.netWorth)).toEqual([1000]);
+    });
+
+    it('is sent, marked, to one that asks for it', async () => {
+      const { data, filters } = await rowsFor({ includeIncomplete: true });
+      expect(data.map((row) => [row.netWorth, row.isComplete])).toEqual([[1000, true], [900, false]]);
+      expect(filters).toEqual({});
+    });
+
+    it('is in the CSV, which marks it', async () => {
+      const res = { send: vi.fn(), setHeader: vi.fn() };
+      await getNetWorthHistoryReportCsv(makeRequest(), res as unknown as Response);
+      expect(res.send.mock.calls[0]![0]).toContain('2026-07-01T00:00:00.000Z,900.00,900.00,0.00,EUR,false');
     });
   });
 

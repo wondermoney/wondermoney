@@ -588,6 +588,7 @@
     "stale": "Could not refresh. Showing the previously loaded trend.",
     "unavailable": "Not available",
     "incomplete": "Partial month",
+    "incompleteMonths": "Incomplete: {{months}}. These totals leave out what had no known value.",
     "empty": {
       "title": "No trend yet",
       "message": "We need at least two months of data to show a trend."

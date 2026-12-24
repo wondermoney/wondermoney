@@ -3153,6 +3153,10 @@
     "too-soon": "Questo conto è stato ricalcolato meno di un minuto fa. Riprova tra poco.",
     "error": "Non è stato possibile avviare il ricalcolo. Riprova."
   },
+  "incomplete-months": {
+    "note": "Incompleto: {months}. Questi totali escludono ciò che non aveva un valore noto.",
+    "mark": "incompleto"
+  },
   "fx": {
     "not-converted": "Non convertito",
     "not-converted-hint": "Non c'è ancora un tasso di cambio per {currency}, quindi questo importo resta in {currency} ed è escluso dai totali.",

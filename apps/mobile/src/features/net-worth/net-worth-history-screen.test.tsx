@@ -32,9 +32,10 @@ describe('NetWorthHistoryScreen', () => {
       p('2026-01-01', 1000),
       p('2026-02-01', null, false),
       p('2026-03-01', 1500),
+      p('2026-04-01', 2000),
     ])))
     expect(view.getByRole('header', { name: 'Net worth trend' })).toBeOnTheScreen()
-    // change is expressed as words, not colour alone (appears in the row and the net-change stat)
+    // change is expressed as words, not colour alone (only between the two months known in full side by side)
     expect(view.getAllByText(/up\s.*500/).length).toBeGreaterThanOrEqual(1)
     // null month is explicitly unavailable and marked partial
     expect(view.getAllByText('Not available').length).toBeGreaterThanOrEqual(1)
@@ -45,6 +46,13 @@ describe('NetWorthHistoryScreen', () => {
     const { view } = await renderScreen(loaded(summary('ready', [p('2026-01-01', 1000), p('2026-02-01', 800)])))
     expect(view.getByLabelText('Net change, down €200.00')).toBeOnTheScreen()
     expect(view.getByLabelText(/Highest, .*1,000/)).toBeOnTheScreen()
+  })
+
+  it('shows a month known only in part with its known total, marked once under the chart and on its row', async () => {
+    const { view } = await renderScreen(loaded(summary('ready', [p('2026-01-01', 1000), p('2026-02-01', 1100), p('2026-03-01', 700, false)])))
+    expect(view.getByText(/^Incomplete: Mar 2026\./)).toBeOnTheScreen()
+    expect(view.getByLabelText(/March 2026, .*700.*Partial month/)).toBeOnTheScreen()
+    expect(view.getByLabelText('Net change, Not available')).toBeOnTheScreen()
   })
 
   it('shows an empty-readiness notice and no table', async () => {

@@ -5884,25 +5884,45 @@
         ],
         "additionalProperties": {}
       },
-      "NetWorthHistoryList": {
+      "NetWorthHistory": {
         "type": "object",
         "properties": {
-          "history": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "monthly"
+            ]
+          },
+          "points": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NetWorthHistoryPoint"
             }
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "insufficient_history",
+              "ready"
+            ]
           }
         },
         "required": [
-          "history"
+          "currencyCode",
+          "granularity",
+          "points",
+          "readiness"
         ],
         "additionalProperties": {}
       },
       "NetWorthHistoryPoint": {
         "type": "object",
         "properties": {
-          "assets": {
+          "accountsTotal": {
             "type": [
               "number",
               "null"
@@ -5911,21 +5931,43 @@
           "date": {
             "type": "string"
           },
-          "liabilities": {
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when something counted that day could not be valued; the totals then leave it out."
+          },
+          "loansTotal": {
             "type": [
               "number",
               "null"
             ]
           },
-          "netWorth": {
-            "type": "number"
+          "manualAssetsTotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "portfoliosTotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalNetWorth": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
-          "assets",
+          "accountsTotal",
           "date",
-          "liabilities",
-          "netWorth"
+          "isComplete",
+          "loansTotal",
+          "manualAssetsTotal",
+          "portfoliosTotal",
+          "totalNetWorth"
         ],
         "additionalProperties": {}
       },
@@ -21032,7 +21074,7 @@
     },
     "/v1/net-worth/history": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nEach point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.",
         "security": [
           {
             "bearerAuth": []
@@ -21094,7 +21136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NetWorthHistoryList"
+                  "$ref": "#/components/schemas/NetWorthHistory"
                 }
               }
             }
@@ -26203,7 +26245,7 @@
     },
     "/v1/reports/net-worth-history": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nOne row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.",
         "security": [
           {
             "bearerAuth": []
@@ -26385,6 +26427,28 @@
             "required": false,
             "name": "toDate",
             "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ],
+              "default": false
+            },
+            "required": false,
+            "name": "includeIncomplete",
+            "in": "query"
           }
         ],
         "responses": {
@@ -26443,7 +26507,7 @@
     },
     "/v1/reports/net-worth-history.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nOne row per month. `isComplete` is `false` on a month that ends with something that could not be valued.",
         "security": [
           {
             "bearerAuth": []

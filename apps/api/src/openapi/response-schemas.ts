@@ -1012,10 +1012,20 @@ export const netWorthSchema = open('NetWorth', {
 });
 
 export const netWorthHistoryPointSchema = open('NetWorthHistoryPoint', {
-  assets: nullableNumber,
+  accountsTotal: nullableNumber,
   date,
-  liabilities: nullableNumber,
-  netWorth: money,
+  isComplete: z.boolean().describe('False when something counted that day could not be valued; the totals then leave it out.'),
+  loansTotal: nullableNumber,
+  manualAssetsTotal: nullableNumber,
+  portfoliosTotal: nullableNumber,
+  totalNetWorth: nullableNumber,
+});
+
+export const netWorthHistorySchema = open('NetWorthHistory', {
+  currencyCode: z.string(),
+  granularity: z.literal('monthly'),
+  points: z.array(netWorthHistoryPointSchema),
+  readiness: z.enum(['empty', 'insufficient_history', 'ready']),
 });
 
 export const portfolioSchema = open('Portfolio', {
