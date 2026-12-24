@@ -127,7 +127,7 @@ export function RecordSettlementForm({
   const parsed =
     amount.trim().endsWith("%") || (parseAmountInput(amount, locale) ?? 0) < 0
       ? { units: null, error: "invalid" as const }
-      : parseSplitLineAmount(amount, 1n, locale);
+      : parseSplitLineAmount(amount, 1n, locale, currency);
   const samePerson = fromKey === toKey;
   const exceedsLinkedAmount =
     linkable &&

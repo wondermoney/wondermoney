@@ -36,7 +36,7 @@ export function HoldingPositionMetrics({
   const formatMaybePrice = (value: number | null, currency: string) =>
     value === null
       ? "—"
-      : formatCurrency(value, currency, unitPriceDigits(value));
+      : formatCurrency(value, currency, unitPriceDigits(value, currency));
   const isCash = summary.type.toLowerCase() === "cash";
   const isSavingsCertificate =
     summary.type.toLowerCase() === "savings certificate";

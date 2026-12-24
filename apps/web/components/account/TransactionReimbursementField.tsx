@@ -138,8 +138,8 @@ function ReimbursementPicker({
     ? defaultLinkUnits(ownRemaining, selected.remainingAmount)
     : 0n;
   const parsed = useMemo(
-    () => parseSplitLineAmount(amount, maxUnits, locale),
-    [amount, locale, maxUnits],
+    () => parseSplitLineAmount(amount, maxUnits, locale, currency),
+    [amount, currency, locale, maxUnits],
   );
   const amountError =
     parsed.error ??

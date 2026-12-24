@@ -10,6 +10,7 @@ import {
   getBudgetRowProgress,
   getBudgetRowRemaining,
   getMonthlyAvailableValue,
+  shareOf,
 } from "./budget";
 
 test("budget row totals include top-level rows without children", () => {
@@ -52,7 +53,7 @@ test("budget row totals include top-level rows without children", () => {
 
   assert.equal(getBudgetRowMonthlyBudgetedTotal(rows), 150);
 
-  const totals = calculatePlannedAndSpentValue(rows);
+  const totals = calculatePlannedAndSpentValue(rows, "EUR");
   assert.equal(totals.totalPlanned, 150);
   assert.equal(totals.totalSpent, 35);
 });
@@ -122,11 +123,11 @@ test("planned and spent totals avoid NaN percentages when nothing is budgeted", 
       isSystemCategory: false,
       subRows: [],
     },
-  ]);
+  ], "EUR");
 
   assert.equal(totals.totalPlanned, 0);
   assert.equal(totals.totalSpent, 0);
-  assert.equal(totals.totalPercentage, 0);
+  assert.equal(totals.totalPercentage, null);
 });
 
 test("budget row monthly total normalizes standalone mixed recurrencies", () => {
@@ -181,7 +182,7 @@ test("overview planned total matches detail child-category total for QA budget v
 
   const expectedDetailPlannedTotal = 1903.31;
   const monthlyIncome = 3600;
-  const overviewTotals = calculatePlannedAndSpentValue(rows as any);
+  const overviewTotals = calculatePlannedAndSpentValue(rows as any, "EUR");
 
   assert.equal(
     Math.round(getBudgetRowMonthlyBudgetedTotal(rows) * 100) / 100,
@@ -270,20 +271,21 @@ test("same-named budget groups keep their own children's planned amounts", () =>
 test("a row with a carry has the plan plus the carry to spend, and remaining and progress measure against that", () => {
   const surplus = { budgeted: 100, spent: 120, recurrency: 12, rolledOver: 40 };
   assert.equal(getMonthlyAvailableValue(surplus), 140);
-  assert.equal(getBudgetRowRemaining(surplus), 20);
+  assert.equal(getBudgetRowRemaining(surplus, "EUR"), 20);
   assert.equal(getBudgetRowProgress(surplus), 120 / 140);
 
   // An overspend carried in leaves less than the plan.
   const overspend = { budgeted: 100, spent: 80, recurrency: 12, rolledOver: -25 };
   assert.equal(getMonthlyAvailableValue(overspend), 75);
-  assert.equal(getBudgetRowRemaining(overspend), -5);
+  assert.equal(getBudgetRowRemaining(overspend, "EUR"), -5);
 });
 
 test("without rollover, available is the plan as the Planned column shows it", () => {
   const yearly = { budgeted: 1200, spent: 50, recurrency: 1 };
   assert.equal(getMonthlyAvailableValue(yearly), 100);
-  assert.equal(getBudgetRowRemaining(yearly), 50);
-  assert.equal(getBudgetRowProgress({ budgeted: 0, spent: 10 }), 0);
+  assert.equal(getBudgetRowRemaining(yearly, "EUR"), 50);
+  assert.equal(getBudgetRowProgress({ budgeted: 0, spent: 10 }), null);
+  assert.equal(getBudgetRowProgress({ budgeted: 100, spent: 0 }), 0);
 });
 
 test("the API's rollover fields reach the rows, and a parent keeps its subcategories' summed carry", () => {
@@ -354,10 +356,28 @@ test("month totals keep the plan as planned and measure remaining against plan p
         { key: 3, name: "CAFES", budgeted: 100, spent: 100, recurrency: 12, rolledOver: -25 },
       ],
     },
-  ]);
+  ], "EUR");
 
   assert.equal(totals.totalPlanned, 300);
   assert.equal(totals.totalAvailable, 315);
   assert.equal(totals.totalSpent, 330);
   assert.equal(totals.totalPercentage, ((315 - 330) / 315) * 100);
+});
+
+test("a share needs something to be a share of", () => {
+  assert.equal(shareOf(25, 100), 0.25);
+  assert.equal(shareOf(0, 100), 0);
+  assert.equal(shareOf(-90, 100), -0.9);
+  for (const base of [0, -50, 0.1 + 0.2 - 0.3, Number.NaN, undefined, null])
+    assert.equal(shareOf(25, base), null);
+});
+
+test("a month spent exactly to its plan has a plain zero left", () => {
+  const totals = calculatePlannedAndSpentValue(
+    [{ key: 1, name: "FOOD", budgeted: 0.3, spent: 0.1 + 0.2 }],
+    "EUR",
+  );
+
+  // Object.is, so a minus zero ("-0.00%") fails too.
+  assert.ok(Object.is(totals.totalPercentage, 0));
 });

@@ -135,7 +135,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
 function MonthLead({ monthName, totals, overPlanCount, currency, locale }: { monthName: string; totals: BudgetTotals; overPlanCount: number; currency: string; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const left = totals.planned - totals.spent
+  const left = totals.remaining
   const overspent = left < 0
   const money = (value: number) => formatMoney(value, { locale, currency })
   const label = overspent ? t('budgetMonth.overspentIn', { month: monthName }) : t('budgetMonth.leftIn', { month: monthName })

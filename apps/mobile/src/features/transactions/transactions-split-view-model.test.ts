@@ -63,50 +63,50 @@ describe('split money arithmetic', () => {
 
 describe('summarizeSplit', () => {
   it('balances three lines that add up to the amount', () => {
-    const summary = summarizeSplit([line('33.33'), line('33.33'), line('33.34')], 1000000n, 'en')
+    const summary = summarizeSplit([line('33.33'), line('33.33'), line('33.34')], 1000000n, 'en', 'EUR')
     expect(summary.assignedUnits).toBe(1000000n)
     expect(summary.remainingUnits).toBe(0n)
     expect(summary.problem).toBeNull()
   })
 
   it('reads lines as magnitudes and takes the transaction’s sign', () => {
-    const summary = summarizeSplit([line('60'), line('40')], -1000000n, 'en')
+    const summary = summarizeSplit([line('60'), line('40')], -1000000n, 'en', 'EUR')
     expect(summary.lines.map((result) => result.units)).toEqual([-600000n, -400000n])
     expect(summary.problem).toBeNull()
   })
 
   it('reports what is left to assign, signed like the total', () => {
-    const summary = summarizeSplit([line('60'), line('30')], -1000000n, 'en')
+    const summary = summarizeSplit([line('60'), line('30')], -1000000n, 'en', 'EUR')
     expect(summary.remainingUnits).toBe(-100000n)
     expect(summary.problem).toBe('unassigned')
   })
 
   it('reports an over-assigned split with the opposite sign', () => {
-    const summary = summarizeSplit([line('60'), line('60')], 1000000n, 'en')
+    const summary = summarizeSplit([line('60'), line('60')], 1000000n, 'en', 'EUR')
     expect(summary.remainingUnits).toBe(-200000n)
     expect(summary.problem).toBe('over-assigned')
   })
 
   it('needs at least two lines', () => {
-    expect(summarizeSplit([line('100')], 1000000n, 'en').problem).toBe('too-few-lines')
+    expect(summarizeSplit([line('100')], 1000000n, 'en', 'EUR').problem).toBe('too-few-lines')
   })
 
   it('blocks saving while a line is blank, unreadable, zero or too precise', () => {
-    expect(summarizeSplit([line('100'), line('')], 1000000n, 'en').problem).toBe('line-errors')
-    expect(summarizeSplit([line('100'), line('abc')], 1000000n, 'en').problem).toBe('line-errors')
-    expect(summarizeSplit([line('100'), line('0')], 1000000n, 'en').problem).toBe('line-errors')
-    expect(summarizeSplit([line('100'), line('1.23456')], 1000000n, 'en').problem).toBe('line-errors')
-    expect(summarizeSplit([line('100'), line('1.23456')], 1000000n, 'en').lines[1]?.error).toBe('too-precise')
+    expect(summarizeSplit([line('100'), line('')], 1000000n, 'en', 'EUR').problem).toBe('line-errors')
+    expect(summarizeSplit([line('100'), line('abc')], 1000000n, 'en', 'EUR').problem).toBe('line-errors')
+    expect(summarizeSplit([line('100'), line('0')], 1000000n, 'en', 'EUR').problem).toBe('line-errors')
+    expect(summarizeSplit([line('100'), line('1.23456')], 1000000n, 'en', 'EUR').problem).toBe('line-errors')
+    expect(summarizeSplit([line('100'), line('1.23456')], 1000000n, 'en', 'EUR').lines[1]?.error).toBe('too-precise')
   })
 
   it('reads a percentage as a share of the transaction, rounded to the cent', () => {
-    const summary = summarizeSplit([line('25%'), line('75%')], 1000000n, 'en')
+    const summary = summarizeSplit([line('25%'), line('75%')], 1000000n, 'en', 'EUR')
     expect(summary.lines.map((result) => result.units)).toEqual([250000n, 750000n])
     expect(summary.problem).toBeNull()
   })
 
   it('reads amounts in the app’s language', () => {
-    const summary = summarizeSplit([line('1.234,56'), line('65,44')], 13000000n, 'pt-PT')
+    const summary = summarizeSplit([line('1.234,56'), line('65,44')], 13000000n, 'pt-PT', 'EUR')
     expect(summary.lines[0]?.units).toBe(12345600n)
     expect(summary.problem).toBeNull()
   })
@@ -114,23 +114,23 @@ describe('summarizeSplit', () => {
 
 describe('splitEvenly', () => {
   it('shares the amount in whole cents, the leftover cents going to the first lines', () => {
-    const parts = splitEvenly(1000000n, 3)
+    const parts = splitEvenly(1000000n, 3, 'EUR')
     expect(parts).toEqual([333400n, 333300n, 333300n])
     expect(parts.reduce((sum, part) => sum + part, 0n)).toBe(1000000n)
   })
 
   it('keeps a four-decimal total exact by giving the sub-cent to the first line', () => {
-    const parts = splitEvenly(100001n, 3)
+    const parts = splitEvenly(100001n, 3, 'EUR')
     expect(parts).toEqual([33401n, 33300n, 33300n])
     expect(parts.reduce((sum, part) => sum + part, 0n)).toBe(100001n)
   })
 
   it('keeps the transaction’s sign', () => {
-    expect(splitEvenly(-1000000n, 2)).toEqual([-500000n, -500000n])
+    expect(splitEvenly(-1000000n, 2, 'EUR')).toEqual([-500000n, -500000n])
   })
 
   it('returns nothing for no lines', () => {
-    expect(splitEvenly(1000000n, 0)).toEqual([])
+    expect(splitEvenly(1000000n, 0, 'EUR')).toEqual([])
   })
 })
 
@@ -149,7 +149,7 @@ describe('fillRemainder', () => {
 describe('toSplitRequest', () => {
   it('writes the signed decimal amounts, categories and trimmed notes the API takes', () => {
     const lines = [line('60', 3, '  Food  '), line('40', null, '   ')]
-    const summary = summarizeSplit(lines, -1000000n, 'en')
+    const summary = summarizeSplit(lines, -1000000n, 'en', 'EUR')
     expect(toSplitRequest(lines, summary)).toEqual([
       { amount: '-60', categoryId: 3, notes: 'Food' },
       { amount: '-40', categoryId: null, notes: null },
@@ -158,7 +158,7 @@ describe('toSplitRequest', () => {
 
   it('refuses a line without an amount', () => {
     const lines = [line('60'), line('')]
-    expect(() => toSplitRequest(lines, summarizeSplit(lines, 1000000n, 'en'))).toThrow()
+    expect(() => toSplitRequest(lines, summarizeSplit(lines, 1000000n, 'en', 'EUR'))).toThrow()
   })
 })
 
@@ -208,5 +208,91 @@ describe('split facts on a row', () => {
     expect(canSplitTransaction(row({ transactionKey: -7 }))).toBe(false)
     expect(canSplitTransaction(row({ settlementAmount: null }))).toBe(false)
     expect(canSplitTransaction(row({ loanRepayment: { loanKey: 2, loanKeys: [2], loanName: 'Car', principalAmount: 8, interestAmount: 2, feeAmount: 0, spendingAmount: 2 } }))).toBe(false)
+  })
+})
+
+describe('split lines in the currency\'s own decimals', () => {
+  const units = (decimal: string) => decimalToUnits(decimal)!
+
+  it('takes whole yen and three-decimal dinars from a percentage', () => {
+    const yen = summarizeSplit([line('33%'), line('677')], units('-1010'), 'en', 'JPY')
+    expect(yen.lines[0]!.units).toBe(units('-333'))
+    expect(yen.problem).toBeNull()
+    expect(summarizeSplit([line('33%'), line('6.774')], units('10.11'), 'en', 'KWD').problem).toBeNull()
+  })
+
+  it('splits evenly in amounts the currency has', () => {
+    expect(splitEvenly(units('-1000'), 3, 'JPY').map(unitsToDecimal)).toEqual(['-334', '-333', '-333'])
+    expect(splitEvenly(units('10'), 3, 'KWD').map(unitsToDecimal)).toEqual(['3.334', '3.333', '3.333'])
+  })
+
+  it('never rounds an amount typed or saved earlier', () => {
+    const summary = summarizeSplit([line('333.3'), line('676.7')], units('-1010'), 'en', 'JPY')
+    expect(summary.lines.map((entry) => unitsToDecimal(entry.units!))).toEqual(['-333.3', '-676.7'])
+    expect(summary.problem).toBeNull()
+  })
+})
+
+describe('percentages that make 100', () => {
+  const units = (decimal: string) => decimalToUnits(decimal)!
+  const shares = (total: string, currency: string, ...percents: string[]) =>
+    summarizeSplit(percents.map((percent) => line(percent)), units(total), 'en', currency)
+      .lines.map((entry) => (entry.units === null ? null : unitsToDecimal(entry.units)))
+
+  // A fixed seed, so a failure repeats.
+  let seed = 1752
+  const random = (below: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return Math.floor((seed / 2147483648) * below)
+  }
+  /** 2 to 6 percentages with two decimals that make exactly 100. */
+  const percentages = () => {
+    const count = 2 + random(5)
+    const cuts = new Set<number>([0, 10000])
+    while (cuts.size < count + 1) cuts.add(1 + random(9999))
+    const sorted = [...cuts].sort((a, b) => a - b)
+    return sorted.slice(1).map((cut, index) => cut - sorted[index]!)
+  }
+
+  it.each([
+    ['JPY', 0],
+    ['EUR', 2],
+    ['KWD', 3],
+  ])('always add up to the total in %s, each within one smallest amount', (currency, decimals) => {
+    const step = 10n ** BigInt(4 - decimals)
+    for (let run = 0; run < 500; run += 1) {
+      // Large enough that no line rounds to nothing.
+      const total = -BigInt(100000 + random(900000)) * step
+      const hundredths = percentages()
+      const summary = summarizeSplit(
+        hundredths.map((value) => line(`${(value / 100).toFixed(2)}%`)),
+        total,
+        'en',
+        currency,
+      )
+      expect([total, hundredths, summary.problem]).toEqual([total, hundredths, null])
+      summary.lines.forEach((entry, index) => {
+        const off = entry.units! * 10000n - total * BigInt(hundredths[index]!)
+        expect(off < step * 10000n && off > -step * 10000n).toBe(true)
+        expect(entry.units! % step === 0n).toBe(true)
+      })
+    }
+  })
+
+  it('the leftover goes to the largest fraction, the first line on a tie', () => {
+    expect(shares('-1001', 'JPY', '50%', '50%')).toEqual(['-501', '-500'])
+    expect(shares('10.01', 'EUR', '50%', '50%')).toEqual(['5.01', '5'])
+    expect(shares('10.001', 'KWD', '50%', '50%')).toEqual(['5.001', '5'])
+    // 33.1, 33.2 and 33.7 of 100 yen.
+    expect(shares('100', 'JPY', '33.1%', '33.2%', '33.7%')).toEqual(['33', '33', '34'])
+  })
+
+  it('a total finer than its currency is still shared whole', () => {
+    expect(summarizeSplit([line('50%'), line('50%')], units('1001.5'), 'en', 'JPY').problem).toBeNull()
+  })
+
+  it('another sum, or a typed amount among them, rounds each percentage alone', () => {
+    expect(shares('-1001', 'JPY', '50%', '49%')).toEqual(['-501', '-490'])
+    expect(shares('-1001', 'JPY', '50%', '50%', '1')).toEqual(['-501', '-501', '-1'])
   })
 })

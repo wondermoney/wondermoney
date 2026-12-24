@@ -34,7 +34,7 @@ subpath entries listed below, straight from source. Build it with
   (arithmetic in amount fields), `/bank-sync` (the bank-sync error codes), `/crypto-wallet`
   (refusing a pasted private key or seed phrase), `/csv-escape` (RFC 4180 escaping and CSV
   formula-injection neutralization), `/dashboard-layout` (the home sections' order
-  and visibility), `/onboarding-goals` (the goals onboarding offers), `/report-range` (the longest date range a report accepts), `/trade-date` (the calendar day of a portfolio trade), `/budget-recurrence` (a monthly amount as an amount per occurrence, and rounding to a currency's decimals), `/name-match` and `/analytics` (the product analytics event catalogue,
+  and visibility), `/onboarding-goals` (the goals onboarding offers), `/report-range` (the longest date range a report accepts), `/trade-date` (the calendar day of a portfolio trade), `/budget-period` (the days left in a budget month), `/budget-recurrence` (a monthly amount as an amount per occurrence, a currency's decimals, and whether spending is over plan), `/name-match` and `/analytics` (the product analytics event catalogue,
   `lib/analytics/README.md`).
 
 ## Usage

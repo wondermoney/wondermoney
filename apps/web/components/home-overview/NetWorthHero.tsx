@@ -199,10 +199,10 @@ export function NetWorthHero({
 
   const comparablePoints = (summary.unconverted?.count ?? 0) > 0 ? [] : points;
   const changes = netWorthChanges(comparablePoints, summary.netWorth, today);
-  const formatMoney = (value: number, digits: number) =>
+  const formatAxisMoney = (value: number) =>
     formatAmountText(value, currency, {
-      maximumFractionDigits: digits,
-      ...(digits === 0 ? { notation: "compact" as const } : {}),
+      maximumFractionDigits: 0,
+      notation: "compact",
     });
 
   let chart: ReactNode = null;
@@ -243,10 +243,10 @@ export function NetWorthHero({
           config={chartConfig}
           className={CHART_CLASS}
           yAxisWidth="auto"
-          yFormatter={(value) => formatMoney(value, 0)}
+          yFormatter={(value) => formatAxisMoney(value)}
           tooltipValueFormatter={(value) => (
             <span className="font-mono whitespace-nowrap tabular-nums">
-              {formatMoney(Number(value), 2)}
+              {formatAmountText(Number(value), currency)}
             </span>
           )}
         />

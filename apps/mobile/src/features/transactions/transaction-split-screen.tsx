@@ -67,6 +67,7 @@ export function TransactionSplitScreen({
   const { t } = useTranslation()
   const palette = usePalette()
   const totalUnits = splitTotalUnits(transaction) ?? 0n
+  const currency = transaction.settlementCurrency ?? ''
   const wasSplit = isSplitTransaction(transaction)
 
   // Read once, when the editor opens: the row behind it does not change while it is open.
@@ -74,7 +75,7 @@ export function TransactionSplitScreen({
     wasSplit ? draftFromSplits(transaction.splits, locale) : startSplitDraft(transaction)
   ))
   const [lines, setLines] = useState<SplitDraftLine[]>(initial)
-  const summary = useMemo(() => summarizeSplit(lines, totalUnits, locale), [lines, totalUnits, locale])
+  const summary = useMemo(() => summarizeSplit(lines, totalUnits, locale, currency), [lines, totalUnits, locale, currency])
   // A new split is ready to save as soon as its lines balance; an existing one only when changed.
   const changed = !wasSplit || !sameSplitDraft(lines, initial)
   const blocked = summary.problem !== null
@@ -94,7 +95,7 @@ export function TransactionSplitScreen({
     setLines((current) => [...current, { id: newSplitLineId(), categoryId: null, amount: '', notes: '' }])
   }
   const evenly = () => {
-    const amounts = splitEvenly(totalUnits, lines.length)
+    const amounts = splitEvenly(totalUnits, lines.length, currency)
     setLines((current) => current.map((line, index) => ({ ...line, amount: formatUnitsForInput(amounts[index]!, locale) })))
   }
 

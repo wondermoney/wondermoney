@@ -259,8 +259,8 @@ describe('NetWorthScreen (Home)', () => {
 
   it('shows each budget’s month: what is left, spent of planned and categories over plan', async () => {
     const rows: BudgetMonthRow[] = [
-      { id: 7, name: 'Household', href: '/budgets/7/2026/11', onRetry: jest.fn(), state: { status: 'loaded', data: { currency: 'EUR', summary: { planned: 1000, spent: 400, left: 600, isOverspent: false, overPlanCount: 2 } } } },
-      { id: 8, name: 'Holidays', href: '/budgets/8/2026/11', onRetry: jest.fn(), state: { status: 'error' } },
+      { id: 7, name: 'Household', href: '/budgets/7/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'loaded', data: { currency: 'EUR', summary: { planned: 1000, spent: 400, left: 600, isOverspent: false, overPlanCount: 2 } } } },
+      { id: 8, name: 'Holidays', href: '/budgets/8/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'error' } },
     ]
     const { view, props } = await renderScreen({}, { month: { status: 'loaded', data: rows } })
     expect(view.getByText('25 days of November to go')).toBeOnTheScreen()

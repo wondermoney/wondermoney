@@ -1,3 +1,5 @@
+import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
+
 type LocaleInput = string
 
 type CurrencyOptions = {
@@ -60,8 +62,7 @@ export function formatCurrency(value: number, options: CurrencyOptions): string 
   return formatValue(value, options.locale, {
     style: 'currency',
     currency: options.currency,
-    minimumFractionDigits: options.minimumFractionDigits,
-    maximumFractionDigits: options.maximumFractionDigits,
+    ...currencyFractionDigits(options.currency, options),
   })
 }
 

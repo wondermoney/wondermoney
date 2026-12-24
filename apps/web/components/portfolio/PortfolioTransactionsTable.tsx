@@ -324,6 +324,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                         row.original.settlementCurrencyKey.code,
                         unitPriceDigits(
                           Number(row.original.settlementUnitAmount),
+                          row.original.settlementCurrencyKey.code,
                         ),
                       )
                     : null}

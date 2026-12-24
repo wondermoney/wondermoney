@@ -1,3 +1,5 @@
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
+
 type FormatCurrency = (
   value: number,
   currency?: string,
@@ -17,6 +19,6 @@ export function formatQuotePrice(
   currency: string | null,
 ): string {
   return currency
-    ? formatCurrency(price, currency)
+    ? formatCurrency(price, currency, unitPriceDigits(price, currency))
     : formatCurrency(price, "", { minimumFractionDigits: 2 });
 }

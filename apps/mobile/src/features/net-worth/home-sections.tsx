@@ -1,3 +1,4 @@
+import { daysLeftInBudgetPeriod, type BudgetPeriodDays } from '@wondermoney/shared/budget-period'
 import type { TFunction } from 'i18next'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +30,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import {
   calendarDay,
-  daysLeftInMonth,
+  calendarMonthDays,
   formatMonthName,
   formatPercentagePoints,
   formatSavingsRate,
@@ -181,6 +182,11 @@ export type BudgetMonthRow = Readonly<{
   id: number
   name: string
   href: string
+  /** The budget's own current month, which its start day decides. */
+  year: number
+  month: number
+  /** The days that month covers; null from a server that does not send them. */
+  period: BudgetPeriodDays | null
   state: SectionState<{ summary: MonthSummary; currency: string }>
   onRetry: () => void
 }>
@@ -211,21 +217,26 @@ export function ThisMonthSection({ state, today, locale, onNavigate, onRetry }: 
       </Section>
     )
   }
-  const days = daysLeftInMonth(today)
-  const month = formatMonthName(today, locale)
-  const aside = days === 0 ? t('home.month.lastDay', { month }) : t('home.month.daysLeft', { count: days, month })
+  // Budgets that start on different days are in different months, so each row says its own days
+  // left; when all agree the section says it once.
+  const daysLeft = state.data.map((row) => {
+    const days = daysLeftInBudgetPeriod(row.period ?? calendarMonthDays(row.year, row.month), today)
+    const month = formatMonthName(new Date(Date.UTC(row.year, row.month - 1, 1)), locale, { utc: true })
+    return days === 0 ? t('home.month.lastDay', { month }) : t('home.month.daysLeft', { count: days, month })
+  })
+  const aside = new Set(daysLeft).size === 1 ? daysLeft[0] : undefined
   return (
     <Section aside={aside} title={title} variant="open" testID="home-this-month">
       <View>
         {state.data.map((row, index) => (
-          <BudgetMonthItem key={row.id} first={index === 0} locale={locale} onNavigate={onNavigate} row={row} />
+          <BudgetMonthItem key={row.id} daysLeft={aside === undefined ? daysLeft[index] : undefined} first={index === 0} locale={locale} onNavigate={onNavigate} row={row} />
         ))}
       </View>
     </Section>
   )
 }
 
-function BudgetMonthItem({ row, first, locale, onNavigate }: { row: BudgetMonthRow; first: boolean; locale: string; onNavigate: Navigate }) {
+function BudgetMonthItem({ row, daysLeft, first, locale, onNavigate }: { row: BudgetMonthRow; /** Said here only when the section does not say it for all. */ daysLeft?: string; first: boolean; locale: string; onNavigate: Navigate }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
@@ -284,6 +295,7 @@ function BudgetMonthItem({ row, first, locale, onNavigate }: { row: BudgetMonthR
           <Amount currency={currency} locale={locale} size="amountSmall" value={summary.planned} />
           <Text tone="muted" variant="meta">{t('home.month.planned')}</Text>
         </View>
+        {daysLeft ? <Text tone="muted" variant="meta">{daysLeft}</Text> : null}
         {summary.overPlanCount > 0 ? (
           <Text tone="destructive" variant="meta">{t('home.month.overPlan', { count: summary.overPlanCount })}</Text>
         ) : null}

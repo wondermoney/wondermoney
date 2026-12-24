@@ -21,6 +21,7 @@ import { overPlanLines } from "@/lib/home/month-overview";
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
+  shareOf,
 } from "@/lib/utils/budget";
 import { getDateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
@@ -75,6 +76,7 @@ export default function BudgetMonthClient({
     );
   }, [budgetCategoriesData]);
 
+  const currency = budgetCategoriesData?.budget.currencyCode ?? "";
   const {
     totalPlanned,
     totalAvailable,
@@ -84,12 +86,12 @@ export default function BudgetMonthClient({
     totalPlanned?: number;
     totalAvailable?: number;
     totalSpent?: number;
-    totalPercentage?: number;
+    totalPercentage?: number | null;
   } = useMemo(() => {
     if (!data) return {};
 
-    return calculatePlannedAndSpentValue(data);
-  }, [data]);
+    return calculatePlannedAndSpentValue(data, currency);
+  }, [currency, data]);
 
   const yearlyData = useMemo(() => {
     if (!budgetCategoriesYearlyData) return null;
@@ -106,12 +108,12 @@ export default function BudgetMonthClient({
   }: {
     totalPlanned?: number;
     totalSpent?: number;
-    totalPercentage?: number;
+    totalPercentage?: number | null;
   } = useMemo(() => {
     if (!yearlyData) return {};
 
-    return calculatePlannedAndSpentValue(yearlyData);
-  }, [yearlyData]);
+    return calculatePlannedAndSpentValue(yearlyData, currency);
+  }, [currency, yearlyData]);
 
   const isTotalsDataReady =
     totalSpent !== undefined &&
@@ -139,15 +141,17 @@ export default function BudgetMonthClient({
         spent: totalSpent,
         budgeted: totalPlanned,
         remaining: totalAvailable - totalSpent,
-        remainingPercentage: (totalAvailable - totalSpent) / totalAvailable,
+        remainingPercentage: shareOf(totalAvailable - totalSpent, totalAvailable),
       },
       {
         name: t("year"),
         spent: totalYearlySpent,
         budgeted: totalYearlyPlanned,
         remaining: totalYearlyPlanned - totalYearlySpent,
-        remainingPercentage:
-          (totalYearlyPlanned - totalYearlySpent) / totalYearlyPlanned,
+        remainingPercentage: shareOf(
+          totalYearlyPlanned - totalYearlySpent,
+          totalYearlyPlanned,
+        ),
       },
     ];
   }, [
@@ -193,7 +197,7 @@ export default function BudgetMonthClient({
           planned={totalPlanned ?? 0}
           available={totalAvailable ?? 0}
           spent={totalSpent ?? 0}
-          overPlanCount={data ? overPlanLines(data).length : 0}
+          overPlanCount={data ? overPlanLines(data, budgetCategoriesData.budget.currencyCode).length : 0}
           currency={budgetCategoriesData.budget.currencyCode}
         />
         <UnconvertedAmountsNotice

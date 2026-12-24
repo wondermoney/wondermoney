@@ -44,7 +44,9 @@ function useSummaryMoney() {
   const formatSpoken = useFormatCurrencyForScreenReader();
   return {
     formatMoney: (value: number, currencyCode?: string) =>
-      format(value, currencyCode ?? "", { minimumFractionDigits: 2 }),
+      isCurrencyCode(currencyCode)
+        ? format(value, currencyCode)
+        : format(value, "", { minimumFractionDigits: 2 }),
     formatAccessibleMoney: (value: number, currencyCode?: string) =>
       isCurrencyCode(currencyCode)
         ? formatSpoken(value, currencyCode)

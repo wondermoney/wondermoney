@@ -91,6 +91,7 @@ export function useSplitDraft(
   totalUnits: bigint,
 ): SplitDraft {
   const locale = useLocale();
+  const currency = transaction.settlementCurrencyKey.code;
   const wasSplit = isSplitTransaction(transaction);
   const shared = sharedGroupOf(transaction) !== null;
   const [initial] = useState(() =>
@@ -99,8 +100,8 @@ export function useSplitDraft(
   const [editing, setEditing] = useState(wasSplit && !shared);
   const [lines, setLines] = useState<SplitDraftLine[]>(initial);
   const summary = useMemo(
-    () => summarizeSplit(lines, totalUnits, locale),
-    [lines, locale, totalUnits],
+    () => summarizeSplit(lines, totalUnits, locale, currency),
+    [currency, lines, locale, totalUnits],
   );
   const changed = editing && (!wasSplit || !sameSplitDraft(lines, initial));
 

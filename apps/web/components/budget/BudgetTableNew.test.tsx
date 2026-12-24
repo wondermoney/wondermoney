@@ -51,7 +51,7 @@ const budget: BudgetRow[] = [
   { ...subRow, key: 1, name: "Living", subRows: [subRow] },
 ];
 
-function renderBudget(rows = budget, locale = "en") {
+function renderBudget(rows = budget, locale = "en", monthlyIncome = 2000) {
   render(
     <NextIntlClientProvider locale={locale} messages={enMessages}>
       <BudgetTable
@@ -59,7 +59,7 @@ function renderBudget(rows = budget, locale = "en") {
         budgetKey={3}
         year={2026}
         month={5}
-        monthlyIncome={2000}
+        monthlyIncome={monthlyIncome}
         currency="EUR"
       />
       <button type="button">elsewhere</button>
@@ -167,3 +167,20 @@ for (const { label, recurrency, budgeted, field, monthly, share, yearly } of [
     }
   });
 }
+
+test("a budget without income has no share of it to show", () => {
+  renderBudget(budget, "en", 0);
+
+  const text = document.body.textContent ?? "";
+  assert.doesNotMatch(text, /NaN|∞|Infinity|\d%/);
+  // The month's result is still there: €100 planned and nothing coming in.
+  assert.match(text, /-€100\.00/);
+});
+
+test("the footer's shares of income are in the reader's number format", () => {
+  renderBudget(budget, "pt");
+
+  const footer = document.querySelector("tfoot")?.textContent ?? "";
+  assert.match(footer, /5,00\s?%/);
+  assert.match(footer, /95,00\s?%/);
+});

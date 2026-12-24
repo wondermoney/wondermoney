@@ -12,6 +12,7 @@ import type { GetBudgetTemplateByYearUntilMonthResponse } from "@/lib/api/budget
 import {
   calculatePlannedAndSpentValue,
   convertBudgetTemplatesIntoRows,
+  shareOf,
 } from "@/lib/utils/budget";
 import { calculateStoredMonthlyEquivalentAnnualIncome } from "@/lib/utils/budget-wizard";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
@@ -52,16 +53,17 @@ export default function BudgetYearClient({
     budgetCategoriesData?.budget.incomes ?? [],
   );
 
+  const currency = budgetCategoriesData?.budget.currencyCode ?? "";
   const {
     totalPlanned,
     totalSpent,
     totalPercentage,
-  }: { totalPlanned?: number; totalSpent?: number; totalPercentage?: number } =
+  }: { totalPlanned?: number; totalSpent?: number; totalPercentage?: number | null } =
     useMemo(() => {
       if (!data) return {};
 
-      return calculatePlannedAndSpentValue(data);
-    }, [data]);
+      return calculatePlannedAndSpentValue(data, currency);
+    }, [currency, data]);
 
   const {
     totalPlanned: totalPlannedToDate,
@@ -70,12 +72,12 @@ export default function BudgetYearClient({
   }: {
     totalPlanned?: number;
     totalSpent?: number;
-    totalPercentage?: number;
+    totalPercentage?: number | null;
   } = useMemo(() => {
     if (!yearlyToDateData) return {};
 
-    return calculatePlannedAndSpentValue(yearlyToDateData);
-  }, [yearlyToDateData]);
+    return calculatePlannedAndSpentValue(yearlyToDateData, currency);
+  }, [currency, yearlyToDateData]);
 
   const isTotalsDataReady =
     totalSpent !== undefined &&
@@ -94,7 +96,7 @@ export default function BudgetYearClient({
       spent: totalSpent,
       budgeted: totalPlanned,
       remaining: totalPlanned - totalSpent,
-      remainingPercentage: (totalPlanned - totalSpent) / totalPlanned,
+      remainingPercentage: shareOf(totalPlanned - totalSpent, totalPlanned),
     };
     // A year that has not started has no year to date.
     if (totalPlannedToDate === undefined || totalSpentToDate === undefined)
@@ -106,8 +108,10 @@ export default function BudgetYearClient({
         spent: totalSpentToDate,
         budgeted: totalPlannedToDate,
         remaining: totalPlannedToDate - totalSpentToDate,
-        remainingPercentage:
-          (totalPlannedToDate - totalSpentToDate) / totalPlannedToDate,
+        remainingPercentage: shareOf(
+          totalPlannedToDate - totalSpentToDate,
+          totalPlannedToDate,
+        ),
       },
       fullYear,
     ];
@@ -135,7 +139,6 @@ export default function BudgetYearClient({
               formatOptions: {
                 style: "currency",
                 currency: budgetCategoriesData.budget.currencyCode,
-                maximumFractionDigits: 2,
               },
             },
             {
@@ -144,7 +147,6 @@ export default function BudgetYearClient({
               formatOptions: {
                 style: "currency",
                 currency: budgetCategoriesData.budget.currencyCode,
-                maximumFractionDigits: 2,
               },
             },
             {
@@ -153,7 +155,6 @@ export default function BudgetYearClient({
               formatOptions: {
                 style: "currency",
                 currency: budgetCategoriesData.budget.currencyCode,
-                maximumFractionDigits: 2,
               },
             },
           ]}

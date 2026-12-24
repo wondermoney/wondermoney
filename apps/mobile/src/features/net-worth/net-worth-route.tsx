@@ -151,6 +151,9 @@ export function NetWorthRoute() {
     return {
       id: budget.budgetKey,
       name: budget.name,
+      year: budget.year,
+      month: budget.month,
+      period: budget.period ?? null,
       href: `/budgets/${budget.budgetKey}/${budget.year}/${budget.month}`,
       onRetry: () => void monthQuery?.refetch(),
       state: sectionOf(monthQuery ?? { isLoading: true }, (data) => {
