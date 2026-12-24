@@ -2018,10 +2018,7 @@
     "previewTermValue": "28y 4m",
     "remainingTerm": "Remaining term",
     "outstanding": "Outstanding principal",
-    "paymentUnavailable": "Regular payment unavailable",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Next payment {{date}}",
-    "paymentDayValue": "Usually paid on day {{day}}",
     "frequency": {
       "MONTHLY": "monthly",
       "UNKNOWN": "on an unknown schedule"
@@ -2039,17 +2036,17 @@
       "PAID_OFF": "Paid off",
       "UNKNOWN": "Status unavailable"
     },
-    "description": "Track loans, repayment plans, and balances in one place.",
     "summary": {
       "outstandingDebt": "Outstanding debt",
       "monthlyRepayments": "Monthly repayments",
-      "interestFees": "Interest & fees",
-      "netWorthImpact": "Net worth impact",
-      "needReview": "Need review"
+      "interestFees": "Interest and fees this month",
+      "needReview": "Need review",
+      "repaidOf": "{{repaid}} of {{borrowed}}",
+      "unconverted_one": "{{count}} loan is left out of the total: there is no exchange rate for its currency yet.",
+      "unconverted_other": "{{count}} loans are left out of the total: there is no exchange rate for their currencies yet."
     },
     "progressRepaid": "{{value}}% repaid",
-    "nextPayment": "Next payment",
-    "rate": "Rate"
+    "nextPayment": "Next payment"
   },
   "loanDetail": {
     "back": "Back to loans",
@@ -2508,7 +2505,6 @@
   },
   "manualAssets": {
     "title": "Assets",
-    "description": "Homes, vehicles and other things you own that no bank or market prices. You set what they are worth.",
     "loading": "Loading assets",
     "errorTitle": "Assets could not be loaded",
     "errorMessage": "Check your connection and try again.",
@@ -2543,7 +2539,8 @@
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
       "general": "It could not be saved. Try again."
-    }
+    },
+    "count": "Assets counted"
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -3179,7 +3176,6 @@
     "createUnknownTitle": "Goal creation outcome unknown",
     "createUnknownMessage": "Another goal cannot be created during this session. Refresh Goals to review the authoritative list; matching details do not confirm the earlier outcome",
     "helper": "Internal reserves allocated by purpose",
-    "tabActive": "Active",
     "tabArchived": "Archived",
     "loading": "Loading goals",
     "empty": "Create a goal to set aside budgeted money for something specific, like an emergency fund, vacation, taxes, or a house deposit.",
@@ -3258,13 +3254,17 @@
       "ineligibleTitle": "Not enough debts to compare",
       "ineligibleMessage": "A payoff strategy comparison needs at least two debt goals."
     },
-    "subtitle": "Set aside budgeted money for future plans.",
     "typeDebt": "Pay off debt",
     "debtRemaining": "Remaining",
     "payoffBy": "Payoff by {{date}}",
     "payoffTooLow": "Payment too low",
     "payoffTimeline": "Payoff timeline",
-    "ofAmount": "of {{amount}}"
+    "ofAmount": "of {{amount}}",
+    "neededThisMonth": "Needed this month",
+    "showAchieved": "Show achieved",
+    "showArchived": "Show archived",
+    "noActive": "No active goals. Show achieved goals or create a new one.",
+    "typeSaveUp": "Save up"
   },
   "goalCreate": {
     "title": "Create goal",

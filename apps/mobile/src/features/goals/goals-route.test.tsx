@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react-native'
+import { render, waitFor } from '@testing-library/react-native'
 
 import { GoalsRoute } from './goals-route'
 import { goalFixture } from './test-fixtures'
@@ -9,8 +9,6 @@ const mockMutation = { mutateAsync: jest.fn(), isGoalPending: jest.fn(() => fals
 let mockUnknownGate: null | { payload: { name: string; targetAmount: number } } = null
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 let capturedState: { status: string; data?: { goals: { goalId: number }[] } } | null = null
-let capturedView: string | null = null
-let capturedSelectView: ((view: 'active' | 'archived') => void) | null = null
 let capturedViewGoal: ((goalId: number) => void) | null = null
 let capturedCreateGoal: (() => void) | null = null
 let capturedRestoreGoal: ((goalId: number) => void) | null = null
@@ -22,11 +20,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ signOut: jest.fn() }),
 }))
 jest.mock('./goals-screen', () => ({
-  GoalsScreen: ({ state, view, onSelectView, onViewGoal, onCreateGoal, onRestoreGoal, onViewDebtStrategy }: { state: { status: string }; view: string; onSelectView: (view: 'active' | 'archived') => void; onViewGoal: (goalId: number) => void; onCreateGoal: () => void; onRestoreGoal: (goalId: number) => void; onViewDebtStrategy: () => void }) => {
+  GoalsScreen: ({ state, onViewGoal, onCreateGoal, onRestoreGoal, onViewDebtStrategy }: { state: { status: string }; onViewGoal: (goalId: number) => void; onCreateGoal: () => void; onRestoreGoal: (goalId: number) => void; onViewDebtStrategy: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     capturedState = state
-    capturedView = view
-    capturedSelectView = onSelectView
     capturedViewGoal = onViewGoal
     capturedCreateGoal = onCreateGoal
     capturedRestoreGoal = onRestoreGoal
@@ -72,19 +68,11 @@ describe('GoalsRoute', () => {
     expect(mockPush).not.toHaveBeenCalledWith('/goals/create')
   })
 
-  it('starts on the active tab, fetching without includeArchived', async () => {
-    mockUseGoals.mockReturnValue({ refetch: jest.fn(), error: null, isAccessTransition: false, isLoading: false, data: { goals: [] }, isRefreshFailure: false, isRefreshing: false })
-    await render(<GoalsRoute />)
-    expect(mockUseGoals).toHaveBeenCalledWith(false)
-    expect(capturedView).toBe('active')
-  })
-
-  it('refetches with includeArchived and filters to archived-status goals once the Archived tab is selected', async () => {
+  it('reads every goal, archived ones included, for the page to filter', async () => {
     mockUseGoals.mockReturnValue({ refetch: jest.fn(), error: null, isAccessTransition: false, isLoading: false, data: { goals: [goalFixture, { ...goalFixture, goalKey: 9, status: 'archived' }] }, isRefreshFailure: false, isRefreshing: false })
     await render(<GoalsRoute />)
-    await act(async () => { capturedSelectView?.('archived') })
-    expect(mockUseGoals).toHaveBeenLastCalledWith(true)
-    expect(capturedState?.data?.goals.map((goal) => goal.goalId)).toEqual([9])
+    expect(mockUseGoals).toHaveBeenCalledWith(true)
+    expect(capturedState?.data?.goals.map((goal) => goal.goalId)).toEqual([3, 9])
   })
 
   it('navigates to the debt payoff strategy screen from the Goals list action', async () => {

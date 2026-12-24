@@ -2018,10 +2018,7 @@
     "previewTermValue": "28a 4m",
     "remainingTerm": "Durata residua",
     "outstanding": "Capitale residuo",
-    "paymentUnavailable": "Rata regolare non disponibile",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Prossima rata {{date}}",
-    "paymentDayValue": "Di solito pagata il giorno {{day}}",
     "frequency": {
       "MONTHLY": "al mese",
       "UNKNOWN": "con frequenza sconosciuta"
@@ -2039,17 +2036,17 @@
       "PAID_OFF": "Estinto",
       "UNKNOWN": "Stato non disponibile"
     },
-    "description": "Segui prestiti, piani di rimborso e saldi in un unico posto.",
     "summary": {
       "outstandingDebt": "Debito residuo",
       "monthlyRepayments": "Rate mensili",
-      "interestFees": "Interessi e commissioni",
-      "netWorthImpact": "Impatto sul patrimonio netto",
-      "needReview": "Da rivedere"
+      "interestFees": "Interessi e commissioni di questo mese",
+      "needReview": "Da rivedere",
+      "repaidOf": "{{repaid}} di {{borrowed}}",
+      "unconverted_one": "{{count}} prestito resta fuori dal totale: non c'è ancora un tasso di cambio per la valuta.",
+      "unconverted_other": "{{count}} prestiti restano fuori dal totale: non c'è ancora un tasso di cambio per la valuta."
     },
     "progressRepaid": "{{value}}% rimborsato",
-    "nextPayment": "Prossima rata",
-    "rate": "Tasso"
+    "nextPayment": "Prossima rata"
   },
   "loanDetail": {
     "back": "Torna ai prestiti",
@@ -2508,7 +2505,6 @@
   },
   "manualAssets": {
     "title": "Beni",
-    "description": "Case, veicoli e altri beni che possiedi e a cui nessuna banca o mercato dà un prezzo. Sei tu a stabilire quanto valgono.",
     "loading": "Caricamento dei beni",
     "errorTitle": "Impossibile caricare i beni",
     "errorMessage": "Controlla la connessione e riprova.",
@@ -2543,7 +2539,8 @@
       "invalid-response": "Potrebbe essere stato salvato, ma non è stato possibile leggere la risposta del server. Aggiorna prima di riprovare.",
       "network-ambiguous": "La connessione si è interrotta, quindi non si sa se è stato salvato. Aggiorna prima di riprovare.",
       "general": "Impossibile salvare. Riprova."
-    }
+    },
+    "count": "Beni conteggiati"
   },
   "manualAssetDetail": {
     "back": "Beni",
@@ -3179,7 +3176,6 @@
     "createUnknownTitle": "Esito della creazione dell'obiettivo sconosciuto",
     "createUnknownMessage": "In questa sessione non è possibile creare un altro obiettivo. Aggiorna gli Obiettivi per controllare l'elenco ufficiale; dettagli corrispondenti non confermano l'esito precedente",
     "helper": "Riserve interne assegnate per scopo",
-    "tabActive": "Attivi",
     "tabArchived": "Archiviati",
     "loading": "Caricamento degli obiettivi",
     "empty": "Crea un obiettivo per mettere da parte denaro del budget per qualcosa di specifico, come un fondo di emergenza, una vacanza, le tasse o l'anticipo per una casa.",
@@ -3258,13 +3254,17 @@
       "ineligibleTitle": "Non ci sono abbastanza debiti da confrontare",
       "ineligibleMessage": "Per confrontare le strategie di rimborso servono almeno due obiettivi di debito."
     },
-    "subtitle": "Metti da parte denaro del budget per i progetti futuri.",
     "typeDebt": "Estingui un debito",
     "debtRemaining": "Residuo",
     "payoffBy": "Estinto entro {{date}}",
     "payoffTooLow": "Pagamento troppo basso",
     "payoffTimeline": "Tempi di estinzione",
-    "ofAmount": "su {{amount}}"
+    "ofAmount": "su {{amount}}",
+    "neededThisMonth": "Necessario questo mese",
+    "showAchieved": "Mostra raggiunti",
+    "showArchived": "Mostra archiviati",
+    "noActive": "Nessun obiettivo attivo. Mostra gli obiettivi raggiunti o creane uno nuovo.",
+    "typeSaveUp": "Risparmia"
   },
   "goalCreate": {
     "title": "Crea obiettivo",

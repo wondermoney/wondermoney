@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -8,21 +9,24 @@ import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
+import { FormGroup, FormSwitchRow } from '@/components/ui/form-row'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { IconButton } from '@/components/ui/icon-button'
+import { CaptionFigure, LeadProgress } from '@/components/ui/lead-progress'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewLabel } from '@/components/ui/preview-label'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { StatCell, StatColumns } from '@/components/ui/stat'
+import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import type { GoalListItemViewModel } from './goals-view-model'
+import { goalsTotal, type GoalListItemViewModel } from './goals-view-model'
 
 export type GoalsData = { goals: readonly GoalListItemViewModel[] }
 export type GoalsViewState =
@@ -35,8 +39,6 @@ export type GoalsViewState =
 
 export type GoalsScreenProps = {
   state: GoalsViewState
-  view: 'active' | 'archived'
-  onSelectView: (view: 'active' | 'archived') => void
   onRefresh: () => void | Promise<void>
   onLogout: () => void | Promise<void>
   onViewGoal: (goalId: number) => void
@@ -48,14 +50,17 @@ export type GoalsScreenProps = {
 }
 
 /**
- * Web's Goals page (`app/[locale]/(full-layout)/goals/goals-client.tsx`) at phone width, in the
- * calm structure: the title and its description; the Active | Archived tabs (the one control);
- * then Target / Active / Funded as a stat list, the goals as flat rows led by their mark, and the
- * debt payoff strategy as an open section. Creating a goal is the floating "+".
+ * Web's Goals page (`app/[locale]/(full-layout)/goals/goals-client.tsx`) at phone width: the money
+ * set aside against the targets together, then the goals as flat rows and the debt payoff
+ * strategy. Achieved and archived goals are hidden until the title row's filters ask for them.
+ * Creating a goal is the floating "+".
  */
-export function GoalsScreen({ state, view, onSelectView, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
+export function GoalsScreen({ state, onRefresh, onLogout, onViewGoal, onCreateGoal, onViewDebtStrategy, createBlocked, onRestoreGoal, restorePending }: GoalsScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
+  const [showAchieved, setShowAchieved] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
 
   if (state.status === 'access-transition') return null
@@ -72,132 +77,130 @@ export function GoalsScreen({ state, view, onSelectView, onRefresh, onLogout, on
     )
   }
 
-  const goals = state.data.goals
-  // While the active list is empty the empty state's own button is the one add, not the same
-  // label twice on one screen (web drops its header button there too).
-  const showCreate = !(view === 'active' && goals.length === 0)
-  const debtGoals = goals.filter((goal) => goal.isDebt).length
+  const allGoals = state.data.goals
+  const current = allGoals.filter((goal) => goal.lifecycleStatus !== 'archived')
+  const archived = allGoals.filter((goal) => goal.lifecycleStatus === 'archived')
+  const active = current.filter((goal) => goal.lifecycleStatus !== 'completed')
+  const goals = showAchieved ? current : active
+  // With no goals yet the empty state's own button is the one add, not the same label twice.
+  const empty = allGoals.length === 0
+  const debtGoals = active.filter((goal) => goal.isDebt).length
 
   return (
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, showCreate && styles.contentUnderButton]}
+        contentContainerStyle={[styles.content, !empty && styles.contentUnderButton]}
         refreshControl={(
           <RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />
         )}
       >
         <View style={styles.page}>
-          <PageHeader title={t('goals.title')} description={t('goals.subtitle')} />
-
-          {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} /> : null}
-          {state.status === 'refresh-error' ? <Notice title={t('goals.stale')} /> : null}
-
-          <View style={styles.tabs}>
-            <SegmentedControl
-              accessibilityLabel={t('goals.title')}
-              options={[{ value: 'active', label: t('goals.tabActive') }, { value: 'archived', label: t('goals.tabArchived') }]}
-              value={view}
-              onChange={onSelectView}
+          <View style={styles.lead}>
+            <PageHeader
+              action={empty ? undefined : <IconButton accessibilityLabel={t('transactions.filtersTitle')} icon="filter" onPress={() => setFiltersOpen(true)} testID="goals-filters" />}
+              title={t('goals.title')}
             />
+            {createBlocked ? <Notice tone="destructive" title={t('goals.createUnknownTitle')} message={t('goals.createUnknownMessage')} /> : null}
+            {state.status === 'refresh-error' ? <Notice title={t('goals.stale')} /> : null}
+            <GoalsLead goals={active} locale={locale} />
+          </View>
 
-            {view === 'active' ? (
-              goals.length === 0 ? (
-                <GoalsEmptyState createBlocked={createBlocked} locale={locale} onCreateGoal={onCreateGoal} />
-              ) : (
-                <View style={styles.activeContent}>
-                  <GoalSummary goals={goals} locale={locale} />
-                  <View>
-                    {goals.map((goal, index) => (
-                      <View key={goal.goalId}>
-                        {index > 0 ? <Divider /> : null}
-                        <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
-                      </View>
-                    ))}
-                  </View>
-                  {debtGoals >= 2 ? (
-                    <Section title={t('goals.debtStrategy.title')} variant="open">
-                      <View style={styles.strategy}>
-                        <Text tone="muted" variant="meta">{t('goals.debtStrategy.subtitle')}</Text>
+          {empty ? (
+            <GoalsEmptyState createBlocked={createBlocked} locale={locale} onCreateGoal={onCreateGoal} />
+          ) : goals.length === 0 ? (
+            <Text tone="muted" variant="meta">{t('goals.noActive')}</Text>
+          ) : (
+            <View>
+              {goals.map((goal, index) => (
+                <View key={goal.goalId}>
+                  {index > 0 ? <Divider /> : null}
+                  <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
+                </View>
+              ))}
+            </View>
+          )}
+
+          {debtGoals >= 2 ? (
+            <Section title={t('goals.debtStrategy.title')} variant="open">
+              <View style={styles.strategy}>
+                <Text tone="muted" variant="meta">{t('goals.debtStrategy.subtitle')}</Text>
+                <Button
+                  accessibilityLabel={t('goals.debtStrategy.linkLabel')}
+                  label={t('goals.debtStrategy.linkLabel')}
+                  onPress={onViewDebtStrategy}
+                  trailingIcon="chevron-right"
+                  variant="outline"
+                  style={styles.hug}
+                />
+              </View>
+            </Section>
+          ) : null}
+
+          {showArchived && !empty ? (
+            <Section testID="goals-archived" title={t('goals.tabArchived')} variant="open">
+              {archived.length === 0 ? <Text tone="muted" variant="meta">{t('goals.archivedEmpty')}</Text> : (
+                <View style={styles.archivedList}>
+                  {archived.map((goal) => {
+                    const pending = restorePending(goal.goalId)
+                    return (
+                      <View key={goal.goalId} style={styles.archivedItem}>
+                        <View style={styles.dimmed} testID="goal-row-dimmed">
+                          <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
+                        </View>
                         <Button
-                          accessibilityLabel={t('goals.debtStrategy.linkLabel')}
-                          label={t('goals.debtStrategy.linkLabel')}
-                          onPress={onViewDebtStrategy}
-                          trailingIcon="chevron-right"
+                          disabled={pending}
+                          icon="rotate-ccw"
+                          label={pending ? t('goals.restoring') : t('goals.restore')}
+                          onPress={() => onRestoreGoal(goal.goalId)}
+                          size="sm"
                           variant="outline"
                           style={styles.hug}
                         />
                       </View>
-                    </Section>
-                  ) : null}
+                    )
+                  })}
                 </View>
-              )
-            ) : goals.length === 0 ? (
-              <Text style={styles.archivedEmpty} tone="muted" variant="meta">{t('goals.archivedEmpty')}</Text>
-            ) : (
-              <View style={styles.archivedList}>
-                {goals.map((goal) => {
-                  const pending = restorePending(goal.goalId)
-                  return (
-                    <View key={goal.goalId} style={styles.archivedItem}>
-                      <View style={styles.dimmed} testID="goal-row-dimmed">
-                        <GoalRow goal={goal} locale={locale} onView={() => onViewGoal(goal.goalId)} />
-                      </View>
-                      <Button
-                        disabled={pending}
-                        icon="refresh-cw"
-                        label={pending ? t('goals.restoring') : t('goals.restore')}
-                        onPress={() => onRestoreGoal(goal.goalId)}
-                        size="sm"
-                        variant="outline"
-                        style={styles.hug}
-                      />
-                    </View>
-                  )
-                })}
-              </View>
-            )}
-          </View>
+              )}
+            </Section>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
-    {showCreate ? <FloatingActionButton accessibilityLabel={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
+    {!empty ? <FloatingActionButton accessibilityLabel={t('goals.create')} disabled={createBlocked} onPress={onCreateGoal} testID="goals-create" /> : null}
+    <Sheet closeLabel={t('transactions.close')} onClose={() => setFiltersOpen(false)} title={t('transactions.filtersTitle')} visible={filtersOpen}>
+      <FormGroup>
+        <FormSwitchRow label={t('goals.showAchieved')} onValueChange={setShowAchieved} value={showAchieved} />
+        <FormSwitchRow label={t('goals.showArchived')} onValueChange={setShowArchived} value={showArchived} />
+      </FormGroup>
+    </Sheet>
     </View>
   )
 }
 
-/** Web `GoalSummaryCards`: Target, Active, Funded (of the target) — sums only in one currency. */
-function GoalSummary({ goals, locale }: { goals: readonly GoalListItemViewModel[]; locale: string }) {
+/** Web's `GoalsLead`. Goals in several currencies have no honest sum, so the list opens the page. */
+function GoalsLead({ goals, locale }: { goals: readonly GoalListItemViewModel[]; locale: string }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const currencies = [...new Set(goals.map((goal) => goal.currencyCode))]
-  const currency = currencies.length === 1 ? currencies[0] : null
-  const targetTotal = goals.reduce((sum, goal) => sum + goal.targetAmount, 0)
-  const fundedTotal = goals.reduce((sum, goal) => sum + goal.fundedHistorically, 0)
-  const activeCount = goals.filter((goal) => goal.lifecycleStatus === 'active' || goal.lifecycleStatus === 'paused').length
-  const completedCount = goals.filter((goal) => goal.lifecycleStatus === 'completed').length
-  // One headline (funded so far, of the target), then the counts as columns.
-  // Sums only in one currency; mixed currencies fall back to counts.
+  const total = goalsTotal(goals)
+  if (!total) return null
+  const { currency } = total
   return (
     <View style={styles.summary} testID="goals-summary">
-      {currency ? (
-        <HeadlineFigure
-          currency={currency}
-          label={t('goals.status.funded')}
-          locale={locale}
-          status={{ label: t('goals.ofAmount', { amount: formatMoney(targetTotal, { locale, currency }) }) }}
-          value={fundedTotal}
-        />
-      ) : null}
-      <StatColumns>
-        {currency ? (
-          <StatCell key="target" currency={currency} label={t('goals.target')} locale={locale} value={targetTotal} />
-        ) : (
-          <StatCell key="count" label={t('goals.title')} locale={locale}>{String(goals.length)}</StatCell>
-        )}
-        <StatCell key="active" label={t('goals.tabActive')} locale={locale}>{String(activeCount)}</StatCell>
-        {currency ? null : <StatCell key="funded" label={t('goals.status.funded')} locale={locale}>{String(completedCount)}</StatCell>}
-      </StatColumns>
+      <View style={styles.figure}>
+        <HeadlineFigure currency={currency} locale={locale} value={total.available} />
+        <Text tone="muted" variant="meta">{t('goals.available')}</Text>
+      </View>
+      <LeadStats>
+        <LeadStat currency={currency} label={t('goals.assignedThisMonth')} locale={locale} value={total.assignedThisMonth} />
+        <LeadStat currency={currency} label={t('goals.neededThisMonth')} locale={locale} value={total.neededThisMonth} />
+      </LeadStats>
+      <LeadProgress
+        end={<>{t('goals.target')} <CaptionFigure>{formatMoney(total.target, { locale, currency })}</CaptionFigure></>}
+        start={<CaptionFigure>{formatPercent(total.percent, locale)}</CaptionFigure>}
+        testID="goals-progress"
+        value={total.percent}
+      />
     </View>
   )
 }
@@ -223,15 +226,16 @@ export function formatGoalDate(value: string, locale: string, timeZone?: string)
 }
 
 /**
- * Web `GoalCard`: one goal as a ledger row — name and chips on the left, its figure on the
- * right ("Remaining" for a debt, "Available" otherwise), the progress bar, then the payoff date
- * or the target, and the percentage. The whole row opens the goal.
+ * Web `GoalCard`: what the goal is, its figure ("Remaining" for a debt, "Available" otherwise) and
+ * how far along it is. Active is what a goal in the list is, so only the exceptions carry a chip.
+ * The whole row opens the goal.
  */
 function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale: string; onView: () => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
-  const status = t(goalStatusLabelKey(goal.lifecycleStatus))
+  const type = t(goal.isDebt ? 'goals.typeDebt' : 'goals.typeSaveUp')
+  const status = goal.lifecycleStatus === 'active' ? null : t(goalStatusLabelKey(goal.lifecycleStatus))
   const figure = goal.isDebt ? goal.debtBalance : goal.availableAmount
   const figureLabel = goal.isDebt ? t('goals.debtRemaining') : t('goals.available')
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
@@ -245,7 +249,7 @@ function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale
   const percent = formatPercent(goal.displayProgress, locale)
   const accessibilityLabel = [
     goal.name,
-    goal.isDebt ? t('goals.typeDebt') : null,
+    type,
     status,
     `${figureLabel}, ${figure === null ? '—' : money(figure)}`,
     footnote,
@@ -262,24 +266,24 @@ function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale
       testID="goal-row"
     >
       <View style={styles.rowTop}>
-        <EntityMark glyph={goal.isDebt ? 'hand-coins' : 'target'} />
+        <EntityMark glyph={goal.isDebt ? 'landmark' : 'target'} />
         <View style={styles.rowIdentity}>
-          <Text numberOfLines={1} variant="bodyStrong">{goal.name}</Text>
-          <View style={styles.chips}>
-            {goal.isDebt ? <Badge label={t('goals.typeDebt')} tone="outline" /> : null}
-            <Badge label={status} tone={goalStatusTone(goal.lifecycleStatus)} />
+          <View style={styles.name}>
+            <Text numberOfLines={1} style={styles.shrink} variant="bodyStrong">{goal.name}</Text>
+            {status ? <Badge label={status} tone={goalStatusTone(goal.lifecycleStatus)} /> : null}
           </View>
+          <Text tone="muted" variant="meta">{type}</Text>
         </View>
         <View style={styles.rowFigure}>
-          <Amount currency={goal.currencyCode} locale={locale} size="amountLarge" value={figure} />
-          <Text tone="muted" variant="label">{figureLabel}</Text>
+          <Amount currency={goal.currencyCode} locale={locale} size="amountBase" value={figure} />
+          <Text tone="muted" variant="meta">{figureLabel}</Text>
         </View>
       </View>
       <View style={styles.rowProgress}>
         {goal.displayProgress !== null ? <ProgressBar track="border" testID={`goal-progress-fill-${goal.goalId}`} value={goal.displayProgress} /> : null}
         <View style={styles.rowFoot}>
-          <Text style={styles.shrink} tone="muted" variant="meta">{footnote}</Text>
-          <Text style={styles.mono} tone="muted" variant="amount">{percent}</Text>
+          <Text tone="muted" variant="amount">{percent}</Text>
+          <Text align="right" style={styles.shrink} tone="muted" variant="meta">{footnote}</Text>
         </View>
       </View>
     </Pressable>
@@ -368,21 +372,19 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  lead: { gap: themeTokens.spacing[4] },
+  figure: { gap: themeTokens.spacing[1] },
   hug: { alignSelf: 'flex-start' },
-  tabs: { gap: themeTokens.spacing[4] },
-  activeContent: { gap: themeTokens.spacing[10] },
   row: { paddingVertical: themeTokens.spacing[4], gap: themeTokens.spacing[3], borderRadius: themeTokens.radius.md },
   rowTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  rowIdentity: { flex: 1, minWidth: 0, gap: themeTokens.spacing[2] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
+  rowIdentity: { flex: 1, minWidth: 0, gap: 2 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   rowFigure: { alignItems: 'flex-end', gap: 2 },
-  rowProgress: { gap: themeTokens.spacing[2], paddingLeft: themeTokens.mark.md + themeTokens.spacing[3] },
-  archivedEmpty: { paddingVertical: themeTokens.spacing[4] },
-  summary: { gap: themeTokens.spacing[6] },
+  rowProgress: { gap: themeTokens.spacing[2] },
+  summary: { gap: themeTokens.spacing[5] },
   rowFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   shrink: { flexShrink: 1 },
-  mono: { flexShrink: 0 },
   strategy: { gap: themeTokens.spacing[3] },
   archivedList: { gap: themeTokens.spacing[4] },
   archivedItem: { gap: themeTokens.spacing[3] },

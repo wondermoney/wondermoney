@@ -19,6 +19,8 @@ export type GoalListItemViewModel = Readonly<{
   targetAmount: number
   remainingToTarget: number
   assignedThisMonth: number
+  /** What this month should set aside to reach the target in time; null when unknown. */
+  neededThisMonth: number | null
   spentAmount: number
   linkedAccounts: readonly Readonly<{ accountId: number; name: string | null }>[]
   monthlyContributionTarget: number | null
@@ -71,6 +73,7 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
     targetAmount: dto.targetAmount,
     remainingToTarget: Math.max(dto.targetAmount - dto.summary.availableAmount, 0),
     assignedThisMonth: dto.summary.assignedThisMonth,
+    neededThisMonth: dto.summary.requiredMonthlyContribution,
     spentAmount: dto.summary.spentAmount,
     linkedAccounts: dto.accountLinks.map((link) => ({
       accountId: link.accountKey.accountKey,
@@ -99,3 +102,26 @@ export function mapGoalListItem(dto: GoalListItemDto): GoalListItemViewModel {
 export const mapGoals = (response: { goals: GoalListItemDto[] }): GoalListItemViewModel[] => (
   response.goals.map(mapGoalListItem)
 )
+
+/**
+ * Web's `goalsTotal`: what is set aside across the goals being saved for, against their targets.
+ * A debt goal counts down, not up, so it is not in the sum. Null when there is nothing to add or
+ * the goals are in more than one currency.
+ */
+export function goalsTotal(goals: readonly GoalListItemViewModel[]): Readonly<{ available: number; target: number; percent: number; neededThisMonth: number; assignedThisMonth: number; currency: string }> | null {
+  const saving = goals.filter((goal) => !goal.isDebt)
+  const currency = saving[0]?.currencyCode
+  if (!currency || saving.some((goal) => goal.currencyCode !== currency)) return null
+  const sum = (pick: (goal: GoalListItemViewModel) => number | null) => saving.reduce((total, goal) => total + (pick(goal) ?? 0), 0)
+  const target = sum((goal) => goal.targetAmount)
+  // Progress is clamped per goal, so one past its target does not fill in for another.
+  const filled = sum((goal) => (goal.targetAmount * (goal.displayProgress ?? 0)) / 100)
+  return {
+    available: sum((goal) => goal.availableAmount),
+    target,
+    percent: target > 0 ? (filled / target) * 100 : 0,
+    neededThisMonth: sum((goal) => goal.neededThisMonth),
+    assignedThisMonth: sum((goal) => goal.assignedThisMonth),
+    currency,
+  }
+}

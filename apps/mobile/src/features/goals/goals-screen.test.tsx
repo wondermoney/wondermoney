@@ -46,7 +46,7 @@ async function renderScreen(
   state: React.ComponentProps<typeof GoalsScreen>['state'],
   locale = 'en',
   createBlocked = false,
-  activeView: 'active' | 'archived' = 'active',
+  restorePending = jest.fn(() => false),
 ) {
   const i18n = await initMobileI18n(locale)
   const refresh = jest.fn()
@@ -54,15 +54,11 @@ async function renderScreen(
   const viewGoal = jest.fn()
   const createGoal = jest.fn()
   const viewDebtStrategy = jest.fn()
-  const selectView = jest.fn()
   const restoreGoal = jest.fn()
-  const restorePending = jest.fn(() => false)
   const view = await render(
     <I18nextProvider i18n={i18n}>
       <GoalsScreen
         state={state}
-        view={activeView}
-        onSelectView={selectView}
         onRefresh={refresh}
         onLogout={logout}
         onViewGoal={viewGoal}
@@ -74,44 +70,41 @@ async function renderScreen(
       />
     </I18nextProvider>,
   )
-  return { view, refresh, logout, viewGoal, createGoal, viewDebtStrategy, selectView, restoreGoal, restorePending }
+  return { view, refresh, logout, viewGoal, createGoal, viewDebtStrategy, restoreGoal, restorePending }
 }
 
 describe('GoalsScreen', () => {
-  it('shows the goal ledger in order, each row with its status chip, figure, target and percentage', async () => {
+  it('shows the goal ledger in order, each row with its type, figure, target and percentage', async () => {
     const { view } = await renderScreen({ status: 'loaded', data })
     const rows = view.getAllByTestId('goal-row')
     expect(rows).toHaveLength(3)
     expect(within(rows[0]).getByText('Emergency reserve')).toBeOnTheScreen()
     expect(within(rows[1]).getByText('Japan reserve')).toBeOnTheScreen()
     expect(within(rows[2]).getByText('Dollar reserve')).toBeOnTheScreen()
-    expect(within(rows[0]).getByText('Active')).toBeOnTheScreen()
+    expect(within(rows[0]).getByText('Save up')).toBeOnTheScreen()
+    // Active goes without saying.
+    expect(within(rows[0]).queryByText('Active')).not.toBeOnTheScreen()
     expect(within(rows[1]).getByText('Paused')).toBeOnTheScreen()
     expect(within(rows[0]).getByText('of €1,000.00')).toBeOnTheScreen()
     expect(within(rows[0]).getByText('60%')).toBeOnTheScreen()
-    expect(view.getByLabelText(/Emergency reserve.*Active.*Available, €600\.00.*of €1,000\.00.*60%/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/Emergency reserve.*Save up.*Available, €600\.00.*of €1,000\.00.*60%/)).toBeOnTheScreen()
     // Web clamps the bar and the figure to 100%.
     expect(within(rows[2]).getByText('100%')).toBeOnTheScreen()
     expect(StyleSheet.flatten(view.getByTestId('goal-progress-fill-5').props.style).width).toBe('100%')
     expect(view.queryAllByRole('link')).toHaveLength(0)
   })
 
-  it('leads with Funded of the target, then Target and Active, and does not sum goals held in different currencies', async () => {
+  it('leads with what is available against the targets, and sums nothing across currencies', async () => {
     const single = await renderScreen({ status: 'loaded', data: { goals: [data.goals[0]] } })
-    const summary = single.view.getByTestId('goals-summary')
-    expect(within(summary).getByText('Target')).toBeOnTheScreen()
-    expect(within(summary).getByText('€1,000.00')).toBeOnTheScreen()
-    expect(within(summary).getByText('€800.00')).toBeOnTheScreen()
-    expect(within(summary).getByText('of €1,000.00')).toBeOnTheScreen()
-    // Funded is the one headline; Target and Active follow it as columns.
-    const labels = within(summary).getAllByText(/^(Funded|Target|Active)$/).map((node) => node.props.children)
-    expect(labels).toEqual(['Funded', 'Target', 'Active'])
+    const summary = within(single.view.getByTestId('goals-summary'))
+    expect(summary.getAllByText(/^(Available|Assigned this month|Needed this month)$/).map((node) => node.props.children)).toEqual(['Available', 'Assigned this month', 'Needed this month'])
+    expect(summary.getByText('€150.00')).toBeOnTheScreen()
+    expect(summary.getByText('60%')).toBeOnTheScreen()
+    expect(summary.getByText('€1,000.00')).toBeOnTheScreen()
+    await single.view.unmount()
 
     const mixed = await renderScreen({ status: 'loaded', data })
-    const mixedSummary = mixed.view.getByTestId('goals-summary')
-    expect(within(mixedSummary).getByText('Goals')).toBeOnTheScreen()
-    expect(within(mixedSummary).getAllByText('3')).toHaveLength(2)
-    expect(within(mixedSummary).queryByText(/€/)).not.toBeOnTheScreen()
+    expect(mixed.view.queryByTestId('goals-summary')).not.toBeOnTheScreen()
   })
 
   it('shows a debt goal with its remaining balance, chip and payoff date', async () => {
@@ -152,7 +145,7 @@ describe('GoalsScreen', () => {
     })
     const { view } = await renderScreen({ status: 'loaded', data: { goals: [localized] } }, 'pt-PT')
 
-    expect(view.getByText('99%')).toBeOnTheScreen()
+    expect(within(view.getByTestId('goal-row')).getByText('99%')).toBeOnTheScreen()
     expect(view.getAllByText('de 1000,00 €').length).toBeGreaterThan(0)
   })
 
@@ -220,57 +213,47 @@ describe('GoalsScreen', () => {
     expect(view.queryByRole('button', { name: 'Refresh' })).not.toBeOnTheScreen()
   })
 
-  describe('archived goals tab', () => {
-    it('shows an Active/Archived toggle and switches views on selection', async () => {
-      const { view, selectView } = await renderScreen({ status: 'loaded', data })
-      expect(view.getByRole('tab', { name: 'Active' }).props.accessibilityState.selected).toBe(true)
-      expect(view.getByRole('tab', { name: 'Archived' }).props.accessibilityState.selected).toBe(false)
-      await fireEvent.press(view.getByRole('tab', { name: 'Archived' }))
-      expect(selectView).toHaveBeenCalledWith('archived')
+  describe('filters', () => {
+    const goal = (goalKey: number, name: string, status: 'active' | 'completed' | 'archived') => mapGoalListItem({ ...goalFixture, goalKey, name, status })
+    const filter = async (view: Awaited<ReturnType<typeof renderScreen>>['view'], name: string) => {
+      await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
+      await fireEvent(view.getByRole('switch', { name }), 'valueChange', true)
+    }
+
+    it('hides achieved and archived goals until asked, and never counts them in the total', async () => {
+      const { view } = await renderScreen({ status: 'loaded', data: { goals: [goal(1, 'Car', 'active'), goal(2, 'Trip', 'completed'), goal(3, 'Boat', 'archived')] } })
+      expect(view.getAllByTestId('goal-row')).toHaveLength(1)
+      expect(view.queryByRole('button', { name: 'Restore' })).not.toBeOnTheScreen()
+      const total = () => within(view.getByTestId('goals-summary')).getByText('€1,000.00')
+      expect(total()).toBeOnTheScreen()
+      await filter(view, 'Show achieved')
+      expect(view.getByText('Trip')).toBeOnTheScreen()
+      expect(view.getByText('Completed')).toBeOnTheScreen()
+      expect(view.queryByText('Boat')).not.toBeOnTheScreen()
+      expect(total()).toBeOnTheScreen()
     })
 
-    it('shows a distinct empty state and no create-goal restriction on the archived tab', async () => {
-      const { view } = await renderScreen({ status: 'loaded', data: { goals: [] } }, 'en', false, 'archived')
-      expect(view.getByText('No archived goals.')).toBeOnTheScreen()
+    it('says so when every goal is achieved or archived, with creating one still at hand', async () => {
+      const { view } = await renderScreen({ status: 'loaded', data: { goals: [goal(2, 'Trip', 'completed')] } })
+      expect(view.getByText(/^No active goals/)).toBeOnTheScreen()
       expect(view.getByRole('button', { name: 'Create goal' })).toBeOnTheScreen()
+      await filter(view, 'Show archived')
+      expect(view.getByText('No archived goals.')).toBeOnTheScreen()
     })
 
     it('dims each archived row and restores it inline without navigating away', async () => {
-      const archivedData: GoalsData = { goals: [mapGoalListItem({ ...goalFixture, status: 'archived' })] }
-      const { view, restoreGoal, viewGoal } = await renderScreen({ status: 'loaded', data: archivedData }, 'en', false, 'archived')
+      const { view, restoreGoal, viewGoal } = await renderScreen({ status: 'loaded', data: { goals: [goal(3, 'Boat', 'archived')] } })
+      await filter(view, 'Show archived')
       expect(StyleSheet.flatten(view.getByTestId('goal-row-dimmed').props.style).opacity).toBeLessThan(1)
       await fireEvent.press(view.getByRole('button', { name: 'Restore' }))
-      expect(restoreGoal).toHaveBeenCalledWith(goalFixture.goalKey)
+      expect(restoreGoal).toHaveBeenCalledWith(3)
       expect(viewGoal).not.toHaveBeenCalled()
     })
 
     it('locks the restore action for a goal while its restore is pending', async () => {
-      const archivedData: GoalsData = { goals: [mapGoalListItem({ ...goalFixture, status: 'archived' })] }
-      const restorePending = jest.fn(() => true)
-      const i18n = await initMobileI18n('en')
-      const view = await render(
-        <I18nextProvider i18n={i18n}>
-          <GoalsScreen
-            state={{ status: 'loaded', data: archivedData }}
-            view="archived"
-            onSelectView={jest.fn()}
-            onRefresh={jest.fn()}
-            onLogout={jest.fn()}
-            onViewGoal={jest.fn()}
-            onCreateGoal={jest.fn()}
-            onViewDebtStrategy={jest.fn()}
-            createBlocked={false}
-            onRestoreGoal={jest.fn()}
-            restorePending={restorePending}
-          />
-        </I18nextProvider>,
-      )
+      const { view } = await renderScreen({ status: 'loaded', data: { goals: [goal(3, 'Boat', 'archived')] } }, 'en', false, jest.fn(() => true))
+      await filter(view, 'Show archived')
       expect(view.getByRole('button', { name: 'Restoring…' }).props.accessibilityState.disabled).toBe(true)
-    })
-
-    it('never shows a restore action on the active tab', async () => {
-      const { view } = await renderScreen({ status: 'loaded', data })
-      expect(view.queryByRole('button', { name: /restore/i })).not.toBeOnTheScreen()
     })
   })
 
