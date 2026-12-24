@@ -6,6 +6,7 @@ vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di'))
 import { addAccount, addCategory, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
+import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
@@ -347,6 +348,30 @@ describe('expense groups', () => {
       expect(await code(deleteExpenseGroup(db.em(), actorOf(household), group.expenseGroupKey))).toBe('409 expense_group_not_empty');
     });
 
+    it('a settlement linked to a payment on a deleted account can be removed, by anyone in the household, and frees the group', async () => {
+      const context = await sharedDinner({ privateAccount: true });
+      const { account, alice, group, household, you } = context;
+      const actor = actorOf(household);
+      const partner = await addPartner(db.em(), household);
+      const partnerActor = { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey };
+      const theirs = await seedHousehold(db.em());
+      const settle = async () => {
+        const payback = await addTransaction(db.em(), household, { account, amount: 30, date: JULY_15, status: 'BOOKED' });
+        return (await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { amount: 30, fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey, transactionKey: payback.transactionKey })).expenseGroupSettlementKey;
+      };
+      const [one, two] = [await settle(), await settle()];
+      const remove = (by: typeof actor, key: number) => code(deleteGroupSettlement(db.em(), by, group.expenseGroupKey, key));
+      expect(await remove(partnerActor, one)).toBe('404 not_found');
+
+      await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { deletedAt: new Date() }, { filters: false });
+
+      expect(await remove(actorOf(theirs), one)).toBe('404 not_found');
+      expect(await remove(actor, one)).toBeUndefined();
+      expect(await remove(partnerActor, two)).toBeUndefined();
+      expect(await code(removeExpenseGroupMember(db.em(), actor, group.expenseGroupKey, alice.expenseGroupMemberKey))).toBeUndefined();
+      expect(await code(deleteExpenseGroup(db.em(), actor, group.expenseGroupKey))).toBeUndefined();
+    });
+
     it('a payment the bank retracted and sends again keeps its share while the group stands', async () => {
       const { alice, dinner, group, household, you } = await sharedDinner();
       await update(dinner.transactionKey, { transactionStatusKey: household.statuses.EXPIRED });
@@ -427,6 +452,21 @@ describe('expense groups', () => {
       expect(await listed(household, restaurants)).toEqual([{ splits: [], transactionKey: dinner.transactionKey }]);
     });
 
+    it('leave a plain split, which names no one, found by its lines only', async () => {
+      const { actor, household, restaurants, travel } = await stuckDinner();
+      const own = await addCategory(db.em(), household, 'Own');
+      const hotel = await addTransaction(db.em(), household, { amount: -50, category: restaurants, date: JULY_10, status: 'BOOKED' });
+      const taxi = await addTransaction(db.em(), household, { amount: -9, category: own, date: JULY_10, status: 'BOOKED' });
+      await setTransactionSplits(db.em(), actor, hotel.transactionKey, [{ amount: -40, categoryKey: own.categoryKey }, { amount: -10, categoryKey: travel.categoryKey }]);
+      // A split's own category is not read, only its lines: give it one no line has.
+      await db.em().nativeUpdate(AppuserTransactionCategory, { transactionKey: hotel }, { categoryKey: restaurants }, { filters: false });
+
+      const keys = async (category: Category) => (await listed(household, category)).map((row) => Number(row.transactionKey));
+      expect(await keys(travel)).toEqual([hotel.transactionKey]);
+      expect((await keys(own)).sort((a, b) => a - b)).toEqual([hotel.transactionKey, taxi.transactionKey]);
+      expect(await keys(restaurants)).not.toContain(hotel.transactionKey);
+    });
+
     it('can be split', async () => {
       const { actor, dinner, household, restaurants, travel } = await stuckDinner();
       await setTransactionSplits(db.em(), actor, dinner.transactionKey, [{ amount: -20, categoryKey: restaurants.categoryKey }, { amount: -40, categoryKey: travel.categoryKey }]);
@@ -499,6 +539,19 @@ describe('expense groups', () => {
       expect(await totals(household, [restaurants])).toEqual({ budget: { Restaurants: 20 }, byCategory: { Restaurants: 20 }, expenses: 20, income: 500, sqlIn: 500, sqlOut: 20 });
       const [listed] = await listGroupSettlements(db.em(), actorOf(household), group.expenseGroupKey);
       expect(listed).toMatchObject({ amount: 20, isLinked: true, transaction: { transactionKey: payback.transactionKey } });
+    });
+
+    it.each([20, -20])('a payment of %d split into categories, not shared, can be linked', async (amount) => {
+      const { alice, group, household, restaurants, travel, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const payment = await addTransaction(db.em(), household, { amount, date: JULY_15, status: 'BOOKED' });
+      await setTransactionSplits(db.em(), actor, payment.transactionKey, [{ amount: amount / 4, categoryKey: restaurants.categoryKey }, { amount: amount * 3 / 4, categoryKey: travel.categoryKey }]);
+      const [from, to] = amount > 0 ? [alice, you] : [you, alice];
+      const input = { fromMemberKey: from.expenseGroupMemberKey, toMemberKey: to.expenseGroupMemberKey };
+
+      expect((await suggestSettlementTransactions(db.em(), actor, group.expenseGroupKey, { ...input, limit: 10, search: payment.description ?? '' })).map((row) => row.transactionKey)).toEqual([payment.transactionKey]);
+      const recorded = await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, amount: 20, settledOn: '2026-07-15', transactionKey: payment.transactionKey });
+      expect(recorded).toMatchObject({ appliedAmount: 20, isLinked: true });
     });
 
     it.each([{ applied: 12, bank: 12 }, { applied: 0, bank: -12 }])('reopens the correct debt when an edited settlement drops to $bank', async ({ applied, bank }) => {

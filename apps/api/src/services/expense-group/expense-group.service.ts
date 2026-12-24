@@ -20,6 +20,7 @@ import { isLoanRepayment, isLoanRepaymentSql } from '@service/loan/loan-link';
 import { fundedSettlementAmount, fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { dropGroupShares, removeGroupShareLines, writeGroupShareLines } from '@service/transaction/transaction-split.service';
 import { excludeExpired, isExpiredStatusName, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { notTransferSql, TRANSFER_TYPE_NAMES } from '@service/transaction/transaction-type-sql';
@@ -97,9 +98,7 @@ import { appliedGroupSettlementsSql, liveGroupSettlementSql, liveSplitLineSql } 
  *
  * Whatever adds to a group or takes from it holds the group's row first ({@link lockGroup}) and
  * reads the group and its people under it, so nothing is shared in a group being deleted or with a
- * person being removed. Then come the accounts in key order, then their transactions
- * ({@link lockTransactions}), the order every writer of transactions follows. Nobody who holds an
- * account or a transaction asks for a group.
+ * person being removed. The accounts and their transactions come after it (`transaction-lock.ts`).
  */
 
 export interface ExpenseGroupDto {
@@ -501,7 +500,8 @@ export async function recordGroupSettlement(em: EntityManager, actor: Actor, exp
 
 /**
  * Remove a settlement. 404 when it is not in the group, or is linked to a transaction the member
- * cannot see (it is not theirs to remove: its totals are someone else's).
+ * cannot see (it is not theirs to remove: its totals are someone else's), unless that transaction or
+ * its account is deleted.
  */
 export async function deleteGroupSettlement(em: EntityManager, actor: Actor, expenseGroupKey: number, expenseGroupSettlementKey: number): Promise<void> {
   await em.transactional(async (tx) => {
@@ -514,15 +514,17 @@ export async function deleteGroupSettlement(em: EntityManager, actor: Actor, exp
     if (!settlement) throw new NotFoundError('Settlement not found');
     let linked: null | Transaction = null;
     if (settlement.transactionKey) {
-      await lockTransactions(tx, actor.tenantKey, [settlement.transactionKey.transactionKey]);
+      await lockTransactionRows(tx, actor.tenantKey, [settlement.transactionKey.transactionKey]);
       linked = await tx.findOne(Transaction, { transactionKey: settlement.transactionKey.transactionKey }, { filters: false, populate: ['accountKey'], refresh: true });
-      if (linked && !linked.deletedAt) {
+      // One that is gone, or on a deleted account, is nobody's any more: only the record is left.
+      if (linked?.deletedAt || linked?.accountKey?.deletedAt) linked = null;
+      if (linked) {
         if (!isVisibleTo(linked, actor, await loadSharedAccountKeys(tx, actor))) throw new NotFoundError('Settlement not found');
         await assertTransactionAccountWritable(tx, linked, actor);
       }
     }
     settlement.deletedAt = new Date();
-    if (linked && !linked.deletedAt) await auditSettlement(tx, actor, linked, 'expense-group-settlement-remove', { from: auditValue(settlement), to: null });
+    if (linked) await auditSettlement(tx, actor, linked, 'expense-group-settlement-remove', { from: auditValue(settlement), to: null });
     await tx.flush();
   });
 }
@@ -616,7 +618,7 @@ async function assertFreeForGroup(em: EntityManager, transaction: Transaction, o
     isLoanRepayment(em, transaction),
     em.count(TransactionReimbursement, { $or: [{ expenseTransactionKey: transaction }, { reimbursementTransactionKey: transaction }], deletedAt: null }, { filters: false }),
     em.count(ExpenseGroupSettlement, { ...LIVE_IN_GROUP, transactionKey: transaction }, { filters: false }),
-    options.allowShared ? Promise.resolve(0) : em.count(TransactionSplit, { deletedAt: null, expenseGroupMemberKey: { expenseGroupKey: { deletedAt: null } }, transactionKey: transaction }, { filters: false }),
+    options.allowShared ? Promise.resolve(0) : em.count(TransactionSplit, { deletedAt: null, expenseGroupMemberKey: { expenseGroupKey: { deletedAt: null }, expenseGroupMemberKey: { $ne: null } }, transactionKey: transaction }, { filters: false }),
   ]);
   if (isRepayment) throw conflict('A loan repayment cannot be shared or settle a debt');
   if (reimbursements > 0) throw conflict('A transaction linked as a reimbursement cannot be shared or settle a debt');
@@ -704,16 +706,6 @@ async function lockGroup(em: EntityManager, actor: Actor, expenseGroupKey: numbe
   return findGroup(em, actor, expenseGroupKey, { ...options, refresh: true });
 }
 
-/** Lock the accounts of these transactions of the household, in key order, then the transactions, in key order. */
-async function lockTransactions(em: EntityManager, tenantKey: number, transactionKeys: number[]): Promise<void> {
-  if (transactionKeys.length === 0) return;
-  const run = (sql: string) => em.getConnection().execute(sql, [tenantKey, transactionKeys], 'all', em.getTransactionContext());
-  // `no key update`, so a row being inserted on the account does not wait for its foreign key.
-  await run(`select 1 from account where account_key in (select account_key from "transaction" where tenant_key = ? and transaction_key in (?))
-    order by account_key for no key update`);
-  await run('select 1 from "transaction" where tenant_key = ? and transaction_key in (?) order by transaction_key for no key update');
-}
-
 /** Whether any of these transactions of the household is live (see the module comment), whoever can see it. */
 async function anyLive(em: EntityManager, tenantKey: number, transactionKeys: number[]): Promise<boolean> {
   if (transactionKeys.length === 0) return false;
@@ -734,7 +726,7 @@ async function anyLive(em: EntityManager, tenantKey: number, transactionKeys: nu
  */
 async function dropGoneShares(em: EntityManager, actor: Actor, transactionKeys: number[], source: string): Promise<boolean> {
   if (await anyLive(em, actor.tenantKey, transactionKeys)) return false;
-  await lockTransactions(em, actor.tenantKey, transactionKeys);
+  await lockTransactionRows(em, actor.tenantKey, transactionKeys);
   if (await anyLive(em, actor.tenantKey, transactionKeys)) return false;
   const transactions = await em.find(Transaction, { transactionKey: { $in: transactionKeys } }, { filters: false, refresh: true });
   await dropGroupShares(em, transactions, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source });
@@ -746,9 +738,9 @@ function isTransfer(transaction: Transaction): boolean {
   return transaction.transferCounterpartKey != null || (type !== undefined && (TRANSFER_TYPE_NAMES as readonly string[]).includes(type));
 }
 
-/** The transaction, when the member sees it, locked after its account ({@link lockTransactions}). */
+/** The transaction, when the member sees it, locked after its account (`transaction-lock.ts`). */
 async function lockVisibleTransaction(em: EntityManager, actor: Actor, transactionKey: number, options: { allowExpired?: boolean } = {}): Promise<Transaction> {
-  await lockTransactions(em, actor.tenantKey, [transactionKey]);
+  await lockTransactionRows(em, actor.tenantKey, [transactionKey]);
   const transaction = await em.findOne(
     Transaction,
     { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
