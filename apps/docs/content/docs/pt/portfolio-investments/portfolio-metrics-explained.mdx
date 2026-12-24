@@ -208,7 +208,7 @@ Um valor que não pode ser calculado mostra um motivo curto em vez de um número
 - **Precisa de uma janela de drawdown maior**. O drawdown máximo precisa de pelo menos 30 valores diários e de pelo menos um par de dias consecutivos com um valor inicial positivo.
 - Com entre 1 e 29 dias de histórico no que é lido, a secção acrescenta a nota **O histórico de desempenho precisa de cerca de um mês de snapshots diários.** Sem histórico nenhum, a web não acrescenta nota e a aplicação móvel diz **As métricas de risco precisam de mais histórico de preços.**
 
-Os valores também ficam de fora, com as mesmas mensagens, quando não podem ser medidos na tua moeda: uma transação sem taxa de câmbio para a sua data deixa de fora os valores que a leem, e um dia do histórico que não pode ser convertido deixa de fora a volatilidade, o nível de risco e o drawdown máximo. Uma posição com mais unidades vendidas do que compradas deixa os cinco de fora até as transações serem corrigidas.
+Os valores também ficam de fora, com as mesmas mensagens, quando não podem ser medidos na tua moeda: uma transação sem taxa de câmbio para a sua data deixa de fora os valores que a leem, e um dia do histórico que não pode ser convertido deixa de fora a volatilidade, o nível de risco e o drawdown máximo. Uma posição sem valor atual deixa de fora o rendimento anual e o índice de Sharpe até ter um preço. Uma posição com mais unidades vendidas do que compradas deixa os cinco de fora até as transações serem corrigidas.
 
 ### Má interpretação comum
 Estes valores descrevem o passado. Não são uma previsão nem uma classificação, e o WonderMoney não os usa para recomendar nada.

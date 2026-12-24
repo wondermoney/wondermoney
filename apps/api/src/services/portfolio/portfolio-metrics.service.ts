@@ -129,6 +129,8 @@ class PortfolioMetricsService {
       .where((eb) => (tenantKey == null ? eb('p.portfolio_owner_appuser_key', '=', appuser.appuserKey) : eb('p.tenant_key', '=', tenantKey)))
       .where('p.deleted_at', 'is', null)
       .where('ps.deleted_at', 'is', null)
+      // A row with no value at all marks a day nothing held could be valued: a day without one.
+      .where((eb) => eb.or([eb('ps.appuser_currency_total_value', 'is not', null), eb('ps.total_value', 'is not', null)]))
       .$if(Boolean(fromDate), (query) => query.where('ps.snapshot_date', '>=', fromDate))
       .$if(portfolios != null, (query) => query.where(anyOf('p.portfolio_key', portfolios ?? [])))
       .orderBy('ps.snapshot_date', 'asc')
@@ -187,9 +189,11 @@ class PortfolioMetricsService {
     const cashFlows = await loadCashFlowsInViewerCurrency(recorded, viewerCurrency, new Date(0));
 
     // Annual yield: money-weighted over every dated buy, sale and dividend, so later
-    // contributions do not dilute it the way compounding the cost-basis return did.
+    // contributions do not dilute it the way compounding the cost-basis return did. Unknown while a
+    // holding has no current value: its buys would count against nothing, a made-up loss.
     const allFlows = knownFlows(cashFlows);
-    const annualYield = hasInvalidHoldings || !allFlows ? null : calculateMoneyWeightedAnnualYield(allFlows, totalValue, new Date());
+    const hasUnvaluedHolding = validHoldings.some((holding) => holding.currentValue == null);
+    const annualYield = hasInvalidHoldings || hasUnvaluedHolding || !allFlows ? null : calculateMoneyWeightedAnnualYield(allFlows, totalValue, new Date());
 
     // Get portfolio snapshots for risk metrics
     const history = hasInvalidHoldings ? { complete: true, days: 0, snapshots: [] } : await this.getPortfolioSnapshots(appuser, viewerCurrency, fromDate, tenantKey, selected);
