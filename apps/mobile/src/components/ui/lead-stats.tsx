@@ -13,18 +13,18 @@ export function LeadStats({ children, testID }: { children: React.ReactNode; tes
   return <View style={styles.row} testID={testID}>{children}</View>
 }
 
-/** One of them: money by `value` and `currency`, anything else (a count, a percentage) as `text`. */
-export function LeadStat({ label, value, text, currency, locale }: {
-  label: string
-  value?: number | null
-  text?: string
-  currency?: string | null
-  locale: string
-}) {
+/**
+ * One of them: money by `value` and `currency`, anything else (a count, a percentage, a figure
+ * that can be unknown) as `children`.
+ */
+export function LeadStat({ label, children, testID, ...money }: { label: string; testID?: string } & (
+  | { children: React.ReactNode; value?: never; currency?: never; locale?: never }
+  | { children?: never; value: number | null; currency: string | null; locale: string }
+)) {
   return (
-    <View style={styles.stat}>
+    <View style={styles.stat} testID={testID}>
       <Text tone="muted" variant="meta">{label}</Text>
-      {text !== undefined ? <Text variant="amountLarge">{text}</Text> : <Amount currency={currency} locale={locale} size="amountLarge" value={value ?? null} />}
+      {children ?? <Amount currency={money.currency} locale={money.locale ?? 'en'} size="amountLarge" value={money.value ?? null} />}
     </View>
   )
 }

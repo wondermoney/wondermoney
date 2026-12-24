@@ -484,8 +484,24 @@ export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => rea
 export const aggregatePortfolioHoldingsEndpoint = createAggregatePortfolioHoldingsEndpoint()
 export const createAggregateDividendIncomeEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/dividend-income', member), schema: portfolioDividendIncomeResponseSchema })
 export const portfolioDividendIncomeEndpoint = createAggregateDividendIncomeEndpoint()
-export const createPortfolioMetricsEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
+/** `fromDate` (yyyy-MM-dd) is where the risk measures start reading; without it, all of the history. */
+export const createPortfolioMetricsEndpoint = (member?: string, fromDate?: string) => readEndpoint({ method: 'GET' as const, path: withMember(fromDate ? `/v1/portfolio/metrics?fromDate=${fromDate}` : '/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
 export const portfolioMetricsEndpoint = createPortfolioMetricsEndpoint()
+
+const PERIOD_MONTHS = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 } as const
+
+/**
+ * The first day of a period in the reader's own calendar, as web's `getPortfolioFromDate`: the
+ * same day some months back, or the month's last when it has no such day. None for all time.
+ */
+export function portfolioFromDate(period: PortfolioPerformancePeriod, now = new Date()): string | undefined {
+  if (period === 'ALL') return undefined
+  const key = (year: number, month: number, day: number) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  if (period === 'YTD') return key(now.getFullYear(), 0, 1)
+  const first = new Date(now.getFullYear(), now.getMonth() - PERIOD_MONTHS[period], 1)
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return key(first.getFullYear(), first.getMonth(), Math.min(now.getDate(), lastDay))
+}
 
 export const isValidPortfolioId = (id: number): boolean => Number.isSafeInteger(id) && id > 0
 
@@ -552,9 +568,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, period: PortfolioPerformancePeriod = 'YTD', include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=${period}&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
@@ -761,30 +777,4 @@ export const createPortfolioPerformanceEndpoint = (portfolioId: number | null, p
     ? `/v1/portfolio/performance?${new URLSearchParams({ period, ...(member === undefined ? {} : { memberKeys: member }) }).toString()}`
     : `${portfolioPath(portfolioId, '/performance')}?period=${period}`,
   schema: portfolioPerformanceResponseSchema,
-})
-
-const topMoverSchema = z.object({
-  change: finite,
-  contribution: finite,
-  logoUrl: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  ticker: z.string(),
-})
-export const portfolioTopMoversResponseSchema = z.object({
-  gainers: z.array(topMoverSchema),
-  losers: z.array(topMoverSchema),
-  period: z.string(),
-})
-export type PortfolioTopMoversDto = z.infer<typeof portfolioTopMoversResponseSchema>
-
-/**
- * Web's Top Movers (five gainers, five losers). `null` is the household aggregate, which takes
- * the member filter (`member`); one portfolio has one owner, so it takes none.
- */
-export const createPortfolioTopMoversEndpoint = (portfolioId: number | null, period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const,
-  path: portfolioId === null
-    ? withMember(`/v1/portfolio/top-movers?period=${period}&limit=5`, member)
-    : `${portfolioPath(portfolioId, '/top-movers')}?period=${period}&limit=5`,
-  schema: portfolioTopMoversResponseSchema,
 })

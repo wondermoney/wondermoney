@@ -5,8 +5,8 @@ import type { ReactNode } from 'react'
 import { ApiError } from '@/lib/api/errors'
 import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
 
-import { createPortfolioTopMoversEndpoint } from './portfolios-contract'
-import { portfolioTopMoversKey } from './query-keys'
+import { createAggregateDividendIncomeEndpoint } from './portfolios-contract'
+import { portfolioAnalyticsKey } from './query-keys'
 import { usePortfolioDetail } from './use-portfolio-detail'
 import { usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
@@ -49,7 +49,7 @@ describe('portfolio query hooks', () => {
     client.clear()
   })
 
-  it('withholds the previous selection’s summary and movers during a member change', async () => {
+  it('withholds the previous selection’s summary and dividends during a member change', async () => {
     mockRead.mockImplementation((endpoint) => {
       if (endpoint.path.includes('memberKeys=')) return new Promise(() => {})
       if (endpoint.path === '/v1/portfolio') return Promise.resolve(list)
@@ -58,19 +58,37 @@ describe('portfolio query hooks', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(({ member }: { member?: string }) => ({
       summary: usePortfolios('YTD', member),
-      movers: usePortfolioResource(
-        (epoch) => portfolioTopMoversKey(epoch, 'aggregate', 'YTD', member),
-        () => createPortfolioTopMoversEndpoint(null, 'YTD', member),
+      dividends: usePortfolioResource(
+        (epoch) => portfolioAnalyticsKey(epoch, 'dividends', member),
+        () => createAggregateDividendIncomeEndpoint(member),
       ),
     }), { wrapper, initialProps: {} })
     await waitFor(() => {
       expect(hook.result.current.summary.data).toBeDefined()
-      expect(hook.result.current.movers.state.status).toBe('loaded')
+      expect(hook.result.current.dividends.state.status).toBe('loaded')
     })
     await hook.rerender({ member: '12' })
     expect(hook.result.current.summary.data).toBeUndefined()
     expect(hook.result.current.summary.isInitialLoading).toBe(true)
-    expect(hook.result.current.movers.state).toEqual({ status: 'loading' })
+    expect(hook.result.current.dividends.state).toEqual({ status: 'loading' })
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('keeps a portfolio on screen while its next period loads, and never shows it as another portfolio', async () => {
+    mockRead.mockImplementation((endpoint) => {
+      if (endpoint.path.includes('period=1M') || endpoint.path.startsWith('/v1/portfolio/4/dashboard')) return new Promise(() => {})
+      return Promise.resolve(endpoint.path.includes('/dashboard') ? individual : endpoint.path.endsWith('/holdings') ? holdings : metadata)
+    })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(({ id, period }: { id: number; period: 'YTD' | '1M' }) => usePortfolioDetail(id, period), { wrapper, initialProps: { id: 3, period: 'YTD' } })
+    await waitFor(() => expect(hook.result.current.data).toBeDefined())
+    await hook.rerender({ id: 3, period: '1M' })
+    expect(hook.result.current.data).toBeDefined()
+    expect(hook.result.current.isRefreshing).toBe(true)
+    await hook.rerender({ id: 4, period: 'YTD' })
+    await waitFor(() => expect(mockRead.mock.calls.some(([endpoint]) => endpoint.path.startsWith('/v1/portfolio/4/dashboard'))).toBe(true))
+    expect(hook.result.current.data).toBeUndefined()
     await hook.unmount()
     client.clear()
   })

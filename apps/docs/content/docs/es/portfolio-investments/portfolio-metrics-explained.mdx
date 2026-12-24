@@ -162,7 +162,7 @@ Dos rentabilidades para el periodo elegido responden a dos preguntas distintas.
 - **Rentabilidad ponderada por dinero** dice cómo le fue a tu dinero. Es la tasa a la que se equilibran el valor al inicio del periodo, cada compra, venta y dividendo dentro de él, y el valor al final: el mismo cálculo que la función `XIRR` (`TIR.NO.PER` en español) de una hoja de cálculo. El dinero que estuvo invertido más tiempo pesa más.
 
 ### Dónde aparece
-En el resumen de la cartera, para una cartera o para todas juntas, en cada periodo que puedes elegir; en el informe de rentabilidad de la cartera y su descarga CSV; y, para la rentabilidad ponderada por tiempo, en el gráfico Comparativa con benchmark, día a día.
+En **Rentabilidad y riesgo**, en la página Carteras, y en **Rentabilidad**, en la página de cada cartera, en cada periodo que puedes elegir: **Tu dinero ha rendido** es la rentabilidad ponderada por dinero y **Las inversiones han rendido** la ponderada por tiempo. También en el informe de rentabilidad de la cartera y su descarga CSV; y, para la rentabilidad ponderada por tiempo, en el gráfico Comparativa con benchmark, día a día.
 
 ### Cómo interpretarlo
 - Cuando las dos son parecidas, el momento de tus aportaciones y retiradas apenas influyó.
@@ -177,7 +177,7 @@ Tienes 10.000 al inicio del año. Los precios se mantienen hasta que aportas otr
 - Rentabilidad ponderada por dinero: más de +10 %, porque el doble de dinero estaba invertido durante la subida.
 
 ### Días sin datos
-Las dos rentabilidades necesitan un valor registrado al inicio y al final del periodo. Para los días sin datos dentro de ese periodo, el resumen mantiene el último valor disponible y cuenta los días que faltan. La Comparación con el Índice de Referencia deja huecos cuando no se puede medir la rentabilidad. Un cero registrado es un valor válido.
+Las dos rentabilidades necesitan un valor registrado al inicio y al final del periodo. Para los días sin datos dentro de ese periodo, el resumen mantiene el último valor disponible y cuenta los días que faltan. La Comparativa con benchmark deja huecos cuando no se puede medir la rentabilidad. Un cero registrado es un valor válido.
 
 En el informe de rentabilidad de la cartera, un periodo que termina hoy termina en el valor actual. Cuando una posición no tiene precio actual, ese valor la deja fuera, así que el informe dice **Una posición no tiene precio actual** bajo la cartera y no muestra variación ni rentabilidad, en lugar de una pérdida. El total tampoco muestra valor final ni variación.
 
@@ -187,26 +187,25 @@ Los movimientos de precio, los dividendos, las comisiones, los efectos cambiario
 ### Malentendido habitual
 Ninguna de las dos es la ganancia sobre el coste base. Compara un índice de referencia con la rentabilidad ponderada por tiempo, porque un índice de referencia tampoco tiene aportaciones ni retiradas.
 
-## Métricas avanzadas
+## Rentabilidad y riesgo
 
 ### Qué significa
-Cinco cifras que describen la rentabilidad y el riesgo de tus carteras en conjunto: **Rentabilidad anual**, **Volatilidad**, **Ratio de Sharpe**, **Caída máxima** y **Nivel de riesgo**. Cada una tiene su sección más abajo.
+Cinco cifras que describen la rentabilidad y el riesgo de tus carteras en conjunto: **Rentabilidad anual**, **Volatilidad**, **Ratio de Sharpe**, **Mayor caída** (caída máxima) y **Nivel de riesgo**. Cada una tiene su sección más abajo.
 
 ### Dónde aparece
-En la sección **Métricas avanzadas** de la página Carteras, en la web y en la app móvil. Abarca todas tus carteras juntas, o las carteras de los miembros elegidos en el filtro por miembro. La página de una cartera no la tiene.
+En la sección **Rentabilidad y riesgo** de la página Carteras, en la web y en la app móvil, debajo de las dos [rentabilidades](#rentabilidad-ponderada-por-tiempo-y-por-dinero) del periodo. Abarca todas tus carteras juntas, o las carteras de los miembros elegidos en el filtro por miembro. La página de una cartera solo tiene las rentabilidades.
 
 ### Qué historial lee
 - La **Rentabilidad anual** lee todas las compras, ventas y dividendos registrados, sea cual sea el periodo elegido.
-- En la web, la **Volatilidad**, la **Caída máxima** y el **Nivel de riesgo** leen el historial diario de la cartera desde el primer día del periodo elegido. En la app móvil leen todo el historial, y el selector de periodo no los cambia.
+- La **Volatilidad**, la **Mayor caída** y el **Nivel de riesgo** leen el historial diario de la cartera desde el primer día del periodo elegido.
 - El **Ratio de Sharpe** combina la rentabilidad anual de todo el historial con la volatilidad de todo el historial diario disponible, tanto en la web como en la app móvil. Elegir un periodo no lo cambia.
 
 ### Cuando falta una cifra
-Una cifra que no se puede calcular muestra un motivo breve en lugar de un número. Nunca aparece como cero.
+Una cifra que no se puede calcular se omite o muestra un motivo breve en lugar de un número. Nunca aparece como cero.
 
-- **Necesita un año de historial**. La rentabilidad anual y el ratio de Sharpe necesitan al menos 365 días entre el primer y el último flujo de caja neto distinto de cero. Las transacciones del mismo momento que se compensan entre sí no añaden historial.
-- **Necesita 3 meses de historial de precios** y **Necesita 3 meses de historial para calcular el riesgo**: la volatilidad y el nivel de riesgo necesitan al menos 90 valores diarios. En la web, un periodo más corto que eso, como 1 mes, muestra este mensaje por antigua que sea la cartera.
+- **La rentabilidad anual y el ratio de Sharpe aparecen con un año de historial.** Necesitan al menos 365 días entre el primer y el último flujo de caja neto distinto de cero, y se omiten hasta entonces. Las transacciones del mismo momento que se compensan entre sí no añaden historial.
+- **Necesita 3 meses de historial de precios** y **Necesita 3 meses de historial para calcular el riesgo**: la volatilidad y el nivel de riesgo necesitan al menos 90 valores diarios. Un periodo más corto que eso, como 1 mes, muestra este mensaje por antigua que sea la cartera.
 - **Necesita una ventana de drawdown más larga**. La caída máxima necesita al menos 30 valores diarios y al menos un par de días consecutivos con un valor inicial positivo.
-- Con entre 1 y 29 días de historial en lo que se lee, la sección añade la nota **El historial de rendimiento necesita alrededor de un mes de instantáneas diarias.** Sin ningún historial, la web no añade nota y la aplicación móvil dice **Las métricas de riesgo necesitan más historial de precios.**
 
 Las cifras también se omiten, con los mismos mensajes, cuando no se pueden medir en tu moneda: una transacción sin tipo de cambio para su fecha deja fuera las cifras que la leen, y un día del historial que no se puede convertir deja fuera la volatilidad, el nivel de riesgo y la caída máxima. Una posición sin valor actual deja fuera la rentabilidad anual y el ratio de Sharpe hasta que tenga un precio. Una posición con más unidades vendidas que compradas deja fuera las cinco hasta que se corrijan sus transacciones.
 
@@ -256,7 +255,7 @@ La volatilidad dice cuánto se movió el valor de tus carteras de un día a otro
 Una cifra más alta significa oscilaciones diarias mayores, al alza o a la baja. Compárala solo con una volatilidad medida de la misma forma: una cifra calculada solo con días de negociación no es directamente comparable.
 
 ### Qué puede hacer que cambie
-Los movimientos de precio, los tipos de cambio, la composición de las posiciones y, en la web, el periodo elegido.
+Los movimientos de precio, los tipos de cambio, la composición de las posiciones y el periodo elegido.
 
 ### Qué no tiene en cuenta
 - Los días a los que les falta un valor a un lado u otro se omiten, así que un hueco en el historial saca esos días de la medida.
@@ -291,7 +290,7 @@ Un ratio de Sharpe solo es comparable con otro que use la misma tasa sin riesgo 
 ## Caída máxima
 
 ### Qué significa
-La mayor caída desde un máximo hasta un mínimo posterior en el historial medido, como porcentaje.
+Aparece como **Mayor caída**: la mayor caída desde un máximo hasta un mínimo posterior en el historial medido, como porcentaje.
 
 ### Cómo se calcula
 Un índice empieza en 100 y se mueve cada día con la misma rentabilidad diaria que se usa para la [volatilidad](#volatilidad-y-nivel-de-riesgo), así que las aportaciones y las retiradas no lo mueven. La caída de un día es `(índice más alto hasta entonces - índice de ese día) / índice más alto hasta entonces`, y la caída máxima es la mayor de ellas.
@@ -300,7 +299,7 @@ Un índice empieza en 100 y se mueve cada día con la misma rentabilidad diaria 
 Una caída máxima del 20 % significa que, en el peor momento, las inversiones estaban un 20 % por debajo de su máximo anterior. No dice cuánto duró la caída ni si ya se ha recuperado. Una cifra del 0 % significa que el índice nunca cerró por debajo de un máximo anterior.
 
 ### Qué puede hacer que cambie
-Los movimientos de precio, los tipos de cambio y, en la web, el periodo elegido: un periodo más corto puede dejar fuera una caída más antigua y más profunda.
+Los movimientos de precio, los tipos de cambio y el periodo elegido: un periodo más corto puede dejar fuera una caída más antigua y más profunda.
 
 ### Malentendido habitual
 No es la pérdida sobre tu coste base, y no es lo máximo que puede caer la cartera. Solo indica la peor caída que ocurrió en el historial medido, a partir de valores diarios, así que los movimientos dentro de un día no se ven.
@@ -311,7 +310,7 @@ No es la pérdida sobre tu coste base, y no es lo máximo que puede caer la cart
 Los ingresos en efectivo que pagan las inversiones, normalmente por dividendos o distribuciones similares.
 
 ### Dónde aparece
-En las listas de transacciones, los resúmenes de ingresos y las vistas de rentabilidad. La sección **Ingresos por dividendos** suma las transacciones de dividendos de tus carteras, y el **Calendario** lista las próximas fechas de dividendos; ambos se describen más abajo.
+En las listas de transacciones, los resúmenes de ingresos y las vistas de rentabilidad. La sección **Dividendos** suma las transacciones de dividendos de tus carteras, y **Próximamente** lista las próximas fechas de dividendos; ambas se describen más abajo.
 
 ### Cómo interpretarlo
 Considéralo parte de la rentabilidad total cuando quieras tener la visión completa.
@@ -319,17 +318,17 @@ Considéralo parte de la rentabilidad total cuando quieras tener la visión comp
 ### Qué puede hacer que cambie
 Los pagos de dividendos nuevos, las reinversiones, las retenciones fiscales y las correcciones.
 
-### Ingresos por dividendos
-La sección **Ingresos por dividendos** está en la página Carteras, para todas tus carteras juntas, y en la página de cada cartera, en la web y en la app móvil. Solo aparece cuando las carteras tienen al menos una transacción de dividendo. Puedes registrar dividendos en la web y la app móvil e importar filas de dividendos de un CSV del bróker. Consulta [Añadir transacciones de cartera](/es/docs/portfolio-investments/add-portfolio-transactions#tipos-de-transacción-admitidos).
+### Dividendos recibidos
+La sección **Dividendos** está en la página Carteras, para todas tus carteras juntas, y en la página de cada cartera, en la web y en la app móvil. Solo aparece cuando las carteras tienen al menos una transacción de dividendo. Puedes registrar dividendos en la web y la app móvil e importar filas de dividendos de un CSV del bróker. Consulta [Añadir transacciones de cartera](/es/docs/portfolio-investments/add-portfolio-transactions#tipos-de-transacción-admitidos).
 
-- **Dividendos totales** es la suma de todas las transacciones de dividendos de las carteras, desde la primera. No sigue el periodo elegido.
-- **Dividendos por activo** reparte ese total por valor, de mayor a menor.
+- El importe junto al título es la suma de todas las transacciones de dividendos de las carteras, desde la primera. No sigue el periodo elegido.
+- La lista reparte ese total por valor, de mayor a menor.
 - Los importes están en tu moneda. Un dividendo registrado en otra moneda se convierte al tipo de cambio de su fecha. Uno sin tipo de cambio para esa fecha queda fuera de los totales, y una nota indica cuántos quedaron fuera.
 
 La sección solo cuenta transacciones de dividendos, por los importes registrados. No obtiene los dividendos que pagó un valor, y no estima ingresos futuros.
 
-### Próximos dividendos en el Calendario
-La sección **Calendario** está en la página Carteras, en la web. En **Próximos dividendos**, lista el ticker y la fecha ex-dividendo de los dividendos anunciados para los valores que tienes, en los próximos 120 días, del más cercano al más lejano, hasta diez entradas. Sigue el filtro por miembro.
+### Próximos dividendos
+La sección **Próximamente** está en la página Carteras, en la web. Lista el ticker y la fecha ex-dividendo de los dividendos anunciados para los valores que tienes, en los próximos 120 días, del más cercano al más lejano, hasta diez entradas. Sigue el filtro por miembro.
 
 Las fechas vienen del proveedor de datos de mercado del servidor. Un dividendo que todavía no se ha anunciado no aparece, no se muestra ningún importe, y no se añade nada a tus transacciones cuando llega la fecha.
 

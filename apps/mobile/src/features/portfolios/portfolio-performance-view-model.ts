@@ -1,10 +1,8 @@
 import type { PortfolioPerformanceResponseDto, PortfolioPerformanceValuePoint } from './portfolios-contract'
 
 export type PortfolioPerformanceChartPoint = Readonly<{
-  x: number
+  date: string
   value: number
-  /** The value again on a day money went in or out, where the chart draws its marker; null otherwise. */
-  flow: number | null
 }>
 
 /** A day with a buy or sale: money put in, taken out, or a trade with no amount in the viewer's currency. */
@@ -56,10 +54,10 @@ export function mapPortfolioPerformance(response: PortfolioPerformanceResponseDt
   const measured = (response.normalizedDataPoints ?? []).filter((point) => valueDates.has(point.date))
   const lastReturn = measured.reduce<(typeof measured)[number] | null>((latest, point) => (latest === null || point.date > latest.date ? point : latest), null)
   const flows: PortfolioPerformanceFlow[] = []
-  const points = raw.map((point, index) => {
+  const points = raw.map((point) => {
     const flow = flowOf(point)
     if (flow) flows.push(flow)
-    return { x: index, value: point.value, flow: flow ? point.value : null }
+    return { date: point.date, value: point.value }
   })
   const returnsByDate = new Map(measured.map((point) => [point.date, point.value]))
   const benchmarkByDate = new Map((response.normalizedBenchmarkDataPoints ?? []).map((point) => [point.date, point.value]))

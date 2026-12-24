@@ -6,8 +6,6 @@ import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
 import { activityCalendarFilters, formatPortfolioActivityTimestamp, PortfolioActivityScreen } from './portfolio-activity-screen'
-import { mapPortfolioDividendIncome } from './portfolio-activity-view-model'
-import { DividendIncomeBody, PortfolioMetricsSection } from './portfolio-sections'
 
 async function provider(node: React.ReactNode) {
   const i18n = await initMobileI18n('en')
@@ -170,33 +168,6 @@ describe('portfolio activity and analytics presentation', () => {
     const cached = await provider(<PortfolioActivityScreen state={{ status: 'rate-limited-cached', rows: [transaction] }} aggregate filters={{}} {...callbacks} />)
     expect(cached.getByTestId('portfolio-activity-row')).toBeOnTheScreen()
     expect(cached.getByRole('alert')).toHaveTextContent(/remains visible/i)
-  })
-
-  it('says why each withheld metric is missing, never a zero, and notes the missing history', async () => {
-    const metrics = { metrics: { annualYield: null, assetAllocation: {}, currentValue: 100, maxDrawdown: null, readiness: { allocation: { status: 'ready' as const }, holdings: { status: 'ready' as const }, performance: { status: 'insufficient_history' as const }, riskMetrics: { status: 'insufficient_history' as const } }, riskLevel: null, sharpeRatio: null, totalReturn: 0, volatility: null } }
-    const view = await provider(<PortfolioMetricsSection state={{ status: 'loaded', data: metrics }} locale="en" />)
-    expect(view.getByText('Advanced metrics')).toBeOnTheScreen()
-    expect(view.getByText(/about a month of daily snapshots/i)).toBeOnTheScreen()
-    expect(view.getAllByText('Needs a year of history')).toHaveLength(2)
-    expect(view.getByText('Needs 3 months of price history')).toBeOnTheScreen()
-    expect(view.queryByText(/0\.0%/)).not.toBeOnTheScreen()
-  })
-
-  it('shows drawdown once the API reports it, beside the figures it still withholds', async () => {
-    const metrics = { metrics: { annualYield: null, assetAllocation: {}, currentValue: 100, maxDrawdown: 4.2, readiness: { allocation: { status: 'ready' as const }, holdings: { status: 'ready' as const }, performance: { status: 'ready' as const }, riskMetrics: { status: 'ready' as const } }, riskLevel: 'Medium' as const, sharpeRatio: 1.234, totalReturn: 12, volatility: null } }
-    const view = await provider(<PortfolioMetricsSection state={{ status: 'loaded', data: metrics }} locale="en" />)
-    expect(view.getByText('4.2%')).toBeOnTheScreen()
-    expect(view.getByText('1.23')).toBeOnTheScreen()
-    expect(view.getByText('Medium')).toBeOnTheScreen()
-  })
-
-  it('lists dividends largest first and never invents a currency', async () => {
-    const data = mapPortfolioDividendIncome({ byAsset: [{ financialAssetKey: 1, symbol: 'AAPL', totalDividends: 4 }, { financialAssetKey: 2, symbol: 'MSFT', totalDividends: 9 }], totalDividends: 13 }, 'EUR')
-    const view = await provider(<DividendIncomeBody data={data} locale="en" />)
-    expect(view.getByLabelText('Total dividends, €13.00')).toBeOnTheScreen()
-    expect(view.getByText('Dividends by Asset')).toBeOnTheScreen()
-    const noCurrency = await provider(<DividendIncomeBody data={mapPortfolioDividendIncome({ byAsset: [{ financialAssetKey: 1, symbol: 'AAPL', totalDividends: 4 }], totalDividends: 4 }, 'eur')} locale="en" />)
-    expect(noCurrency.getAllByText(/currency unavailable/).length).toBeGreaterThan(0)
   })
 
   describe('transaction deletion', () => {
