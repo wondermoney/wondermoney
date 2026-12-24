@@ -396,24 +396,18 @@ export default function AccountsTransactionsClient({
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-8">
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:items-end sm:justify-between">
-        <div className="contents sm:flex sm:flex-col sm:gap-1">
-          <div className="flex items-center gap-2">
-            {/* § 9 rule 3: a declarative header — the title and nothing else.
-                No supporting sentence; the figures and the ledger follow. */}
-            <h1 className="text-foreground text-base font-medium">
-              {t("transactions")}
-            </h1>
-            <span className="hidden sm:inline-flex">
-              <AccountsTransactionsOnboarding />
-            </span>
-          </div>
-          {/* § 9 rule 6: say how fresh this is. A missing charge otherwise looks
-              exactly like a quiet spending day. */}
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="text-foreground truncate text-base font-medium">
+            {t("transactions")}
+          </h1>
+          <span className="hidden sm:inline-flex">
+            <AccountsTransactionsOnboarding />
+          </span>
         </div>
-        <div className="col-start-2 row-start-1 flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {/* Anyone can narrow the list to a member's rows, even with nothing to add to. */}
           <MemberFilterControl />
           {editableAccounts.length > 0 ? (

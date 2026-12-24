@@ -5,6 +5,7 @@ import {
   MoreHorizontal,
   Paperclip,
   Pencil,
+  Split,
   Trash2,
   X,
 } from "lucide-react";
@@ -22,7 +23,9 @@ import { toast } from "sonner";
 
 import { MemberBadge } from "@/components/household/MemberBadge";
 import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPrompt";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import DatePickerRange from "@/components/ui/DatePickerRange";
+import { IconTile } from "@/components/ui/IconTile";
 import { Table } from "@/components/ui/Table";
 import {
   type ColumnDef,
@@ -103,7 +106,7 @@ import {
   type FundGoalTransactionRequest,
 } from "./AccountTransactionEditSheet";
 import { LedgerDateCell, LedgerMonthLabel } from "./LedgerCells";
-import { TransactionAmount } from "./TransactionAmount";
+import { TransactionAmount, transactionDisplayAmount } from "./TransactionAmount";
 import { TransactionLoanRepaymentInfo } from "./TransactionLoanRepaymentInfo";
 import {
   TransactionReimbursementBadge,
@@ -146,7 +149,7 @@ interface AccountTransactionTableProps {
    * `ledger` is the Direction A transactions page: a date column that marks
    * each month's first row, the merchant folded into the description's second
    * line, a "Needs review" word on unreviewed rows, and each account's running
-   * balance drawn as a line beside its figures. Filters, selection, review,
+   * balance beside its figures when the page is about one account. Filters, selection, review,
    * editing and row actions are the same in both layouts.
    */
   layout?: "default" | "ledger";
@@ -191,6 +194,12 @@ interface AccountTransactionTableProps {
    */
   readOnlyAccountKeys?: ReadonlySet<number>;
 }
+
+/** Money in is green, beside its plus; money out stays plain. */
+const moneyInClass = (transaction: Transaction) =>
+  (transactionDisplayAmount(transaction).value ?? 0) > 0
+    ? "text-success-text"
+    : "text-foreground";
 
 const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set();
 
@@ -611,14 +620,20 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       amount does not get: it is a level, not a delta. */}
                     <div className="flex items-start gap-3">
                       {isLedger ? (
-                        <div className="shrink-0 pt-0.5">
+                        <div className="shrink-0">
                           <LedgerDateCell
                             date={transaction.transactionDate}
                             isMonthStart={false}
                             isDayStart={dayStarts[index] ?? true}
-                            className="w-8"
                           />
                         </div>
+                      ) : null}
+                      {isLedger ? (
+                        isSplitTransaction(transaction) ? (
+                          <IconTile icon={Split} />
+                        ) : (
+                          <CategoryTile category={firstCategory} />
+                        )
                       ) : null}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-start justify-between gap-3">
@@ -640,7 +655,13 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           </div>
                           <TransactionAmount
                             transaction={transaction}
-                            className="shrink-0 font-mono text-sm leading-tight font-semibold"
+                            signed={isLedger}
+                            className={cn(
+                              "shrink-0 font-mono text-sm leading-tight",
+                              isLedger
+                                ? moneyInClass(transaction)
+                                : "font-semibold",
+                            )}
                           />
                           {withRowActions && canEditRow(transaction) && (
                             <TransactionActionsMenu
@@ -995,6 +1016,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       ) : null}
                     </div>
                   </div>
+                  {/* The ledger leaves it to the inspector. */}
+                  {isLedger ? null : (
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger
@@ -1008,6 +1031,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
+                  )}
                 </div>
               );
             },
@@ -1110,6 +1134,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex items-center text-sm">
                     <CategoryCellContent
+                      category={info.getValue().at(0)}
                       label={(() => {
                         const category = info.getValue().at(0);
                         if (!category) return "—";
@@ -1117,7 +1142,6 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                           ? t(getCategoryTranslationKey(category.name))
                           : category.name;
                       })()}
-                      muted={info.getValue().length === 0}
                     />
                   </div>
                   <TagChipList tags={info.row.original.tags} />
@@ -1127,7 +1151,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                 // column's cases share one left edge — the reserved icon slot
                 // is what keeps the label in place when there is no icon.
                 <div className="flex items-center text-sm">
-                  <CategoryCellContent label="—" muted />
+                  <CategoryCellContent label="—" />
                 </div>
               ),
           }),
@@ -1156,7 +1180,13 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     )}
                     <TransactionAmount
                       transaction={info.row.original}
-                      className="text-foreground font-mono text-sm font-semibold whitespace-nowrap"
+                      signed={isLedger}
+                      className={cn(
+                        "font-mono text-sm whitespace-nowrap",
+                        isLedger
+                          ? moneyInClass(info.row.original)
+                          : "text-foreground font-semibold",
+                      )}
                     />
                     <TransactionLoanRepaymentInfo
                       transaction={info.row.original}
@@ -1178,6 +1208,11 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               </CellNumeric>
             ),
           }),
+          // A running balance only reads down one account's rows; across
+          // several the inspector has each one.
+          ...(isLedger && withAccountFilter
+            ? []
+            : [
           columnHelper.accessor("appuserCurrencyBalance", {
             header: () => <div className="text-right">{t("balance")}</div>,
             cell: (info) => (
@@ -1205,6 +1240,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               </CellNumeric>
             ),
           }),
+              ]),
           ...(isDesktop ? desktopColumns : []),
         ],
         [
@@ -1218,6 +1254,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           isDesktop,
           desktopColumns,
           isLedger,
+          withAccountFilter,
           openLinkedTransaction,
           canEditRow,
           showMembers,
@@ -1996,6 +2033,17 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                     label: t("description"),
                     value: inspectedTransaction.description || "—",
                   },
+                  ...(inspectedTransaction.descriptionDirty &&
+                  inspectedTransaction.descriptionDirty !==
+                    inspectedTransaction.description
+                    ? [
+                        {
+                          key: "original-description",
+                          label: t("original-description"),
+                          value: inspectedTransaction.descriptionDirty,
+                        },
+                      ]
+                    : []),
                   {
                     key: "category",
                     label: t("category"),

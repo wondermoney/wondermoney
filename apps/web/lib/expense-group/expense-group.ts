@@ -297,6 +297,37 @@ export function nonZeroBalances(balances: CurrencyAmount[]): CurrencyAmount[] {
   );
 }
 
+export interface YourTotal {
+  currencyCode: string;
+  /** What groups owe the viewer, positive. */
+  owed: number;
+  /** What the viewer owes groups, positive. */
+  owes: number;
+  /** `owed` less `owes`. */
+  net: number;
+}
+
+/** The viewer's balances across groups, per currency; a currency square in every group is left out. */
+export function yourTotals(
+  groups: Pick<ExpenseGroup, "yourBalances">[],
+): YourTotal[] {
+  const totals = new Map<string, { owed: bigint; owes: bigint }>();
+  for (const balance of groups.flatMap((group) => group.yourBalances)) {
+    const units = amountToUnits(balance.amount);
+    if (units === 0n) continue;
+    const total = totals.get(balance.currencyCode) ?? { owed: 0n, owes: 0n };
+    if (units > 0n) total.owed += units;
+    else total.owes -= units;
+    totals.set(balance.currencyCode, total);
+  }
+  return [...totals].map(([currencyCode, { owed, owes }]) => ({
+    currencyCode,
+    owed: unitsToNumber(owed),
+    owes: unitsToNumber(owes),
+    net: unitsToNumber(owed - owes),
+  }));
+}
+
 export type PaymentPerspective = "you-owe" | "owes-you" | "others";
 
 /** How a payment reads: "You owe Ana", "Ana owes you", or "Ana owes Rui". */

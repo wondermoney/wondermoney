@@ -10,9 +10,8 @@ import React, {
   useState,
 } from "react";
 
-import CategoryIcon, {
-  categoryIconStyle,
-} from "@/components/ui/CategoryIcon";
+import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { Category } from "@/lib/api/category/useCategories";
@@ -37,43 +36,30 @@ import { Drawer, DrawerContent, DrawerTrigger } from "./ui/drawer";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 /**
- * One structure for every state of this cell.
+ * One structure for every state of this cell: the category's small tile, then
+ * its name, so all rows share one left edge. A row with no category keeps the
+ * space with a dashed tile.
  *
- * Without a shared structure the category column would sit at three different
- * left edges: plain "Not applicable" text at the cell edge, "Edit category"
- * indented by the trigger button's `px-3`, and a chosen category indented
- * again by its icon and gap. Three states, three alignments, down one column.
- *
- * The slot is reserved whether or not there is an icon to put in it, so the
- * label lands in the same place in all three cases. `CATEGORY_CELL_INSET`
- * cancels the button padding so the slot starts where plain cell text starts —
- * the non-button branch in the transactions table uses the same value.
+ * `CATEGORY_CELL_INSET` cancels the button padding so the tile starts where
+ * plain cell text starts.
  */
 const CATEGORY_CELL_INSET = "-ml-3";
 
 export function CategoryCellContent({
-  icon,
-  iconColor,
+  category,
   label,
-  muted = false,
   trailing,
 }: {
-  icon?: React.ReactNode;
-  iconColor?: string;
+  category?: React.ComponentProps<typeof CategoryTile>["category"];
   label: React.ReactNode;
-  muted?: boolean;
   trailing?: React.ReactNode;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
+      <CategoryTile category={category} size="sm" />
       <span
-        className="flex size-4 shrink-0 items-center justify-center"
-        style={categoryIconStyle(iconColor)}
-        aria-hidden={icon ? undefined : true}
+        className={category ? "truncate" : "text-muted-foreground truncate"}
       >
-        {icon}
-      </span>
-      <span className={muted ? "text-muted-foreground truncate" : "truncate"}>
         {label}
       </span>
       {trailing}
@@ -186,8 +172,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
             <Button {...triggerButtonProps}>
               {loading ? null : value && selectedCategory ? (
                 <CategoryCellContent
-                  icon={<CategoryIcon icon={selectedCategory?.icon} />}
-                  iconColor={selectedCategory?.bgColor}
+                  category={selectedCategory}
                   label={
                     selectedCategory?.isSystemCategory
                       ? t(getCategoryTranslationKey(selectedCategory?.name))
@@ -207,7 +192,6 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
                  */
                 <CategoryCellContent
                   label="—"
-                  muted
                   trailing={<Pencil className="size-4 shrink-0 opacity-50" />}
                 />
               )}
@@ -245,8 +229,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
           <Button {...triggerButtonProps}>
             {loading ? null : value && selectedCategory ? (
               <CategoryCellContent
-                icon={<CategoryIcon icon={selectedCategory?.icon} />}
-                iconColor={selectedCategory?.bgColor}
+                category={selectedCategory}
                 label={
                   selectedCategory?.isSystemCategory
                     ? t(getCategoryTranslationKey(selectedCategory?.name))
@@ -256,7 +239,6 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
             ) : (
               <CategoryCellContent
                 label="—"
-                muted
                 trailing={<Pencil className="size-4 shrink-0 opacity-50" />}
               />
             )}

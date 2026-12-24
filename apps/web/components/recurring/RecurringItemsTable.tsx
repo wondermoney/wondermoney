@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Table } from "@/components/ui/Table";
 import type { RecurringItem } from "@/lib/api/recurring/useRecurringItems";
-import { cn } from "@/lib/utils";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
+import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
 
 import { RecurringAmountDisplay } from "./RecurringAmountDisplay";
 import { RecurringItemActions } from "./RecurringItemActions";
@@ -13,15 +13,14 @@ import {
   RecurringStatusBadge,
   type RecurringStatusBadgeLabels,
 } from "./RecurringStatusBadge";
+import { RecurringTile } from "./RecurringTile";
 
 export interface RecurringItemsTableLabels {
   merchant: ReactNode;
-  type: ReactNode;
   amount: ReactNode;
-  frequency: ReactNode;
   nextExpected: ReactNode;
   lastPaid: ReactNode;
-  status: ReactNode;
+  frequency: ReactNode;
   actions: ReactNode;
   confirmAction?: ReactNode;
   dismissAction?: ReactNode;
@@ -31,304 +30,214 @@ export interface RecurringItemsTableLabels {
   dismissActionLabel?: (merchant: string) => string;
   markNotRecurringActionLabel?: (merchant: string) => string;
   restoreActionLabel?: (merchant: string) => string;
-  emptyState?: ReactNode;
-  typeLabels: Record<RecurringItem["type"], ReactNode>;
-  cadenceLabels: Record<RecurringItem["cadence"], ReactNode>;
+  typeLabels: Record<RecurringItem["type"], string>;
+  cadenceLabels: Record<RecurringItem["cadence"], string>;
   statusLabels: RecurringStatusBadgeLabels;
-  dateFormatter?: (date: Date) => string;
-  expectedAround?: ReactNode;
 }
 
 export interface RecurringItemsTableProps {
   items: RecurringItem[];
-  currencyCode?: string;
-  getCurrencyCode?: (item: RecurringItem) => string | undefined;
-  getCategoryLabel?: (item: RecurringItem) => ReactNode;
-  locale?: string;
+  getCurrencyCode: (item: RecurringItem) => string | undefined;
+  getCategoryLabel: (item: RecurringItem) => string;
   labels: RecurringItemsTableLabels;
   onConfirm?: (recurringSeriesKey: number) => void | Promise<void>;
   onDismiss?: (recurringSeriesKey: number) => void | Promise<void>;
   onRestore?: (recurringSeriesKey: number) => void | Promise<void>;
-  className?: string;
   isItemPending?: (recurringSeriesKey: number) => boolean;
 }
 
-const defaultDateFormatter = (date: Date, locale?: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+const nextTime = (item: RecurringItem) =>
+  item.nextExpectedAt
+    ? transactionDisplayDate(item.nextExpectedAt).getTime()
+    : Number.POSITIVE_INFINITY;
 
-const sortByNextExpected = (items: RecurringItem[]) =>
-  [...items].sort((left, right) => {
-    const leftTime = left.nextExpectedAt
-      ? transactionDisplayDate(left.nextExpectedAt).getTime()
-      : Number.POSITIVE_INFINITY;
-    const rightTime = right.nextExpectedAt
-      ? transactionDisplayDate(right.nextExpectedAt).getTime()
-      : Number.POSITIVE_INFINITY;
-    return leftTime - rightTime;
-  });
+type CellContext = { row: { original: RecurringItem } };
 
 /**
- * A recurring date (last paid, next expected) as the transaction it comes from is shown: a
- * date-only booking on its own date, anything else on its local day.
+ * Every bill and subscription, the next one due first. A confirmed one is the
+ * rule, so only the other states are named.
  */
-const formatDateValue = (
-  value: string | null | undefined,
-  formatter: (date: Date) => string,
-) => {
-  if (!value) return "—";
-
-  const date = transactionDisplayDate(value);
-  return Number.isNaN(date.getTime()) ? "—" : formatter(date);
-};
-
 export function RecurringItemsTable({
   items,
-  currencyCode,
   getCurrencyCode,
   getCategoryLabel,
-  locale,
   labels,
   onConfirm,
   onDismiss,
   onRestore,
-  className,
   isItemPending,
 }: RecurringItemsTableProps) {
-  const orderedItems = sortByNextExpected(items);
-  const dateFormatter =
-    labels.dateFormatter ??
-    ((date: Date) => defaultDateFormatter(date, locale));
+  const formatShortDate = useFormatShortDate();
+  const orderedItems = useMemo(
+    () => [...items].sort((left, right) => nextTime(left) - nextTime(right)),
+    [items],
+  );
 
-  if (orderedItems.length === 0) {
-    return labels.emptyState ? <>{labels.emptyState}</> : null;
-  }
+  // A date-only booking shows on its own date, anything else on its local day.
+  const dateOf = (value: string | null | undefined) => {
+    const date = value ? transactionDisplayDate(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? formatShortDate(date) : "—";
+  };
+  const kindOf = (item: RecurringItem) =>
+    `${labels.typeLabels[item.type]}, ${getCategoryLabel(item)}`;
+  const nameOf = (item: RecurringItem) => (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="text-foreground truncate text-sm font-medium">
+        {item.displayName}
+      </span>
+      {item.status === "confirmed" ? null : (
+        <RecurringStatusBadge
+          status={item.status}
+          confidenceScore={item.confidenceScore}
+          labels={labels.statusLabels}
+          className="shrink-0"
+        />
+      )}
+    </span>
+  );
+  const actionsOf = (item: RecurringItem) => (
+    <RecurringItemActions
+      status={item.status}
+      recurringSeriesKey={item.recurringSeriesKey}
+      pending={isItemPending?.(item.recurringSeriesKey) ?? false}
+      confirmLabel={labels.confirmAction}
+      dismissLabel={labels.dismissAction}
+      markNotRecurringLabel={labels.markNotRecurringAction}
+      restoreLabel={labels.restoreAction}
+      confirmAriaLabel={labels.confirmActionLabel?.(item.displayName)}
+      dismissAriaLabel={labels.dismissActionLabel?.(item.displayName)}
+      markNotRecurringAriaLabel={labels.markNotRecurringActionLabel?.(
+        item.displayName,
+      )}
+      restoreAriaLabel={labels.restoreActionLabel?.(item.displayName)}
+      onConfirm={onConfirm}
+      onDismiss={onDismiss}
+      onRestore={onRestore}
+    />
+  );
+  const hasActions = Boolean(onConfirm || onDismiss || onRestore);
 
-  return (
-    <Card className={className}>
-      <CardContent className="p-0">
-        <div className="hidden 2xl:block">
-          <div className="overflow-x-auto">
-            <table className="w-full caption-bottom text-sm">
-              <thead className="bg-muted/30 text-muted-foreground border-b text-left text-xs tracking-wide">
-                <tr>
-                  <th className="px-4 py-3 font-medium">{labels.merchant}</th>
-                  <th className="px-4 py-3 font-medium">{labels.type}</th>
-                  <th className="px-4 py-3 text-right font-medium">
-                    {labels.amount}
-                  </th>
-                  <th className="px-4 py-3 font-medium">{labels.frequency}</th>
-                  <th className="px-4 py-3 font-medium">
-                    {labels.nextExpected}
-                  </th>
-                  <th className="px-4 py-3 font-medium">{labels.lastPaid}</th>
-                  <th className="px-4 py-3 font-medium">{labels.status}</th>
-                  {onConfirm || onDismiss || onRestore ? (
-                    <th className="bg-muted/30 sticky right-0 px-4 py-3 text-right font-medium">
-                      {labels.actions}
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {orderedItems.map((item) => (
-                  <tr
-                    key={item.recurringSeriesKey}
-                    className="border-b last:border-b-0"
-                  >
-                    <td className="px-4 py-4 align-top">
-                      <div className="min-w-0">
-                        <div className="truncate font-medium">
-                          {item.displayName}
-                        </div>
-                        <div className="text-muted-foreground text-xs">
-                          {getCategoryLabel?.(item) ??
-                            item.category?.name ??
-                            "—"}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="text-muted-foreground px-4 py-4 align-top">
-                      {labels.typeLabels[item.type]}
-                    </td>
-                    <td className="px-4 py-4 text-right align-top">
-                      <RecurringAmountDisplay
-                        item={item}
-                        currencyCode={
-                          getCurrencyCode?.(item) ??
-                          currencyCode ??
-                          item.currency?.code
-                        }
-                        locale={locale}
-                      />
-                    </td>
-                    <td className="text-muted-foreground px-4 py-4 align-top">
-                      {labels.cadenceLabels[item.cadence]}
-                    </td>
-                    <td className="text-muted-foreground px-4 py-4 align-top">
-                      <div className="space-y-1">
-                        <div className="font-mono whitespace-nowrap tabular-nums">
-                          {formatDateValue(item.nextExpectedAt, dateFormatter)}
-                        </div>
-                        {labels.expectedAround && item.nextExpectedAt ? (
-                          <div className="text-xs">{labels.expectedAround}</div>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="text-muted-foreground px-4 py-4 align-top">
-                      <div className="font-mono whitespace-nowrap tabular-nums">
-                        {formatDateValue(item.lastSeenAt, dateFormatter)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 align-top">
-                      <RecurringStatusBadge
-                        status={item.status}
-                        confidenceScore={item.confidenceScore}
-                        labels={labels.statusLabels}
-                      />
-                    </td>
-                    {onConfirm || onDismiss || onRestore ? (
-                      <td className="bg-card sticky right-0 px-4 py-4 align-top">
-                        <div className="flex justify-end gap-2">
-                          <RecurringItemActions
-                            status={item.status}
-                            recurringSeriesKey={item.recurringSeriesKey}
-                            pending={
-                              isItemPending?.(item.recurringSeriesKey) ?? false
-                            }
-                            confirmLabel={labels.confirmAction}
-                            dismissLabel={labels.dismissAction}
-                            markNotRecurringLabel={
-                              labels.markNotRecurringAction
-                            }
-                            restoreLabel={labels.restoreAction}
-                            confirmAriaLabel={labels.confirmActionLabel?.(
-                              item.displayName,
-                            )}
-                            dismissAriaLabel={labels.dismissActionLabel?.(
-                              item.displayName,
-                            )}
-                            markNotRecurringAriaLabel={labels.markNotRecurringActionLabel?.(
-                              item.displayName,
-                            )}
-                            restoreAriaLabel={labels.restoreActionLabel?.(
-                              item.displayName,
-                            )}
-                            onConfirm={onConfirm}
-                            onDismiss={onDismiss}
-                            onRestore={onRestore}
-                          />
-                        </div>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+  const columns = [
+    {
+      accessorKey: "displayName",
+      header: () => labels.merchant,
+      cell: ({ row: { original } }: CellContext) => (
+        <div className="flex min-w-48 items-center gap-3">
+          <RecurringTile item={original} />
+          <div className="min-w-0">
+            {nameOf(original)}
+            <div className="text-muted-foreground truncate text-xs">
+              {kindOf(original)}
+            </div>
           </div>
         </div>
+      ),
+    },
+    {
+      accessorKey: "cadence",
+      header: () => labels.frequency,
+      cell: ({ row: { original } }: CellContext) =>
+        labels.cadenceLabels[original.cadence],
+    },
+    {
+      accessorKey: "lastSeenAt",
+      header: () => labels.lastPaid,
+      cell: ({ row: { original } }: CellContext) => (
+        <span className="whitespace-nowrap">{dateOf(original.lastSeenAt)}</span>
+      ),
+    },
+    {
+      accessorKey: "nextExpectedAt",
+      header: () => labels.nextExpected,
+      cell: ({ row: { original } }: CellContext) => (
+        <span className="whitespace-nowrap">
+          {dateOf(original.nextExpectedAt)}
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: () => <div className="text-right">{labels.amount}</div>,
+      cell: ({ row: { original } }: CellContext) => (
+        <div className="text-right whitespace-nowrap">
+          <RecurringAmountDisplay
+            item={original}
+            currencyCode={getCurrencyCode(original)}
+          />
+        </div>
+      ),
+    },
+    ...(hasActions
+      ? [
+          {
+            id: "actions",
+            header: () => <span className="sr-only">{labels.actions}</span>,
+            cell: ({ row: { original } }: CellContext) => (
+              <div className="flex justify-end gap-2">
+                {actionsOf(original)}
+              </div>
+            ),
+          },
+        ]
+      : []),
+  ];
 
-        <div className="divide-border divide-y 2xl:hidden">
-          {orderedItems.map((item) => (
-            <div key={item.recurringSeriesKey} className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className="truncate font-medium">{item.displayName}</div>
-                  <div className="text-muted-foreground truncate text-xs">
-                    {getCategoryLabel?.(item) ?? item.category?.name ?? "—"}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <RecurringStatusBadge
-                      status={item.status}
-                      confidenceScore={item.confidenceScore}
-                      labels={labels.statusLabels}
-                    />
-                    <span className="text-muted-foreground text-sm">
-                      {labels.typeLabels[item.type]}
-                    </span>
-                  </div>
-                </div>
+  return (
+    <>
+      <ul className="border-border divide-border divide-y border-y lg:hidden">
+        {orderedItems.map((item) => (
+          <li
+            key={item.recurringSeriesKey}
+            className="flex flex-col gap-3 py-4"
+          >
+            <div className="flex items-center gap-3">
+              <RecurringTile item={item} />
+              <div className="min-w-0 flex-1">
+                {nameOf(item)}
+                <p className="text-muted-foreground truncate text-xs">
+                  {kindOf(item)}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
                 <RecurringAmountDisplay
                   item={item}
-                  currencyCode={
-                    getCurrencyCode?.(item) ??
-                    currencyCode ??
-                    item.currency?.code
-                  }
-                  locale={locale}
+                  currencyCode={getCurrencyCode(item)}
                   className="text-sm"
                 />
+                <p className="text-muted-foreground text-xs">
+                  {labels.cadenceLabels[item.cadence]}
+                </p>
               </div>
-
-              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-muted-foreground text-xs tracking-wide">
-                    {labels.frequency}
-                  </dt>
-                  <dd className="mt-1">{labels.cadenceLabels[item.cadence]}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs tracking-wide">
-                    {labels.nextExpected}
-                  </dt>
-                  <dd className="mt-1 space-y-1">
-                    <div className="font-mono tabular-nums">
-                      {formatDateValue(item.nextExpectedAt, dateFormatter)}
-                    </div>
-                    {labels.expectedAround && item.nextExpectedAt ? (
-                      <div className="text-muted-foreground text-xs">
-                        {labels.expectedAround}
-                      </div>
-                    ) : null}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs tracking-wide">
-                    {labels.lastPaid}
-                  </dt>
-                  <dd className="mt-1 font-mono tabular-nums">
-                    {formatDateValue(item.lastSeenAt, dateFormatter)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground text-xs tracking-wide">
-                    {labels.merchant}
-                  </dt>
-                  <dd className="mt-1 truncate">{item.displayName}</dd>
-                </div>
-              </dl>
-
-              {onConfirm || onDismiss || onRestore ? (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <RecurringItemActions
-                    status={item.status}
-                    recurringSeriesKey={item.recurringSeriesKey}
-                    pending={isItemPending?.(item.recurringSeriesKey) ?? false}
-                    confirmLabel={labels.confirmAction}
-                    dismissLabel={labels.dismissAction}
-                    markNotRecurringLabel={labels.markNotRecurringAction}
-                    restoreLabel={labels.restoreAction}
-                    confirmAriaLabel={labels.confirmActionLabel?.(
-                      item.displayName,
-                    )}
-                    dismissAriaLabel={labels.dismissActionLabel?.(
-                      item.displayName,
-                    )}
-                    markNotRecurringAriaLabel={labels.markNotRecurringActionLabel?.(
-                      item.displayName,
-                    )}
-                    restoreAriaLabel={labels.restoreActionLabel?.(
-                      item.displayName,
-                    )}
-                    onConfirm={onConfirm}
-                    onDismiss={onDismiss}
-                    onRestore={onRestore}
-                  />
-                </div>
-              ) : null}
             </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+            <dl className="text-muted-foreground flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs">
+              <div className="flex gap-1">
+                <dt>{labels.lastPaid}</dt>
+                <dd className="text-foreground">{dateOf(item.lastSeenAt)}</dd>
+              </div>
+              <div className="flex gap-1">
+                <dt>{labels.nextExpected}</dt>
+                <dd className="text-foreground">
+                  {dateOf(item.nextExpectedAt)}
+                </dd>
+              </div>
+            </dl>
+            {hasActions ? (
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                {actionsOf(item)}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div className="max-lg:hidden">
+        <Table
+          // The shared table types its columns loosely; every caller casts.
+          columns={columns as never}
+          data={orderedItems}
+          variant="ledger"
+          withScrollAffordance
+        />
+      </div>
+    </>
   );
 }

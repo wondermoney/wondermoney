@@ -1,8 +1,7 @@
 {
   "expenseGroups": {
     "page": {
-      "title": "Gruppi",
-      "description": "Dividi le spese con le persone con cui spendi, vedi chi deve cosa a chi e pareggia i conti."
+      "title": "Gruppi"
     },
     "new": "Nuovo gruppo",
     "archived-heading": "Archiviati",
@@ -13,6 +12,9 @@
       "description": "Crea un gruppo per un viaggio, una casa condivisa o le cene tra amici, poi dividi le transazioni con il gruppo."
     },
     "your-balance": {
+      "title": "Il tuo saldo",
+      "owed-label": "Ti devono",
+      "owes-label": "Devi",
       "owed": "Ti devono <amount></amount>",
       "owes": "Devi <amount></amount>",
       "settled": "In pari",

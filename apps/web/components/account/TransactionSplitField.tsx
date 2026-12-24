@@ -18,7 +18,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import CategoryIcon from "@/components/ui/CategoryIcon";
 import {
   amountToUnits,
   formatUnitsForInput,
@@ -263,10 +262,8 @@ export function TransactionSplitField({
         <>
           <div className="flex items-center justify-between gap-3 text-sm">
             <CategoryCellContent
-              icon={current ? <CategoryIcon icon={current.icon} /> : undefined}
-              iconColor={current?.bgColor}
+              category={current}
               label={current ? categoryLabel(current) : "—"}
-              muted={!current}
             />
             {canSplit ? (
               <Button
