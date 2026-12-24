@@ -71,13 +71,6 @@ class AccountCsvBalanceRecalculationService {
     return this.planMixedImports(account, existing, imported);
   }
 
-  /**
-   * An account whose opening balance a person stated (`openingBalanceStatedAt`): the imported rows
-   * count on top of it and move the balance. It is what the account held before the rows it had
-   * then, so with some of those still there, imported rows older than all there is come before it and
-   * open the account further back. The chain is built from the stated balance, not from the stored
-   * ones: the recalculation that brings those onto it may not have run yet.
-   */
   private planEmptyAccount(account: Account, imported: Transaction[]): AccountCsvBalancePlan {
     const currentBalance = account.balance ?? 0;
     const currentAppuserBalance = accountAppuserTail(account);
@@ -95,6 +88,13 @@ class AccountCsvBalanceRecalculationService {
     return { accountAppuserBalance: currentAppuserBalance, accountBalance: currentBalance, items };
   }
 
+  /**
+   * An account whose opening balance a person stated (`openingBalanceStatedAt`): the imported rows
+   * count on top of it and move the balance. It is what the account held before the rows it had
+   * then, so with some of those still there, imported rows older than all there is come before it and
+   * open the account further back. The chain is built from the stated balance, not from the stored
+   * ones: the recalculation that brings those onto it may not have run yet.
+   */
   private planOnStatedOpening(account: Account, existing: Transaction[], imported: Transaction[], stated: { balance: number; statedAt: Date }): AccountCsvBalancePlan {
     const rows = [...existing, ...imported].sort(sortByDateThenKey);
     const firstExisting = existing[0]?.transactionDate?.getTime() ?? 0;

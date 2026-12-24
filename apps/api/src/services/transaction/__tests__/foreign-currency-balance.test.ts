@@ -1237,6 +1237,39 @@ describe('a transaction in another currency than its account', () => {
       expect(await stored(account)).toMatchObject({ balance: 930, rows: [{ amount: '-70 EUR', fx: 'exact' }] });
     });
 
+    it('can be raised where its rate is a stored one, and is still stated then', async () => {
+      const { account, gbp } = await abroad();
+      const key = await state(account);
+      for (const amount of [95, 97]) {
+        expect(await patch(key, { updatedAmount: -amount })).toBeNull();
+        expect(await stored(account)).toMatchObject({ balance: 1000 - amount, rows: [{ amount: `-${amount} EUR` }] });
+      }
+      expect(await db.em().findOneOrFail(Transaction, { transactionKey: key })).toMatchObject({ settlementBasis: 'stated' });
+      await newRates(gbp);
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 903, rows: [{ amount: '-97 EUR' }] });
+    });
+
+    it.each(['waited for a rate', 'counted unconverted'] as const)('corrects an estimate for a row that %s, whose amount in the owner\'s currency was known and has no rate', async (before) => {
+      const gbp = await currencyFor(db.em(), 'GBP');
+      await db.em().nativeUpdate(Appuser, { appuserKey: h.appuser.appuserKey }, { currencyKey: gbp });
+      const account = await open({ owned: 800 });
+      const key = await legacyRow(account, 19, { amount: -100, balance: 900, converted: -75, owned: 725 });
+      await db.em().nativeUpdate(Transaction, { transactionKey: key }, { appuserCurrencyExchangeRate: 0.75, appuserCurrencyKey: gbp });
+      if (before === 'waited for a rate') await recalculate(account);
+      await rate(usd, h.currency, 0.9, 1);
+      await recalculate(account);
+      expect(await stored(account)).toMatchObject({ balance: 910, rows: [{ amount: '-90 EUR', fx: 'provisional', ownAmount: -75 }] });
+      await rate(usd, h.currency, 0.7, 18);
+      await refresh();
+      const at = await stored(account);
+      expect(at).toMatchObject({ balance: 930, rows: [{ amount: '-70 EUR', fx: 'exact', original: '-100 USD', ownAmount: -75 }] });
+      await refresh();
+      await recalculate(account);
+      expect(await stored(account)).toEqual(at);
+    });
+
     it('leaves one from before that was recorded as it was treated', async () => {
       const { account, gbp } = await abroad();
       await state(account);

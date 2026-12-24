@@ -151,9 +151,25 @@ export async function settleInAccountCurrency(em: EntityManager, row: AmountRow,
  */
 export async function settledByUs(em: EntityManager, row: Transaction, scope: RateScope): Promise<boolean> {
   const { originalAmount, originalCurrencyKey: from, settlementCurrencyKey: to, settlementExchangeRate: rate, transactionDate: date } = row;
+  if (rate == null || originalAmount == null || row.settlementAmount == null || !from || !to || !date || from.currencyKey === to.currencyKey || isBankSyncedTransaction(row)) return false;
+  if (row.settlementBasis != null && row.editedSettlementAmount == null) return row.settlementBasis !== SettlementBasis.STATED;
+  return readsAsWorkedOut(em, row, scope);
+}
+
+/**
+ * Whether an amount edit may go above the amount before any edit: one we worked out can be wrong
+ * either way, and so may one stated at a rate that is also a stored one, which was always taken for
+ * ours here. Raised, it is the person's amount all the same.
+ */
+export async function canBeRaised(em: EntityManager, row: Transaction, scope: RateScope): Promise<boolean> {
+  return (await settledByUs(em, row, scope)) || (await readsAsWorkedOut(em, row, scope));
+}
+
+/** Whether the row's amounts alone, whatever its `settlementBasis`, look worked out here (see {@link settledByUs}). */
+async function readsAsWorkedOut(em: EntityManager, row: Transaction, scope: RateScope): Promise<boolean> {
+  const { originalAmount, originalCurrencyKey: from, settlementCurrencyKey: to, settlementExchangeRate: rate, transactionDate: date } = row;
   const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
   if (rate == null || originalAmount == null || settled == null || !from || !to || !date || from.currencyKey === to.currencyKey || isBankSyncedTransaction(row)) return false;
-  if (row.settlementBasis != null && row.editedSettlementAmount == null) return row.settlementBasis !== SettlementBasis.STATED;
   if (!(await storedRateDay(em, { date, from, rate, to }, scope))) return false;
   return isAmountAtRate(settled, originalAmount, rate) || row.editedSettlementAmount != null;
 }
@@ -370,7 +386,7 @@ async function settleStored(em: EntityManager, row: Transaction, accountCurrency
   }
   if (owned && row.appuserSettlementAmount == null) {
     row.appuserSettlementAmount = before.appuserSettlementAmount;
-    if (settled) row.fxStatus = waited ? FxStatus.EXACT : before.fxStatus;
+    if (settled) row.fxStatus = onEstimate(waited ? FxStatus.EXACT : before.fxStatus, row.settlementBasis === SettlementBasis.ESTIMATED);
     else row.appuserCurrencyExchangeRate = before.appuserCurrencyExchangeRate;
   }
   return settled ? 'settled' : 'stopped';
@@ -382,7 +398,13 @@ async function improveEstimate(em: EntityManager, row: Transaction, scope: RateS
   if (!from || !to || !date || !(await isEstimated(em, row, scope))) return 'unchanged';
   const next = await resolveExchangeRate(em, from, to, date, scope);
   if (!next || (next.status === FxStatus.PROVISIONAL && roundMoney(next.rate, RATE_SCALE) === row.settlementExchangeRate)) return 'unchanged';
+  // Known from the purchase itself, not converted from the estimate (`settleStored`): it stands.
+  const owned = row.appuserCurrencyExchangeRate == null ? row.appuserSettlementAmount : null;
   await settleAgain(em, row, next, date, scope);
+  if (owned != null && row.appuserSettlementAmount == null) {
+    row.appuserSettlementAmount = owned;
+    row.fxStatus = onEstimate<FxStatus>(FxStatus.EXACT, next.status === FxStatus.PROVISIONAL);
+  }
   return 'settled';
 }
 
