@@ -389,9 +389,9 @@
         "this-month": "Questo mese",
         "credit-cards": "Carte di credito",
         "balance-sheet": "Stato patrimoniale",
-        "cashflow": "Flusso di cassa netto",
+        "cashflow": "Quanto è rimasto",
         "loans": "Prestiti",
-        "latest-transactions": "Ultime transazioni"
+        "latest-transactions": "Flusso di cassa"
       },
       "moveUp": "Sposta {{section}} in alto",
       "moveDown": "Sposta {{section}} in basso",
@@ -443,7 +443,7 @@
       "lastDay": "Ultimo giorno di {{month}}",
       "daysLeft_one": "Manca {{count}} giorno alla fine di {{month}}",
       "daysLeft_other": "Mancano {{count}} giorni alla fine di {{month}}",
-      "left": "ancora da spendere",
+      "left": "da spendere",
       "overspent": "oltre il piano",
       "spentOf": "spesi su",
       "planned": "previsti",
@@ -470,20 +470,44 @@
       "countedIn": "Conteggiato in {{account}}",
       "shareOfAccount": "{{percent}} di questo conto"
     },
+    "timeline": {
+      "title": "Flusso di cassa",
+      "in": "Entrate",
+      "out": "Uscite",
+      "due": "Da pagare",
+      "today": "Oggi, {{day}}",
+      "untilToday": "Fino a oggi",
+      "next": "In arrivo",
+      "nextEmpty": "Niente da pagare nelle prossime settimane.",
+      "nextPartial": "Alcuni pagamenti non sono stati caricati.",
+      "allBills": "Bollette e abbonamenti",
+      "listLabel": "Entrate e uscite per giorno",
+      "dayIn": "{{amount}} in entrata",
+      "dayOut": "{{amount}} in uscita",
+      "dayDue": "{{amount}} da pagare",
+      "kind": {
+        "bill": "Bolletta o abbonamento",
+        "loan": "Rata del prestito",
+        "card": "Estratto conto della carta",
+        "installment": "Rata"
+      },
+      "amountUnknown": "Importo non noto",
+      "overdue": "scaduto",
+      "showMore": "Altri {{count}}",
+      "showLess": "Mostra meno"
+    },
     "cashflow": {
-      "title": "Flusso di cassa netto per mese",
-      "listLabel": "Flusso di cassa netto, da {{from}} a {{to}}",
-      "caption": "Entrate meno uscite su tutti i tuoi conti.",
+      "title": "Quanto è rimasto",
       "emptyTitle": "Ancora nessun flusso di cassa",
       "emptyBody": "Compare quando i tuoi conti hanno delle transazioni.",
-      "thisMonth": "Questo mese",
       "income": "Entrate",
       "spending": "Spese",
       "savingsRate": "Tasso di risparmio",
       "vs": "rispetto a {{month}}",
       "vsSamePoint": "rispetto allo stesso punto del mese scorso",
       "points": "{{points}} pt",
-      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Quando le entrate sono zero, è —."
+      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Quando le entrate sono zero, è —.",
+      "lastMonths": "Ultimi {{count}} mesi"
     },
     "loans": {
       "title": "Prossime rate dei prestiti",
@@ -506,14 +530,11 @@
       "overdue": "Scaduto: {{amount}} degli estratti conto chiusi, scadenza il {{due}}"
     },
     "latest": {
-      "title": "Ultime transazioni",
       "reviewSummary_one": "{{count}} transazione da rivedere · {{amount}} in totale",
       "reviewSummary_other": "{{count}} transazioni da rivedere · {{amount}} in totale",
       "reviewNow": "Rivedi ora",
-      "allCaughtUp": "Tutto in ordine",
       "all": "Tutte le transazioni",
       "uncategorised": "Senza categoria",
-      "needsReview": "Da rivedere",
       "emptyTitle": "Ancora nessuna transazione",
       "emptyBody": "Collega una banca o aggiungi una transazione per vederla qui.",
       "action": "Vai ai conti"

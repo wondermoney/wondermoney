@@ -37,11 +37,9 @@ import { BankKeyWaitingCard } from './bank-key-waiting-card'
 import {
   BalanceSheetSection,
   type BudgetMonthRow,
-  CashflowSection,
   CreditCardsSection,
   InsightsSection,
   type InsightsState,
-  LatestTransactionsSection,
   LoansSection,
   SectionEmpty,
   SectionError,
@@ -50,6 +48,7 @@ import {
   type SectionState,
   type SetupSteps,
 } from './home-sections'
+import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
 import { NetWorthChart } from './net-worth-chart'
@@ -58,7 +57,6 @@ import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLi
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
-import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
 
 export type NetWorthData = {
   primaryCurrency: string
@@ -105,7 +103,11 @@ export type HomeSections = {
   loans: SectionState<{ upcoming: readonly LoanDto[]; hasLoans: boolean }>
   /** Each visible card's open statement; null or absent while the viewer sees no card, so nothing renders. */
   creditCards?: SectionState<readonly CreditCardSummaryDto[]> | null
-  latest: SectionState<{ review: TransactionReviewSummaryDto | null; transactions: readonly TransactionDto[] }>
+  latest: SectionState<LatestView>
+  /** Each day's money in, out and still to pay, for the drawing. */
+  timeline: SectionState<TimelineView>
+  /** The next payments; null under a member's filter, since bills and loans are the household's. */
+  upcoming: UpcomingState | null
   /** Deterministic insights, with "Spent most on" as the fallback when none fires. */
   insights: InsightsState
   /** The "Spent most on" fallback's own query. */
@@ -133,6 +135,7 @@ export type NetWorthScreenProps = {
   onRetryLoans: () => void
   onRetryCreditCards?: () => void
   onRetryLatest: () => void
+  onRetryTimeline?: () => void
   onDismissSetup: () => void
   onDismissBankAlert?: () => void
   onDismissPortfolioLink?: () => void
@@ -203,7 +206,17 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     ) : null,
     cashflow: <CashflowSection currency={currency} locale={locale} onRetry={props.onRetryCashflow} state={sections.cashflow} today={today} />,
     loans: <LoansSection locale={locale} onNavigate={props.onNavigate} onRetry={props.onRetryLoans} state={sections.loans} />,
-    'latest-transactions': <LatestTransactionsSection locale={locale} onNavigate={props.onNavigate} onRetry={props.onRetryLatest} state={sections.latest} />,
+    'latest-transactions': (
+      <TimelineSection
+        latest={sections.latest}
+        locale={locale}
+        onNavigate={props.onNavigate}
+        onRetryLatest={props.onRetryLatest}
+        onRetryTimeline={() => props.onRetryTimeline?.()}
+        timeline={sections.timeline}
+        upcoming={sections.upcoming}
+      />
+    ),
   }
 
   return (

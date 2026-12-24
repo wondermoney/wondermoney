@@ -389,9 +389,9 @@
         "this-month": "This month",
         "credit-cards": "Credit cards",
         "balance-sheet": "Balance sheet",
-        "cashflow": "Net cash flow",
+        "cashflow": "What was left",
         "loans": "Loans",
-        "latest-transactions": "Latest transactions"
+        "latest-transactions": "Cash flow"
       },
       "moveUp": "Move {{section}} up",
       "moveDown": "Move {{section}} down",
@@ -470,20 +470,44 @@
       "countedIn": "Counted in {{account}}",
       "shareOfAccount": "{{percent}} of this account"
     },
+    "timeline": {
+      "title": "Cash flow",
+      "in": "Money in",
+      "out": "Money out",
+      "due": "To pay",
+      "today": "Today, {{day}}",
+      "untilToday": "Up to today",
+      "next": "Coming up",
+      "nextEmpty": "Nothing due in the next few weeks.",
+      "nextPartial": "Some upcoming payments didn’t load.",
+      "allBills": "Bills and subscriptions",
+      "listLabel": "Money in and out by day",
+      "dayIn": "{{amount}} in",
+      "dayOut": "{{amount}} out",
+      "dayDue": "{{amount}} to pay",
+      "kind": {
+        "bill": "Bill or subscription",
+        "loan": "Loan payment",
+        "card": "Card statement",
+        "installment": "Installment"
+      },
+      "amountUnknown": "Amount not known",
+      "overdue": "overdue",
+      "showMore": "{{count}} more",
+      "showLess": "Show fewer"
+    },
     "cashflow": {
-      "title": "Net cash flow by month",
-      "listLabel": "Net cash flow, {{from}} to {{to}}",
-      "caption": "Money in less money out across your accounts.",
+      "title": "What was left",
       "emptyTitle": "No cash flow yet",
       "emptyBody": "It appears once your accounts have transactions.",
-      "thisMonth": "This month",
       "income": "Income",
       "spending": "Spending",
       "savingsRate": "Savings rate",
       "vs": "vs {{month}}",
       "vsSamePoint": "vs same point last month",
       "points": "{{points}} pts",
-      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero."
+      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero.",
+      "lastMonths": "Last {{count}} months"
     },
     "loans": {
       "title": "Next loan payments",
@@ -506,14 +530,11 @@
       "overdue": "Overdue: {{amount}} from closed statements, due {{due}}"
     },
     "latest": {
-      "title": "Latest transactions",
       "reviewSummary_one": "{{count}} transaction to review · {{amount}} in total",
       "reviewSummary_other": "{{count}} transactions to review · {{amount}} in total",
       "reviewNow": "Review now",
-      "allCaughtUp": "All caught up",
       "all": "All transactions",
-      "uncategorised": "Uncategorised",
-      "needsReview": "Needs review",
+      "uncategorised": "Uncategorized",
       "emptyTitle": "No transactions yet",
       "emptyBody": "Connect a bank or add a transaction to see it here.",
       "action": "Go to accounts"
