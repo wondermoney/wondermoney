@@ -187,6 +187,16 @@ test("asks what the account was charged for a purchase that is not converted", a
   );
 });
 
+test("gives what was charged the direction a purchase had before an edit turned it into income", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, editedSettlementAmount: 75, fxStatus: "missing", settlementAmount: 75, uneditedSettlementAmount: -100 });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in EUR" }), "91.20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -91.2, settlementCurrency: "EUR" }),
+  );
+});
+
 test("changes nothing about the amount while what was charged is blank", async () => {
   renderEditor({ ...inEuros, appuserSettlementAmount: null, fxStatus: "missing" });
   const user = userEvent.setup();

@@ -541,8 +541,8 @@ describe('TransactionsScreen', () => {
       expect(editAmount).not.toHaveBeenCalled()
     })
 
+    const waiting = { ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code: 'EUR' } }, appuserSettlementAmount: null, bankSynced: false, fxStatus: 'missing' as const, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' } }
     it('asks what the account was charged for a purchase that is not converted', async () => {
-      const waiting = { ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code: 'EUR' } }, appuserSettlementAmount: null, bankSynced: false, fxStatus: 'missing' as const, settlementAmount: -42.5, settlementCurrencyKey: { code: 'USD' } }
       const { view, editAmount } = await renderLoaded([waiting])
       await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
       await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
@@ -552,6 +552,19 @@ describe('TransactionsScreen', () => {
       await fireEvent.changeText(input, '39.10')
       await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
       expect(editAmount).toHaveBeenCalledWith(41, '-39.10', undefined, undefined, 'EUR')
+    })
+
+    it.each([
+      { name: 'an expense typed without its sign', item: waiting, typed: '38.25', sent: '-38.25' },
+      { name: 'an expense an earlier edit turned into income', item: { ...waiting, editedSettlementAmount: 40, settlementAmount: 40, uneditedSettlementAmount: -42.5 }, typed: '38.25', sent: '-38.25' },
+      { name: 'a refund typed with a minus', item: { ...waiting, settlementAmount: 42.5 }, typed: '-38.25', sent: '38.25' },
+    ])('sends what the account was charged for $name with the direction of the transaction', async ({ item, typed, sent }) => {
+      const { view, editAmount } = await renderLoaded([item])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), typed)
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, sent, undefined, undefined, 'EUR')
     })
 
     it('discards the draft on cancel without submitting', async () => {

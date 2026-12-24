@@ -363,6 +363,16 @@ describe('a transaction in another currency than its account', () => {
       expect(await stored(account)).toMatchObject({ balance: 951, owned: 951, rows: [{}, { amount: '-39 EUR', fx: 'exact', original: '-42.5 USD' }] });
     });
 
+    it.each([
+      { amount: 42.5, balance: 961.75, charged: 38.25, name: 'an expense typed without its sign', saved: '-38.25 EUR' },
+      { amount: -42.5, balance: 1038.25, charged: -38.25, name: 'a refund typed with a minus', saved: '38.25 EUR' },
+    ])('gives the amount charged for $name the row\'s direction', async ({ amount, balance, charged, saved }) => {
+      const account = await open();
+      const key = await legacyRow(account, 5, { amount: -amount, balance: 1000 - amount, converted: null, owned: null });
+      expect(await patch(key, { settlementCurrency: 'EUR', updatedAmount: charged })).toBeNull();
+      expect(await stored(account)).toMatchObject({ balance, opening: 1000, rows: [{ amount: saved, fx: 'exact', original: `${-amount} USD` }] });
+    });
+
     it('refuses an amount in a third currency', async () => {
       await rate(usd, h.currency, 0.9);
       const gbp = await currencyFor(db.em(), 'GBP');
