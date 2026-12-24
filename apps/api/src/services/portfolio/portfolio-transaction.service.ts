@@ -29,7 +29,7 @@ import { CERTIFICADO_AFORRO_SERIES_CONSTANTS } from './certificado-aforro-calcul
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service.js';
 import { resolveOrCreateFinancialAsset } from './financial-asset.service.js';
 import historicalAssetPriceBackfillClient, { type HistoricalAssetPriceBackfillItem, toYmd } from './historical-asset-price-backfill-client.js';
-import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './portfolio-date-bounds.js';
+import { portfolioTradeDateProblem } from './portfolio-date-bounds.js';
 import { type HoldingTransactionTimelineItem, isMoreOversold, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { portfolioTradeDateRangeWhere } from './portfolio-trade-date-range.js';
@@ -129,9 +129,10 @@ function toQuantityValidationTransaction(transaction: FinancialTransaction): Qua
   };
 }
 
-/** A trade starts no earlier than the first day a portfolio can hold anything on (`portfolio-date-bounds.ts`). */
+/** A trade is dated from the first day a portfolio can hold anything on to today (`portfolio-date-bounds.ts`). */
 function assertPortfolioTradeDate(transactionDate: Date): void {
-  if (!isOnOrAfterMinPortfolioDay(transactionDate)) throw new BadRequestError(BEFORE_MIN_PORTFOLIO_DAY_MESSAGE);
+  const problem = portfolioTradeDateProblem(transactionDate);
+  if (problem) throw new BadRequestError(problem);
 }
 
 /**
@@ -836,7 +837,7 @@ class PortfolioTransactionService {
     deps: { enqueue: Enqueue },
     tenantKey?: number,
   ): Promise<void> {
-    // Only a date the edit sets: a trade stored before the bound existed can still be edited.
+    // Only a date the edit sets: a trade stored before the bounds existed can still be edited.
     if (params.transactionDate !== undefined) assertPortfolioTradeDate(params.transactionDate);
     const criteria = this.writableTransactionCriteria(appuser, portfolioId, transactionId, tenantKey);
     // Who may edit the trade depends on nothing an edit changes, so it is checked before waiting

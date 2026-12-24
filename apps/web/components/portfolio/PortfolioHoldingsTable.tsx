@@ -16,6 +16,7 @@ import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNoti
 import { combineCompleteness } from "@/lib/api/completeness";
 import { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import type { TopMover } from "@/lib/api/portfolio/usePortfolioTopMovers";
+import { isUnvaluedCertificate } from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
@@ -40,6 +41,16 @@ const NOT_VALUED = "—";
 /** A trade no exchange rate converts leaves the holding's cost, and so its gains, unknown. */
 const costIsUnknown = (holding: PortfolioHolding) =>
   holding.completeness?.isComplete === false;
+
+const cannotBeValued = (holding: PortfolioHolding) =>
+  isUnvaluedCertificate({
+    currentValue: holding.currentValue,
+    symbol: holding.financialAssetSymbol,
+  });
+
+/** No value is on its way: the row says so itself, and its other cells wait for nothing. */
+const willNotBeValued = (holding: PortfolioHolding) =>
+  holding.symbolUnrecognised === true || cannotBeValued(holding);
 
 // Gains are a delta against cost, so they keep their colour — but through
 // the shared helper rather than a third private copy of the same ternary.
@@ -188,9 +199,11 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
               <CellNumeric className="min-w-[7.5rem] text-right">
                 {info.getValue() != null
                   ? formatCurrency(info.getValue(), info.row.original.currency)
-                  : info.row.original.symbolUnrecognised
-                    ? NOT_VALUED
-                    : t("portfolio-holdings-value-pending")}
+                  : cannotBeValued(info.row.original)
+                    ? t("portfolio-certificate-not-valued")
+                    : info.row.original.symbolUnrecognised
+                      ? NOT_VALUED
+                      : t("portfolio-holdings-value-pending")}
               </CellNumeric>
             ),
         }),
@@ -206,7 +219,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             if (gains == null)
               return (
                 <CellNumeric className="text-muted-foreground inline-block min-w-44 pr-4 text-right whitespace-nowrap">
-                  {info.row.original.symbolUnrecognised ||
+                  {willNotBeValued(info.row.original) ||
                   costIsUnknown(info.row.original)
                     ? NOT_VALUED
                     : t("portfolio-holdings-gains-pending")}
@@ -251,7 +264,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 </>
               ) : (
                 <span className="text-muted-foreground text-sm leading-5">
-                  {info.row.original.symbolUnrecognised
+                  {willNotBeValued(info.row.original)
                     ? NOT_VALUED
                     : t("portfolio-holdings-allocation-pending")}
                 </span>
@@ -448,7 +461,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
               </CellNumeric>
             ) : (
               pending(
-                info.row.original.symbolUnrecognised
+                willNotBeValued(info.row.original)
                   ? NOT_VALUED
                   : t("portfolio-holdings-allocation-pending"),
               )
@@ -504,7 +517,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             const value = info.getValue();
             return value == null
               ? pending(
-                  holding.symbolUnrecognised || costIsUnknown(holding)
+                  willNotBeValued(holding) || costIsUnknown(holding)
                     ? NOT_VALUED
                     : t("portfolio-holdings-gains-pending"),
                 )
@@ -526,7 +539,13 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                   <SymbolUnrecognisedMarker />
                 </div>
               ) : (
-                pending(t("portfolio-holdings-value-pending"))
+                pending(
+                  t(
+                    cannotBeValued(holding)
+                      ? "portfolio-certificate-not-valued"
+                      : "portfolio-holdings-value-pending",
+                  ),
+                )
               );
             return (
               <CellNumeric className="flex items-center justify-end gap-1.5 text-right font-medium whitespace-nowrap">

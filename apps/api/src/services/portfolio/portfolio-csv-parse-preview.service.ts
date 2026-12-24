@@ -11,6 +11,7 @@ import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
+import { portfolioTradeDateProblem } from './portfolio-date-bounds';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
 import { isPositionsSession } from './portfolio-import-positions';
 import { canConfirm, recomputeImportSessionStatus } from './portfolio-import-session-state';
@@ -95,6 +96,15 @@ export default class PortfolioCsvParsePreviewService {
       const internalTransactionId = String(normalized.internalTransactionId);
       // The file names each trade itself here, so a repeated id is the same trade, as the import treats it.
       const existing = seenInternalTransactionIds.has(internalTransactionId) || await DI.em.findOne(FinancialTransaction, { internalTransactionId });
+      // Asked only of a trade that is not stored: one imported before its date was refused is still a duplicate.
+      const dateProblem = existing || !normalized.date ? undefined : portfolioTradeDateProblem(new Date(normalized.date));
+      if (dateProblem) {
+        invalidRows++;
+        previewRow.status = PortfolioImportRowStatus.INVALID;
+        previewRow.failureReason = dateProblem;
+        persistedRows.push(previewRow);
+        continue;
+      }
       seenInternalTransactionIds.add(internalTransactionId);
       previewRow.internalTransactionId = internalTransactionId;
       previewRow.normalizedJson = normalized;

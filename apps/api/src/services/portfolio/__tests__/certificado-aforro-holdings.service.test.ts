@@ -101,7 +101,7 @@ describe('enrichSavingsCertificateHoldings', () => {
     expect(holding.quantity).toBe(1500);
     expect(holding.financialAssetSymbol).toBe('CA-SERIE-F');
     expect(holding.currentValue).toBeGreaterThan(1500); // interest accrued
-    expect(holding.relatedTransactionKeys).toEqual([1, 2]);
+    expect(holding).not.toHaveProperty('relatedTransactionKeys');
     expect(holding.certificadoAforroDetail).toBeDefined();
     expect(holding.certificadoAforroDetail!.lots).toHaveLength(2);
     expect(holding.certificadoAforroDetail!.lots.map((l) => l.taxExempt)).toEqual([true, false]);
@@ -125,21 +125,21 @@ describe('enrichSavingsCertificateHoldings', () => {
     });
   });
 
-  it('skips a lot with no matching series constants, warns, and does not throw', async () => {
+  it('lists a certificate of an unknown series without a value, and warns', async () => {
     Object.assign(DI.em, { getKysely: makeDatabaseMock({ premiumRows: standardPremiumRows, rateRows: wideRateRows }) });
 
     const batches = [makeBatch({ financial_asset_key: 999, financial_asset_symbol: 'CA-SERIE-UNKNOWN' })];
 
     const result = await enrichSavingsCertificateHoldings(batches, 'EUR', new Date('2025-01-01'));
 
-    expect(result).toEqual([]);
+    expect(result).toEqual([expect.objectContaining({ currentValue: null, financialAssetSymbol: 'CA-SERIE-UNKNOWN', quantity: 1000 })]);
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ symbol: 'CA-SERIE-UNKNOWN' }),
       expect.stringContaining('No series constants'),
     );
   });
 
-  it('skips a lot that fails valuation (empty rate periods) without throwing, and other assets still value', async () => {
+  it('lists a certificate that fails valuation (empty rate periods) without a value, and other assets still value', async () => {
     Object.assign(DI.em, {
       getKysely: makeDatabaseMock({
         // No rate periods at all for financial_asset_key 100 (Série F) or 200 (Série C) — a real
@@ -177,8 +177,7 @@ describe('enrichSavingsCertificateHoldings', () => {
 
     const result = await enrichSavingsCertificateHoldings([brokenBatch, healthyBatch], 'EUR', new Date('2025-01-01'));
 
-    expect(result).toHaveLength(1);
-    expect(result[0]!.financialAssetSymbol).toBe('CA-SERIE-C');
+    expect(result.map((holding) => [holding.financialAssetSymbol, holding.currentValue === null])).toEqual([['CA-SERIE-F', true], ['CA-SERIE-C', false]]);
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ symbol: 'CA-SERIE-F', transactionKey: 1 }),
       expect.stringContaining('Failed to value Savings Certificate lot'),
@@ -228,7 +227,10 @@ describe('enrichSavingsCertificateHoldings', () => {
 
     const result = await enrichSavingsCertificateHoldings(batches, 'EUR', new Date('2025-01-01'));
 
-    expect(result).toEqual([]);
+    // Listed with what was subscribed and no value, as any holding with no price is.
+    expect(result).toEqual([expect.objectContaining({ allocation: null, averageBuyPrice: 1, currentPrice: null, currentValue: null, financialAssetSymbol: 'CA-SERIE-C', quantity: 2000, unrealizedGains: null, unrealizedGainsPercentage: null })]);
+    expect(result[0]).not.toHaveProperty('certificadoAforroDetail');
+    expect(result[0]).not.toHaveProperty('relatedTransactionKeys');
     expect(Sentry.captureMessage).toHaveBeenCalledTimes(1);
     const [message, context] = vi.mocked(Sentry.captureMessage).mock.calls[0]!;
     // The symbol must appear in the message AND as a tag: Série C is a known, deliberate
@@ -387,7 +389,7 @@ describe('enrichSavingsCertificateHoldings', () => {
       expect(holding.unrealizedGains).toBe(0);
       expect(holding.unrealizedGainsPercentage).toBe(0);
       expect(holding.certificadoAforroDetail).toBeUndefined();
-      expect(holding.relatedTransactionKeys).toEqual([1]);
+      expect(holding).not.toHaveProperty('relatedTransactionKeys');
       expect(logger.warn).not.toHaveBeenCalled();
     });
 
@@ -408,7 +410,7 @@ describe('enrichSavingsCertificateHoldings', () => {
       const holding = result[0]!;
       expect(holding.quantity).toBe(1500);
       expect(holding.currentValue).toBe(1500);
-      expect(holding.relatedTransactionKeys).toEqual([1, 2]);
+      expect(holding).not.toHaveProperty('relatedTransactionKeys');
       expect(holding.certificadoAforroDetail).toBeUndefined();
     });
 

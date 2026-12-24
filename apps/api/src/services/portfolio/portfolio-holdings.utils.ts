@@ -177,6 +177,10 @@ export interface PortfolioHolding extends PortfolioAsset {
    * the holdings reads.
    */
   realizedGains?: null | number;
+  /**
+   * The trades of an invalid holding. Never set on another: installed mobile apps refuse the whole
+   * list over it.
+   */
   relatedTransactionKeys?: number[];
   unrealizedGains: null | number;
   unrealizedGainsPercentage: null | number;

@@ -221,6 +221,13 @@ describe('portfolio endpoint contracts', () => {
     expect(parsed).not.toHaveProperty('sector')
   })
 
+  it('reads a savings certificate that names its trades, as servers up to v1.37.0 send it', () => {
+    const certificate = { allocation: 100, averageBuyPrice: 1, currency: 'EUR', currentPrice: null, currentValue: 1050, financialAssetKey: 9, financialAssetName: 'Certificado', financialAssetSymbol: 'CA-SERIE-F', financialAssetType: 'Savings Certificate', quantity: 1000, relatedTransactionKeys: [4], unrealizedGains: 50, unrealizedGainsPercentage: 5 }
+    const [parsed] = portfolioHoldingsResponseSchema.parse({ holdings: [certificate] }).holdings
+    expect(parsed).toMatchObject({ currentValue: 1050 })
+    expect(parsed).not.toHaveProperty('relatedTransactionKeys')
+  })
+
   it('reads an activity item type this build does not know as a transaction row', () => {
     const parsed = portfolioActivityResponseSchema.parse({ transactions: [{ itemType: 'CORPORATE_ACTION', transactionKey: 9, transactionDate: '2026-07-18T00:00:00.000Z', extra: 1 }] }).transactions[0]
     expect(parsed).toMatchObject({ itemType: 'TRANSACTION', transactionKey: 9 })

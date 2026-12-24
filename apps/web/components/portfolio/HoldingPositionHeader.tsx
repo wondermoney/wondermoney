@@ -5,7 +5,10 @@ import { useMemo } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import Text from "@/components/ui/Typography/Text";
-import type { HoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
+import {
+  type HoldingPositionSummary,
+  isUnvaluedCertificate,
+} from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
@@ -98,7 +101,11 @@ export function HoldingPositionHeader({
             </div>
             {summary.currentValue === null ? (
               <Text variant="mutedText" className="mt-1 text-xs">
-                {t("position-data-pending")}
+                {t(
+                  isUnvaluedCertificate(summary)
+                    ? "portfolio-certificate-not-valued"
+                    : "position-data-pending",
+                )}
               </Text>
             ) : null}
           </div>
