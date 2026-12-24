@@ -10,6 +10,7 @@ import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
+import { big, DISPLAY_SCALE, toNumber } from '@utils/money';
 import { userPreferencesSchema } from '@validators/preferences';
 
 import { type ExportFileSource, writeExportArchive } from './export-archive';
@@ -76,6 +77,8 @@ export interface HoldingRow {
   completeness?: { isComplete: boolean };
   currency: string;
   currentPrice: null | number;
+  /** The price as the market quotes it. */
+  currentPriceInAssetCurrency?: null | number;
   currentValue: null | number;
   financialAssetName: string;
   financialAssetSymbol: string;
@@ -140,6 +143,26 @@ function dec(value: unknown): null | string {
   if (value === null || value === undefined) return null;
   const text = String(value);
   return text.includes('.') ? text.replace(/0+$/u, '').replace(/\.$/u, '') : text;
+}
+
+/** A number in full, never `1.2e-7`, which a spreadsheet may read as text. */
+const plain = (value: null | number): null | string => (value === null ? null : big(value).toFixed());
+
+/** The significant digits a price under 0.1 keeps at least in `csv/holdings.csv`, or a coin's would round to nothing. */
+const SMALL_PRICE_DIGITS = 4;
+
+/**
+ * A price per unit for a spreadsheet: with the decimals of the quote, two at least, and under 0.1
+ * at least four significant digits. Past those, a converted price only holds the exchange rate's
+ * decimals.
+ */
+function priceForCsv(price: null | number, quote: null | number | undefined): null | number {
+  if (price === null) return null;
+  const quoted = big(quote ?? 0);
+  const quotedDecimals = quoted.c.length - 1 - quoted.e;
+  const exponent = big(price).e;
+  const smallPriceDecimals = exponent < -1 ? SMALL_PRICE_DIGITS - 1 - exponent : 0;
+  return toNumber(price, Math.max(DISPLAY_SCALE, quotedDecimals, smallPriceDecimals));
 }
 
 const str = (value: unknown): null | string => (value === null || value === undefined ? null : String(value));
@@ -1413,7 +1436,7 @@ class HouseholdExport {
       for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
         // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
         const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
-        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, holding.quantity, averageBuyPrice, holding.currentPrice, holding.currentValue, holding.currency];
+        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, plain(holding.quantity), plain(averageBuyPrice), plain(priceForCsv(holding.currentPrice, holding.currentPriceInAssetCurrency)), holding.currentValue, holding.currency];
       }
     }
   }

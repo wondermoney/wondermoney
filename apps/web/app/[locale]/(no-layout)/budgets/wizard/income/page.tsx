@@ -103,8 +103,11 @@ export default function IncomePage() {
   const totalAnnualIncome = calculateAnnualIncome(incomes);
 
   const averageMonthlyIncome = calculateAverageMonthlyIncome(incomes);
+  const { data: accountsData } = useAccounts();
+  // The API gives a new budget the user's currency, which the accounts answer names.
+  const currencyCode = accountsData?.currencyCode ?? "EUR";
   const formatMoney = (amount: number) =>
-    formatAmountText(amount, "EUR");
+    formatAmountText(amount, currencyCode);
   const [isIncomeDialogOpen, setIsIncomeDialogOpen] = useState(false);
   const [editIncome, setEditIncome] = useState<SingleIncomeData>();
 
@@ -144,7 +147,6 @@ export default function IncomePage() {
 
   const createBudgetMutation = useCreateBudget();
   const editBudgetAccountsMutation = useEditBudgetTemplateAccounts();
-  const { data: accountsData } = useAccounts();
 
   const onSubmit: SubmitHandler<IncomeData> = async (data) => {
     if (!household || !dependents) return;
@@ -300,6 +302,7 @@ export default function IncomePage() {
                         id={amountControlId}
                         className="flex-1"
                         amount={income.amount}
+                        currency={currencyCode}
                         label={editLabel}
                         onClick={() => onIncomeEditOpen(income)}
                       />
@@ -393,12 +396,14 @@ export default function IncomePage() {
             {t("income-used-for-guided-setup")}
           </Text>
           <IncomeNewEditDialog
+            currency={currencyCode}
             open={isIncomeDialogOpen}
             setOpen={setIsIncomeDialogOpen}
             onNewIncomeCreated={onIncomeCreated}
           />
           {editIncome && (
             <IncomeNewEditDialog
+              currency={currencyCode}
               open={true}
               setOpen={(status) => !status && setEditIncome(undefined)}
               income={editIncome}

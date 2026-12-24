@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   linkAccounts: vi.fn(async () => ({})),
   accounts: {
     data: {
+      currencyCode: "EUR",
       accounts: [
         { accountKey: 1, isPrivate: false },
         { accountKey: 2, isPrivate: false },
@@ -69,6 +70,7 @@ afterEach(() => {
     { accountKey: 1, isPrivate: false },
     { accountKey: 2, isPrivate: false },
   ];
+  api.accounts.data.currencyCode = "EUR";
   useBudgetWizardStore.getState().reset();
   api.createBudget.mockClear();
   api.linkAccounts.mockReset();
@@ -188,4 +190,29 @@ test("any other failure to create says so", async () => {
 
   await vi.waitFor(() => assert.equal(toasts.error.mock.calls.length, 1));
   assert.equal(navigation.push.mock.calls.length, 0);
+});
+
+test("the step shows a euro budget in euros", () => {
+  renderPage();
+
+  assert.ok(screen.getByText("€28,000.00"));
+  assert.match(
+    screen.getByRole("button", { name: /€2,000\.00/ }).textContent ?? "",
+    /^€\s*2000$/,
+  );
+});
+
+test("the step shows every amount in the currency the budget will have", async () => {
+  api.accounts.data.currencyCode = "KWD";
+  renderPage();
+
+  const plain = (text: string | null) => (text ?? "").replace(/\u00a0/g, " ");
+  assert.ok(screen.getByText((text) => plain(text) === "KWD 28,000.000"));
+  assert.ok(screen.getByText((text) => plain(text) === "KWD 2,333.333"));
+  const amount = screen.getByRole("button", { name: /KWD.2,000\.000/ });
+  assert.equal(plain(amount.textContent), "KWD2000");
+
+  await userEvent.click(amount);
+  assert.ok(screen.getByText("KWD", { selector: "span.font-mono" }));
+  assert.doesNotMatch(document.body.textContent ?? "", /€|EUR/);
 });
