@@ -35,14 +35,16 @@ describe('adding a transaction to an account the caller may write to', () => {
 
   const DATE = '2026-09-02T00:00:00.000Z';
 
-  /** What the person picked beyond the amount: a category, and the currency it was paid in (default the household's). */
+  /** What the person entered beyond the amount: a category, the currency it was paid in (default the household's) and notes. */
   interface Choices {
     category?: Category;
     currency?: Currency;
+    notes?: string;
   }
 
   function manualBody(household: Household, choices: Choices) {
     return {
+      ...(choices.notes === undefined ? {} : { notes: choices.notes }),
       settlementAmount: '42.50',
       settlementCurrencyId: String((choices.currency ?? household.currency).currencyKey),
       transactionDate: DATE,
@@ -67,14 +69,12 @@ describe('adding a transaction to an account the caller may write to', () => {
 
   async function confirmReceipt(user: Appuser, account: Account, household: Household, choices: Choices = {}) {
     const receipt = await scannedReceipt(user, household);
-    const { settlementAmount, settlementCurrencyId, transactionDate, transactionMerchantName, transactionTypeId } = manualBody(household, choices);
+    const { settlementCurrencyId, transactionTypeId, ...body } = manualBody(household, choices);
     return http.as(user).put(`/v1/account/transaction/ocr/${receipt.transactionOCRImportKey}/confirm`).send({
       accountId: account.accountKey,
       ...(choices.category ? { categoryIds: [String(choices.category.categoryKey)] } : {}),
-      settlementAmount,
+      ...body,
       settlementCurrencyId: Number(settlementCurrencyId),
-      transactionDate,
-      transactionMerchantName,
       transactionTypeId: Number(transactionTypeId),
     });
   }
@@ -131,6 +131,29 @@ describe('adding a transaction to an account the caller may write to', () => {
       const rows = await storedRows(household.account);
       expect(rows.map((row) => keyOf(row.appuserKey))).toEqual([household.appuser.appuserKey]);
       expect(keyOf((await creationAudit(rows[0])).actorAppuserKey)).toBe(household.appuser.appuserKey);
+    });
+
+    it('keeps the notes, and refuses ones that are too long', async () => {
+      const household = await seedHousehold(db.em());
+
+      expect((await add(household.appuser, household.account, household, { notes: 'x'.repeat(1001) })).status).toBe(400);
+      expect(await storedRows(household.account)).toEqual([]);
+
+      expect((await add(household.appuser, household.account, household, { notes: '  client dinner ' })).status).toBe(201);
+      expect((await storedRows(household.account)).map((row) => row.notes)).toEqual(['client dinner']);
+    });
+
+    it('keeps an amount in another currency than the account in that currency, unconverted without a rate', async () => {
+      const household = await seedHousehold(db.em());
+      const usd = await currencyFor(db.em(), 'USD');
+
+      const response = await add(household.appuser, household.account, household, { currency: usd });
+
+      expect(response.status).toBe(201);
+      const rows = await db.em().fork().find(Transaction, { accountKey: { accountKey: household.account.accountKey } }, { filters: false, populate: ['settlementCurrencyKey'] });
+      expect(rows.map((row) => ({ converted: row.appuserSettlementAmount, currency: row.settlementCurrencyKey?.code, fxStatus: row.fxStatus, settlementAmount: row.settlementAmount }))).toEqual([
+        { converted: null, currency: 'USD', fxStatus: FxStatus.MISSING, settlementAmount: -42.5 },
+      ]);
     });
 
     describe('paid in a currency other than the account owner\'s', () => {
