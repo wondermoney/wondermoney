@@ -7,6 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
+import api from "@/lib/api/api";
+
 import messages from "../../messages/en/common.json";
 import PortfolioTransactionEditModal from "./PortfolioTransactionEditModal";
 
@@ -24,7 +26,10 @@ vi.mock("@/lib/api/configs/useConfigs", () => ({
         { financialTransactionTypeKey: 6, name: "OFFER" },
       ],
       brokers: [],
-      currencies: [{ currencyKey: 151, code: "EUR", description: "Euro" }],
+      currencies: [
+        { currencyKey: 151, code: "EUR", description: "Euro" },
+        { currencyKey: 152, code: "USD", description: "US Dollar" },
+      ],
     },
   }),
 }));
@@ -55,6 +60,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   mutateAsync.mockReset();
+  vi.restoreAllMocks();
 });
 
 const typeLabel = (name: string) =>
@@ -228,4 +234,66 @@ for (const zone of ["Europe/Madrid", "America/Sao_Paulo", "Pacific/Auckland"]) {
 test("a trade without a date opens with none picked", () => {
   renderEditor({ transactionDate: null as unknown as string });
   assert.ok(screen.getByRole("button", { name: messages["pick-date"] }));
+});
+
+const redemption = {
+  financialTransactionTypeId: 2,
+  quantity: "-10000.00000000",
+  ticker: "CA-SERIE-F",
+  transactionDate: "2026-12-18T12:00:00.000Z",
+  unitPrice: "1.00000000",
+};
+const receivedInput = () =>
+  screen.getByLabelText<HTMLInputElement>("Amount received");
+const estimateRedemptions = (estimatedAmount: number) =>
+  vi
+    .spyOn(api, "get")
+    .mockResolvedValue({ data: { currencyCode: "EUR", estimatedAmount } });
+const savedBody = async () => {
+  await userEvent.setup().click(screen.getByRole("button", { name: messages.save }));
+  assert.equal(mutateAsync.mock.calls.length, 1);
+  return mutateAsync.mock.calls[0]?.[0].body as Record<string, unknown>;
+};
+
+test("a redemption opens on the amount received saved with it", async () => {
+  estimateRedemptions(10344.6);
+  renderEditor({ ...redemption, settlementAmount: "-10500.5000" });
+  await screen.findByRole("button", {
+    name: messages["portfolio-ca-amount-received-use-estimate"],
+  });
+  assert.equal(receivedInput().value, "10500.5");
+  assert.equal((await savedBody()).amountReceived, 10500.5);
+});
+
+test("an older redemption, saved at its principal, stays so until an amount is given", async () => {
+  estimateRedemptions(10344.6);
+  renderEditor({ ...redemption, settlementAmount: "-10000.0000" });
+  const useEstimate = await screen.findByRole("button", {
+    name: messages["portfolio-ca-amount-received-use-estimate"],
+  });
+  assert.equal(receivedInput().value, "");
+  assert.equal((await savedBody()).amountReceived, null);
+
+  mutateAsync.mockClear();
+  await userEvent.setup().click(useEstimate);
+  assert.equal((await savedBody()).amountReceived, 10344.6);
+});
+
+test("a subscription has no amount received", async () => {
+  renderEditor({ ...redemption, financialTransactionTypeId: 1, quantity: "10000", settlementAmount: "10000" });
+  assert.equal(screen.queryByLabelText("Amount received"), null);
+  assert.ok(!Object.hasOwn(await savedBody(), "amountReceived"));
+});
+
+test("a redemption kept in another currency turns to euros only with the amount received", async () => {
+  estimateRedemptions(10344.6);
+  renderEditor({ ...redemption, settlementAmount: "-10000", settlementCurrencyId: 152 });
+  const useEstimate = await screen.findByRole("button", {
+    name: messages["portfolio-ca-amount-received-use-estimate"],
+  });
+  assert.equal(Number((await savedBody()).settlementCurrencyId), 152);
+
+  mutateAsync.mockClear();
+  await userEvent.setup().click(useEstimate);
+  assert.equal(Number((await savedBody()).settlementCurrencyId), 151);
 });

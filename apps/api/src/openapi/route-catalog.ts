@@ -83,6 +83,7 @@ import {
   getAssetPriceOverrideRequestSchema,
   getHoldingMarketDataRequestSchema,
   getHoldingTotalsRequestSchema,
+  getCertificateRedemptionEstimateRequestSchema,
   getPortfolioAllocationRequestSchema,
   getPortfolioDashboardRequestSchema,
   getPortfolioHistoryStatusRequestSchema,
@@ -1039,6 +1040,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     summary: 'List a holding’s lots',
     request: getPortfolioHoldingLotsRequestSchema,
     response: listResponse('HoldingLotList', 'lots', z.record(z.string(), z.unknown())),
+  },
+  'GET /v1/portfolio/:portfolioId/redemption-estimate': {
+    tag: 'Portfolio',
+    summary: 'Estimate what redeeming a savings certificate pays',
+    description: 'The value on the day, interest included, of the oldest subscriptions still held, in euros. It is an estimate from published rates. `estimatedAmount` is null when WonderMoney can’t value the série, or when less than `quantity` is held.',
+    request: getCertificateRedemptionEstimateRequestSchema,
+    response: z.object({ currencyCode: z.literal('EUR'), estimatedAmount: z.number().nullable() }),
   },
   'GET /v1/portfolio/:portfolioId/dividend-income': {
     tag: 'Portfolio',

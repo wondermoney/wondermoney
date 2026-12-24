@@ -7,6 +7,8 @@ interface CreatePortfolioTransactionRequest {
   portfolioId: string;
   quantity: number;
   unitPrice: number;
+  /** What redeeming a savings certificate paid; `quantity` is the principal. */
+  amountReceived?: number;
   settlementCurrencyId: string;
   brokerId?: number;
   financialTransactionTypeId: string;
