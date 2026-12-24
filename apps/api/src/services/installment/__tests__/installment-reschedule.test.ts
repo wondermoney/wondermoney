@@ -70,6 +70,17 @@ describe('an installment schedule after the card’s cycle changes', () => {
     expect(after.map((row) => iso(row.statementDate))).toEqual(['2027-01-31', '2027-02-28', '2027-04-30']);
   });
 
+  it('dates the open ones monthly around the kept ones without a cycle, in order', () => {
+    const monthly = (day: string) => ({ dueDate: null, scheduledDate: utc(day), statementDate: null });
+    const rows = ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'].map((day, index) => ({ ...monthly(day), kept: index === 1 }));
+
+    const later = rescheduleInstallments({ cycle: null, installments: [...rows, null], purchaseDate: utc('2027-03-05') });
+    const earlier = rescheduleInstallments({ cycle: null, installments: [...rows, null], purchaseDate: utc('2026-11-20') });
+
+    expect(later.map((row) => iso(row.scheduledDate))).toEqual(['2027-01-31', '2027-02-28', '2027-05-05', '2027-06-05', '2027-07-05']);
+    expect(earlier.map((row) => iso(row.scheduledDate))).toEqual(['2026-11-20', '2027-02-28', '2027-03-20', '2027-04-20', '2027-05-20']);
+  });
+
   it('holds its rules over random purchases, cycles, days and payments', () => {
     let seed = 1756;
     const random = (max: number) => {

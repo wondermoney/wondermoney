@@ -277,6 +277,36 @@ describe('transaction attachments', () => {
     expect(response.body.attachments).toHaveLength(1);
   });
 
+  it('opens, adds and removes a hidden transaction\'s attachments for the members who see its account, and nobody else', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const viewer = await addPartner(db.em(), household);
+    const stranger = await seedHousehold(db.em());
+    const account = await addAccount(db.em(), household, { isPrivate: true });
+    await addShare(db.em(), household, account, viewer);
+    const { transactionKey } = await addTransaction(db.em(), household, { account, amount: -12, date: new Date('2026-07-20T10:00:00.000Z'), status: 'BOOKED' });
+    const { transactionAttachmentKey } = await seedAttachment(household, transactionKey, attachmentKey(household.tenant.tenantKey));
+    await db.em().nativeUpdate(Transaction, { transactionKey }, { hidden: true });
+    const path = `/v1/account/transaction/${transactionKey}/attachments`;
+
+    for (const member of [household.appuser, viewer]) {
+      const listed = await http.as(member).get(path);
+      expect(listed.body).toMatchObject({ attachments: [{ fileName: 'receipt.png' }] });
+      const rows = await http.as(member).get(`/v1/account/transaction?includeHidden=true`);
+      expect((rows.body.transactions as { transactionKey: number }[]).filter((row) => row.transactionKey === transactionKey)).toMatchObject([{ attachmentCount: 1, hidden: true }]);
+    }
+    for (const outsider of [partner, stranger.appuser]) {
+      expect((await http.as(outsider).get(path)).status).toBe(404);
+      expect((await http.as(outsider).delete(`${path}/${transactionAttachmentKey}`)).status).toBe(404);
+      expect((await http.as(outsider).post(`${path}/upload-url`).send({ contentType: 'image/png', fileName: 'x.png', sizeBytes: 12 })).status).toBe(404);
+    }
+
+    const key = await issueUpload(household.appuser, transactionKey);
+    expect((await http.as(household.appuser).post(path).send({ fileName: 'second.png', key })).status).toBe(201);
+    expect((await http.as(household.appuser).delete(`${path}/${transactionAttachmentKey}`)).status).toBe(204);
+    expect((await http.as(household.appuser).get(path)).body).toMatchObject({ attachments: [{ fileName: 'second.png' }] });
+  });
+
   it('returns 503 for every attachment route when storage is not configured', async () => {
     const household = await seedHousehold(db.em());
     const transaction = await addTransaction(db.em(), household, { amount: -12, date: new Date('2026-07-20T10:00:00.000Z'), status: 'BOOKED' });

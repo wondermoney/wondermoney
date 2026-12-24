@@ -5,6 +5,7 @@ import { DI } from '@app/database/di';
 import { toDate } from '@app/database/sql';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
+import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 
@@ -73,7 +74,10 @@ export async function loadRecurringScheduleOccurrences(
 
 /** A matched payment, with what a balance needs to know about its charge. */
 export interface PaidRecurringOccurrence extends RecurringScheduleOccurrence {
-  /** The charge's magnitude in its account's currency; null when it settled in another, or for a manual entry. */
+  /**
+   * What the charge took from its account, in the account's currency: the bank's own amount when a
+   * person edited a bank's row. Null when it settled in another currency, or for a manual entry.
+   */
   accountAmount: null | number;
   /** The account the charge is on; null for a manual entry. */
   accountKey: null | number;
@@ -91,6 +95,8 @@ export async function loadPaidRecurringOccurrences(
   const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
   const settlement = 'coalesce(charge.edited_settlement_amount, charge.settlement_amount)';
   const funded = fundedSettlementAmountSql('charge');
+  const charged = `case when charge.edited_settlement_amount is not null and ${bankSyncedTransactionSql('charge', 'account')}
+    then coalesce(charge.unedited_settlement_amount, charge.settlement_amount) else ${funded} end`;
   const hasConvertedAmount = 'charge.appuser_settlement_amount is not null and charge.appuser_currency_key is not null';
   // A linked occurrence inherits account visibility from its series. A series with no account
   // can only use a charge from a shared account. Standalone manual occurrences keep their values.
@@ -99,7 +105,7 @@ export async function loadPaidRecurringOccurrences(
       when ${hasConvertedAmount} and ${funded} <> ${settlement}
         then abs(charge.appuser_settlement_amount * ${funded} / nullif(${settlement}, 0))
       when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${funded}) end as amount,
-    case when charge.settlement_currency_key = account.currency_key then abs(${funded}) end as "accountAmount",
+    case when charge.settlement_currency_key = account.currency_key then abs(${charged}) end as "accountAmount",
     account.account_key as "accountKey", (charge.transaction_key is not null and not ${postedTransactionSql('charge')}) as pending,
     currency.code as currency, ${date} as date,
     occurrence.match_status as "matchStatus", occurrence.recurring_series_key as "seriesKey", charge.transaction_key as "transactionKey"

@@ -43,9 +43,13 @@ interface SummaryTotals {
 
 /** A series follows its account: changing it needs write access to that account. */
 export async function confirmRecurringSeries(req: AuthedRequest, res: Response) {
-  const recurringSeries = await getWritableRecurringSeriesOrFail(req);
-  recurringSeries.status = RecurringSeriesStatus.confirmed;
-  await DI.em.flush();
+  await DI.em.transactional(async (em) => {
+    const series = await getWritableRecurringSeriesOrFail(req, em, LockMode.PESSIMISTIC_WRITE);
+    const wasExpected = isStillExpected(series);
+    series.status = RecurringSeriesStatus.confirmed;
+    if (!wasExpected) await countNextDateFromLastPayment(em, series);
+    await em.flush();
+  });
   return res.sendStatus(200);
 }
 
@@ -185,10 +189,10 @@ export async function updateRecurringSeries(req: AuthedRequest, res: Response) {
       }
     }
     const cadenceChanged = updates.cadence !== undefined && updates.cadence !== series.cadence;
+    const wasExpected = isStillExpected(series);
     Object.assign(series, updates);
-    if (cadenceChanged && (series.status === RecurringSeriesStatus.confirmed || series.status === RecurringSeriesStatus.candidate)) {
-      series.nextExpectedAt = await nextDateFromLastPayment(em, series, new Date()) ?? series.nextExpectedAt;
-    }
+    // A paused or ended bill keeps its date, so one that resumes may have changed cadence since.
+    if (isStillExpected(series) && (cadenceChanged || !wasExpected)) await countNextDateFromLastPayment(em, series);
     if (categoryKey !== undefined) {
       series.categoryKey =
         categoryKey === null ? undefined : await loadRecurringCategoryOrFail(req, categoryKey, em);
@@ -323,12 +327,18 @@ function monthlyAmount(
   }
 }
 
-/** The next date the detector would give the series at its cadence; undefined when no payment is known. */
-async function nextDateFromLastPayment(em: EntityManager, series: RecurringSeries, now: Date): Promise<Date | undefined> {
+/** Give the series the next date the detector would at its cadence; unchanged when no payment is known. */
+async function countNextDateFromLastPayment(em: EntityManager, series: RecurringSeries): Promise<void> {
+  const now = new Date();
   const payments = await loadPaidRecurringOccurrences(em, [series], { from: recurringLookbackStart(now), to: now });
   const dates = payments.map((payment) => payment.date);
   const last = dates.at(-1) ?? series.lastSeenAt;
-  return last ? getNextExpectedAt(last, series.cadence, now, preferredPaymentDay(dates, last)) : undefined;
+  if (last) series.nextExpectedAt = getNextExpectedAt(last, series.cadence, now, preferredPaymentDay(dates, last));
+}
+
+/** Not paused, ended or dismissed: its next payment is expected. */
+function isStillExpected(series: Pick<RecurringSeries, 'status'>): boolean {
+  return series.status === RecurringSeriesStatus.confirmed || series.status === RecurringSeriesStatus.candidate;
 }
 
 function recurringDto(series: RecurringSeries) {

@@ -5,6 +5,7 @@ import { Account } from '@entity/Account';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { lockGoalsPayingFor, returnMoneyToGoals } from '@service/goal/goal-funding-reversal';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
 
@@ -46,6 +47,8 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  * - a loan repayment link on the row is removed, so the loan stops counting a payment that is gone;
  * - a reimbursement link on either side is removed, so the other side counts in full again
  *   (`transaction-reimbursement.service.ts`);
+ * - the money a goal spent on the row returns to the goal, as when a person unlinks the payment
+ *   (`goal-funding-reversal.ts`). An archived or completed goal keeps its figures;
  * - a share of the row in an expense group is removed. The group's balances and its deletion leave a
  *   deleted transaction out anyway (`expense-group.service.ts`); this keeps the stored rows true too.
  *
@@ -124,6 +127,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const now = new Date();
+    const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
     await lockTransactionRows(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
     const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     for (const accountKey of accountKeys) {
@@ -176,6 +180,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
       const links = await tx.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { $in: rows } }, { filters: false });
       for (const link of links) link.deletedAt = now;
       await removeReimbursementLinksOf(tx, actor, rows, now);
+      await returnMoneyToGoals(tx, actor, rows, payingGoals, now);
       await dropGroupShares(tx, rows, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-delete' });
       await tx.flush();
 

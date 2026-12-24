@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { v4 as uuidv4 } from 'uuid';
 
 import { DI } from '@app/app';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -157,8 +158,11 @@ export async function createAttachmentUploadUrl(input: AttachmentUploadUrlInput)
   };
 }
 
+/** A hidden transaction still opens for the members who see its account, and so do its files. */
+const HIDDEN_TOO = { filters: { [HIDDEN_FILTER]: false } };
+
 async function findTransaction(transactionKey: number, tenantKey: number): Promise<Transaction> {
-  const transaction = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: { tenantKey }, transactionKey });
+  const transaction = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: { tenantKey }, transactionKey }, HIDDEN_TOO);
   if (!transaction) throw new NotFoundError('Transaction not found');
   return transaction;
 }
@@ -194,7 +198,7 @@ async function isKeyAlreadyAttached(key: string, tenantKey: number): Promise<boo
 }
 
 async function liveAttachmentCount(transactionKey: number, tenantKey: number): Promise<number> {
-  return DI.em.count(TransactionAttachment, { deletedAt: undefined, tenantKey: { tenantKey }, transactionKey: { transactionKey } });
+  return DI.em.count(TransactionAttachment, { deletedAt: undefined, tenantKey: { tenantKey }, transactionKey: { transactionKey } }, HIDDEN_TOO);
 }
 
 /**
@@ -295,7 +299,7 @@ export async function listAttachments(transactionKey: number, tenantKey: number)
   const attachments = await DI.em.find(
     TransactionAttachment,
     { deletedAt: undefined, tenantKey: { tenantKey }, transactionKey: { transactionKey } },
-    { orderBy: { createdAt: QueryOrder.ASC } },
+    { ...HIDDEN_TOO, orderBy: { createdAt: QueryOrder.ASC } },
   );
   return Promise.all(attachments.map(toDto));
 }
@@ -313,7 +317,7 @@ export async function deleteAttachment(transactionKey: number, tenantKey: number
     tenantKey: { tenantKey },
     transactionAttachmentKey: attachmentId,
     transactionKey: { transactionKey },
-  });
+  }, HIDDEN_TOO);
   if (!attachment) throw new NotFoundError('Attachment not found');
 
   attachment.deletedAt = new Date();

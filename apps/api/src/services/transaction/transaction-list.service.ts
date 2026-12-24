@@ -231,7 +231,7 @@ async function loadAttachmentCounts(transactions: Transaction[]): Promise<Map<nu
   const rows = await DI.em.find(
     TransactionAttachment,
     { deletedAt: undefined, transactionKey: { $in: transactions } },
-    { fields: ['transactionKey'] },
+    { fields: ['transactionKey'], filters: { [HIDDEN_FILTER]: false } },
   );
   const counts = new Map<number, number>();
   for (const row of rows) {

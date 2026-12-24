@@ -1,15 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addMerchant, addTransaction, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addTransaction, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Transaction } from '@entity/Transaction';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { detectRecurringCandidatesForTenant } from '../recurring-detection.service';
+import { loadRecurringSchedule } from '../recurring-schedule.service';
+import { RecurringSeriesStatus } from '../recurring-types';
 
 /*
  * A retracted (EXPIRED) charge is not an occurrence of anything: the money never moved. A pending
@@ -82,5 +85,68 @@ describe('recurring detection and transaction status', () => {
     expect(series).toMatchObject({ lastSeenAt: new Date(Date.UTC(2026, 2, 5, 12)), occurrenceCount: 3 });
     const occurrences = await em.find(RecurringOccurrence, {}, { orderBy: { occurrenceDate: 'asc' } });
     expect(occurrences.map((occurrence) => occurrence.transactionKey?.transactionKey)).toEqual([keys['BOOKED'], keys['PENDING'], keys['none']]);
+  });
+
+  describe('hidden charges', () => {
+    const april = { from: new Date('2026-04-01T00:00:00Z'), to: new Date('2026-04-30T00:00:00Z') };
+    const march = { from: new Date('2026-03-01T00:00:00Z'), to: new Date('2026-03-31T00:00:00Z') };
+    const detect = (household: Household) => detectRecurringCandidatesForTenant(household.tenant.tenantKey, { referenceDate: new Date('2026-04-20T00:00:00Z') });
+    const calendar = async (household: Household, range: { from: Date; to: Date }) =>
+      (await loadRecurringSchedule({ ...range, em: db.em(), tenantKey: household.tenant.tenantKey })).map((entry) => [entry.date.toISOString().slice(0, 10), entry.status]);
+
+    /** A bill confirmed from January to March's charges, then `hidden` charges of its own merchant. */
+    async function confirmedBill(hidden: string[], status = RecurringSeriesStatus.confirmed) {
+      const { household } = await seedMonthlyCharges(['BOOKED', 'BOOKED', 'BOOKED']);
+      await detect(household);
+      const em = db.em();
+      await em.nativeUpdate(RecurringSeries, {}, { status });
+      const spotify = await em.findOneOrFail(TransactionMerchant, { name: 'Spotify' });
+      for (const date of hidden) {
+        const charge = await addTransaction(em, household, { amount: -10.99, date: new Date(`${date}T12:00:00Z`), merchant: spotify, status: 'BOOKED' });
+        await em.nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { hidden: true });
+      }
+      await detect(household);
+      return household;
+    }
+
+    it('marks the bill they pay as paid, once, however often detection runs', async () => {
+      const household = await confirmedBill(['2026-04-05']);
+      await detect(household);
+
+      await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'paid']]);
+    });
+
+    it('leaves out a hidden copy of a payment', async () => {
+      const household = await confirmedBill(['2026-03-06', '2026-04-05', '2026-04-06']);
+
+      await expect(calendar(household, march)).resolves.toEqual([['2026-03-05', 'paid']]);
+      await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'paid']]);
+    });
+
+    it('add nothing to a dismissed bill, and find no new one', async () => {
+      const household = await confirmedBill(['2026-04-05'], RecurringSeriesStatus.dismissed);
+      await expect(db.em().count(RecurringOccurrence, {}, { filters: false })).resolves.toBe(3);
+
+      const em = db.em();
+      const gym = await addMerchant(em, household, 'Gym');
+      for (const month of [1, 2, 3]) await addTransaction(em, household, { amount: -30, date: new Date(Date.UTC(2026, month, 1, 12)), merchant: gym, status: 'BOOKED' });
+      await em.nativeUpdate(Transaction, { transactionMerchantKey: gym }, { hidden: true });
+      await detect(household);
+      await expect(db.em().count(RecurringSeries, {})).resolves.toBe(1);
+    });
+
+    it('never pay a bill on another account or in another household', async () => {
+      const household = await confirmedBill([]);
+      const neighbour = await seedHousehold(db.em());
+      const elsewhere = await addAccount(db.em(), household);
+      for (const [owner, account] of [[household, elsewhere], [neighbour, neighbour.account]] as const) {
+        const merchant = await db.em().findOne(TransactionMerchant, { name: 'Spotify', tenantKey: owner.tenant }) ?? await addMerchant(db.em(), owner, 'Spotify');
+        const charge = await addTransaction(db.em(), owner, { account, amount: -10.99, date: new Date('2026-04-05T12:00:00Z'), merchant, status: 'BOOKED' });
+        await db.em().nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { hidden: true });
+        await detect(owner);
+      }
+
+      await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'overdue']]);
+    });
   });
 });

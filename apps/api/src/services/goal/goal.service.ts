@@ -24,6 +24,7 @@ import { convertMoney, Money, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
 import { balanceIncludesUntil, loadGoalSpending, type SpendingByGoal } from './goal-debt-spending';
+import { isGoalMutable, reverseFunding } from './goal-funding-reversal';
 import { balanceIncludes, buildGoalSummary, remainingGoalDebt } from './goal-summary.service';
 
 export interface ActivityPageInput extends GoalContext { goalKey: number; limit: number; offset: number }
@@ -398,17 +399,7 @@ export class GoalService {
       const funding = await em.findOne(GoalTransactionFunding, { deletedAt: undefined, goalKey: goal, goalTransactionFundingKey: input.goalTransactionFundingKey, tenantKey: getRef(em, Tenant, input.tenantKey) }, { ...HIDDEN_TOO, lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['currencyKey'], strategy: 'select-in' });
       if (!funding) throw new NotFoundError('Goal transaction funding not found');
       if (funding.reversedAt) throw new BadRequestError('Goal transaction funding already reversed');
-      funding.reversedAt = new Date();
-      const activity = new GoalActivity();
-      activity.amount = funding.amount;
-      activity.appuserKey = getRef(em, Appuser, input.appuserKey);
-      activity.createdByAppuserKey = getRef(em, Appuser, input.appuserKey);
-      activity.currencyKey = funding.currencyKey;
-      activity.goalKey = funding.goalKey;
-      activity.tenantKey = getRef(em, Tenant, input.tenantKey);
-      activity.transactionKey = funding.transactionKey;
-      activity.type = GoalActivityType.TRANSACTION_FUNDING_REVERSED;
-      em.persist([funding, activity]);
+      reverseFunding(em, input, funding, new Date());
       await em.flush();
       return funding;
     });
@@ -474,7 +465,7 @@ export class GoalService {
   }
 
   private assertGoalIsMutable(goal: Goal) {
-    if ([GoalStatus.ARCHIVED, GoalStatus.COMPLETED].includes(goal.status)) throw new BadRequestError('Goal cannot be modified');
+    if (!isGoalMutable(goal)) throw new BadRequestError('Goal cannot be modified');
   }
 
   private assertMatchingCurrency(goal: Goal, currencyKey: number) {

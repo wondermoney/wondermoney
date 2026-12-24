@@ -356,12 +356,98 @@ describe('installment plans', () => {
     await linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey });
     const context = { tenant: owner.tenant, tenantKey: owner.tenant.tenantKey, user: owner.appuser };
 
-    await updateInstallmentPlan(em, created, { totalAmount: 100.01 }, context);
+    await updateInstallmentPlan(em, created, { totalAmount: 100.01 }, context, utc('2026-02-20'));
     const described = await describePlan(em, created, utc('2026-02-20'));
 
     expect(described.installments.map((row) => row.amount)).toEqual([33.33, 33.33, 33.35]);
     expect(described.paidCount).toBe(2);
-    await expect(updateInstallmentPlan(em, created, { installmentCount: 1 }, context)).rejects.toThrow(/already paid/);
+    await expect(updateInstallmentPlan(em, created, { installmentCount: 1 }, context, utc('2026-02-20'))).rejects.toThrow(/already paid/);
+  });
+
+  describe('editing the amount, number or purchase date', () => {
+    const MARCH_15 = utc('2026-03-15');
+    const edit = async (em: EntityManager, owner: Household, planned: InstallmentPlan, input: { count?: number; purchase?: string; total?: number }, today = MARCH_15) => {
+      await updateInstallmentPlan(em, planned, {
+        ...(input.count === undefined ? {} : { installmentCount: input.count }),
+        ...(input.purchase === undefined ? {} : { purchaseDate: new Date(`${input.purchase}T00:00:00.000Z`) }),
+        ...(input.total === undefined ? {} : { totalAmount: input.total }),
+      }, { tenant: owner.tenant, tenantKey: owner.tenant.tenantKey, user: owner.appuser }, today);
+    };
+    const shown = async (em: EntityManager, planned: InstallmentPlan) =>
+      (await describePlan(em, planned, MARCH_15)).installments.map((row) => [row.scheduledDate, row.amount, row.status]);
+
+    const planned = async (em: EntityManager, created: InstallmentPlan) => (await shown(em, created)).map(([date, amount]) => [date, amount]);
+
+    /** Four installments from 10 January: the first is paid, the second's statement has closed, the others are open. */
+    async function startedPlan(input: { account?: Account; total?: number } = {}) {
+      const { em, owner } = await household();
+      const account = input.account ?? owner.account;
+      const planned = await plan(em, owner, { account, count: 4, total: input.total ?? 120 });
+      const payment = await charge(em, owner, 'Loja', -30, '2026-01-11', account);
+      await linkInstallment(em, planned, 1, payment.transactionKey);
+      return { em, owner, planned };
+    }
+
+    it('leaves paid and closed ones alone, and shares what is left of the total among the others', async () => {
+      const { em, owner, planned } = await startedPlan();
+
+      await edit(em, owner, planned, { count: 5, purchase: '2026-01-25', total: 200 });
+
+      await expect(shown(em, planned)).resolves.toEqual([
+        ['2026-01-10', 30, 'paid'],
+        ['2026-02-10', 30, 'unmatched'],
+        ['2026-03-25', 46.66, 'upcoming'],
+        ['2026-04-25', 46.66, 'upcoming'],
+        ['2026-05-25', 46.68, 'upcoming'],
+      ]);
+    });
+
+    it('moves no amount when only the date changes, and no date when only the amount does', async () => {
+      const { em, owner, planned: created } = await startedPlan({ total: 100.03 });
+
+      await edit(em, owner, created, { purchase: '2026-01-12' });
+      await expect(planned(em, created)).resolves.toEqual([['2026-01-10', 25], ['2026-02-10', 25], ['2026-03-12', 25], ['2026-04-12', 25.03]]);
+
+      await edit(em, owner, created, { count: 4, purchase: '2026-01-12', total: 100.03 });
+      await expect(planned(em, created)).resolves.toEqual([['2026-01-10', 25], ['2026-02-10', 25], ['2026-03-12', 25], ['2026-04-12', 25.03]]);
+
+      await edit(em, owner, created, { total: 110 });
+      await expect(planned(em, created)).resolves.toEqual([['2026-01-10', 25], ['2026-02-10', 25], ['2026-03-12', 30], ['2026-04-12', 30]]);
+    });
+
+    it('keeps the order after a paid one on an account with no statement cycle', async () => {
+      const { em, owner } = await household();
+      const account = await addAccount(em, owner, { name: 'No cycle' });
+      const created = await plan(em, owner, { account, count: 3, total: 90 });
+      await linkInstallment(em, created, 1, (await charge(em, owner, 'Loja', -30, '2026-01-11', account)).transactionKey);
+
+      await edit(em, owner, created, { purchase: '2025-10-05' });
+
+      await expect(planned(em, created)).resolves.toEqual([['2026-01-10', 30], ['2026-02-05', 30], ['2026-03-05', 30]]);
+    });
+
+    it.each([
+      { case: 'drop a closed installment', edited: { count: 1 }, message: /Installment 2 is already paid or on a closed statement/ },
+      { case: 'leave nothing for each open one', edited: { total: 60.01 }, message: /60/ },
+      { case: 'end on the closed ones with another total', edited: { count: 2, total: 100 }, message: /60/ },
+    ])('refuses to $case, and changes nothing', async ({ edited, message }) => {
+      const { em, owner, planned } = await startedPlan();
+      const before = await shown(em, planned);
+
+      await expect(edit(db.em(), owner, planned, edited)).rejects.toMatchObject({ message: expect.stringMatching(message), status: 400 });
+
+      const stored = await db.em().findOneOrFail(InstallmentPlan, { installmentPlanKey: planned.installmentPlanKey }, { populate: ['accountKey', 'accountKey.currencyKey', 'categoryKey'] });
+      expect(stored).toMatchObject({ installmentCount: 4 });
+      await expect(shown(db.em(), stored)).resolves.toEqual(before);
+    });
+
+    it('ends the plan on the closed ones when they make up the total', async () => {
+      const { em, owner, planned } = await startedPlan();
+
+      await edit(em, owner, planned, { count: 2, total: 60 });
+
+      await expect(shown(em, planned)).resolves.toEqual([['2026-01-10', 30, 'paid'], ['2026-02-10', 30, 'unmatched']]);
+    });
   });
 
   it.each(['PENDING', 'EXPIRED'] as const)('clears a %s link to an installment removed from the schedule', async (status) => {
@@ -372,7 +458,7 @@ describe('installment plans', () => {
     await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { transactionStatusKey: owner.statuses[status] });
     const context = { tenant: owner.tenant, tenantKey: owner.tenant.tenantKey, user: owner.appuser };
 
-    await updateInstallmentPlan(db.em(), purchase, { installmentCount: 2 }, context);
+    await updateInstallmentPlan(db.em(), purchase, { installmentCount: 2 }, context, utc('2026-02-15'));
 
     const transaction = await db.em().findOneOrFail(Transaction, { transactionKey: payment.transactionKey });
     expect(transaction).toMatchObject({ installmentNumber: null, installmentPlanKey: null });
