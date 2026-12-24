@@ -1685,6 +1685,8 @@
   "budget-suggestions-empty": "Todavía no hay historial de gastos. Añade transacciones para ver sugerencias.",
   "budget-suggestions-applied": "Los importes sugeridos se guardaron.",
   "budget-suggestion-label": "Sugerido a partir de tus gastos: {amount}",
+  "budget-amount-per-period": "{recurrency, select, ANNUALLY {{amount} al año} BI_ANNUALLY {{amount} dos veces al año} QUARTERLY {{amount} al trimestre} MONTHLY_14 {{amount}, 14 veces al año} other {{amount} al mes}}",
+  "budget-amount-period-label": "{recurrency, select, ANNUALLY {Importe al año} BI_ANNUALLY {Importe dos veces al año} QUARTERLY {Importe al trimestre} MONTHLY_14 {Importe 14 veces al año} other {Importe al mes}}",
   "budget-suggestion-apply": "Aplicar",
   "budget-suggestion-not-enough-data": "Todavía no hay historial suficiente para una sugerencia.",
   "budget-starter-profile-single": "Individual",

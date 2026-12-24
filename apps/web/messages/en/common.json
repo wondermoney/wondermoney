@@ -1564,6 +1564,8 @@
   "budget-suggestions-empty": "No spending history yet. Add transactions to see suggestions.",
   "budget-suggestions-applied": "Suggested amounts were saved.",
   "budget-suggestion-label": "Suggested from your spending: {amount}",
+  "budget-amount-per-period": "{recurrency, select, ANNUALLY {{amount} a year} BI_ANNUALLY {{amount} twice a year} QUARTERLY {{amount} a quarter} MONTHLY_14 {{amount}, 14 times a year} other {{amount} a month}}",
+  "budget-amount-period-label": "{recurrency, select, ANNUALLY {Amount per year} BI_ANNUALLY {Amount twice a year} QUARTERLY {Amount per quarter} MONTHLY_14 {Amount 14 times a year} other {Amount per month}}",
   "budget-suggestion-apply": "Apply",
   "budget-suggestion-not-enough-data": "Not enough history yet for a suggestion.",
   "budget-starter-profile-single": "Single",

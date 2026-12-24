@@ -41,6 +41,8 @@ export type BudgetStarterCategorySuggestion = {
 };
 
 export type BudgetStarterSuggestionInput = {
+  /** Amounts are rounded to its decimals. */
+  currency: string;
   profileKey: BudgetStarterProfileKey;
   averageMonthlyIncome: number;
   householdSize?: number;
@@ -50,7 +52,10 @@ export type BudgetStarterSuggestionInput = {
 export type BudgetStarterCategoryRowLike = {
   key: number;
   name: string;
+  /** The amount per occurrence. */
   budgeted: number;
+  /** Occurrences a year; a row without it is monthly. */
+  recurrency?: number;
   subRows?: BudgetStarterCategoryRowLike[];
 };
 
@@ -74,6 +79,7 @@ export type BudgetStarterCategorySuggestionApplyResult<T extends BudgetStarterCa
 
 export type ApplyBudgetStarterProfileToBudgetRowsInput<T extends BudgetStarterCategoryRowLike> = {
   rows: T[];
+  currency: string;
   profileKey: BudgetStarterProfileKey;
   averageMonthlyIncome: number;
   householdSize?: number;

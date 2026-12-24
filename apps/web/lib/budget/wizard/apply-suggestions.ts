@@ -1,3 +1,5 @@
+import { amountPerOccurrence } from "@wondermoney/shared/budget-recurrence";
+
 import { calculateParentBudgetedFromSubRows } from "@/lib/utils/budget";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
 
@@ -13,11 +15,47 @@ import type {
 
 const starterSuggestionCategoryTargetNames: Record<string, readonly string[]> = { housing: ["rent-mortgage"], groceries: ["groceries"], transport: ["fuel"], utilities: ["electricity"], subscriptions: ["streaming-services"], dining: ["cafe-restaurants-bars"], health: ["health"], "savings-buffer": ["savings"], insurance: ["insurance"], "childcare-education": ["education"], "family-activities": ["leisure"], "taxes-buffer": ["taxes-and-government-fees"], "business-tools": ["accounting-and-financial-planning"], "professional-services": ["consulting-and-legal"] };
 
+/** A row's name as the starter suggestions name their target categories. */
+const starterTargetName = (row: BudgetStarterCategoryRowLike) => getCategoryTranslationKey(row.name).replace(/^categories\./, "");
+
+/** The editable rows (subcategories) by target name; a suggestion applies only where the name is unique. */
+function editableLeavesByName<T extends BudgetStarterCategoryRowLike>(rows: T[]): Map<string, T[]> {
+  const leaves = new Map<string, T[]>();
+  const collect = (nextRows: T[], depth: number) => {
+    for (const row of nextRows) {
+      if (row.subRows?.length) { collect(row.subRows as T[], depth + 1); continue; }
+      if (depth === 0) continue;
+      const name = starterTargetName(row);
+      leaves.set(name, [...(leaves.get(name) ?? []), row]);
+    }
+  };
+  collect(rows, 0);
+  return leaves;
+}
+
+/** How many times a year the category each starter suggestion applies to occurs, by suggestion key; one that matches no category is left out. */
+export function getStarterSuggestionOccurrences(
+  rows: BudgetStarterCategoryRowLike[],
+  suggestions: BudgetStarterCategorySuggestion[],
+): Map<string, number> {
+  const leaves = editableLeavesByName(rows);
+  const occurrences = new Map<string, number>();
+  for (const { key } of suggestions) {
+    for (const name of starterSuggestionCategoryTargetNames[key] ?? []) {
+      const matches = leaves.get(name) ?? [];
+      if (matches.length === 1) occurrences.set(key, matches[0].recurrency ?? 12);
+    }
+  }
+  return occurrences;
+}
+
+/** Applies each suggestion, an amount a month, to the category it names as that category's amount per occurrence. */
 export function applyBudgetStarterCategorySuggestionsToBudgetRows<
   T extends BudgetStarterCategoryRowLike,
 >(
   rows: T[],
   suggestions: BudgetStarterCategorySuggestion[],
+  currency: string,
 ): BudgetStarterCategorySuggestionApplyResult<T> {
   if (suggestions.length === 0 || rows.length === 0) {
     return { rows, matchedCount: 0, matchedRows: [], changedCount: 0, changedRows: [] };
@@ -30,18 +68,7 @@ export function applyBudgetStarterCategorySuggestionsToBudgetRows<
     for (const targetName of targetNames) suggestionsByTargetName.set(targetName, suggestion.monthlyAmount);
   }
 
-  const editableLeafCounts = new Map<string, number>();
-  const collectEditableLeafCounts = (nextRows: T[], depth = 0) => {
-    for (const row of nextRows) {
-      const hasChildren = !!row.subRows?.length;
-      if (hasChildren) { collectEditableLeafCounts(row.subRows as T[], depth + 1); continue; }
-      if (depth === 0) continue;
-      const normalizedRowName = getCategoryTranslationKey(row.name).replace(/^categories\./, "");
-      editableLeafCounts.set(normalizedRowName, (editableLeafCounts.get(normalizedRowName) ?? 0) + 1);
-    }
-  };
-
-  collectEditableLeafCounts(rows);
+  const editableLeaves = editableLeavesByName(rows);
 
   const mapRows = (nextRows: T[], depth = 0): [T[], number, BudgetStarterCategorySuggestionMatch[], number, BudgetStarterCategorySuggestionChange[]] => {
     let changedCount = 0;
@@ -58,10 +85,11 @@ export function applyBudgetStarterCategorySuggestionsToBudgetRows<
       changedCount += subRowsChangedCount;
       changedRows.push(...subRowsChangedRows);
 
-      const normalizedRowName = getCategoryTranslationKey(row.name).replace(/^categories\./, "");
-      const suggestedAmount = suggestionsByTargetName.get(normalizedRowName);
+      const normalizedRowName = starterTargetName(row);
+      const suggestedMonthlyAmount = suggestionsByTargetName.get(normalizedRowName);
+      const suggestedAmount = suggestedMonthlyAmount === undefined ? undefined : amountPerOccurrence(suggestedMonthlyAmount, row.recurrency ?? 12, currency);
       const isEditableRow = depth > 0 && !hasChildren;
-      const hasUniqueEditableMatch = (editableLeafCounts.get(normalizedRowName) ?? 0) === 1;
+      const hasUniqueEditableMatch = editableLeaves.get(normalizedRowName)?.length === 1;
       const shouldUpdateAmount = isEditableRow && hasUniqueEditableMatch && suggestedAmount !== undefined && row.budgeted !== suggestedAmount;
       const didMatchEditableRow = isEditableRow && hasUniqueEditableMatch && suggestedAmount !== undefined;
 
@@ -83,17 +111,18 @@ export function applyBudgetStarterCategorySuggestionsToBudgetRows<
 
 export function applyBudgetStarterProfileToBudgetRows<T extends BudgetStarterCategoryRowLike>({
   rows,
+  currency,
   profileKey,
   averageMonthlyIncome,
   householdSize,
   dependentCount,
 }: ApplyBudgetStarterProfileToBudgetRowsInput<T>) {
-  const suggestions = getBudgetStarterCategorySuggestions({ profileKey, averageMonthlyIncome, householdSize, dependentCount });
-  return { suggestions, ...applyBudgetStarterCategorySuggestionsToBudgetRows(rows, suggestions) };
+  const suggestions = getBudgetStarterCategorySuggestions({ currency, profileKey, averageMonthlyIncome, householdSize, dependentCount });
+  return { suggestions, ...applyBudgetStarterCategorySuggestionsToBudgetRows(rows, suggestions, currency) };
 }
 
 /**
- * Set the given leaf rows' monthly amounts, recomputing each parent from its children. A
+ * Set the given leaf rows' amounts per occurrence, recomputing each parent from its children. A
  * suggestion for a category the table does not show is ignored.
  */
 export function applyBudgetAmountSuggestionsToBudgetRows<

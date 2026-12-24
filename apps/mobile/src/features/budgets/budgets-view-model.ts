@@ -83,7 +83,7 @@ export type BudgetYearViewModel = Readonly<{
   visibility: BudgetVisibility
 }>
 
-const occurrencesPerYear: Readonly<Record<BudgetRecurrence, number>> = {
+export const occurrencesPerYear: Readonly<Record<BudgetRecurrence, number>> = {
   MONTHLY_14: 14,
   MONTHLY: 12,
   QUARTERLY: 4,
