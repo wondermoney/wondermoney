@@ -415,8 +415,11 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
  * nothing already in the account was dated on or before them. A row typed or sent by a bank before
  * the import always was; so was another import's ({@link importsOf}). An account the import itself
  * created opened at zero with a balance added up from the file, so nobody stated that balance, and
- * none of that import's rows count. Nor do rows stored before a person stated the opening balance itself
- * (`openingBalanceStatedAt`): they count on top of it. Where the evidence is short, the opening balance is the one kept.
+ * none of that import's rows count. Nor do those of an import that had settled when a person stated the
+ * opening balance itself (`openingBalanceStatedAt`): they count on top of it. One stated while the
+ * import was still storing its rows is moved by it as it settles, so theirs still count back; a
+ * restore keeps no session to tell, and takes such rows for settled. Where the evidence is short,
+ * the opening balance is the one kept.
  */
 async function countedBackwards(em: EntityManager, account: Account, rows: Transaction[]): Promise<Set<number>> {
   // Deleted rows too: they were there when the import ran.
@@ -427,7 +430,7 @@ async function countedBackwards(em: EntityManager, account: Account, rows: Trans
   const backwards = rows.filter((row) => {
     const own = imports.get(row.transactionKey);
     if (!own || own.createdAccount) return false;
-    if (account.openingBalanceStatedAt && row.createdAt <= account.openingBalanceStatedAt) return false;
+    if (account.openingBalanceStatedAt && own.settledAt <= account.openingBalanceStatedAt.getTime()) return false;
     return !others.some((other) => other.transactionKey < row.transactionKey && other.transactionDate! <= row.transactionDate! && imports.get(other.transactionKey)?.id !== own.id);
   });
   return new Set(backwards.map((row) => row.transactionKey));
@@ -444,6 +447,8 @@ interface ImportOrigin {
   /** The import created the account, so its balance is the file's and it opened at zero. */
   createdAccount: boolean;
   id: string;
+  /** When the import worked out the account's balances: its commit, or, with no session, when the row was stored. */
+  settledAt: number;
 }
 
 /**
@@ -471,13 +476,13 @@ async function importsOf(em: EntityManager, account: Account, rows: Pick<Transac
     const session = sessions.find((candidate) => candidate.createdAt.getTime() <= storedAt && storedAt <= endOf(candidate));
     if (session) {
       fromSession = true;
-      origins.set(row.transactionKey, { createdAccount: opened !== 'no' && session.createdAt < account.createdAt, id: `session ${session.transactionImportSessionKey}` });
+      origins.set(row.transactionKey, { createdAccount: opened !== 'no' && session.createdAt < account.createdAt, id: `session ${session.transactionImportSessionKey}`, settledAt: endOf(session) });
       continue;
     }
     if (storedAt - last > IMPORT_GAP_MS) bursts += 1;
     last = storedAt;
     // Only the first import into an account can have created it.
-    origins.set(row.transactionKey, { createdAccount: opened === 'yes' && bursts === 1 && !fromSession, id: `burst ${bursts}` });
+    origins.set(row.transactionKey, { createdAccount: opened === 'yes' && bursts === 1 && !fromSession, id: `burst ${bursts}`, settledAt: storedAt });
   }
   return origins;
 }

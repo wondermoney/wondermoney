@@ -1656,7 +1656,7 @@ async function lookup(db: Db, query: ReturnType<typeof sql<{ k: number; name: st
  * A transaction's `fxStatus` as the export has it (1.21), where the row's own amounts allow it. A
  * later rate works a `provisional` amount out again, so one that was stated is never taken for one,
  * whatever the file says: in its owner's currency only an amount that is its original at its rate is
- * an estimate, and one a bank sent never is. An older export has no status: converted is `exact`
+ * an estimate, and a row a bank sent never has one. An older export has no status: converted is `exact`
  * until {@link HouseholdRestore.estimatedAmounts} finds the estimates.
  */
 function restoredFxStatus(row: DataRows['transactions'][number], { foreign, foreignToAccount }: { foreign: boolean; foreignToAccount: boolean }): 'exact' | 'missing' | 'provisional' | null {
@@ -1666,11 +1666,12 @@ function restoredFxStatus(row: DataRows['transactions'][number], { foreign, fore
   if (row.userAmount === null) return foreign || foreignToAccount ? 'missing' : null;
   if (row.fxStatus === undefined) return foreign ? 'exact' : null;
   if (row.fxStatus === 'missing') return 'exact';
+  // What a row from a bank counts for stands: the restored account has no bank balance to hold it to.
+  if ((row.bankSynced || row.bankMerchantName != null) && (foreign || row.fxStatus === 'provisional')) return 'exact';
   if (row.fxStatus !== 'provisional') return row.fxStatus;
   const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
   const atRate = rate !== null && rate > 0 && settled !== null && row.originalAmount !== null && row.originalCurrency !== null
     && row.originalCurrency !== row.settlementCurrency && isAmountAtRate(Number(settled), Number(row.originalAmount), rate);
-  const fromBank = row.bankSynced || row.bankMerchantName != null;
-  // In another currency it may be the owner's amount alone that is estimated, which moves no balance.
-  return (foreign ? atRate && fromBank : !atRate || fromBank) ? 'exact' : 'provisional';
+  // In another currency the owner's amount is a conversion of its own, which may be the estimate.
+  return foreign || atRate ? 'provisional' : 'exact';
 }

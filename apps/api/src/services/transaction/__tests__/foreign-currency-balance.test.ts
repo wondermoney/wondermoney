@@ -610,6 +610,30 @@ describe('a transaction in another currency than its account', () => {
     });
   });
 
+  it('keeps the balance when the opening one was stated before the import had counted its rows back', async () => {
+    const account = await open();
+    await enter(account, 10, 10, h.currency);
+    const file = importer(account, [{ date: 3 }]);
+    const { id } = await file.review();
+    const importing = TransactionImportService.prototype as unknown as { settle: (...args: unknown[]) => Promise<unknown> };
+    const settle = importing.settle;
+    // Its rows are stored; what they do to the balance is not worked out yet.
+    const between = vi.spyOn(importing, 'settle').mockImplementation(async function (this: unknown, ...args: unknown[]) {
+      await stateOpening(account, 500);
+      return settle.apply(this, args);
+    });
+    try {
+      await file.commit(id);
+    } finally {
+      between.mockRestore();
+    }
+    expect(await stored(account)).toMatchObject({ balance: 490, opening: 500, rows: [{ fx: 'missing' }, {}] });
+    await rate(usd, h.currency, 0.9);
+    await refresh();
+    await recalculate(account);
+    expect(await stored(account)).toMatchObject({ balance: 490, opening: 538.25, rows: [{ amount: '-38.25 EUR', balance: 500 }, { balance: 490 }] });
+  });
+
   it('settles as before on an account whose opening balance was set before that was recorded', async () => {
     const account = await open();
     await importFile(account, [{ date: 5 }]);
@@ -775,6 +799,24 @@ describe('a transaction in another currency than its account', () => {
       await refresh();
       await recalculate(account);
       expect(await stored(account)).toMatchObject({ balance: 910, rows: [{ amount: '-90 EUR' }] });
+    });
+
+    it.each([
+      ['named by the bank, an estimate', 'Shop', FxStatus.PROVISIONAL, 0.5],
+      ['an estimate', null, FxStatus.PROVISIONAL, 0.5],
+      ['from before conversions were stamped', null, null, null],
+    ] as const)('keeps the balance of a linked account whose bank row in another currency is %s', async (_label, bankMerchantName, fxStatus, appuserCurrencyExchangeRate) => {
+      await rate(usd, h.currency, 0.5, 1);
+      const before = await addAccount(db.em(), h, { appuserCurrencyBalance: 1000, balance: 1000 });
+      await link(before);
+      const key = await legacyRow(before, 19, { balance: 1000, converted: -21.25, enableBankingTransactionId: 'eb-1', owned: 1000 });
+      await db.em().nativeUpdate(Transaction, { transactionKey: key }, { appuserCurrencyExchangeRate, bankMerchantName, fxStatus });
+      const account = await restored(before);
+      await rate(usd, h.currency, 0.9, 18);
+      await refresh();
+      await recalculate(account);
+      await recalculate(before);
+      expect([(await stored(before)).balance, await stored(account)]).toMatchObject([1000, { balance: 1000, opening: 1021.25, rows: [{ amount: '-21.25 EUR', fx: 'exact' }] }]);
     });
 
     it('still waits for a rate where a changed file calls an amount it lacks exact', async () => {

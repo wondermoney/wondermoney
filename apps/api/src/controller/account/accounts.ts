@@ -450,7 +450,8 @@ export async function updateAccount(req: Request, res: Response) {
   // One transaction: a refused part of the request changes nothing, and a change of who sees the
   // account commits together with the record that matches the household's transfers again.
   const account = await DI.em.transactional(async (tx) => {
-    // A new opening balance waits for an import under way, whose rows are then older than it and count on top.
+    // A new opening balance waits for whatever holds the account, such as an import settling its balances.
+    // Between an import's chunks nothing holds it: `countedBackwards` tells by when the import settled.
     const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined }, openingBalance === undefined ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!found) throw new NotFoundError(`Account not found: ${accountId}`);
     if (accountName !== undefined) found.accountName = accountName;
