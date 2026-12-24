@@ -27,6 +27,7 @@ import { loadReimbursementLinks } from '@service/transaction/transaction-reimbur
 import { SPLIT_LINE_POPULATE, type SplitLineDto, toSplitLineDtos } from '@service/transaction/transaction-split.service';
 import { buildTransactionWhere, getTransactionTotal, hasReportScope, type TransactionFilterInput, type TransactionViewer } from '@service/transaction/transaction-total.service';
 import { TRANSFER_DESTINATION_POPULATE, type TransferDestinationDto, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
+import { type AccountLocale, accountLocale } from '@utils/account-language';
 import { accountNameOrNull, withAccountNameOrNull } from '@utils/account-name';
 import { NotFoundError } from '@utils/errors';
 
@@ -138,7 +139,7 @@ export async function listTransactions(request: TransactionListRequest) {
       attachmentCount: attachmentCounts.get(transaction.transactionKey) ?? 0,
       reimbursements: reimbursements.get(transaction.transactionKey) ?? [],
     };
-    const loanRepayment = summarizeLoanRepayments(loanRepayments.get(transaction.transactionKey) ?? []);
+    const loanRepayment = summarizeLoanRepayments(loanRepayments.get(transaction.transactionKey) ?? [], viewer);
     return loanRepayment ? { ...row, loanRepayment } : row;
   });
 
@@ -320,12 +321,21 @@ function rowTags(transaction: Transaction): TagDto[] {
     .sort(compareTags);
 }
 
-/** A transaction's loan repayment split, summed across every active link (ordered by loan for a stable name). */
-function summarizeLoanRepayments(links: LoanRepaymentLink[]) {
+/** What a repayment is called for a member who may not know the loan's name, in their account's language. */
+const UNNAMED_LOAN_REPAYMENT: Readonly<Record<AccountLocale, string>> = { en: 'Loan repayment', es: 'Pago de préstamo', it: 'Rimborso del prestito', pt: 'Reembolso de empréstimo' };
+
+/**
+ * A transaction's loan repayment split, summed across every active link (ordered by loan for a
+ * stable name). Everyone who sees the transaction sees the split, which spending totals follow, but
+ * a loan is its owner's alone: `loanName` names only the viewer's own loans. With none of theirs it
+ * is a neutral label and `loanNameHidden` is true. The label and the keys are always sent, since
+ * released apps refuse the whole page without a name and at least one key.
+ */
+function summarizeLoanRepayments(links: LoanRepaymentLink[], viewer: Appuser) {
   if (links.length === 0) return null;
   const repayments = orderBy(links, [(repayment) => repayment.loanKey.loanKey]);
   const loanKeys = repayments.map((repayment) => repayment.loanKey.loanKey);
-  const loanNames = repayments.map((repayment) => repayment.loanKey.name);
+  const ownNames = repayments.filter((repayment) => repayment.loanKey.ownerAppuserKey.appuserKey === viewer.appuserKey).map((repayment) => repayment.loanKey.name);
   const totals = repayments.reduce(
     (sum, repayment) => ({
       feeAmount: sum.feeAmount + repayment.feeAmount,
@@ -339,7 +349,8 @@ function summarizeLoanRepayments(links: LoanRepaymentLink[]) {
     interestAmount: totals.interestAmount,
     loanKey: loanKeys[0],
     loanKeys,
-    loanName: loanNames.length === 1 ? loanNames[0] : loanNames.join(' | '),
+    loanName: ownNames.length > 0 ? ownNames.join(' | ') : UNNAMED_LOAN_REPAYMENT[accountLocale(viewer.language)],
+    loanNameHidden: ownNames.length === 0,
     principalAmount: totals.principalAmount,
     spendingAmount: totals.interestAmount + totals.feeAmount,
   };

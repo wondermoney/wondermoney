@@ -85,6 +85,8 @@ export interface Transaction extends FxFields {
     loanKey: number;
     loanKeys?: number[];
     loanName: string;
+    /** The loan is another member's, so `loanName` is a neutral label. Absent on an older API. */
+    loanNameHidden?: boolean;
     principalAmount: number;
     interestAmount: number;
     feeAmount: number;

@@ -44,7 +44,7 @@ function account(accountKey: number, opts: { linked?: boolean; logoUrl?: null | 
 }
 
 function loanLink(transactionKey: number, loanKey: number, name: string, amounts: { feeAmount: number; interestAmount: number; principalAmount: number }) {
-  return { ...amounts, loanKey: { loanKey, name }, transactionKey: { transactionKey } };
+  return { ...amounts, loanKey: { loanKey, name, ownerAppuserKey: { appuserKey: 1 } }, transactionKey: { transactionKey } };
 }
 
 function request(overrides: Partial<TransactionListRequest> = {}): TransactionListRequest {

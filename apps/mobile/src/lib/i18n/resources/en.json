@@ -910,6 +910,7 @@
     "convertedBalanceAfter": "Primary-currency balance after transaction",
     "recurring": "Recurring context",
     "repayment": "Loan repayment context",
+    "repaymentUnnamed": "Loan repayment",
     "repaymentValue": "{{name}} · {{amount}} interest and fees",
     "unavailable": "Not available",
     "markReviewed": "Mark as reviewed",

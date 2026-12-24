@@ -126,6 +126,14 @@ describe('TransactionsScreen', () => {
     expect(onOpenInstallmentPlan).toHaveBeenCalledWith(expect.objectContaining({ id: 41, installment }))
   })
 
+  it('shows the split of another member’s loan repayment under the app’s own label', async () => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'server label', loanNameHidden: true, principalAmount: 94, interestAmount: 5, feeAmount: 1, spendingAmount: 6 }
+    const { view } = await renderLoaded([{ ...transactionFixture, loanRepayment } as typeof transactionFixture])
+    await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+    expect(view.getByText(/^Loan repayment · .*6\.00 interest and fees$/)).toBeOnTheScreen()
+    expect(view.queryByText(/server label/)).not.toBeOnTheScreen()
+  })
+
   it('opens the split editor from a row’s detail', async () => {
     const onSaveSplit = jest.fn().mockResolvedValue('success')
     const { view } = await renderLoaded([transactionFixture], {}, { onSaveSplit })
