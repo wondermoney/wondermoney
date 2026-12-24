@@ -20,9 +20,11 @@ import { toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import type { PortfolioCurrencyDto, PortfolioTransactionTypeDto } from './portfolios-contract'
+import { isSavingsCertificateSymbol, type PortfolioCurrencyDto, type PortfolioTransactionTypeDto } from './portfolios-contract'
 import type { PortfolioPalette } from './portfolio-form-parts'
+import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import type { CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
+import type { HeldCertificates } from './use-held-certificates'
 
 const localToday = () => {
   const now = new Date()
@@ -53,6 +55,8 @@ function invalidFields(draft: {
 }
 
 export type PortfolioTransactionCreateDraftState = Readonly<{
+  /** What a savings certificate's redemption paid; left out when it isn't known. */
+  amountReceived?: string
   assetSymbol: string
   financialTransactionTypeId: number | null
   settlementCurrencyId: number | null
@@ -63,6 +67,9 @@ export type PortfolioTransactionCreateDraftState = Readonly<{
 }>
 
 export type PortfolioTransactionCreateScreenProps = Readonly<{
+  portfolioId: number
+  /** The savings certificates a sale can redeem. */
+  heldCertificates?: HeldCertificates
   transactionTypes: readonly PortfolioTransactionTypeDto[]
   currencies: readonly PortfolioCurrencyDto[]
   defaultCurrencyId: number | null
@@ -78,13 +85,15 @@ export type PortfolioTransactionCreateScreenProps = Readonly<{
 }>
 
 const SEGMENT_TYPES = new Set(['BUY', 'SELL'])
+const NO_CERTIFICATES: HeldCertificates = { certificates: [], isUnavailable: false }
 
 /**
  * Manual portfolio transaction entry. Dividends use quantity × dividend per
- * share; they do not change the shares held. Mirrors web's fields except the
- * optional broker, fee and original currency.
+ * share; they do not change the shares held. Selling a savings certificate the
+ * portfolio holds redeems it: the principal and what was paid, in euros. Mirrors
+ * web's fields except the optional broker, fee and original currency.
  */
-export function PortfolioTransactionCreateScreen({ transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
+export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates = NO_CERTIFICATES, transactionTypes, currencies, defaultCurrencyId, loading, metadataError, retryingMetadata, pending, outcome, palette, onBack, onRetryMetadata, onCreate }: PortfolioTransactionCreateScreenProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [assetSymbol, setAssetSymbol] = useState('')
@@ -94,25 +103,39 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
   const [chosenTypeId, setFinancialTransactionTypeId] = useState<number | null>(null)
   const defaultType = transactionTypes.find((type) => type.name.toUpperCase() === 'BUY') ?? transactionTypes[0]
   const financialTransactionTypeId = chosenTypeId ?? defaultType?.financialTransactionTypeKey ?? null
-  const isDividend = transactionTypes.some((type) => type.financialTransactionTypeKey === financialTransactionTypeId && type.name.toUpperCase() === 'DIVIDEND')
+  const isType = (typeId: number | null, name: string) => transactionTypes.some((type) => type.financialTransactionTypeKey === typeId && type.name.toUpperCase() === name)
+  const isDividend = isType(financialTransactionTypeId, 'DIVIDEND')
+  const isSale = isType(financialTransactionTypeId, 'SELL')
+  const isRedemption = isSale && isSavingsCertificateSymbol(assetSymbol)
   const [chosenCurrencyId, setSettlementCurrencyId] = useState<number | null>(null)
-  const settlementCurrencyId = chosenCurrencyId ?? defaultCurrencyId
+  // A certificate is redeemed in euros, whatever the portfolio is kept in.
+  const settlementCurrencyId = isRedemption ? currencies.find((item) => item.code === 'EUR')?.currencyKey ?? null : chosenCurrencyId ?? defaultCurrencyId
   const [quantity, setQuantity] = useState('')
   const [unitPrice, setUnitPrice] = useState('')
   const [transactionDate, setTransactionDate] = useState(localToday)
   const [notes, setNotes] = useState('')
   const locked = pending
+  // Numbers are read in the app's language ("1.234,56" in pt and es) and kept as dot decimals.
+  const decimal = (value: string) => toWireDecimalInput(value, locale)
+  const redemption = useRedemptionAmount({
+    assetSymbol,
+    enabled: isRedemption,
+    locale,
+    portfolioId,
+    principal: decimal(quantity),
+    transactionDate: parseIsoDate(transactionDate.trim()) ? `${transactionDate.trim()}T12:00:00.000Z` : null,
+  })
+
+  const overRedeemed = useOverRedeemedMessage({ held: isRedemption ? heldCertificates.certificates.find(({ symbol }) => symbol === assetSymbol)?.principal : undefined, locale, principal: decimal(quantity) })
 
   if (loading) return <StatePage palette={palette} title={t('portfolioTransactionCreate.loading')} onBack={onBack} progress />
   if (metadataError) return <StatePage palette={palette} title={t('portfolioTransactionCreate.metadataError')} onBack={onBack} retrying={retryingMetadata} onRetry={onRetryMetadata} />
 
   // Re-derived on every render. A field not filled yet only keeps the ✓
   // disabled; an error shows under a row for what was entered and is wrong.
-  // Numbers are read in the app's language ("1.234,56" in pt and es) and kept as dot decimals.
-  const decimal = (value: string) => toWireDecimalInput(value, locale)
-  const draft = { assetSymbol, financialTransactionTypeId, settlementCurrencyId, quantity: decimal(quantity), unitPrice: decimal(unitPrice), transactionDate }
+  const draft = { assetSymbol, financialTransactionTypeId, settlementCurrencyId, quantity: decimal(quantity), unitPrice: isRedemption ? '1' : decimal(unitPrice), transactionDate }
   const invalid = invalidFields(draft)
-  const ready = invalid.size === 0
+  const ready = invalid.size === 0 && !(isRedemption && (redemption.isFilling || redemption.isInvalid))
   const quantityError = quantity.trim() !== '' && invalid.has('quantity') ? t('portfolioTransactionCreate.fieldErrors.quantity') : null
   const unitPriceError = unitPrice.trim() !== '' && invalid.has('unitPrice') ? t('portfolioTransactionCreate.fieldErrors.unitPrice') : null
   const dateError = transactionDate.trim() !== '' && invalid.has('date') ? t('portfolioTransactionCreate.fieldErrors.date') : undefined
@@ -124,9 +147,15 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
   const segmentTypes = transactionTypes.filter((type) => SEGMENT_TYPES.has(type.name.toUpperCase()))
   const showTypeRow = transactionTypes.length > 1 && segmentTypes.length < transactionTypes.length
 
+  const chooseType = (typeId: number) => {
+    setFinancialTransactionTypeId(typeId)
+    // Certificates are offered to a sale only.
+    if (isSavingsCertificateSymbol(assetSymbol) && !isType(typeId, 'SELL')) setAssetSymbol('')
+  }
+
   const submit = () => {
     if (!ready || locked) return
-    void onCreate({ ...draft, notes })
+    void onCreate({ ...draft, ...(isRedemption && redemption.amount !== '' ? { amountReceived: redemption.amount } : {}), notes })
   }
 
   return (
@@ -143,21 +172,23 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
       />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.page}>
-          <AmountEntry
-            accessibilityLabel={t(isDividend ? 'portfolioTransactionCreate.dividendPerShare' : 'portfolioTransactionCreate.unitPrice')}
-            caption={t(isDividend ? 'portfolioTransactionCreate.dividendPerShare' : 'portfolioTransactionCreate.unitPrice')}
-            currency={currency?.code ?? null}
-            editable={!locked}
-            error={unitPriceError}
-            locale={locale}
-            onChangeText={setUnitPrice}
-            value={unitPrice}
-          />
+          {isRedemption ? null : (
+            <AmountEntry
+              accessibilityLabel={t(isDividend ? 'portfolioTransactionCreate.dividendPerShare' : 'portfolioTransactionCreate.unitPrice')}
+              caption={t(isDividend ? 'portfolioTransactionCreate.dividendPerShare' : 'portfolioTransactionCreate.unitPrice')}
+              currency={currency?.code ?? null}
+              editable={!locked}
+              error={unitPriceError}
+              locale={locale}
+              onChangeText={setUnitPrice}
+              value={unitPrice}
+            />
+          )}
           {segmentTypes.length > 1 ? (
             <SegmentedControl
               accessibilityLabel={t('portfolioTransactionCreate.type')}
               fill
-              onChange={(value) => { if (!locked) setFinancialTransactionTypeId(Number(value)) }}
+              onChange={(value) => { if (!locked) chooseType(Number(value)) }}
               options={segmentTypes.map((type) => ({ value: String(type.financialTransactionTypeKey), label: typeLabel(type) }))}
               value={String(financialTransactionTypeId)}
             />
@@ -169,24 +200,26 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
                 accessibilityLabel={t('portfolioTransactionCreate.type')}
                 disabled={locked}
                 label={t('transactionCreate.typeShort')}
-                onChange={setFinancialTransactionTypeId}
+                onChange={chooseType}
                 options={transactionTypes.map((type) => ({ value: type.financialTransactionTypeKey, label: typeLabel(type) }))}
                 placeholder={t('transactionCreate.choose')}
                 sheetTitle={t('portfolioTransactionCreate.type')}
                 value={financialTransactionTypeId}
               />
             ) : null}
-            <AssetRow key="asset" disabled={locked} label={t('portfolioTransactionCreate.asset')} onChange={setAssetSymbol} symbol={assetSymbol} />
-            <FormTextRow key="quantity" editable={!locked} error={quantityError} keyboardType="decimal-pad" label={t('portfolioTransactionCreate.quantity')} maxLength={20} onChangeText={setQuantity} placeholder="0" value={quantity} />
-            <FormSelectRow
-              key="currency"
-              disabled={locked}
-              label={t('portfolioTransactionCreate.currency')}
-              onChange={setSettlementCurrencyId}
-              options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))}
-              placeholder={t('transactionCreate.choose')}
-              value={settlementCurrencyId}
-            />
+            <AssetRow key="asset" held={isSale ? heldCertificates : NO_CERTIFICATES} disabled={locked} label={t('portfolioTransactionCreate.asset')} onChange={setAssetSymbol} symbol={assetSymbol} />
+            <FormTextRow key="quantity" editable={!locked} error={quantityError ?? overRedeemed} keyboardType="decimal-pad" label={t(isRedemption ? 'portfolioRedemption.principal' : 'portfolioTransactionCreate.quantity')} maxLength={20} onChangeText={setQuantity} placeholder="0" value={quantity} />
+            {isRedemption ? <RedemptionAmountRow key="amountReceived" editable={!locked} locale={locale} redemption={redemption} /> : (
+              <FormSelectRow
+                key="currency"
+                disabled={locked}
+                label={t('portfolioTransactionCreate.currency')}
+                onChange={setSettlementCurrencyId}
+                options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))}
+                placeholder={t('transactionCreate.choose')}
+                value={settlementCurrencyId}
+              />
+            )}
             <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('portfolioTransactionCreate.transactionDate')} maximumDate={localToday()} onChange={(value) => setTransactionDate(value ?? '')} value={transactionDate || null} />
             <FormTextRow key="notes" accessibilityLabel={t('portfolioTransactionCreate.notesOptional')} editable={!locked} label={t('transactionCreate.note')} maxLength={1000} multiline onChangeText={setNotes} placeholder={t('transactionCreate.optional')} value={notes} />
           </FormGroup>
@@ -199,14 +232,16 @@ export function PortfolioTransactionCreateScreen({ transactionTypes, currencies,
 
 /**
  * The asset as a row: a search the person types into, its matches listed
- * under it, and once one is picked, a row showing it (tap to change).
+ * under it, and once one is picked, a row showing it (tap to change). The
+ * search doesn't know savings certificates, so the ones held are listed too.
  */
-function AssetRow({ label, symbol, onChange, disabled }: { label: string; symbol: string; onChange: (symbol: string) => void; disabled: boolean }) {
+function AssetRow({ held, label, symbol, onChange, disabled }: { held: HeldCertificates; label: string; symbol: string; onChange: (symbol: string) => void; disabled: boolean }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const search = useTickerSearch(symbol ? '' : query)
   const trimmed = query.trim()
   const results = search.data?.results ?? []
+  const certificates = held.certificates.filter(({ name, symbol: code }) => `${name} ${code}`.toLowerCase().includes(trimmed.toLowerCase()))
 
   if (symbol) {
     return (
@@ -232,7 +267,11 @@ function AssetRow({ label, symbol, onChange, disabled }: { label: string; symbol
         value={query}
       />
       {trimmed.length > 0 && search.isFetching ? <Text accessibilityLabel={t('portfolioTickerSearch.searching')} accessibilityRole="progressbar" style={styles.note} tone="muted" variant="meta">{t('portfolioTickerSearch.searching')}</Text> : null}
-      {trimmed.length > 0 && !search.isFetching && results.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
+      {trimmed.length > 0 && !search.isFetching && results.length === 0 && certificates.length === 0 ? <FormRowNote>{t('portfolioTickerSearch.noResults')}</FormRowNote> : null}
+      {held.isUnavailable ? <FormRowNote>{t('portfolioRedemption.holdingsUnavailable')}</FormRowNote> : null}
+      {certificates.map((certificate) => (
+        <AssetResult key={certificate.symbol} disabled={disabled} onPress={() => { setQuery(''); onChange(certificate.symbol) }} result={certificate} />
+      ))}
       {results.map((result: TickerSearchResultDto) => (
         <AssetResult key={`${result.symbol}-${result.exchange ?? ''}`} disabled={disabled} onPress={() => { setQuery(''); onChange(result.symbol) }} result={result} />
       ))}
@@ -240,7 +279,7 @@ function AssetRow({ label, symbol, onChange, disabled }: { label: string; symbol
   )
 }
 
-function AssetResult({ result, onPress, disabled }: { result: TickerSearchResultDto; onPress: () => void; disabled: boolean }) {
+function AssetResult({ result, onPress, disabled }: { result: Pick<TickerSearchResultDto, 'name' | 'symbol'> & { exchange?: TickerSearchResultDto['exchange'] }; onPress: () => void; disabled: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
   return (

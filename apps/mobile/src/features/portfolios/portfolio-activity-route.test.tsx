@@ -7,7 +7,7 @@ const mockReplace = jest.fn()
 const mockDeleteMutateAsync = jest.fn()
 const mockEditMutateAsync = jest.fn()
 let mockParams: Record<string, string | string[] | undefined> = {}
-type CapturedProps = { state: { status: string }; aggregate: boolean; onRowFiltersChange?: (filters: { type: string | null; ticker: string | null; portfolio: string | null }) => void; filterChoices?: { tickers: { value: string; label: string }[] }; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
+type CapturedProps = { state: { status: string }; aggregate: boolean; portfolioId?: number | null; onRowFiltersChange?: (filters: { type: string | null; ticker: string | null; portfolio: string | null }) => void; filterChoices?: { tickers: { value: string; label: string }[] }; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
 let captured: CapturedProps | null = null
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
@@ -124,6 +124,7 @@ describe('PortfolioActivityRoute', () => {
       mockParams = { portfolioId: '3' }
       mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
       await render(<PortfolioActivityRoute aggregate={false} />)
+      expect(captured?.portfolioId).toBe(3)
       await captured?.onEditTransaction?.(41, { quantity: '5' })
       expect(mockEditMutateAsync).toHaveBeenCalledWith(3, { transactionId: 41, draft: { quantity: '5' } })
     })

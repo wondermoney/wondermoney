@@ -5073,6 +5073,18 @@
     "searching": "Ricerca in corso…",
     "noResults": "Nessun ticker corrispondente"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "È più dei {{amount}} di capitale presenti nel portafoglio.",
+    "holdingsUnavailable": "Non è stato possibile caricare i tuoi certificati di risparmio, quindi non compaiono qui. Torna indietro e riprova.",
+    "principal": "Capitale rimborsato",
+    "amountReceived": "Importo ricevuto",
+    "amountError": "Inserisci un importo maggiore di 0.",
+    "estimating": "Stima dell'importo in corso…",
+    "estimate": "Stima: {{amount}}. Inserisci quanto hai ricevuto; il guadagno è quell'importo meno il capitale.",
+    "noEstimate": "Nessuna stima disponibile. Inserisci quanto hai ricevuto. Se lo lasci vuoto, non viene registrato alcun guadagno.",
+    "useEstimate": "Usa la stima",
+    "unsupported": "Il tuo server non conserva ancora l'importo ricevuto. Aggiorna il server per registrarlo."
+  },
   "portfolioTransactionCreate": {
     "back": "Indietro",
     "title": "Aggiungi transazione",

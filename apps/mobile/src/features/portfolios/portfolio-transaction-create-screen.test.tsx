@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -11,6 +11,11 @@ import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateScreen
 const mockSearch = jest.fn((term: string) => ({ isFetching: false, data: term.trim() ? { results: [{ symbol: 'AAPL', exchange: 'NASDAQ', name: 'Apple Inc.', currency: 'USD', type: 'Common Stock' }] } : undefined }))
 jest.mock('@/features/markets/use-ticker-search', () => ({ useTickerSearch: (term: string) => mockSearch(term) }))
 
+// The request itself is covered in use-redemption-estimate.test.tsx.
+type EstimateRequest = { assetSymbol: string; quantity: string; transactionDate: string } | null
+const mockEstimate = jest.fn((_request: EstimateRequest): { estimate: number | null; isFetching: boolean; isUnsupported: boolean } => ({ estimate: null, isFetching: false, isUnsupported: false }))
+jest.mock('./use-redemption-estimate', () => ({ useRedemptionEstimate: (request: EstimateRequest) => mockEstimate(request) }))
+
 const palette = themeTokens.colors.light
 const transactionTypes = [{ financialTransactionTypeKey: 1, name: 'BUY' }, { financialTransactionTypeKey: 2, name: 'SELL' }]
 const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }]
@@ -18,7 +23,7 @@ const currencies = [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { curr
 const renderScreen = async (overrides: Partial<PortfolioTransactionCreateScreenProps> = {}) => {
   const i18n = await initMobileI18n('en')
   const props: PortfolioTransactionCreateScreenProps = {
-    transactionTypes, currencies, defaultCurrencyId: null, loading: false, metadataError: false, pending: false, outcome: null, palette,
+    portfolioId: 7, transactionTypes, currencies, defaultCurrencyId: null, loading: false, metadataError: false, pending: false, outcome: null, palette,
     onBack: jest.fn(), onCreate: jest.fn().mockResolvedValue(undefined), ...overrides,
   }
   return { props, view: await render(<I18nextProvider i18n={i18n}><PortfolioTransactionCreateScreen {...props} /></I18nextProvider>) }
@@ -207,5 +212,127 @@ describe('PortfolioTransactionCreateScreen', () => {
     await choose(view, 'Settlement currency', 'EUR · Euro')
     await rerender(2)
     expect(view.getByRole('button', { name: 'Settlement currency, EUR · Euro' })).toBeOnTheScreen()
+  })
+})
+
+describe('redeeming a savings certificate the portfolio holds', () => {
+  const heldCertificates = { certificates: [{ name: 'Certificado de Aforro — Série F', principal: 10_000, symbol: 'CA-SERIE-F' }], isUnavailable: false }
+  const received = () => screen.getByLabelText('Amount received')
+  const save = () => screen.getByRole('button', { name: 'Add transaction' })
+  /** The estimate is 5% over the principal. */
+  const estimateFivePercent = () => mockEstimate.mockImplementation((request) => ({ estimate: request ? Number(request.quantity) * 1.05 : null, isFetching: false, isUnsupported: false }))
+
+  beforeEach(() => {
+    mockEstimate.mockReset().mockReturnValue({ estimate: null, isFetching: false, isUnsupported: false })
+    // A certificate is not in the asset search.
+    mockSearch.mockReturnValue({ isFetching: false, data: undefined })
+  })
+
+  async function pickCertificate(overrides: Partial<PortfolioTransactionCreateScreenProps> = {}) {
+    const rendered = await renderScreen({ defaultCurrencyId: 2, heldCertificates, ...overrides })
+    await fireEvent.press(rendered.view.getByRole('tab', { name: 'Sell' }))
+    await fireEvent.press(rendered.view.getByRole('button', { name: 'Certificado de Aforro — Série F, CA-SERIE-F' }))
+    return rendered
+  }
+
+  it('offers a held certificate to a sale only', async () => {
+    const { view } = await renderScreen({ heldCertificates })
+    expect(view.queryByRole('button', { name: /CA-SERIE-F/ })).toBeNull()
+    await fireEvent.press(view.getByRole('tab', { name: 'Sell' }))
+    expect(view.getByRole('button', { name: /CA-SERIE-F/ })).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Asset'), 'aapl')
+    expect(view.queryByRole('button', { name: /CA-SERIE-F/ })).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Asset'), 'aforro')
+    expect(view.getByRole('button', { name: /CA-SERIE-F/ })).toBeOnTheScreen()
+  })
+
+  it('fills in the estimate and saves it in euros, whatever the portfolio is kept in', async () => {
+    estimateFivePercent()
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await pickCertificate({ onCreate })
+    expect(view.queryByLabelText('Unit price')).toBeNull()
+    expect(view.queryByRole('button', { name: /^Settlement currency/ })).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4,000')
+    await fireEvent.changeText(view.getByLabelText('Transaction date'), '2026-08-01')
+    await waitFor(() => expect(received()).toHaveDisplayValue('4200'))
+    expect(mockEstimate).toHaveBeenLastCalledWith({ assetSymbol: 'CA-SERIE-F', portfolioId: 7, quantity: '4000', transactionDate: '2026-08-01T12:00:00.000Z' })
+    await fireEvent.press(save())
+    expect(onCreate).toHaveBeenCalledWith({
+      amountReceived: '4200', assetSymbol: 'CA-SERIE-F', financialTransactionTypeId: 2, notes: '', quantity: '4000', settlementCurrencyId: 1, transactionDate: '2026-08-01', unitPrice: '1',
+    })
+  })
+
+  it('keeps the amount the person typed when the principal changes, and can go back to the estimate', async () => {
+    estimateFivePercent()
+    const { view } = await pickCertificate()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    await waitFor(() => expect(received()).toHaveDisplayValue('4200'))
+    await fireEvent.changeText(received(), '4199.99')
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '1000')
+    await fireEvent.press(await view.findByRole('button', { name: 'Use the estimate' }))
+    expect(received()).toHaveDisplayValue('1050')
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '2000')
+    await view.findByText(/2,100/)
+    expect(received()).toHaveDisplayValue('1050')
+  })
+
+  it('waits for the estimate before saving, but not once an amount is typed', async () => {
+    mockEstimate.mockReturnValue({ estimate: null, isFetching: true, isUnsupported: false })
+    const { view } = await pickCertificate()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    expect(save()).toBeDisabled()
+    await fireEvent.changeText(received(), '4200')
+    expect(save()).toBeEnabled()
+  })
+
+  it('saves without an amount when there is no estimate and none is typed, and says what that means', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await pickCertificate({ onCreate })
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    await waitFor(() => expect(save()).toBeEnabled())
+    expect(view.getByText(/no gain is recorded/)).toBeOnTheScreen()
+    await fireEvent.press(save())
+    expect(onCreate).toHaveBeenCalledWith(expect.not.objectContaining({ amountReceived: expect.anything() }))
+  })
+
+  it.each(['0', '1.2.3'])('does not save %s as the amount received', async (typed) => {
+    const { view } = await pickCertificate()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    await fireEvent.changeText(received(), typed)
+    expect(view.getByText('Enter an amount greater than 0.')).toBeOnTheScreen()
+    expect(save()).toBeDisabled()
+  })
+
+  it('says so when the server cannot keep the amount', async () => {
+    mockEstimate.mockReturnValue({ estimate: null, isFetching: false, isUnsupported: true })
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await pickCertificate({ onCreate })
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    expect(received().props.editable).toBe(false)
+    expect(view.getByText(/Update your server/)).toBeOnTheScreen()
+  })
+
+  // Left to the server to refuse: the holdings read can be older than a purchase made elsewhere.
+  it('says when the principal is more than the portfolio holds', async () => {
+    const { view } = await pickCertificate()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '10000')
+    expect(view.queryByText(/more than the/)).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '10000.01')
+    expect(view.getByText(/more than the €10,000.00/)).toBeOnTheScreen()
+    await waitFor(() => expect(save()).toBeEnabled())
+  })
+
+  it('says to a sale only that the certificates could not be loaded', async () => {
+    const { view } = await renderScreen({ heldCertificates: { certificates: [], isUnavailable: true } })
+    expect(view.queryByText(/certificates could not be loaded/)).toBeNull()
+    await fireEvent.press(view.getByRole('tab', { name: 'Sell' }))
+    expect(view.getByText(/certificates could not be loaded/)).toBeOnTheScreen()
+  })
+
+  it('drops the certificate when the transaction is no longer a sale', async () => {
+    const { view } = await pickCertificate()
+    await fireEvent.press(view.getByRole('tab', { name: 'Buy' }))
+    expect(view.getByLabelText('Asset')).toHaveDisplayValue('')
+    expect(view.queryByLabelText('Amount received')).toBeNull()
   })
 })

@@ -599,22 +599,49 @@ export const createDeletePortfolioTransactionEndpoint = (portfolioId: number, tr
   })
 }
 
-// Only the fields a mobile-sized edit form covers. financialTransactionTypeId, settlementCurrencyId,
-// brokerId, fee, and original-currency all stay editable on web only for now — each needs its own
-// picker and this is deliberately a smaller, safer first slice.
+/** Whether an asset is one of the catalogue's Certificados de Aforro (`CA-SERIE-A` to `CA-SERIE-F`). */
+export const isSavingsCertificateSymbol = (symbol: string | null | undefined): boolean => symbol?.startsWith('CA-SERIE-') ?? false
+
+/** What a redemption estimate is asked for; `quantity` is the principal, as a dot decimal. */
+export type RedemptionEstimateRequest = Readonly<{
+  assetSymbol: string
+  portfolioId: number
+  quantity: string
+  /** ISO 8601. */
+  transactionDate: string
+  /** The redemption being edited, which the estimate leaves out. */
+  transactionId?: number
+}>
+
+export const createRedemptionEstimateEndpoint = ({ portfolioId, assetSymbol, quantity, transactionDate, transactionId }: RedemptionEstimateRequest) => readEndpoint({
+  method: 'GET' as const,
+  path: portfolioPath(portfolioId, `/redemption-estimate?assetSymbol=${encodeURIComponent(assetSymbol)}&quantity=${encodeURIComponent(quantity)}&transactionDate=${encodeURIComponent(transactionDate)}${transactionId === undefined ? '' : `&transactionId=${transactionId}`}`),
+  // Null when the API can't tell what it pays.
+  schema: z.object({ currencyCode: currencyCodeSchema, estimatedAmount: finiteNullable }),
+})
+
+// Only the fields a mobile-sized edit form covers. financialTransactionTypeId, brokerId, fee, and
+// original-currency all stay editable on web only for now — each needs its own picker and this is
+// deliberately a smaller, safer first slice. The settlement currency moves only to euros, with a
+// savings certificate's amount received.
 const unsignedNumericString = z.string().trim().regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) > 0)
 export const portfolioTransactionEditWriteSchema = z.object({
+  amountReceived: unsignedNumericString.nullable().optional(),
   quantity: unsignedNumericString.optional(),
+  settlementCurrencyId: positiveSafeId.optional(),
   unitPrice: unsignedNumericString.optional(),
   transactionDate: z.iso.datetime().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
 }).strict().refine((value) => (
-  value.quantity !== undefined || value.unitPrice !== undefined || value.transactionDate !== undefined || value.notes !== undefined
+  value.amountReceived !== undefined || value.quantity !== undefined || value.unitPrice !== undefined || value.transactionDate !== undefined || value.notes !== undefined
 ), 'At least one changed field is required.')
 export type PortfolioTransactionEditWrite = z.infer<typeof portfolioTransactionEditWriteSchema>
 
 export type PortfolioTransactionEditDraft = Readonly<{
+  /** What a savings certificate's redemption paid, in euros; null forgets it. */
+  amountReceived?: string | null
   quantity?: string
+  settlementCurrencyId?: number
   unitPrice?: string
   transactionDate?: string
   notes?: string | null
@@ -641,6 +668,8 @@ export function freezePortfolioTransactionEdit(draft: PortfolioTransactionEditDr
   const unitPrice = draft.unitPrice?.trim()
   const transactionDate = draft.transactionDate?.trim()
   const candidate = {
+    ...(draft.amountReceived !== undefined ? { amountReceived: draft.amountReceived } : {}),
+    ...(draft.settlementCurrencyId !== undefined ? { settlementCurrencyId: draft.settlementCurrencyId } : {}),
     ...(quantity ? { quantity: unsignedNumericString.parse(quantity) } : {}),
     ...(unitPrice ? { unitPrice: unsignedNumericString.parse(unitPrice) } : {}),
     ...(transactionDate ? { transactionDate: freezeNonFutureDate(transactionDate, now) } : {}),
@@ -661,6 +690,7 @@ export const createEditPortfolioTransactionEndpoint = (portfolioId: number, tran
 // same way the edit form already does (see the comment above), since unlike an edit, a create
 // still needs an asset, a type, and a settlement currency to exist at all.
 export const portfolioTransactionCreateWriteSchema = z.object({
+  amountReceived: unsignedNumericString.optional(),
   assetSymbol: z.string().trim().min(1).max(20),
   financialTransactionTypeId: positiveSafeId,
   notes: z.string().trim().max(1000).optional(),
@@ -672,6 +702,8 @@ export const portfolioTransactionCreateWriteSchema = z.object({
 export type PortfolioTransactionCreateWrite = z.infer<typeof portfolioTransactionCreateWriteSchema>
 
 export type PortfolioTransactionCreateDraft = Readonly<{
+  /** What a savings certificate's redemption paid, in euros; left out when it isn't known. */
+  amountReceived?: string
   assetSymbol: string
   financialTransactionTypeId: number | null
   settlementCurrencyId: number | null
@@ -690,6 +722,7 @@ export function freezePortfolioTransactionCreate(draft: PortfolioTransactionCrea
   const assetSymbol = draft.assetSymbol.trim()
   const notes = draft.notes.trim()
   return portfolioTransactionCreateWriteSchema.parse({
+    amountReceived: draft.amountReceived,
     assetSymbol,
     financialTransactionTypeId: draft.financialTransactionTypeId,
     notes: notes.length > 0 ? notes : undefined,

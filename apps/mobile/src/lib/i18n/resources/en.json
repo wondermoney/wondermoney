@@ -5073,6 +5073,18 @@
     "searching": "Searching…",
     "noResults": "No matching tickers found"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "This is more than the {{amount}} of principal the portfolio holds.",
+    "holdingsUnavailable": "Your savings certificates could not be loaded, so they are not listed here. Go back and try again.",
+    "principal": "Principal redeemed",
+    "amountReceived": "Amount received",
+    "amountError": "Enter an amount greater than 0.",
+    "estimating": "Estimating the amount…",
+    "estimate": "Estimate: {{amount}}. Enter what you were paid; the gain is that amount less the principal.",
+    "noEstimate": "No estimate available. Enter what you were paid. If you leave it empty, no gain is recorded.",
+    "useEstimate": "Use the estimate",
+    "unsupported": "Your server can't keep the amount received yet. Update your server to record it."
+  },
   "portfolioTransactionCreate": {
     "back": "Back",
     "title": "Add transaction",

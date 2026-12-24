@@ -5073,6 +5073,18 @@
     "searching": "Buscando…",
     "noResults": "No se encontraron símbolos coincidentes"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "Es más que los {{amount}} de capital que tiene la cartera.",
+    "holdingsUnavailable": "No se pudieron cargar tus certificados de ahorro, así que no aparecen aquí. Vuelve atrás e inténtalo de nuevo.",
+    "principal": "Capital reembolsado",
+    "amountReceived": "Importe recibido",
+    "amountError": "Introduce un importe superior a 0.",
+    "estimating": "Estimando el importe…",
+    "estimate": "Estimación: {{amount}}. Introduce lo que recibiste; la ganancia es ese importe menos el capital.",
+    "noEstimate": "No hay estimación disponible. Introduce lo que recibiste. Si lo dejas vacío, no se registra ninguna ganancia.",
+    "useEstimate": "Usar la estimación",
+    "unsupported": "Tu servidor aún no guarda el importe recibido. Actualiza el servidor para registrarlo."
+  },
   "portfolioTransactionCreate": {
     "back": "Volver",
     "title": "Añadir transacción",

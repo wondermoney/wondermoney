@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
@@ -6,6 +6,12 @@ import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
 import { activityCalendarFilters, formatPortfolioActivityTimestamp, PortfolioActivityScreen } from './portfolio-activity-screen'
+
+type EstimateRequest = { quantity: string } | null
+const mockEstimate = jest.fn((_request: EstimateRequest): { estimate: number | null; isFetching: boolean; isUnsupported: boolean } => ({ estimate: null, isFetching: false, isUnsupported: false }))
+jest.mock('./use-redemption-estimate', () => ({ useRedemptionEstimate: (request: EstimateRequest) => mockEstimate(request) }))
+jest.mock('./use-held-certificates', () => ({ useHeldCertificates: (portfolioId: number | null) => ({ certificates: portfolioId === null ? [] : [{ name: 'Série F', principal: 2000, symbol: 'CA-SERIE-F' }], isUnavailable: false }) }))
+jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => ({ data: { currencies: [{ currencyKey: 1, code: 'EUR', description: 'Euro' }, { currencyKey: 2, code: 'USD', description: 'US Dollar' }] } }) }))
 
 async function provider(node: React.ReactNode) {
   const i18n = await initMobileI18n('en')
@@ -317,5 +323,101 @@ describe('portfolio activity and analytics presentation', () => {
       await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: '' }))
     })
+  })
+})
+
+describe('editing a sale', () => {
+  const sale = { ...transaction, amount: -20.25, quantity: -2.5, type: 'SELL', typeLabel: 'Sell' }
+  const redemption = { ...sale, amount: -10_500.5, name: 'Certificado de Aforro — Série F', quantity: -10_000, ticker: 'CA-SERIE-F', unitPrice: 1 }
+  const save = () => screen.getByRole('button', { name: 'Save changes' })
+  const received = () => screen.getByLabelText('Amount received')
+
+  async function edit(row: typeof sale) {
+    const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [row] }} aggregate={false} portfolioId={3} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
+    await fireEvent.press(view.getByRole('button', { name: `Actions for ${row.ticker}` }))
+    await fireEvent.press(view.getByRole('menuitem', { name: 'Edit' }))
+    /** What was sent, without the fields left out. */
+    const sent = () => JSON.parse(JSON.stringify(onEditTransaction.mock.calls[0]?.[1] ?? null)) as unknown
+    return { sent, view }
+  }
+
+  beforeEach(() => { mockEstimate.mockReset().mockImplementation((request) => ({ estimate: request ? Number(request.quantity) * 1.05 : null, isFetching: false, isUnsupported: false })) })
+
+  // The API sends a sale's quantity negative.
+  it('shows the shares sold as a plain quantity and saves its notes alone', async () => {
+    const { sent, view } = await edit(sale)
+    expect(view.getByLabelText('Quantity')).toHaveDisplayValue('2.5')
+    await fireEvent.changeText(view.getByLabelText('Notes'), 'Rebalanced')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ notes: 'Rebalanced' }))
+  })
+
+  it('shows the principal and the amount received, and leaves both alone when only the notes change', async () => {
+    const { sent, view } = await edit(redemption)
+    expect(view.getByLabelText('Principal redeemed')).toHaveDisplayValue('10000')
+    expect(received()).toHaveDisplayValue('10500.5')
+    expect(view.queryByLabelText('Unit price')).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Notes'), 'To the current account')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ notes: 'To the current account' }))
+  })
+
+  it('saves a new amount received alone', async () => {
+    const { sent } = await edit(redemption)
+    await fireEvent.changeText(received(), '10,499.99')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ amountReceived: '10499.99' }))
+  })
+
+  it('forgets the amount received when it is emptied', async () => {
+    const { sent, view } = await edit(redemption)
+    await fireEvent.changeText(received(), '')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ amountReceived: null }))
+    expect(view).toBeTruthy()
+  })
+
+  it('fills the amount in again for a new principal, on screen, and sends the two together', async () => {
+    const { sent, view } = await edit(redemption)
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    expect(save()).toBeDisabled()
+    await waitFor(() => expect(received()).toHaveDisplayValue('4200'))
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ amountReceived: '4200', quantity: '4000' }))
+  })
+
+  it('says when the new principal is more than what is held with this redemption undone', async () => {
+    const { view } = await edit(redemption)
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '12000')
+    expect(view.queryByText(/more than the/)).toBeNull()
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '12001')
+    expect(view.getByText(/more than the €12,000.00/)).toBeOnTheScreen()
+  })
+
+  it('says no gain is recorded when a new principal leaves the amount empty', async () => {
+    mockEstimate.mockReturnValue({ estimate: null, isFetching: false, isUnsupported: false })
+    const { sent, view } = await edit(redemption)
+    await fireEvent.changeText(view.getByLabelText('Principal redeemed'), '4000')
+    await waitFor(() => expect(save()).toBeEnabled())
+    expect(received()).toHaveDisplayValue('')
+    expect(view.getByText(/no gain is recorded/)).toBeOnTheScreen()
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ amountReceived: null, quantity: '4000' }))
+  })
+
+  it('leaves an amount that was never given empty, and its currency alone, until one is typed', async () => {
+    const { sent, view } = await edit({ ...redemption, amount: -10_000, currency: 'USD' })
+    expect(received()).toHaveDisplayValue('')
+    await fireEvent.changeText(view.getByLabelText('Notes'), 'Old one')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ notes: 'Old one' }))
+  })
+
+  it('moves an old redemption to euros with its amount received', async () => {
+    const { sent } = await edit({ ...redemption, amount: -10_000, currency: 'USD' })
+    await fireEvent.changeText(received(), '10500.50')
+    await fireEvent.press(save())
+    await waitFor(() => expect(sent()).toEqual({ amountReceived: '10500.50', settlementCurrencyId: 1 }))
   })
 })
