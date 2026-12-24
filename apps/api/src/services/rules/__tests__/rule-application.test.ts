@@ -243,7 +243,8 @@ describe('applyRulesToTransactions', () => {
         const household = await seedHousehold(em);
         em.create(Rule, { actions: [{ merchantName: 'Quiosque', type: 'set_merchant' }], active: true, conditions: [netflixMerchant], match: RuleMatchMode.ALL, name: 'Rule', ownerAppuserKey: household.appuser, position: 0, stopProcessing: false, tenantKey: household.tenant, version: 1 }, { partial: true });
         await em.flush();
-        const payment = async (name: string) => addTransaction(server.em(), household, { amount: -3, date: new Date('2026-07-10T12:00:00Z'), merchant: await addMerchant(server.em(), household, name), status: 'BOOKED' });
+        // On an account each: two runs over one account take turns.
+        const payment = async (name: string) => addTransaction(server.em(), household, { account: await addAccount(server.em(), household, { name }), amount: -3, date: new Date('2026-07-10T12:00:00Z'), merchant: await addMerchant(server.em(), household, name), status: 'BOOKED' });
         const first = await payment('Netflix 1');
         const second = await payment('Netflix 2');
         const tenantKey = household.tenant.tenantKey;

@@ -52,7 +52,9 @@ function makeEm(candidates: unknown[], enrichedRows: Record<string, unknown>[] =
   });
   // No account owner hid AI in these fixtures, so the hidden-account lookup returns nothing.
   const getConnection = () => ({ execute: vi.fn().mockResolvedValue([]) });
-  return { createQueryBuilder, em: { createQueryBuilder, find, flush, getConnection, getReference: (_entity: unknown, tenantKey: number) => Object.assign(new Tenant(), { tenantKey }), persist } as unknown as EnqueueEm, find, flush, persist, qb };
+  const tx = { getReference: vi.fn(), nativeUpdate: vi.fn(), persist };
+  const transactional = (work: (em: typeof tx) => Promise<unknown>) => work(tx);
+  return { createQueryBuilder, em: { createQueryBuilder, find, flush, getConnection, getReference: (_entity: unknown, tenantKey: number) => Object.assign(new Tenant(), { tenantKey }), persist, transactional } as unknown as EnqueueEm, find, flush, persist, qb };
 }
 
 describe('enqueueTransactionEnrichmentForTenant', () => {
@@ -102,7 +104,7 @@ describe('enqueueTransactionEnrichmentForTenant', () => {
     // The enriched transaction keys are fetched (executed), not embedded as a raw QueryBuilder.
     expect(createQueryBuilder).toHaveBeenCalledWith(expect.anything(), 'te');
     expect(qb.select).toHaveBeenCalledWith('transactionKey');
-    expect(qb.where).toHaveBeenCalledWith({ tenantKey: expect.objectContaining({ tenantKey: 7 }) });
+    expect(qb.where).toHaveBeenCalledWith(expect.objectContaining({ tenantKey: expect.objectContaining({ tenantKey: 7 }) }));
     expect(qb.execute).toHaveBeenCalled();
 
     const where = find.mock.calls[0]?.[1] as Record<string, unknown>;

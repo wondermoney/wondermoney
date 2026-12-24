@@ -24,6 +24,7 @@ import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockTransactionRows } from './transaction-lock';
 import { reconcileTransfers } from './transfer-matching.service';
 
 /**
@@ -354,6 +355,8 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   if (!apply || merges.length === 0) return result;
 
   const now = new Date();
+  // Before the merges read and move categories, so one the AI or a split is writing is seen.
+  await lockTransactionRows(em, tenantKey, merges.flatMap((merge) => [merge.keep, ...merge.remove]));
   for (const merge of merges) {
     const keep = byKey.get(merge.keep); const identity = byKey.get(merge.identityFrom);
     const removed = merge.remove.map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);

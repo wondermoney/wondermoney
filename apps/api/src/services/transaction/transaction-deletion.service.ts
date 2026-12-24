@@ -120,8 +120,8 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const now = new Date();
-    // Accounts in key order, so two requests over the same accounts lock them in the same order.
-    const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? 0) - (b ?? 0));
+    // Accounts in key order, then the rows without one (`transaction-lock.ts`).
+    const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     for (const accountKey of accountKeys) {
       const keys = byAccount.get(accountKey) ?? [];
       const account = accountKey === null ? null : await tx.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey: actor.tenantKey } }, { lockMode: LockMode.PESSIMISTIC_WRITE });

@@ -65,7 +65,7 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
     }
     return Promise.resolve([]);
   });
-  return {
+  const em = {
     create: vi.fn((_entity: unknown, data: unknown) => data),
     find: vi.fn((entity: unknown, where?: Record<string, unknown>, _options?: Record<string, unknown>) => { const name = (entity as { name?: string }).name; if (name === 'Account') return overrides.accounts ?? accounts; if (name === 'Transaction') return isChainQuery(where) ? overrides.chainRows ?? [] : overrides.pendings ?? []; return []; }),
     findOne: vi.fn((entity: unknown, where: Record<string, unknown>) => {
@@ -82,8 +82,12 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
     flush,
     getConnection: () => ({ execute }),
     getTransactionContext: () => undefined,
+    isInTransaction: () => true,
     persist: vi.fn().mockReturnThis(),
+    // The account's lock is covered against a real database in `transaction-lock.test.ts`.
+    transactional: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(em),
   };
+  return em;
 }
 
 function isChainQuery(where: Record<string, unknown> | undefined) {

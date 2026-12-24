@@ -24,7 +24,7 @@
  */
 import { pathToFileURL } from 'node:url';
 
-import { type EntityManager, MikroORM } from '@mikro-orm/core';
+import { type EntityManager, LockMode, MikroORM } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -122,6 +122,8 @@ function isoDate(date: Date) { return date.toISOString().slice(0, 10); }
 
 async function repairAccount(em: EntityManager, accountKey: number, response: AdaptedTransactionsResponse, requestedFrom: string, apply: boolean): Promise<AccountReport> {
   const account = await em.findOneOrFail(Account, { accountKey }, { populate: ['accountTypeKey', 'tenantKey'] });
+  // The account before its transactions (`transaction-lock.ts`).
+  if (apply) await em.lock(account, LockMode.PESSIMISTIC_WRITE);
   const identity = stableIdentityOf(account, true);
   const accountId = identity.id;
   const card = isCardAccount(account);

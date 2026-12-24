@@ -27,19 +27,22 @@ vi.mock('@validators/parser', () => ({
   zParse: vi.fn((_schema, req: unknown) => Promise.resolve(req)),
 }));
 
-vi.mock('../../app.js', () => ({
-  DI: {
-    em: {
-      execute: mocked.execute,
-      find: mocked.find,
-      findOne: mocked.findOne,
-      flush: mocked.flush,
-      nativeUpdate: mocked.nativeUpdate,
-      persist: mocked.persist,
-      populate: mocked.populate,
-    },
-  },
-}));
+vi.mock('../../app.js', () => {
+  const em = {
+    execute: mocked.execute,
+    find: mocked.find,
+    findOne: mocked.findOne,
+    flush: mocked.flush,
+    getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }),
+    getTransactionContext: vi.fn(),
+    isInTransaction: () => true,
+    nativeUpdate: mocked.nativeUpdate,
+    persist: mocked.persist,
+    populate: mocked.populate,
+    transactional: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(em),
+  };
+  return { DI: { em } };
+});
 
 import { mockReq, mockRes } from '../../__tests__/__helpers__/mock-request';
 import { updateTransaction, updateTransactions } from '../account/transactions';
