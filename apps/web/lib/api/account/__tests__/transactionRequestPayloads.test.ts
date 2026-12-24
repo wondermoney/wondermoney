@@ -312,7 +312,7 @@ describe.each([...FAR_ZONES, "Europe/Madrid", "America/New_York"])(
     inTimeZone(zone);
 
     test.each(ENTRIES)(
-      "%s counts on its own day in budgets, lists, reports and loans",
+      "%s counts on its own day in budgets, lists and reports",
       (_label, typed, day) => {
         const sent = submit({ ...formInput, transactionDate: typed() })
           .transactionDate;
