@@ -677,6 +677,20 @@ describe('household export', () => {
       ]);
     });
 
+    it('writes the price, average and quantity of a coin worth far below a cent as plain decimals', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      await seedPortfolio(em, owner);
+      const coin = { averageBuyPrice: 1.1e-7, currency: 'EUR', currentPrice: 1.2e-7, currentValue: 0, financialAssetName: 'Coin', financialAssetSymbol: 'COIN', financialAssetType: 'Crypto', quantity: 1e-8 };
+
+      const archive = await exportFor(scopeOf(owner), { holdings: () => Promise.resolve([coin, { ...coin, currentPrice: null }]) });
+
+      expect(archive.csv['holdings']!.trim().split('\n').slice(1)).toEqual([
+        'Shares,COIN,Coin,Crypto,0.00000001,0.00000011,0.00000012,0,EUR',
+        'Shares,COIN,Coin,Crypto,0.00000001,0.00000011,,0,EUR',
+      ]);
+    });
+
     it('leaves an average buy price whose trades miss an exchange rate empty, never a mixed figure', async () => {
       const em = db.em();
       const owner = await seedHousehold(em);

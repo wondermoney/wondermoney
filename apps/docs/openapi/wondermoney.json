@@ -15050,7 +15050,7 @@
                           "type": "number",
                           "exclusiveMinimum": 0,
                           "maximum": 999999999,
-                          "description": "The income's monthly equivalent in the budget's currency, positive and with at most 2 decimals: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                          "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
                         },
                         "isRecurrent": {
                           "type": "boolean"

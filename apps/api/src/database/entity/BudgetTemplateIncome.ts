@@ -7,7 +7,8 @@ import { Budget } from './Budget';
 
 @Entity()
 export class BudgetTemplateIncome {
-  @Property({ columnType: 'numeric(18, 2)', default: 0 })
+  /** The monthly equivalent, with the budget's currency's decimals, two at least (`budget-incomes.ts`). */
+  @Property({ columnType: 'numeric(18, 4)', default: 0 })
   amount!: number;
 
   @ManyToOne({ cascade: [], entity: () => Budget, fieldName: 'budget_key' })

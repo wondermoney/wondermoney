@@ -10,6 +10,7 @@ import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
+import { big } from '@utils/money';
 import { userPreferencesSchema } from '@validators/preferences';
 
 import { type ExportFileSource, writeExportArchive } from './export-archive';
@@ -142,6 +143,8 @@ function dec(value: unknown): null | string {
   return text.includes('.') ? text.replace(/0+$/u, '').replace(/\.$/u, '') : text;
 }
 
+/** A number in full, never `1.2e-7`, which a spreadsheet may read as text. */
+const plain = (value: null | number): null | string => (value === null ? null : big(value).toFixed());
 const str = (value: unknown): null | string => (value === null || value === undefined ? null : String(value));
 const bool = (value: unknown): boolean => value === true || value === 't' || value === 'true';
 /** {@link bool} for a column where null means not known. */
@@ -1413,7 +1416,7 @@ class HouseholdExport {
       for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
         // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
         const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
-        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, holding.quantity, averageBuyPrice, holding.currentPrice, holding.currentValue, holding.currency];
+        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, plain(holding.quantity), plain(averageBuyPrice), plain(holding.currentPrice), holding.currentValue, holding.currency];
       }
     }
   }

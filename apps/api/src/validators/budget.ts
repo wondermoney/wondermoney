@@ -70,13 +70,14 @@ const budgetIncomeFields = z.object({
 const budgetIncomeSchema = budgetIncomeFields.refine(recurringIncomeNeedsRecurrency, recurringIncomeNeedsRecurrencyError);
 
 /**
- * An income sent to an existing budget: a positive amount in cents at most, in the budget's
- * currency, and the budget's income it replaces, if any.
+ * An income sent to an existing budget: a positive amount in the budget's currency and the budget's
+ * income it replaces, if any. No currency has more than 4 decimals; `addIncomesToBudget` refuses
+ * more than the budget's own has.
  */
 const addedBudgetIncomeSchema = budgetIncomeFields
   .extend({
-    amount: z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { error: budgetCategoryAmountErrorMessage }).multipleOf(0.01, { error: 'Amount must have at most 2 decimals' })
-      .describe('The income\'s monthly equivalent in the budget\'s currency, positive and with at most 2 decimals: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
+    amount: z.number().positive().max(MAX_BUDGET_CATEGORY_AMOUNT, { error: budgetCategoryAmountErrorMessage }).multipleOf(0.0001, { error: 'Amount must have at most 4 decimals' })
+      .describe('The income\'s monthly equivalent in the budget\'s currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income.'),
     replaceIncomeKey: z.number().int().positive().optional()
       .describe('The `budgetTemplateIncomeKey` of the budget\'s income this one replaces: its amount and frequency change and it keeps its name. Without it, the income is added as a new one, whatever its name.'),
   })

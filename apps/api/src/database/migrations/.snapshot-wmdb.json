@@ -8360,7 +8360,7 @@
       "columns": {
         "amount": {
           "name": "amount",
-          "type": "numeric(18,2)",
+          "type": "numeric(18,4)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -8368,7 +8368,7 @@
           "unique": false,
           "length": null,
           "precision": 18,
-          "scale": 2,
+          "scale": 4,
           "default": "0",
           "comment": null,
           "collation": null,

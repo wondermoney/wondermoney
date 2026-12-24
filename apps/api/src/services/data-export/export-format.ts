@@ -127,13 +127,16 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * currency came from, `stated` (by the person, the file or the bank), `exact` or `estimated` (worked
  * out, the latter at a rate too old for its day, so a better one works it out again), or null when
  * not known. A restore of an older export goes by `fxStatus` and the rates it finds.
+ * 1.23 changed no field. `amount` in `data/budget-incomes.json` can have more than two decimals, in a
+ * currency that has them (KWD). In `csv/holdings.csv`, `current_price` has the decimals the market quotes instead
+ * of two, and no number is written with an exponent.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.22';
+export const EXPORT_FORMAT_VERSION = '1.23';
 
 export interface ExportManifest {
   appVersion: string;

@@ -74,6 +74,21 @@ describe('portfolio currency utils', () => {
     });
   });
 
+  it.each([
+    { conversionRate: 1, expected: 0.000012, price: 0.000012, what: 'a coin far below a cent' },
+    { conversionRate: 0.943217, expected: 0.00001132, price: 0.000012, what: 'a converted coin, to four significant digits' },
+    { conversionRate: 0.000061, expected: 0.000305, price: 5, what: 'a small unit of another currency' },
+    { conversionRate: 1, expected: 1.234, price: 1.234, what: 'a quote in thousandths' },
+    { conversionRate: 0.943217, expected: 1.164, price: 1.234, what: 'a converted quote in thousandths' },
+    { conversionRate: 1, expected: 130.25, price: 130.25, what: 'an ordinary quote' },
+    { conversionRate: 0.943217, expected: 122.85, price: 130.25, what: 'a converted ordinary quote, without the rate\'s decimals' },
+    // As floats, 1.1 * 1.1 is 1.2100000000000002 and 0.07 * 1.1 is 0.07700000000000001.
+    { conversionRate: 1.1, expected: 1.21, price: 1.1, what: 'a product floats cannot hold' },
+    { conversionRate: 1.1, expected: 0.077, price: 0.07, what: 'a small product floats cannot hold' },
+  ])('keeps the decimals the market quotes: $what', ({ conversionRate, expected, price }) => {
+    expect(resolveHoldingCurrentMetrics({ assetType: 'Stock', averageBuyPrice: 0, conversionRate, quantity: 1, rawCurrentPrice: price }).currentPrice).toBe(expected);
+  });
+
   it('leaves a holding unvalued when no rate converts its currency, rather than pricing it at 1', () => {
     for (const assetType of ['Stock', 'Cash']) {
       expect(

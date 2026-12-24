@@ -423,6 +423,16 @@ describe('household restore', () => {
       expect(budgets).toEqual([{ period_start_day: 25 }]);
     });
 
+    it('restores a budget income with the third decimal its currency has', async () => {
+      const { owner } = await richHousehold(db.em());
+      await db.em().getConnection().execute('update budget_template_income set amount = 1850.505 where budget_key in (select budget_key from budget where tenant_key = ?)', [owner.tenant.tenantKey]);
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      const incomes = await db.em().getConnection().execute<{ amount: number }[]>('select amount from budget_template_income where budget_key in (select budget_key from budget where tenant_key = ?)', [target.tenant.tenantKey]);
+      expect(incomes).toEqual([{ amount: 1850.505 }]);
+    });
+
     it('restores a personal budget as the restoring member\'s own, a household one as the household\'s, and an older export\'s as household budgets', async () => {
       expect(DATA_FILES.budgets.parse({ currency: 'EUR', description: null, id: 1, memberId: 1, name: 'Old', numAdults: 1, numDependents: 0 })).toMatchObject({ ownerMemberId: null });
 
