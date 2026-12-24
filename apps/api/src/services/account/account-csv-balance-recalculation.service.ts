@@ -88,9 +88,10 @@ class AccountCsvBalanceRecalculationService {
 
   /**
    * An account a bank still syncs: the balance the bank gave already counts every row up to the last one it
-   * sent, so an imported row no newer than that (by day) leaves `account.balance` alone, and the chain
-   * is rebuilt backwards from it, as after a sync. A newer row is one the bank had not counted yet,
-   * and adds its amount. With no synced row at all, the bank's balance stands.
+   * sent, and every row of a day before the one it was read on (`balanceCountsThrough`), so an
+   * imported row no newer than that leaves `account.balance` alone, and the chain is rebuilt
+   * backwards from it, as after a sync. A newer row is one the bank had not counted yet, and adds its
+   * amount. With no synced row at all, the bank's balance stands.
    *
    * On an account moved from GoCardless, the rows up to `legacyBankHistoryThrough` keep the balances
    * recorded then: the days between them and the first new row may be missing some, and a sync leaves
@@ -98,7 +99,8 @@ class AccountCsvBalanceRecalculationService {
    */
   private planLinkedImports(account: Account, existing: Transaction[], imported: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
     const lastSynced = existing.findLast((tx) => isBankSyncedTransaction(tx));
-    const newer = lastSynced ? imported.filter((tx) => dayOf(tx) > dayOf(lastSynced)) : [];
+    const countedThrough = lastSynced && balanceCountsThrough(account, dayOf(lastSynced));
+    const newer = countedThrough ? imported.filter((tx) => dayOf(tx) > countedThrough) : [];
     if (newer.length === imported.length && imported.every((tx) => sortByDateThenKey(existing.at(-1) ?? tx, tx) < 0)) return this.planNewerImports(account, existing, imported);
 
     const added = new Set(imported);
@@ -207,6 +209,17 @@ function openingBalanceOf(transactions: Transaction[]): number | undefined {
   const oldest = [...transactions].sort(sortByDateThenKey)[0];
   if (oldest?.balance == null) return undefined;
   return subtractMoney(oldest.balance, chainAccountAmount(oldest) ?? 0);
+}
+
+/**
+ * The last day whose rows the bank's balance counts: the last synced row's, or the day before the
+ * balance was read when that is later. Rows of the day it was read may have come after it. A balance
+ * derived because the bank gave none (`balanceDerivedAt`) counts the stored rows only.
+ */
+function balanceCountsThrough(account: Account, lastSyncedDay: string): string {
+  if (account.balanceDerivedAt != null || account.refreshedAt == null) return lastSyncedDay;
+  const dayBefore = new Date(account.refreshedAt.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return dayBefore > lastSyncedDay ? dayBefore : lastSyncedDay;
 }
 
 /** The row's UTC day, `YYYY-MM-DD`. */

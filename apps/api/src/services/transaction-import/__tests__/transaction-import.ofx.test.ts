@@ -148,6 +148,20 @@ describe('staged OFX import', () => {
     expect((await storedTransactions()).map((row) => row.merchant)).toEqual(['COFFEE A', 'COFFEE B']);
   });
 
+  it('stages a row in the currency its CURRENCY names, and still knows one imported before that was read', async () => {
+    const ctx = setup();
+    const rows = [trn('-10.00', '20260910', 'FIT-USD', 'HOTEL'), trn('-7.00', '20260911', '', 'TAXI')];
+    const inDollars = rows.map((row) => row.replace('</STMTTRN>', '<CURRENCY><CURRATE>0.92<CURSYM>USD</CURRENCY>\n</STMTTRN>'));
+
+    // Without the aggregate, the rows are what an earlier version stored: euros under the same ids.
+    const before = await stagedOfx(ctx, ofxFile([{ id: '111111111', rows }]));
+    await commitAndRun(ctx, before.session.id);
+    const again = await stagedOfx(ctx, ofxFile([{ id: '111111111', rows: [...inDollars, trn('-3.00', '20260912', 'FIT-NEW', 'CAFE').replace('</STMTTRN>', '<CURRENCY><CURRATE>0.92<CURSYM>USD</CURRENCY>\n</STMTTRN>')] }]));
+
+    expect(again.session.counts).toMatchObject({ duplicate: 2, new: 1 });
+    expect(again.rows.items.map((row) => row.normalized?.currency)).toEqual(['USD', 'USD', 'USD']);
+  });
+
   it('marks a re-imported empty-FITID row as a duplicate through its fingerprint', async () => {
     const ctx = setup();
     const file = ofxFile([{ id: '111111111', rows: [trn('-5.00', '20260912', '', 'CAFE SEM ID')] }]);

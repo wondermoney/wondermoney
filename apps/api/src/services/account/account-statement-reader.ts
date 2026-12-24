@@ -419,6 +419,21 @@ function placeCombinedColumn(grid: StatementGrid, headerRowIndex: number, column
   columns.amount = index;
 }
 
+/**
+ * Makes a lone debit or credit column that holds both signs the signed amount when the balance beside
+ * it moves by those signs: "-10,00" out, then an unsigned "1.500,00" in. With no balance to say so,
+ * an unsigned amount stays what the column is named for.
+ */
+function placeSignedLoneColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, profiles: StatementColumnProfile[], language?: string) {
+  const index = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
+  const negativeShare = profiles[index ?? -1]?.negativeShare ?? 0;
+  if (index === undefined || columns.balance === undefined || negativeShare === 0 || negativeShare === 1) return;
+  if (runningBalancePair(dataRows(grid, headerRowIndex), index, columns.balance, language)?.amount !== index) return;
+  delete columns.debit;
+  delete columns.credit;
+  columns.amount = index;
+}
+
 /** Whether a column holds only debit and credit markers ("D"/"C"). */
 const isMarkerColumn = (profile: StatementColumnProfile | undefined) => profile?.distinctValues?.every((value) => directionOf(value) !== undefined) ?? false;
 
@@ -494,6 +509,7 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
   const direction = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
   placeCombinedColumn(grid, headerRowIndex, columns, direction !== undefined);
+  placeSignedLoneColumn(grid, headerRowIndex, columns, profiles, language);
   if (direction && columns.amount !== undefined) columns.direction = direction.index;
   return columns;
 }
