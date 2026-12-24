@@ -132,6 +132,48 @@ test("splits an expense whose new amount was typed without its sign", async () =
   expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-30", "-20"]);
 });
 
+test("saves a sum in the decimals of the transaction's currency, and splits that", async () => {
+  const yen = { code: "JPY" as const };
+  renderEditor({
+    ...transaction,
+    accountKey: { ...transaction.accountKey, currencyKey: yen },
+    settlementCurrencyKey: yen,
+  });
+  const user = userEvent.setup();
+  const amount = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+  await user.clear(amount);
+  await user.type(amount, "200/3");
+  expect(screen.getByText("= 67")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  expect(amount.value).toBe("67");
+  const line = (number: number) => screen.getByRole<HTMLInputElement>("textbox", { name: `Amount for line ${number}` });
+  await user.clear(line(1));
+  await user.type(line(1), "100/3");
+  await user.type(line(2), "34");
+  expect(line(1).value).toBe("33");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(state.split).toHaveBeenCalledOnce());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -67 });
+  expect(state.split.mock.calls[0]?.[0].lines.map((entry: { amount: string }) => entry.amount)).toEqual(["-33", "-34"]);
+});
+
+test("saves a sum typed as what the account was charged in the account's decimals", async () => {
+  renderEditor({
+    ...transaction,
+    accountKey: { ...transaction.accountKey, currencyKey: { code: "JPY" } },
+    appuserSettlementAmount: null,
+    fxStatus: "missing",
+  });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in JPY" }), "100/3");
+  expect(screen.getByText("= 33")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -33, settlementCurrency: "JPY" }),
+  );
+});
+
 test("leaves an amount alone that was not typed over", async () => {
   renderEditor({ ...transaction, settlementAmount: 75, editedSettlementAmount: 75, uneditedSettlementAmount: -100 });
   const user = userEvent.setup();

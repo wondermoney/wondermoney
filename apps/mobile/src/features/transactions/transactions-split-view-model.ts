@@ -118,7 +118,7 @@ export function parseSplitLineAmount(input: string, totalUnits: bigint, locale: 
   if (text === '') return { units: null, error: null }
 
   const percent = /^(.*?)\s*%$/.exec(text)
-  const parsed = parseAmountInput(percent ? percent[1]! : text, locale)
+  const parsed = percent ? parseAmountInput(percent[1]!, locale, null) : parseAmountInput(text, locale, currency)
   if (parsed === null) return { units: null, error: 'invalid' }
 
   let magnitude: bigint | null
@@ -138,7 +138,7 @@ export function parseSplitLineAmount(input: string, totalUnits: bigint, locale: 
 /** A line typed as a percentage, in units (25% is 250000); null when it is anything else. */
 function parsePercentage(input: string, locale: string): bigint | null {
   const percent = /^(.*?)\s*%$/.exec(input.trim())
-  const parsed = percent ? parseAmountInput(percent[1]!, locale) : null
+  const parsed = percent ? parseAmountInput(percent[1]!, locale, null) : null
   return parsed === null ? null : decimalToUnits(parsed.replace(/^-/, ''))
 }
 

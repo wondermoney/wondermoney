@@ -1,6 +1,6 @@
 import { evaluateAmountExpression } from "@wondermoney/shared/amount-expression";
 import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
-import { parseDecimal } from "@wondermoney/shared/decimal";
+import { numberToPlainDecimal, parseDecimal } from "@wondermoney/shared/decimal";
 
 import { formatWireDecimalInput } from "@/lib/utils/number";
 
@@ -117,12 +117,12 @@ function roundToStep(units: bigint, step: bigint): bigint {
 }
 
 /**
- * An arithmetic expression ("12.40+3.15") as a canonical decimal string, or null. The shared
- * evaluator rounds to cents, which is what a split line is counted in.
+ * An arithmetic expression ("12.40+3.15") as a canonical decimal string in `currency`'s decimals,
+ * or null.
  */
-function expressionAsDecimal(input: string, locale: string): string | null {
-  const value = evaluateAmountExpression(input, locale);
-  return value === null ? null : value.toFixed(2);
+function expressionAsDecimal(input: string, locale: string, currency: string): string | null {
+  const value = evaluateAmountExpression(input, locale, currency);
+  return value === null ? null : numberToPlainDecimal(value);
 }
 
 /**
@@ -141,7 +141,7 @@ export function parseSplitLineAmount(
   const percent = /^(.*?)\s*%$/.exec(text);
   const parsed =
     parseDecimal(percent ? percent[1] : text, { locale }) ??
-    (percent ? null : expressionAsDecimal(text, locale));
+    (percent ? null : expressionAsDecimal(text, locale, currency));
   if (parsed === null) return { units: null, error: "invalid" };
 
   let magnitude: bigint | null;

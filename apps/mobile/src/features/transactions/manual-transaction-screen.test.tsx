@@ -157,6 +157,22 @@ describe('manual transaction screen', () => {
     view.unmount()
   })
 
+  it.each([['JPY', 88, '33'], ['KWD', 90, '33.333']])('records a sum typed before %s was chosen in its decimals', async (code, currencyKey, expected) => {
+    const submit = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onSubmit: submit, currencies: [...baseProps.currencies, { currencyKey, code, description: null }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await fillAmount(view, '100/3')
+    await fireEvent(view.getByLabelText('Settlement amount'), 'blur')
+    expect(view.getByLabelText('Settlement amount').props.value).toBe('33.33')
+    await choose(view, 'Settlement currency', new RegExp(code))
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(expected)
+    await choose(view, 'Existing merchant', 'Cafe')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ settlementAmount: expected, settlementCurrencyId: String(currencyKey) }) }))
+    view.unmount()
+  })
+
   it('tags a new transaction, creating a tag inline, and shows the tags in the review', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const onCreateTag = jest.fn().mockResolvedValue({ tag: { tagKey: 12, name: 'Holiday', color: '#94a3b8' } })

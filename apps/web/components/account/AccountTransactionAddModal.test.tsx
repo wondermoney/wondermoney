@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => {
   const euro = { code: "EUR", currencyKey: 151, description: "Euro" };
   const dollar = { code: "USD", currencyKey: 150, description: "US Dollar" };
   const pound = { code: "GBP", currencyKey: 47, description: "Pound" };
+  const yen = { code: "JPY", currencyKey: 88, description: "Yen" };
   return {
     accounts: {
       accounts: [
@@ -45,7 +46,7 @@ const mocks = vi.hoisted(() => {
     },
     configs: {
       categories: [],
-      currencies: [euro, dollar, pound],
+      currencies: [euro, dollar, pound, yen],
       transactionTypes: [{ name: "EXPENSE", transactionTypeKey: 1 }],
     },
     merchants: {
@@ -297,6 +298,23 @@ test("asks what the account was charged when no rate gives it, and sends that wi
   assert.equal(body.originalAmount, "50");
   assert.equal(body.originalCurrencyId, "150");
   assert.ok(!("chargedAmount" in body));
+});
+
+test("a sum typed before the currency was picked is saved in that currency's decimals", async () => {
+  const { user } = renderPage();
+  mocks.api.post.mockResolvedValue(receipt());
+  await scan(user);
+  await pickType(user);
+  await user.clear(amountField()!);
+  await user.type(amountField()!, "100/3");
+  screen.getByText("= 33.33");
+
+  await pick(user, "USD", /^JPY/);
+  await waitFor(() => assert.equal(amountField()?.value, "33"));
+
+  const body = await submitReceipt(user);
+  assert.equal(body.settlementAmount, "33");
+  assert.equal(body.settlementCurrencyId, "88");
 });
 
 test("stops asking for the amount charged once the amount is in the account's currency", async () => {

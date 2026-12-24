@@ -59,6 +59,14 @@ import { TransactionTemplatesMenu } from "./TransactionTemplatesMenu";
 const receiptDate = (value: Date | string) =>
   transactionDisplayDate(new Date(value).toISOString().slice(0, 10));
 
+const currencyCodeOf = (
+  currencies: { code: string; currencyKey: number }[] | undefined,
+  currencyId: string | undefined,
+) =>
+  currencies?.find(
+    (currency) => currency.currencyKey.toString() === currencyId,
+  )?.code;
+
 interface AccountTransactionAddFormProps {
   accounts: Account[];
   /** The currencies no exchange rate joins, once the server has said so: ask what was charged. */
@@ -75,9 +83,21 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
 }) => {
   const t = useTranslations();
   const locale = useLocale();
+  const { data: configsData, isLoading: isLoadingConfigs } = useConfigs();
+  const { data: accountsData, isLoading: isLoadingAccountsData } =
+    useAccounts();
+  const selectableAccounts = accountsData?.accounts ?? accounts;
+  const currencies = configsData?.currencies;
   const formSchema = useMemo(
-    () => createTransactionFormSchema(t, locale),
-    [t, locale],
+    () =>
+      createTransactionFormSchema(t, locale, {
+        ofAccount: (accountId) =>
+          selectableAccounts.find(
+            (account) => account.accountKey.toString() === accountId,
+          )?.currencyKey.code,
+        ofCurrency: (currencyId) => currencyCodeOf(currencies, currencyId),
+      }),
+    [t, locale, selectableAccounts, currencies],
   );
   const defaultAccountId =
     accounts.length === 1 ? accounts[0].accountKey.toString() : "";
@@ -155,9 +175,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     return () => window.clearTimeout(timeout);
   }, [merchantSearch]);
 
-  const { data: configsData, isLoading: isLoadingConfigs } = useConfigs();
-  const { data: accountsData, isLoading: isLoadingAccountsData } =
-    useAccounts();
   const {
     data: transactionMerchantsData,
     isLoading: isLoadingTransactionMerchants,
@@ -166,7 +183,6 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     search: debouncedMerchantSearch || undefined,
   });
 
-  const selectableAccounts = accountsData?.accounts ?? accounts;
   const accountsOptions = selectableAccounts.map((account) => ({
     label: account.accountName ?? t("unknown"),
     value: account.accountKey.toString(),
@@ -304,9 +320,8 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   const chargedCurrency =
     chargeRequired &&
     accountCurrency?.code === chargeRequired.accountCurrency &&
-    configsData?.currencies.find(
-      (currency) => currency.currencyKey.toString() === selectedCurrency,
-    )?.code === chargeRequired.transactionCurrency
+    currencyCodeOf(currencies, selectedCurrency) ===
+      chargeRequired.transactionCurrency
       ? accountCurrency
       : undefined;
 
@@ -464,6 +479,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                   min="0"
                   {...field}
                   onEvaluated={field.onChange}
+                  amountCurrency={currencyCodeOf(currencies, selectedCurrency)}
                   currencySlot={
                     <ComboBoxForm
                       triggerClassName={CURRENCY_TRIGGER_CLASS}
@@ -509,6 +525,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                     autoFocus
                     {...field}
                     onEvaluated={field.onChange}
+                    amountCurrency={chargedCurrency.code}
                   />
                 </FormControl>
                 <FormDescription className="mt-2">
@@ -607,6 +624,10 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                           min="0"
                           {...field}
                           onEvaluated={field.onChange}
+                          amountCurrency={currencyCodeOf(
+                            currencies,
+                            selectedOriginalCurrency,
+                          )}
                           currencySlot={
                             <ComboBoxForm
                               triggerClassName={CURRENCY_TRIGGER_CLASS}

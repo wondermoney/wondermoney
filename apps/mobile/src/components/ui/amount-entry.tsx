@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
@@ -19,7 +19,9 @@ import { usePalette } from '@/theme/use-palette'
  *
  * With `allowExpressions` the field also takes a small arithmetic expression
  * ("12,40+3,15"), the keyboard offers the operators, and leaving the field
- * settles it to its result. A plain number behaves exactly as before.
+ * settles it to its result, in the decimals of `currency`. When the currency
+ * changes while the field still holds that result, the sum is worked out again.
+ * A plain number behaves exactly as before.
  */
 export function AmountEntry({
   value,
@@ -55,12 +57,25 @@ export function AmountEntry({
   const ref = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
   const symbol = currency ? currencySymbol(currency, locale) : null
-  const expressionResult = allowExpressions ? amountExpressionResult(value, locale) : null
+  const expressionResult = allowExpressions ? amountExpressionResult(value, locale, currency) : null
   const hint = expressionResult === null ? null : formatNumberInput(expressionResult, locale)
+  // The sum behind the figure in the field, until something else is typed.
+  const settledSum = useRef<{ sum: string; figure: string } | null>(null)
   const settle = () => {
-    if (expressionResult === null) return
-    onChangeText(formatNumberInput(expressionResult, locale))
+    if (hint === null) return
+    settledSum.current = { sum: value, figure: hint }
+    onChangeText(hint)
   }
+  useEffect(() => {
+    const settled = settledSum.current
+    if (!settled || value !== settled.figure) return
+    const again = amountExpressionResult(settled.sum, locale, currency)
+    if (again === null) return
+    const figure = formatNumberInput(again, locale)
+    if (figure === settled.figure) return
+    settledSum.current = { sum: settled.sum, figure }
+    onChangeText(figure)
+  }, [currency, locale, onChangeText, value])
   const symbolText = symbol ? (
     <Text accessible={false} style={styles.symbol} tone="muted" variant="display">
       {symbol.text}
@@ -88,13 +103,14 @@ export function AmountEntry({
             setFocused(false)
             settle()
           }}
-          onChangeText={(text) =>
+          onChangeText={(text) => {
+            settledSum.current = null
             onChangeText(
               allowExpressions
                 ? text.replace(/[^\d.,+\-*/() ]/g, '')
                 : text.replace(/[^\d.,]/g, ''),
             )
-          }
+          }}
           onFocus={() => setFocused(true)}
           placeholder="0"
           placeholderTextColor={palette.mutedForeground}

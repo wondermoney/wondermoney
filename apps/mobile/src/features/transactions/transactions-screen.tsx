@@ -403,7 +403,8 @@ function TransactionsContent({
     setDescriptionDraft('')
   }, [])
   // Read in the app's language ("-1.234,56" in pt and es) and sent as a dot decimal.
-  const amountWire = parseAmountInput(amountDraft, locale)
+  const editedRow = editingAmountId === null ? undefined : loaded.find((item) => item.id === editingAmountId)
+  const amountWire = parseAmountInput(amountDraft, locale, editedRow && editedCurrency(editedRow))
   const saveEditAmount = useCallback((item: TransactionViewModel) => {
     const amountMissing = (item.settlementAmount === null || item.chargedCurrency !== null) && amountDraft.trim() === ''
     if (!onEditAmount || (!amountMissing && amountWire === null) || (item.dateEditable && !dateDraft)) return
@@ -1308,6 +1309,9 @@ function DeleteConfirmation({ confirmation, pending, palette, onCancel, onConfir
   )
 }
 
+/** The currency an edited amount is typed in: the account's when it asks what the account was charged. */
+const editedCurrency = (item: TransactionViewModel) => item.chargedCurrency ?? item.settlementCurrency
+
 const isSelectable = (transaction: TransactionViewModel) => !transaction.synthetic && Number.isSafeInteger(transaction.id) && transaction.id > 0
 
 type TransactionRowProps = Readonly<{
@@ -1414,7 +1418,7 @@ const TransactionRow = memo(function TransactionRow({
   // The quiet "= 15,55" under the amount while the draft is an expression.
   const amountExpressionHint = editing
     ? (() => {
-        const result = amountExpressionResult(editing.amountDraft, locale)
+        const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(item))
         return result === null ? null : `= ${formatNumberInput(result, locale)}`
       })()
     : null
@@ -1605,7 +1609,7 @@ const TransactionRow = memo(function TransactionRow({
                 label={item.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: item.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
                 onBlur={() => {
-                  const result = amountExpressionResult(editing.amountDraft, locale)
+                  const result = amountExpressionResult(editing.amountDraft, locale, editedCurrency(item))
                   if (result !== null) editing.onAmountChange(formatNumberInput(result, locale))
                 }}
                 onChangeText={editing.onAmountChange}

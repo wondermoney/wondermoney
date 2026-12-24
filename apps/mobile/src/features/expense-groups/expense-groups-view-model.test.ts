@@ -180,14 +180,18 @@ describe('settlements', () => {
   })
 
   it('reads the amount, capped by what is left on a linked transaction', () => {
-    expect(readSettlementAmount('20,50', 'pt-PT')).toEqual({ units: units('20.5'), error: null })
-    expect(readSettlementAmount('', 'en')).toEqual({ units: null, error: null })
-    expect(readSettlementAmount('25%', 'en')).toEqual({ units: null, error: 'invalid' })
-    expect(readSettlementAmount('-25', 'en')).toEqual({ units: null, error: 'invalid' })
-    expect(readSettlementAmount('(25)', 'en')).toEqual({ units: null, error: 'invalid' })
-    expect(readSettlementAmount('0', 'en').error).toBe('zero')
-    expect(readSettlementAmount('1.00001', 'en').error).toBe('too-precise')
-    expect(readSettlementAmount('25', 'en', units('20'))).toEqual({ units: units('25'), error: 'over' })
+    expect(readSettlementAmount('20,50', 'pt-PT', 'EUR')).toEqual({ units: units('20.5'), error: null })
+    expect(readSettlementAmount('', 'en', 'EUR')).toEqual({ units: null, error: null })
+    expect(readSettlementAmount('25%', 'en', 'EUR')).toEqual({ units: null, error: 'invalid' })
+    expect(readSettlementAmount('-25', 'en', 'EUR')).toEqual({ units: null, error: 'invalid' })
+    expect(readSettlementAmount('(25)', 'en', 'EUR')).toEqual({ units: null, error: 'invalid' })
+    for (const [currency, expected] of [['EUR', '33.33'], ['JPY', '33'], ['KWD', '33.333']] as const) {
+      expect(readSettlementAmount('100/3', 'en', currency)).toEqual({ units: units(expected), error: null })
+      expect(previewShares('amounts', units('100'), people('100/3', '1'), 'en', currency).lines[0]?.units).toBe(units(expected))
+    }
+    expect(readSettlementAmount('0', 'en', 'EUR').error).toBe('zero')
+    expect(readSettlementAmount('1.00001', 'en', 'EUR').error).toBe('too-precise')
+    expect(readSettlementAmount('25', 'en', 'EUR', units('20'))).toEqual({ units: units('25'), error: 'over' })
   })
 })
 

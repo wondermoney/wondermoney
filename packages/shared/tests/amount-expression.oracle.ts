@@ -1,11 +1,13 @@
 /**
  * This oracle owns the number an amount field gets from a typed expression: the value
- * `evaluateAmountExpression(text, locale)` returns, or `null` when the text is not a usable
- * amount. It owns `lib/amount-expression/index.ts#evaluateAmountExpression`.
+ * `evaluateAmountExpression(text, locale, currency)` returns, or `null` when the text is not a
+ * usable amount. It owns `lib/amount-expression/index.ts#evaluateAmountExpression`.
  *
  * ```ts
  * evaluateAmountExpression('12.40+3.15', 'en')        // → 15.55
  * evaluateAmountExpression('-33,35/2', 'pt-PT')       // → -16.68: exact, then rounded once, half away from zero
+ * evaluateAmountExpression('100/3', 'en', 'JPY')      // → 33: a yen has no decimals (a dinar has three: 33.333)
+ * evaluateAmountExpression('10/3*3', 'en', 'JPY')     // → 10: only the result is rounded, not 10/3
  * evaluateAmountExpression('1 234,56 € + 0,44', 'fr') // → 1235: each operand read with the locale's rules
  * evaluateAmountExpression('1/(0.1+0.2-0.3)', 'en')   // → null: divides by exactly zero
  * evaluateAmountExpression('€-5+1', 'en')             // → null
@@ -18,20 +20,23 @@
  * because 1.005 is stored a hair below itself.
  *
  * Three parts decide every answer. The exact value is the expression evaluated over
- * fractions, never over floats, so 0.1+0.2-0.3 is zero. The cent rounding happens once,
- * at the end, half away from zero. The operand reading gives each number the value the
+ * fractions, never over floats, so 0.1+0.2-0.3 is zero. The rounding happens once, at the
+ * end, half away from zero, to the smallest amount the field's currency has: a cent, a whole
+ * yen, a fils. The operand reading gives each number the value the
  * plain-amount reader gives it in that locale.
  *
  * The laws:
  *
  * - Exact value, rounded once. For every expression of numbers, `+ - * /`, parentheses and
- *   unary signs, up to 64 characters after trimming and with no division by zero, the
- *   result is the expression's exact decimal value rounded once to cents, half away from
- *   zero, as the JS number nearest those cents, and never -0. The module says "12.40+3.15"
- *   is 15.55 and that "the result is a number rounded to cents". Decision by nip10 (GitHub
- *   nip10), 2026-12-04: amounts are computed exactly, without floats, and rounded once, half
- *   away from zero. A caller who breaks this saves a cent off, or a different cent for an
- *   expense than for the same income.
+ *   unary signs, up to 64 characters after trimming and with no division by zero, and for
+ *   every currency, the result is the expression's exact decimal value rounded once, half
+ *   away from zero, to the decimals of the field's currency, two when it is unknown, as the
+ *   JS number nearest that amount, and never -0. The module says "12.40+3.15" is 15.55.
+ *   Decision by nip10 (GitHub nip10), 2026-12-04: amounts are computed exactly, without
+ *   floats, and rounded once, half away from zero. Decision by nip10 (GitHub nip10),
+ *   2026-12-24: a typed sum rounds once, to the decimals of the field's currency, two when it
+ *   is unknown. A caller who breaks this saves a cent off, a different cent for an expense
+ *   than for the same income, or a third of a yen that no one can pay.
  * - Operands read like plain amounts. For every locale and every operand written in that
  *   locale's own convention (its decimal separator; spaces, no-break spaces, apostrophes or
  *   its group separator between thousands; a currency symbol or ISO code on either side;
@@ -50,16 +55,21 @@
  *   `null`.
  *
  * The model evaluates the generated expression tree over BigInt fractions and rounds the
- * cents itself, so it never reads production or a float. Histories print the tree as text:
+ * result itself, by its own list of the ISO 4217 currencies that don't have two decimals, so
+ * it never reads production or a float. Histories print the tree as text:
  * in plain digits for the first law, in a locale's own style for the second (with groups,
  * currency, no-break spaces and U+2212), damaged in one named way for the third, and as
  * arbitrary strings with lone surrogates and invalid locale tags, and values that are not
  * strings, for the fourth. Constructed
- * histories reach the half cent on both signs, including division by a negative number, a value
+ * histories reach the half cent on both signs, including division by a negative number, half the
+ * smallest amount of a currency with no, three or four decimals, a quotient that only comes out
+ * right when it is not rounded on the way, a currency that is missing or unknown, a value
  * a hair from a half cent, a negative value that rounds to zero, exactly 64 characters, trillions,
  * and each refusal. The driver records the return value, whether it is -0, and any thrown error.
  *
- * Limits. Inside an expression, parentheses group: `(12.50)*2` is 25, while a field
+ * Limits. A field that holds one plain number keeps it as typed: the plain-amount reader takes
+ * it before this function runs, so a yen field still accepts `12.5`. Currency codes are upper
+ * case, as the app stores them. Inside an expression, parentheses group: `(12.50)*2` is 25, while a field
  * holding only `(12.50)` is read as -12.50 by the plain-amount reader before this function
  * runs. A currency symbol directly before a sign (`€-5+1`) is refused. Operands are written
  * in the locale's own convention; reading another convention (`1.000` in `en`) and the
@@ -153,7 +163,7 @@ function firstNum(node: Node): Num {
 }
 
 // ---------------------------------------------------------------------------------------
-// The model: exact fractions and one cent rounding.
+// The model: exact fractions and one rounding, to the currency's smallest amount.
 // ---------------------------------------------------------------------------------------
 
 type Ratio = { n: bigint; d: bigint };
@@ -161,7 +171,22 @@ const B0 = BigInt(0);
 const B1 = BigInt(1);
 const B2 = BigInt(2);
 const B10 = BigInt(10);
-const B100 = BigInt(100);
+
+/**
+ * ISO 4217's minor units, for the currencies that don't have two. The model's own list: a
+ * currency missing from production's is a wrong amount here.
+ */
+const MINOR_UNITS: Readonly<Record<string, number>> = {
+  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0, RWF: 0, UGX: 0, UYI: 0,
+  VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+  CLF: 4, UYW: 4,
+};
+type Currency = string | null | undefined;
+const TWO_DECIMALS = ['EUR', 'USD', 'HUF', 'COP'] as const;
+/** No currency chosen yet, none known, and a code no list has. */
+const UNKNOWN: readonly Currency[] = [undefined, null, '', 'NOTACODE'];
+const decimalsOf = (currency: Currency) => MINOR_UNITS[currency ?? ''] ?? 2;
 
 const abs = (x: bigint) => (x < B0 ? -x : x);
 function gcd(a: bigint, b: bigint): bigint {
@@ -202,27 +227,48 @@ function exact(node: Node): Ratio | 'divides by zero' {
   }
 }
 
-/** Cents, rounded once, half away from zero (the decision of 2026-12-04). */
-function cents(x: Ratio): bigint {
-  const rounded = (abs(x.n) * B100 * B2 + x.d) / (B2 * x.d); // floor(|x| * 100 + 1/2)
+/** The smallest amounts in a value, rounded once, half away from zero (the decision of 2026-12-04). */
+function smallest(x: Ratio, decimals: number): bigint {
+  const rounded = (abs(x.n) * B10 ** BigInt(decimals) * B2 + x.d) / (B2 * x.d); // floor(|x| * scale + 1/2)
   return x.n < B0 ? -rounded : rounded;
 }
 
-/** The JS number nearest a whole number of cents, and 0 (not -0) for zero cents. */
-function centsToNumber(c: bigint): number {
-  if (c === B0) return 0;
-  const a = abs(c);
-  return Number(`${c < B0 ? '-' : ''}${a / B100}.${String(a % B100).padStart(2, '0')}`);
+/** The JS number nearest a whole number of smallest amounts, and 0 (not -0) for none. */
+function smallestToNumber(count: bigint, decimals: number): number {
+  if (count === B0) return 0;
+  const digits = String(abs(count)).padStart(decimals + 1, '0');
+  const at = digits.length - decimals;
+  return Number(`${count < B0 ? '-' : ''}${digits.slice(0, at)}.${digits.slice(at)}`);
 }
 
-/** Within 10^-12 of a half cent, but not on it: where a double's error decides the cent. */
-function nearHalfCent(x: Ratio): boolean {
-  const scaled = abs(x.n) * B100; // |x| * 100 = scaled / d
+/** Within 10^-12 of half a smallest amount, but not on it: where a double's error decides. */
+function nearHalf(x: Ratio, decimals: number): boolean {
+  const scaled = abs(x.n) * B10 ** BigInt(decimals); // |x| * scale = scaled / d
   const whole = scaled / x.d;
-  const offset = B2 * scaled - (B2 * whole + B1) * x.d; // 2d * (|x|*100 - whole - 1/2)
+  const offset = B2 * scaled - (B2 * whole + B1) * x.d; // 2d * (|x| * scale - whole - 1/2)
   return offset !== B0 && abs(offset) * B10 ** BigInt(12) < B2 * x.d;
 }
-const onHalfCent = (x: Ratio) => (B2 * abs(x.n) * B100) % x.d === B0 && (abs(x.n) * B100) % x.d !== B0;
+const onHalf = (x: Ratio, decimals: number) => {
+  const scaled = abs(x.n) * B10 ** BigInt(decimals);
+  return (B2 * scaled) % x.d === B0 && scaled % x.d !== B0;
+};
+
+/** The same tree with every division rounded on the way, as a calculator that shows yen would. */
+function roundedOnTheWay(node: Node, decimals: number): Ratio | 'divides by zero' {
+  if (node.kind === 'num') return numValue(node);
+  if (node.kind !== 'bin') {
+    const v = roundedOnTheWay(node.arg, decimals);
+    return v === 'divides by zero' || node.kind === 'paren' || node.sign === '+' ? v : ratio(-v.n, v.d);
+  }
+  const a = roundedOnTheWay(node.left, decimals);
+  const b = roundedOnTheWay(node.right, decimals);
+  if (a === 'divides by zero' || b === 'divides by zero') return 'divides by zero';
+  if (node.op === '+') return ratio(a.n * b.d + b.n * a.d, a.d * b.d);
+  if (node.op === '-') return ratio(a.n * b.d - b.n * a.d, a.d * b.d);
+  if (node.op === '*') return ratio(a.n * b.n, a.d * b.d);
+  if (b.n === B0) return 'divides by zero';
+  return ratio(smallest(ratio(a.n * b.d, a.d * b.n), decimals), B10 ** BigInt(decimals));
+}
 
 // ---------------------------------------------------------------------------------------
 // Printing a tree as the text someone types.
@@ -323,9 +369,9 @@ type Outcome =
   | { returned: string } // any other type
   | { threw: string };
 
-function call(text: string, locale: string): Outcome {
+function call(text: string, locale: string, currency?: Currency): Outcome {
   try {
-    const result: unknown = evaluateAmountExpression(text, locale);
+    const result: unknown = evaluateAmountExpression(text, locale, currency);
     if (result === null) return { returned: 'null' };
     if (typeof result === 'number') return { returned: 'number', value: result, negativeZero: Object.is(result, -0) };
     return { returned: typeof result };
@@ -345,11 +391,16 @@ const amount = (value: number): Outcome => ({ returned: 'number', value, negativ
 
 const EXACT = 'exact value, rounded once';
 
-type ValueHistory = { tree: Node; padStart: number; padEnd: number };
-type ValuePlan = { tree: Node; text: string };
+type ValueHistory = { tree: Node; currency: Currency; padStart: number; padEnd: number };
+type ValuePlan = { tree: Node; currency: Currency; text: string };
 
 const valueHistory: fc.Arbitrary<ValueHistory> = fc.record({
   tree: nodeArb,
+  currency: fc.oneof(
+    fc.constantFrom<Currency>(...TWO_DECIMALS),
+    fc.constantFrom<Currency>(...UNKNOWN),
+    fc.constantFrom<Currency>(...Object.keys(MINOR_UNITS))
+  ),
   padStart: fc.nat(3),
   padEnd: fc.nat(3),
 });
@@ -371,15 +422,31 @@ function halfCentDividend(base: Num): Num {
   return num(base.int % 100_000, oddCents);
 }
 
+/** The base's currency where it counts in cents, known or not; else the euro. */
+const inCents = (g: ValueHistory): ValueHistory => ({ ...g, currency: decimalsOf(g.currency) === 2 ? g.currency : 'EUR' });
+
+/** The currencies that don't count in cents, by what half of their smallest amount is called here. */
+const HALVES = [
+  { half: 'half a yen', decimals: 0, currency: 'JPY' },
+  { half: 'half a fils', decimals: 3, currency: 'KWD' },
+  { half: 'half a ten-thousandth', decimals: 4, currency: 'CLF' },
+] as const;
+
+/** An odd number of `decimals`-decimal smallest amounts, which halved is exactly half of one. */
+function oddSmallest(base: Num, decimals: number): Num {
+  const odd = (base.int % 50) * 2 + 1;
+  return decimals === 0 ? num(odd) : num(base.int % 1000, String(odd).padStart(decimals, '0'));
+}
+
 oracleProperty<ValueHistory, Outcome, ValuePlan>({
   id: 'amount-expression: exact value, rounded once',
   law: {
     statement:
-      'For every expression of numbers, + - * /, parentheses and unary signs, up to 64 characters after trimming and with no division by zero, evaluateAmountExpression returns the exact decimal value rounded once to cents, half away from zero, as the JS number nearest those cents, and never -0.',
+      'For every expression of numbers, + - * /, parentheses and unary signs, up to 64 characters after trimming and with no division by zero, and for every currency, evaluateAmountExpression returns the exact decimal value rounded once, half away from zero, to the decimals of the field\'s currency, two when it is unknown, as the JS number nearest that amount, and never -0.',
     authority:
-      'lib/amount-expression/index.ts module comment ("12.40+3.15" is 15.55; the grammar; "the result is a number rounded to cents"); roundToCents\' "-0 normalised to 0". Decision by nip10 (GitHub nip10), 2026-12-04: amounts are computed exactly, without floats, and rounded once to cents, half away from zero.',
+      'lib/amount-expression/index.ts module comment ("12.40+3.15" is 15.55; the grammar). Decision by nip10 (GitHub nip10), 2026-12-04: amounts are computed exactly, without floats, and rounded once, half away from zero. Decision by nip10 (GitHub nip10), 2026-12-24: a typed sum rounds once, to the decimals of the field\'s currency, two when it is unknown. ISO 4217 for the decimals of each currency.',
     limits:
-      'Operands are plain en digits here; the locale forms are the next law. Parentheses group. Division by an exactly-zero divisor and texts over 64 characters are the refusals law.',
+      'Operands are plain en digits here; the locale forms are the next law. Currency codes are upper case. A field holding one plain number keeps it as typed and does not ask this function. Parentheses group. Division by an exactly-zero divisor and texts over 64 characters are the refusals law.',
   },
   owns: ['lib/amount-expression/index.ts#evaluateAmountExpression'],
   // Guard the parser's short paths as well as the returned amount.
@@ -398,28 +465,33 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
       'exactly 64 characters',
       'trillions',
       'exactly zero',
+      ...HALVES.flatMap(({ half }) => [`${half}, income`, `${half}, expense`]),
+      'rounding on the way changes the result',
+      'no currency',
+      'unknown currency',
+      'a fraction of a yen',
     ],
     measured: ['division', 'unary sign', 'parentheses', 'spaced operator', 'surrounding spaces'],
     constructed: [
       {
         name: 'half cent, income',
         enters: ['half cent, income'],
-        build: (g): ValueHistory => ({ ...g, tree: bin('/', halfCentDividend(firstNum(g.tree)), num(2)) }),
+        build: (g): ValueHistory => ({ ...inCents(g), tree: bin('/', halfCentDividend(firstNum(g.tree)), num(2)) }),
       },
       {
         name: 'half cent, expense',
         enters: ['half cent, expense'],
-        build: (g): ValueHistory => ({ ...g, tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), num(2)) }),
+        build: (g): ValueHistory => ({ ...inCents(g), tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), num(2)) }),
       },
       {
         name: 'half cent, negative divisor, income',
         enters: ['half cent, negative divisor, income'],
-        build: (g): ValueHistory => ({ ...g, tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), unary('-', num(2))) }),
+        build: (g): ValueHistory => ({ ...inCents(g), tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), unary('-', num(2))) }),
       },
       {
         name: 'half cent, negative divisor, expense',
         enters: ['half cent, negative divisor, expense'],
-        build: (g): ValueHistory => ({ ...g, tree: bin('/', halfCentDividend(firstNum(g.tree)), unary('-', num(2))) }),
+        build: (g): ValueHistory => ({ ...inCents(g), tree: bin('/', halfCentDividend(firstNum(g.tree)), unary('-', num(2))) }),
       },
       {
         name: 'a hair from a half cent',
@@ -429,14 +501,14 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
           const base = firstNum(g.tree);
           const cent = String(base.int % 100).padStart(2, '0');
           const frac = base.int % 2 === 0 ? `${cent}5${'0'.repeat(12)}1` : `${cent}4${'9'.repeat(13)}`;
-          return { ...g, tree: bin('+', num(base.int % 1000, frac), num(0)) };
+          return { ...inCents(g), tree: bin('+', num(base.int % 1000, frac), num(0)) };
         },
       },
       {
         name: 'negative rounds to zero',
         enters: ['negative rounds to zero'],
         build: (g): ValueHistory => ({
-          ...g,
+          ...inCents(g),
           tree: unary('-', num(0, `00${(firstNum(g.tree).int % 4) + 1}`)),
         }),
       },
@@ -461,30 +533,73 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
           return { ...g, tree: bin('-', num(base.int % 100_000, base.frac.slice(0, 3)), num(base.int % 100_000, base.frac.slice(0, 3))) };
         },
       },
+      ...HALVES.flatMap(({ half, decimals, currency }) => [
+        {
+          name: `${half}, income`,
+          enters: [`${half}, income`],
+          build: (g: ValueHistory): ValueHistory => ({ ...g, currency, tree: bin('/', oddSmallest(firstNum(g.tree), decimals), num(2)) }),
+        },
+        {
+          name: `${half}, expense`,
+          enters: [`${half}, expense`],
+          build: (g: ValueHistory): ValueHistory => ({ ...g, currency, tree: bin('/', unary('-', oddSmallest(firstNum(g.tree), decimals)), num(2)) }),
+        },
+      ]),
+      {
+        name: 'rounding on the way changes the result',
+        enters: ['rounding on the way changes the result'],
+        // (3k+1)/3*3 is 3k+1; rounded on the way it is 3k, 3k+0.99 or 3k+0.999.
+        build: (g): ValueHistory => ({ ...g, tree: bin('*', bin('/', num((firstNum(g.tree).int % 1000) * 3 + 1), num(3)), num(3)) }),
+      },
+      {
+        name: 'no currency',
+        enters: ['no currency'],
+        build: (g): ValueHistory => ({ ...g, currency: undefined, tree: bin('/', num((firstNum(g.tree).int % 1000) * 3 + 1), num(3)) }),
+      },
+      {
+        name: 'unknown currency',
+        enters: ['unknown currency'],
+        build: (g): ValueHistory => ({ ...g, currency: 'NOTACODE', tree: bin('/', num((firstNum(g.tree).int % 1000) * 3 + 1), num(3)) }),
+      },
+      {
+        name: 'a third of a yen',
+        enters: ['a fraction of a yen'],
+        build: (g): ValueHistory => ({ ...g, currency: 'JPY', tree: bin('/', num((firstNum(g.tree).int % 1000) * 3 + 1), num(3)) }),
+      },
     ],
   },
   // Legality: no division by an exactly-zero divisor, and at most 64 characters once trimmed.
   resolve: (h) => {
     const tree = fitting(withoutZeroDivisors(h.tree), plainNum);
-    return { tree, text: `${' '.repeat(h.padStart)}${render(tree, plainNum)}${' '.repeat(h.padEnd)}` };
+    return { tree, currency: h.currency, text: `${' '.repeat(h.padStart)}${render(tree, plainNum)}${' '.repeat(h.padEnd)}` };
   },
   // The exact value of the tree, rounded once; the model never sees the text's floats.
   model: (plan) => {
     const value = exact(plan.tree);
     if (value === 'divides by zero') throw new Error('resolve leaves no division by zero');
-    return amount(centsToNumber(cents(value)));
+    const decimals = decimalsOf(plan.currency);
+    return amount(smallestToNumber(smallest(value, decimals), decimals));
   },
   reached: (plan) => {
     const value = exact(plan.tree);
     const states: string[] = [];
     if (value === 'divides by zero') return states;
-    if (onHalfCent(value)) {
+    const decimals = decimalsOf(plan.currency);
+    if (onHalf(value, decimals)) {
       const direction = value.n > B0 ? 'income' : 'expense';
-      states.push(`half cent, ${direction}`);
-      if (plan.text.includes('/-')) states.push(`half cent, negative divisor, ${direction}`);
+      const half = HALVES.find((h) => h.decimals === decimals)?.half ?? 'half cent';
+      states.push(`${half}, ${direction}`);
+      if (decimals === 2 && plan.text.includes('/-')) states.push(`half cent, negative divisor, ${direction}`);
     }
-    if (nearHalfCent(value)) states.push('a hair from a half cent');
-    if (value.n < B0 && cents(value) === B0) states.push('negative rounds to zero');
+    if (decimals === 2 && nearHalf(value, decimals)) states.push('a hair from a half cent');
+    const onTheWay = roundedOnTheWay(plan.tree, decimals);
+    if (onTheWay === 'divides by zero' || smallest(onTheWay, decimals) !== smallest(value, decimals)) {
+      states.push('rounding on the way changes the result');
+    }
+    if (decimals === 0 && value.n % value.d !== B0) states.push('a fraction of a yen');
+    if (plan.currency === undefined || plan.currency === null) states.push('no currency');
+    else if (UNKNOWN.includes(plan.currency)) states.push('unknown currency');
+    if (value.n < B0 && smallest(value, decimals) === B0) states.push('negative rounds to zero');
     if (plan.text.trim().length === 64) states.push('exactly 64 characters');
     if (abs(value.n) >= BigInt(1_000_000_000_000) * value.d) states.push('trillions');
     if (value.n === B0) states.push('exactly zero');
@@ -496,7 +611,7 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
     return states;
   },
   driver: (plan, observe) => {
-    observe('result', call(plan.text, 'en'));
+    observe('result', call(plan.text, 'en', plan.currency));
   },
   check: (_plan, observations, expected) =>
     differs('result', EXACT, seen(observations, 'result'), expected) ?? pass,
@@ -517,6 +632,26 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
       history: { constructed: 'negative rounds to zero' },
       corrupt: (trace) =>
         trace.map((o) => ({ ...o, value: { returned: 'number', value: -0, negativeZero: true } })),
+    },
+    {
+      name: 'cents for a yen amount',
+      law: EXACT,
+      history: { constructed: 'a third of a yen' },
+      corrupt: (trace) =>
+        trace.map((o) => {
+          const v = o.value as Outcome;
+          return 'value' in v ? { ...o, value: { ...v, value: v.value + 0.33 } } : o;
+        }),
+    },
+    {
+      name: 'a missing currency has no decimals',
+      law: EXACT,
+      history: { constructed: 'no currency' },
+      corrupt: (trace) =>
+        trace.map((o) => {
+          const v = o.value as Outcome;
+          return 'value' in v ? { ...o, value: { ...v, value: Math.round(v.value) } } : o;
+        }),
     },
   ],
 });

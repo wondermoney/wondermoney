@@ -81,8 +81,8 @@ const localToday = () => {
 }
 
 /** The typed amount as the API takes it (a dot decimal), read in the app's language; `null` unless it is positive. */
-const positiveAmount = (value: string, locale: string) => {
-  const parsed = parseAmountInput(value, locale)
+const positiveAmount = (value: string, locale: string, currency: string | null | undefined) => {
+  const parsed = parseAmountInput(value, locale, currency)
   return parsed !== null && Number(parsed) > 0 ? parsed : null
 }
 
@@ -232,10 +232,10 @@ export function ManualTransactionScreen({
 
   // Errors show for what was entered and is wrong; a field not filled yet only
   // keeps the ✓ disabled.
-  const normalizedAmount = positiveAmount(amount, locale) ?? ''
+  const normalizedAmount = positiveAmount(amount, locale, selectedCurrency?.code) ?? ''
   const amountValid = normalizedAmount !== ''
   const amountError = amount.trim() !== '' && !amountValid ? t('transactionCreate.errors.amount') : null
-  const chargedAmount = positiveAmount(charged, locale)
+  const chargedAmount = positiveAmount(charged, locale, account?.originalCurrencyCode)
   const chargedError = charged.trim() !== '' && chargedAmount === null ? t('transactionCreate.errors.amount') : null
   const dateValid = isPastOrPresentDay(date)
   const dateError = date !== '' && !dateValid ? t('transactionCreate.errors.date') : null
@@ -444,6 +444,7 @@ export function ManualTransactionScreen({
         </View>
       </ScrollView>
       <TemplateEditorSheet
+        currency={accounts.find((item) => item.accountId === editingTemplate?.account?.accountKey)?.originalCurrencyCode ?? null}
         onClose={() => { if (!templatesPending) setTemplateEditorOpen(false) }}
         onDelete={editingTemplate && onDeleteTemplate
           ? async () => {

@@ -87,6 +87,7 @@ beforeEach(() => {
       return {
         data: {
           currencies: [
+            { code: "JPY", currencyKey: 88, description: "Yen" },
             { currencyKey: 1, code: "EUR", description: "Euro" },
             { currencyKey: 2, code: "USD", description: "US dollar" },
           ],
@@ -302,6 +303,22 @@ test("a blank form defaults to the group's currency, and links nothing between h
     ),
     false,
   );
+});
+
+test("a sum is recorded in the decimals of the currency picked after it", async () => {
+  const user = userEvent.setup();
+  apiMock.post.mockResolvedValue({ data: { settlement: {} } });
+  renderForm();
+
+  await user.type(amountField(), "100/3");
+  await pickOption(user, "Currency", "JPY");
+  assert.equal(amountField().value, "33");
+  await user.click(submit());
+
+  await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
+  const body = apiMock.post.mock.calls[0]![1] as Record<string, unknown>;
+  assert.equal(body.amount, 33);
+  assert.equal(body.currencyCode, "JPY");
 });
 
 test("blocks a payment above the linked transaction's remaining amount", async () => {
