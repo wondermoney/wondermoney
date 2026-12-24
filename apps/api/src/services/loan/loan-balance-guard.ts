@@ -83,32 +83,37 @@ export async function reviewRepaymentPastBalance(em: EntityManager, loans: reado
 /**
  * {@link reviewRepaymentPastBalance} for one row of a bank sync, in a transaction of its own with the
  * locks it needs. The mark is stored as unchecked, so a sync that stops before {@link checkSyncReviews}
- * leaves it to the next one.
+ * leaves it to the next one. Returns the keys of the links it marked.
  */
-export async function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<void> {
-  await withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
+export async function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<number[]> {
+  return withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
     const marked = await reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx));
     for (const link of marked) link.reviewUncheckedSince = new Date();
     await tx.flush();
+    return marked.map((link) => link.loanRepaymentLinkKey);
   });
 }
 
 /**
- * Check again the repayments on `accountKeys` that a bank sync marked for review, this one or one
- * that stopped before it could, the earliest payment first: one that fits after all counts again.
- * With `complete` (the sync stored every row), one that doesn't is left to a person from now on.
- * A repayment whose check fails is passed to `onError` and stays unchecked.
+ * Check again the repayments on the accounts of one sync that it marked for review itself (`marked`),
+ * or that another sync marked and no sync has finished checking, the earliest payment first: one that
+ * fits after all counts again. Its own marks are checked even when a shorter sync finished checking
+ * them meanwhile, since that one had not read the rows this one stored after. With `complete` (the
+ * sync read and stored everything it was due), one that doesn't fit is left to a person from now on.
+ * A repayment whose check fails is passed to `onError` and keeps its mark as it was.
  */
-export async function checkSyncReviews(em: EntityManager, tenantKey: number, accountKeys: readonly number[], complete: boolean, onError: (error: unknown, transactionKey: number) => void): Promise<void> {
-  const unchecked = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), needsReview: true, reviewUncheckedSince: { $ne: null }, tenantKey: { tenantKey }, transactionKey: { accountKey: { accountKey: { $in: [...accountKeys] } }, tenantKey: { tenantKey } } }, {
+export async function checkSyncReviews(em: EntityManager, tenantKey: number, sync: { accountKeys: readonly number[]; complete: boolean; marked: readonly number[] }, onError: (error: unknown, transactionKey: number) => void): Promise<void> {
+  // A person's save takes a repayment out of review, so one saved since the mark is not among these.
+  const toCheck = { ...liveLoanLinkWhere(), $or: [{ reviewUncheckedSince: { $ne: null } }, { loanRepaymentLinkKey: { $in: [...sync.marked] } }], needsReview: true };
+  const inReview = await em.find(LoanRepaymentLink, { ...toCheck, tenantKey: { tenantKey }, transactionKey: { accountKey: { accountKey: { $in: [...sync.accountKeys] } }, tenantKey: { tenantKey } } }, {
     disableIdentityMap: true, fields: ['loanRepaymentLinkKey', 'transactionKey'], filters: false, orderBy: { transactionKey: { transactionDate: 'ASC', transactionKey: 'ASC' } },
   });
-  for (const { loanRepaymentLinkKey, transactionKey: { transactionKey } } of unchecked) {
+  for (const { loanRepaymentLinkKey, transactionKey: { transactionKey } } of inReview) {
     try {
       await withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
         // Read under the lock: a person may have saved the split since.
-        const link = await tx.findOne(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanRepaymentLinkKey, needsReview: true, reviewUncheckedSince: { $ne: null }, tenantKey: { tenantKey } }, { filters: false, refresh: true });
-        if (!link || (!(await clearReviewThatFits(tx, loans, link)) && !complete)) return;
+        const link = await tx.findOne(LoanRepaymentLink, { ...toCheck, loanRepaymentLinkKey, tenantKey: { tenantKey } }, { filters: false, refresh: true });
+        if (!link || (!(await clearReviewThatFits(tx, loans, link)) && !sync.complete)) return;
         link.reviewUncheckedSince = null;
         await tx.flush();
       });

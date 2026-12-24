@@ -85,7 +85,7 @@ interface Deps {
  * a stored row by its content and gave it that reference (a joint account now fetched through the other
  * holder's consent, whose bank may name the same transactions otherwise).
  */
-interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; skipped: number; tenantKey?: number }
+interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; reviewed?: number[]; skipped: number; tenantKey?: number }
 
 /**
  * A row the bank sent that the sync could not store. Its message names only the reason, the driver
@@ -205,6 +205,8 @@ class AccountInitialSyncTransactionService {
     // Accounts whose catch-up the bank could not answer, synced over the short window instead: their
     // refresh stays put, so the next run asks for the catch-up again.
     const catchUpOwedAccountIds = new Set<string>();
+    // Loan repayments this sync marked for review. Kept across the accounts: a later account's rows can make room for one of an earlier account.
+    const reviewed: number[] = [];
     for (const [index, account] of accounts.entries()) {
       if (deps.deadlineAt !== undefined && Date.now() >= deps.deadlineAt) {
         const rest = accounts.slice(index).map((later) => later.accountId ?? String(later.accountKey));
@@ -296,6 +298,7 @@ class AccountInitialSyncTransactionService {
           const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, ruleWritten, enableBanking, fetchContext);
           fetchContext?.processedRows.add(item.row);
           if (mapped.referenceRekeyed) referencesRekeyed += 1;
+          reviewed.push(...(mapped.reviewed ?? []));
           accountCreated += mapped.created; accountSkipped += mapped.skipped; accountFailed += mapped.failed; accountNotStored ??= mapped.notStored; if (mapped.createdTransaction) createdTransactions.push(mapped.createdTransaction); if (mapped.created > 0 && mapped.tenantKey) affectedTenantKeys.add(mapped.tenantKey);
         }
         // How often a stored row took a new reference by its content: expected after a joint account
@@ -396,9 +399,11 @@ class AccountInitialSyncTransactionService {
       }
     }
 
-    // Every row this sync could store is stored: what its later rows made room for counts again. While
-    // an account is missing, a mark that stands is not final: the next sync may store what makes room for it.
-    await this.checkReviews(em, tenant.tenantKey.tenantKey, accounts, failedAccountIds.length === 0 && !missingConnection);
+    // Every row this sync could store is stored: what its later rows made room for counts again. While an
+    // account failed, gave no access or still owes older days, a mark that stands is not final: the next
+    // sync may store what makes room for it.
+    const complete = failedAccountIds.length === 0 && unavailableAccountIds.length === 0 && catchUpOwedAccountIds.size === 0 && !missingConnection;
+    await this.checkReviews(em, tenant.tenantKey.tenantKey, { accountKeys: accounts.map((account) => account.accountKey), complete, marked: reviewed });
 
     // A credit is stored as income (DEPOSIT). Pair the ones that are the other half of a
     // transfer between two of the household's accounts, over the widest window this sync fetched. On its own
@@ -768,10 +773,11 @@ class AccountInitialSyncTransactionService {
       if (keepsMerchant) delete common.transactionMerchantKey;
       if (keepsDescription) delete common.description;
       const previousId = existing.enableBankingTransactionId;
+      let reviewed: number[] = [];
       const write = (tx: EntityManager) => tx.persist(Object.assign(existing, common)).flush();
       try {
         // A loan this row repays may have no room for what the bank says now: its repayment then needs review.
-        if (movesRepayment(existing, common)) await writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write);
+        if (movesRepayment(existing, common)) reviewed = await writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write);
         else await write(em);
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
@@ -787,16 +793,16 @@ class AccountInitialSyncTransactionService {
         logger.warn({ error: sanitizeError(error), transactionKey: existing.transactionKey }, 'Rescaling a split transaction after sync failed');
       }
       const referenceRekeyed = existingMatch.matchedOn === CONTENT_MATCH && Boolean(nonEmpty(tx.entryReference)) && previousId !== enableBankingTransactionId;
-      return { created: 0, failed: 0, ...(referenceRekeyed ? { referenceRekeyed } : {}), skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
+      return { created: 0, failed: 0, ...(referenceRekeyed ? { referenceRekeyed } : {}), reviewed, skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
     }
     const transactionEntity = em.create(Transaction, { ...common, appuserKey: tenant.appuserKey }, { partial: true });
     try { await em.persist(transactionEntity).flush(); fetchContext?.claimed.add(transactionEntity.transactionKey); return { created: 1, createdTransaction: transactionEntity, failed: 0, skipped: 0, tenantKey: transactionEntity.tenantKey?.tenantKey }; } catch (error) { if (isDuplicate(error)) return { created: 0, failed: 0, skipped: 1 }; return notStoredBy(error); }
   }
   /** Best-effort, like the other passes after the rows are stored: a repayment it could not check stays marked for the next sync. */
-  private async checkReviews(em: EntityManager, tenantKey: number, accounts: readonly Account[], complete: boolean): Promise<void> {
+  private async checkReviews(em: EntityManager, tenantKey: number, sync: Parameters<typeof checkSyncReviews>[2]): Promise<void> {
     const report = (error: unknown, transactionKey?: number) => { logger.warn({ error: sanitizeError(error), transactionKey }, 'Checking a loan repayment in review after sync failed'); };
     try {
-      await checkSyncReviews(em.fork(), tenantKey, accounts.map((account) => account.accountKey), complete, report);
+      await checkSyncReviews(em.fork(), tenantKey, sync, report);
     } catch (error) {
       report(error);
     }

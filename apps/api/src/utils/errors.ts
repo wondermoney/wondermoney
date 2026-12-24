@@ -307,6 +307,8 @@ export const ERROR_CODE = {
   REIMBURSEMENT_VISIBILITY_MISMATCH: 'reimbursement_visibility_mismatch',
   /** The reimbursement and the expense are already linked; unlink first to change the amount (409). */
   REIMBURSEMENT_LINK_EXISTS: 'reimbursement_link_exists',
+  /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
+  LOAN_CLOSED: 'loan_closed',
   /** A loan repayment's total is more than the bank recorded for its transaction (400). */
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: 'loan_repayment_exceeds_transaction',
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */

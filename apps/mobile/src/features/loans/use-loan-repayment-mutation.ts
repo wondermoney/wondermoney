@@ -12,7 +12,7 @@ import {
   createUpdateLoanRepaymentEndpoint,
 } from './loans-contract'
 
-export type RepaymentWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'conflict' | 'invalid' | 'unknown' | 'general'
+export type RepaymentWriteFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'not-found' | 'closed' | 'conflict' | 'invalid' | 'unknown' | 'general'
 
 export function classifyRepaymentWriteFailure(error: unknown): RepaymentWriteFailure {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'invalid' : 'general'
@@ -22,7 +22,7 @@ export function classifyRepaymentWriteFailure(error: unknown): RepaymentWriteFai
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   if (error.code === 'http' && error.status === 404) return 'not-found'
-  if (error.code === 'http' && error.status === 409) return 'conflict'
+  if (error.code === 'http' && error.status === 409) return error.serverCode === 'loan_closed' ? 'closed' : 'conflict'
   if (error.code === 'http' && error.status !== undefined && error.status >= 400 && error.status < 500) return 'invalid'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'
   return 'general'

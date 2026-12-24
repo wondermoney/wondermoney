@@ -757,7 +757,7 @@ export function validateMergedLoanUpdate(
 
 function assertLoanActive(loan: Pick<Loan, 'status'>) {
   if (loan.status === LoanStatus.CLOSED || loan.status === LoanStatus.PAID_OFF) {
-    throw new ConflictError('Cannot modify a closed or paid-off loan');
+    throw new ConflictError('Cannot modify a closed or paid-off loan', ERROR_CODE.LOAN_CLOSED);
   }
 }
 

@@ -2104,7 +2104,7 @@
     "reopen": {
       "action": "Reabrir empréstimo",
       "title": "Reabrir este empréstimo?",
-      "message": "Volta a contar nos totais dos teus empréstimos e no teu património líquido, se estiver incluído nele. O saldo e os pagamentos ficam como estão.",
+      "message": "Volta a contar nos totais dos teus empréstimos e, se estiver incluído, no teu património líquido, também nos meses passados. O saldo e os pagamentos ficam como estão.",
       "failed": "Não foi possível reabrir o empréstimo. Tenta novamente.",
       "unknown": "Não foi possível confirmar se o empréstimo foi reaberto. Atualiza-o antes de tentares novamente."
     },
@@ -2182,6 +2182,7 @@
       "cancelled": "O pedido foi cancelado antes do envio. Nada mudou e podes confirmar novamente.",
       "not-found": "Este reembolso associado já não está disponível. Atualiza o histórico.",
       "staleCandidate": "Este candidato já não está disponível. Atualiza os candidatos antes de escolheres outra transação.",
+      "closed": "Este empréstimo está fechado ou liquidado. Reabre-o para associares ou editares pagamentos.",
       "conflict": "Esta transação já está associada ao empréstimo. Atualiza o histórico e os candidatos.",
       "invalid": "O servidor rejeitou a distribuição. Revê o capital em dívida e o montante da transação.",
       "unknown": "O resultado é desconhecido. Atualiza o histórico e os candidatos antes de outra alteração.",

@@ -49,7 +49,7 @@ function Page({ status }: { status: LoanDetail["status"] }) {
           onLinkRepayments={vi.fn()}
           onReopen={() => setOpen(true)}
         />
-        <ReopenLoanDialog loanKey={5} open={open} onOpenChange={setOpen} />
+        <ReopenLoanDialog loan={{ loanKey: 5, status }} open={open} onOpenChange={setOpen} />
       </NextIntlClientProvider>
     </QueryClientProvider>
   );
@@ -82,8 +82,8 @@ it.each([
   });
 });
 
-it("stays open and says so when the loan could not be reopened", async () => {
-  mocks.patch.mockRejectedValueOnce(new Error("Offline"));
+it("stays open and says so when the loan was not reopened", async () => {
+  mocks.patch.mockRejectedValueOnce({ response: { status: 404 } });
   render(<Page status="CLOSED" />);
   fireEvent.click(reopen());
   fireEvent.click(reopen());
@@ -94,4 +94,26 @@ it("stays open and says so when the loan could not be reopened", async () => {
     ),
   );
   expect(screen.getByRole("alertdialog")).toBeTruthy();
+});
+
+it.each([
+  ["the answer is lost", new Error("Network Error")],
+  ["the server fails", { response: { status: 502 } }],
+])("does not claim the loan stayed closed when %s, and reads it again", async (_case, error) => {
+  const refresh = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+  mocks.patch.mockRejectedValueOnce(error);
+  const view = render(<Page status="CLOSED" />);
+  fireEvent.click(reopen());
+  fireEvent.click(reopen());
+
+  await waitFor(() =>
+    expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+      messages.loans.detail.reopen.unknown,
+    ),
+  );
+  expect(refresh).toHaveBeenCalledWith({ queryKey: ["loan", 5] });
+  refresh.mockRestore();
+
+  view.rerender(<Page status="ACTIVE" />);
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 });

@@ -142,7 +142,7 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
       />
       <LoanFormDrawer open={editOpen} onOpenChange={setEditOpen} loan={loan} />
       <ReopenLoanDialog
-        loanKey={loan.loanKey}
+        loan={loan}
         open={reopenOpen}
         onOpenChange={setReopenOpen}
       />

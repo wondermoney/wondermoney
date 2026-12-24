@@ -95,6 +95,7 @@ describe('useLoanRepaymentMutation', () => {
     expect(classifyRepaymentWriteFailure(new ApiError('cancelled', undefined, { writeDispatchState: 'post-dispatch' }))).toBe('unknown')
     expect(classifyRepaymentWriteFailure(new ApiError('http', 404))).toBe('not-found')
     expect(classifyRepaymentWriteFailure(new ApiError('http', 409))).toBe('conflict')
+    expect(classifyRepaymentWriteFailure(new ApiError('http', 409, { serverCode: 'loan_closed' }))).toBe('closed')
     expect(classifyRepaymentWriteFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
     expect(classifyRepaymentWriteFailure(new ApiError('mfa-required', 401))).toBe('mfa')
     expect(classifyRepaymentWriteFailure(new ApiError('http', 500))).toBe('unknown')

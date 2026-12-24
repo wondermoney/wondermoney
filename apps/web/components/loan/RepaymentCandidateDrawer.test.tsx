@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderTree,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail, LoanRepayment } from "@/lib/api/loan/types";
@@ -47,6 +48,14 @@ beforeEach(() => {
   });
 });
 
+const queryClient = new QueryClient();
+const render = (tree: ReactElement) =>
+  renderTree(tree, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+
 const loan: LoanDetail = {
   currency: { code: "EUR", currencyKey: 1 },
   includeInNetWorth: true,
@@ -85,8 +94,10 @@ it.each([
   ["a split the loan refuses", "bad_request", /^This split doesn't fit the loan/],
   ["more than the bank recorded", "loan_repayment_exceeds_transaction", /^Total payment exceeds/],
   ["a transaction that is no longer a payment", "loan_repayment_not_outflow", /no longer shows this transaction as a payment/],
+  ["a loan closed since the page loaded", "loan_closed", /^This loan is closed or paid off/],
   ["any other failure", "internal_error", common["server-error"]],
 ])("says why saving failed: %s", async (_case, code, expected) => {
+  const refresh = vi.spyOn(queryClient, "invalidateQueries");
   mocks.update.mockRejectedValueOnce({ response: { data: { code } } });
   render(
     <NextIntlClientProvider locale="en" messages={{ ...common, ...messages }}>
@@ -95,6 +106,8 @@ it.each([
   );
   fireEvent.click(screen.getByRole("button", { name: "Save allocation" }));
   await waitFor(() => { expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(expected)); });
+  expect(refresh).toHaveBeenCalledTimes(code === "loan_closed" ? 1 : 0);
+  refresh.mockRestore();
 });
 
 it("rejects a zero total even when the allocation also adds up to zero", async () => {

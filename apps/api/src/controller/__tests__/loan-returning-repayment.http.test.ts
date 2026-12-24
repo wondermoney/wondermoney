@@ -9,6 +9,7 @@ vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service'
 import { addAccount, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
@@ -20,6 +21,7 @@ import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
 import { connectionRef, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { AccountUnavailableError, ProviderTimeoutError } from '@service/bank-providers/errors';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { listTransactions } from '@service/transaction/transaction-list.service';
 
@@ -38,7 +40,10 @@ describe('a repayment the bank brings back', () => {
 
   interface Payment { amount: number; date: string; id: string; status?: string }
 
-  /** A loan of 1000 and a bank account whose feed the test decides. */
+  /** What the bank answers for one account; a function decides at each request. */
+  type Feed = (() => Promise<Payment[]>) | Payment[];
+
+  /** A loan of 1000 and a bank account whose feed the test decides; `second` is on no bank connection yet. */
   async function setup() {
     const em = db.em();
     const household = await seedHousehold(em);
@@ -51,6 +56,8 @@ describe('a repayment the bank brings back', () => {
     const account = await addAccount(em, household, { balance: 5000, name: 'Synced' });
     account.accountId = `acc-${household.tenant.tenantKey}`;
     account.enableBankingConnectionKey = connection;
+    const second = await addAccount(em, household, { balance: 5000, name: 'Second' });
+    second.accountId = `second-${household.tenant.tenantKey}`;
     const loan = em.create(Loan, {
       amortizationMethod: LoanAmortizationMethod.FRENCH, annualInterestRateBps: 500, currencyKey: household.currency, includeInNetWorth: true, name: 'Car',
       openingBalanceDate: new Date('2026-01-01T00:00:00Z'), openingPrincipalBalance: 1000, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY,
@@ -61,15 +68,16 @@ describe('a repayment the bank brings back', () => {
     const url = `/v1/loan/${loan.loanKey}`;
     const loanApi = loans.as(household.appuser);
     const accountApi = accounts.as(household.appuser);
-    const syncAs = async (status: string, ...payments: Payment[]) => {
-      const rows = payments.map(({ amount, date, id, status: rowStatus }): BankSyncTransaction => ({
+    const syncBoth = async (status: string, first: Feed, other: Feed, window: { fetchWindowDays: number; maxFetchWindowDays?: number } = { fetchWindowDays: 3650 }) => {
+      const booked = async (feed: Feed) => (typeof feed === 'function' ? await feed() : feed).map(({ amount, date, id, status: rowStatus }): BankSyncTransaction => ({
         bookingDate: date, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(-amount), currency: 'EUR' }, ...(rowStatus ? { status: rowStatus } : {}),
       }));
-      const client = { account: () => ({ getTransactions: () => Promise.resolve({ transactions: { booked: rows, pending: [] } }) }) };
+      const client = { account: (id: string) => ({ getTransactions: async () => ({ transactions: { booked: await booked(id === second.accountId ? other : first), pending: [] } }) }) };
       const { appuserKey } = household.appuser;
-      const result = await syncService.syncTransactionsForRequisition({ connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: household.tenant.tenantKey }), fetchWindowDays: 3650 }, { em: db.em(), provider: providerFromClient(client) });
+      const result = await syncService.syncTransactionsForRequisition({ connection: connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: household.tenant.tenantKey }), ...window }, { em: db.em(), provider: providerFromClient(client) });
       expect(result.status).toBe(status);
     };
+    const syncAs = (status: string, ...payments: Payment[]) => syncBoth(status, payments, []);
     const sync = (...payments: Payment[]) => syncAs('completed', ...payments);
     const stored = (id: string) => db.em().findOneOrFail(Transaction, { enableBankingTransactionId: id, tenantKey: household.tenant }, { filters: false, populate: ['transactionStatusKey'] });
     const link = async (id: string, principalAmount: number, interestAmount = 0) => {
@@ -85,7 +93,7 @@ describe('a repayment the bank brings back', () => {
       const page = await listTransactions({ filters: { excludeNonSpending: true }, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
       return page as unknown as { totalAmount: number; transactions: { appuserSettlementAmount: null | number; fxStatus: null | string; loanRepayment?: { paused: boolean; principalAmount: number; spendingAmount: number }; transactionKey: number }[] };
     };
-    return { accountApi, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, stored, sync, syncAs, url };
+    return { accountApi, connection, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, second, stored, sync, syncAs, syncBoth, url };
   }
 
   const MAY = { amount: 700, date: '2026-05-01', id: 'may' };
@@ -213,6 +221,71 @@ describe('a repayment the bank brings back', () => {
     expect([await outstanding(), await inReview()]).toEqual([1000, [may]]);
   });
 
+  /** May's repayment is on the first account, June's, which took its place, on the second. */
+  async function onTwoAccounts() {
+    const context = await setup();
+    await db.em().nativeUpdate(Account, { accountKey: context.second.accountKey }, { enableBankingConnectionKey: context.connection });
+    await context.sync(MAY);
+    const may = await context.linked('may', 700);
+    await context.syncBoth('completed', [{ ...MAY, amount: 100 }], [JUNE]);
+    const june = await context.linked('june', 700);
+    /** The second account was last read `days` ago, so it is read after the first and owes that much. */
+    const secondReadDaysAgo = (days: number) => db.em().nativeUpdate(Account, { accountKey: context.second.accountKey }, { transactionsRefreshedAt: new Date(Date.now() - days * 24 * 60 * 60 * 1000) });
+    return { ...context, june, may, secondReadDaysAgo };
+  }
+  const LOWERED = { ...JUNE, amount: 100 };
+
+  it('is checked again by the next sync when the bank gave no access to an account', async () => {
+    const { inReview, june, may, outstanding, syncBoth } = await onTwoAccounts();
+    await syncBoth('partial', [MAY], () => Promise.reject(new AccountUnavailableError()));
+    expect([await outstanding(), await inReview()]).toEqual([300, [may]]);
+
+    await syncBoth('completed', [MAY], [LOWERED]);
+    expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+  });
+
+  it('is checked again by the next sync when an account still owes older days', async () => {
+    const { inReview, june, may, outstanding, secondReadDaysAgo, syncBoth } = await onTwoAccounts();
+    await secondReadDaysAgo(200);
+    const window = { fetchWindowDays: 30, maxFetchWindowDays: 365 };
+    const shortWindowOnly = vi.fn<() => Promise<Payment[]>>().mockRejectedValueOnce(new ProviderTimeoutError()).mockResolvedValue([]);
+    await syncBoth('completed', [MAY], shortWindowOnly, window);
+    expect(shortWindowOnly).toHaveBeenCalledTimes(2);
+    expect([await outstanding(), await inReview()]).toEqual([300, [may]]);
+
+    await syncBoth('completed', [MAY], [LOWERED], window);
+    expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+  });
+
+  /** A sync whose later rows make room for May's repayment, with `meanwhile` run after it marked it. */
+  async function whileMarked(meanwhile: (context: Awaited<ReturnType<typeof onTwoAccounts>>) => Promise<void>) {
+    const context = await onTwoAccounts();
+    await context.secondReadDaysAgo(0);
+    const meanwhileOnce = vi.fn(async () => {
+      expect(await context.inReview()).toEqual([context.may]);
+      await meanwhile(context);
+    });
+    await context.syncBoth('completed', [MAY], async () => {
+      await meanwhileOnce();
+      return [LOWERED];
+    });
+    expect(meanwhileOnce).toHaveBeenCalledOnce();
+    return context;
+  }
+
+  it('counts again when the sync that marked it makes room, though a shorter one checked it first', async () => {
+    const { inReview, june, outstanding } = await whileMarked(({ syncBoth }) => syncBoth('completed', [MAY], []));
+    expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+  });
+
+  it('keeps the split a person saved while the sync that marked it was still running', async () => {
+    const { inReview, may, outstanding, repayments } = await whileMarked(async ({ may: key, save }) => {
+      expect(await save(key, { feeAmount: 0, interestAmount: 500, principalAmount: 200, totalPaymentAmount: 700 })).toEqual([200, undefined]);
+    });
+    expect(await repayments()).toContainEqual(expect.objectContaining({ interestAmount: 500, loanRepaymentLinkKey: may, needsReview: false, principalAmount: 200 }));
+    expect([await outstanding(), (await inReview()).includes(may)]).toEqual([800, false]);
+  });
+
   it('is corrected by an allocation that fits', async () => {
     const { inReview, may, outstanding, save } = await returned();
     const unchanged = { feeAmount: 0, interestAmount: 50, principalAmount: 650, totalPaymentAmount: 700 };
@@ -244,6 +317,7 @@ describe('a repayment the bank brings back', () => {
 
     await setStatus(LoanStatus.CLOSED);
     expect(await save(may, fits)).toEqual([409, 'Cannot modify a closed or paid-off loan']);
+    expect((await loanApi.patch(`${url}/repayments/${may}`).send(fits)).body.code).toBe('loan_closed');
     expect(await setStatus(LoanStatus.ACTIVE)).toMatchObject({ outstandingPrincipal: 300, status: LoanStatus.ACTIVE });
     expect(await save(may, fits)).toEqual([200, undefined]);
     expect([await outstanding(), await inReview()]).toEqual([0, []]);

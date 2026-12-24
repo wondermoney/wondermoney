@@ -177,6 +177,8 @@ export const API_ERROR_CODE = {
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
   /** A loan repayment already splits principal from interest, so it cannot be split (409). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
+  /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
+  LOAN_CLOSED: "loan_closed",
   /** A loan repayment's total is more than the bank recorded for its transaction (400). */
   LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
   /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
@@ -207,6 +209,13 @@ interface ApiErrorResponse {
       message?: unknown;
     };
   };
+}
+
+/** A write whose answer never arrived, or that failed on the server: it may have been saved. */
+export function isAnswerLost(error: unknown): boolean {
+  const status = (error as ApiErrorResponse | undefined)?.response?.status;
+
+  return typeof status !== "number" || status >= 500;
 }
 
 export function getApiErrorMessage(error: unknown): string | undefined {

@@ -86,7 +86,10 @@ export function LoanDetailRoute() {
             await repaymentMutation.mutateAsync(write)
             return 'success'
           } catch (error) {
-            return classifyRepaymentWriteFailure(error)
+            const failure = classifyRepaymentWriteFailure(error)
+            // Closed since it was read here: read again, the screen offers to reopen it.
+            if (failure === 'closed') void refreshLoan()
+            return failure
           }
         },
       }}

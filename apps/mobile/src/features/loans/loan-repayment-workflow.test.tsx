@@ -154,4 +154,28 @@ describe('LoanRepaymentWorkflow', () => {
     expect(view.getByRole('button', { name: 'Cancelar' }).props.accessibilityState).toMatchObject({ disabled: true, busy: false })
     view.unmount()
   })
+
+  it.each(['CLOSED', 'PAID_OFF'] as const)('offers only removing a repayment on a %s loan', async (status) => {
+    const { view, props } = await renderWorkflow({ loan: { ...loan, status } })
+    expect(view.queryByRole('button', { name: 'Review candidate' })).not.toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Edit allocation' })).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Unlink' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm unlink' }))
+    expect(props.onWrite).toHaveBeenCalledWith(expect.objectContaining({ type: 'unlink' }))
+    view.unmount()
+  })
+
+  it('says the loan is closed when it was closed after this screen read it, and drops the edit', async () => {
+    const onWrite = jest.fn().mockResolvedValue('closed')
+    const { view, props } = await renderWorkflow({ onWrite })
+    await fireEvent.press(view.getByRole('button', { name: 'Edit allocation' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Review allocation' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm change' }))
+    expect(view.getByRole('alert')).toHaveTextContent(/closed or paid off/)
+    const i18n = await initMobileI18n('en')
+    await view.rerender(<I18nextProvider i18n={i18n}><LoanRepaymentWorkflow {...props} loan={{ ...loan, status: 'CLOSED' }} /></I18nextProvider>)
+    expect(view.getByRole('alert')).toHaveTextContent(/closed or paid off/)
+    expect(view.queryByRole('button', { name: 'Confirm change' })).not.toBeOnTheScreen()
+    view.unmount()
+  })
 })

@@ -50,3 +50,51 @@ test("a failed ledger request offers retry instead of showing an empty repayment
     .click(screen.getByRole("button", { name: common["try-again"] }));
   expect(retry).toHaveBeenCalledOnce();
 });
+
+test.each([
+  ["ACTIVE", 2],
+  ["CLOSED", 0],
+  ["PAID_OFF", 0],
+] as const)("on a %s loan each repayment stays listed and removable, with %i edit buttons", (status, edits) => {
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...common, ...loans }}
+      timeZone="UTC"
+    >
+      <LoanRepaymentsTable
+        loan={{
+          currency: { code: "EUR", currencyKey: 151 },
+          includeInNetWorth: true,
+          loanKey: 5,
+          name: "Home loan",
+          openingPrincipalBalance: 1000,
+          outstandingPrincipal: 950,
+          securedAsset: null,
+          status,
+          type: "MORTGAGE",
+        }}
+        repayments={[
+          {
+            feeAmount: 0,
+            interestAmount: 5,
+            loanKey: 5,
+            loanRepaymentLinkKey: 12,
+            paymentDate: "2026-03-10",
+            principalAmount: 50,
+            totalPaymentAmount: 55,
+            transaction: { description: "Payment", transactionKey: 82 },
+          },
+        ]}
+        onRetry={vi.fn()}
+        onEditRepayment={vi.fn()}
+        onRemoveRepayment={vi.fn()}
+      />
+    </NextIntlClientProvider>,
+  );
+  const { editAllocation, removeAssociation } = loans.loans.detail.repayments;
+  // The phone list and the table are both in the document.
+  expect(screen.getAllByText("Payment").length).toBeGreaterThanOrEqual(2);
+  expect(screen.queryAllByRole("button", { name: editAllocation })).toHaveLength(edits);
+  expect(screen.getAllByRole("button", { name: removeAssociation })).toHaveLength(2);
+});
