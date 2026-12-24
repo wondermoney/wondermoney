@@ -231,6 +231,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
     // What went through, even when a later step fails: refreshed once, in `finally`.
     const saved: AccountEditSaved = {
       account: false,
+      card: false,
       joint: jointChanged,
       sharing: false,
       ownership: false,
@@ -246,6 +247,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       ) {
         await updateCreditCard.mutateAsync({ accountKey, ...card });
         setSavedCard(card);
+        saved.card = true;
       }
       await editAccountMutation.mutateAsync({
         accountKey,

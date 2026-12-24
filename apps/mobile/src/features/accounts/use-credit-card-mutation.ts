@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { installmentPlansRootKey } from '@/features/installments/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import {
@@ -35,6 +36,10 @@ export function useCreditCardMutation() {
             queryClient.invalidateQueries({ queryKey: accountCreditCardStatementsKey(runtime.epochId, accountId) }),
             // Home lists the card with its cycle's dates.
             queryClient.invalidateQueries({ queryKey: creditCardSummariesRootKey(runtime.epochId) }),
+            // A new cycle dates the card's installments again: its plans, forecast and the calendar.
+            queryClient.invalidateQueries({ queryKey: installmentPlansRootKey(runtime.epochId) }),
+            queryClient.invalidateQueries({ queryKey: ['account', runtime.epochId, accountId, 'forecast'] }),
+            queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId, 'occurrences'] }),
           ])
         },
       })
