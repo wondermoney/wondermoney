@@ -53,6 +53,7 @@ const ICONS = {
   x: { ios: 'xmark', android: 'close', web: 'close' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   target: { ios: 'target', android: 'target', web: 'target' },
+  repeat: { ios: 'repeat', android: 'repeat', web: 'repeat' },
   'receipt-text': { ios: 'receipt', android: 'receipt_long', web: 'receipt_long' },
   'bar-chart': { ios: 'chart.bar.xaxis', android: 'bar_chart', web: 'bar_chart' },
   'candlestick-chart': { ios: 'chart.bar.xaxis', android: 'candlestick_chart', web: 'candlestick_chart' },

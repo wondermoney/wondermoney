@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
 import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
+import { useCategories } from '@/features/categories/use-categories'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 
 import type { CreateGroupDraft } from './expense-groups-contract'
@@ -88,6 +89,8 @@ export function ExpenseGroupDetailRoute() {
   const settlements = useGroupSettlements(groupId)
   const access = useGroupAccess()
   const currencies = useLoanCurrencies()
+  const categoriesQuery = useCategories()
+  const categories = new Map((categoriesQuery.data?.categories ?? []).flatMap((parent) => [parent, ...parent.childCategory]).map((category) => [category.categoryKey, category] as const))
   let state: ExpenseGroupDetailState
   if (groupId === null) state = { status: 'not-found' }
   else if (group.isLoading) state = { status: 'loading' }
@@ -108,6 +111,7 @@ export function ExpenseGroupDetailRoute() {
   return (
     <ExpenseGroupDetailScreen
       canWrite={access.canWrite}
+      categories={categories}
       candidates={state.status === 'loaded' ? access.candidates.filter((candidate) => !state.group.members.some((member) => member.appuserKey === candidate.appuserKey)) : []}
       currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
       onBack={() => router.replace('/groups' as Href)}

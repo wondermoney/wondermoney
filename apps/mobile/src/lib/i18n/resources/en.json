@@ -1649,7 +1649,6 @@
     "bills": "Bills",
     "includedCount": "Included series",
     "reviewCount": "Needs review",
-    "currencyTotal": "{{currency}} · {{count}} included",
     "currencyRange": "{{currency}} range",
     "amountUnavailable": "Amount unavailable",
     "currencyUnavailable": "Currency unavailable",
@@ -1700,7 +1699,6 @@
       "title": "No recurring activity identified",
       "message": "WonderMoney has not identified recurring bills or subscriptions from the available transactions"
     },
-    "subtitle": "Review subscriptions, bills, and repeating charges detected in your transactions.",
     "monthlyEstimate": "Estimated monthly total",
     "estimateHint": "Includes confirmed and high-confidence detected payments",
     "reviewActionLabel": "Review detected recurring payments",
@@ -1719,21 +1717,13 @@
     "paymentCount_other": "{{count}} payments",
     "shareOfTotal": "{{percentage}}% of total",
     "upcoming": "Upcoming",
-    "timelineDescription": "Upcoming expected payments.",
     "categoryImpact": "Category impact",
-    "categoryImpactDescription": "Monthly impact by category.",
-    "paymentHistory": "Payment history",
-    "tableDescription": "Confirmed, detected, and dismissed recurring patterns.",
-    "reviewQueueDescription": "Review the detected subscriptions and bills before they are added to your recurring list.",
     "upcomingEmpty": "No recurring payments found yet.",
-    "categoryImpactEmpty": "No category impact to show yet.",
-    "expectedAround": "Expected around",
     "merchant": "Merchant",
     "frequency": "Frequency",
     "nextExpected": "Next expected",
     "lastPaid": "Last paid",
     "uncategorized": "Uncategorized",
-    "mixedCurrencyNote": "Multiple currencies detected. Amounts are shown per currency.",
     "emptyTitle": "No recurring payments detected yet",
     "emptyDescription": "Scan your recent transactions now. Future account syncs will check automatically.",
     "emptyScannedDescription": "We checked your recent transactions and didn't find any recurring payments. New matches will appear here automatically.",
@@ -1747,10 +1737,8 @@
       "dismissed": "Dismissed"
     },
     "calendar": "Calendar",
-    "calendarDescription": "Which bills fall on which day this month",
     "calendarPreviousMonth": "Previous month",
     "calendarNextMonth": "Next month",
-    "calendarEmpty": "No recurring payments this month",
     "calendarLoading": "Loading this month's payments…",
     "calendarUnavailable": "This month's payments are unavailable",
     "occurrenceStatus": {
@@ -1758,7 +1746,12 @@
       "due": "Due",
       "overdue": "Overdue",
       "projected": "Projected"
-    }
+    },
+    "allRecurringPayments": "All recurring payments",
+    "calendarToday": "Today",
+    "calendarEmptyDay": "No recurring payments on this day.",
+    "showMore": "{{count}} more",
+    "showLess": "Show fewer"
   },
   "externalLink": {
     "failedTitle": "Could not open the page",
@@ -2305,7 +2298,6 @@
   },
   "expenseGroups": {
     "title": "Groups",
-    "description": "Share costs with friends and family, see who owes whom, and settle up.",
     "loading": "Loading groups",
     "errorTitle": "Groups could not be loaded",
     "errorMessage": "Check your connection and try again.",
@@ -2367,9 +2359,6 @@
       "archivedNotice": "This group is archived. It is not offered for new expenses.",
       "balances": "Balances",
       "noBalances": "Nothing shared yet.",
-      "isOwed": "Is owed {{amount}}",
-      "owes": "Owes {{amount}}",
-      "settled": "Settled up",
       "suggestedPayments": "Suggested payments",
       "allSettled": "Everyone is settled up.",
       "payment": {
@@ -2401,7 +2390,9 @@
       "deleteTitle": "Delete {{name}}?",
       "deleteMessage": "This cannot be undone.",
       "notEmptyTitle": "This group has history",
-      "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses."
+      "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses.",
+      "isOwedLabel": "Is owed",
+      "owesLabel": "Owes"
     },
     "settlement": {
       "title": "Record settlement",
@@ -2502,7 +2493,11 @@
       "network": "The request had an uncertain network result. Check the group before trying again.",
       "error": "The change could not be saved. Try again.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "Your balance",
+    "owedLabel": "You are owed",
+    "owesLabel": "You owe",
+    "moreActions": "More actions"
   },
   "manualAssets": {
     "title": "Assets",

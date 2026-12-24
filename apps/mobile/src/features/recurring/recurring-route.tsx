@@ -34,11 +34,10 @@ export function RecurringRoute() {
   if (accounts.isAccessTransition || items.isAccessTransition || summary.isAccessTransition || occurrences.isAccessTransition || categories.isAccessTransition) state = { status: 'access-transition' }
   else if (accounts.data && accounts.data.accounts.length === 0) state = { status: 'no-account' }
   else if (items.data || summary.data) {
-    const accountNames = new Map((accounts.data?.accounts ?? []).map((account) => [account.accountKey, account.accountName] as const))
-    const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data).filter((entry) => entry.day.startsWith(`${agendaMonth}-`)) : []
+    const agenda = occurrences.data ? mapRecurringOccurrences(occurrences.data) : []
     state = {
       status: accounts.error || items.isRefreshFailure || summary.isRefreshFailure || occurrences.isRefreshFailure ? 'refresh-error' : 'loaded',
-       rows: items.data ? mapRecurringItems(items.data, accountNames) : [],
+       rows: items.data ? mapRecurringItems(items.data) : [],
        summary: summary.data ? mapRecurringSummary(summary.data) : null,
        refreshing: accounts.isRefreshing || items.isRefreshing || summary.isRefreshing || occurrences.isRefreshing,
        itemsLoading: items.isLoading,

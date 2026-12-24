@@ -7,7 +7,10 @@ import { BackControl } from '@/components/ui/back-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { DateBlock } from '@/components/ui/date-block'
+import { EntityMark } from '@/components/ui/entity-mark'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { IconButton } from '@/components/ui/icon-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
@@ -15,8 +18,9 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import type { CategoryDto } from '@/features/categories/categories-contract'
 import { Failure, Loading } from '@/features/loans/loans-screen'
-import { formatShortDate } from '@/features/transactions/transactions-date-range'
+import { transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -35,6 +39,7 @@ import { balanceStanding, classifyGroupFailure, describePayment, everyoneSettled
 import { ExpenseGroupEditSheet } from './expense-group-edit-sheet'
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
 import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useUpdateExpenseGroup } from './use-expense-groups'
+import { YourPositionLead } from './your-position-lead'
 
 export type ExpenseGroupDetailState =
   | { status: 'loading' }
@@ -59,6 +64,8 @@ type Props = Readonly<{
   candidates: readonly Readonly<{ appuserKey: number; name: string }>[]
   /** Currency codes the group's currency can change to (the API's currency list). */
   currencies: readonly string[]
+  /** By key, for the icon of each shared expense. */
+  categories?: ReadonlyMap<number, CategoryDto>
   onBack: () => void
   onDeleted: () => void
   onRefresh: () => void | Promise<void>
@@ -71,7 +78,7 @@ type Props = Readonly<{
  * and remove people, archive, and delete a group with no history. A viewer sees the same page
  * without any of those.
  */
-export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currencies, onBack, onDeleted, onRefresh }: Props) {
+export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currencies, categories, onBack, onDeleted, onRefresh }: Props) {
   const { t } = useTranslation()
   if (state.status === 'loading') return <Loading label={t('expenseGroups.loading')} />
   if (state.status === 'not-found' || state.status === 'error') {
@@ -86,10 +93,10 @@ export function ExpenseGroupDetailScreen({ state, canWrite, candidates, currenci
       />
     )
   }
-  return <LoadedGroup canWrite={canWrite} candidates={candidates} currencies={currencies} onBack={onBack} onDeleted={onDeleted} onRefresh={onRefresh} state={state} />
+  return <LoadedGroup canWrite={canWrite} candidates={candidates} categories={categories} currencies={currencies} onBack={onBack} onDeleted={onDeleted} onRefresh={onRefresh} state={state} />
 }
 
-function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices, onBack, onDeleted, onRefresh }: Omit<Props, 'state'> & Readonly<{ state: Extract<ExpenseGroupDetailState, { status: 'loaded' }> }>) {
+function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices, categories, onBack, onDeleted, onRefresh }: Omit<Props, 'state'> & Readonly<{ state: Extract<ExpenseGroupDetailState, { status: 'loaded' }> }>) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const formatMoney = useFormatMoney()
@@ -104,6 +111,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   const [settling, setSettling] = useState<{ prefill: SettlementPrefill | null } | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pending = update.isPending || remove.isPending || addMember.isPending || removeMember.isPending || deleteSettlement.isPending
   const someone = t('expenseGroups.someone')
@@ -111,6 +119,8 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
     const member = members.find((item) => item.expenseGroupMemberKey === memberKey)
     return member?.isYou ? t('expenseGroups.you') : memberName(members, memberKey, someone)
   }
+  /** A name inside a sentence, where "You" would not fit its grammar. */
+  const plainName = (memberKey: number) => memberName(members, memberKey, someone)
   const money = (value: number, currency: string | null) => (currency ? formatMoney(value, { locale, currency }) : String(value))
   const failure = (caught: unknown) => t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)
 
@@ -152,7 +162,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
   }
 
   const confirmDeleteSettlement = (settlement: GroupSettlementDto) => {
-    Alert.alert(t('expenseGroups.detail.deleteSettlementTitle'), t('expenseGroups.detail.deleteSettlementMessage', { from: nameOf(settlement.fromMemberKey), to: nameOf(settlement.toMemberKey), amount: money(settlement.amount, settlement.currencyCode) }), [
+    Alert.alert(t('expenseGroups.detail.deleteSettlementTitle'), t('expenseGroups.detail.deleteSettlementMessage', { from: plainName(settlement.fromMemberKey), to: plainName(settlement.toMemberKey), amount: money(settlement.amount, settlement.currencyCode) }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('expenseGroups.detail.deleteSettlement'), style: 'destructive', onPress: () => run(() => deleteSettlement.mutateAsync({ groupId: group.expenseGroupKey, settlementId: settlement.expenseGroupSettlementKey })) },
     ])
@@ -167,27 +177,19 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
           <View style={styles.header}>
             <BackControl fallback="/groups" label={t('expenseGroups.backToGroups')} onPress={onBack} />
             <PageHeader
-              description={[group.currencyCode, t('expenseGroups.people', { count: members.length })].join(' · ')}
+              action={canWrite ? (
+                <View style={styles.actions}>
+                  <IconButton accessibilityLabel={t('expenseGroups.edit.action')} disabled={pending} icon="pencil" onPress={() => { setError(null); setEditing(true) }} />
+                  <IconButton accessibilityLabel={t('expenseGroups.moreActions')} disabled={pending} icon="more-horizontal" onPress={() => setMenuOpen(true)} />
+                </View>
+              ) : undefined}
+              badge={group.archived ? <Badge label={t('expenseGroups.archived')} tone="muted" /> : undefined}
               title={group.name}
             />
-            {group.archived ? <Badge label={t('expenseGroups.archived')} tone="muted" /> : null}
+            {group.archived ? <Notice message={t('expenseGroups.detail.archivedNotice')} /> : null}
+            <YourPositionLead groups={[group]} locale={locale} />
+            {canWrite ? <Button disabled={pending || members.length < 2} icon="hand-coins" label={t('expenseGroups.detail.recordSettlement')} onPress={() => setSettling({ prefill: null })} style={styles.hug} variant="secondary" /> : null}
           </View>
-          {group.archived ? <Notice message={t('expenseGroups.detail.archivedNotice')} /> : null}
-          {canWrite ? (
-            <View style={styles.actions}>
-              <Button disabled={pending || members.length < 2} icon="hand-coins" label={t('expenseGroups.detail.recordSettlement')} onPress={() => setSettling({ prefill: null })} size="sm" />
-              <Button disabled={pending} icon="pencil" label={t('expenseGroups.edit.action')} onPress={() => { setError(null); setEditing(true) }} size="sm" variant="secondary" />
-              <Button
-                disabled={pending}
-                icon="archive"
-                label={group.archived ? t('expenseGroups.detail.unarchive') : t('expenseGroups.detail.archive')}
-                loading={update.isPending}
-                onPress={() => setArchived(!group.archived)}
-                size="sm"
-                variant="secondary"
-              />
-            </View>
-          ) : null}
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
 
           <Section title={t('expenseGroups.detail.balances')} variant="open">
@@ -206,14 +208,19 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                       {members.map((member, index) => {
                         const balance = entry.members.find((item) => item.memberKey === member.expenseGroupMemberKey)?.balance ?? 0
                         const standing = balanceStanding(balance, entry.currencyCode)
-                        const words = standing === 'settled'
-                          ? t('expenseGroups.detail.settled')
-                          : t(standing === 'owed' ? 'expenseGroups.detail.isOwed' : 'expenseGroups.detail.owes', { amount: money(Math.abs(balance), entry.currencyCode) })
+                        const words = t(standing === 'settled' ? 'expenseGroups.settledUp' : standing === 'owed' ? 'expenseGroups.detail.isOwedLabel' : 'expenseGroups.detail.owesLabel')
+                        const amount = standing === 'settled' ? null : Math.abs(balance)
                         return (
                           <ListRow
-                            accessibilityLabel={`${nameOf(member.expenseGroupMemberKey)}, ${words}`}
+                            accessibilityLabel={[nameOf(member.expenseGroupMemberKey), words, amount === null ? null : money(amount, entry.currencyCode)].filter(Boolean).join(', ')}
+                            density="comfortable"
+                            figure={(
+                              <View style={styles.standing}>
+                                <Text tone="muted" variant="label">{words}</Text>
+                                {amount === null ? null : <Amount currency={entry.currencyCode} locale={locale} size="amount" value={amount} />}
+                              </View>
+                            )}
                             key={member.expenseGroupMemberKey}
-                            meta={[words]}
                             separated={index > 0}
                             title={nameOf(member.expenseGroupMemberKey)}
                           />
@@ -259,6 +266,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
             <List>
               {members.map((member, index) => (
                 <ListRow
+                  density="comfortable"
                   figure={canWrite && !member.isYou ? (
                     <Button
                       accessibilityLabel={t('expenseGroups.detail.removeNamed', { name: member.name })}
@@ -266,6 +274,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                       label={t('expenseGroups.detail.remove')}
                       onPress={() => confirmRemoveMember(member)}
                       size="sm"
+                      style={styles.remove}
                       variant="ghost"
                     />
                   ) : undefined}
@@ -289,12 +298,23 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               <List>
                 {state.expenses.map((expense, index) => {
                   const title = expense.transaction.merchantName?.trim() || expense.transaction.description?.trim() || t('transactions.unnamed')
-                  const when = expense.transaction.transactionDate ? formatShortDate(expense.transaction.transactionDate, locale) : null
+                  const paidBy = t('expenseGroups.detail.paidBy', { name: plainName(expense.paidByMemberKey) })
+                  const category = categories?.get(expense.categoryKey ?? 0)
                   return (
                     <ListRow
-                      figure={<Amount currency={expense.currencyCode} locale={locale} size="amount" value={expense.transaction.settlementAmount} />}
+                      density="comfortable"
+                      figure={<Amount currency={expense.currencyCode} locale={locale} size="amountBase" value={expense.transaction.settlementAmount} />}
                       key={expense.expenseGroupExpenseKey}
-                      meta={[[when, t('expenseGroups.detail.paidBy', { name: nameOf(expense.paidByMemberKey) })].filter(Boolean).join(' · ')]}
+                      leading={(
+                        <View style={styles.dated}>
+                          {expense.transaction.transactionDate ? <DateBlock date={transactionDisplayDate(expense.transaction.transactionDate)} /> : null}
+                          {category ? <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} /> : <EntityMark glyph="circle-help" />}
+                        </View>
+                      )}
+                      meta={[
+                        [paidBy, expense.transaction.accountName].filter(Boolean).join(', '),
+                        expense.shares.map((share) => `${plainName(share.expenseGroupMemberKey)} ${money(Math.abs(share.amount), expense.currencyCode)}`).join(', '),
+                      ]}
                       separated={index > 0}
                       title={title}
                     />
@@ -320,14 +340,16 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                   return (
                     <ListRow
                       badge={settlement.isLinked ? <Badge label={t('expenseGroups.detail.linked')} tone="outline" /> : undefined}
-                      figure={<Amount currency={settlement.currencyCode} locale={locale} size="amount" value={appliedAmount} />}
+                      density="comfortable"
+                      figure={<Amount currency={settlement.currencyCode} locale={locale} size="amountBase" value={appliedAmount} />}
                       key={settlement.expenseGroupSettlementKey}
-                      meta={[formatShortDate(settlement.settledOn, locale), settlement.notes, recorded]}
+                      leading={<DateBlock date={transactionDisplayDate(`${settlement.settledOn}T00:00:00.000Z`)} />}
+                      meta={[recorded, settlement.notes]}
                       separated={index > 0}
-                      title={t(adjusted ? 'expenseGroups.detail.adjustedSettlement' : 'expenseGroups.detail.paid', { from: nameOf(settlement.fromMemberKey), to: nameOf(settlement.toMemberKey) })}
+                      title={t(adjusted ? 'expenseGroups.detail.adjustedSettlement' : 'expenseGroups.detail.paid', { from: plainName(settlement.fromMemberKey), to: plainName(settlement.toMemberKey) })}
                     >
                       {canWrite ? (
-                        <Button disabled={pending} label={t('expenseGroups.detail.deleteSettlement')} onPress={() => confirmDeleteSettlement(settlement)} size="sm" style={styles.hug} variant="ghost" />
+                        <Button disabled={pending} label={t('expenseGroups.detail.deleteSettlement')} onPress={() => confirmDeleteSettlement(settlement)} size="sm" style={styles.rowAction} variant="ghost" />
                       ) : null}
                     </ListRow>
                   )
@@ -336,12 +358,6 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
             )}
           </Section>
 
-          {canWrite ? (
-            <View style={styles.danger}>
-              <Button disabled={pending} icon="trash" label={t('expenseGroups.detail.delete')} loading={remove.isPending} onPress={confirmDelete} variant="destructive-quiet" />
-              <Text tone="muted" variant="meta">{t('expenseGroups.detail.deleteHelper')}</Text>
-            </View>
-          ) : null}
         </View>
       </ScrollView>
 
@@ -357,6 +373,18 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
           visible
         />
       ) : null}
+      <Sheet closeLabel={t('common.close')} onClose={() => setMenuOpen(false)} title={group.name} visible={menuOpen}>
+        <View style={styles.stack}>
+          <Button
+            icon="archive"
+            label={t(group.archived ? 'expenseGroups.detail.unarchive' : 'expenseGroups.detail.archive')}
+            onPress={() => { setMenuOpen(false); setArchived(!group.archived) }}
+            variant="secondary"
+          />
+          <Button icon="trash" label={t('expenseGroups.detail.delete')} onPress={() => { setMenuOpen(false); confirmDelete() }} variant="destructive-quiet" />
+          <Text tone="muted" variant="meta">{t('expenseGroups.detail.deleteHelper')}</Text>
+        </View>
+      </Sheet>
       <AddPersonSheet
         candidates={candidates}
         onAdd={(member) => {
@@ -446,11 +474,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
-  header: { gap: themeTokens.spacing[3] },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
+  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  header: { gap: themeTokens.spacing[4] },
+  actions: { flexDirection: 'row', marginRight: -11 },
+  standing: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[2] },
+  dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   stack: { gap: themeTokens.spacing[3] },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], minHeight: themeTokens.touchTarget.minimum },
+  // A quiet button's words line up with the row's own.
+  rowAction: { alignSelf: 'flex-start', marginLeft: -themeTokens.spacing[3] },
+  remove: { marginVertical: -themeTokens.spacing[2], marginRight: -themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
-  danger: { gap: themeTokens.spacing[1] },
 })
