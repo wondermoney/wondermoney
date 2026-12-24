@@ -1,5 +1,6 @@
 "use client";
 
+import { isOverPlan } from "@wondermoney/shared/budget-recurrence";
 import {
   ChevronDown,
   ChevronRight,
@@ -11,7 +12,7 @@ import React, { CSSProperties, useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Amount } from "@/components/ui/Amount";
-import CategoryIcon from "@/components/ui/CategoryIcon";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Measure } from "@/components/ui/Measure";
 import { Table } from "@/components/ui/Table";
 import {
@@ -24,15 +25,15 @@ import { Budget } from "@/lib/api/budget/useBudgets";
 import useDeleteBudgetCategory from "@/lib/api/budget/useDeleteBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import type { BudgetRow } from "@/lib/budget/rows";
+import { isUnplanned } from "@/lib/budget/overview";
+import type { BudgetRow, BudgetSubRow } from "@/lib/budget/rows";
 import { cn } from "@/lib/utils";
 import {
   getBudgetRowProgress,
   getBudgetRowRemaining,
   getMonthlyAvailableValue,
-  shareOf,
+  getMonthlyBudgetedValue,
 } from "@/lib/utils/budget";
-import { getThresholdClassName } from "@/lib/utils/formatCurrency";
 import { convertMonthlyAmountToAnuallizedMonthlyAmount } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatShare } from "@/lib/utils/useFormatShare";
@@ -44,296 +45,252 @@ import { Button } from "../ui/button";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
 import TableCellDefault from "../ui/Table/Cell/TableCellDefault";
 import { BudgetCategoryActionsMenu } from "./BudgetCategoryActionsMenu";
+import { MeasureKey } from "./MeasureKey";
 import { RolloverCarryLine } from "./RolloverCarryLine";
 
 export type { BudgetRow } from "@/lib/budget/rows";
 
+type LineProps = Pick<
+  BudgetTableProps,
+  "budgetKey" | "year" | "month" | "currency" | "noActions"
+> & { onDelete: (row: BudgetSubRow) => void };
+
+const tileOf = (row: BudgetSubRow) => ({
+  name: row.name,
+  icon: row.icon,
+  bgColor: row.bgColor,
+  textColor: row.textColor,
+});
+
+/** Spending against the plan plus what rollover carried in, and its share. */
+function SpentBar({
+  row,
+  currency,
+  className,
+}: {
+  row: BudgetSubRow;
+  currency: SupportedCurrencyCodes;
+  className?: string;
+}) {
+  const t = useTranslations();
+  const formatShare = useFormatShare();
+  const formatCurrency = useFormatCurrency();
+  const available = getMonthlyAvailableValue(row);
+  return (
+    <div className={cn("flex items-center gap-3", className)}>
+      <Measure
+        className="flex-1"
+        spent={row.spent}
+        planned={available}
+        label={t("budgetPage.measure-label", {
+          name: row.isSystemCategory
+            ? t(getCategoryTranslationKey(row.name))
+            : row.name,
+          spent: formatCurrency(row.spent, currency),
+          planned: formatCurrency(available, currency),
+        })}
+      />
+      <span className="text-muted-foreground w-12 text-right font-mono text-sm">
+        {formatShare(getBudgetRowProgress(row))}
+      </span>
+    </div>
+  );
+}
+
 /**
- * The measure's shared scale: the largest plan or spend among the categories
- * and their subcategories, each planned figure taken as the Planned column
- * shows it plus what rollover carried in (the amount the bar measures
- * against), so a €58 plan and a €548 plan read at their true sizes.
+ * What the row has left. An overspend carries a warning glyph beside its red
+ * ink and sign, and the words for a screen reader: colour never says it alone.
  */
-function measureScale(rows: BudgetRow[]): number {
-  const planned = getMonthlyAvailableValue;
-  return Math.max(
-    0,
-    ...rows.flatMap((row) => [
-      planned(row),
-      row.spent,
-      ...row.subRows.flatMap((child) => [planned(child), child.spent]),
-    ]),
+function Left({
+  row,
+  currency,
+}: {
+  row: BudgetSubRow;
+  currency: SupportedCurrencyCodes;
+}) {
+  const t = useTranslations();
+  const remaining = getBudgetRowRemaining(row, currency);
+  return (
+    <span className="font-mono whitespace-nowrap">
+      {remaining < 0 ? (
+        <>
+          <TriangleAlert
+            className="text-destructive-text mr-1 inline size-3.5 align-[-0.125em]"
+            aria-hidden="true"
+          />
+          <span className="sr-only">{t("over-budget")}</span>
+        </>
+      ) : null}
+      <Amount value={remaining} currency={currency} tone="threshold" />
+    </span>
+  );
+}
+
+/** One category on a phone: its bar, and spent of planned under it. */
+function MobileLine({
+  row,
+  child = false,
+  index,
+  budgetKey,
+  year,
+  month,
+  currency,
+  noActions,
+  onDelete,
+}: LineProps & { row: BudgetSubRow; child?: boolean; index: number }) {
+  const t = useTranslations();
+  return (
+    <div className="flex items-start gap-3 py-3">
+      <CategoryTile
+        category={tileOf(row)}
+        size={child ? "sm" : "default"}
+        index={index}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+        <div className="flex items-baseline justify-between gap-3">
+          <span
+            className={cn(
+              "text-foreground min-w-0 truncate",
+              !child && "font-medium",
+            )}
+          >
+            {row.isSystemCategory
+              ? t(getCategoryTranslationKey(row.name))
+              : row.name}
+          </span>
+          <Left row={row} currency={currency} />
+        </div>
+        <SpentBar row={row} currency={currency} />
+        <div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span>
+            {t.rich("budgetPage.spent-of", {
+              spent: () => (
+                <Amount
+                  value={row.spent}
+                  currency={currency}
+                  className="font-mono"
+                />
+              ),
+              planned: () => (
+                <Amount
+                  value={getMonthlyBudgetedValue(row)}
+                  currency={currency}
+                  className="font-mono"
+                />
+              ),
+            })}
+          </span>
+          <RolloverCarryLine row={row} currency={currency} />
+          {child && (row.recurrency ?? 12) !== 12 ? (
+            <span>{t("times-per-year", { count: row.recurrency ?? 12 })}</span>
+          ) : null}
+        </div>
+      </div>
+      {child && !noActions ? (
+        <BudgetCategoryActionsMenu
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-my-2 size-11 shrink-0"
+              aria-label={t("actions")}
+            >
+              <Ellipsis className="size-4" />
+            </Button>
+          }
+          align="end"
+          category={row as any}
+          budgetKey={budgetKey}
+          year={year}
+          month={month}
+          currency={currency}
+          onDelete={() => onDelete(row)}
+        />
+      ) : null}
+    </div>
   );
 }
 
 function MobileBudgetCategoriesList({
   data,
-  budgetKey,
-  year,
-  month,
-  currency,
-  view,
-  noActions,
-  onDeleteRow,
-}: {
-  budgetKey: BudgetTableProps["budgetKey"];
-  year: BudgetTableProps["year"];
-  month: BudgetTableProps["month"];
-  currency: BudgetTableProps["currency"];
-  view: BudgetTableProps["view"];
-  noActions?: BudgetTableProps["noActions"];
-  data: BudgetRow[];
-  onDeleteRow: (row: Row<BudgetRow>) => void;
-}) {
+  ...line
+}: LineProps & { data: BudgetRow[] }) {
   const t = useTranslations();
-  const formatShare = useFormatShare();
-  const formatCurrency = useFormatCurrency();
-  const scaleMax = measureScale(data);
+  if (data.length === 0)
+    return (
+      <p className="text-muted-foreground text-sm md:hidden">
+        {t("table-empty-state")}
+      </p>
+    );
 
   return (
-    <div className="space-y-3 md:hidden">
-      {data.length === 0 ? (
-        <div className="text-muted-foreground rounded-lg border px-4 py-6 text-sm">
-          {t("table-empty-state")}
-        </div>
-      ) : null}
-      {data.map((parentRow, parentIndex) => {
-        const normalizedParentBudgetedValue =
-          convertMonthlyAmountToAnuallizedMonthlyAmount(
-            parentRow.budgeted,
-            parentRow.recurrency,
-          );
-        // Measured against what the month may spend: the plan plus what
-        // rollover carried in.
-        const parentAvailable = getMonthlyAvailableValue(parentRow);
-        const parentRemaining = getBudgetRowRemaining(parentRow, currency);
-        const parentProgress = getBudgetRowProgress(parentRow);
-        const parentName = parentRow.isSystemCategory
-          ? t(getCategoryTranslationKey(parentRow.name))
-          : parentRow.name;
+    <ul className="divide-border divide-y md:hidden">
+      {data.map((parent, index) => (
+        <li key={parent.key}>
+          <MobileLine row={parent} index={index} {...line} />
+          {parent.subRows.length > 0 ? (
+            <ul className="mb-2 pl-6">
+              {parent.subRows.map((row) => (
+                <li key={row.key}>
+                  <MobileLine row={row} child index={index} {...line} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-        return (
-          <div
-            key={parentRow.key}
-            className="border-border bg-card rounded-lg border p-3 sm:p-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="flex size-9 shrink-0 items-center justify-center rounded-md"
-                    style={{
-                      backgroundColor: parentRow.bgColor,
-                      color: parentRow.textColor,
-                    }}
-                  >
-                    <CategoryIcon
-                      icon={parentRow.icon}
-                      className="text-current"
-                    />
-                  </div>
-                  <Text className="min-w-0 truncate font-medium">
-                    {parentRow.isSystemCategory
-                      ? t(getCategoryTranslationKey(parentRow.name))
-                      : parentRow.name}
-                  </Text>
-                </div>
-              </div>
-              {/* `Text` renders inline elements (`<span>`, `<small>`), so a
-                  label stacked over a value only stacks if the container makes
-                  it — without this the row reads "€0.00Monthly remaining". */}
-              <div className="flex shrink-0 flex-col items-end text-right">
-                <Text className="font-mono text-sm font-semibold whitespace-nowrap">
-                  <Amount value={parentRemaining} currency={currency} />
-                </Text>
-                <Text variant="smallText" className="text-muted-foreground">
-                  {view === "month"
-                    ? t("monthly-remaining")
-                    : t("annual-remaining")}
-                </Text>
-              </div>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div className="flex flex-col gap-0.5">
-                <Text variant="smallText" className="text-muted-foreground">
-                  {view === "month" ? t("monthly-spent") : t("annual-spent")}
-                </Text>
-                <Text className="font-mono text-sm whitespace-nowrap">
-                  <Amount value={parentRow.spent} currency={currency} />
-                </Text>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <Text variant="smallText" className="text-muted-foreground">
-                  {view === "month"
-                    ? t("monthly-planned")
-                    : t("annual-planned")}
-                </Text>
-                <Text className="font-mono text-sm whitespace-nowrap">
-                  <Amount
-                    value={normalizedParentBudgetedValue}
-                    currency={currency}
-                  />
-                </Text>
-                <RolloverCarryLine row={parentRow} currency={currency} />
-              </div>
-            </div>
-
-            <div className="mt-3">
-              <div className="mb-1 flex items-center justify-between gap-3">
-                <Text variant="smallText" className="text-muted-foreground">
-                  {t("progress")}
-                </Text>
-                <Text className="font-mono text-sm whitespace-nowrap">
-                  {formatShare(parentProgress)}
-                </Text>
-              </div>
-              <Measure
-                spent={parentRow.spent}
-                planned={parentAvailable}
-                scaleMax={scaleMax}
-                label={t("budgetPage.measure-label", {
-                  name: parentName,
-                  spent: formatCurrency(parentRow.spent, currency),
-                  planned: formatCurrency(parentAvailable, currency),
-                })}
-              />
-            </div>
-
-            {parentRow.subRows.length > 0 ? (
-              <div className="border-border/70 mt-4 space-y-3 border-l pl-3">
-                {parentRow.subRows.map((row, childIndex) => {
-                  const normalizedBudgetedValue =
-                    convertMonthlyAmountToAnuallizedMonthlyAmount(
-                      row.budgeted,
-                      row.recurrency,
-                    );
-                  const available = getMonthlyAvailableValue(row);
-                  const remaining = getBudgetRowRemaining(row, currency);
-                  const progress = getBudgetRowProgress(row);
-
-                  return (
-                    <div key={row.key} className="bg-muted/30 rounded-lg p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="flex size-9 shrink-0 items-center justify-center rounded-md"
-                              style={{
-                                backgroundColor: row.bgColor,
-                                color: row.textColor,
-                              }}
-                            >
-                              <CategoryIcon
-                                icon={row.icon}
-                                className="text-current"
-                              />
-                            </div>
-                            <Text className="min-w-0 truncate font-medium">
-                              {row.isSystemCategory
-                                ? t(getCategoryTranslationKey(row.name))
-                                : row.name}
-                            </Text>
-                          </div>
-                          <div className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                            <span className="truncate">
-                              {view === "month"
-                                ? t("monthly-planned")
-                                : t("annual-planned")}
-                              :{" "}
-                              <span className="text-foreground font-mono">
-                                <Amount
-                                  value={normalizedBudgetedValue}
-                                  currency={currency}
-                                />
-                              </span>
-                            </span>
-                            <RolloverCarryLine row={row} currency={currency} />
-                            <span className="truncate">
-                              {view === "month"
-                                ? t("monthly-spent")
-                                : t("annual-spent")}
-                              :{" "}
-                              <span className="text-foreground font-mono">
-                                <Amount value={row.spent} currency={currency} />
-                              </span>
-                            </span>
-                            <span className="truncate">
-                              {view === "month"
-                                ? t("monthly-remaining")
-                                : t("annual-remaining")}
-                              :{" "}
-                              <span className="text-foreground font-mono">
-                                <Amount value={remaining} currency={currency} />
-                              </span>
-                            </span>
-                            <span className="truncate">
-                              {t("recurrence")}:{" "}
-                              <span className="text-foreground font-mono">
-                                {t("times-per-year", {
-                                  count: row.recurrency ?? 12,
-                                })}
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {!noActions && (
-                          <BudgetCategoryActionsMenu
-                            trigger={
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-10 w-10 shrink-0"
-                                aria-label={t("actions")}
-                              >
-                                <Ellipsis className="size-4" />
-                              </Button>
-                            }
-                            align="end"
-                            category={row as any}
-                            budgetKey={budgetKey}
-                            year={year}
-                            month={month}
-                            currency={currency}
-                            onDelete={() =>
-                              onDeleteRow({
-                                id: `${parentIndex}.${childIndex}`,
-                                original: row,
-                              } as Row<BudgetRow>)
-                            }
-                          />
-                        )}
-                      </div>
-
-                      <div className="mt-3">
-                        <div className="text-muted-foreground mb-1 flex items-center justify-between text-xs">
-                          <span className="truncate">{t("progress")}</span>
-                          <span className="text-foreground font-mono">
-                            {formatShare(progress)}
-                          </span>
-                        </div>
-                        <Measure
-                          spent={row.spent}
-                          planned={available}
-                          scaleMax={scaleMax}
-                          label={t("budgetPage.measure-label", {
-                            name: row.isSystemCategory
-                              ? t(getCategoryTranslationKey(row.name))
-                              : row.name,
-                            spent: formatCurrency(row.spent, currency),
-                            planned: formatCurrency(available, currency),
-                          })}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
+/**
+ * The categories with nothing planned, carried or spent, out of the table's
+ * way. Showing them puts them back in it, where a plan can be set.
+ */
+function UnplannedCategories({
+  rows,
+  shown,
+  onToggle,
+}: {
+  rows: BudgetRow[];
+  shown: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <div className="mt-6 flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-foreground text-sm font-medium">
+          {t("budgetPage.no-plan")}
+          <span className="text-muted-foreground ml-3 font-normal">
+            {t("budgetPage.no-plan-count", { count: rows.length })}
+          </span>
+        </h3>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto p-0 max-sm:min-h-11"
+          aria-pressed={shown}
+          onClick={onToggle}
+        >
+          {t(shown ? "budgetPage.no-plan-hide" : "budgetPage.no-plan-show")}
+        </Button>
+      </div>
+      {shown ? null : (
+        <ul className="flex flex-wrap gap-2">
+          {rows.map((row, index) => (
+            <li
+              key={row.key}
+              className="border-border flex items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 text-sm"
+            >
+              <CategoryTile category={tileOf(row)} size="sm" index={index} />
+              {row.isSystemCategory
+                ? t(getCategoryTranslationKey(row.name))
+                : row.name}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -344,13 +301,6 @@ interface BudgetTableProps {
   year: number;
   month: number;
   currency: SupportedCurrencyCodes;
-  view: "year" | "month";
-  footerData?: {
-    totalPlanned: string;
-    totalSpent: string;
-    /** Null when nothing is available to be a share of. */
-    totalPercentage: number | null;
-  };
   noActions?: boolean;
 }
 
@@ -360,20 +310,14 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     budgetKey,
     year,
     month,
-    view,
     currency,
-    footerData,
     noActions = false,
   }) => {
     const t = useTranslations();
-    const formatShare = useFormatShare();
-    const formatCurrency = useFormatCurrency();
     const notifyIfRateLimited = useRateLimitToast();
     const [data, setData] = useState(budget);
     const isDesktop = useBreakpoint("md");
-    const [loadingDeleteSet, setLoadingDeleteSet] = useState<Set<string>>(
-      new Set(),
-    );
+    const [showUnplanned, setShowUnplanned] = useState(false);
     // Take the new budget when the prop changes (adjusted during render).
     const [prevBudget, setPrevBudget] = useState(budget);
     if (budget !== prevBudget) {
@@ -384,38 +328,19 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     const deleteBudgetCategoryMutation = useDeleteBudgetCategory();
 
     const onDeleteRow = useCallback(
-      (row: Row<BudgetRow>) => {
-        const [categoryIndex, subCategoryIndex] = row.id.split(".").map(Number);
-        const categoryKey = row.original.key;
-
-        const loadingKey = row.id;
-        setLoadingDeleteSet((prev) => new Set(prev).add(loadingKey));
-
+      ({ key: categoryKey }: BudgetSubRow) => {
         deleteBudgetCategoryMutation.mutate(
           { categoryKey, budgetKey, year, month },
           {
             onSuccess: () => {
               setData((old) =>
-                old.map((row, index) => {
-                  if (index === categoryIndex) {
-                    return {
-                      ...row,
-                      subRows: [
-                        ...row.subRows.slice(0, subCategoryIndex),
-                        ...row.subRows.slice(subCategoryIndex + 1),
-                      ],
-                    };
-                  }
-                  return row;
-                }),
+                old.map((row) => ({
+                  ...row,
+                  subRows: row.subRows.filter(
+                    (child) => child.key !== categoryKey,
+                  ),
+                })),
               );
-            },
-            onSettled: () => {
-              setLoadingDeleteSet((prev) => {
-                const newSet = new Set(prev);
-                newSet.delete(loadingKey);
-                return newSet;
-              });
             },
             onError: (error) => {
               if (notifyIfRateLimited(error)) return;
@@ -442,7 +367,23 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
       ],
     );
 
-    const scaleMax = useMemo(() => measureScale(data), [data]);
+    // With no plan anywhere there is nothing to set aside: every row shows.
+    const unplanned = useMemo(() => {
+      const rows = data.filter(isUnplanned);
+      return rows.length < data.length ? rows : [];
+    }, [data]);
+    const visible = useMemo(
+      () =>
+        showUnplanned || unplanned.length === 0
+          ? data
+          : data.filter((row) => !isUnplanned(row)),
+      [data, showUnplanned, unplanned],
+    );
+    const hasOver = data.some((row) =>
+      [row, ...row.subRows].some((line) =>
+        isOverPlan(line.spent, getMonthlyAvailableValue(line), currency),
+      ),
+    );
     const columnHelper = useMemo(() => createColumnHelper<BudgetRow>(), []);
 
     // Memoize columns to prevent unnecessary table re-renders
@@ -488,36 +429,36 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         }),
         columnHelper.accessor("name", {
           header: t("category"),
-          footer: () => (
-            <div className="flex h-14 items-center">
-              <Text className={"whitespace-nowrap"}>{t("total")}</Text>
-            </div>
-          ),
           cell: ({ row, getValue }) => {
             return (
-              <div className="flex items-center gap-2">
-                <div
-                  className="flex size-10 items-center justify-center rounded-md"
-                  style={{
-                    backgroundColor: row.original.bgColor,
-                    color: row.original.textColor,
-                  }}
-                >
-                  <CategoryIcon
-                    icon={row.original.icon}
-                    className="text-current"
-                  />
-                </div>
-                <Text
+              <div
+                className={cn(
+                  "flex items-center gap-3",
+                  row.depth > 0 && "pl-3",
+                )}
+              >
+                <CategoryTile
+                  category={tileOf(row.original)}
+                  size={row.depth === 0 ? "default" : "sm"}
+                  index={row.index}
+                />
+                <span
                   className={cn(
-                    "whitespace-nowrap",
-                    row.depth === 0 ? "font-semibold" : "font-normal",
+                    "text-foreground flex flex-col text-sm",
+                    row.depth === 0 && "font-medium",
                   )}
                 >
                   {row.original.isSystemCategory
                     ? t(getCategoryTranslationKey(getValue()))
                     : getValue()}
-                </Text>
+                  {row.depth > 0 && (row.original.recurrency ?? 12) !== 12 ? (
+                    <span className="text-muted-foreground text-xs">
+                      {t("times-per-year", {
+                        count: row.original.recurrency ?? 12,
+                      })}
+                    </span>
+                  ) : null}
+                </span>
               </div>
             );
           },
@@ -530,50 +471,20 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
             </div>
           ),
           size: 260,
-          cell: ({ row }) => {
-            // The plan plus what rollover carried in.
-            const planned = getMonthlyAvailableValue(row.original);
-            const name = row.original.isSystemCategory
-              ? t(getCategoryTranslationKey(row.original.name))
-              : row.original.name;
-            return (
-              <Measure
-                className="w-full min-w-40"
-                spent={row.original.spent}
-                planned={planned}
-                scaleMax={scaleMax}
-                label={t("budgetPage.measure-label", {
-                  name,
-                  spent: formatCurrency(row.original.spent, currency),
-                  planned: formatCurrency(planned, currency),
-                })}
-              />
-            );
-          },
-        }),
-        columnHelper.accessor("recurrency", {
-          header: "",
-          size: 120,
-          cell: ({ row, getValue }) =>
-            row.depth > 0 && (
-              <Button variant="ghost" aria-readonly disabled>
-                {t("times-per-year", { count: getValue() ?? 12 })}
-              </Button>
-            ),
+          cell: ({ row }) => (
+            <SpentBar
+              row={row.original}
+              currency={currency}
+              className="w-full min-w-40"
+            />
+          ),
         }),
         columnHelper.accessor("spent", {
           header: () => (
             <div className="text-right">
-              {view === "month" ? t("monthly-spent") : t("annual-spent")}
+              {t("budgetPage.spent")}
             </div>
           ),
-          size: 220,
-          footer: () =>
-            footerData && (
-              <div className="flex h-14 items-center justify-end">
-                <CellNumeric>{footerData.totalSpent}</CellNumeric>
-              </div>
-            ),
           cell: ({ getValue }) => (
             <CellNumeric>
               <Amount value={getValue()} currency={currency} />
@@ -583,16 +494,9 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         columnHelper.accessor("budgeted", {
           header: () => (
             <div className="text-right">
-              {view === "month" ? t("monthly-planned") : t("annual-planned")}
+              {t("budgetPage.planned")}
             </div>
           ),
-          size: 220,
-          footer: () =>
-            footerData && (
-              <div className="flex h-14 items-center justify-end">
-                <CellNumeric>{footerData.totalPlanned}</CellNumeric>
-              </div>
-            ),
           cell: ({ row, getValue }) => (
             <CellNumeric className="flex-col items-end gap-0.5">
               <Amount
@@ -608,79 +512,16 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         }),
         columnHelper.display({
           id: "remaining",
-          size: 150,
           header: () => (
-            <div className="flex flex-col items-end">
-              <div className="whitespace-nowrap">
-                {view === "month"
-                  ? t("monthly-remaining")
-                  : t("annual-remaining")}
-              </div>
-              <div className="text-xs">({t("in-percentage")})</div>
+            <div className="text-right whitespace-nowrap">
+              {t("budgetPage.left")}
             </div>
           ),
-          footer: () =>
-            footerData && (
-              <div className="flex h-14 items-center justify-end">
-                <CellNumeric>
-                  {/* Locale-aware, like every other percentage in the
-                      table: `toFixed` printed `53.17%` to pt and es too. */}
-                  {formatShare(
-                    footerData.totalPercentage === null
-                      ? null
-                      : footerData.totalPercentage / 100,
-                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-                  )}
-                </CellNumeric>
-              </div>
-            ),
-          cell: ({ row }) => {
-            // Against what the month may spend: the plan plus what
-            // rollover carried in.
-            const available = getMonthlyAvailableValue(row.original);
-            const remaining = getBudgetRowRemaining(row.original, currency);
-            const remainingPercentage = shareOf(remaining, available);
-
-            return (
-              <CellNumeric className="flex-col items-end">
-                <Text
-                  className={cn(
-                    "whitespace-nowrap",
-                    row.depth === 0 ? "font-semibold" : "font-normal",
-                  )}
-                >
-                  {/* `tone="threshold"` rather than a class on the wrapper:
-                      <Amount> sets its own text colour, so an outer
-                      getThresholdClassName would be overridden and overspend
-                      would silently render as ordinary foreground ink. */}
-                  {/* Overspend was red ink and a sign alone. The warning
-                      glyph is the visible non-colour cue, the sr-only word
-                      the audible one (DESIGN.md: colour never carries
-                      meaning by itself). */}
-                  {remaining < 0 ? (
-                    <>
-                      <TriangleAlert
-                        className="text-destructive-text mr-1 inline size-3.5 align-[-0.125em]"
-                        aria-hidden="true"
-                      />
-                      <span className="sr-only">{t("over-budget")}</span>
-                    </>
-                  ) : null}
-                  <Amount
-                    value={remaining}
-                    currency={currency}
-                    tone="threshold"
-                  />
-                </Text>
-                <Text
-                  variant="smallText"
-                  className={getThresholdClassName(remaining)}
-                >
-                  {formatShare(remainingPercentage)}
-                </Text>
-              </CellNumeric>
-            );
-          },
+          cell: ({ row }) => (
+            <CellNumeric className={cn(row.depth === 0 && "font-medium")}>
+              <Left row={row.original} currency={currency} />
+            </CellNumeric>
+          ),
         }),
         // Conditionally include actions column
         ...(!noActions
@@ -706,7 +547,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                       year={year}
                       month={month}
                       currency={currency}
-                      onDelete={() => onDeleteRow(row)}
+                      onDelete={() => onDeleteRow(row.original)}
                     />
                   ),
               }),
@@ -714,7 +555,6 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           : []),
       ],
       [
-        formatShare,
         columnHelper,
         t,
         isDesktop,
@@ -724,10 +564,6 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         year,
         month,
         currency,
-        view,
-        footerData,
-        scaleMax,
-        formatCurrency,
       ],
     );
 
@@ -736,7 +572,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
         <div className="hidden md:block">
           <Table
             columns={columns}
-            data={data}
+            data={visible}
             meta={{
               getRowStyles: (_row: Row<BudgetRow>): CSSProperties => ({
                 height: 64,
@@ -749,15 +585,22 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           />
         </div>
         <MobileBudgetCategoriesList
-          data={data}
+          data={visible}
           budgetKey={budgetKey}
           year={year}
           month={month}
           currency={currency}
-          view={view}
           noActions={noActions}
-          onDeleteRow={onDeleteRow}
+          onDelete={onDeleteRow}
         />
+        {hasOver ? <MeasureKey className="mt-4" /> : null}
+        {unplanned.length > 0 ? (
+          <UnplannedCategories
+            rows={unplanned}
+            shown={showUnplanned}
+            onToggle={() => setShowUnplanned((shown) => !shown)}
+          />
+        ) : null}
       </>
     );
   },

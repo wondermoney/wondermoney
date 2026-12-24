@@ -4,9 +4,12 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import BudgetForecast from "@/components/budget/BudgetForecast";
+import { BudgetLead } from "@/components/budget/BudgetLead";
 import BudgetOverviewTable from "@/components/budget/BudgetOverviewTable";
 import BudgetTable from "@/components/budget/BudgetTable";
-import Stats from "@/components/ui/Stats";
+import { Amount } from "@/components/ui/Amount";
+import { LeadStat } from "@/components/ui/PageLead";
+import { Section } from "@/components/ui/RuledSection";
 import type { GetBudgetTemplateByYearResponse } from "@/lib/api/budget/useBudgetTemplateByYear";
 import type { GetBudgetTemplateByYearUntilMonthResponse } from "@/lib/api/budget/useBudgetTemplateByYearUntilMonth";
 import {
@@ -15,7 +18,6 @@ import {
   shareOf,
 } from "@/lib/utils/budget";
 import { calculateStoredMonthlyEquivalentAnnualIncome } from "@/lib/utils/budget-wizard";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 interface BudgetYearClientProps {
   budgetKey: number;
@@ -27,11 +29,11 @@ interface BudgetYearClientProps {
 
 export default function BudgetYearClient({
   budgetKey,
+  year,
   budgetCategoriesData,
   budgetCategoriesUntilNowData,
 }: BudgetYearClientProps) {
   const t = useTranslations();
-  const formatCurrency = useFormatCurrency();
 
   const data = useMemo(() => {
     if (!budgetCategoriesData) return null;
@@ -128,75 +130,55 @@ export default function BudgetYearClient({
     return null;
   }
 
+  const currencyCode = budgetCategoriesData.budget.currencyCode;
+  const startsWithTheYear =
+    (budgetCategoriesData.budget.periodStartDay ?? 1) === 1;
+
   return (
-    <>
-      <div className="my-4">
-        <Stats
-          stats={[
-            {
-              name: t("total-income-planned"),
-              value: yearlyTotalIncome,
-              formatOptions: {
-                style: "currency",
-                currency: budgetCategoriesData.budget.currencyCode,
-              },
-            },
-            {
-              name: t("total-expenses-planned"),
-              value: totalPlanned,
-              formatOptions: {
-                style: "currency",
-                currency: budgetCategoriesData.budget.currencyCode,
-              },
-            },
-            {
-              name: t("yearly-result-planned"),
-              value: totalYearlySavings,
-              formatOptions: {
-                style: "currency",
-                currency: budgetCategoriesData.budget.currencyCode,
-              },
-            },
-          ]}
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <BudgetLead
+        name={String(year)}
+        span="year"
+        planned={totalPlanned}
+        spent={totalSpent}
+        // A budget whose months start later in the calendar has no such year.
+        period={
+          startsWithTheYear
+            ? { firstDay: `${year}-01-01`, lastDay: `${year}-12-31` }
+            : undefined
+        }
+        currency={currencyCode}
+        stats={
+          <>
+            <LeadStat label={t("total-income-planned")}>
+              <Amount value={yearlyTotalIncome} currency={currencyCode} />
+            </LeadStat>
+            <LeadStat label={t("yearly-result-planned")}>
+              <Amount
+                value={totalYearlySavings}
+                currency={currencyCode}
+                tone="threshold"
+              />
+            </LeadStat>
+          </>
+        }
+      />
+      <Section id="budget-categories-heading" title={t("budgetPage.categories")}>
+        <BudgetTable
+          budget={data ?? []}
+          budgetKey={budgetKey}
+          year={new Date().getFullYear()}
+          month={new Date().getMonth() + 1}
+          currency={currencyCode}
+          noActions
         />
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className="bg-background flex min-h-96 flex-col justify-center">
-          <BudgetTable
-            budget={data ?? []}
-            budgetKey={budgetKey}
-            year={new Date().getFullYear()}
-            month={new Date().getMonth() + 1}
-            view="year"
-            currency={budgetCategoriesData.budget.currencyCode}
-            footerData={
-              isTotalsDataReady
-                ? {
-                    totalPlanned: formatCurrency(
-                      totalPlanned,
-                      budgetCategoriesData.budget.currencyCode,
-                    ),
-                    totalSpent: formatCurrency(
-                      totalSpent,
-                      budgetCategoriesData.budget.currencyCode,
-                    ),
-                    totalPercentage,
-                  }
-                : undefined
-            }
-            noActions
-          />
+      </Section>
+      {overviewData ? (
+        <div className="border-border border-t pt-6">
+          <BudgetOverviewTable data={overviewData} currency={currencyCode} />
         </div>
-        <div className="bg-background flex min-h-36 flex-col justify-center">
-          {overviewData && budgetCategoriesData ? (
-            <BudgetOverviewTable
-              data={overviewData}
-              currency={budgetCategoriesData.budget.currencyCode}
-            />
-          ) : null}
-        </div>
-        <BudgetForecast budgetKey={budgetKey} />
-      </div>
-    </>
+      ) : null}
+      <BudgetForecast budgetKey={budgetKey} />
+    </div>
   );
 }
