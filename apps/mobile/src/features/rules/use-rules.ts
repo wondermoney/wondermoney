@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
-import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
-import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-transaction-transfer'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
@@ -199,15 +198,6 @@ function changedFrom(progress: Record<string, unknown> | null | undefined): numb
 }
 
 /**
- * What applying a rule to existing transactions changes: their category, merchant, tags or
- * transfer flag, so every list, balance, budget, report and home insight built from them.
- */
-export const isRuleApplyAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
-  isTransferEditAffectedQuery(queryKey, epochId)
-  || isInsightsQueryForEpoch(queryKey, epochId)
-)
-
-/**
  * "Apply to existing transactions" after saving a rule: start the background run, follow its
  * operation to the end, then report how many transactions changed. A run that changed rows
  * (succeeded or partial) refreshes every screen built from them, whichever screen started it.
@@ -232,7 +222,8 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
         const operation = await runtime.apiClient.read(createRuleOperationEndpoint(operationId))
         if (TERMINAL_STATUSES.has(operation.status)) {
           if (operation.status === 'succeeded' || operation.status === 'partial') {
-            void queryClient.invalidateQueries({ predicate: (query) => isRuleApplyAffectedQuery(query.queryKey, runtime.epochId) })
+            // A rule can set the category, tags, note, merchant or description, and hide rows.
+            refreshAfterTransactionChange(queryClient, runtime.epochId, 'category', 'visibility', 'description')
             setState({ phase: 'done', changed: changedFrom(operation.progress) })
           } else setState({ phase: 'error', reason: 'failed' })
           return

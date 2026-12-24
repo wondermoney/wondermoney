@@ -3,6 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -169,7 +170,8 @@ describe('Mark as reimbursement', () => {
       return { link: { ...existingLink, transactionReimbursementKey: 9, amount: 12 } }
     })
     const { view, onClose, client } = await renderScreen()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const affected = [['transactions', 3, 'aggregate', {}], ['reports', 3, 'cashflow'], ['budgets', 'list', 3], ['insights', 3, 'current']]
+    seedQueries(client, affected)
 
     // The refund has 20 left; this expense only 12, so 12 it is.
     await fireEvent.press(await view.findByRole('radio', { name: /^Big store/ }))
@@ -192,11 +194,7 @@ describe('Mark as reimbursement', () => {
       expect.objectContaining({ method: 'POST', path: '/v1/account/transaction/90/reimbursements' }),
       expect.objectContaining({ body: { expenseTransactionId: 41, amount: 12.5 } }),
     )
-    // The same queries a split change refreshes: the lists (and their links), budgets, reports.
-    const predicate = (invalidate.mock.calls[0]![0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }).predicate
-    expect(predicate({ queryKey: ['transactions', 3, 'reimbursements', 90] })).toBe(true)
-    expect(predicate({ queryKey: ['reports', 3] })).toBe(true)
-    expect(predicate({ queryKey: ['budgets', 'x', 3] })).toBe(true)
+    expect(invalidatedKeys(client, affected)).toEqual(affected)
     client.clear()
   })
 

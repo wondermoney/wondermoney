@@ -22,6 +22,8 @@ export function LoanDetailRoute() {
   const router = useRouter()
   const repaymentPending = loanId !== null && repaymentMutation.isLoanPending(loanId)
   usePreventRemove(repaymentPending)
+  // An edit starts from the amounts shown, so it waits until they are read again after the last one.
+  const repaymentsOutOfDate = [repaymentsQuery, candidatesQuery].some((query) => query.data !== undefined && query.fetchStatus !== 'idle')
   let state: LoanDetailViewState
   if (loanQuery.isInvalidId) state = { status: 'invalid-id' }
   else if (loanQuery.isAccessTransition || repaymentsQuery.isAccessTransition || projectionQuery.isAccessTransition || candidatesQuery.isAccessTransition) state = { status: 'access-transition' }
@@ -67,6 +69,7 @@ export function LoanDetailRoute() {
       repaymentWorkflow={{
         candidates,
         pending: repaymentPending,
+        refreshing: repaymentsOutOfDate,
         refreshRequired: loanId !== null && repaymentMutation.requiresAuthoritativeRefresh(loanId),
         onRefreshCandidates: async () => { await candidatesQuery.refetch() },
         onResolveUnknown: refreshRepaymentAuthority,

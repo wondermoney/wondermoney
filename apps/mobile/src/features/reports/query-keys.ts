@@ -49,12 +49,3 @@ export const monthComparisonReportKey = (epochId: number, filters: ReportFilters
 export const sankeyReportKey = (epochId: number, filters: ReportFilters) => (
   ['reports', epochId, 'sankey', ...filtersTuple(filters)] as const
 )
-
-const transactionReports: ReadonlySet<unknown> = new Set([
-  'cashflow', 'spending-by-category', 'month-comparison', 'sankey', 'budget-vs-actual', 'net-worth-history',
-])
-
-/** All filtered variants of reports built from account transactions and balances. */
-export const isTransactionReportQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
-  queryKey[0] === 'reports' && queryKey[1] === epochId && transactionReports.has(queryKey[2])
-)

@@ -8,7 +8,7 @@ import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 import { createFetchTransport } from '@/lib/api/fetch-transport'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 
-import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, useCreateManualTransaction } from './use-create-manual-transaction'
+import { classifyManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
@@ -111,6 +111,5 @@ describe('useCreateManualTransaction', () => {
     expect(classifyManualTransactionFailure(new ApiError('http', 503))).toBe('unknown')
     expect(classifyManualTransactionFailure(new ApiError('http', 422))).toBe('validation')
     expect(classifyManualTransactionFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
-    expect(isManualTransactionAffectedQuery(['account', 11, 7], 12)).toBe(false)
   })
 })

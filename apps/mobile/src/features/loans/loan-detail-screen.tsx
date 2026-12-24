@@ -48,7 +48,7 @@ export type LoanDetailViewState =
   | { status: 'loaded'; loan: LoanViewModel; history: HistoryState; projection?: ProjectionState; refreshing?: boolean }
   | { status: 'refresh-error'; loan: LoanViewModel; history: HistoryState; projection?: ProjectionState; refreshing?: boolean }
 
-type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; refreshRequired: boolean; onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>; onRefreshCandidates: () => void | Promise<void>; onResolveUnknown: () => Promise<boolean> }
+type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; refreshing: boolean; refreshRequired: boolean; onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>; onRefreshCandidates: () => void | Promise<void>; onResolveUnknown: () => Promise<boolean> }
 
 /**
  * Web's loan detail (`loans/[loanId]/loan-detail-client.tsx`) at phone width, in the calm
@@ -139,7 +139,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
 
           {repaymentWorkflow ? (
             <View onLayout={(event) => { workflowY.current = event.nativeEvent.layout.y }}>
-              <LoanRepaymentWorkflow loan={loan} candidates={repaymentWorkflow.candidates} repayments={'repayments' in state.history ? state.history.repayments : []} pending={repaymentWorkflow.pending} refreshRequired={repaymentWorkflow.refreshRequired} onWrite={repaymentWorkflow.onWrite} onRefreshCandidates={repaymentWorkflow.onRefreshCandidates} onResolveUnknown={repaymentWorkflow.onResolveUnknown} />
+              <LoanRepaymentWorkflow loan={loan} candidates={repaymentWorkflow.candidates} repayments={'repayments' in state.history ? state.history.repayments : []} pending={repaymentWorkflow.pending} refreshing={repaymentWorkflow.refreshing} refreshRequired={repaymentWorkflow.refreshRequired} onWrite={repaymentWorkflow.onWrite} onRefreshCandidates={repaymentWorkflow.onRefreshCandidates} onResolveUnknown={repaymentWorkflow.onResolveUnknown} />
             </View>
           ) : null}
 
