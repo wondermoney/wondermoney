@@ -610,7 +610,7 @@ describe('portfolio dashboard service', () => {
       const snapshotsQuery = databaseReturning([
         { currency_code: 'EUR', snapshot_date: '2024-01-01', value: '100' },
       ]);
-      const findOneMock = vi.fn().mockResolvedValue({ benchmarkSymbol: 'SPY' });
+      const findOneMock = portfolioWithoutSnapshots({ benchmarkSymbol: 'SPY' });
       Object.assign(DI.em, { findOne: findOneMock, getKysely: snapshotsQuery });
 
       const result = await service.getPerformanceData(appuser, 1, 'YTD');
@@ -630,7 +630,7 @@ describe('portfolio dashboard service', () => {
         { currency_code: 'EUR', snapshot_date: '2024-01-01', value: '100' },
         { currency_code: 'EUR', snapshot_date: '2024-01-02', value: '110' },
       ]);
-      const findOneMock = vi.fn().mockResolvedValue({ benchmarkSymbol: 'SPY' });
+      const findOneMock = portfolioWithoutSnapshots({ benchmarkSymbol: 'SPY' });
       Object.assign(DI.em, { findOne: findOneMock, getKysely: snapshotsQuery });
       assetPriceServiceMock.getBenchmarkHistoricalPrices.mockResolvedValueOnce([{ date: '2024-01-01', value: 100 }]);
 
@@ -658,7 +658,7 @@ describe('portfolio dashboard service', () => {
         { currency_code: 'EUR', snapshot_date: '2024-01-01', value: '100' },
         { currency_code: 'EUR', snapshot_date: '2024-01-02', value: '110' },
       ]);
-      const findOneMock = vi.fn().mockResolvedValue({ benchmarkSymbol: 'SPY' });
+      const findOneMock = portfolioWithoutSnapshots({ benchmarkSymbol: 'SPY' });
       Object.assign(DI.em, { findOne: findOneMock, getKysely: snapshotsQuery });
       assetPriceServiceMock.getBenchmarkHistoricalPrices.mockResolvedValueOnce([
         { date: '2024-01-01', value: 100 },
@@ -733,7 +733,7 @@ describe('portfolio dashboard service', () => {
         { currency_code: 'EUR', snapshot_date: '2024-01-10', value: '100' },
         { currency_code: 'EUR', snapshot_date: '2024-01-11', value: '110' },
       ]);
-      const findOneMock = vi.fn().mockResolvedValue({ benchmarkSymbol: 'SPY' });
+      const findOneMock = portfolioWithoutSnapshots({ benchmarkSymbol: 'SPY' });
       Object.assign(DI.em, { findOne: findOneMock, getKysely: snapshotsQuery });
       assetPriceServiceMock.getBenchmarkHistoricalPrices.mockResolvedValueOnce([
         { date: '2024-01-01', value: 90 },
@@ -901,13 +901,13 @@ describe('portfolio dashboard service', () => {
 
   describe('performance chart on the time-weighted return', () => {
     const row = (portfolioKey: number, date: string, value: number) => ({ currency_code: 'EUR', portfolio_key: portfolioKey, snapshot_date: date, value: String(value) });
-    const trade = (kind: 'BUY' | 'SELL', date: string, amount: number) => ({ amount: kind === 'BUY' ? -amount : amount, currencyCode: 'EUR', date: new Date(`${date}T10:00:00.000Z`), kind });
+    const trade = (kind: 'BUY' | 'SELL', date: string, amount: number, currencyCode: null | string = 'EUR') => ({ amount: kind === 'BUY' ? -amount : amount, currencyCode, date: new Date(`${date}T10:00:00.000Z`), kind });
 
     function setupHistory(rows: ReturnType<typeof row>[], flowsByPortfolio: Record<number, ReturnType<typeof trade>[]>) {
       setupDashboardMocks();
       Object.assign(DI.em, {
         find: vi.fn().mockResolvedValue(Object.keys(flowsByPortfolio).map((key) => ({ portfolioKey: Number(key) }))),
-        findOne: vi.fn().mockResolvedValue({ benchmarkSymbol: 'SPY' }),
+        findOne: portfolioWithoutSnapshots({ benchmarkSymbol: 'SPY' }),
         getKysely: databaseReturning(rows),
       });
       portfolioHoldingsServiceMock.getInvestmentCashFlows.mockImplementation((_appuser: Appuser, _tenantKey: number, portfolioKey: number) =>
@@ -953,6 +953,111 @@ describe('portfolio dashboard service', () => {
       expect(result.normalizedDataPoints).toHaveLength(values.length);
       result.normalizedDataPoints?.forEach((point, index) => { expect(point.value).toBeCloseTo(sinceFirst[index] ?? Number.NaN, 10); });
       expect(result.dataPoints.every((point) => point.netContribution === undefined)).toBe(true);
+    });
+
+    it('counts from the purchase: a first day that closes above the price paid is already a gain', async () => {
+      setupHistory(
+        [row(1, '2024-01-02', 1100), row(1, '2024-01-03', 1210)],
+        { 1: [trade('BUY', '2024-01-02', 1000)] },
+      );
+
+      const result = await service.getPerformanceData(appuser, 1, 'ALL');
+
+      expect(result.normalizedDataPoints?.map((point) => point.date)).toEqual(['2024-01-02', '2024-01-03']);
+      expect(result.normalizedDataPoints?.[0]?.value).toBeCloseTo(10, 10);
+      expect(result.normalizedDataPoints?.[1]?.value).toBeCloseTo(21, 10);
+    });
+
+    it('counts from the first day when something was held before the period and no snapshot says what it was worth', async () => {
+      setupHistory(
+        [row(1, '2024-01-02', 1100), row(1, '2024-01-03', 1210)],
+        { 1: [trade('BUY', '2001-01-02', 1000)] },
+      );
+
+      const result = await service.getPerformanceData(appuser, 1, 'ALL');
+
+      expect(result.normalizedDataPoints?.[0]?.value).toBe(0);
+      expect(result.normalizedDataPoints?.[1]?.value).toBeCloseTo(10, 10);
+    });
+
+    // A day counted from the first of the one-year period; negative is before it.
+    const periodDay = (days: number) => format(subDays(getPeriodStartDate('1Y'), -days), 'yyyy-MM-dd');
+    const opening = (portfolioKey: number, date: string, value: number) => ({ appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: value, portfolioKey: { portfolioKey, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }, snapshotDate: new Date(`${date}T00:00:00.000Z`), totalValue: value });
+
+    /** The latest snapshot before the period of each portfolio that has one, and what each is worth now. */
+    function setupOpenings(openings: Record<number, ReturnType<typeof opening>>, liveValues: Record<number, number> = {}) {
+      Object.assign(DI.em, {
+        findOne: vi.fn(async (_entity: unknown, where: { portfolioKey?: number | { portfolioKey: number } }) =>
+          (typeof where.portfolioKey === 'object' ? openings[where.portfolioKey.portfolioKey] ?? null : { benchmarkSymbol: 'SPY' })),
+      });
+      portfolioHoldingsServiceMock.getPortfolioHoldings.mockImplementation((_appuser: Appuser, portfolioKey: number) =>
+        Promise.resolve([{ allocation: 100, currentValue: liveValues[portfolioKey], financialAssetKey: 1, financialAssetSymbol: 'VWCE', unrealizedGains: 0, unrealizedGainsPercentage: 0 }]));
+    }
+
+    it('still draws the return from the first day when the first buy has no amount in the viewer currency', async () => {
+      setupHistory([row(1, '2024-01-02', 1000), row(1, '2024-01-03', 1050)], { 1: [trade('BUY', '2024-01-02', 900, null)] });
+
+      const result = await service.getPerformanceData(appuser, 1, 'ALL');
+
+      expect(result.normalizedDataPoints?.map((point) => point.date)).toEqual(['2024-01-02', '2024-01-03']);
+      expect(result.normalizedDataPoints?.[0]?.value).toBe(0);
+      expect(result.normalizedDataPoints?.[1]?.value).toBeCloseTo(5, 10);
+    });
+
+    it('still draws it when a buy between the last value before the period and the first in it has no amount', async () => {
+      setupHistory([row(1, periodDay(2), 2000), row(1, periodDay(3), 2200)], { 1: [trade('BUY', periodDay(-4), 900, null)] });
+      setupOpenings({ 1: opening(1, periodDay(-14), 1000) });
+
+      const result = await service.getPerformanceData(appuser, 1, '1Y');
+
+      expect(result.normalizedDataPoints?.[0]?.value).toBe(0);
+      expect(result.normalizedDataPoints?.[1]?.value).toBeCloseTo(10, 10);
+    });
+
+    it('opens at an older value before the period, net of a trade since, and ends where the page does', async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      setupHistory([row(1, periodDay(2), 1600), row(1, today, 1760)], { 1: [trade('BUY', periodDay(-4), 500)] });
+      setupOpenings({ 1: opening(1, periodDay(-14), 1000) }, { 1: 1760 });
+
+      const chart = await service.getPerformanceData(appuser, 1, '1Y');
+      const page = await service.getPortfolioDashboard(appuser, 1, '1Y', undefined, { includePeriodReturns: true });
+
+      expect(chart.normalizedDataPoints?.[0]?.value).toBeCloseTo(10, 10);
+      expect(chart.normalizedDataPoints?.at(-1)?.value).toBeCloseTo(21, 10);
+      expect(page.summary.periodReturns?.timeWeighted).toBe(21);
+    });
+
+    it('opens each portfolio of the household at its own value, and ends where the page does', async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      setupHistory(
+        [row(1, periodDay(1), 1100), row(1, today, 1100), row(2, periodDay(1), 3000), row(2, today, 3000), row(3, today, 2400)],
+        { 1: [], 2: [], 3: [trade('BUY', today, 2000)] },
+      );
+      setupOpenings({ 1: opening(1, periodDay(-1), 1000), 2: opening(2, periodDay(-3), 3000) }, { 1: 1100, 2: 3000, 3: 2400 });
+
+      const chart = await service.getPerformanceData(appuser, null, '1Y');
+      const page = await service.getAggregateDashboard(appuser, '1Y', undefined, { includePeriodReturns: true });
+
+      expect(chart.normalizedDataPoints?.[0]?.value).toBeCloseTo(2.5, 10);
+      const end = chart.normalizedDataPoints?.at(-1)?.value ?? Number.NaN;
+      expect(end).toBeCloseTo((1.025 * (4500 / 4100) - 1) * 100, 10);
+      expect(page.summary.periodReturns?.timeWeighted).toBeCloseTo(end, 1);
+    });
+
+    it('ends on the return the page shows for the same period', async () => {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const bought = format(subDays(new Date(), 2), 'yyyy-MM-dd');
+      setupHistory(
+        [row(1, bought, 1200), row(1, format(subDays(new Date(), 1), 'yyyy-MM-dd'), 1250), row(1, today, 1300)],
+        { 1: [trade('BUY', bought, 1000)] },
+      );
+      portfolioHoldingsServiceMock.getPortfolioHoldings.mockResolvedValue([{ allocation: 100, currentValue: 1300, financialAssetKey: 1, financialAssetSymbol: 'VWCE', unrealizedGains: 0, unrealizedGainsPercentage: 0 }]);
+
+      const chart = await service.getPerformanceData(appuser, 1, 'ALL');
+      const page = await service.getPortfolioDashboard(appuser, 1, 'ALL', undefined, { includePeriodReturns: true });
+
+      expect(chart.normalizedDataPoints?.at(-1)?.value).toBeCloseTo(30, 10);
+      expect(page.summary.periodReturns?.timeWeighted).toBe(30);
     });
 
     it('measures the household the same way, a second portfolio opened in the period a deposit rather than a gain', async () => {

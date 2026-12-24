@@ -740,7 +740,8 @@ const performanceReadinessSchema = z.object({ status: z.string(), note: z.string
 
 export const portfolioPerformanceResponseSchema = z.object({
   dataPoints: z.array(performanceValuePointSchema),
-  // The cumulative time-weighted return, % since the first day: money put in or taken out leaves
+  // The cumulative time-weighted return, % since the period opened
+  // (or the first buy in it, so the first day need not be 0): money put in or taken out leaves
   // it flat. A day that could not be measured has no point, so its dates are a subset of dataPoints'.
   normalizedDataPoints: z.array(performancePointSchema).optional(),
   benchmarkDataPoints: z.array(performancePointSchema).optional(),
