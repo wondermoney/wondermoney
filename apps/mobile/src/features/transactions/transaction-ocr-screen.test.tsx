@@ -244,3 +244,12 @@ describe('TransactionOcrScreen', () => {
     }
   })
 })
+
+it('blocks receipt confirmation after the recognized merchant has been cleared', async () => {
+  const { view } = await renderScreen({ phase: 'review', scan })
+  await chooseAccountTypeAndCurrency(view)
+  await fireEvent.changeText(view.getByLabelText('Merchant'), '   ')
+  expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+  await fireEvent.changeText(view.getByLabelText('Merchant'), 'Grocery')
+  expect(view.getByRole('button', { name: 'Confirm and record' })).toBeEnabled()
+})

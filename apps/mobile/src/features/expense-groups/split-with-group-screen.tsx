@@ -12,7 +12,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { splitTotalUnits, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
-import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -84,7 +84,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   const pending = share.isPending || unshare.isPending
   const canSave = editing && canWrite && group !== null && draft !== null && payerId !== null && preview !== null && preview.problem === null && !pending
 
-  const money = (units: bigint) => (currency ? formatMoneyForDisplay(unitsToNumber(units), { locale, currency }, amountsHidden) : unitsToDecimalText(units))
+  const money = (units: bigint) => formatTransactionMoney(unitsToNumber(units), locale, currency, amountsHidden)
   const failure = (caught: unknown) => t(`expenseGroups.errors.${classifyGroupFailure(caught)}`)
 
   const chooseGroup = (next: number) => {
@@ -313,11 +313,6 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
     </Modal>
   )
 }
-
-function unitsToDecimalText(units: bigint): string {
-  return String(unitsToNumber(units))
-}
-
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },

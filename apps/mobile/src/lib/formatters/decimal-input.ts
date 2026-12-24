@@ -13,6 +13,20 @@ export function parseDecimalInput(value: string, locale: string): string | null 
   return parseDecimal(value, { locale })
 }
 
+/**
+ * When the API needs a number, reject digits lost in conversion or beyond
+ * the field's precision. Trailing fractional zeros don't change the amount.
+ */
+export function parseExactNumberInput(value: string, locale: string, maxDecimals: number): number | null {
+  const decimal = parseDecimalInput(value, locale)
+  if (decimal === null) return null
+  const [whole, fraction = ''] = decimal.split('.')
+  const digits = fraction.replace(/0+$/, '')
+  const canonical = digits ? `${whole}.${digits}` : whole
+  const amount = Number(canonical)
+  return Number.isFinite(amount) && digits.length <= maxDecimals && numberToPlainDecimal(amount) === canonical ? amount : null
+}
+
 /** What was typed, as a number, or `null`. */
 export function parseNumberInput(value: string, locale: string): number | null {
   return parseDecimalNumber(value, { locale })

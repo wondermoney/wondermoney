@@ -182,7 +182,9 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const [merchantName, setMerchantName] = useState(scan.transactionInfo.transactionMerchantName)
   const [description, setDescription] = useState('')
 
-  const merchantEdited = merchantName.trim() !== scan.transactionInfo.transactionMerchantName
+  const name = merchantName.trim()
+  const existingMerchantId = name === scan.transactionInfo.transactionMerchantName.trim() ? scan.transactionInfo.transactionMerchantId : undefined
+  const merchantValid = existingMerchantId !== undefined || (name.length > 0 && name.length <= 200)
   // Read in the app's language ("1.234,56" in pt and es) and sent as a dot decimal.
   const parsedAmount = parseDecimalInput(amount, locale)
   const settlementAmount = parsedAmount !== null && Number(parsedAmount) > 0 ? parsedAmount : null
@@ -191,7 +193,7 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const account = accounts.find((option) => option.accountId === accountId)
   const type = types.find((option) => option.transactionTypeKey === typeId)
   const currency = currencies.find((option) => option.currencyKey === currencyId)
-  const canConfirm = Boolean(account && type && currency && settlementAmount && dateValid && !busy)
+  const canConfirm = Boolean(account && type && currency && settlementAmount && dateValid && merchantValid && !busy)
 
   const submit = () => {
     if (!canConfirm || !account || !type || !currency || settlementAmount === null) return
@@ -201,9 +203,7 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
       transactionDate: date,
       settlementAmount,
       settlementCurrencyId: currency.currencyKey,
-      ...(merchantEdited || !scan.transactionInfo.transactionMerchantId
-        ? { newMerchantName: merchantName }
-        : { existingMerchantId: scan.transactionInfo.transactionMerchantId }),
+      ...(existingMerchantId === undefined ? { newMerchantName: name } : { existingMerchantId }),
       ...(description.trim() ? { description } : {}),
     })
   }

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { parseNumberInput } from '@/lib/formatters/decimal-input'
+import { parseExactNumberInput } from '@/lib/formatters/decimal-input'
 
 const finiteNullable = z.number().finite().nullable()
 
@@ -219,7 +219,7 @@ export const goalReserveWriteSchema = z.object({ amount: positiveMoneySchema }).
 
 /** A typed goal amount, read in the app's language; `null` unless it is valid goal money. */
 export function parseLocalizedGoalMoney(value: string, locale: string): number | null {
-  const amount = parseNumberInput(value, locale)
+  const amount = parseExactNumberInput(value, locale, 4)
   if (amount === null) return null
   return goalReserveWriteSchema.safeParse({ amount }).success ? amount : null
 }

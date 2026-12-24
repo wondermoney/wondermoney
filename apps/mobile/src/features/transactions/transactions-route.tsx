@@ -395,7 +395,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
       key={ruleSuggestion.fingerprint}
       categoryName={ruleCategories.find((category) => category.id === ruleSuggestion.category.categoryKey)?.name}
       onClose={() => setRuleSuggestion(null)}
-      onCreate={(suggestion) => { setRuleSuggestion(null); setRuleSeed(seedRuleFromSuggestion(suggestion)) }}
+      onCreate={(suggestion) => { setRuleSuggestion(null); setRuleSeed(seedRuleFromSuggestion(suggestion, i18n.resolvedLanguage ?? i18n.language)) }}
       suggestion={ruleSuggestion}
     />
   ) : null}
