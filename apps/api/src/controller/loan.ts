@@ -18,6 +18,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { accountActor, assertTransactionWritable, onlyWritableTransactions } from '@service/account/account-access';
 import { convertAtLatestRate, loadRateTable, rateScope } from '@service/currency/exchange-rate';
+import { liveGroupSettlementSql, liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import {
   addMonthsClamped,
   buildAmortizationSchedule,
@@ -430,7 +431,7 @@ export async function linkLoanRepayment(req: Request, res: Response) {
     if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }, HIDDEN_TOO) > 0) {
       throw new ConflictError('Remove the reimbursement before linking the transaction as a loan repayment');
     }
-    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }) > 0) {
+    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, expenseGroupKey: { deletedAt: null }, tenantKey: tenant, transactionKey: transaction }) > 0) {
       throw new ConflictError('Remove the expense group settlement before linking the transaction as a loan repayment', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
     }
 
@@ -496,7 +497,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       select 1 from "expense_group_settlement" as settlement
       where settlement."transaction_key" = "${alias}"."transaction_key"
         and settlement."tenant_key" = "${alias}"."tenant_key"
-        and settlement."deleted_at" is null
+        and ${liveGroupSettlementSql('settlement')}
     )`)]: true,
     [raw((alias) => `not exists (
       select 1 from "transaction_reimbursement" as reimbursement
@@ -508,7 +509,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       select 1 from "transaction_split" as split
       where split."transaction_key" = "${alias}"."transaction_key"
         and split."tenant_key" = "${alias}"."tenant_key"
-        and split."deleted_at" is null
+        and ${liveSplitLineSql('split')}
     )`)]: true,
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),

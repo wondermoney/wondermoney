@@ -9,13 +9,19 @@ import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
+import { ExpenseGroup } from '@entity/ExpenseGroup';
+import { ExpenseGroupExpense } from '@entity/ExpenseGroupExpense';
+import { ExpenseGroupMember } from '@entity/ExpenseGroupMember';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
 import { getBudgetSpending } from '@service/budget/spending';
 import { addExpenseGroupMember, createExpenseGroup, deleteExpenseGroup, deleteGroupSettlement, getExpenseGroup, getGroupBalances, getGroupExpense, listExpenseGroups, listGroupExpenses, listGroupSettlements, recordGroupSettlement, removeExpenseGroupMember, shareGroupExpense, suggestSettlementTransactions, unshareGroupExpense } from '@service/expense-group/expense-group.service';
 import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
+import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
+import { listTransactions } from '@service/transaction/transaction-list.service';
 import { linkReimbursement, suggestReimbursementCounterparts } from '@service/transaction/transaction-reimbursement.service';
 import { removeTransactionSplits, setTransactionSplits } from '@service/transaction/transaction-split.service';
 import { getTransactionTotals } from '@service/transaction/transaction-totals';
@@ -274,6 +280,191 @@ describe('expense groups', () => {
       await shareGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, { method: 'equal', paidByMemberKey: you.expenseGroupMemberKey, shares: [{ memberKey: you.expenseGroupMemberKey }, { memberKey: alice.expenseGroupMemberKey }], transactionKey: taxi.transactionKey });
       expect(await balanceOf(household, group.expenseGroupKey, 'USD')).toMatchObject({ [alice.expenseGroupMemberKey]: -15, [you.expenseGroupMemberKey]: 15 });
       expect(await balanceOf(household, group.expenseGroupKey, 'EUR')).toEqual({});
+    });
+  });
+
+  describe('shared expenses that are gone', () => {
+    async function sharedDinner(options: { privateAccount?: boolean } = {}) {
+      const context = await setup();
+      const { alice, group, household, restaurants, you } = context;
+      const account = await addAccount(db.em(), household, { isPrivate: options.privateAccount ?? false, name: 'Dinners' });
+      const dinner = await addTransaction(db.em(), household, { account, amount: -60, category: restaurants, date: JULY_10, status: 'BOOKED' });
+      const shares = [{ memberKey: you.expenseGroupMemberKey }, { memberKey: alice.expenseGroupMemberKey }];
+      await shareGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, { method: 'equal', paidByMemberKey: you.expenseGroupMemberKey, shares, transactionKey: dinner.transactionKey });
+      return { ...context, account, dinner, shares };
+    }
+    type Shared = Awaited<ReturnType<typeof sharedDinner>>;
+
+    const byPerson = async ({ dinner, household }: Shared) => {
+      const em = db.em();
+      const rows = await em.find(Transaction, { transactionKey: dinner.transactionKey }, { filters: false, populate: ['accountKey'] });
+      await deleteTransactions(em, actorOf(household), rows);
+    };
+    const update = (transactionKey: number, data: Record<string, unknown>) => db.em().nativeUpdate(Transaction, { transactionKey }, data, { filters: false });
+    const gone: [string, (context: Shared) => Promise<unknown>][] = [
+      ['deleted by a person', byPerson],
+      ['deleted before, its share left behind', ({ dinner }) => update(dinner.transactionKey, { deletedAt: new Date() })],
+      ['retracted by the bank', ({ dinner, household }) => update(dinner.transactionKey, { transactionStatusKey: household.statuses.EXPIRED })],
+      ['on a deleted account', ({ account }) => db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { deletedAt: new Date() }, { filters: false })],
+    ];
+
+    it.each(gone)('one %s holds no one in the group, and the group can be deleted', async (_label, remove) => {
+      const context = await sharedDinner();
+      const { alice, group, household } = context;
+      const actor = actorOf(household);
+      expect(await code(removeExpenseGroupMember(db.em(), actor, group.expenseGroupKey, alice.expenseGroupMemberKey))).toBe('409 expense_group_member_in_use');
+
+      await remove(context);
+
+      expect(await listGroupExpenses(db.em(), actor, group.expenseGroupKey)).toEqual([]);
+      expect(await balanceOf(household, group.expenseGroupKey)).toEqual({});
+      expect(await code(removeExpenseGroupMember(db.em(), actor, group.expenseGroupKey, alice.expenseGroupMemberKey))).toBeUndefined();
+      expect(await code(deleteExpenseGroup(db.em(), actor, group.expenseGroupKey))).toBeUndefined();
+    });
+
+    it('a person deleting a shared transaction takes its share with it', async () => {
+      const context = await sharedDinner();
+      await byPerson(context);
+      const live = { deletedAt: null, transactionKey: context.dinner };
+      expect(await db.em().count(ExpenseGroupExpense, live, { filters: false })).toBe(0);
+      expect(await db.em().count(TransactionSplit, live, { filters: false })).toBe(0);
+    });
+
+    it('a hidden shared expense still counts, and still holds the group', async () => {
+      const { alice, dinner, group, household, you } = await sharedDinner();
+      await update(dinner.transactionKey, { hidden: true });
+      const actor = actorOf(household);
+      expect(await balanceOf(household, group.expenseGroupKey)).toMatchObject({ [alice.expenseGroupMemberKey]: -30, [you.expenseGroupMemberKey]: 30 });
+      expect(await code(removeExpenseGroupMember(db.em(), actor, group.expenseGroupKey, alice.expenseGroupMemberKey))).toBe('409 expense_group_member_in_use');
+      expect(await code(deleteExpenseGroup(db.em(), actor, group.expenseGroupKey))).toBe('409 expense_group_not_empty');
+    });
+
+    it('a settlement still holds the group when the expense it paid for is deleted', async () => {
+      const context = await sharedDinner();
+      const { alice, group, household, you } = context;
+      await recordGroupSettlement(db.em(), actorOf(household), group.expenseGroupKey, { amount: 5, fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-12', toMemberKey: you.expenseGroupMemberKey });
+      await byPerson(context);
+      expect(await code(deleteExpenseGroup(db.em(), actorOf(household), group.expenseGroupKey))).toBe('409 expense_group_not_empty');
+    });
+
+    it('a payment the bank retracted and sends again keeps its share while the group stands', async () => {
+      const { alice, dinner, group, household, you } = await sharedDinner();
+      await update(dinner.transactionKey, { transactionStatusKey: household.statuses.EXPIRED });
+      await update(dinner.transactionKey, { transactionStatusKey: household.statuses.BOOKED });
+      expect(await balanceOf(household, group.expenseGroupKey)).toMatchObject({ [alice.expenseGroupMemberKey]: -30, [you.expenseGroupMemberKey]: 30 });
+    });
+
+    it.each(['the group is deleted', 'a person in it is removed'] as const)('a payment the bank sends again after %s comes back whole, not shared', async (change) => {
+      const { alice, dinner, group, household } = await sharedDinner();
+      const actor = actorOf(household);
+      await update(dinner.transactionKey, { transactionStatusKey: household.statuses.EXPIRED });
+      if (change === 'the group is deleted') await deleteExpenseGroup(db.em(), actor, group.expenseGroupKey);
+      else await removeExpenseGroupMember(db.em(), actor, group.expenseGroupKey, alice.expenseGroupMemberKey);
+      await update(dinner.transactionKey, { transactionStatusKey: household.statuses.BOOKED });
+
+      expect(await totals(household)).toMatchObject({ byCategory: { Restaurants: 60 }, expenses: 60, sqlOut: 60 });
+      expect(await code(removeTransactionSplits(db.em(), actor, dinner.transactionKey))).toBeUndefined();
+    });
+
+    it('answers a member who cannot see the account the same, while the share is live and once it is gone', async () => {
+      const context = await sharedDinner({ privateAccount: true });
+      const { alice, group, household } = context;
+      const partner = await addPartner(db.em(), household);
+      const partnerActor = { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey };
+      const seen = async () => [await listGroupExpenses(db.em(), partnerActor, group.expenseGroupKey), (await getGroupBalances(db.em(), partnerActor, group.expenseGroupKey)).currencies];
+      expect(await seen()).toEqual([[], []]);
+      expect(await code(deleteExpenseGroup(db.em(), partnerActor, group.expenseGroupKey))).toBe('409 expense_group_not_empty');
+
+      await update(context.dinner.transactionKey, { transactionStatusKey: household.statuses.EXPIRED });
+
+      expect(await seen()).toEqual([[], []]);
+      expect(await code(removeExpenseGroupMember(db.em(), partnerActor, group.expenseGroupKey, alice.expenseGroupMemberKey))).toBeUndefined();
+      expect(await code(deleteExpenseGroup(db.em(), partnerActor, group.expenseGroupKey))).toBeUndefined();
+      // The share on the account they cannot see went too.
+      expect(await db.em().count(TransactionSplit, { deletedAt: null, transactionKey: context.dinner }, { filters: false })).toBe(0);
+    });
+
+    it('never touches another household\'s group or shares', async () => {
+      const ours = await sharedDinner();
+      const theirs = await sharedDinner();
+      await update(ours.dinner.transactionKey, { transactionStatusKey: ours.household.statuses.EXPIRED });
+      await update(theirs.dinner.transactionKey, { transactionStatusKey: theirs.household.statuses.EXPIRED });
+      expect(await code(deleteExpenseGroup(db.em(), actorOf(ours.household), theirs.group.expenseGroupKey))).toBe('404 not_found');
+      await deleteExpenseGroup(db.em(), actorOf(ours.household), ours.group.expenseGroupKey);
+      expect(await db.em().count(TransactionSplit, { deletedAt: null, transactionKey: theirs.dinner }, { filters: false })).toBe(2);
+    });
+  });
+
+  describe('expenses left in a deleted group', () => {
+    /** The state a share and a deletion at the same time used to leave: the group gone, the share live. */
+    async function stuckDinner(options: { privateAccount?: boolean } = {}) {
+      const context = await setup();
+      const { alice, group, household, restaurants, you } = context;
+      const actor = actorOf(household);
+      const account = await addAccount(db.em(), household, { isPrivate: options.privateAccount ?? false, name: 'Dinners' });
+      const dinner = await addTransaction(db.em(), household, { account, amount: -60, category: restaurants, date: JULY_10, status: 'BOOKED' });
+      const payback = await addTransaction(db.em(), household, { account, amount: 30, date: JULY_15, status: 'BOOKED' });
+      const shares = [{ memberKey: you.expenseGroupMemberKey }, { memberKey: alice.expenseGroupMemberKey }];
+      await shareGroupExpense(db.em(), actor, group.expenseGroupKey, { method: 'equal', paidByMemberKey: you.expenseGroupMemberKey, shares, transactionKey: dinner.transactionKey });
+      const settlement = { amount: 30, fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey, transactionKey: payback.transactionKey };
+      await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, settlement);
+      const now = new Date();
+      await db.em().nativeUpdate(ExpenseGroup, { expenseGroupKey: group.expenseGroupKey }, { deletedAt: now }, { filters: false });
+      await db.em().nativeUpdate(ExpenseGroupMember, { expenseGroupKey: { expenseGroupKey: group.expenseGroupKey } }, { deletedAt: now }, { filters: false });
+      const next = await createExpenseGroup(db.em(), actor, { currencyCode: 'EUR', members: [{ name: 'Carol' }], name: 'Next trip' });
+      const [nextYou, carol] = next.members;
+      return { ...context, actor, carol: carol!, dinner, next, nextYou: nextYou!, payback };
+    }
+    /** The transactions list, filtered to one category. */
+    const listed = async (household: Household, category: Category) => {
+      const { transactions } = await listTransactions({ filters: { categoryKeys: { includeUncategorized: false, keys: [category.categoryKey] } }, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey } as Parameters<typeof listTransactions>[0]);
+      return transactions.map(({ splits, transactionKey }) => ({ splits, transactionKey }));
+    };
+
+    it('read as not shared: whole in every total and in the list, and the payback is income again', async () => {
+      const { dinner, household, restaurants } = await stuckDinner();
+      expect(await totals(household, [restaurants])).toEqual({ budget: { Restaurants: 60 }, byCategory: { Restaurants: 60 }, expenses: 60, income: 530, sqlIn: 530, sqlOut: 60 });
+      expect(await listed(household, restaurants)).toEqual([{ splits: [], transactionKey: dinner.transactionKey }]);
+    });
+
+    it('can be split', async () => {
+      const { actor, dinner, household, restaurants, travel } = await stuckDinner();
+      await setTransactionSplits(db.em(), actor, dinner.transactionKey, [{ amount: -20, categoryKey: restaurants.categoryKey }, { amount: -40, categoryKey: travel.categoryKey }]);
+      expect((await totals(household)).byCategory).toEqual({ Restaurants: 20, Travel: 40 });
+    });
+
+    it('can be shared elsewhere, and the payback linked elsewhere', async () => {
+      const { actor, carol, dinner, household, next, nextYou, payback } = await stuckDinner();
+      await shareGroupExpense(db.em(), actor, next.expenseGroupKey, { method: 'equal', paidByMemberKey: nextYou.expenseGroupMemberKey, shares: [{ memberKey: nextYou.expenseGroupMemberKey }, { memberKey: carol.expenseGroupMemberKey }], transactionKey: dinner.transactionKey });
+      const input = { fromMemberKey: carol.expenseGroupMemberKey, toMemberKey: nextYou.expenseGroupMemberKey };
+      expect((await suggestSettlementTransactions(db.em(), actor, next.expenseGroupKey, { ...input, limit: 10, search: payback.description ?? '' })).map((found) => found.remainingAmount)).toEqual([30]);
+      await recordGroupSettlement(db.em(), actor, next.expenseGroupKey, { ...input, amount: 30, settledOn: '2026-07-15', transactionKey: payback.transactionKey });
+      expect(await totals(household)).toMatchObject({ byCategory: { Restaurants: 30 }, income: 500, sqlIn: 500, sqlOut: 30 });
+      expect(await balanceOf(household, next.expenseGroupKey)).toEqual({ [carol.expenseGroupMemberKey]: 0, [nextYou.expenseGroupMemberKey]: 0 });
+    });
+
+    it('can be linked as a reimbursement', async () => {
+      const { actor, dinner, payback } = await stuckDinner();
+      expect(await code(linkReimbursement(db.em(), actor, payback.transactionKey, { amount: 30, expenseTransactionKey: dinner.transactionKey }))).toBeUndefined();
+    });
+
+    it('can be unshared from the deleted group once, which is then as missing as ever', async () => {
+      const { actor, dinner, group, household } = await stuckDinner();
+      await unshareGroupExpense(db.em(), actor, group.expenseGroupKey, dinner.transactionKey);
+      expect(await db.em().count(TransactionSplit, { deletedAt: null, transactionKey: dinner }, { filters: false })).toBe(0);
+      expect((await totals(household)).byCategory).toEqual({ Restaurants: 60 });
+      expect(await code(unshareGroupExpense(db.em(), actor, group.expenseGroupKey, dinner.transactionKey))).toBe('404 not_found');
+    });
+
+    it('tell a member who cannot see the account only that the group is missing', async () => {
+      const { dinner, group, household } = await stuckDinner({ privateAccount: true });
+      const partner = await addPartner(db.em(), household);
+      const theirs = await seedHousehold(db.em());
+      const missing = { message: 'Expense group not found', status: 404 };
+      for (const actor of [{ appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey }, actorOf(theirs)]) {
+        await expect(unshareGroupExpense(db.em(), actor, group.expenseGroupKey, dinner.transactionKey)).rejects.toMatchObject(missing);
+      }
+      expect(await db.em().count(TransactionSplit, { deletedAt: null, transactionKey: dinner }, { filters: false })).toBe(2);
     });
   });
 

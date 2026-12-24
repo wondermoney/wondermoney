@@ -9,6 +9,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionType } from '@entity/TransactionType';
 import { loadAccountAudiences } from '@service/account/account-access';
 import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
+import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 import { big, roundMoney, toNumber } from '@utils/money';
@@ -862,7 +863,7 @@ async function loadIncomeCategorized(em: EntityManager, tenantKey: number, trans
            union all
            select split.transaction_key, split.category_key
              from "transaction_split" split
-            where split.deleted_at is null and split.tenant_key = ? and split.transaction_key in (?)
+            where ${liveSplitLineSql('split')} and split.tenant_key = ? and split.transaction_key in (?)
          ) line
          join "transaction" t on t.transaction_key = line.transaction_key and t.tenant_key = ?
          join "category" c on c.category_key = line.category_key and c.deleted_at is null

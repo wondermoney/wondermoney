@@ -11,6 +11,7 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
+import { dropGroupShares } from './transaction-split.service';
 import { rematchTransfersAfterEdit } from './transfer-matching.service';
 
 /**
@@ -43,7 +44,9 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  *   and balance. The audit log keeps the record; there is no undo;
  * - a loan repayment link on the row is removed, so the loan stops counting a payment that is gone;
  * - a reimbursement link on either side is removed, so the other side counts in full again
- *   (`transaction-reimbursement.service.ts`).
+ *   (`transaction-reimbursement.service.ts`);
+ * - a share of the row in an expense group is removed. The group's balances and its deletion leave a
+ *   deleted transaction out anyway (`expense-group.service.ts`); this keeps the stored rows true too.
  *
  * Afterwards transfer matching runs over the deleted rows and their partners' dates: a pair one of whose rows was
  * deleted is dissolved and the other row gets its own type back.
@@ -172,6 +175,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
       const links = await tx.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { $in: rows } }, { filters: false });
       for (const link of links) link.deletedAt = now;
       await removeReimbursementLinksOf(tx, actor, rows, now);
+      await dropGroupShares(tx, rows, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-delete' });
       await tx.flush();
 
       if (account && manualTail) {

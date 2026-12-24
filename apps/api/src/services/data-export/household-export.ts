@@ -5,6 +5,7 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
+import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
@@ -643,7 +644,7 @@ class HouseholdExport {
     const rows = paged(this.db, (after) => sql`
       select s.transaction_split_key as k, s.transaction_key, s.category_key, s.amount::text as amount, s.notes, s.position, s.expense_group_member_key
       from transaction_split s join "transaction" t on t.transaction_key = s.transaction_key
-      where s.deleted_at is null and s.tenant_key = ${this.scope.tenantKey} and ${this.visibleTransaction('t')} ${limit(after, 's.transaction_split_key')}`);
+      where ${sql.raw(liveSplitLineSql('s'))} and s.tenant_key = ${this.scope.tenantKey} and ${this.visibleTransaction('t')} ${limit(after, 's.transaction_split_key')}`);
     let id = 0;
     for await (const row of rows) {
       id += 1;
@@ -1425,8 +1426,8 @@ class HouseholdExport {
     const tags = new Map<number, string>();
     if (keys.length === 0) return { categories, tags };
     const splits = await rowsOf(this.db, sql`
-      select transaction_key, category_key from transaction_split
-      where deleted_at is null and tenant_key = ${this.scope.tenantKey} and transaction_key = any(${keys}) order by transaction_key, position`);
+      select transaction_key, category_key from transaction_split s
+      where ${sql.raw(liveSplitLineSql('s'))} and tenant_key = ${this.scope.tenantKey} and transaction_key = any(${keys}) order by transaction_key, position`);
     const splitNames = new Map<number, string[]>();
     for (const row of splits) {
       const key = Number(row['transaction_key']);

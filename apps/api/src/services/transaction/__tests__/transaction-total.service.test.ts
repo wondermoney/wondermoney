@@ -11,6 +11,9 @@ import { buildTransactionWhere } from '@service/transaction/transaction-total.se
  * against real data rather than inferred from the shape.
  */
 describe('buildTransactionWhere', () => {
+  /** A condition on live split lines (`liveSplitCond`), whose SQL part no two builds share. */
+  const live = (where: Record<string, unknown>): unknown => expect.objectContaining({ ...where, deletedAt: null });
+  const LIVE = live({});
   const VIEWER = { householdRole: HouseholdRole.MEMBER, tenantKey: 1, viewerAppuserKey: 2 };
 
   it('applies no filter clauses when nothing is selected', () => {
@@ -46,8 +49,8 @@ describe('buildTransactionWhere', () => {
       }, VIEWER) as Record<string, unknown>;
 
       expect(where['$or']).toEqual([
-        { appuserTransactionCategories: { $some: { categoryKey: { $in: [17] } } }, splits: { $none: { deletedAt: null } } },
-        { splits: { $some: { categoryKey: { $in: [17] }, deletedAt: null } } },
+        { appuserTransactionCategories: { $some: { categoryKey: { $in: [17] } } }, splits: { $none: LIVE } },
+        { splits: { $some: live({ categoryKey: { $in: [17] } }) } },
       ]);
     });
 
@@ -57,8 +60,8 @@ describe('buildTransactionWhere', () => {
       }, VIEWER) as Record<string, unknown>;
 
       expect(where['$or']).toEqual([
-        { appuserTransactionCategories: { $none: {} }, splits: { $none: { deletedAt: null } } },
-        { splits: { $some: { categoryKey: null, deletedAt: null } } },
+        { appuserTransactionCategories: { $none: {} }, splits: { $none: LIVE } },
+        { splits: { $some: live({ categoryKey: null }) } },
       ]);
     });
 
@@ -81,10 +84,10 @@ describe('buildTransactionWhere', () => {
       }, VIEWER) as Record<string, unknown>;
 
       expect(where['$or']).toEqual([
-        { appuserTransactionCategories: { $some: { categoryKey: { $in: [17, 23] } } }, splits: { $none: { deletedAt: null } } },
-        { splits: { $some: { categoryKey: { $in: [17, 23] }, deletedAt: null } } },
-        { appuserTransactionCategories: { $none: {} }, splits: { $none: { deletedAt: null } } },
-        { splits: { $some: { categoryKey: null, deletedAt: null } } },
+        { appuserTransactionCategories: { $some: { categoryKey: { $in: [17, 23] } } }, splits: { $none: LIVE } },
+        { splits: { $some: live({ categoryKey: { $in: [17, 23] } }) } },
+        { appuserTransactionCategories: { $none: {} }, splits: { $none: LIVE } },
+        { splits: { $some: live({ categoryKey: null }) } },
       ]);
       // Never both a top-level collection clause and an $or — that is the shared-join shape.
       expect(where['appuserTransactionCategories']).toBeUndefined();
@@ -107,6 +110,6 @@ describe('buildTransactionWhere', () => {
     expect(where['reviewed']).toBe(false);
     expect(where['categorizationConfidence']).toBe(CategorizationConfidence.LOW);
     expect(where['transactionTypeKey']).toEqual({ name: { $in: ['CARD_PAYMENT'] } });
-    expect(where['$or']).toContainEqual({ splits: { $some: { categoryKey: { $in: [17] }, deletedAt: null } } });
+    expect(where['$or']).toContainEqual({ splits: { $some: live({ categoryKey: { $in: [17] } }) } });
   });
 });
