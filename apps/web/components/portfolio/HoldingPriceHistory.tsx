@@ -33,6 +33,7 @@ import {
 } from "@/lib/api/portfolio/useHoldingPriceOverrides";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { formatLocaleNumberInput } from "@/lib/utils/number";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { getManualPriceDates, getMarketPriceProviderNames, isIsoCalendarDate, parsePositivePrice, toHoldingPriceChartRows } from "./holding-price-utils";
@@ -162,8 +163,11 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
                 showArea={false}
                 className="h-[200px]"
                 xFormatter={(value) => axisFormatter.format(new Date(`${String(value)}T00:00:00Z`))}
-                yFormatter={(value) => formatCompactCurrency(value, currency ?? undefined)}
-                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined)}
+                yFormatter={(value) => {
+                  const digits = unitPriceDigits(value);
+                  return digits.maximumFractionDigits ? formatCurrency(value, currency ?? undefined, digits) : formatCompactCurrency(value, currency ?? undefined);
+                }}
+                tooltipValueFormatter={(value) => formatCurrency(Number(value), currency ?? undefined, unitPriceDigits(Number(value)))}
               >
                 {/* Markers only: the manual series is null except on manual days. */}
                 <Line
@@ -192,7 +196,7 @@ function HoldingPriceHistoryForAsset({ holding, enabled }: Props) {
                           <span className="text-muted-foreground">{t("holding-price-manual")}</span>
                         </span>
                         <span className="flex items-center gap-2">
-                          <Amount value={point.price} currency={currency ?? undefined} />
+                          <Amount value={point.price} currency={currency ?? undefined} {...unitPriceDigits(point.price)} />
                           <Button type="button" variant="ghost" className="min-h-11" onClick={() => openForm(point.date)}>{t("edit")}</Button>
                         </span>
                       </li>

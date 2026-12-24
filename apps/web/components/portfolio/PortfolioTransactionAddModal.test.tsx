@@ -245,3 +245,56 @@ test("an enabled fee must have an amount before recording the transaction", asyn
   assert.ok(payload && typeof payload === "object");
   assert.ok(!Object.hasOwn(payload, "feeAmount"));
 });
+
+for (const [zone, now, picked, sent] of [
+  ["Europe/Madrid", "2026-01-15T12:00:00Z", "1", "2026-01-01T12:00:00.000Z"],
+  ["America/Sao_Paulo", "2026-01-15T12:00:00Z", "1", "2026-01-01T12:00:00.000Z"],
+  // Just after midnight in Madrid: the form opens on today, still yesterday in UTC.
+  ["Europe/Madrid", "2026-01-14T23:30:00Z", undefined, "2026-01-15T12:00:00.000Z"],
+] as const) {
+  test(`sends the ${picked ? "picked day" : "day the form opens on"} at noon UTC from ${zone} at ${now}`, async () => {
+    const systemZone = process.env.TZ;
+    process.env.TZ = zone;
+    vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+    try {
+      const user = userEvent.setup();
+      renderModal();
+      await user.click(selectTrigger(messages["transaction-type-placeholder"]));
+      await user.click(
+        await screen.findByRole("option", {
+          name: messages["financial-transaction-type-SELL"],
+        }),
+      );
+      await user.click(screen.getByRole("button", { name: "Select ABC" }));
+      await user.type(screen.getByLabelText(/Quantity/), "10");
+      await user.type(
+        document.querySelector<HTMLInputElement>('input[name="unitPrice"]')!,
+        "5",
+      );
+      if (picked) {
+        await user.click(
+          screen
+            .getAllByRole("button")
+            .find((button) => /2026/.test(button.textContent ?? ""))!,
+        );
+        await user.click(
+          [...document.querySelectorAll<HTMLButtonElement>("td button")].find(
+            (button) => button.textContent === picked,
+          )!,
+        );
+      }
+      await user.click(
+        screen.getByRole("button", { name: messages["add-transaction"] }),
+      );
+      await waitFor(() => assert.equal(mutateAsync.mock.calls.length, 1));
+      const body = JSON.parse(
+        JSON.stringify(mutateAsync.mock.calls[0]?.[0]),
+      ) as { transactionDate: string };
+      assert.equal(body.transactionDate, sent);
+    } finally {
+      vi.useRealTimers();
+      if (systemZone === undefined) delete process.env.TZ;
+      else process.env.TZ = systemZone;
+    }
+  });
+}

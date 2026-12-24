@@ -111,6 +111,13 @@ describe('portfolio metrics calculations', () => {
       expect(calculateMoneyWeightedAnnualYield([buy(1000, 0)], 1210, day(730))).toBeCloseTo(10, 6);
     });
 
+    it('values a trade dated later than now with what it bought', () => {
+      // Today for someone ahead of UTC is still tomorrow in UTC, and the live value holds the buy.
+      const now = new Date(day(730).getTime() - 12 * 60 * 60 * 1000);
+      const yielded = calculateMoneyWeightedAnnualYield([buy(1000, 0), buy(1000, 730)], 2210, now);
+      expect(yielded).toBeCloseTo(calculateMoneyWeightedAnnualYield([buy(1000, 0)], 1210, now) ?? 0, 9);
+    });
+
     it('is not distorted by a contribution made a year after the first buy', () => {
       // An asset growing 10% a year: 1,000 bought on day 0 is 1,100 a year later, 1,000 more is
       // added (2,100), and the lot is 2,310 at two years. The investor earned 10% a year. Compounding

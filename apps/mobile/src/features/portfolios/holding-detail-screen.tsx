@@ -14,7 +14,6 @@ import { Section } from '@/components/ui/section'
 import { Stat, StatList, StatValue } from '@/components/ui/stat'
 import { Text as UiText } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
-import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -25,6 +24,7 @@ import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
 import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
+import { formatTradeDate } from './trade-date'
 
 export type HoldingDetailViewState =
   | { status: 'loading' }
@@ -185,7 +185,7 @@ function ActivityRow({ row, locale }: { row: PortfolioActivityRow; locale: strin
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
-  const date = row.timestamp ? formatTransactionDate(row.timestamp, locale) : t('holdingDetail.unavailable')
+  const date = row.timestamp ? formatTradeDate(row.timestamp, locale) : t('holdingDetail.unavailable')
   const amount = row.amount === null ? null : formatMoney(row.amount, row.currency
     ? { locale, currency: row.currency }
     : { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })

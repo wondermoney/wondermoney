@@ -32,6 +32,7 @@
     "./dashboard-layout": "./lib/dashboard-layout/index.ts",
     "./onboarding-goals": "./lib/onboarding-goals/index.ts",
     "./report-range": "./lib/report-range/index.ts",
+    "./trade-date": "./lib/trade-date/index.ts",
     "./name-match": "./lib/import/name-match.ts",
     "./analytics": "./lib/analytics/index.ts",
     "./portfolio-tax-review": "./lib/portfolio-tax-review/index.ts",

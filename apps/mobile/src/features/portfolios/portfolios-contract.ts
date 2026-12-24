@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
+import { deviceTimeZone, localCalendarDay } from '@/lib/dates/transaction-date'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
 
@@ -518,12 +519,14 @@ export const PORTFOLIO_ACTIVITY_PAGE_SIZE = 50
  */
 export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string; assetId?: number; type?: string | null; portfolio?: number }>
 
-function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
+function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}, timeZone = deviceTimeZone()): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
   if (filters.fromDate && filters.toDate && Date.parse(filters.fromDate) > Date.parse(filters.toDate)) throw new Error('The from date must not be after the to date.')
   const params = new URLSearchParams({ limit: String(PORTFOLIO_ACTIVITY_PAGE_SIZE) })
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))
+  // The calendar the days were picked in: a trade dated by day is matched by that day.
+  if ((filters.fromDate !== undefined || filters.toDate !== undefined) && timeZone) params.set('timezone', timeZone)
   if (page.ticker) params.set('ticker', page.ticker)
   if (page.assetId !== undefined) params.set('assetId', String(z.number().int().positive().parse(page.assetId)))
   if (page.type) params.set('type', page.type)
@@ -533,9 +536,9 @@ function portfolioActivityPath(portfolioId: number | null, filters: PortfolioAct
   return `${base}?${params.toString()}`
 }
 
-export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}) => readEndpoint({
+export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}, timeZone?: string) => readEndpoint({
   method: 'GET' as const,
-  path: portfolioActivityPath(portfolioId, filters, page),
+  path: portfolioActivityPath(portfolioId, filters, page, timeZone),
   schema: portfolioActivityResponseSchema,
 })
 
@@ -602,15 +605,15 @@ export type PortfolioTransactionEditDraft = Readonly<{
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
-/** Matches web's edit form: no future transaction dates. Resolves a YYYY-MM-DD draft into a real,
- * non-future instant rather than trusting client clock skew to reject it later. */
+/** Matches web's forms: a trade is saved as its calendar day at 12:00 UTC, and that day is no later
+ * than today on the device's own calendar, which can be a day ahead of UTC or behind it. */
 function freezeNonFutureDate(value: string, now: Date): string {
   const parsed = dateOnly.parse(value)
   const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > now.toISOString().slice(0, 10)) {
+  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > localCalendarDay(now)) {
     throw new Error('Transaction date must be a real, non-future date.')
   }
-  return (instant > now ? now : instant).toISOString()
+  return instant.toISOString()
 }
 
 /** Resolves a draft with only the fields that actually changed into the exact write payload. Blank

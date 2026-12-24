@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { tradeDateOfDay, tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -138,7 +139,9 @@ const PortfolioTransactionEditModal = (
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      transactionDate: new Date(data.transactionDate),
+      transactionDate: data.transactionDate
+        ? tradeDisplayDate(data.transactionDate)
+        : undefined,
       financialTransactionTypeId: data.financialTransactionTypeId.toString(),
       quantity: formatWireDecimalInput(data.quantity, locale),
       unitPrice: formatWireDecimalInput(data.unitPrice, locale),
@@ -176,7 +179,6 @@ const PortfolioTransactionEditModal = (
     const body: Record<string, any> = {
       quantity: formData.quantity,
       unitPrice: formData.unitPrice,
-      transactionDate: formData.transactionDate.toISOString(),
       financialTransactionTypeId: formData.financialTransactionTypeId,
       settlementCurrencyId: formData.settlementCurrencyId,
       brokerId: formData.brokerId
@@ -184,6 +186,13 @@ const PortfolioTransactionEditModal = (
         : null,
       notes: formData.notes || null,
     };
+
+    // Sent only when it was moved to another day, so saving anything else keeps the stored date.
+    const transactionDate = tradeDateOfDay(formData.transactionDate);
+    const openedOn = tradeDateOfDay(tradeDisplayDate(data.transactionDate));
+    if (transactionDate.getTime() !== openedOn.getTime()) {
+      body.transactionDate = transactionDate.toISOString();
+    }
 
     if (formData.hasFees) {
       body.feeAmount = formData.feeAmount;

@@ -264,6 +264,26 @@ describe('portfolio activity and analytics presentation', () => {
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: '5', unitPrice: undefined, transactionDate: undefined, notes: undefined }))
     })
 
+    describe.each([
+      ['Pacific/Auckland', '2026-07-19T12:00:00.000Z'],
+      ['America/Sao_Paulo', '2026-07-19T00:00:00.000Z'],
+      // Picked as 19 July in Madrid on the web app, before it saved trades at noon UTC.
+      ['Europe/Madrid', '2026-07-18T22:00:00.000Z'],
+    ])('in %s, a trade stored at %s', (zone, timestamp) => {
+      inTimeZone(zone)
+
+      it('shows and opens on 19 July, and is not moved by saving something else', async () => {
+        const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+        const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [{ ...transaction, timestamp }] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
+        expect(view.getByText(/Jul 19, 2026/)).toBeOnTheScreen()
+        await openRowMenu(view, 'Edit')
+        expect(view.getByLabelText('Transaction date').props.value).toBe('2026-07-19')
+        await fireEvent.changeText(view.getByLabelText('Quantity'), '5')
+        await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+        await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, expect.objectContaining({ quantity: '5', transactionDate: undefined })))
+      })
+    })
+
     it('reads the edited numbers in the app language and sends dot decimals', async () => {
       const onEditTransaction = jest.fn().mockResolvedValue(undefined)
       const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)

@@ -5,6 +5,7 @@ import {
   calculateTimeWeightedReturn,
   combineReturnSeries,
   type PeriodCashFlow,
+  periodReturnSeries,
   periodReturnsOf,
   type SnapshotPoint,
 } from '../portfolio-period-performance';
@@ -276,3 +277,27 @@ function days(from: string, through: string): string[] {
   }
   return out;
 }
+
+describe('a live end with a trade whose UTC day is still tomorrow', () => {
+  // 08:00 on 4 March in Auckland is still 3 March in UTC.
+  const now = new Date('2026-03-03T19:00:00.000Z');
+  const snapshots = [point('2026-03-01', 1000), point('2026-03-02', 1000)];
+  const measured = (value: number, flow: PeriodCashFlow, opening = snapshots) =>
+    periodReturnsOf([periodReturnSeries({ end: { kind: 'live', value }, flows: [flow], fromDate: new Date('2026-03-01T00:00:00Z'), now, snapshots: opening, startSnapshot: opening[0] ?? null })]);
+
+  it.each([
+    { flow: buy('2026-03-04', 1000), name: 'buy', value: 2000 },
+    { flow: sell('2026-03-04', 500), name: 'sale', value: 500 },
+  ])('counts the $name on the last day, as the live value does', ({ flow, value }) => {
+    expect(measured(value, flow)).toMatchObject({ moneyWeighted: 0, timeWeighted: 0 });
+  });
+
+  it('counts a dividend as return, not as nothing', () => {
+    expect(measured(1000, dividend('2026-03-04', 100))).toMatchObject({ moneyWeighted: 10, timeWeighted: 10 });
+  });
+
+  it('still leaves a later trade out of a period that has ended', () => {
+    const series = periodReturnSeries({ end: { ...point('2026-03-02', 1000), kind: 'snapshot' }, flows: [buy('2026-03-04', 1000)], fromDate: new Date('2026-03-01T00:00:00Z'), now, snapshots, startSnapshot: point('2026-03-01', 1000) });
+    expect(periodReturnsOf([series])).toMatchObject({ moneyWeighted: 0, timeWeighted: 0 });
+  });
+});

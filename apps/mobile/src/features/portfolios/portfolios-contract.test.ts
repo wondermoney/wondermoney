@@ -1,3 +1,4 @@
+import { inTimeZone } from '@/test/time-zone'
 import {
   aggregateDashboardResponseSchema,
   aggregatePortfolioDashboardEndpoint,
@@ -309,7 +310,7 @@ describe('portfolio endpoint contracts', () => {
 
   it('serializes a fixed limit and only validated explicit date filters', () => {
     expect(createPortfolioActivityEndpoint(null).path).toBe('/v1/portfolio/transactions?limit=50')
-    expect(createPortfolioActivityEndpoint(7, { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' }).path).toBe('/v1/portfolio/7/transactions?limit=50&fromDate=2026-07-01T00%3A00%3A00.000Z&toDate=2026-07-31T23%3A59%3A59.999Z')
+    expect(createPortfolioActivityEndpoint(7, { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' }, {}, 'UTC').path).toBe('/v1/portfolio/7/transactions?limit=50&fromDate=2026-07-01T00%3A00%3A00.000Z&toDate=2026-07-31T23%3A59%3A59.999Z&timezone=UTC')
     expect(parsePortfolioActivityFilters('bad', undefined)).toBeNull()
     expect(parsePortfolioActivityFilters('2026-07-01T10:00:00.500Z', '2026-07-01T10:00:00Z')).toBeNull()
     expect(parsePortfolioActivityFilters('2026-07-01T10:00:00Z', '2026-07-01T10:00:00.000Z')).not.toBeNull()
@@ -365,9 +366,30 @@ describe('portfolio endpoint contracts', () => {
       expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, now)).toEqual({ transactionDate: '2026-08-11T12:00:00.000Z' })
     })
 
-    it('can save a trade dated today before noon UTC', () => {
-      const morning = new Date('2026-08-11T08:30:00.000Z')
-      expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, morning)).toEqual({ transactionDate: morning.toISOString() })
+    describe('a range of days', () => {
+      inTimeZone('Pacific/Auckland')
+
+      it('is sent with the calendar it was picked in', () => {
+        expect(createPortfolioActivityEndpoint(null, { toDate: '2026-12-24T10:59:59.999Z' }).path).toBe('/v1/portfolio/transactions?limit=50&toDate=2026-12-24T10%3A59%3A59.999Z&timezone=Pacific%2FAuckland')
+        expect(createPortfolioActivityEndpoint(null).path).toBe('/v1/portfolio/transactions?limit=50')
+      })
+    })
+
+    describe.each([
+      ['Europe/Madrid', '2026-08-10T22:30:00.000Z', '2026-08-11', '2026-08-12'],
+      ['Pacific/Kiritimati', '2026-08-10T10:30:00.000Z', '2026-08-11', '2026-08-12'],
+      ['Europe/Lisbon', '2026-08-11T08:30:00.000Z', '2026-08-11', '2026-08-12'],
+      // Still the 10th in Honolulu, though the 11th in UTC.
+      ['Pacific/Honolulu', '2026-08-11T06:00:00.000Z', '2026-08-10', '2026-08-11'],
+    ])('in %s at %s', (zone, at, today, tomorrow) => {
+      inTimeZone(zone)
+
+      it('saves a trade dated today as that day, and refuses tomorrow', () => {
+        const create = { assetSymbol: 'AAPL', financialTransactionTypeId: 1, settlementCurrencyId: 2, quantity: '1', unitPrice: '1', notes: '' }
+        expect(freezePortfolioTransactionEdit({ transactionDate: today }, new Date(at))).toEqual({ transactionDate: `${today}T12:00:00.000Z` })
+        expect(freezePortfolioTransactionCreate({ ...create, transactionDate: today }, new Date(at)).transactionDate).toBe(`${today}T12:00:00.000Z`)
+        expect(() => freezePortfolioTransactionEdit({ transactionDate: tomorrow }, new Date(at))).toThrow()
+      })
     })
 
     it('rejects a non-positive or malformed quantity/unitPrice', () => {

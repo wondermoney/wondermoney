@@ -498,9 +498,13 @@ export function periodReturnSeries({ end, flows, fromDate, now = new Date(), sna
   else if (end.kind === 'snapshot') last = { day: end.day, value: end.value };
   else last = { day: utcDay(end.toDate), value: heldBefore(new Date(end.toDate.getTime() + 1)) ? null : 0 };
   if (last.day <= start.day) return { flows, snapshots: [start] };
+  // The live value holds every trade, also one whose UTC day is still tomorrow: a trade is dated by
+  // the day of the person who made it, up to 14 hours ahead. It counts on the last day with it.
+  const lastDay = new Date(`${last.day}T00:00:00.000Z`);
+  const counted = end.kind === 'live' ? flows.map((flow) => (utcDay(flow.date) > last.day ? { ...flow, date: lastDay } : flow)) : flows;
 
   const between = snapshots.filter((snapshot) => snapshot.day > start.day && snapshot.day < last.day);
-  return { flows, snapshots: [start, ...between, last] };
+  return { flows: counted, snapshots: [start, ...between, last] };
 }
 
 /**

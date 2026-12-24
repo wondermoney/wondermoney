@@ -1,5 +1,6 @@
 "use client";
 
+import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -10,11 +11,11 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import usePortfolioHoldingLots from "@/lib/api/portfolio/usePortfolioHoldingLots";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 
 const dateFormatOptions = {
   day: "numeric",
   month: "short",
-  timeZone: "UTC",
   year: "numeric",
 } as const;
 
@@ -91,7 +92,11 @@ export function PortfolioHoldingLots({
                 {t("lots-average-cost")}
               </dt>
               <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
-                <Amount value={data.averageUnitCost} currency={costCurrency} />
+                <Amount
+                  value={data.averageUnitCost}
+                  currency={costCurrency}
+                  {...unitPriceDigits(data.averageUnitCost)}
+                />
               </dd>
             </div>
             <div className="bg-muted/30 rounded-lg p-3">
@@ -157,7 +162,7 @@ export function PortfolioHoldingLots({
                       className="border-border/70 border-t"
                     >
                       <td className="py-2.5 pr-4 font-mono tabular-nums">
-                        {dateFormatter.format(new Date(lot.date))}
+                        {dateFormatter.format(tradeDisplayDate(lot.date))}
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
                         {quantityFormatter.format(lot.quantity)}
@@ -166,7 +171,11 @@ export function PortfolioHoldingLots({
                         {quantityFormatter.format(lot.remainingQuantity)}
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
-                        <Amount value={lot.unitCost} currency={costCurrency} />
+                        <Amount
+                          value={lot.unitCost}
+                          currency={costCurrency}
+                          {...unitPriceDigits(lot.unitCost)}
+                        />
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
                         <Amount value={lot.fees} currency={costCurrency} />
