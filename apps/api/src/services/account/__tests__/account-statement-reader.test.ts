@@ -136,6 +136,137 @@ describe('reading a bank statement export', () => {
     expect(result.rows.map((row) => row.amount).sort()).toEqual([-3.2, -35, 20].sort());
   });
 
+  describe('one column named for both debit and credit', () => {
+    const read = async (text: string) => (await readAndSuggest(text)).result;
+    const amounts = async (text: string) => {
+      const result = await read(text);
+      expect(result.invalid).toEqual([]);
+      return result.rows.map((row) => row.amount);
+    };
+    const combined = (rows: string) => `Data;Descrição;Débito/Crédito;Saldo\n${rows}`;
+
+    it.each(['Débito/Crédito', 'Debit/Credit', 'Cargo/Abono', 'Importe (cargo/abono)', 'Soll/Haben'])('reads "%s" as the signed amount', async (name) => {
+      expect(await amounts(`Data;Descrição;${name};Saldo\n01/02/2026;Compra;-10,00;90,00\n15/02/2026;Salário;1.500,00;1.590,00\n16/02/2026;Renda;-500,00;1.090,00\n`)).toEqual([-10, 1500, -500]);
+    });
+
+    it.each([
+      ['a card balance that grows with spending', '01/02/2026;Loja;-10,00;110,00\n02/02/2026;Loja;-20,00;130,00\n', [-10, -20]],
+      ['debit words', '01/02/2026;Loja;10,00 DR;110,00\n02/02/2026;Loja;20,00 DR;130,00\n', [-10, -20]],
+      ['brackets', '01/02/2026;Loja;(10,00);110,00\n02/02/2026;Loja;(20,00);130,00\n', [-10, -20]],
+      ['a plus', '01/02/2026;Venda;+10,00;90,00\n02/02/2026;Juros;+20,00;70,00\n', [10, 20]],
+      ['credit words', '01/02/2026;Venda;10,00 CR;90,00\n02/02/2026;Juros;20,00 CR;70,00\n', [10, 20]],
+    ])('reads the sign the file states, whatever the balance does: %s', async (_case, rows, expected) => {
+      expect(await amounts(combined(rows))).toEqual(expected);
+    });
+
+    it.each([
+      ['there is no balance', 'Data;Descrição;Débito/Crédito\n01/02/2026;Compra;10,00\n15/02/2026;Renda;500,00\n', [-10, -500]],
+      ['the balance is what a card owes', combined('01/02/2026;Loja;10,00;110,00\n02/02/2026;Loja;20,00;130,00\n03/02/2026;Loja;30,00;160,00\n'), [-10, -20, -30]],
+      ['the balance is the one before each row, on one date', combined('01/02/2026;A;10,00;1000,00\n01/02/2026;B;20,00;990,00\n01/02/2026;C;30,00;970,00\n01/02/2026;D;40,00;940,00\n'), [-10, -20, -30, -40]],
+      ['equal amounts go both ways', combined('01/02/2026;A;50,00;100,00\n02/02/2026;B;50,00;150,00\n03/02/2026;C;50,00;100,00\n04/02/2026;D;50,00;150,00\n'), [-50, -50, -50, -50]],
+      ['the bank prints one balance a day', combined('01/02/2026;A;10,00;990,00\n02/02/2026;B;20,00;970,00\n03/02/2026;C;30,00;\n03/02/2026;D;40,00;900,00\n'), [-10, -20, -30, -40]],
+      ['only a plus or a word says money in', combined('01/02/2026;A;10,00;5,00\n02/02/2026;B;+20,00;6,00\n03/02/2026;C;30,00 CR;7,00\n'), [-10, 20, 30]],
+    ])('reads unsigned amounts as money out, as a debit column, when %s', async (_case, text, expected) => {
+      expect(await amounts(text)).toEqual(expected);
+    });
+
+    it('signs its unsigned amounts from a marker column', async () => {
+      expect(await amounts('Data;Descrição;Débito/Crédito;Tipo\n01/02/2026;Compra;10,00;D\n02/02/2026;Salário;1.500,00;C\n03/02/2026;Loja;5,00;D\n04/02/2026;Renda;500,00;D\n')).toEqual([-10, 1500, -5, -500]);
+    });
+  });
+
+  it.each(['Debit', 'Credit'])('reads a lone "%s" column by the direction words beside its amounts, found by name or picked by the person', async (name) => {
+    const { grid, mapping, result } = await readAndSuggest(`Date,Description,${name}\n2026-02-01,Shop,10.00 DR\n2026-02-02,Salary,1500.00 CR\n2026-02-03,Shop,5.00 DR\n`);
+    const { date, description } = mapping.columns;
+    const picked = applyStatementMapping(grid, { ...mapping, columns: { date, description, [name.toLowerCase()]: 2 } });
+
+    expect(result.rows.map((row) => row.amount)).toEqual([-10, 1500, -5]);
+    expect(picked.rows.map((row) => row.amount)).toEqual([-10, 1500, -5]);
+  });
+
+  it('lets a word overrule its debit or credit column when the other holds no money', async () => {
+    const { mapping, result } = await readAndSuggest('Data;Descrição;Débito;Crédito\n01/02/2026;Estorno;5,00 CR;\n02/02/2026;Correção;;7,00 DR\n03/02/2026;Estorno;5,00 CR;0,00\n04/02/2026;Correção;0,00;7,00 DR\n05/02/2026;Loja;3,00 DR;\n06/02/2026;Venda;;4,00 CR\n07/02/2026;Loja;2,00;\n08/02/2026;Acerto;5,00 CR;7,00 DR\n');
+
+    expect(mapping.columns).toMatchObject({ credit: 3, debit: 2 });
+    expect(result.invalid).toEqual([]);
+    expect(result.rows.map((row) => row.amount)).toEqual([5, -7, 5, -7, -3, 4, -2, 2]);
+  });
+
+  it('does not turn round a cell whose word states its direction when spending is written as positive', async () => {
+    const { grid, mapping } = await readAndSuggest('Date,Description,Amount\n2026-02-01,Shop,10.00\n2026-02-02,Shop,25.00\n2026-02-03,Payment,300.00 CR\n2026-02-04,Fee,4.00 DR\n');
+
+    expect(applyStatementMapping(grid, { ...mapping, invertAmounts: true }).rows.map((row) => row.amount)).toEqual([-10, -25, 300, -4]);
+  });
+
+  it('still reads separate debit and credit columns, and a lone unsigned debit column, as money out and in', async () => {
+    const split = await readAndSuggest('Data;Descrição;Débito;Crédito;Saldo\n01/02/2026;Compra;10,00;;90,00\n02/02/2026;Salário;;1.500,00;1.590,00\n');
+    const lone = await readAndSuggest('Date,Description,Debit,Balance\n2026-02-01,Shop,10.00,90.00\n2026-02-02,Rent,50.00,40.00\n');
+
+    expect(split.mapping.columns).toMatchObject({ credit: 3, debit: 2 });
+    expect(split.result.rows.map((row) => row.amount)).toEqual([-10, 1500]);
+    expect(lone.mapping.columns).toMatchObject({ debit: 2 });
+    expect(lone.result.rows.map((row) => row.amount)).toEqual([-10, -50]);
+  });
+
+  it.each([
+    ['a U+2212 minus and apostrophe thousands', '\u22127,00', '-1\u2019234,56', [-7, -1234.56]],
+    ['reais', 'R$ 10,00', '-R$ 1.234,56', [10, -1234.56]],
+    ['zlotys', '10,00 zł', '-1 234,56 zł', [10, -1234.56]],
+    ['kronor', '10,00 kr', '-1 234,56 kr', [10, -1234.56]],
+    ['liras', '₺10,00', '-₺12,00', [10, -12]],
+    ['CR and DR', '10,00 CR', '12,00 DR', [10, -12]],
+    ['DEB and CRE', '10,00 DEB', '12,00 CRE', [-10, 12]],
+    ['D and C against the number', '10,00D', '12,00C', [-10, 12]],
+  ])('finds the amount column and reads every row written with %s', async (_format, first, second, expected) => {
+    const { result } = await readAndSuggest(`Data;Descrição;Montante\n13/02/2026;Loja;${first}\n14/02/2026;Outra;${second}\n`);
+
+    expect(result.invalid).toEqual([]);
+    expect(result.rows.map((row) => row.amount)).toEqual(expected);
+  });
+
+  it('reports dated rows after the last transaction whose amount cannot be read, and passes over the totals', async () => {
+    const { result } = await readAndSuggest('Data;Descrição;Montante\n13/02/2026;Loja;-1,00\n14/02/2026;Loja;-2,00\n15/02/2026;Loja;-3,00\n16/02/2026;Loja;-4,00\n16/02/2026;Loja;-5,00\n17/02/2026;Loja;~7,00 pts\n18/02/2026;Loja;1250 pontos\n;Total;-10,00 pontos\nEmitido em 18/02/2026;;\n');
+
+    expect(result.rows).toHaveLength(5);
+    expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 7 }, { reason: 'Unreadable amount', row: 8 }]);
+  });
+
+  it.each(['n/a', '?', '12a', 'pendente'])('lists a dated last row whose amount is "%s"', async (amount) => {
+    const { result } = await readAndSuggest(`Data;Descrição;Montante\n13/02/2026;Loja;-1,00\n14/02/2026;Loja;-2,00\n15/02/2026;Loja;-3,00\n16/02/2026;Loja;-4,00\n17/02/2026;Loja;${amount}\n`);
+
+    expect(result.rows).toHaveLength(4);
+    expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 6 }]);
+  });
+
+  it('lists a dated last row with an unreadable debit or credit', async () => {
+    const { result } = await readAndSuggest('Data;Descrição;Débito;Crédito\n13/02/2026;Loja;1,00;\n14/02/2026;Venda;;2,00\n15/02/2026;Loja;3,00;\n16/02/2026;Venda;;4,00\n17/02/2026;Loja;n/a;\n18/02/2026;Venda;;n/a\n');
+
+    expect(result.rows).toHaveLength(4);
+    expect(result.invalid.map(({ row }) => row)).toEqual([6, 7]);
+  });
+
+  it('passes over closing lines with no amount, dated or not, and undated ones whatever they hold', async () => {
+    const { result } = await readAndSuggest('Data;Descrição;Montante;Saldo\n13/02/2026;Loja;-1,00;99,00\n14/02/2026;Loja;-2,00;97,00\n15/02/2026;Loja;-3,00;94,00\n16/02/2026;Loja;-4,00;90,00\n17/02/2026;Loja;-5,00;85,00\n28/02/2026;Saldo final;;85,00\n28/02/2026;Saldo disponível;-;85,00\n;Total;n/a;85,00\nEmitido em 28/02/2026;;ver condições;\n');
+
+    expect(result.rows).toHaveLength(5);
+    expect(result.invalid).toEqual([]);
+  });
+
+  it('keeps passing over an undated total that stands before a dated last row it lists', async () => {
+    const { result } = await readAndSuggest('Data;Descrição;Montante\n13/02/2026;Loja;-1,00\n14/02/2026;Loja;-2,00\n15/02/2026;Loja;-3,00\n;Total;-6,00\n16/02/2026;Pendente;n/a\n');
+
+    expect(result.rows).toHaveLength(3);
+    expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 6 }]);
+  });
+
+  it('gives a line the id it had before more amount formats were read', async () => {
+    const { result } = await readAndSuggest('Data;Descrição;Montante\n01-02-2026;CAFE;-1,20 €\n01-02-2026;CAFE;-1,20 €\n02-02-2026;Renda;EUR 1.234,56-\n');
+    const combined = await readAndSuggest('Data;Descrição;Débito/Crédito;Saldo\n01-02-2026;CAFE;-1,20;98,80\n02-02-2026;Salário;1.500,00;1.598,80\n');
+
+    expect(result.rows.map((row) => row.internalTransactionId)).toEqual(['stmt:5gaoKEupIQzcbakb8rJFh-cyAG9WeZO5', 'stmt:4HVcCHywu9ObFAJLIKcRvPb5t3ODFL90', 'stmt:7eZUGi2J44ppoHfWX5ZI6beBnUgU2thY']);
+    expect(combined.result.rows[0]?.internalTransactionId).toBe('stmt:5gaoKEupIQzcbakb8rJFh-cyAG9WeZO5');
+  });
+
   it('flips the sign when the statement writes spending as positive', async () => {
     const grid = await readStatementGrid(Buffer.from('Date,Description,Amount\n2026-03-01,Card purchase,25.00\n2026-03-02,Payment received,-100.00\n'));
     const mapping: StatementMapping = { columns: { amount: 2, date: 0, description: 1 }, dateFormat: 'YMD', decimalSeparator: '.', headerRowIndex: 0, invertAmounts: true };
@@ -273,11 +404,25 @@ describe('statement values', () => {
     ['$1,234.56', '.', 1234.56],
     ['+3.00', '.', 3],
     ['EUR -7,99', ',', -7.99],
+    ['\u22127,00', ',', -7],
+    ['CHF 1\u2019234.50', '.', 1234.5],
+    ['US$ 10.00', '.', 10],
+    ['10.00 C$', '.', 10],
+    ['10,00 kr.', ',', 10],
+    ['10,00 EUR DR', ',', -10],
+    ['10,00 DR EUR', ',', -10],
+    ['-10,00 CRE', ',', -10],
+    ['(10,00) CR', ',', -10],
+    ['10,00- CR', ',', -10],
+    ['+10,00 DEB', ',', 10],
+    ['(10,00) DR', ',', -10],
+    ['DEB 10,00', ',', -10],
+    ['CRE 10,00', ',', 10],
   ] as const)('reads %s with %s as the decimal separator', (value, separator, expected) => {
-    expect(parseStatementAmount(value, separator)).toBe(expected);
+    expect(parseStatementAmount(value, separator)?.amount).toBe(expected);
   });
 
-  it.each(['', 'abc', '1,2,3,4x', '--'])('rejects %j as an amount', (value) => {
+  it.each(['', 'abc', '1,2,3,4x', '--', 'DR', '10,00 XY', 'D1234'])('rejects %j as an amount', (value) => {
     expect(parseStatementAmount(value, ',')).toBeUndefined();
   });
 

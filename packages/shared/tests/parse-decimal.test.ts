@@ -5,6 +5,7 @@ import {
   detectDecimalSeparator,
   parseDecimal,
   parseDecimalNumber,
+  plainAmountText,
 } from '../lib/decimal';
 
 /*
@@ -81,6 +82,11 @@ const table: Row[] = [
   ['£0.99', '0.99', '0.99', '0.99'],
   ["CHF 1'234.50", '1234.50', '1234.50', '1234.50'],
   ['€1.000', '1.000', '1000', '1000'],
+  ['1 234,56 zł', '1234.56', '1234.56', '1234.56'],
+  ['-1 234,56 kr', '-1234.56', '-1234.56', '-1234.56'],
+  ['12,50 kr.', '12.50', '12.50', '12.50'],
+  ['1 234,50 Kč', '1234.50', '1234.50', '1234.50'],
+  ['1 234 Ft', '1234', '1234', '1234'],
   // Rejected instead of guessed.
   ['', null, null, null],
   ['   ', null, null, null],
@@ -176,6 +182,23 @@ describe('parseDecimal', () => {
   it('rejects values that are not strings', () => {
     expect(parseDecimal(null)).toBeNull();
     expect(parseDecimal(undefined)).toBeNull();
+  });
+});
+
+describe('plainAmountText', () => {
+  it.each([
+    ['\u22121\u2019234,56', "-1'234,56"],
+    ['1\u00a0234,56\u00a0€', '1 234,56'],
+    ['-R$ 1.234,56', '- 1.234,56'],
+    ['10,00 C$', '10,00'],
+    ['10,00 zł-', '10,00 -'],
+    ['10,00 kr.', '10,00'],
+    ['(12.50 usd)', '(12.50 )'],
+    ['EUR€ 10', '10'],
+    ['10,00 DR', '10,00 DR'],
+    ['Loja 24', 'Loja 24'],
+  ])('%s -> %s', (input, expected) => {
+    expect(plainAmountText(input)).toBe(expected);
   });
 });
 

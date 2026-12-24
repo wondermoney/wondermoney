@@ -19,6 +19,7 @@ describe('the statement import adapter', () => {
   it.each([
     ['CSV', Buffer.from('Date;Description;Amount\n2026-01-03;Coffee;-3.50\n2026-01-04;Malformed;1,234,56\n')],
     ['XLSX', handWrittenXlsx({ cells: { ...STATEMENT_CELLS, A2: '2026-01-03', A3: '2026-01-04', B3: 'Malformed', C2: -3.50, C3: '1,234,56' } })],
+    ['CSV with a dated last row that states no amount', Buffer.from('Date;Description;Amount\n2026-01-03;Coffee;-3.50\n2026-01-04;Pending;n/a\n')],
   ])('passes unreadable %s amounts to import review beside valid transactions', async (_format, statement) => {
     const parsed = await statementImportAdapter.parse(statement, {
       accountCurrency: 'EUR',
