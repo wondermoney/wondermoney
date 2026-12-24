@@ -23,13 +23,13 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between",
+        "flex flex-col gap-2 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+          <h1 className="text-foreground text-base font-medium">
             {title}
           </h1>
           {badge}

@@ -166,7 +166,7 @@ const Portfolio = () => {
       <div className="flex items-center justify-between gap-2 max-sm:order-first sm:items-start">
         <div>
           <div className="flex items-center gap-1.5">
-            <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
+            <h1 className="text-foreground text-base font-medium">
               {t("portfolios")}
             </h1>
             <HelpHint
@@ -255,7 +255,7 @@ const Portfolio = () => {
       )}
 
       {/* Performance */}
-      <section className="border-foreground min-w-0 border-t-2 pt-4">
+      <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
         <div className="mb-4">
           <h2 className="text-foreground text-lg font-semibold tracking-tight">
             {t("performance")}
@@ -271,7 +271,7 @@ const Portfolio = () => {
 
       {/* Allocation + Benchmark */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
+        <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
           <div className="mb-4">
             <h2 className="text-foreground text-lg font-semibold tracking-tight">
               {t("allocation")}
@@ -285,7 +285,7 @@ const Portfolio = () => {
           />
         </section>
 
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
+        <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
           <div className="mb-4">
             <h2 className="text-foreground text-lg font-semibold tracking-tight">
               {t("benchmark-comparison")}
@@ -301,7 +301,7 @@ const Portfolio = () => {
 
       {/* Portfolios Breakdown */}
       {dashboardData?.portfolios && (
-        <section className="border-foreground min-w-0 border-t-2 pt-4 max-sm:order-first">
+        <section className="border-border min-w-0 border-t pt-6 sm:pt-8 max-sm:order-first">
           <div className="mb-4">
             <h2 className="text-foreground text-lg font-semibold tracking-tight">
               {t("portfolio-breakdown")}
@@ -313,7 +313,7 @@ const Portfolio = () => {
 
       {/* Top Movers + Calendar */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
+        <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
           <div className="mb-4">
             <h2 className="text-foreground text-lg font-semibold tracking-tight">
               {t("top-movers")}
@@ -327,7 +327,7 @@ const Portfolio = () => {
           />
         </section>
 
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
+        <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
           <div className="mb-4">
             <h2 className="text-foreground text-lg font-semibold tracking-tight">
               {t("portfolio-calendar")}
@@ -344,7 +344,7 @@ const Portfolio = () => {
       {dividendData &&
         (dividendData.totalDividends > 0 ||
           dividendData.completeness?.isComplete === false) && (
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
+          <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
             <div className="mb-4">
               <h2 className="text-foreground text-lg font-semibold tracking-tight">
                 {t("dividend-income")}
@@ -359,7 +359,7 @@ const Portfolio = () => {
         )}
 
       {/* Holdings */}
-      <section className="border-foreground min-w-0 border-t-2 pt-4">
+      <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
         <div className="mb-4">
           <h2 className="text-foreground text-lg font-semibold tracking-tight">
             {t("all-holdings")}

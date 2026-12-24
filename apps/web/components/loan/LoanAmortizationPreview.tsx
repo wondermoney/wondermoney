@@ -172,7 +172,7 @@ export default function LoanAmortizationPreview({ loan }: { loan: LoanDetail }) 
 
           <div className="hidden overflow-x-auto md:block">
             <SimpleTable>
-              <TableHeader className="bg-background [&_tr]:border-foreground [&_th]:text-xs">
+              <TableHeader className="bg-background">
                 <TableRow>
                   <TableHead className="pl-0 lg:pl-0">
                     {t("detail.amortization.columns.number")}

@@ -22,7 +22,7 @@ export default function LoanDetailSummaryCards({
 }) {
   const t = useTranslations("loans");
   const formatPercentage = useFormatPercentage();
-  const figure = "text-foreground text-2xl font-medium tracking-tight";
+  const figure = "text-foreground text-lg";
 
   return (
     <StatCardGrid className="sm:grid-cols-2 lg:grid-cols-4 lg:divide-y-0">

@@ -58,7 +58,7 @@ export default async function BudgetsOverview({
   return (
     <PageShell>
       <PageHeader
-        title={t("budgets-overview")}
+        title={t("navigation.budgets")}
       />
       <BudgetsSections
         budgets={budgets}

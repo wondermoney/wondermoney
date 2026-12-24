@@ -414,7 +414,7 @@ export default function AccountsClient({
       <div className="flex items-center justify-between gap-2 md:items-start">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+            <h1 className="text-foreground text-base font-medium">
               <span className="sm:hidden">{t("accounts")}</span>
               <span className="hidden sm:inline">{t("accounts-overview")}</span>
             </h1>

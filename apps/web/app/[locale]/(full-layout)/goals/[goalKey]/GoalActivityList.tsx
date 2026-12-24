@@ -35,14 +35,14 @@ export default function GoalActivityList({
   const formatGoalCurrency = useFormatGoalCurrency();
   if (activityPages.isLoading)
     return (
-      <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
+      <section className="border-border text-muted-foreground border-t pt-6 sm:pt-8 text-sm">
         {t("goals.activity")}
       </section>
     );
   // A failed later page keeps the entries already loaded.
   if (activityPages.isError && activityPages.activities.length === 0)
     return (
-      <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
+      <section className="border-border text-muted-foreground border-t pt-6 sm:pt-8 text-sm">
         <p role="alert">{t("server-error")}</p>
         <Button
           className="mt-2"
@@ -56,7 +56,7 @@ export default function GoalActivityList({
     );
   const { activities } = activityPages;
   return (
-    <section className="border-foreground space-y-4 border-t-2 pt-4">
+    <section className="border-border space-y-4 border-t pt-6 sm:pt-8">
       <h2 className="text-foreground text-lg font-semibold tracking-tight">
         {t("goals.activity")}
       </h2>

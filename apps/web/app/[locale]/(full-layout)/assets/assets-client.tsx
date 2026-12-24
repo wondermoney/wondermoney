@@ -131,7 +131,7 @@ export default function AssetsClient() {
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+          <h1 className="text-foreground text-base font-medium">
             {t("page.title")}
           </h1>
           <p className="text-muted-foreground text-sm">

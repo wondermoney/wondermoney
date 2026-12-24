@@ -1,0 +1,122 @@
+import type { ReactNode } from "react";
+
+import { Amount, type AmountProps } from "@/components/ui/Amount";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+/** The chart beside a page's main figure is this tall on every page. */
+export const LEAD_CHART_CLASS = "h-44 lg:h-56";
+
+/**
+ * How every overview opens: its one main figure, what that figure means and how
+ * it moved, up to three supporting figures, and beside them the drawing that
+ * explains it. The figure sits at the same place and size on every page, so
+ * moving between them only changes the number.
+ */
+export function PageLead({
+  figure,
+  children,
+  stats,
+  aside,
+  className,
+}: {
+  figure: ReactNode;
+  /** The lines under the figure: what it covers, how it changed, what it leaves out. */
+  children?: ReactNode;
+  /** `LeadStat`s. */
+  stats?: ReactNode;
+  /** The chart or progress bar beside the figure. */
+  aside?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          {figure}
+          {children}
+        </div>
+        {stats ? (
+          <dl className="flex flex-wrap gap-x-8 gap-y-4">{stats}</dl>
+        ) : null}
+      </div>
+      {aside ? <div className="min-w-0">{aside}</div> : null}
+    </div>
+  );
+}
+
+/** The main figure of a page. One per page. */
+export function LeadFigure({
+  className,
+  children,
+  ...amount
+}: AmountProps & {
+  /** A warning that belongs beside the figure, such as an unconverted total. */
+  children?: ReactNode;
+}) {
+  return (
+    <p className="flex flex-wrap items-center gap-2">
+      <Amount
+        {...amount}
+        className={cn(
+          "font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl",
+          className,
+        )}
+      />
+      {children}
+    </p>
+  );
+}
+
+/** How the main figure moved, and since when. */
+export function LeadChange({
+  children,
+  ...amount
+}: Omit<AmountProps, "tone" | "signed" | "className"> & {
+  children: ReactNode;
+}) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2">
+      <Amount {...amount} tone="delta" signed className="font-mono text-base" />
+      <span className="text-muted-foreground text-sm">{children}</span>
+    </p>
+  );
+}
+
+/** A supporting figure: its label above, one size for every page. */
+export function LeadStat({
+  label,
+  children,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dd className="text-foreground font-mono text-lg">{children}</dd>
+    </div>
+  );
+}
+
+export function PageLeadSkeleton() {
+  return (
+    <PageLead
+      figure={<Skeleton className="h-14 w-72 max-w-full" />}
+      stats={
+        <div className="flex gap-8" aria-hidden="true">
+          <Skeleton className="h-12 w-28" />
+          <Skeleton className="h-12 w-28" />
+        </div>
+      }
+      aside={<Skeleton className={LEAD_CHART_CLASS} />}
+    >
+      <Skeleton className="h-5 w-56 max-w-full" />
+    </PageLead>
+  );
+}

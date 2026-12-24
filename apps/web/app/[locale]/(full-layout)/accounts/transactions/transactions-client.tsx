@@ -403,7 +403,7 @@ export default function AccountsTransactionsClient({
           <div className="flex items-center gap-2">
             {/* § 9 rule 3: a declarative header — the title and nothing else.
                 No supporting sentence; the figures and the ledger follow. */}
-            <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
+            <h1 className="text-foreground text-base font-medium">
               {t("transactions")}
             </h1>
             <span className="hidden sm:inline-flex">

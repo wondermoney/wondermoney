@@ -198,7 +198,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
           <div className="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div className="flex flex-col justify-center gap-2">
               <div className="flex items-center gap-2">
-                <h1 className="text-foreground text-2xl font-semibold tracking-tight lg:text-3xl">
+                <h1 className="text-foreground text-base font-medium">
                   {budgetData.budget.name}
                 </h1>
                 <PersonalBudgetLabel

@@ -218,7 +218,7 @@ export default function PortfolioClient({
           )}
 
           {/* Performance + Allocation */}
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
+          <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
             <div className="mb-4">
               <h2 className="text-foreground text-lg font-semibold tracking-tight">
                 {t("performance")}
@@ -243,7 +243,7 @@ export default function PortfolioClient({
             </div>
           </section>
 
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
+          <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
             <h2 className="text-foreground mb-4 text-lg font-semibold tracking-tight">
               {t("benchmark-comparison")}
             </h2>
@@ -255,7 +255,7 @@ export default function PortfolioClient({
 
           {/* Top Movers + Quick Stats */}
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-            <section className="border-foreground min-w-0 border-t-2 pt-4">
+            <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
               <div className="mb-4">
                 <h2 className="text-foreground text-lg font-semibold tracking-tight">
                   {t("top-movers")}
@@ -268,7 +268,7 @@ export default function PortfolioClient({
               />
             </section>
             {dashboardData?.quickStats && (
-              <section className="border-foreground min-w-0 border-t-2 pt-4">
+              <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
                 <div className="mb-4">
                   <h2 className="text-foreground text-lg font-semibold tracking-tight">
                     {t("quick-stats")}
@@ -285,7 +285,7 @@ export default function PortfolioClient({
           />
 
           {portfolioData?.portfolio.targetAllocation ? (
-            <section className="border-foreground min-w-0 border-t-2 pt-4">
+            <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-foreground text-lg font-semibold tracking-tight">
                   {t("target-allocation")}
@@ -329,7 +329,7 @@ export default function PortfolioClient({
           {dividendData &&
             (dividendData.totalDividends > 0 ||
               dividendData.completeness?.isComplete === false) && (
-              <section className="border-foreground min-w-0 border-t-2 pt-4">
+              <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
                 <div className="mb-4">
                   <h2 className="text-foreground text-lg font-semibold tracking-tight">
                     {t("dividend-income")}
@@ -343,7 +343,7 @@ export default function PortfolioClient({
             )}
 
           {/* Holdings */}
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
+          <section className="border-border min-w-0 border-t pt-6 sm:pt-8">
             <div className="mb-4">
               <h2 className="text-foreground text-lg font-semibold tracking-tight">
                 {t("holdings")}
