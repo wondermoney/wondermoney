@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import type { Category } from '@entity/Category';
@@ -9,6 +10,7 @@ import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import { stampTransactionEnrichmentOutcome } from '@service/transaction-enrichment/transaction-enrichment-outcome.service';
 import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { decrementMerchantCategoryStat, incrementMerchantCategoryStat, learnAppuserMerchantCategory } from '@service/transaction/merchant-category-stats.service';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { removeSplitsBeforeCategorizing } from '@service/transaction/transaction-split.service';
 
 export interface UserCategorizationInput {
@@ -55,28 +57,32 @@ export interface MerchantCategoryChoice {
 export async function applyUserCategorization(em: EntityManager, input: UserCategorizationInput): Promise<Map<number, Category | undefined>> {
   const { actor, category, freshRows = false, transactions } = input;
   const previousCategories = new Map<number, Category | undefined>();
-  if (!freshRows) await removeSplitsBeforeCategorizing(em, transactions, actor.appuserKey, category);
+  const write = async (tx: EntityManager) => {
+    const late = freshRows ? new Map<number, AppuserTransactionCategory>() : await lockForCategorizing(tx, transactions);
+    if (!freshRows) await removeSplitsBeforeCategorizing(tx, transactions, actor.appuserKey, category);
 
-  for (const transaction of transactions) {
-    const assignment = transaction.appuserTransactionCategories.getItems()[0];
-    previousCategories.set(transaction.transactionKey, assignment?.categoryKey);
-    if (assignment) {
-      assignment.categoryKey = category;
-      em.persist(assignment);
-    } else {
-      const created = new AppuserTransactionCategory();
-      created.appuserKey = actor;
-      created.transactionKey = transaction;
-      created.categoryKey = category;
-      created.source = Source.USER;
-      // Setting the owning side also adds `created` to the loaded inverse collection (MikroORM
-      // propagation), so the caller's in-memory transaction reflects the new category.
-      em.persist(created);
+    for (const transaction of transactions) {
+      const assignment = transaction.appuserTransactionCategories.getItems()[0] ?? late.get(transaction.transactionKey);
+      previousCategories.set(transaction.transactionKey, assignment?.categoryKey);
+      if (assignment) {
+        assignment.categoryKey = category;
+        tx.persist(assignment);
+      } else {
+        const created = new AppuserTransactionCategory();
+        created.appuserKey = actor;
+        created.transactionKey = transaction;
+        created.categoryKey = category;
+        created.source = Source.USER;
+        // Setting the owning side also adds `created` to the loaded inverse collection (MikroORM
+        // propagation), so the caller's in-memory transaction reflects the new category.
+        tx.persist(created);
+      }
+      markUserCategorized(transaction);
+      tx.persist(transaction);
     }
-    markUserCategorized(transaction);
-    em.persist(transaction);
-  }
-  await em.flush();
+    await tx.flush();
+  };
+  await (freshRows || em.isInTransaction() ? write(em) : em.transactional(write));
   if (freshRows) return previousCategories;
 
   const learned: MerchantCategoryChoice[] = [];
@@ -119,8 +125,23 @@ export async function learnMerchantCategories(em: EntityManager, actor: Appuser,
   for (const { category, merchant } of [...latest.values()].sort(byMerchantThenCategory)) await learnAppuserMerchantCategory(em, actor, merchant, category);
 }
 
+/**
+ * Lock the rows being categorized (`transaction-lock.ts`), then read the categories that appeared on
+ * them after the caller loaded them without one: the AI's, or a partner's, which this choice replaces.
+ */
 function isLater(choice: MerchantCategoryChoice, than: MerchantCategoryChoice): boolean {
   const at = choice.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
   const thanAt = than.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
   return at === thanAt ? choice.transactionKey > than.transactionKey : at > thanAt;
+}
+
+async function lockForCategorizing(tx: EntityManager, transactions: Transaction[]): Promise<Map<number, AppuserTransactionCategory>> {
+  const byTenant = Map.groupBy(transactions, (transaction) => transaction.tenantKey?.tenantKey);
+  for (const [tenantKey, rows] of byTenant) {
+    if (tenantKey !== undefined) await lockTransactionRows(tx, tenantKey, rows.map((row) => row.transactionKey));
+  }
+  const without = transactions.filter((transaction) => transaction.appuserTransactionCategories.getItems().length === 0);
+  if (without.length === 0) return new Map();
+  const late = await tx.find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { $in: without } }, { filters: { [HIDDEN_FILTER]: false }, populate: ['categoryKey'] });
+  return new Map(late.map((assignment) => [assignment.transactionKey.transactionKey, assignment]));
 }

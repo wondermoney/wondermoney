@@ -20,12 +20,14 @@ import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } fr
 import { TransactionEnrichment, TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
 import { isAiHidden } from '@service/ai/ai-availability';
 import { estimateTransactionEnrichmentCostUsd } from '@service/transaction-enrichment/cost';
+import { isUncategorisableByDescription } from '@service/transaction-enrichment/enrichment-eligibility';
 import { requestTransactionEnrichmentSuggestion } from '@service/transaction-enrichment/suggestion';
 import { reserveTransactionEnrichmentBudget } from '@service/transaction-enrichment/transaction-enrichment-budget.service';
 import { CATEGORY_UNAVAILABLE_REASON } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
 import { clearsWriteThreshold, isUninformativeCategory } from '@service/transaction-enrichment/write-guardrail';
 import { assignableCategoryWhere } from '@service/transaction/household-category';
 import { assignableSignals } from '@service/transaction/learned-category-signals';
+import { isSplit } from '@service/transaction/transaction-split.service';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
@@ -37,12 +39,21 @@ const TERMINAL_STATUSES: readonly TransactionEnrichmentStatus[] = [
   TransactionEnrichmentStatus.SKIPPED,
 ];
 
-type ApplyOutcome = 'applied' | 'category_unavailable' | 'not_eligible';
+/** How an enrichment ends in write mode, by what came of its suggestion. */
+const WRITE_OUTCOMES = {
+  applied: { eligibilityReason: 'applied', status: TransactionEnrichmentStatus.COMPLETED },
+  // Nobody's answer on this row: the next ingestion may queue it again.
+  category_unavailable: { eligibilityReason: CATEGORY_UNAVAILABLE_REASON, status: TransactionEnrichmentStatus.SKIPPED },
+  not_eligible: { status: TransactionEnrichmentStatus.SHADOW },
+} as const;
 
 interface SuggestionToApply {
+  /** The account's owner, whose category it becomes. */
+  appuserKey: number | undefined;
   result: { categorySuggestionKey: null | number; confidence: number };
   tenantKey: number;
   threshold: number;
+  transactionKey: number;
 }
 
 interface TransactionEnrichmentWorkerDependencies {
@@ -168,8 +179,20 @@ export async function handleTransactionEnrichmentGptJob(
     enrichment.completedAt = now();
     // `write` mode applies a confident suggestion to a still-uncategorized transaction; a
     // recorded-but-not-applied suggestion stays `SHADOW`. `shadow` mode never applies.
-    enrichment.status = TransactionEnrichmentStatus.SHADOW;
-    if (config.mode === 'write') await applySuggestion(em, enrichment, transaction, { result: suggestion.result, tenantKey, threshold: config.writeConfidenceThreshold });
+    if (config.mode === 'write') {
+      // What the model answered and cost is kept whatever becomes of the write.
+      await em.flush();
+      const outcome = await applySuggestion(em, enrichment.transactionEnrichmentKey, {
+        appuserKey: resolveAccountOwnerKey(transaction),
+        result: suggestion.result,
+        tenantKey,
+        threshold: config.writeConfidenceThreshold,
+        transactionKey,
+      });
+      Object.assign(enrichment, WRITE_OUTCOMES[outcome]);
+    } else {
+      enrichment.status = TransactionEnrichmentStatus.SHADOW;
+    }
 
     await em.flush();
     log.info(
@@ -231,27 +254,15 @@ export async function handleTransactionEnrichmentGptJob(
 
 /**
  * Write mode: put the suggested category on the transaction when `writeSuggestedCategory` allows it,
- * and record on the enrichment what came of it, in one transaction. A failed write leaves the
- * transaction as it was, so the caller's own flush can't store "categorized" without a category.
+ * and end the enrichment with what came of it, in one transaction. It runs on its own entity
+ * manager, so a failed write leaves nothing behind on the caller's entities for a later flush.
  */
-async function applySuggestion(em: typeof DI.em, enrichment: TransactionEnrichment, transaction: Transaction, suggestion: SuggestionToApply): Promise<void> {
-  const { categorizationConfidence, categorizationReason, reviewed } = transaction;
-  try {
-    await em.transactional(async (tx) => {
-      const outcome = await writeSuggestedCategory(tx, transaction, suggestion);
-      if (outcome === 'applied') {
-        enrichment.status = TransactionEnrichmentStatus.COMPLETED;
-        enrichment.eligibilityReason = 'applied';
-      } else if (outcome === 'category_unavailable') {
-        // Nobody's answer on this row: the next ingestion may queue it again.
-        enrichment.status = TransactionEnrichmentStatus.SKIPPED;
-        enrichment.eligibilityReason = CATEGORY_UNAVAILABLE_REASON;
-      }
-    });
-  } catch (error) {
-    Object.assign(transaction, { categorizationConfidence, categorizationReason, reviewed });
-    throw error;
-  }
+function applySuggestion(em: typeof DI.em, transactionEnrichmentKey: number, suggestion: SuggestionToApply): Promise<keyof typeof WRITE_OUTCOMES> {
+  return em.fork().transactional(async (tx) => {
+    const outcome = await writeSuggestedCategory(tx, suggestion);
+    await tx.nativeUpdate(TransactionEnrichment, { transactionEnrichmentKey }, { ...WRITE_OUTCOMES[outcome], updatedAt: new Date() });
+    return outcome;
+  });
 }
 
 function buildCandidateText(transaction: Transaction): null | string {
@@ -380,26 +391,27 @@ function utcDay(date: Date): string {
 /**
  * Apply a confident AI suggestion to a still-uncategorized transaction (write mode).
  *
- * Guardrails: needs a category suggestion, a confidence at/above the threshold, and a resolvable
- * account owner; and it only applies when the transaction has NO live category from any household
- * member and was not categorized with `high` confidence (a person's edit or mapping), so it never
- * overwrites a real user choice made between enqueue and apply. The category must still be one the
- * household may use: it may have been deleted while the model was thinking. The applied category is
- * marked `ai_suggested` and left `reviewed=false`, so it shows up in the review inbox for the user to
- * confirm or correct — the human always stays in the loop.
+ * The model takes seconds to answer and people don't wait for it, so everything is read again here,
+ * under locks. The transaction must still be one the queue would pick: live, not hidden, reviewed,
+ * split, categorized by any household member or with `high` confidence (a person's or a rule's
+ * choice), nor now described as a transfer or a withdrawal. The category must still be one the
+ * household may use. The applied category is marked `ai_suggested` and left `reviewed=false`, so it
+ * shows up in the review inbox for the user to confirm or correct — the human always stays in the
+ * loop.
+ *
+ * Lock order: the transaction, then its category row, then the category. Splits, transfer matching,
+ * rules and a person's choice take it too (`transaction-lock.ts`), and deleting a category locks no
+ * transaction, so none of them can wait in a circle.
  */
-async function writeSuggestedCategory(em: EntityManager, transaction: Transaction, { result, tenantKey, threshold }: SuggestionToApply): Promise<ApplyOutcome> {
-  if (!clearsWriteThreshold(result, threshold)) return 'not_eligible';
+async function writeSuggestedCategory(em: EntityManager, { appuserKey, result, tenantKey, threshold, transactionKey }: SuggestionToApply): Promise<keyof typeof WRITE_OUTCOMES> {
+  if (!clearsWriteThreshold(result, threshold) || appuserKey === undefined) return 'not_eligible';
 
-  const appuserKey = resolveAccountOwnerKey(transaction);
-  if (appuserKey === undefined) return 'not_eligible';
-
-  // A person's choice stands, whoever in the household made it: user categorization stores the
-  // assignment under the acting member, not the account owner, and a split leaves no single
-  // assignment but is stamped `high`.
-  if (transaction.categorizationConfidence === CategorizationConfidence.HIGH) return 'not_eligible';
+  // Waits for a choice another session has written but not committed.
+  const transaction = await em.findOne(Transaction, { deletedAt: null, hidden: false, reviewed: false, transactionKey }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+  if (!transaction || transaction.categorizationConfidence === CategorizationConfidence.HIGH || isUncategorisableByDescription(transaction)) return 'not_eligible';
+  // User categorization stores the assignment under the acting member, not the account owner.
   const existing = await em.findOne(AppuserTransactionCategory, { deletedAt: null, transactionKey: transaction });
-  if (existing) return 'not_eligible';
+  if (existing || (await isSplit(em, transaction))) return 'not_eligible';
 
   // The share lock waits for a deletion in progress and holds off a new one until this commits.
   const suggested = await em.findOne(
@@ -420,6 +432,5 @@ async function writeSuggestedCategory(em: EntityManager, transaction: Transactio
 
   transaction.categorizationConfidence = CategorizationConfidence.MEDIUM;
   transaction.categorizationReason = 'ai_suggested';
-  transaction.reviewed = false;
   return 'applied';
 }

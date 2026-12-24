@@ -33,7 +33,7 @@ const MORE_THAN_A_BATCH = 201;
  * for good, so however many there are, they must not take the place of one it can.
  */
 describe('transaction enrichment candidate selection', () => {
-  const db = useTestDatabase();
+  const db = useTestDatabase({ schema: 'migrations' });
 
   const merchantNamed = async (em: EntityManager, household: Household, name: string) =>
     (await em.findOne(TransactionMerchant, { name, tenantKey: household.tenant })) ?? addMerchant(em, household, name);
@@ -84,6 +84,7 @@ describe('transaction enrichment candidate selection', () => {
     ['rows with no merchant', { transactionMerchantKey: null }],
     ['deleted rows', { deletedAt: new Date('2026-08-01T00:00:00Z') }],
     ['hidden rows', { hidden: true }],
+    ['rows a person reviewed and left without a category', { reviewed: true }],
     ['rows already categorized', { categorizationConfidence: CategorizationConfidence.HIGH }],
   ])('queues a new purchase behind more than a batch of old %s', async (_kind, row) => {
     const em = db.em();
@@ -152,7 +153,7 @@ describe('transaction enrichment candidate selection', () => {
       ['LEV ATM 3170 BPI   BRAGA'], ['LEV 8442573.89 Shop Serra Nova'], ['LEVANT Ecomarche'], ['Levantamento Pingo Doce'], ['ATM withdrawal at BCP, Aveiro.'], ['atm\twithdrawal'],
       ['TRF MB WAY P  MONICA PINTO'], ['mbway'], ['MB\u00A0WAY Ana'], ['TRF.IMED. P/ T212'], ['Trsf.p/Ferias'], ['transferência imediata'], ['TRANSFERÊNCIA'], ['Transferencia'], ['Ordem permanente'], ['Permanent order'],
       ['Shop Serra Nova', 'LEV 8442573.89 Shop Serra Nova'], ['Café', 'x-TRF-y'],
-      ['Mercadona'], ['Levi Store'], ['LEV Store'], ['Elevante'], ['Transfergo'], ['ATRF'], ['TRF_1'], ['TRF1'], ['Petrogal S A'], ["What? 100% \\d 'quoted' :name"], ['CMB WAY'], ['ÉTRF'], ['TRFÉ'], ['DD Generali'], [''],
+      ['Mercadona'], ['Levi Store'], ['LEV Store'], ['Elevante'], ['Transfergo'], ['ATRF'], ['TRF_1'], ['TRF1'], ['Petrogal S A'], ["What? 100% \\d 'quoted' :name"], ['CMB WAY'], ['ÉTRF'], ['TRFÉ'], ['trfß'], ['ßtrf'], ['DD Generali'], [''],
     ];
     const eligible: number[] = [];
     for (const [description, dirty] of descriptions) {

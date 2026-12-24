@@ -27,8 +27,8 @@ import { raw } from '@mikro-orm/core';
  * letter's case depends on the database's locale: these spell all of that out instead.
  */
 const SPACES = String.raw`[ \t\n\v\f\r\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]`;
-const WORD_START = '(?:^|[^A-Za-z0-9_])';
-const WORD_END = '(?:[^A-Za-z0-9_]|$)';
+const WORD_START = '(?:^|[^A-Za-z0-9_ß])';
+const WORD_END = '(?:[^A-Za-z0-9_ß]|$)';
 
 /**
  * Cash withdrawals: `LEV ATM 3170 BPI ...`, `LEVANT Ecomarche ...`,

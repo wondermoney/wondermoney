@@ -8,8 +8,9 @@ const { find, findOne, flush, getReference, persist } = vi.hoisted(() => ({
   persist: vi.fn(),
 }));
 vi.mock('@app/database/di', () => {
-  const em = { find, findOne, flush, getReference, persist };
-  return { DI: { em: { ...em, transactional: (work: (tx: typeof em) => Promise<unknown>) => work(em) } } };
+  const tx = { count: vi.fn().mockResolvedValue(0), find, findOne, flush, getReference, nativeUpdate: vi.fn(), persist };
+  const fork = () => ({ transactional: (work: (em: typeof tx) => Promise<unknown>) => work(tx) });
+  return { DI: { em: { ...tx, fork } } };
 });
 
 import { handleTransactionEnrichmentGptJob } from '@app/jobs/transaction-enrichment.worker';
@@ -194,10 +195,11 @@ describe('handleTransactionEnrichmentGptJob', () => {
   it('applies a confident suggestion in write mode: categorizes the transaction, marks it ai_suggested, keeps it in review', async () => {
     const row = enrichmentRow();
     const transaction = transactionRow();
-    // enrichment row, transaction, the "already categorized?" lookup (none), then the
-    // suggested category
+    // enrichment row, transaction (read again for the write), the "already categorized?" lookup
+    // (none), then the suggested category
     findOne
       .mockResolvedValueOnce(row)
+      .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(suggestedCategory());
@@ -238,9 +240,10 @@ describe('handleTransactionEnrichmentGptJob', () => {
   it('does not overwrite an existing category: records SHADOW when the transaction is already categorized', async () => {
     const row = enrichmentRow();
     const transaction = transactionRow();
-    // third findOne is the existing assignment lookup → a row here means already categorized
+    // fourth findOne is the existing assignment lookup → a row here means already categorized
     findOne
       .mockResolvedValueOnce(row)
+      .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce({ appuserTransactionCategoryKey: 1 });
     find.mockResolvedValueOnce([]).mockResolvedValueOnce([{ categoryKey: 12, name: 'Groceries' }]);
@@ -263,6 +266,7 @@ describe('handleTransactionEnrichmentGptJob', () => {
     findOne
       .mockResolvedValueOnce(row)
       .mockResolvedValueOnce(transaction)
+      .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ categoryKey: 6, isSystemCategory: true, name: 'OTHER' });
     find.mockResolvedValueOnce([]).mockResolvedValueOnce([{ categoryKey: 6, name: 'OTHER' }]);
@@ -284,6 +288,7 @@ describe('handleTransactionEnrichmentGptJob', () => {
     const transaction = transactionRow();
     findOne
       .mockResolvedValueOnce(row)
+      .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(transaction)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ categoryKey: 91, isSystemCategory: false, name: 'OTHER' });

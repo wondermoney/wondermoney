@@ -119,6 +119,8 @@ export async function enqueueTransactionEnrichmentForTenant(
       {
         categorizationConfidence: { $in: [CategorizationConfidence.NONE, CategorizationConfidence.LOW] },
         deletedAt: undefined,
+        // A person looked at it and left it without a category.
+        reviewed: false,
         tenantKey,
         transactionMerchantKey: { $ne: null },
         ...(hiddenAiAccountKeys.length > 0
@@ -159,7 +161,16 @@ export async function enqueueTransactionEnrichmentForTenant(
       enrichment.modelVersion = config.modelVersion;
       enrichment.promptVersion = config.promptVersion;
       enrichment.status = TransactionEnrichmentStatus.PENDING;
-      await em.persist(enrichment).flush();
+      await em.transactional(async (tx) => {
+        // One live enrichment per idempotency key: a try whose category was deleted makes way for
+        // this one, and stays as a deleted row with what it cost.
+        await tx.nativeUpdate(
+          TransactionEnrichment,
+          { deletedAt: null, eligibilityReason: CATEGORY_UNAVAILABLE_REASON, tenantKey: getRef(tx, Tenant, tenantKey), transactionKey: transaction },
+          { deletedAt: new Date(), updatedAt: new Date() },
+        );
+        await tx.persist(enrichment).flush();
+      });
 
       await enqueueTransactionEnrichmentGptJob(
         {

@@ -34,6 +34,7 @@ vi.mock('../../app.js', () => ({
       find: mocked.find,
       findOne: mocked.findOne,
       flush: mocked.flush,
+      isInTransaction: () => true,
       nativeUpdate: mocked.nativeUpdate,
       persist: mocked.persist,
       populate: mocked.populate,

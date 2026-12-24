@@ -20,6 +20,7 @@ import { findAssignableCategory } from '@service/transaction/household-category'
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
@@ -136,6 +137,8 @@ export async function applyRulesToTransactions(em: EntityManager, tenantKey: num
   return em.transactional(async (txEm) => {
     const rules = await loadRuleSet(txEm, tenantKey);
     if (rules.length === 0) return [];
+    // Before the rows are read, so a category written meanwhile is seen (`transaction-lock.ts`).
+    await lockTransactionRows(txEm, tenantKey, transactionKeys);
     const transactions = await txEm.find(
       Transaction,
       { deletedAt: null, tenantKey: getRef(txEm, Tenant, tenantKey), transactionKey: { $in: [...new Set(transactionKeys)] } },
@@ -203,11 +206,16 @@ export async function applyRulesToBatch(
   beforeCommit?: (txEm: EntityManager, result: RuleBatchResult) => Promise<void>,
 ): Promise<RuleBatchResult> {
   const run = async (batchEm: EntityManager): Promise<RuleBatchResult> => {
-    const transactions = await batchEm.find(
-      Transaction,
-      { $and: [ruleRunTransactionsWhere(batchEm, input.tenantKey, input.viewerAppuserKey), { transactionKey: { $gt: input.afterKey } }] },
-      { filters: { [HIDDEN_FILTER]: false }, limit: input.limit, orderBy: { transactionKey: 'asc' }, populate: [...TRANSACTION_FACTS_POPULATE] },
-    );
+    const page = { filters: { [HIDDEN_FILTER]: false }, limit: input.limit, orderBy: { transactionKey: 'asc' } } as const;
+    const inScope = (keys: FilterQuery<Transaction>): FilterQuery<Transaction> => ({ $and: [ruleRunTransactionsWhere(batchEm, input.tenantKey, input.viewerAppuserKey), keys] });
+    let batch: FilterQuery<Transaction> = { transactionKey: { $gt: input.afterKey } };
+    if (!input.dryRun) {
+      // Locked before they are read, so a category written meanwhile is seen (`transaction-lock.ts`).
+      const keys = (await batchEm.fork({ keepTransactionContext: true }).find(Transaction, inScope(batch), { ...page, fields: ['transactionKey'] })).map((row) => row.transactionKey);
+      await lockTransactionRows(batchEm, input.tenantKey, keys);
+      batch = { transactionKey: { $in: keys } };
+    }
+    const transactions = await batchEm.find(Transaction, inScope(batch), { ...page, populate: [...TRANSACTION_FACTS_POPULATE] });
     const writer = new ChangeWriter(batchEm, input.tenantKey, input.rules, { dryRun: input.dryRun });
     const applied = await evaluateAndWrite(writer, input.rules, transactions, input.tenantKey);
     const recategorized = new Set(input.dryRun ? [] : applied.filter((evaluation) => evaluation.changes.category).map((evaluation) => evaluation.transactionKey));
