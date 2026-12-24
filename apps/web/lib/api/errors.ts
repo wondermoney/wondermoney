@@ -14,6 +14,8 @@
 
 /** Mirrors `ERROR_CODE` in the API's `utils/errors.ts`. */
 export const API_ERROR_CODE = {
+  /** Confirming or rejecting a scanned receipt that already has its transaction (409). */
+  RECEIPT_ALREADY_CONFIRMED: "receipt_already_confirmed",
   /** A write on an account, or its transactions, that the caller may only view (403). */
   ACCOUNT_READ_ONLY: "account_read_only",
   /** The account's balances were recalculated less than a minute ago (429, with `Retry-After`). */
@@ -325,6 +327,11 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
     code === API_ERROR_CODE.PORTFOLIO_LINK_HELD_BY_MEMBER ||
     code === API_ERROR_CODE.FORBIDDEN
   );
+}
+
+/** The scanned receipt was already saved, by a request whose answer never arrived. */
+export function isReceiptAlreadyConfirmedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.RECEIPT_ALREADY_CONFIRMED);
 }
 
 /** A change to an account, or its transactions, that was shared with the caller to view only. */
