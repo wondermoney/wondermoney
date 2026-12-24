@@ -12,6 +12,7 @@ import { logImportReadFailure } from '@service/analytics/import-diagnostics';
 import { BadRequestError, ConflictError, ERROR_CODE } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { certificateImportAmounts, isSavingsCertificateSymbol } from './certificate-import-amounts';
 import { requestPortfolioColumnMappingSuggestion, sanitizePortfolioColumnMappingPromptInput } from './portfolio-csv-column-mapping-openai';
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { type PortfolioColumnMapping, portfolioColumnMappingFields, type PortfolioColumnMappingSuggestion, portfolioColumnMappingSuggestionSchema, type PortfolioColumnMappingTransformations, type PortfolioCsvLayout, type PortfolioImportDerivedValues, type PortfolioImportFixedValues, validateConfirmedPortfolioColumnMapping } from './portfolio-csv-column-mapping.schema';
@@ -110,8 +111,8 @@ class PortfolioCsvColumnMappingService {
     const invalidRowSummaries: { failureReason: string; rowNumber: number }[] = [];
     const trades: (ImportedTradeRow & { row: PortfolioImportRow })[] = [];
     let readyRows = 0; let duplicateRows = 0; let invalidRows = 0; let skippedRows = 0;
-    // Read as the mapping says, and refused only for their day: no mark against a saved mapping.
-    let refusedDateRows = 0;
+    // Read as the mapping says, and refused only for their day or a certificate's total: no mark against a saved mapping.
+    let refusedRows = 0;
     const skippedRowKinds = new Map<NonTradeRowKind, number>();
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
@@ -145,13 +146,13 @@ class PortfolioCsvColumnMappingService {
     for (const [index, { normalized, raw, row }] of trades.entries()) {
       const identity = identities[index];
       if (!identity) continue;
-      // Asked only of a trade that is not stored: one imported before its date was refused is still a duplicate.
-      const dateProblem = identity.stored ? undefined : portfolioTradeDateProblem(new Date(normalized['date'] as string));
-      if (dateProblem) {
+      // Asked only of a trade that is not stored: one imported before its date or total was refused is still a duplicate.
+      const problem = identity.stored ? undefined : portfolioTradeDateProblem(new Date(normalized['date'] as string)) ?? certificateTotalProblem(normalized);
+      if (problem) {
         invalidRows++;
-        refusedDateRows++;
-        invalidRowSummaries.push({ failureReason: dateProblem, rowNumber: row.rowNumber });
-        Object.assign(row, { failureReason: dateProblem, normalizedJson: { ...raw }, status: PortfolioImportRowStatus.INVALID });
+        refusedRows++;
+        invalidRowSummaries.push({ failureReason: problem, rowNumber: row.rowNumber });
+        Object.assign(row, { failureReason: problem, normalizedJson: { ...raw }, status: PortfolioImportRowStatus.INVALID });
         continue;
       }
       const { internalTransactionId } = identity;
@@ -193,7 +194,7 @@ class PortfolioCsvColumnMappingService {
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), canConfirm: resolvedCanConfirm, status: session.status };
         await DI.em.persist(session).flush();
-        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
+        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -201,11 +202,11 @@ class PortfolioCsvColumnMappingService {
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
         await DI.em.persist(session).flush();
-        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
+        await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
         return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       }
     }
-    if (invalidRows > refusedDateRows) await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedDateRows });
+    if (invalidRows > refusedRows) await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, positions, rawRows, readyRows, rows, session, suggestionSource, unreadableRows: invalidRows - refusedRows });
     return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: confirmable, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
   }
 
@@ -367,6 +368,7 @@ class PortfolioCsvColumnMappingService {
       const derivedUnitPrice = totalAmount / quantity;
       if (!Number.isFinite(derivedUnitPrice)) throw new Error('Invalid derived unitPrice');
       normalized['unitPrice'] = Math.abs(derivedUnitPrice);
+      normalized['unitPriceFromTotal'] = true;
     }
     const feeAmount = this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'feeAmount', currency), transformations);
     if (feeAmount !== undefined) normalized['feeAmount'] = feeAmount;
@@ -377,6 +379,7 @@ class PortfolioCsvColumnMappingService {
     if (!transactionType) throw new Error('Unable to derive transaction type');
     normalized['transactionType'] = transactionType;
     normalized['quantity'] = Math.abs(quantity);
+    if (isSavingsCertificateSymbol(ticker) && normalized['unitPriceFromTotal'] === true) normalized['unitPrice'] = certificateImportAmounts(normalized, transactionType).unitPrice;
     // The date is kept to the day, so the time some brokers write beside it only orders the day's trades.
     const tradeTime = /^\d{8};(\d{6})$/.exec(transactionDate.trim())?.[1];
     if (tradeTime) normalized['tradeTime'] = tradeTime;
@@ -621,6 +624,15 @@ class PortfolioCsvColumnMappingService {
   }
 
   private trimCell(value: PortfolioImportCell | undefined) { const trimmed = value?.toString().trim(); return trimmed ? trimmed : undefined; }
+}
+
+/**
+ * What is wrong with the total of a certificate the file names by its symbol, for the preview. One
+ * the person picks later is checked when it is imported. An opening position's total is its cost.
+ */
+function certificateTotalProblem(normalized: Record<string, unknown>) {
+  if (normalized['openingPosition'] === true || !isSavingsCertificateSymbol(normalized['ticker'])) return undefined;
+  return certificateImportAmounts(normalized, String(normalized['transactionType'])).problem;
 }
 
 /**

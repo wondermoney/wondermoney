@@ -18,9 +18,11 @@ import { createHash } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/core';
 
+import { SAVINGS_CERTIFICATE_TYPE_NAME } from '@app/constants/savings-certificate';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 
+import { certificateImportAmounts } from './certificate-import-amounts';
 import { generatePortfolioImportInternalTransactionId } from './portfolio-csv-column-mapping.utils';
 
 export interface ImportedTradeRow {
@@ -171,7 +173,7 @@ async function findStoredOrderTrades(em: EntityManager, orders: Map<string, Orde
       rowByRepeatId.set(row.repeatId, row);
     }
   }
-  const populate = ['financialAssetKey', 'financialTransactionTypeKey'] as const;
+  const populate = ['financialAssetKey.financialAssetTypeKey', 'financialTransactionTypeKey'] as const;
   // Deleted trades too: their ids stay taken, and a trade the person deleted is not brought back.
   const byOwnId = await findInBatches([...sharedIdByOwnId.keys()], (ids) => em.find(FinancialTransaction, { internalTransactionId: { $in: ids } }, { populate }));
   const byOrderId = await findInBatches([...sharedIdByOrderId.keys()], (ids) => em.find(FinancialTransaction, {
@@ -212,8 +214,10 @@ async function findStoredOrderTrades(em: EntityManager, orders: Map<string, Orde
  * Pairs each stored trade of an order with the row it came from. The same day, side, quantity and
  * price make a pair, whatever the asset is called now; among several, the same time and then the
  * same asset decide. Two different times are two parts, when the trade's import row says its time. A trade whose import row is gone may have been corrected since, so it also
- * takes the nearest row of its asset, side and day that has its quantity or its price. Any other
- * trade came from a row this file does not have.
+ * takes the nearest row of its asset, side and day that has its quantity or its price. A savings
+ * certificate's trade is always priced at 1, whatever price its row had worked out from its total,
+ * so it is told by its quantity, and by what it paid first. Any other trade came from a row this
+ * file does not have.
  */
 function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<OrderRow, FinancialTransaction> {
   const matches = new Map<OrderRow, FinancialTransaction>();
@@ -240,6 +244,15 @@ function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<
   };
   const sameTime = (stored: StoredTrade, row: OrderRow) => timeKey(stored.facts) === timeKey(row.facts);
   const otherTime = (stored: StoredTrade, row: OrderRow) => stored.source !== undefined && stored.facts.time !== undefined && row.facts.time !== undefined && !sameTime(stored, row);
+  const pairCertificates = (agrees: (stored: StoredTrade, row: OrderRow) => boolean) => {
+    pairWith((stored) => {
+      if (stored.trade.financialAssetKey?.financialAssetTypeKey?.name !== SAVINGS_CERTIFICATE_TYPE_NAME) return undefined;
+      const { date, quantity, side } = stored.facts;
+      return sameDayAndSide.get(`${dayOf(date)}|${side}`)?.find((row) => !matches.has(row) && !otherTime(stored, row)
+        && relativeDifference(quantity, row.facts.quantity) === 0 && certificateImportAmounts(row.normalized, side).unitPrice === 1 && agrees(stored, row));
+    });
+  };
+  pairCertificates(({ trade }, { facts, normalized }) => relativeDifference(Math.abs(trade.settlementAmount), certificateImportAmounts(normalized, facts.side).amountReceived ?? facts.quantity) === 0);
   for (const agrees of [
     (stored: StoredTrade, row: OrderRow) => sameTime(stored, row) && sameAsset(stored, row),
     sameTime,
@@ -248,6 +261,7 @@ function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<
   ]) {
     pairWith((stored) => alike.get(factsKey(stored.facts, dayOf(stored.facts.date)))?.find((row) => !matches.has(row) && !otherTime(stored, row) && agrees(stored, row)));
   }
+  pairCertificates(() => true);
   pairWith((stored) => {
     if (stored.asImported) return undefined;
     let nearest: undefined | { away: number; row: OrderRow };
