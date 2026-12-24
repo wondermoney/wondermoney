@@ -74,6 +74,16 @@ export async function lockTenant(tx: EntityManager, tenantKey: number, { against
 }
 
 /**
+ * The household locked by one of its members who is about to give it a bank link, or an account on
+ * one, or null when they are no longer a member. Leaving ends the links it finds under the same
+ * lock, so one is either there to be ended or never saved. Taken before accounts and connections.
+ */
+export async function lockTenantAsMember(tx: EntityManager, tenantKey: number, appuserKey: number): Promise<null | Tenant> {
+  const tenant = await lockTenant(tx, tenantKey);
+  return (await findActiveMembership(tx, tenant, appuserKey, { refresh: true })) ? tenant : null;
+}
+
+/**
  * Lock every household a person owns or has a membership of, in ascending key order: what deleting
  * their account does first, before it locks their own row. Inviting, joining and removing someone
  * lock the household and then touch a person's row (an invite or membership points at it), so a

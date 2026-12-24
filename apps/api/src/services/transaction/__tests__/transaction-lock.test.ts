@@ -40,6 +40,7 @@ import { lockAccountsOf, lockTransactionRows } from '../transaction-lock';
 import { linkReimbursement, unlinkReimbursement } from '../transaction-reimbursement.service';
 import { removeTransactionSplits, setTransactionSplits } from '../transaction-split.service';
 import { retypeTransaction } from '../transaction-transfer.service';
+import { reconcileTransfers } from '../transfer-matching.service';
 
 const HOUR_MS = 3_600_000;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -87,7 +88,11 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     }
   }
 
-  const loaded = (em: EntityManager, keys: number[]) => em.find(Transaction, { transactionKey: { $in: keys } }, { filters: false, populate: ['accountKey', 'appuserTransactionCategories.categoryKey', 'transactionMerchantKey'] });
+  /** The rows, in the order of `keys`. */
+  async function loaded(em: EntityManager, keys: number[]) {
+    const rows = await em.find(Transaction, { transactionKey: { $in: keys } }, { filters: false, populate: ['accountKey', 'appuserTransactionCategories.categoryKey', 'transactionMerchantKey'] });
+    return rows.sort((a, b) => keys.indexOf(a.transactionKey) - keys.indexOf(b.transactionKey));
+  }
 
   /** What `PATCH /v1/account/transaction` does; `meanwhile` runs between its read and its write. */
   async function bulkCategorize(household: Household, category: Category, keys: number[], meanwhile?: Session) {
@@ -161,29 +166,69 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
     expect(await race(10, 100, (round) => [() => runRules(household), () => rebuildChain(household.account.accountKey, 1000 + round)])).toEqual([]);
   }, RACE_TIMEOUT_MS);
 
-  it('a bulk edit and a balance rebuild', async () => {
+  /**
+   * Starts the sessions one after the other, each once the one before waits (or is done), while
+   * another session holds the account `account` and the row `row` they run into. Then it lets go, and
+   * they finish or, holding what the next one needs, deadlock. Returns what went wrong.
+   */
+  async function pileUp(held: { account?: number; row: number }, sessions: Session[]): Promise<string[]> {
+    const holder = db.em();
+    await holder.begin();
+    if (held.account !== undefined) await holder.findOneOrFail(Account, { accountKey: held.account }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    await holder.findOneOrFail(Transaction, { transactionKey: held.row }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
+    const running: Promise<unknown>[] = [];
+    let unfinished = 0;
+    try {
+      for (const session of sessions) {
+        let settled = false;
+        unfinished += 1;
+        running.push(session().finally(() => { settled = true; unfinished -= 1; }));
+        running.at(-1)?.catch(() => undefined);
+        await waiting(unfinished, () => settled);
+      }
+    } finally {
+      await holder.commit();
+    }
+    return (await Promise.allSettled(running)).flatMap((result) => (result.status === 'rejected' ? [result.reason instanceof Error ? (result.reason.message.split('\n')[0] ?? '') : String(result.reason)] : []));
+  }
+
+  /** Stores the rows' last versions in reverse key order, the order a rebuild's update meets them in. */
+  async function storeBackwards(keys: number[]) {
+    for (const key of [...keys].reverse()) await db.em().getConnection().execute('update transaction set updated_at = now() where transaction_key = ?', [key]);
+  }
+
+  it('a bulk edit and a balance rebuild', { timeout: RACE_TIMEOUT_MS }, async () => {
     const seeded = await seed();
     const { household } = seeded;
-    const keys = await store(seeded, household.account, ROWS);
+    const keys = await store(seeded, household.account, 3);
+    await storeBackwards(keys);
 
-    expect(await race(10, 150, (round) => [() => bulkCategorize(household, round % 2 ? seeded.dining : seeded.travel, keys), () => rebuildChain(household.account.accountKey, 1000 + round)])).toEqual([]);
-  }, RACE_TIMEOUT_MS);
+    // The edit goes up from the first row and the rebuild down from the last: both reach the middle.
+    expect(await pileUp({ row: keys[1]! }, [
+      () => bulkCategorize(household, seeded.dining, keys),
+      () => rebuildChain(household.account.accountKey, 1000),
+    ])).toEqual([]);
+  });
 
-  it('a rule run and a bulk edit over two accounts, the edit naming them the other way round', async () => {
+  it('a rule run and a bulk edit over three accounts, the edit naming them the other way round', { timeout: RACE_TIMEOUT_MS }, async () => {
     const seeded = await seed();
     const { em, household } = seeded;
+    const first = household.account;
     const second = await addAccount(em, household, { name: 'Second' });
-    // The later account holds the earlier keys.
-    const keys = [...(await store(seeded, second, ROWS / 2)), ...(await store(seeded, household.account, ROWS / 2))];
+    const third = await addAccount(em, household, { name: 'Third' });
+    // The later an account, the earlier its keys.
+    const thirds = await store(seeded, third, 3);
+    const keys = [...thirds, ...(await store(seeded, second, 3)), ...(await store(seeded, first, 3))];
+    await storeBackwards(thirds);
     await addRule(seeded, seeded.dining, 'Shop');
 
-    expect(await race(10, 100, (round) => [
+    // The run stops at the second account with the first in hand, and the third's rebuild at its middle row.
+    expect(await pileUp({ account: second.accountKey, row: thirds[1]! }, [
       () => runRules(household),
-      () => bulkCategorize(household, round % 2 ? seeded.dining : seeded.travel, [...keys].reverse()),
-      () => rebuildChain(second.accountKey, 1000 + round),
-      () => rebuildChain(household.account.accountKey, 1000 + round),
+      () => bulkCategorize(household, seeded.travel, [...keys].reverse()),
+      ...[third, second, first].map((account) => () => rebuildChain(account.accountKey, 1000)),
     ])).toEqual([]);
-  }, RACE_TIMEOUT_MS);
+  });
 
   it('a rule run and a deletion of rows with and without an account', async () => {
     const seeded = await seed();
@@ -504,6 +549,79 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
 
     expect([audited.status, (await writing)[0].status]).toEqual(['fulfilled', 'fulfilled']);
     expect(await db.em().count(TransactionTag, {}, { filters: false })).toBe(2);
+  });
+
+  describe('a transfer-matching run over rows', { timeout: RACE_TIMEOUT_MS }, () => {
+    /** Two bank rows on accounts of their own: a pair the run is to make, or leftover transfers it re-types. */
+    async function seedRows(seeded: Seeded, change: 'pairs' | 're-types') {
+      const { em, household } = seeded;
+      const second = await addAccount(em, household, { name: 'Second' });
+      const type = async (name: string) => (await em.findOne(TransactionType, { name })) ?? em.create(TransactionType, { displayName: name, name }, { partial: true });
+      const [deposit, payment, transferIn, transferOut] = [await type('DEPOSIT'), await type('PAYMENT'), await type('TRANSFER_IN'), await type('TRANSFER_OUT')];
+      const [out, incoming] = change === 'pairs' ? [payment, deposit] : [transferOut, transferIn];
+      const rows = [];
+      for (const [account, amount, stored] of [[household.account, -20, out], [second, change === 'pairs' ? 20 : 35, incoming]] as const) {
+        const row = await addTransaction(em, household, { account, amount, date: new Date(), status: 'BOOKED', type: stored });
+        Object.assign(row, { enableBankingTransactionId: `bank-${row.transactionKey}`, settlementCurrencyKey: household.currency });
+        rows.push(row);
+      }
+      await em.flush();
+      return rows.map((row) => row.transactionKey);
+    }
+    const match = (household: Household) => reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYSTEM, apply: true, source: 'test', tenantKey: household.tenant.tenantKey });
+
+    it('another session is auditing', async () => {
+      const seeded = await seed();
+      const { household } = seeded;
+      const keys = await seedRows(seeded, 're-types');
+      const auditing = db.em();
+      await auditing.begin();
+      const auditRow = async (transactionKey: number) => {
+        await TransactionAuditService.log(auditing, { actorType: TransactionAuditActorType.USER, appuserKey: household.appuser.appuserKey, eventType: TransactionAuditEventType.USER_EDIT, tenantKey: household.tenant.tenantKey, transactionKey }, { flush: false });
+        await auditing.flush();
+      };
+      await auditRow(keys[1]!);
+      let settled = false;
+      const matching = Promise.allSettled([match(household).finally(() => { settled = true; })]);
+      await waiting(1, () => settled);
+      const [audited] = await Promise.allSettled([auditRow(keys[0]!).then(() => auditing.commit())]);
+      if (audited.status === 'rejected') await auditing.rollback();
+
+      expect([audited, (await matching)[0]]).toMatchObject([{ status: 'fulfilled' }, { status: 'fulfilled', value: { rowsChanged: 2 } }]);
+    });
+
+    it.each([['pairs', 'first'], ['pairs', 'last'], ['re-types', 'first'], ['re-types', 'last']] as const)('a bulk edit is auditing, which the run %s, the %s row first', async (change, start) => {
+      const seeded = await seed();
+      const { household } = seeded;
+      const keys = await seedRows(seeded, change);
+      const connection = db.em().getConnection();
+      const gate = 1784;
+      // Stops the edit between the audit entry of its first row and that of its second.
+      await connection.execute(`create function wait_at_gate() returns trigger language plpgsql as $$ begin perform pg_advisory_xact_lock_shared(${gate}); return null; end $$`);
+      await connection.execute("create trigger zz_wait_at_gate after insert on transaction_audit_log for each row when (new.actor_type = 'user') execute function wait_at_gate()");
+      const holder = db.em();
+      try {
+        await holder.begin();
+        await holder.getConnection().execute(`select pg_advisory_xact_lock(${gate})`, [], 'all', holder.getTransactionContext());
+        const mine = db.em();
+        const actor = { appuser: await mine.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }), tenant: await mine.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey }) };
+        const selected = await loaded(mine, start === 'first' ? keys : [...keys].reverse());
+        const outcomes = Promise.allSettled([applyBulkTransactionChange(mine, actor, selected, { reviewed: true })]);
+        await waiting(1);
+        let settled = false;
+        const matching = Promise.allSettled([match(household).finally(() => { settled = true; })]);
+        await waiting(2, () => settled);
+        await holder.commit();
+
+        expect([(await outcomes)[0], (await matching)[0]]).toMatchObject([{ status: 'fulfilled' }, { status: 'fulfilled', value: { rowsChanged: 2 } }]);
+      } finally {
+        if (holder.isInTransaction()) await holder.rollback();
+        await connection.execute('drop trigger zz_wait_at_gate on transaction_audit_log');
+        await connection.execute('drop function wait_at_gate()');
+      }
+      // The edit goes on without its audit entries when they fail, so the deadlock may show only here.
+      expect(await db.em().count(TransactionAuditLog, { actorType: TransactionAuditActorType.USER }, { filters: false })).toBe(2);
+    });
   });
 
   async function addTag({ em, household }: Seeded, name: string) {

@@ -362,7 +362,7 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   for (let start = 0; start < changedKeys.length; start += KEY_LOOKUP_CHUNK) {
     const current = await em.getConnection().execute<{ transaction_date: Date | null; transaction_key: number }[]>(
       `select transaction_key, transaction_date from "transaction"
-        where tenant_key = ? and transaction_key in (?) order by transaction_key for update`,
+        where tenant_key = ? and transaction_key in (?) order by transaction_key for no key update`,
       [input.tenantKey, changedKeys.slice(start, start + KEY_LOOKUP_CHUNK)], 'all', em.getTransactionContext(),
     );
     for (const row of current) {

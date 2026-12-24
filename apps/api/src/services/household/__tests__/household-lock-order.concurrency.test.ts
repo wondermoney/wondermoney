@@ -2,8 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { RequestContext } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.hoisted(() => {
+  process.env['CREDENTIAL_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 9).toString('base64');
+});
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/email/email', () => ({ sendRenderedEmail: vi.fn(() => Promise.resolve()) }));
 
@@ -14,10 +17,16 @@ import { Account } from '@entity/Account';
 import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
+import { BankConnection } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
+import { SimplefinConnection } from '@entity/SimplefinConnection';
 import { Tenant } from '@entity/Tenant';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
+import { decideExistingAccountOffer } from '@service/enable-banking/existing-account-offer.service';
+import { fakeSimplefinServer, publicResolver, SETUP_TOKEN } from '@service/simplefin/__tests__/fixtures';
+import { connectSimplefin } from '@service/simplefin/simplefin-connection.service';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { getRef } from '@utils/em-helpers';
@@ -42,7 +51,9 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('changing a household while oth
   beforeEach(() => {
     // The root EM, as in the API: only that one gives each `RequestContext` its own fork.
     DI.em = db.orm.em;
+    vi.stubEnv('BANK_PROVIDERS', 'enable_banking,simplefin');
   });
+  afterEach(() => { vi.unstubAllEnvs(); });
 
   /** Resolves once another session waits for a lock, or `settled` says none will. */
   async function someoneWaits(settled: () => boolean) {
@@ -70,10 +81,10 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('changing a household while oth
     return { request: (await running)[0], transaction: mine };
   }
 
-  async function connect(em: EntityManager, household: Household, member: Appuser) {
+  async function connect(em: EntityManager, household: Household, member: Appuser, status = EnableBankingConnectionStatus.LINKED) {
     const connection = em.create(EnableBankingConnection, {
       accessValidUntil: new Date(Date.now() + 30 * DAY_MS), appuserKey: member, aspspCountry: 'PT', aspspName: 'Bank', sessionId: randomUUID(), state: randomUUID(),
-      status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant,
+      status, tenantKey: household.tenant,
     }, { partial: true });
     await em.flush();
     return connection;
@@ -154,6 +165,82 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('changing a household while oth
     expect(await overlapping(run.first, () => deleteAccount(joint.household, joint.household.appuser.appuserKey), run.then)).toMatchObject(fulfilled);
 
     expect(await db.em().count(AppuserTenant, { recordActive: true, tenantKey: joint.household.tenant }, { filters: false })).toBe(0);
+  });
+
+  /** The leave, in a transaction of the test's. */
+  const leaveIn = (tx: EntityManager, { tenant }: Household, member: Appuser) => leaveOrRemoveMember(tx, tenant, member, HouseholdRole.MEMBER, member.appuserKey);
+
+  describe('a bank link saved while its owner leaves', () => {
+    async function seedMember() {
+      const household = await seedHousehold(db.em());
+      return { household, partner: await addPartner(db.em(), household) };
+    }
+    const link = async (em: EntityManager, household: Household, member: Appuser) => connectSimplefin(em, {
+      appuser: await em.findOneOrFail(Appuser, { appuserKey: member.appuserKey }),
+      setupToken: SETUP_TOKEN,
+      tenant: await em.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey }),
+    }, { fetch: fakeSimplefinServer().fetch, resolver: publicResolver });
+
+    it('ends with their membership when it was saved first', async () => {
+      const { household, partner } = await seedMember();
+
+      expect(await overlapping((tx) => link(tx, household, partner), () => leave(household, partner.appuserKey))).toMatchObject(fulfilled);
+
+      const stored = await db.em().findOneOrFail(SimplefinConnection, { appuserKey: partner }, { filters: false, populate: ['bankConnectionKey'] });
+      expect(stored.deletedAt).toBeInstanceOf(Date);
+      expect(stored.bankConnectionKey.deletedAt).toBeInstanceOf(Date);
+      expect(stored.accessUrlCiphertext).toBeNull();
+    });
+
+    it('is refused, and stores nothing, when they left first', async () => {
+      const { household, partner } = await seedMember();
+
+      const outcome = await overlapping((tx) => leaveIn(tx, household, partner), () => link(DI.em, household, partner));
+
+      // A 400 is what the apps show in the API's own words.
+      expect(outcome).toMatchObject({ request: { reason: { status: 400 }, status: 'rejected' }, transaction: { status: 'fulfilled' } });
+      expect(await db.em().count(SimplefinConnection, {}, { filters: false })).toBe(0);
+      expect(await db.em().count(BankConnection, {}, { filters: false })).toBe(0);
+    });
+  });
+
+  describe("taking up another member's account while leaving", () => {
+    /** The owner's account, whose own connection has ended, offered to a partner whose connection is live. */
+    async function seedOffer() {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const partner = await addPartner(em, household);
+      const owners = await connect(em, household, household.appuser, EnableBankingConnectionStatus.EXPIRED);
+      const partners = await connect(em, household, partner);
+      Object.assign(household.account, { accountId: 'owner-uid', enableBankingConnectionKey: owners });
+      const offer = em.create(ExistingAccountOffer, { accountId: 'partner-uid', accountKey: household.account, appuserKey: partner, enableBankingConnectionKey: partners, sessionAccount: { currency: household.currency.code, uid: 'partner-uid' }, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const decide = (tx: EntityManager) => decideExistingAccountOffer(tx, offer.existingAccountOfferKey, { appuserKey: partner.appuserKey, householdRole: HouseholdRole.MEMBER, tenantKey: household.tenant.tenantKey }, 'use_existing');
+      return { decide, household, owners, partner, partners };
+    }
+
+    async function expectNothingOnTheirConnection({ household, partner, partners }: Awaited<ReturnType<typeof seedOffer>>) {
+      const stored = await db.em().findOneOrFail(Account, { accountKey: household.account.accountKey }, { filters: false });
+      expect(stored.enableBankingConnectionKey?.enableBankingConnectionKey).not.toBe(partners.enableBankingConnectionKey);
+      expect(await db.em().count(AccountStandbyConnection, { appuserKey: partner }, { filters: false })).toBe(0);
+    }
+
+    it('moves the account off again when they took it up first', async () => {
+      const offered = await seedOffer();
+
+      expect(await overlapping(offered.decide, () => leave(offered.household, offered.partner.appuserKey))).toMatchObject(fulfilled);
+
+      await expectNothingOnTheirConnection(offered);
+    });
+
+    it('is refused when they left first', async () => {
+      const offered = await seedOffer();
+
+      const outcome = await overlapping((tx) => leaveIn(tx, offered.household, offered.partner), () => offered.decide(DI.em));
+
+      expect(outcome).toMatchObject({ request: { reason: { status: 404 }, status: 'rejected' }, transaction: { status: 'fulfilled' } });
+      await expectNothingOnTheirConnection(offered);
+    });
   });
 
   it('hands a household to one of two people when its owner chooses both at once', async () => {
