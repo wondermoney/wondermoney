@@ -1202,10 +1202,8 @@ describe('Savings Certificate holdings integration', () => {
     // fail the test.
     const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 7);
 
-    // The broken CA lot is skipped entirely (no holding surfaced for it); the stock holding is
-    // unaffected and its allocation reflects it being the only valued holding.
-    expect(result).toHaveLength(1);
-    expect(result[0]!.financialAssetSymbol).toBe('AAPL');
-    expect(result[0]!.allocation).toBeCloseTo(100, 5);
+    // The broken certificate is listed without a value; the stock holding is unaffected and its
+    // allocation reflects it being the only valued holding.
+    expect(result.map((holding) => [holding.financialAssetSymbol, holding.currentValue === null, holding.allocation])).toEqual([['AAPL', false, 100], [expect.stringMatching(/^CA-/), true, null]]);
   });
 });

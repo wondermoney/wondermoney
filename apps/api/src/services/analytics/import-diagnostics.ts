@@ -92,7 +92,7 @@ const ROW_FAILURE_BY_FIELD: ReadonlyMap<string, AnalyticsImportRowFailureClass> 
  * so this is what is left to class it by later; whatever value follows is never read. First match wins.
  */
 const ROW_FAILURE_BY_SENTENCE: readonly (readonly [RegExp, AnalyticsImportRowFailureClass])[] = [
-  [/^(?:Unreadable date|Invalid date|Invalid transactionDate|Missing required transactionDate|Missing acquisition date|Acquisition date is in the future|Date cannot be before)/, 'invalid_date'],
+  [/^(?:Unreadable date|Invalid date|Invalid transactionDate|Missing required transactionDate|Missing acquisition date|Acquisition date is in the future|Date cannot be (?:before|in the future))/, 'invalid_date'],
   [/^(?:Unreadable amount|Invalid number|invalid mapped number|mapped number is empty|Invalid quantity|Invalid unitPrice|Invalid derived unitPrice|Missing required quantity|Missing required average cost|Quantity must be|Cost must be)/, 'invalid_amount'],
   [/^(?:Unknown currency|Currency not found|Original currency not found|Fee currency not found|Invalid settlementCurrency|Missing required currency|Amount currency differs)/, 'invalid_currency'],
   [/^(?:Invalid transaction type|Unknown transaction type|TransactionType not found|Financial transaction type not found|Unable to derive transaction type)/, 'invalid_type'],

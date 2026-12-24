@@ -8,6 +8,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Card, CardContent } from "@/components/ui/card";
 import Text from "@/components/ui/Typography/Text";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
+import { isUnvaluedCertificate } from "@/lib/portfolio/holding-detail-summary";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -54,7 +55,14 @@ export function CertificadoAforroAccrualPanel({
       <Card className="w-full">
         <CardContent className="flex min-h-[120px] items-center justify-center p-6 text-center">
           <Text variant="smallText" className="text-muted-foreground">
-            {t("market-data-unavailable")}
+            {t(
+              isUnvaluedCertificate({
+                currentValue: holding.currentValue,
+                symbol: holding.financialAssetSymbol,
+              })
+                ? "portfolio-certificate-not-valued"
+                : "market-data-unavailable",
+            )}
           </Text>
         </CardContent>
       </Card>

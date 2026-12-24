@@ -328,4 +328,23 @@ describe('shared broker parser specs', () => {
       await expect(globalSpecs()).resolves.toMatchObject([{ portfolioImportParserSpecKey: first.portfolioImportParserSpecKey }]);
     });
   });
+
+  it('keeps a saved mapping whose files hold trades refused only for their date, and still counts one that misreads them', async () => {
+    const importer = await seedImporter();
+    await importByHand(importer, GENUINE_CSV, {});
+    const savedSpec = () => DI.em.fork().findOneOrFail(PortfolioImportParserSpec, { scope: PortfolioImportParserSpecScope.TENANT, tenantKey: { tenantKey: importer.household.tenant.tenantKey } });
+    const reuse = async (row: string) => {
+      const csv = [GENUINE_CSV, row].join('\n');
+      const importSessionId = await startSession(importer, csv);
+      const { columnMapping, mappingSource } = await suggest(importer, importSessionId, csv);
+      expect(mappingSource).toBe('saved_spec');
+      return confirm(importer, importSessionId, csv, columnMapping ?? emptySuggestion);
+    };
+
+    for (const day of ['10/02/2126', '11/02/2126', '10/02/1826']) await expect(reuse(`${day},WRLD,XX0000000011,1,100,EUR,BUY`)).resolves.toMatchObject({ invalidRows: 1 });
+    await expect(savedSpec()).resolves.toMatchObject({ failureCount: 0, status: PortfolioImportParserSpecStatus.ACTIVE });
+
+    await reuse('10/02/2026,WRLD,XX0000000011,not a number,100,EUR,BUY');
+    await expect(savedSpec()).resolves.toMatchObject({ failureCount: 1 });
+  });
 });

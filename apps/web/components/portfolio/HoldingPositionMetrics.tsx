@@ -5,7 +5,10 @@ import { useMemo } from "react";
 
 import Text from "@/components/ui/Typography/Text";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
-import type { HoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
+import {
+  type HoldingPositionSummary,
+  isUnvaluedCertificate,
+} from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
 import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
@@ -52,7 +55,13 @@ export function HoldingPositionMetrics({
             label: t("current-value"),
             value: formatMaybeCurrency(summary.currentValue, summary.currency),
             helper:
-              summary.currentValue === null ? t("position-data-pending") : null,
+              summary.currentValue === null
+                ? t(
+                    isUnvaluedCertificate(summary)
+                      ? "portfolio-certificate-not-valued"
+                      : "position-data-pending",
+                  )
+                : null,
           },
           {
             label: t("currency"),

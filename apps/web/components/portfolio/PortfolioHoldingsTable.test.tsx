@@ -156,3 +156,66 @@ test("the note counts distinct trades across open and realized gains", () => {
   assert.match(note, /GBP/);
   assert.match(note, /JPY/);
 });
+
+test("a savings certificate of série C says it can't be valued, and one of another series that it waits", () => {
+  const textOf = (
+    values: Partial<PortfolioHolding>,
+    overview?: { moves: ReadonlyMap<string, never>; periodLabel: string },
+  ) => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <WithPrivacyMode hidden={false}>
+          <PortfolioHoldingsTable
+            overview={overview}
+            transactions={[
+              {
+                ...holding,
+                currentPrice: null,
+                financialAssetSymbol: "CA-SERIE-C",
+                financialAssetType: "Savings Certificate",
+                ...values,
+              },
+            ]}
+          />
+        </WithPrivacyMode>
+      </NextIntlClientProvider>,
+    );
+    const text = container.textContent ?? "";
+    cleanup();
+    return text;
+  };
+  const notValued = messages["portfolio-certificate-not-valued"];
+  const unvalued = {
+    allocation: null,
+    currentValue: null,
+    unrealizedGains: null,
+    unrealizedGainsPercentage: null,
+  };
+
+  assert.ok(!textOf({}).includes(notValued));
+  for (const text of [
+    textOf(unvalued),
+    textOf(unvalued, { moves: new Map(), periodLabel: "1M" }),
+  ]) {
+    assert.ok(text.includes(notValued));
+    for (const promise of [
+      "portfolio-holdings-partial-note",
+      "portfolio-holdings-value-pending",
+      "portfolio-holdings-gains-pending",
+      "portfolio-holdings-allocation-pending",
+      "portfolio-holdings-price-pending",
+    ] as const)
+      assert.ok(!text.includes(messages[promise]), promise);
+  }
+  // Another series is only waiting, for an exchange rate say.
+  for (const text of [
+    textOf({ ...unvalued, financialAssetSymbol: "CA-SERIE-F" }),
+    textOf(
+      { ...unvalued, financialAssetSymbol: "CA-SERIE-F" },
+      { moves: new Map(), periodLabel: "1M" },
+    ),
+  ]) {
+    assert.ok(!text.includes(notValued));
+    assert.ok(text.includes(messages["portfolio-holdings-value-pending"]));
+  }
+});
