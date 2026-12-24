@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
 import type {
@@ -11,6 +11,7 @@ import type {
   GetBudgetTemplateByYearAndMonthRequest,
   GetBudgetTemplateByYearAndMonthResponse,
 } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import budgetMessages from "../../messages/en/budget.json";
 import commonMessages from "../../messages/en/common.json";
@@ -117,7 +118,11 @@ function renderSection() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: new Date(2026, 10, 4, 12), toFake: ["Date"] });
+  // The days left count from the UTC day, whatever the browser's zone.
+  vi.useFakeTimers({
+    now: new Date("2026-11-04T12:00:00Z"),
+    toFake: ["Date"],
+  });
 });
 
 afterEach(() => {
@@ -286,6 +291,19 @@ test("a budget that leaves out unconverted rows says how many and in which curre
 });
 
 /* ---------- the days left are the budget month's own ---------- */
+
+describe.each(FAR_ZONES)("with the browser in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("the days left are those of the month the API is in", () => {
+    state.budgets = [budget(2, "Household")];
+    state.months.set(2, [category(1, "Food", 500, 320)]);
+
+    renderSection();
+
+    assert.match(sectionText(), /26 days of November to go/);
+  });
+});
 
 const december25 = {
   month: 12,

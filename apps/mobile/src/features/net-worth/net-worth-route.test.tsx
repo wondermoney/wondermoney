@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
 import { NetWorthRoute } from './net-worth-route'
 
@@ -349,8 +350,10 @@ describe('NetWorthRoute', () => {
     expect(mockDismissBankAlert).toHaveBeenCalled()
   })
 
-  describe('the waiting bank key', () => {
-    const waiting = { applicationId: null, pending: { certificatePem: null, expiresAt: '2026-12-22T09:30:00.000Z' }, status: 'pending' }
+  describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('the waiting bank key with the phone in %s', (zone) => {
+    inTimeZone(zone)
+    // 22 December in all three.
+    const waiting = { applicationId: null, pending: { certificatePem: null, expiresAt: '2026-12-22T10:30:00.000Z' }, status: 'pending' }
 
     it('shows while a generated key waits for activation, and Continue opens the bank picker, which resumes the setup', async () => {
       mockBankKey = waiting

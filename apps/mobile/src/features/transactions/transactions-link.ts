@@ -30,7 +30,8 @@ export function withNeedsReview(filters: TransactionFilters, on: boolean): Trans
 
 /**
  * The list's opening filters. A home insight links here with its own date range, the time zone it counted in and its categories,
- * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days.
+ * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days. No direction
+ * and no statuses, as on web: the figure is net of refunds and counts rows with no status too.
  */
 export function initialFilters(params: TransactionsRouteParams, reviewOnly: boolean): TransactionFilters {
   if (reviewOnly) return REVIEW_FILTERS
@@ -49,10 +50,8 @@ export function initialFilters(params: TransactionsRouteParams, reviewOnly: bool
     ...(toDate ? { toDate } : {}),
     ...(timeZone && (fromDate || toDate) ? { timeZone } : {}),
     ...(categoryIds.length > 0 ? { categoryIds } : {}),
-    direction: 'out',
     excludeNonSpending: true,
     excludeTransfers: true,
     limit: 100,
-    statuses: ['BOOKED', 'PENDING'],
   }
 }

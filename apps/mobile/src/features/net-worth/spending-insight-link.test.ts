@@ -25,6 +25,14 @@ describe.each(['Pacific/Honolulu', 'America/St_Johns', 'UTC', 'Europe/Lisbon', '
     expect(list.get('categoryKeys')).toBe('4,9')
   })
 
+  it('lists refunds and rows with no status too, which the net figure counts', () => {
+    const list = query(createAggregateTransactionsEndpoint(followed()).path)
+    expect(list.has('direction')).toBe(false)
+    expect(list.has('statuses')).toBe(false)
+    expect(list.get('excludeTransfers')).toBe('true')
+    expect(list.get('excludeNonSpending')).toBe('true')
+  })
+
   it('shows those days, and counts money in and out over them', () => {
     const { fromDate, timeZone, toDate } = followed()
     expect(formatRange(followed(), 'en-US')).toBe('Jul 1, 2026 – Jul 31, 2026')

@@ -1,3 +1,5 @@
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
+
 /**
  * Transaction dates as the API stores them, read on the viewer's calendar.
  *
@@ -42,6 +44,20 @@ export function transactionDateEnd(value: Date | string): Date {
   if (!isDateOnlyTransactionDate(value)) return date;
   date.setHours(23, 59, 59, 999);
   return date;
+}
+
+/**
+ * The `transactionDate` to send for an entry at `entered`, so it counts on the day the person
+ * chose. An instant is kept, with its time, while that is the same day in the calendar budgets and
+ * insights count in; otherwise the day goes alone, as mobile, imports and bank sync send every one.
+ */
+export function enteredTransactionDate(entered: Date): Date {
+  const dayIn = (timeZone?: string) =>
+    new Intl.DateTimeFormat("en-US", { timeZone }).format(entered);
+  if (dayIn() === dayIn(REPORT_DEFAULT_TIME_ZONE)) return entered;
+  return new Date(
+    Date.UTC(entered.getFullYear(), entered.getMonth(), entered.getDate()),
+  );
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
