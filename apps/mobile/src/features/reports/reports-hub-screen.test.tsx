@@ -9,9 +9,7 @@ import { useReportFilters } from './use-report-filters'
 // Real CartesianChart/Line render onto a Skia canvas, unavailable in this project's jest
 // environment — same rationale/mock as portfolio-performance-chart.test.tsx.
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown; value: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [], value: [] } }),
-  Line: () => null,
-  Scatter: () => null,
+  CartesianChart: () => null,
 }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }
@@ -43,7 +41,8 @@ describe('ReportsHubScreen', () => {
   it('composes all seven reports inline on one page, each showing its own title', async () => {
     const view = await renderWithI18n()
     expect(view.getByText('Cash flow Sankey')).toBeOnTheScreen()
-    expect(view.getByText('Cash flow')).toBeOnTheScreen()
+    // The cash flow opens the page under its title, with none of its own.
+    expect(view.getByLabelText('Loading cash flow')).toBeOnTheScreen()
     expect(view.getByText('Spending by category')).toBeOnTheScreen()
     expect(view.getByText('Compare months')).toBeOnTheScreen()
     expect(view.getByText('Net worth over time')).toBeOnTheScreen()

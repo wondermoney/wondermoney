@@ -5246,8 +5246,7 @@
       "percentUsed": "% used",
       "overBudget": "Over budget",
       "emptyTitle": "No budgeted categories in range",
-      "emptyMessage": "Set up a budget or widen the date range to see this report",
-      "category": "Category"
+      "emptyMessage": "Set up a budget or widen the date range to see this report"
     },
     "portfolioPerformance": {
       "title": "Portfolio performance",
@@ -5263,7 +5262,6 @@
       "noExchangeRate": "No exchange rate yet",
       "emptyTitle": "No portfolios to show",
       "emptyMessage": "Add a portfolio to see its performance here",
-      "portfolio": "Portfolio",
       "total": "Total",
       "notCombined": "Measured per portfolio",
       "noCurrentPrice": "A holding has no current price",
@@ -5272,7 +5270,6 @@
     },
     "netWorthHistory": {
       "title": "Net worth over time",
-      "subtitle": "Your total assets minus liabilities, month by month.",
       "loading": "Loading net worth history",
       "trend": "{{delta}} ({{percent}}) since last month",
       "assets": "Assets",
@@ -5284,7 +5281,6 @@
     },
     "spendingByCategory": {
       "title": "Spending by category",
-      "subtitle": "Where your money went over the period.",
       "loading": "Loading spending by category",
       "total": "Total spent",
       "trend": "{{delta}} ({{percent}}) vs. prior period",
@@ -5295,19 +5291,19 @@
     "cashflow": {
       "stale": "Could not refresh. Showing previously loaded figures.",
       "title": "Cash flow",
-      "subtitle": "Income vs expenses over time.",
       "loading": "Loading cash flow",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
-      "trailingNetAverage": "{{value}} trailing 3-month net average",
+      "trailingNetAverage": "Average, last 3 months",
       "emptyTitle": "No cash flow yet",
       "emptyMessage": "Once transactions are booked, your monthly cash flow will appear here",
-      "trailingNetAverageLabel": "Trailing 3-month net average"
+      "lead": "Money in less money out in this period",
+      "partialCurrent": "{{month}} is still in progress — its figures are month to date.",
+      "partialRange": "{{month}} falls only partly inside the selected period, so its figures cover part of the month."
     },
     "sankey": {
       "title": "Cash flow Sankey",
-      "subtitle": "From income, through categories, into accounts.",
       "loading": "Loading cash flow flows",
       "total": "{{value}} total inflow",
       "source": "Source",
@@ -5325,19 +5321,17 @@
     },
     "monthComparison": {
       "title": "Compare months",
-      "subtitle": "What changed between two months, category by category.",
       "baseMonth": "Month",
       "compareMonth": "Compared with",
-      "metric": "Metric",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
       "savingsRate": "Savings rate",
       "change": "Change",
-      "category": "Category",
       "loading": "Loading month comparison",
       "emptyTitle": "No spending in either month",
-      "emptyMessage": "Try two other months, or check that accounts are connected."
+      "emptyMessage": "Try two other months, or check that accounts are connected.",
+      "percentagePoints": "{{value}} pp"
     }
   },
   "accountsOverview": {
