@@ -9,6 +9,7 @@ import { addAccount, type Household, seedHousehold } from '@app/__tests__/__help
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
+import { Currency } from '@entity/Currency';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import type { Enqueue } from '@service/queue/enqueue';
@@ -153,6 +154,10 @@ describe('staged OFX import', () => {
     const rows = [trn('-10.00', '20260910', 'FIT-USD', 'HOTEL'), trn('-7.00', '20260911', '', 'TAXI')];
     const inDollars = rows.map((row) => row.replace('</STMTTRN>', '<CURRENCY><CURRATE>0.92<CURSYM>USD</CURRENCY>\n</STMTTRN>'));
 
+    const em = db.em();
+    em.create(Currency, { code: 'USD', num: '840' }, { partial: true });
+    await em.flush();
+
     // Without the aggregate, the rows are what an earlier version stored: euros under the same ids.
     const before = await stagedOfx(ctx, ofxFile([{ id: '111111111', rows }]));
     await commitAndRun(ctx, before.session.id);
@@ -160,6 +165,10 @@ describe('staged OFX import', () => {
 
     expect(again.session.counts).toMatchObject({ duplicate: 2, new: 1 });
     expect(again.rows.items.map((row) => row.normalized?.currency)).toEqual(['USD', 'USD', 'USD']);
+
+    // The file's own rate says what the account was charged.
+    await commitAndRun(ctx, again.session.id);
+    expect((await storedTransactions()).map((row) => row.amount)).toEqual([-10, -7, -2.76]);
   });
 
   it('marks a re-imported empty-FITID row as a duplicate through its fingerprint', async () => {

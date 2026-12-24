@@ -184,6 +184,27 @@ describe('reading a bank statement export', () => {
     }
   });
 
+  it('reads a lone debit column by its signs over the whole file, however far down the first unsigned amount is', async () => {
+    let balance = 5000;
+    const lines = Array.from({ length: 70 }, (_, i) => `2026-01-${String(1 + Math.floor(i / 3)).padStart(2, '0')},Shop ${i},-${10 + i}.00,${(balance -= 10 + i)}.00`);
+    const { result } = await readAndSuggest(['Date,Description,Debit,Balance', ...lines, `2026-01-30,Salary,1500.00,${balance + 1500}.00`, ''].join('\n'));
+    expect(result.rows.at(-1)?.amount).toBe(1500);
+    expect(result.rows.slice(0, -1).every((row) => row.amount < 0)).toBe(true);
+  });
+
+  it.each([
+    ['one reversal after equal fees', ['10.00,990.00', '10.00,980.00', '10.00,970.00', '-10.00,980.00']],
+    ['as many reversals as fees', ['10.00,990.00', '10.00,980.00', '-10.00,990.00', '-10.00,1000.00']],
+    ['a reversal between equal fees', ['10.00,990.00', '-10.00,1000.00', '10.00,990.00', '10.00,980.00', '10.00,970.00']],
+  ])('keeps a lone debit column as money out with %s, oldest or newest first', async (_case, cells) => {
+    const lines = cells.map((cell, i) => `2026-0${i + 1}-01,Fee,${cell}`);
+    for (const ordered of [lines, [...lines].reverse()]) {
+      const { mapping, result } = await readAndSuggest(['Date,Description,Debit,Balance', ...ordered, ''].join('\n'));
+      expect(mapping.columns).toMatchObject({ debit: 2 });
+      expect(result.rows.every((row) => row.amount === -10)).toBe(true);
+    }
+  });
+
   it('leaves unsigned amounts of a lone debit column as money out when no balance says the signs are the direction', async () => {
     const spending = await readAndSuggest('Date,Description,Debit,Balance\n2026-02-01,Shop,10.00,990.00\n2026-02-02,Rent,500.00,490.00\n2026-02-03,Refund,-5.00,495.00\n');
     const noBalance = await readAndSuggest('Date,Description,Debit\n2026-02-01,Shop,10.00\n2026-02-02,Rent,500.00\n2026-02-03,Shop,-5.00\n');
