@@ -21,8 +21,8 @@ export type RecurringRowViewModel = Readonly<{
   lastSeenAt: string | null
   categoryName: string | null
   categoryId: number | null
-  accountId: number | null
-  accountName: string | null
+  /** The category's icon and colours, null when it has none. */
+  categoryMark: Readonly<{ name: string | null; bgColor: string | null; textColor: string | null }> | null
   confidenceScore: number
   needsReview: boolean
   includedInSummary: boolean
@@ -50,7 +50,6 @@ export type RecurringSummaryViewModel = Readonly<{
 
 export function mapRecurringItems(
   input: { items: readonly RecurringItemDto[] },
-  accountNames: ReadonlyMap<number, string | null> = new Map(),
 ): RecurringRowViewModel[] {
   return input.items.map((item) => ({
     id: item.recurringSeriesKey,
@@ -70,8 +69,7 @@ export function mapRecurringItems(
     lastSeenAt: item.lastSeenAt ?? null,
     categoryName: item.category?.name ?? null,
     categoryId: item.category?.categoryKey ?? null,
-    accountId: item.accountKey?.accountKey ?? null,
-    accountName: item.accountKey ? (accountNames.get(item.accountKey.accountKey) ?? null) : null,
+    categoryMark: item.category ? { name: item.category.icon ?? null, bgColor: item.category.bgColor ?? null, textColor: item.category.textColor ?? null } : null,
     confidenceScore: item.confidenceScore,
     needsReview: item.confidenceScore < 90,
     includedInSummary: item.status === 'confirmed'

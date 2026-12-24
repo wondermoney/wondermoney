@@ -17,6 +17,7 @@ import { usePalette } from '@/theme/use-palette'
 
 import type { ExpenseGroupDto } from './expense-groups-contract'
 import { yourBalances } from './expense-groups-view-model'
+import { YourPositionLead } from './your-position-lead'
 
 export type ExpenseGroupsViewState =
   | { status: 'loading' }
@@ -24,8 +25,8 @@ export type ExpenseGroupsViewState =
   | { status: 'loaded' | 'refresh-error'; groups: readonly ExpenseGroupDto[]; refreshing?: boolean }
 
 /**
- * Groups, from the More tab: each group with how many people are in it and where the reader
- * stands in it, per currency ("You are owed €40.00", "You owe $12.50", "Settled up"). Archived
+ * Groups, from the More tab: where the reader stands across them, then each group with how many
+ * people are in it and where the reader stands in it, per currency ("You are owed €40.00", "You owe $12.50", "Settled up"). Archived
  * groups follow under their own heading. "New group" is the floating "+", hidden from viewers.
  */
 export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, onCreateGroup }: Readonly<{
@@ -52,7 +53,10 @@ export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, o
         >
           <View style={styles.page}>
             {state.status === 'refresh-error' ? <Alert label={t('expenseGroups.stale')} /> : null}
-            <PageHeader description={t('expenseGroups.description')} title={t('expenseGroups.title')} />
+            <View style={styles.lead}>
+              <PageHeader title={t('expenseGroups.title')} />
+              {empty ? null : <YourPositionLead groups={state.groups} locale={locale} />}
+            </View>
             {empty ? (
               <View style={styles.empty}>
                 <Text accessibilityRole="header" variant="section">{t('expenseGroups.emptyTitle')}</Text>
@@ -95,7 +99,12 @@ function GroupRow({ group, locale, onPress, separated }: Readonly<{ group: Expen
       badge={group.archived ? <Badge label={t('expenseGroups.archived')} tone="muted" /> : undefined}
       density="comfortable"
       leading={<EntityMark glyph="users" />}
-      meta={[people, ...balanceLines]}
+      figure={(
+        <View>
+          {balanceLines.map((line) => <Text align="right" key={line} tone={standing.length > 0 ? 'default' : 'muted'} variant="meta">{line}</Text>)}
+        </View>
+      )}
+      meta={[people]}
       onPress={onPress}
       separated={separated}
       testID={`expense-group-${group.expenseGroupKey}`}
@@ -108,7 +117,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   underButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
-  page: { ...pageColumn, gap: themeTokens.spacing[8] },
+  page: { ...pageColumn, gap: themeTokens.spacing[10] },
+  lead: { gap: themeTokens.spacing[4] },
   empty: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

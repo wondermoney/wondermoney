@@ -292,6 +292,27 @@ export function yourBalances(group: Pick<ExpenseGroupDto, 'yourBalances'>): Your
   })
 }
 
+export type YourTotal = Readonly<{
+  currencyCode: string
+  /** What groups owe the reader, and what the reader owes groups; both positive. */
+  owed: number
+  owes: number
+  /** `owed` less `owes`. */
+  net: number
+}>
+
+/** The reader's balances across groups, per currency; a currency square in every group is left out. */
+export function yourTotals(groups: readonly Pick<ExpenseGroupDto, 'yourBalances'>[]): YourTotal[] {
+  const totals = new Map<string, { owed: bigint; owes: bigint }>()
+  for (const { currencyCode, amount, standing } of groups.flatMap(yourBalances)) {
+    const total = totals.get(currencyCode) ?? { owed: 0n, owes: 0n }
+    total[standing] += amountToUnits(amount)
+    totals.set(currencyCode, total)
+  }
+  const number = (units: bigint) => Number(unitsToDecimal(units))
+  return [...totals].map(([currencyCode, { owed, owes }]) => ({ currencyCode, owed: number(owed), owes: number(owes), net: number(owed - owes) }))
+}
+
 /** A settlement can name a transaction only between someone of the household and someone outside it. */
 export function canLinkSettlement(members: readonly ExpenseGroupMemberDto[], fromMemberKey: number | null, toMemberKey: number | null): boolean {
   if (fromMemberKey === null || toMemberKey === null || fromMemberKey === toMemberKey) return false

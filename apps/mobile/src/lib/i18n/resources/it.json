@@ -1649,7 +1649,6 @@
     "bills": "Bollette",
     "includedCount": "Serie incluse",
     "reviewCount": "Da rivedere",
-    "currencyTotal": "{{currency}} · {{count}} incluse",
     "currencyRange": "Intervallo in {{currency}}",
     "amountUnavailable": "Importo non disponibile",
     "currencyUnavailable": "Valuta non disponibile",
@@ -1700,7 +1699,6 @@
       "title": "Nessuna attività ricorrente individuata",
       "message": "WonderMoney non ha individuato bollette o abbonamenti ricorrenti nelle transazioni disponibili"
     },
-    "subtitle": "Rivedi abbonamenti, bollette e addebiti ripetuti rilevati nelle tue transazioni.",
     "monthlyEstimate": "Totale mensile stimato",
     "estimateHint": "Include i pagamenti confermati e quelli rilevati con alta affidabilità",
     "reviewActionLabel": "Rivedi i pagamenti ricorrenti rilevati",
@@ -1719,21 +1717,13 @@
     "paymentCount_other": "{{count}} pagamenti",
     "shareOfTotal": "{{percentage}}% del totale",
     "upcoming": "In arrivo",
-    "timelineDescription": "Prossimi pagamenti previsti.",
     "categoryImpact": "Impatto per categoria",
-    "categoryImpactDescription": "Impatto mensile per categoria.",
-    "paymentHistory": "Storico dei pagamenti",
-    "tableDescription": "Schemi ricorrenti confermati, rilevati e ignorati.",
-    "reviewQueueDescription": "Rivedi gli abbonamenti e le bollette rilevati prima che vengano aggiunti al tuo elenco di pagamenti ricorrenti.",
     "upcomingEmpty": "Ancora nessun pagamento ricorrente trovato.",
-    "categoryImpactEmpty": "Ancora nessun impatto per categoria da mostrare.",
-    "expectedAround": "Previsto intorno a",
     "merchant": "Commerciante",
     "frequency": "Frequenza",
     "nextExpected": "Prossimo previsto",
     "lastPaid": "Ultimo pagamento",
     "uncategorized": "Senza categoria",
-    "mixedCurrencyNote": "Sono state rilevate più valute. Gli importi sono mostrati per valuta.",
     "emptyTitle": "Ancora nessun pagamento ricorrente rilevato",
     "emptyDescription": "Analizza ora le tue transazioni recenti. Le prossime sincronizzazioni dei conti faranno il controllo in automatico.",
     "emptyScannedDescription": "Abbiamo controllato le tue transazioni recenti e non abbiamo trovato pagamenti ricorrenti. Le nuove corrispondenze compariranno qui in automatico.",
@@ -1747,10 +1737,8 @@
       "dismissed": "Ignorato"
     },
     "calendar": "Calendario",
-    "calendarDescription": "Quali bollette cadono in quale giorno di questo mese",
     "calendarPreviousMonth": "Mese precedente",
     "calendarNextMonth": "Mese successivo",
-    "calendarEmpty": "Nessun pagamento ricorrente questo mese",
     "calendarLoading": "Caricamento dei pagamenti di questo mese…",
     "calendarUnavailable": "I pagamenti di questo mese non sono disponibili",
     "occurrenceStatus": {
@@ -1758,7 +1746,12 @@
       "due": "In scadenza",
       "overdue": "Scaduto",
       "projected": "Previsto"
-    }
+    },
+    "allRecurringPayments": "Tutti i pagamenti ricorrenti",
+    "calendarToday": "Oggi",
+    "calendarEmptyDay": "Nessun pagamento ricorrente in questo giorno.",
+    "showMore": "Altri {{count}}",
+    "showLess": "Mostra meno"
   },
   "externalLink": {
     "failedTitle": "Impossibile aprire la pagina",
@@ -2305,7 +2298,6 @@
   },
   "expenseGroups": {
     "title": "Gruppi",
-    "description": "Dividi le spese con amici e familiari, vedi chi deve cosa a chi e pareggia i conti.",
     "loading": "Caricamento dei gruppi",
     "errorTitle": "Impossibile caricare i gruppi",
     "errorMessage": "Controlla la connessione e riprova.",
@@ -2367,9 +2359,6 @@
       "archivedNotice": "Questo gruppo è archiviato. Non viene proposto per le nuove spese.",
       "balances": "Saldi",
       "noBalances": "Ancora niente di condiviso.",
-      "isOwed": "Deve ricevere {{amount}}",
-      "owes": "Deve {{amount}}",
-      "settled": "In pari",
       "suggestedPayments": "Pagamenti suggeriti",
       "allSettled": "Sono tutti in pari.",
       "payment": {
@@ -2401,7 +2390,9 @@
       "deleteTitle": "Eliminare {{name}}?",
       "deleteMessage": "Questa operazione non può essere annullata.",
       "notEmptyTitle": "Questo gruppo ha uno storico",
-      "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese."
+      "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese.",
+      "isOwedLabel": "Deve ricevere",
+      "owesLabel": "Deve dare"
     },
     "settlement": {
       "title": "Registra rimborso",
@@ -2502,7 +2493,11 @@
       "network": "L'esito della richiesta di rete è incerto. Controlla il gruppo prima di riprovare.",
       "error": "Impossibile salvare la modifica. Riprova.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "Il tuo saldo",
+    "owedLabel": "Ti devono",
+    "owesLabel": "Devi",
+    "moreActions": "Altre azioni"
   },
   "manualAssets": {
     "title": "Beni",

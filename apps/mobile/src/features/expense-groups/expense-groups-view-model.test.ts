@@ -17,7 +17,7 @@ import {
   readSettlementAmount,
   startShareDraft,
   toShareLines,
-  yourBalances,
+  yourBalances, yourTotals,
 } from './expense-groups-view-model'
 import { expenseFixture, groupFixture, groupMembers, member } from './test-fixtures'
 
@@ -237,5 +237,18 @@ describe('refusals', () => {
     expect(classifyGroupFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
     expect(classifyGroupFailure(new ApiError('network'))).toBe('network')
     expect(classifyGroupFailure(new Error('boom'))).toBe('error')
+  })
+})
+
+describe('yourTotals', () => {
+  const group = (...yourBalances: { currencyCode: string; amount: number }[]) => ({ yourBalances })
+  it('adds up both sides per currency, and never across currencies', () => {
+    expect(yourTotals([group({ currencyCode: 'EUR', amount: 40.1 }, { currencyCode: 'USD', amount: -5 }), group({ currencyCode: 'EUR', amount: -10.2 })])).toEqual([
+      { currencyCode: 'EUR', owed: 40.1, owes: 10.2, net: 29.9 },
+      { currencyCode: 'USD', owed: 0, owes: 5, net: -5 },
+    ])
+  })
+  it('leaves out a currency square in every group', () => {
+    expect(yourTotals([group({ currencyCode: 'EUR', amount: 0 })])).toEqual([])
   })
 })

@@ -1649,7 +1649,6 @@
     "bills": "Faturas",
     "includedCount": "Séries incluídas",
     "reviewCount": "Por rever",
-    "currencyTotal": "{{currency}} · {{count}} incluídas",
     "currencyRange": "Intervalo em {{currency}}",
     "amountUnavailable": "Montante indisponível",
     "currencyUnavailable": "Moeda indisponível",
@@ -1700,7 +1699,6 @@
       "title": "Sem atividade recorrente identificada",
       "message": "O WonderMoney não identificou contas ou subscrições recorrentes nas transações disponíveis"
     },
-    "subtitle": "Revê subscrições, faturas e cobranças repetidas detetadas nas tuas transações.",
     "monthlyEstimate": "Total mensal estimado",
     "estimateHint": "Inclui pagamentos confirmados e deteções de confiança elevada",
     "reviewActionLabel": "Rever pagamentos recorrentes detetados",
@@ -1719,21 +1717,13 @@
     "paymentCount_other": "{{count}} pagamentos",
     "shareOfTotal": "{{percentage}}% do total",
     "upcoming": "Próximos",
-    "timelineDescription": "Pagamentos previstos para breve.",
     "categoryImpact": "Impacto por categoria",
-    "categoryImpactDescription": "Impacto mensal por categoria.",
-    "paymentHistory": "Histórico de pagamentos",
-    "tableDescription": "Padrões recorrentes confirmados, detetados e ignorados.",
-    "reviewQueueDescription": "Revê as subscrições e faturas detetadas antes de entrarem na lista de recorrentes.",
     "upcomingEmpty": "Ainda não foram encontrados pagamentos recorrentes.",
-    "categoryImpactEmpty": "Ainda não há impacto por categoria para mostrar.",
-    "expectedAround": "Previsto por volta de",
     "merchant": "Comerciante",
     "frequency": "Frequência",
     "nextExpected": "Próximo previsto",
     "lastPaid": "Último pagamento",
     "uncategorized": "Sem categoria",
-    "mixedCurrencyNote": "Foram detetadas várias moedas. Os valores são mostrados por moeda.",
     "emptyTitle": "Ainda não foram detetados pagamentos recorrentes",
     "emptyDescription": "Procura agora nas transações recentes. As próximas sincronizações verificarão automaticamente.",
     "emptyScannedDescription": "Verificámos as tuas transações recentes e não encontrámos pagamentos recorrentes. Novos resultados vão aparecer aqui automaticamente.",
@@ -1747,10 +1737,8 @@
       "dismissed": "Ignorado"
     },
     "calendar": "Calendário",
-    "calendarDescription": "Que contas caem em cada dia deste mês",
     "calendarPreviousMonth": "Mês anterior",
     "calendarNextMonth": "Mês seguinte",
-    "calendarEmpty": "Sem pagamentos recorrentes este mês",
     "calendarLoading": "A carregar os pagamentos deste mês…",
     "calendarUnavailable": "Os pagamentos deste mês não estão disponíveis",
     "occurrenceStatus": {
@@ -1758,7 +1746,12 @@
       "due": "A vencer",
       "overdue": "Em atraso",
       "projected": "Previsto"
-    }
+    },
+    "allRecurringPayments": "Todos os pagamentos recorrentes",
+    "calendarToday": "Hoje",
+    "calendarEmptyDay": "Sem pagamentos recorrentes neste dia.",
+    "showMore": "Mais {{count}}",
+    "showLess": "Mostrar menos"
   },
   "externalLink": {
     "failedTitle": "Não foi possível abrir a página",
@@ -2305,7 +2298,6 @@
   },
   "expenseGroups": {
     "title": "Grupos",
-    "description": "Partilha despesas com amigos e família, vê quem deve a quem e acerta contas.",
     "loading": "A carregar grupos",
     "errorTitle": "Não foi possível carregar os grupos",
     "errorMessage": "Verifica a tua ligação e tenta novamente.",
@@ -2367,9 +2359,6 @@
       "archivedNotice": "Este grupo está arquivado. Não é proposto para novas despesas.",
       "balances": "Saldos",
       "noBalances": "Ainda não há nada partilhado.",
-      "isOwed": "Devem-lhe {{amount}}",
-      "owes": "Deve {{amount}}",
-      "settled": "Contas acertadas",
       "suggestedPayments": "Pagamentos sugeridos",
       "allSettled": "Estão todos com as contas acertadas.",
       "payment": {
@@ -2401,7 +2390,9 @@
       "deleteTitle": "Eliminar {{name}}?",
       "deleteMessage": "Isto não pode ser desfeito.",
       "notEmptyTitle": "Este grupo tem histórico",
-      "notEmptyMessage": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o para o esconder das novas despesas."
+      "notEmptyMessage": "Não é possível eliminar um grupo com despesas partilhadas ou acertos. Arquiva-o para o esconder das novas despesas.",
+      "isOwedLabel": "Devem-lhe",
+      "owesLabel": "Deve"
     },
     "settlement": {
       "title": "Registar acerto",
@@ -2502,7 +2493,11 @@
       "network": "O pedido teve um resultado de rede incerto. Verifica o grupo antes de tentares novamente.",
       "error": "Não foi possível guardar a alteração. Tenta novamente.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "O teu saldo",
+    "owedLabel": "Devem-te",
+    "owesLabel": "Deves",
+    "moreActions": "Mais ações"
   },
   "manualAssets": {
     "title": "Bens",
