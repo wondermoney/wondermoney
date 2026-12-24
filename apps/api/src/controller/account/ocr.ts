@@ -51,10 +51,6 @@ const RECEIPT_RESPONSE_SCHEMA = jsonSchema({
   type: 'object',
 });
 
-/**
- * Why a processed receipt can't be processed again. It counts as confirmed only once its transaction
- * is stored: until then the confirm that claimed it may still fail and release it.
- */
 export async function confirmTransactionOCRImportAndCreateTransaction(req: Request, res: Response, next: NextFunction) {
   const user = authedUser(req);
   const { tenantKey } = authedContext(req);
@@ -372,6 +368,10 @@ export function sanitizeLlmResponse(response: null | string | undefined) {
   return response.slice(0, MAX_LLM_RESPONSE_LENGTH);
 }
 
+/**
+ * Why a processed receipt can't be processed again. It counts as confirmed only once its transaction
+ * is stored: until then the confirm that claimed it may still fail and release it.
+ */
 function processedCode(receipt: TransactionOCRImport) {
   return receipt.status === TransactionOCRImportStatus.SUCCESS && receipt.transactionKey ? ERROR_CODE.RECEIPT_ALREADY_CONFIRMED : ERROR_CODE.CONFLICT;
 }
