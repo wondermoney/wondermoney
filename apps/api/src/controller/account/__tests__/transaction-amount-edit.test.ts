@@ -225,13 +225,24 @@ describe('editing a transaction amount', () => {
       expect(row).toMatchObject({ appuserSettlementAmount: -29.997, fxStatus: FxStatus.EXACT });
     });
 
-    it('stores no converted amount when no rate exists, rather than the dollar amount', async () => {
+    it('keeps the conversion the row already has when no rate exists for its day', async () => {
       const { charge, household } = await seedForeignCharge();
 
       await edit(household, charge.transactionKey, -50);
 
       const row = await db.em().findOneOrFail(Transaction, { transactionKey: charge.transactionKey }, { filters: false });
-      expect(row).toMatchObject({ appuserCurrencyBalance: null, appuserSettlementAmount: null, fxStatus: FxStatus.MISSING, settlementAmount: -50 });
+      expect(row).toMatchObject({ appuserSettlementAmount: -45, balance: 955, originalAmount: -100, settlementAmount: -45 });
+    });
+
+    it('stores no converted amount when nothing converts it, and counts the row in no balance', async () => {
+      const { charge, household } = await seedForeignCharge();
+      await db.em().nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { appuserSettlementAmount: null, fxStatus: FxStatus.MISSING });
+      await db.em().nativeUpdate(Account, { accountKey: household.account.accountKey }, { openingBalance: 1000 });
+
+      await edit(household, charge.transactionKey, -50);
+
+      const row = await db.em().findOneOrFail(Transaction, { transactionKey: charge.transactionKey }, { filters: false });
+      expect(row).toMatchObject({ appuserCurrencyBalance: 1000, appuserSettlementAmount: null, balance: 1000, fxStatus: FxStatus.MISSING, settlementAmount: -50 });
     });
   });
 });

@@ -15,8 +15,9 @@ import {
   type TransactionOcrScanDto,
 } from './transaction-ocr-contract'
 import { refreshAfterTransactionChange } from './transaction-changes'
+import { isChargedAmountRequired } from './use-create-manual-transaction'
 
-export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' | 'unverified' | 'allowance' | 'access' | 'mfa' | 'cancelled' | 'network' | 'validation' | 'general'
+export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' | 'unverified' | 'allowance' | 'access' | 'mfa' | 'cancelled' | 'network' | 'validation' | 'charged-amount' | 'general'
 
 export type TransactionOcrPhase =
   | { phase: 'idle' }
@@ -39,6 +40,7 @@ function classifyFailure(error: unknown): TransactionOcrFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'general' : 'cancelled'
   if (error.code === 'network') return 'network'
+  if (isChargedAmountRequired(error)) return 'charged-amount'
   return 'general'
 }
 

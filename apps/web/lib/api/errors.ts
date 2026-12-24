@@ -14,6 +14,11 @@
 
 /** Mirrors `ERROR_CODE` in the API's `utils/errors.ts`. */
 export const API_ERROR_CODE = {
+  /**
+   * An amount in another currency than the account's, on a day with no exchange rate (422). Ask
+   * what the account was charged; see `accountAmountRequired`.
+   */
+  ACCOUNT_AMOUNT_REQUIRED: "account_amount_required",
   /** Confirming or rejecting a scanned receipt that already has its transaction (409). */
   RECEIPT_ALREADY_CONFIRMED: "receipt_already_confirmed",
   /** A write on an account, or its transactions, that the caller may only view (403). */
@@ -224,6 +229,21 @@ export function getApiErrorCode(error: unknown): string | undefined {
 
 function hasCode(error: unknown, code: ApiErrorCode): boolean {
   return getApiErrorCode(error) === code;
+}
+
+/** The two currencies of an `account_amount_required` error, or `undefined` for any other error. */
+export function accountAmountRequired(
+  error: unknown,
+): { accountCurrency: string; transactionCurrency: string } | undefined {
+  if (!hasCode(error, API_ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED)) return undefined;
+  const details = (error as ApiErrorResponse).response?.data?.details as
+    | { accountCurrency?: unknown; transactionCurrency?: unknown }
+    | undefined;
+  const { accountCurrency, transactionCurrency } = details ?? {};
+  return typeof accountCurrency === "string" &&
+    typeof transactionCurrency === "string"
+    ? { accountCurrency, transactionCurrency }
+    : undefined;
 }
 
 export function isDemoReadOnlyError(error: unknown): boolean {

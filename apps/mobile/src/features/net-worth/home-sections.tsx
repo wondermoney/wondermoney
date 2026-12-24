@@ -751,6 +751,7 @@ export function LatestTransactionsSection({ state, locale, onNavigate, onRetry }
               converted: transaction.appuserSettlementAmount,
               original: transaction.editedSettlementAmount ?? transaction.settlementAmount,
               fromCurrency: transaction.settlementCurrencyKey?.code,
+              isTransaction: true,
               toCurrency: transaction.appuserCurrencyKey?.code,
             })
             // With no exchange rate the row shows its original amount, marked "Not converted".

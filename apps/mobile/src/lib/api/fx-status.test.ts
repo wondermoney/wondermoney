@@ -25,6 +25,13 @@ describe('resolveFxState', () => {
     expect(resolveFxState(foreign)).toEqual({ status: 'exact' })
   })
 
+  it('marks a transaction put in the user currency at an old rate, or waiting to be', () => {
+    const own = { ...foreign, fromCurrency: 'EUR', isTransaction: true }
+    expect(resolveFxState({ ...own, fxStatus: 'provisional', fxRateDate: '2026-11-03' })).toEqual({ status: 'provisional', rateDate: '2026-11-03' })
+    expect(resolveFxState({ ...own, fxStatus: 'missing' })).toEqual({ status: 'missing', amount: -10_000, currency: 'EUR' })
+    expect(resolveFxState({ ...own, converted: null, fxStatus: null })).toEqual({ status: 'exact' })
+  })
+
   it('never marks an amount already in the user currency', () => {
     expect(resolveFxState({ ...foreign, converted: null, fromCurrency: 'EUR', fxStatus: 'missing' })).toEqual({ status: 'exact' })
   })

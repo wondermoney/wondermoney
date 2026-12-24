@@ -10,7 +10,7 @@ import type { Currency } from '@entity/Currency';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
 import { type RateScope, rateScope } from '@service/currency/exchange-rate';
@@ -19,6 +19,7 @@ import { accountAttributionDto, loadActiveMembers, transactionAttributionDto, ty
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { completenessFromCounts } from '@service/reports/report-currency';
 import { compareTags, type TagDto, toTagDto } from '@service/tag/tag.service';
+import { awaitsAccountAmount } from '@service/transaction/balance-chain.service';
 import { type CategorySpendingFlags, loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
@@ -178,6 +179,18 @@ export async function listTransactions(request: TransactionListRequest) {
   };
 }
 
+/**
+ * The currency the row's shown amount was converted from. Mostly the settlement currency. Where that
+ * is the user's own, the conversion to tell is the one into the account's currency: from the
+ * purchase's own, estimated, or not possible yet.
+ */
+function convertedFrom(transaction: Transaction): Currency | undefined {
+  const { accountKey: account, appuserCurrencyKey: owner, fxStatus, originalCurrencyKey: original, settlementCurrencyKey: settlement } = transaction;
+  if (!settlement || settlement.currencyKey !== owner?.currencyKey) return settlement;
+  if (awaitsAccountAmount(transaction)) return account?.currencyKey;
+  return fxStatus === FxStatus.PROVISIONAL && original ? original : settlement;
+}
+
 /** How each row's amount in the user's currency was converted (`fx-display.ts`), at the household's rates. */
 async function describeTransactionsFx(transactions: Transaction[], scope: RateScope): Promise<FxDisplay[]> {
   return describeFx(
@@ -185,7 +198,7 @@ async function describeTransactionsFx(transactions: Transaction[], scope: RateSc
     transactions.map((transaction) => ({
       converted: transaction.appuserSettlementAmount,
       date: transaction.transactionDate ?? transaction.createdAt,
-      from: transaction.settlementCurrencyKey,
+      from: convertedFrom(transaction),
       status: transaction.fxStatus,
       to: transaction.appuserCurrencyKey,
     })),

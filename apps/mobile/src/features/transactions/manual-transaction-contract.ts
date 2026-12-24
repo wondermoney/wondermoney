@@ -63,12 +63,16 @@ export function createTransactionMerchantsEndpoint(search: string, limit = 20) {
   })
 }
 
+/** What the account was charged, in its own currency, for an amount no exchange rate converts. */
+export type ChargedAmount = Readonly<{ amount: string; currencyId: number }>
+
 export type ManualTransactionDraft = Readonly<{
   accountId: number
   transactionDate: string
   transactionTypeId: number
   settlementAmount: string
   settlementCurrencyId: number
+  charged?: ChargedAmount
   existingMerchantId?: number | null
   newMerchantName?: string
   categoryId?: number | null
@@ -82,6 +86,8 @@ export type ManualTransactionPayload = Readonly<{
   transactionTypeId: string
   settlementAmount: string
   settlementCurrencyId: string
+  originalAmount?: string
+  originalCurrencyId?: string
   transactionMerchantId?: number
   transactionMerchantName?: string
   categoryId?: string
@@ -100,6 +106,22 @@ const unsignedPositiveAmount = z.string().trim().regex(/^(?:\d+\.?\d*|\.\d+)$/).
   const amount = Number(value)
   return Number.isFinite(amount) && amount > 0
 })
+
+/**
+ * The amounts to send: the one entered, or, when the person says what the account was charged,
+ * that one with the entered amount beside it as the original.
+ */
+export function freezeAmounts(entered: Readonly<{ amount: string; currencyId: number }>, charged?: ChargedAmount) {
+  const amount = unsignedPositiveAmount.parse(entered.amount)
+  const currencyId = positiveId.parse(entered.currencyId)
+  if (!charged) return { settlementAmount: amount, settlementCurrencyId: currencyId }
+  return {
+    settlementAmount: unsignedPositiveAmount.parse(charged.amount),
+    settlementCurrencyId: positiveId.parse(charged.currencyId),
+    originalAmount: amount,
+    originalCurrencyId: String(currencyId),
+  }
+}
 
 const todayDateOnly = (now: Date): string => {
   const year = now.getFullYear()
@@ -121,8 +143,7 @@ const parsePastOrPresentDate = (value: string, now: Date): string => {
 export function freezeManualTransaction(draft: ManualTransactionDraft, now = new Date()): FrozenManualTransaction {
   const accountId = positiveId.parse(draft.accountId)
   const transactionTypeId = positiveId.parse(draft.transactionTypeId)
-  const settlementCurrencyId = positiveId.parse(draft.settlementCurrencyId)
-  const settlementAmount = unsignedPositiveAmount.parse(draft.settlementAmount)
+  const { settlementCurrencyId, ...amounts } = freezeAmounts({ amount: draft.settlementAmount, currencyId: draft.settlementCurrencyId }, draft.charged)
   const existingMerchantId = draft.existingMerchantId == null ? null : positiveId.parse(draft.existingMerchantId)
   const newMerchantName = draft.newMerchantName?.trim() ?? ''
   const merchant = existingMerchantId !== null
@@ -144,7 +165,7 @@ export function freezeManualTransaction(draft: ManualTransactionDraft, now = new
     payload: Object.freeze({
       transactionDate: parsePastOrPresentDate(draft.transactionDate, now),
       transactionTypeId: String(transactionTypeId),
-      settlementAmount,
+      ...amounts,
       settlementCurrencyId: String(settlementCurrencyId),
       ...merchant,
       ...(categoryId === null ? {} : { categoryId: String(categoryId) }),

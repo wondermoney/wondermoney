@@ -7,7 +7,10 @@ import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 import { createManualTransactionEndpoint, type FrozenManualTransaction } from './manual-transaction-contract'
 import { refreshAfterTransactionChange } from './transaction-changes'
 
-export type ManualTransactionFailure = 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'validation' | 'cancelled'
+export type ManualTransactionFailure = 'unknown' | 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'validation' | 'charged-amount' | 'cancelled'
+
+/** An amount in another currency than the account's, on a day no exchange rate converts it (422). */
+export const isChargedAmountRequired = (error: ApiError): boolean => error.serverCode === 'account_amount_required'
 
 export function classifyManualTransactionFailure(error: unknown): ManualTransactionFailure {
   if (!(error instanceof ApiError)) return 'validation'
@@ -16,6 +19,7 @@ export function classifyManualTransactionFailure(error: unknown): ManualTransact
   if (error.code === 'account-read-only') return 'account-read-only'
   if (error.code === 'mfa-required') return 'mfa'
   if (error.code === 'auth-session' || (error.code === 'http' && error.status === 403)) return 'access'
+  if (isChargedAmountRequired(error)) return 'charged-amount'
   if (error.code === 'http' && error.status !== undefined && error.status >= 400 && error.status < 500) return 'validation'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'unknown' : 'cancelled'
   if (error.code === 'network' || error.code === 'invalid-response' || (error.code === 'http' && (error.status ?? 0) >= 500)) return 'unknown'

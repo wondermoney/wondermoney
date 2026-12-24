@@ -9,6 +9,10 @@
  * whose currency differs from its owner's at the latest rate, and rebuilds the running balance of
  * each account it changed.
  *
+ * A row waiting for a rate into its account's currency is settled there first
+ * (`foreign-settlement.service.ts`), and only then counts in the balance. One settled at an
+ * estimated rate is settled again at a better one. Once exact, no later run moves that amount.
+ *
  * Rules, so a run can be repeated at will:
  * - A row only moves up: `missing` (or unstamped) → `provisional` → `exact`, or a provisional row
  *   to a newer provisional rate. It never loses a stored amount for want of a rate.
@@ -36,8 +40,10 @@ import { Account } from '@entity/Account';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { conversionAt, convertWithStatus, type FxConversion, loadRateTable, type RateScope, rateScope } from '@service/currency/exchange-rate';
-import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { awaitsAccountAmount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import logger from '@utils/logger';
 
 export const FX_RECONVERT_AUDIT_SOURCE = 'fx-reconvert';
@@ -114,11 +120,12 @@ async function reconvertAccount(em: EntityManager, accountKey: number, now: Date
   await em.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
 
   const scope = rateScope(account.tenantKey);
+  const settled = await restateForeignRows(em, account, { now, rows: 'waiting', source: FX_RECONVERT_AUDIT_SOURCE });
   outcome.revalued = await revalueAccount(em, account, now, scope);
 
   const rows = await reconvertAccountRows(em, account);
-  outcome.scanned = rows.scanned;
-  outcome.reconverted = rows.reconverted;
+  outcome.scanned = settled + rows.scanned;
+  outcome.reconverted = settled + rows.reconverted;
 
   if (outcome.revalued || outcome.reconverted > 0) {
     await recalculateChainFromAccountBalance(em, account);
@@ -191,10 +198,17 @@ export async function reconvertAccountRows(em: EntityManager, account: Account, 
 /** Convert a retry candidate again; true when it was upgraded. */
 async function reconvertRow(em: EntityManager, account: Account, row: Transaction, scope: RateScope, source: string): Promise<boolean> {
   if (row.settlementAmount == null || !row.settlementCurrencyKey || !row.appuserCurrencyKey || !row.transactionDate) return false;
-  const converted = await convertWithStatus(em, row.settlementAmount, row.settlementCurrencyKey, row.appuserCurrencyKey, row.transactionDate, scope);
+  // Not counted in the account yet, so not in reports either, until it has an amount there.
+  if (awaitsAccountAmount(row) && !isBankSyncedTransaction(row)) return false;
+  const converted = await onSettlement(em, row, await convertWithStatus(em, row.settlementAmount, row.settlementCurrencyKey, row.appuserCurrencyKey, row.transactionDate, scope), scope);
   if (!isUpgrade(row, converted)) return false;
   await writeConversion(em, account, row, converted, source);
   return true;
+}
+
+/** An amount settled at an estimated rate is no better in its owner's currency. */
+async function onSettlement(em: EntityManager, row: Transaction, converted: FxConversion, scope: RateScope): Promise<FxConversion> {
+  return { ...converted, fxStatus: onEstimate(converted.fxStatus, await isEstimated(em, row, scope)) };
 }
 
 /** Store `converted` on `row`, recorded as a system edit. */
@@ -247,6 +261,8 @@ async function reconvertAccountPair(em: EntityManager, accountKey: number, pair:
   if (!account) return outcome;
   await em.populate(account, ['currencyKey', 'accountOwnerAppuserKey.currencyKey'], { filters: false });
   const scope = rateScope(pair.tenantKey);
+  outcome.reconverted = await restateForeignRows(em, account, { now, rows: 'waiting', source: FX_OVERRIDE_AUDIT_SOURCE });
+  const settled = outcome.reconverted;
 
   if (account.currencyKey.code === pair.fromCurrency && account.accountOwnerAppuserKey?.currencyKey.code === pair.toCurrency && account.balance != null) {
     const converted = await convertWithStatus(em, account.balance, account.currencyKey, account.accountOwnerAppuserKey.currencyKey, now, scope);
@@ -268,14 +284,17 @@ async function reconvertAccountPair(em: EntityManager, accountKey: number, pair:
     filters: { [HIDDEN_FILTER]: false },
     orderBy: { transactionKey: 'asc' },
   });
-  outcome.scanned = rows.length;
+  outcome.scanned = settled + rows.length;
   const dated = rows.flatMap((row) => (row.transactionDate && row.settlementAmount != null ? [{ date: row.transactionDate, row, settlementAmount: row.settlementAmount }] : []));
   if (dated.length > 0) {
     const times = dated.map(({ date }) => date.getTime());
     const rates = await loadRateTable(em, [{ from: pair.fromCurrency, to: pair.toCurrency }], { from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }, scope);
     for (const { date, row, settlementAmount } of dated) {
-      const converted = conversionAt(settlementAmount, rates.resolve(pair.fromCurrency, pair.toCurrency, date));
+      const converted = await onSettlement(em, row, conversionAt(settlementAmount, rates.resolve(pair.fromCurrency, pair.toCurrency, date)), scope);
       if (sameConversion(row, converted)) continue;
+      // One on a manual account from before amounts were settled still counts in its balance: it
+      // keeps its amount for want of a rate, or waits for one into the account's currency.
+      if (isForeignToAccount(row) && !isBankSyncedTransaction(row) && (converted.amount == null || awaitsAccountAmount(row))) continue;
       await writeConversion(em, account, row, converted, FX_OVERRIDE_AUDIT_SOURCE);
       outcome.reconverted += 1;
     }
@@ -349,7 +368,11 @@ async function findAccountsToCheck(em: EntityManager): Promise<number[]> {
   return rows.map((row) => Number(row.account_key)).sort((a, b) => a - b);
 }
 
-/** The household's live accounts that hold a row in the pair, or are in `fromCurrency` with an owner in `toCurrency`. */
+/**
+ * The household's live accounts that hold a row in the pair, are in `fromCurrency` with an owner in
+ * `toCurrency`, or are in `toCurrency` with a row in `fromCurrency` waiting for a rate or settled at an
+ * estimated one.
+ */
 async function findHouseholdAccountsInPair(em: EntityManager, pair: FxOverridePair): Promise<number[]> {
   const db = sqlQuery(em);
   // Raw SQL bypasses the tenant filter: the household predicate is explicit on every table.
@@ -375,7 +398,19 @@ async function findHouseholdAccountsInPair(em: EntityManager, pair: FxOverridePa
     .where('t.transaction_date', 'is not', null)
     .where('sc.code', '=', pair.fromCurrency)
     .where('pc.code', '=', pair.toCurrency);
-  const rows = await balances.union(withRows).execute();
+  const waiting = db
+    .selectFrom('transaction as t')
+    .innerJoin('account as a', 'a.account_key', 't.account_key')
+    .innerJoin('currency as ac', 'ac.currency_key', 'a.currency_key')
+    .select('a.account_key')
+    .where('a.deleted_at', 'is', null)
+    .where('a.tenant_key', '=', pair.tenantKey)
+    .where('t.tenant_key', '=', pair.tenantKey)
+    .where('t.deleted_at', 'is', null)
+    .where(sql<boolean>`((t.fx_status = 'missing' and t.settlement_currency_key <> a.currency_key and t.settlement_currency_key = (select currency_key from currency where code = ${pair.fromCurrency}))
+      or (t.fx_status in ('missing', 'provisional') and t.settlement_currency_key = a.currency_key and t.original_currency_key = (select currency_key from currency where code = ${pair.fromCurrency})))`)
+    .where('ac.code', '=', pair.toCurrency);
+  const rows = await balances.union(withRows).union(waiting).execute();
   return rows.map((row) => Number(row.account_key)).sort((a, b) => a - b);
 }
 

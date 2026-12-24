@@ -19,6 +19,7 @@ import useCreateTransaction from "@/lib/api/account/useCreateTransaction";
 import type { TransactionOCRInfo } from "@/lib/api/account/useCreateTransactionOcr";
 import useRejectTransactionOcr from "@/lib/api/account/useRejectTransactionOcr";
 import {
+  accountAmountRequired,
   isDemoReadOnlyError,
   isReceiptAlreadyConfirmedError,
 } from "@/lib/api/errors";
@@ -83,6 +84,11 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
     });
   }
   const [scan, setScan] = useState<ReceiptScan>();
+  // The currencies the server found no rate for: the form then asks what was charged.
+  const [charge, setCharge] = useState<{
+    currencies: { accountCurrency: string; transactionCurrency: string };
+    entryId: number;
+  }>();
   const receipt = scan?.entryId === entry.id ? scan.receipt : undefined;
   const currentStep =
     scan?.entryId !== entry.id
@@ -154,6 +160,11 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
       if (isReceiptAlreadyConfirmedError(error)) {
         if (openEntryId.current === entry.id) setOpen(false);
         await reportAlreadySaved();
+        return;
+      }
+      const currencies = accountAmountRequired(error);
+      if (currencies) {
+        setCharge({ currencies, entryId: entry.id });
         return;
       }
       if (!notifyIfRateLimited(error)) showError(error);
@@ -270,6 +281,9 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
           <AccountTransactionAddForm
             key={`${entry.id}-${receipt?.importId ?? "manual"}`}
             accounts={accounts}
+            chargeRequired={
+              charge?.entryId === entry.id ? charge.currencies : undefined
+            }
             ocrData={receipt?.data}
             onSubmit={onSubmit}
           />

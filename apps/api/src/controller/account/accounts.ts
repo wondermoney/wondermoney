@@ -29,7 +29,7 @@ import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-dis
 import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
-import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
+import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
@@ -575,13 +575,13 @@ async function loadPendingSumsByAccount(accountKeys: number[]): Promise<Map<numb
     const pendings = await DI.em.find(
       Transaction,
       { accountKey: { accountKey: { $in: accountKeys } }, deletedAt: undefined, transactionStatusKey: pendingStatus },
-      { fields: ['accountKey', 'settlementAmount', 'appuserSettlementAmount'] },
+      { fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS], populate: ['accountKey'] },
     );
     for (const pending of pendings) {
       const accountKey = pending.accountKey?.accountKey;
       if (!accountKey) continue;
       const current = sums.get(accountKey) ?? { appuserSettlement: 0, settlement: 0 };
-      current.settlement += pending.settlementAmount ?? 0;
+      current.settlement += chainAccountAmount(pending) ?? 0;
       current.appuserSettlement += pending.appuserSettlementAmount ?? 0;
       sums.set(accountKey, current);
     }

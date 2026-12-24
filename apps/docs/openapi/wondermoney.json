@@ -11306,7 +11306,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency.",
         "security": [
           {
             "bearerAuth": []
@@ -11453,6 +11453,10 @@
                         "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
                       }
                     ]
+                  },
+                  "settlementCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 }
               }
@@ -13641,7 +13645,7 @@
         }
       },
       "post": {
-        "description": "**Required scope:** `write`.",
+        "description": "**Required scope:** `write`.\n\nAn amount in another currency than the account's is stored in the account's, converted at the rate for the transaction's day, with the amount sent as the original one. With no rate for the day the answer is a 422 `account_amount_required`, with `details.accountCurrency` and `details.transactionCurrency`, and nothing is stored: send what the account was charged as `settlementAmount` in the account's currency, and the purchase's own amount as `originalAmount` and `originalCurrencyId`.",
         "security": [
           {
             "bearerAuth": []

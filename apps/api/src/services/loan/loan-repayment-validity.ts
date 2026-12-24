@@ -1,13 +1,16 @@
+import type { EntityManager } from '@mikro-orm/core';
 import { Big } from 'big.js';
 
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Loan } from '@entity/Loan';
-import type { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import type { Transaction } from '@entity/Transaction';
 import { effectiveSettlementAmount } from '@service/transaction/transaction-split.service';
+import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { big } from '@utils/money';
 
 import { exceedsRepaymentLimit, REPAYMENT_LIMIT_TOLERANCE } from './loan-calculation.service';
-import { LINK_LOAN, liveLoanLinkSql } from './loan-link';
+import { LINK_LOAN, liveLoanLinkSql, liveLoanLinkWhere } from './loan-link';
 
 type Payment = Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'originalCurrencyKey' | 'settlementAmount' | 'settlementCurrencyKey' | 'uneditedSettlementAmount'>;
 
@@ -31,6 +34,30 @@ export function repaymentPaymentMaximum(transaction: Payment, loanCurrencyKey: n
   const settlement = transaction.uneditedSettlementAmount ?? transaction.settlementAmount ?? 0;
   if (originalCurrency !== loanCurrencyKey || original >= 0 || settlement >= 0) return null;
   return big(-original).times(amount).div(settlement).round(4, Big.roundHalfUp).toNumber();
+}
+
+/**
+ * Refuse an edit after which the payment no longer covers the loan repayments linked to it: they
+ * would stop counting, and the loan would owe more. `editedAmount` is the amount it would get;
+ * without it, the payment is taken as it now stands.
+ */
+export async function assertRepaymentsStayCovered(em: EntityManager, transaction: Transaction, tenantKey: number, editedAmount?: number): Promise<void> {
+  const repayments = await em.find(
+    LoanRepaymentLink, { ...liveLoanLinkWhere(), tenantKey: { tenantKey }, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], filters: { [HIDDEN_FILTER]: false }, populate: ['loanKey'] },
+  );
+  if (repayments.length === 0) return;
+  const byCurrency = new Map<number, ReturnType<typeof big>>();
+  for (const repayment of repayments) {
+    const currency = repayment.loanKey.currencyKey.currencyKey;
+    byCurrency.set(currency, big(byCurrency.get(currency)).plus(repayment.totalPaymentAmount));
+  }
+  const underfunded = [...byCurrency].some(([currency, allocated]) => {
+    const maximum = repaymentPaymentMaximum(transaction, currency, editedAmount);
+    return maximum !== null && exceedsRepaymentLimit(allocated, maximum);
+  });
+  if (fundingSettlementAmount(transaction, editedAmount) >= 0 || underfunded) {
+    throw new ConflictError('Adjust the loan repayment before changing this transaction', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
+  }
 }
 
 /** A provider correction can invalidate a saved split without deleting the user's allocation. */

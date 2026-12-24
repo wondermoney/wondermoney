@@ -28,6 +28,7 @@ vi.mock("./TransactionReimbursementField", () => ({ TransactionReimbursementFiel
 vi.mock("./TransactionSpentByField", () => ({ TransactionSpentByField: () => null }));
 vi.mock("./TransactionTransferFields", () => ({ TransactionTransferFields: () => null }));
 vi.mock("@/components/expense-group/TransactionExpenseGroupField", () => ({ TransactionExpenseGroupField: () => null }));
+vi.mock("@/components/CategorySelect", async (load) => ({ ...(await load<object>()), default: () => null, CategorySelect: () => null }));
 vi.mock("@/components/tags/TagPicker", () => ({ TagPicker: () => null }));
 
 afterEach(() => {
@@ -168,4 +169,60 @@ test("does not close the transaction editor while a save is in flight", async ()
 
   await act(async () => finish());
   expect(state.close.mock.calls).toEqual([[false]]);
+});
+
+const inEuros: Transaction = {
+  ...transaction,
+  accountKey: { ...transaction.accountKey, currencyKey: { code: "EUR" } },
+};
+
+test("asks what the account was charged for a purchase that is not converted", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, fxStatus: "missing" });
+  const user = userEvent.setup();
+  expect(screen.queryByRole("textbox", { name: "Amount" })).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in EUR" }), "91.20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -91.2, settlementCurrency: "EUR" }),
+  );
+});
+
+test("gives what was charged the direction a purchase had before an edit turned it into income", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, editedSettlementAmount: 75, fxStatus: "missing", settlementAmount: 75, uneditedSettlementAmount: -100 });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Amount charged in EUR" }), "91.20");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -91.2, settlementCurrency: "EUR" }),
+  );
+});
+
+test("changes nothing about the amount while what was charged is blank", async () => {
+  renderEditor({ ...inEuros, appuserSettlementAmount: null, fxStatus: "missing" });
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("textbox", { name: "Notes" }), "!");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.close).toHaveBeenCalledWith(false));
+  expect(state.edit.mock.calls).toEqual([[{ transactionKey: 3, notes: "Old note!" }]]);
+});
+
+test("saves an old purchase's amount and split together, the lines in the currency it was saved in", async () => {
+  state.edit.mockResolvedValueOnce({ data: { transaction: { settlementAmount: -72, settlementCurrencyKey: { code: "EUR" } } } });
+  renderEditor({
+    ...inEuros,
+    splits: [-60, -40].map((amount, index) => ({ splitKey: index + 1, amount, category: null, notes: null })),
+  } as unknown as Transaction);
+  const user = userEvent.setup();
+  const retype = async (field: HTMLElement, value: string) => {
+    await user.clear(field);
+    await user.type(field, value);
+  };
+  await retype(screen.getByRole("textbox", { name: "Amount" }), "-80");
+  const [first, second] = screen.getAllByDisplayValue(/^(60|40)/);
+  await retype(first!, "50");
+  await retype(second!, "30");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(state.split).toHaveBeenCalled());
+  expect(state.edit).toHaveBeenCalledWith({ transactionKey: 3, updatedAmount: -80, settlementCurrency: "USD" });
+  expect(state.split.mock.calls[0]![0].lines.map((line: { amount: string }) => line.amount)).toEqual(["-45", "-27"]);
 });

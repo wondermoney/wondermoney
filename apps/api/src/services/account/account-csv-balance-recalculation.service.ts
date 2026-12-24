@@ -1,6 +1,6 @@
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
-import { accountAppuserTail, accumulateChain, chainAppuserAmount, openingFromTail, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, chainAccountAmount, chainAppuserAmount, openingFromTail, storedAppuserBalance } from '@service/transaction/balance-chain.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 
@@ -72,12 +72,12 @@ class AccountCsvBalanceRecalculationService {
   private planEmptyAccount(account: Account, imported: Transaction[]): AccountCsvBalancePlan {
     const currentBalance = account.balance ?? 0;
     const currentAppuserBalance = accountAppuserTail(account);
-    let forward = subtractMoney(currentBalance, sumMoney(imported.map((tx) => tx.settlementAmount)));
+    let forward = subtractMoney(currentBalance, sumMoney(imported.map((tx) => chainAccountAmount(tx))));
     const importedAppuser = imported.map((tx) => chainAppuserAmount(tx));
     let forwardAppuser: MaybeAmount = importedAppuser.some((amount) => amount == null) ? null : minus(currentAppuserBalance, sumMoney(importedAppuser));
     const items: AccountCsvBalancePlanItem[] = [];
     for (const tx of imported) {
-      forward += tx.settlementAmount ?? 0;
+      forward += chainAccountAmount(tx) ?? 0;
       forwardAppuser = plus(forwardAppuser, chainAppuserAmount(tx));
       tx.balance = forward;
       tx.appuserCurrencyBalance = forwardAppuser;
@@ -103,7 +103,7 @@ class AccountCsvBalanceRecalculationService {
 
     const added = new Set(imported);
     const rows = [...existing, ...imported].sort(sortByDateThenKey);
-    const accountBalance = sumMoney([account.balance, ...newer.map((tx) => tx.settlementAmount)]);
+    const accountBalance = sumMoney([account.balance, ...newer.map((tx) => chainAccountAmount(tx))]);
     const accountAppuserBalance = newer.reduce<MaybeAmount>((total, tx) => plus(total, chainAppuserAmount(tx)), accountAppuserTail(account));
     const bankTail = { appuserCurrencyBalance: accountAppuserBalance, balance: accountBalance };
     const historyThrough = account.legacyBankHistoryThrough;
@@ -130,7 +130,7 @@ class AccountCsvBalanceRecalculationService {
     const firstExisting = existing[0];
     if (!firstExisting) return this.planEmptyAccount(account, imported);
     const firstExistingTime = firstExisting.transactionDate?.getTime() ?? 0;
-    const preAnchor = (firstExisting.balance ?? account.balance ?? 0) - (firstExisting.settlementAmount ?? 0);
+    const preAnchor = (firstExisting.balance ?? account.balance ?? 0) - (chainAccountAmount(firstExisting) ?? 0);
     const preAnchorAppuser = minus(storedAppuserBalance(firstExisting, accountAppuserTail(account)), chainAppuserAmount(firstExisting));
     let running = preAnchor;
     let runningAppuser = preAnchorAppuser;
@@ -140,7 +140,7 @@ class AccountCsvBalanceRecalculationService {
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
       items.unshift({ appuserBalance: runningAppuser, balance: running, imported: true, transaction: tx });
-      running -= tx.settlementAmount ?? 0;
+      running -= chainAccountAmount(tx) ?? 0;
       runningAppuser = minus(runningAppuser, chainAppuserAmount(tx));
     }
 
@@ -150,7 +150,7 @@ class AccountCsvBalanceRecalculationService {
     running = preAnchor;
     runningAppuser = preAnchorAppuser;
     for (const entry of forwardEntries) {
-      running += entry.tx.settlementAmount ?? 0;
+      running += chainAccountAmount(entry.tx) ?? 0;
       runningAppuser = plus(runningAppuser, chainAppuserAmount(entry.tx));
       entry.tx.balance = running;
       entry.tx.appuserCurrencyBalance = runningAppuser;
@@ -166,7 +166,7 @@ class AccountCsvBalanceRecalculationService {
     let running = anchor.balance ?? account.balance ?? 0;
     let runningAppuser = storedAppuserBalance(anchor, storedAppuserBalance(account, running));
     for (const tx of imported) {
-      running += tx.settlementAmount ?? 0;
+      running += chainAccountAmount(tx) ?? 0;
       runningAppuser = plus(runningAppuser, chainAppuserAmount(tx));
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
@@ -179,14 +179,14 @@ class AccountCsvBalanceRecalculationService {
     const anchor = existing[0];
     if (!anchor) return this.planEmptyAccount(account, imported);
     const items: AccountCsvBalancePlanItem[] = [];
-    let running = (anchor.balance ?? account.balance ?? 0) - (anchor.settlementAmount ?? 0);
+    let running = (anchor.balance ?? account.balance ?? 0) - (chainAccountAmount(anchor) ?? 0);
     let runningAppuser = minus(storedAppuserBalance(anchor, accountAppuserTail(account)), chainAppuserAmount(anchor));
     const reversedImported = [...imported].sort((a, b) => sortByDateThenKey(b, a));
     for (const tx of reversedImported) {
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
       items.unshift({ appuserBalance: runningAppuser, balance: running, imported: true, transaction: tx });
-      running -= tx.settlementAmount ?? 0;
+      running -= chainAccountAmount(tx) ?? 0;
       runningAppuser = minus(runningAppuser, chainAppuserAmount(tx));
     }
     return { accountAppuserBalance: accountAppuserTail(account), accountBalance: account.balance ?? 0, items };
@@ -206,7 +206,7 @@ class AccountCsvBalanceRecalculationService {
 function openingBalanceOf(transactions: Transaction[]): number | undefined {
   const oldest = [...transactions].sort(sortByDateThenKey)[0];
   if (oldest?.balance == null) return undefined;
-  return subtractMoney(oldest.balance, oldest.settlementAmount ?? 0);
+  return subtractMoney(oldest.balance, chainAccountAmount(oldest) ?? 0);
 }
 
 /** The row's UTC day, `YYYY-MM-DD`. */

@@ -5,12 +5,14 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { reconvertFx } from '@service/currency/fx-reconvert.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { ConflictError } from '@utils/errors';
 
@@ -401,5 +403,34 @@ ${entry({ amount: '1.00', creditDebit: 'DBIT', date: '2026-01-15', details: deta
 
       expect(await statusesOf(ctx, january())).toEqual(['duplicate']);
     });
+  });
+
+  it('opens an account made for statements in another currency at zero, and counts only what a rate converts', async () => {
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const ctx = setup();
+    const line = (amount: string, date: string) => entry({ acctSvcrRef: `R-${date}`, amount, creditDebit: 'CRDT', date }).replace('Ccy="EUR"', 'Ccy="USD"');
+    const first = statement(line('10.00', '2026-01-05'), '<Id><IBAN>PT50000201231234567890154</IBAN></Id>');
+    const second = statement(`${line('42.50', '2026-01-05')}${line('20.00', '2026-01-20')}`, '<Id><IBAN>PT50000201230000000000001</IBAN></Id>');
+    const file = first.replace('  </BkToCstmrStmt>', `${/<Stmt>[\s\S]*<\/Stmt>/.exec(second)![0]}\n  </BkToCstmrStmt>`);
+    const view = await staged(ctx, file);
+    const [mine = '', other = ''] = view.session.sourceAccounts.map((source) => source.label);
+
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, { [mine]: household.account.accountKey }, { create: [other] });
+    await ctx.runLastJob();
+    await commitAndRun(ctx, view.session.id);
+
+    const made = async () => {
+      const account = await db.em().findOneOrFail(Account, { accountKey: { $ne: household.account.accountKey }, tenantKey: household.tenant }, { filters: false });
+      const rows = await db.em().find(Transaction, { accountKey: account }, { filters: false, orderBy: { transactionDate: 'ASC' } });
+      return { balance: account.balance, opening: account.openingBalance, rows: rows.map((row) => row.balance) };
+    };
+    // No rate yet: nothing counts, and nothing is counted one to one.
+    expect(await made()).toEqual({ balance: 0, opening: 0, rows: [0, 0] });
+
+    em.create(ExchangeRate, { date: new Date('2026-01-01T00:00:00Z'), fromCurrency: usd, rate: 0.9, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+    await reconvertFx(db.em(), { now: new Date('2026-02-01T00:00:00Z') });
+    expect(await made()).toEqual({ balance: 56.25, opening: 0, rows: [38.25, 56.25] });
   });
 });

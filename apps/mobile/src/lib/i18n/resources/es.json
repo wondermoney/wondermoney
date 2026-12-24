@@ -1247,6 +1247,9 @@
     "type": "Tipo de transacción",
     "amount": "Importe de liquidación",
     "currency": "Moneda de liquidación",
+    "chargedAmount": "Importe cobrado en {{currency}}",
+    "chargedAmountHint": "No hay tipo de cambio para esta fecha.",
+    "originalAmount": "Importe original",
     "merchantSearch": "Nombre o búsqueda de comercio",
     "merchantPlaceholder": "Busca comercios o introduce un nombre nuevo",
     "existingMerchant": "Comercio existente",
@@ -1283,6 +1286,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "No tienes acceso para registrar esta transacción. No se registró nada.",
       "mfa": "Se requiere verificación adicional. No se registró nada.",
+      "charged-amount": "No hay tipo de cambio para esta fecha. Edita los datos para introducir lo que se cobró en tu cuenta. No se registró nada.",
       "validation": "Estos datos fueron rechazados. Edítalos antes de volver a enviarlos.",
       "cancelled": "La solicitud se canceló antes de enviarse. Puedes volver a confirmar esta transacción revisada."
     },
@@ -1512,6 +1516,7 @@
       "mfa": "Se requiere verificación adicional.",
       "cancelled": "La solicitud se canceló antes de enviarse.",
       "network": "Comprueba tu conexión e inténtalo de nuevo.",
+      "charged-amount": "No hay tipo de cambio para esta fecha. Introduce lo que se cobró en tu cuenta o cambia la fecha.",
       "validation": "Elige una cuenta, tipo, moneda y comercio antes de confirmar.",
       "general": "No se pudo completar esta acción. Comprueba tu conexión e inténtalo de nuevo."
     }

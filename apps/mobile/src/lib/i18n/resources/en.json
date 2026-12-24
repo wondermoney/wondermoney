@@ -1247,6 +1247,9 @@
     "type": "Transaction type",
     "amount": "Settlement amount",
     "currency": "Settlement currency",
+    "chargedAmount": "Amount charged in {{currency}}",
+    "chargedAmountHint": "There is no exchange rate for this date.",
+    "originalAmount": "Original amount",
     "merchantSearch": "Merchant name or search",
     "merchantPlaceholder": "Search existing merchants or enter a new name",
     "existingMerchant": "Existing merchant",
@@ -1283,6 +1286,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "You do not have access to record this transaction. Nothing was recorded.",
       "mfa": "Additional verification is required. Nothing was recorded.",
+      "charged-amount": "There is no exchange rate for this date. Edit the details to enter what your account was charged. Nothing was recorded.",
       "validation": "These details were rejected. Edit them before submitting again.",
       "cancelled": "The request was cancelled before it was sent. You can confirm this reviewed transaction again."
     },
@@ -1512,6 +1516,7 @@
       "mfa": "Additional verification is required.",
       "cancelled": "The request was cancelled before it was sent.",
       "network": "Check your connection and try again.",
+      "charged-amount": "There is no exchange rate for this date. Enter what your account was charged, or change the date.",
       "validation": "Choose an account, type, currency, and merchant before confirming.",
       "general": "Could not complete this action. Check your connection and try again."
     }

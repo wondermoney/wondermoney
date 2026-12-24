@@ -149,8 +149,10 @@ function agreement({ identity, normalized }: IdentifiedRow, { transaction }: Sha
     return imported === csv.bankRowText(normalized.description) ? 'same' : 'partly';
   }
   const sameDate = transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
-  const amount = transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
-  const sameAmount = typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2);
+  const { originalAmount, originalCurrencyKey, settlementCurrencyKey } = transaction;
+  // A row in another currency is stored in the account's, with what the file stated as its original amount.
+  const stated = originalCurrencyKey && settlementCurrencyKey && originalCurrencyKey.currencyKey !== settlementCurrencyKey.currencyKey ? originalAmount : undefined;
+  const sameAmount = [transaction.uneditedSettlementAmount ?? transaction.settlementAmount, stated].some((amount) => typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
   if (sameDate && sameAmount) return 'same';
   return sameDate || sameAmount ? 'partly' : 'no';
 }

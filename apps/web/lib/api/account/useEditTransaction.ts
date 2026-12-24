@@ -11,6 +11,19 @@ export interface TransactionEditRequest extends TransferEdit {
   notes?: string | null;
   transactionDate?: string;
   updatedAmount?: number;
+  /**
+   * The currency `updatedAmount` is in, for a row in another currency than its account's: the row's,
+   * or the account's, to say what the account was charged.
+   */
+  settlementCurrency?: string;
+}
+
+/** The saved row. Its amount may come back in the account's currency. */
+interface EditedTransactionResponse {
+  transaction: {
+    settlementAmount: number;
+    settlementCurrencyKey: { code: string };
+  };
 }
 
 const useEditTransaction = () => {
@@ -19,14 +32,16 @@ const useEditTransaction = () => {
       transactionKey,
       categoryKey,
       notes,
+      settlementCurrency,
       transactionDate,
       updatedAmount,
       transactionType,
       transferDestination,
     }: TransactionEditRequest) =>
-      api.patch(`/v1/account/transaction/${transactionKey}`, {
+      api.patch<EditedTransactionResponse>(`/v1/account/transaction/${transactionKey}`, {
         categoryKey,
         notes,
+        settlementCurrency,
         transactionDate,
         updatedAmount,
         transactionType,

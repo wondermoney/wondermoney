@@ -8,6 +8,7 @@ import {
   fillRemainder,
   formatUnitsForInput,
   parseSplitLineAmount,
+  rescaleSplitRequest,
   type SplitDraftLine,
   splitEvenly,
   summarizeSplit,
@@ -308,4 +309,12 @@ describe("percentages that make 100", () => {
     assert.deepEqual(shares("-1001", "JPY", "50%", "49%"), ["-501", "-490"]);
     assert.deepEqual(shares("-1001", "JPY", "50%", "50%", "1"), ["-501", "-501", "-1"]);
   });
+});
+
+test("a split keeps its proportions over another amount, to the last decimal", () => {
+  const amounts = (lines: string[], total: number) =>
+    rescaleSplitRequest(lines.map((amount) => ({ amount })), total).map((entry) => entry.amount);
+  assert.deepEqual(amounts(["-50", "-30"], -72), ["-45", "-27"]);
+  assert.deepEqual(amounts(["-1", "-1", "-1"], -1), ["-0.3333", "-0.3333", "-0.3334"]);
+  assert.deepEqual(amounts(["10", "20"], 27), ["9", "18"]);
 });

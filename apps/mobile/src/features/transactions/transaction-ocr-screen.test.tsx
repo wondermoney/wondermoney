@@ -99,6 +99,28 @@ describe('TransactionOcrScreen', () => {
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementAmount: '1234.56' }))
   })
 
+  it('asks what the account was charged when no rate converts the receipt, and sends it with the receipt\'s amount', async () => {
+    const i18n = await initMobileI18n('en')
+    const onConfirm = jest.fn()
+    const props = { ...(await renderScreen({ phase: 'review', scan })).props, currencies: [...currencies, { currencyKey: 4, code: 'USD', description: null }], onConfirm }
+    const dollars = { ...scan, transactionInfo: { ...scan.transactionInfo, settlementCurrencyId: 4 } }
+    const screen = (state: TransactionOcrPhase) => <I18nextProvider i18n={i18n}><TransactionOcrScreen {...props} state={state} /></I18nextProvider>
+    const view = await render(screen({ phase: 'review', scan: dollars }))
+    for (const [field, option] of [['Account', 'Daily account'], ['Type', 'Card payment']] as const) {
+      await fireEvent.press(view.getByRole('button', { name: new RegExp(`^${field},`) }))
+      await fireEvent.press(view.getByRole('radio', { name: option }))
+    }
+    expect(view.queryByLabelText('Amount charged in EUR')).toBeNull()
+
+    await view.rerender(screen({ phase: 'review', scan: dollars, confirmError: 'charged-amount' }))
+
+    expect(view.getByText(/There is no exchange rate for this date/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Confirm and record' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Amount charged in EUR'), '11.20')
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ settlementAmount: '12.5', settlementCurrencyId: 4, charged: { amount: '11.20', currencyId: 2 } }))
+  })
+
   it('shows an error and keeps confirm disabled for an amount it cannot read', async () => {
     const onConfirm = jest.fn()
     const { view } = await renderScreen({ phase: 'review', scan }, { onConfirm })

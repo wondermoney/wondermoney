@@ -13,6 +13,7 @@ import { Appuser } from '@entity/Appuser';
 import type { HouseholdRole } from '@entity/AppuserTenant';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
+import type { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
@@ -26,7 +27,7 @@ import { getLimitedCsvObjectBuffer, validateCsvObjectKey } from '@service/accoun
 import { AiCompletionError } from '@service/ai/complete-json';
 import { databaseRefusalSentence, type ImportFailureSummary, importReadFailureReason, importRowFailureClass, logImportNotCommitted, logImportReadFailure, summarizeImportFailures } from '@service/analytics/import-diagnostics';
 import { importCommittedEventId, recordAccountCreated, recordServiceEvent } from '@service/analytics/service-events.service';
-import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
+import { convertWithStatus, loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import { findActiveMembership } from '@service/household/household-membership.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
@@ -41,6 +42,7 @@ import { safeErrorReason, scrubDatabaseError } from '@utils/database-error';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
+import { convertMoney } from '@utils/money';
 
 import { genericCsvOptions } from './generic-csv-options';
 import { assertOpenForImport } from './import-account';
@@ -805,7 +807,7 @@ export class TransactionImportService {
     const started = await em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { populate: ['currencyKey'] });
     const owner = await em.findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { populate: ['currencyKey'] });
     const rows = await em.find(TransactionImportRow, { normalized: { $ne: null }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { fields: ['normalized'] });
-    const balances = importAccountBalances(rows, labels);
+    const balances = importAccountBalances(await this.inAccountCurrency(em, rows, started.currencyKey, scope), labels);
     const now = this.now;
     const accountKeys: Record<string, number> = {};
     for (const label of labels) {
@@ -829,6 +831,24 @@ export class TransactionImportService {
       accountKeys[label] = account.accountKey;
     }
     return { accountKeys, owner };
+  }
+
+  /**
+   * The staged rows with their amounts in `currency`, as the commit will store them: converted at
+   * each row's day, and 0 with no rate, since such a row counts in no balance.
+   */
+  private async inAccountCurrency(em: EntityManager, rows: Pick<TransactionImportRow, 'normalized'>[], currency: Currency, scope: TransactionImportScope): Promise<{ normalized?: { amount: number; sourceAccountLabel?: string } }[]> {
+    const foreign = rows.flatMap(({ normalized }) => (normalized?.currency !== undefined && normalized.currency !== currency.code ? [normalized] : []));
+    const times = foreign.map(({ date }) => new Date(date).getTime()).filter((time) => Number.isFinite(time));
+    const rates = times.length === 0 ? null : await loadRateTable(em, foreign.map((row) => ({ from: row.currency!, to: currency.code })), { from: new Date(times.reduce((a, b) => Math.min(a, b))), to: new Date(times.reduce((a, b) => Math.max(a, b))) }, rateScope(scope.tenantKey));
+    return rows.flatMap(({ normalized }) => {
+      if (!normalized) return [];
+      const { amount, currency: code = currency.code, date, originalAmount, originalCurrency, sourceAccountLabel } = normalized;
+      if (code === currency.code) return [{ normalized: { amount, sourceAccountLabel } }];
+      if (originalCurrency === currency.code && originalAmount !== undefined) return [{ normalized: { amount: originalAmount, sourceAccountLabel } }];
+      const rate = rates?.rateOn(code, currency.code, new Date(date));
+      return [{ normalized: { amount: rate == null ? 0 : convertMoney(amount, rate), sourceAccountLabel } }];
+    });
   }
 
   /**
