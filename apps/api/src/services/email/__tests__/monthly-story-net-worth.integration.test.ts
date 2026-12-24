@@ -1,15 +1,21 @@
 import { RequestContext } from '@mikro-orm/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
-import { SupportedLanguages } from '@entity/Appuser';
+import { type Appuser, SupportedLanguages } from '@entity/Appuser';
+import { Loan } from '@entity/Loan';
+import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { ManualAsset } from '@entity/ManualAsset';
+import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Portfolio, PortfolioAccountBalanceMode } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
+import { LoanAdjustmentType, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
@@ -51,6 +57,24 @@ describe('the net worth of a monthly story', () => {
     const account = await addAccount(db.em(), household, { name: 'Savings' });
     await db.em().getConnection().execute('update "account" set "created_at" = ?, "balance" = ?, "appuser_currency_balance" = ?, "opening_balance" = ?, "opening_balance_date" = ? where "account_key" = ?', [addedAt, balance, balance, balance, addedAt, account.accountKey]);
     return account;
+  }
+
+  /** A home with these valuations, each from its day on. */
+  async function addHome(household: Household, valuations: [day: string, value: number][], asset: { archivedAt?: Date; isPrivate?: boolean; owner?: Appuser } = {}) {
+    const { owner = household.appuser, ...rest } = asset;
+    const em = db.em();
+    const home = em.create(ManualAsset, { currencyKey: household.currency, kind: ManualAssetKind.PROPERTY, name: 'Home', ownerAppuserKey: owner, tenantKey: household.tenant, ...rest }, { partial: true });
+    for (const [day, value] of valuations) em.create(ManualAssetValuation, { manualAssetKey: home, tenantKey: household.tenant, valuationDate: new Date(day), value }, { partial: true });
+    await em.flush();
+  }
+
+  /** A loan of €1,000 counted from `openedOn`, with these repayments of principal. */
+  async function addLoan(household: Household, openedOn: string, options: { owner?: Appuser; repaid?: [day: string, amount: number][]; status?: LoanStatus } = {}) {
+    const { owner = household.appuser, repaid = [], status = LoanStatus.ACTIVE } = options;
+    const em = db.em();
+    const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: new Date(openedOn), openingPrincipalBalance: 1000, ownerAppuserKey: owner, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
+    for (const [day, amount] of repaid) em.create(LoanAdjustment, { amount, createdByAppuserKey: owner, effectiveDate: new Date(day), loanKey: loan, tenantKey: household.tenant, type: LoanAdjustmentType.PRINCIPAL_DECREASE }, { partial: true });
+    await em.flush();
   }
 
   /** The story scheduled for `scheduledFor` and sent at `sentAt`: its net worth, and the text about it. */
@@ -153,6 +177,51 @@ describe('the net worth of a monthly story', () => {
       await db.em().getConnection().execute('update "account" set "deleted_at" = \'2026-07-20\' where "account_key" = ?', [removed.accountKey]);
       await db.em().getConnection().execute('update "portfolio" set "deleted_at" = \'2026-07-20\'');
       await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(JULY_CHANGE);
+    });
+
+    const only = (figure: string) => ({ change: { baseline: null, subject: figure }, sentence: undefined, shown: figure });
+    const told = (baseline: string, subject: string, sentence: string) => ({ change: { baseline, subject }, sentence, shown: subject });
+
+    it.each<[string, (household: Household) => Promise<void>, string]>([
+      ['a home first valued in it', (household) => addHome(household, [['2026-07-10', 200_000]]), '203000'],
+      ['a home archived in it', (household) => addHome(household, [['2026-01-10', 200_000]], { archivedAt: new Date('2026-07-10T10:00:00Z') }), '3000'],
+      ['a loan that opens in it', (household) => addLoan(household, '2026-07-10'), '2000'],
+      ['a loan closed in it with money still owed', (household) => addLoan(household, '2026-01-10', { repaid: [['2026-07-10', 400]], status: LoanStatus.CLOSED }), '3000'],
+    ])('tells no change of %s, only the figure', async (_name, record, figure) => {
+      const household = await balances(FLAT);
+      await record(household);
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(only(figure));
+    });
+
+    it.each<[string, (household: Household) => Promise<void>, ReturnType<typeof told>]>([
+      ['a home it already had being valued again', (household) => addHome(household, [['2026-01-10', 200_000], ['2026-07-10', 210_000]]), told('203000', '213000', 'Your net worth increased by €10,000.00 this month.')],
+      ['a repayment on a loan it already had', (household) => addLoan(household, '2026-06-30', { repaid: [['2026-07-10', 400]] }), told('2000', '2400', 'Your net worth increased by €400.00 this month.')],
+      ['the last of a loan being paid off', (household) => addLoan(household, '2026-01-10', { repaid: [['2026-07-10', 1000]], status: LoanStatus.PAID_OFF }), told('2000', '3000', 'Your net worth increased by €1,000.00 this month.')],
+    ])('still tells the change of %s', async (_name, record, expected) => {
+      const household = await balances(FLAT);
+      await record(household);
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(expected);
+    });
+
+    it('still tells it when what is new came after the month, or had gone before it', async () => {
+      const household = await balances(SUMMER);
+      await addHome(household, [['2026-08-01', 200_000]]);
+      await addHome(household, [['2026-01-10', 200_000]], { archivedAt: new Date('2026-06-30T10:00:00Z') });
+      await addLoan(household, '2026-08-01');
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(JULY_CHANGE);
+    });
+
+    it("judges by what each member can see: a partner's private home and loan leave the other's change told", async () => {
+      const household = await balances(SUMMER);
+      const partner = await addPartner(db.em(), household);
+      await addHome(household, [['2026-07-10', 200_000]], { isPrivate: true, owner: partner });
+      await addLoan(household, '2026-07-10', { owner: partner });
+      const other = await seedHousehold(db.em());
+      await addHome(other, [['2026-07-10', 200_000]]);
+      await addLoan(other, '2026-07-10', { owner: household.appuser });
+
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(JULY_CHANGE);
+      await expect(story({ ...household, appuser: partner }, '2026-08-01T08:00:00Z')).resolves.toEqual(only('204000'));
     });
   });
 });

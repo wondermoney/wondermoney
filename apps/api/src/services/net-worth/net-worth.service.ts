@@ -296,7 +296,7 @@ export class NetWorthService {
       prefetchAccountBalancesByPoint(valuedAccounts, appuserTenant.tenantKey, pointDates, calendar),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
-      // last one (`countsAt`), which can fall after the window.
+      // last one (`loanCountsOn`), which can fall after the window.
       loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : []),
     ]);
     // A running balance is in the account owner's currency and an opening balance in the
@@ -653,20 +653,25 @@ interface HistoryBalanceConverter {
 }
 
 /**
- * The loans' total at one point, each converted at the rate in force on its day. An active loan
- * counts from its opening on. A closed or paid-off one has no date it closed, so it counts from
- * its opening through the day of its last recorded repayment or adjustment, and nothing after;
- * with nothing recorded, nothing at all. One with no rate is left out and the point incomplete.
+ * Whether the history counts a loan on a day. An active loan counts from its opening on. A closed or
+ * paid-off one has no date it closed, so it counts from its opening through the day of its last
+ * recorded repayment or adjustment, and nothing after; with nothing recorded, nothing at all.
+ * `loanBalances` holds every recorded event, not only those through the day.
+ */
+export function loanCountsOn(loan: Loan, day: Date, loanBalances: LoanBalances): boolean {
+  if (loan.openingBalanceDate > endOfHistoryDay(day)) return false;
+  if (loan.status === LoanStatus.ACTIVE) return true;
+  const lastEvent = loanBalances.lastRecordedEventDate(loan);
+  return lastEvent != null && startOfUtcDay(day).getTime() <= lastEvent.getTime();
+}
+
+/**
+ * The loans' total at one point ({@link loanCountsOn}), each converted at the rate in force on its
+ * day. One with no rate is left out and the point incomplete.
  */
 function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): KnownTotal {
   const asOfDate = endOfHistoryDay(pointDate);
-  const countsAt = (loan: Loan) => {
-    if (loan.openingBalanceDate > asOfDate) return false;
-    if (loan.status === LoanStatus.ACTIVE) return true;
-    const lastEvent = loanBalances.lastRecordedEventDate(loan);
-    return lastEvent != null && startOfUtcDay(pointDate).getTime() <= lastEvent.getTime();
-  };
-  return knownTotal(loans.filter(countsAt).map((loan) => loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates)));
+  return knownTotal(loans.filter((loan) => loanCountsOn(loan, pointDate, loanBalances)).map((loan) => loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates)));
 }
 
 function loanBalanceIn(loan: Loan, currencyCode: string, asOfDate: Date, loanBalances: LoanBalances, rates: RateTable): null | number {
