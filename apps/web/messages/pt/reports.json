@@ -49,7 +49,6 @@
     "reports": {
       "spendingByCategory": {
         "title": "Despesa por categoria",
-        "subtitle": "Para onde foi o teu dinheiro no período.",
         "total": "Total gasto",
         "viewTransactions": "Ver as transações por trás deste total",
         "noData": {
@@ -59,11 +58,11 @@
       },
       "cashflow": {
         "title": "Fluxo de caixa",
-        "subtitle": "Receitas vs despesas ao longo do tempo.",
         "income": "Receitas",
         "expenses": "Despesas",
         "net": "Saldo",
-        "trailingNetAverage": "Média móvel do saldo (3 meses)",
+        "trailingNetAverage": "Média dos últimos 3 meses",
+        "lead": "O que entrou menos o que saiu neste período",
         "partial": {
           "monthToDate": "Acumulado do mês",
           "partialMonth": "Mês parcial",
@@ -77,7 +76,6 @@
       },
       "sankey": {
         "title": "Sankey de fluxo de caixa",
-        "subtitle": "Das receitas, pelas categorias, até às contas.",
         "legendIncome": "Receitas",
         "legendCategory": "Categoria",
         "legendAccount": "Conta",
@@ -95,7 +93,6 @@
       },
       "netWorthHistory": {
         "title": "Património ao longo do tempo",
-        "subtitle": "Total de ativos menos passivos, mês a mês.",
         "assets": "Ativos",
         "liabilities": "Passivos",
         "netWorth": "Património líquido",
@@ -151,7 +148,6 @@
       },
       "monthComparison": {
         "title": "Comparar meses",
-        "subtitle": "O que mudou entre dois meses, categoria a categoria.",
         "baseMonth": "Mês",
         "compareMonth": "Comparado com",
         "metric": "Indicador",
@@ -162,7 +158,6 @@
         "change": "Variação",
         "category": "Categoria",
         "viewTransactions": "Ver os movimentos por trás deste valor",
-        "largestChanges": "O gráfico mostra as {count} maiores variações; a tabela lista todas as categorias.",
         "noData": {
           "title": "Sem despesas em nenhum dos meses",
           "description": "Experimenta outros dois meses ou verifica se as contas estão ligadas."

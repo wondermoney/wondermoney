@@ -102,7 +102,7 @@ test("a complete cash flow report shows no note", () => {
 test("an empty cash flow report does not advertise an average of zero", () => {
   state.response = respond([], 0);
   renderReport();
-  assert.ok(!screen.queryByText(/trailing 3-month net average/i));
+  assert.ok(!screen.queryByText(/average, last 3 months/i));
 });
 
 test("does not display the previous scope's totals while a new scope loads", () => {
@@ -110,7 +110,7 @@ test("does not display the previous scope's totals while a new scope loads", () 
   state.isPlaceholderData = true;
   renderReport();
 
-  assert.equal(Boolean(screen.queryByText(/trailing 3-month net average/i)), false);
+  assert.equal(Boolean(screen.queryByText(/average, last 3 months/i)), false);
   assert.equal(Boolean(screen.queryByRole("note")), false);
 });
 
@@ -138,4 +138,22 @@ test("amounts carry the currency the report names, not the household's first acc
   const text = screen.getByTestId("cashflow-report").textContent ?? "";
   assert.match(text, /\$/);
   assert.doesNotMatch(text, /€/);
+});
+
+test("opens with what the period left, in less out, across its months", () => {
+  state.period = {
+    fromDate: new Date(2025, 3, 1).toISOString(),
+    toDate: new Date(2025, 4, 31, 23, 59, 59, 999).toISOString(),
+  };
+  state.response = respond([
+    { ...july, month: "2025-04-01T00:00:00.000Z" },
+    { month: "2025-05-01T00:00:00.000Z", income: 500, expenses: 800, net: -300 },
+  ], 0);
+  renderReport();
+
+  const text = screen.getByTestId("cashflow-report").textContent ?? "";
+  assert.match(text, /€300\.00/);
+  assert.match(text, /Income€1,500\.00/);
+  assert.match(text, /Expenses€1,200\.00/);
+  assert.match(text, /Average, last 3 months€150\.00/);
 });

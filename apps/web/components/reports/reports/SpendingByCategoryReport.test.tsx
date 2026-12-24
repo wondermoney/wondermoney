@@ -193,3 +193,22 @@ test("amounts carry the currency the report names, not the household's first acc
   assert.match(text, /\$/);
   assert.doesNotMatch(text, /€/);
 });
+
+test("names spending without a category in the reader's language and lists the largest first", () => {
+  state.response = respond([
+    { ...groceries, categoryKey: "-1", name: "Uncategorized", totalAmount: 5 },
+    groceries,
+  ], 0);
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...messages, uncategorized: "Sem categoria" }}
+    >
+      <SpendingByCategoryReport />
+    </NextIntlClientProvider>,
+  );
+
+  const rows = screen.getAllByRole("listitem");
+  assert.match(rows[0]?.textContent ?? "", /276\.00/);
+  assert.match(rows[1]?.textContent ?? "", /Sem categoria.*5\.00/);
+});

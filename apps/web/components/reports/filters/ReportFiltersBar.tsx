@@ -2,7 +2,7 @@
 
 import { Filter, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { MemberFilterSelect } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
@@ -36,10 +36,12 @@ import { useReportFilters } from "./useReportFilters";
 import { useReportMerchantSearch } from "./useReportMerchantSearch";
 
 interface ReportFiltersBarProps {
+  /** The page's heading: the filters sit on its row. */
+  title?: ReactNode;
   className?: string;
 }
 
-export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
+export function ReportFiltersBar({ title, className }: ReportFiltersBarProps) {
   const t = useTranslations("reports.filters");
   const tRoot = useTranslations();
   const { data: accountsData } = useAccounts();
@@ -248,32 +250,21 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
 
   return (
     <div
-      className={cn("flex flex-wrap items-center gap-3", className)}
+      className={cn("flex flex-col gap-3", className)}
       data-testid="report-filters-bar"
     >
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        {title}
+        <div className="flex flex-wrap items-center gap-2">
       <DateRangePicker value={dateRange} onChange={setDateRange} />
       {/* Beside the period, not in the panel: whose money a report covers frames every figure. */}
       <MemberFilterSelect
         members={members}
         value={member}
         onChange={setMember}
+        compactOnMobile
       />
 
-      {activeChips.length > 0 ? (
-        <FilterChipBar className="order-last w-full">
-          {activeChips.map((chip) => (
-            <FilterChip
-              key={chip.id}
-              label={chip.label}
-              value={chip.value}
-              onRemove={chip.remove}
-              removeLabel={tRoot("filters-remove", { name: chip.value })}
-            />
-          ))}
-        </FilterChipBar>
-      ) : null}
-
-      <div className="ml-auto flex items-center gap-2">
         {/* One filter surface at every breakpoint: a right-side Sheet, the
             same as the transactions table. This used to branch on
             `useBreakpoint("sm")` into a desktop Popover and a bottom Sheet, so
@@ -303,11 +294,32 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
           </SheetContent>
         </Sheet>
 
-        <Button variant="ghost" onClick={resetFilters} aria-label={t("reset")}>
-          <RotateCcw className="size-4" />
-          <span className="hidden sm:inline">{t("reset")}</span>
-        </Button>
+        {activeFilterCount > 0 ? (
+          <Button
+            variant="ghost"
+            onClick={resetFilters}
+            aria-label={t("reset")}
+          >
+            <RotateCcw className="size-4" />
+            <span className="hidden sm:inline">{t("reset")}</span>
+          </Button>
+        ) : null}
+        </div>
       </div>
+
+      {activeChips.length > 0 ? (
+        <FilterChipBar>
+          {activeChips.map((chip) => (
+            <FilterChip
+              key={chip.id}
+              label={chip.label}
+              value={chip.value}
+              onRemove={chip.remove}
+              removeLabel={tRoot("filters-remove", { name: chip.value })}
+            />
+          ))}
+        </FilterChipBar>
+      ) : null}
     </div>
   );
 }

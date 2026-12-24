@@ -34,37 +34,20 @@ export function spendingVsNormalTone(
 }
 
 /**
- * The tile fill. Semantic fills pair with their own `-foreground`, which is what keeps the tile
- * label legible in both themes (DESIGN.md's fill-vs-text rule).
+ * The tile fill: a tint, so a month above normal is not a wall of red. The label on it is the
+ * page's own text colour, and the change is written on the tile with its sign.
  */
 export function spendingVsNormalFill(tone: SpendingVsNormalTone): string {
   switch (tone) {
     case "below":
-      return "var(--success)";
+      return "color-mix(in oklab, var(--success) 22%, var(--background))";
     case "above":
-      return "var(--warning)";
+      return "color-mix(in oklab, var(--warning) 28%, var(--background))";
     case "wellAbove":
-      return "var(--destructive)";
+      return "color-mix(in oklab, var(--destructive) 22%, var(--background))";
     case "near":
     case "none":
       return "var(--muted)";
-  }
-}
-
-/** The text colour that pairs with {@link spendingVsNormalFill}. */
-export function spendingVsNormalTextClass(
-  tone: SpendingVsNormalTone,
-): string {
-  switch (tone) {
-    case "below":
-      return "text-success-foreground";
-    case "above":
-      return "text-warning-foreground";
-    case "wellAbove":
-      return "text-destructive-foreground";
-    case "near":
-    case "none":
-      return "text-foreground";
   }
 }
 
