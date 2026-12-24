@@ -5246,8 +5246,7 @@
       "percentUsed": "% usata",
       "overBudget": "Oltre il budget",
       "emptyTitle": "Nessuna categoria con budget nel periodo",
-      "emptyMessage": "Imposta un budget o allarga l'intervallo di date per vedere questo report",
-      "category": "Categoria"
+      "emptyMessage": "Imposta un budget o allarga l'intervallo di date per vedere questo report"
     },
     "portfolioPerformance": {
       "title": "Rendimento del portafoglio",
@@ -5263,7 +5262,6 @@
       "noExchangeRate": "Ancora nessun tasso di cambio",
       "emptyTitle": "Nessun portafoglio da mostrare",
       "emptyMessage": "Aggiungi un portafoglio per vederne qui il rendimento",
-      "portfolio": "Portafoglio",
       "total": "Totale",
       "notCombined": "Misurato per portafoglio",
       "noCurrentPrice": "Una posizione non ha un prezzo attuale",
@@ -5272,7 +5270,6 @@
     },
     "netWorthHistory": {
       "title": "Patrimonio netto nel tempo",
-      "subtitle": "Il totale dei tuoi beni meno le passività, mese per mese.",
       "loading": "Caricamento della cronologia del patrimonio netto",
       "trend": "{{delta}} ({{percent}}) rispetto al mese scorso",
       "assets": "Attività",
@@ -5284,7 +5281,6 @@
     },
     "spendingByCategory": {
       "title": "Spese per categoria",
-      "subtitle": "Dove sono finiti i tuoi soldi nel periodo.",
       "loading": "Caricamento delle spese per categoria",
       "total": "Totale speso",
       "trend": "{{delta}} ({{percent}}) rispetto al periodo precedente",
@@ -5295,19 +5291,19 @@
     "cashflow": {
       "stale": "Impossibile aggiornare. Sono visibili i dati caricati in precedenza.",
       "title": "Flusso di cassa",
-      "subtitle": "Entrate e uscite nel tempo.",
       "loading": "Caricamento del flusso di cassa",
       "income": "Entrate",
       "expenses": "Uscite",
       "net": "Netto",
-      "trailingNetAverage": "{{value}} di media mobile del netto a 3 mesi",
+      "trailingNetAverage": "Media degli ultimi 3 mesi",
       "emptyTitle": "Ancora nessun flusso di cassa",
       "emptyMessage": "Quando le transazioni saranno registrate, qui comparirà il tuo flusso di cassa mensile",
-      "trailingNetAverageLabel": "Media mobile del netto a 3 mesi"
+      "lead": "Entrate meno uscite in questo periodo",
+      "partialCurrent": "{{month}} è ancora in corso: i suoi valori arrivano fino a oggi.",
+      "partialRange": "{{month}} rientra solo in parte nel periodo selezionato, quindi i suoi valori coprono una parte del mese."
     },
     "sankey": {
       "title": "Diagramma Sankey del flusso di cassa",
-      "subtitle": "Dalle entrate, attraverso le categorie, fino ai conti.",
       "loading": "Caricamento dei flussi di cassa",
       "total": "{{value}} di entrate totali",
       "source": "Origine",
@@ -5325,19 +5321,17 @@
     },
     "monthComparison": {
       "title": "Confronta mesi",
-      "subtitle": "Cosa è cambiato tra due mesi, categoria per categoria.",
       "baseMonth": "Mese",
       "compareMonth": "Confrontato con",
-      "metric": "Metrica",
       "income": "Entrate",
       "expenses": "Uscite",
       "net": "Netto",
       "savingsRate": "Tasso di risparmio",
       "change": "Variazione",
-      "category": "Categoria",
       "loading": "Caricamento del confronto tra mesi",
       "emptyTitle": "Nessuna spesa in nessuno dei due mesi",
-      "emptyMessage": "Prova con altri due mesi o controlla che i conti siano collegati."
+      "emptyMessage": "Prova con altri due mesi o controlla che i conti siano collegati.",
+      "percentagePoints": "{{value}} p.p."
     }
   },
   "accountsOverview": {

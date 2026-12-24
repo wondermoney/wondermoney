@@ -90,8 +90,9 @@ describe('PortfolioPerformanceReportScreen', () => {
     const view = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: withReturns } })
     const tw = t('portfolioSections.timeWeighted')
     const mw = t('portfolioSections.moneyWeighted')
-    expect(view.getByText(tw)).toBeOnTheScreen()
-    expect(view.getByText(mw)).toBeOnTheScreen()
+    // On each of the two portfolios, not on the Total.
+    expect(view.getAllByText(tw)).toHaveLength(2)
+    expect(view.getAllByText(mw)).toHaveLength(2)
     expect(view.getByText('+18.25%')).toBeOnTheScreen()
     expect(view.getByLabelText(new RegExp(`^Long-term, .*${tw}, \\+18\\.25%, ${mw}, \\+17\\.50% ${t('portfolioSections.perYear')}, `))).toBeTruthy()
     expect(view.getByLabelText(new RegExp(`^Tech picks, .*${tw}, -5\\.00%, ${mw}, ${t('reports.portfolioPerformance.unknownValue')}, `))).toBeTruthy()

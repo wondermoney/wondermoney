@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { EntityMark } from '@/components/ui/entity-mark'
+import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { translateCategoryName } from '@/lib/formatters/category-name'
@@ -13,42 +15,45 @@ import { usePalette } from '@/theme/use-palette'
 
 import { Icon, type IconName } from '@/components/ui/icon'
 
+import type { ReportCategoryMarks } from './report-filter-options'
+
 export type Palette = (typeof themeTokens.colors)[keyof typeof themeTokens.colors]
 
 /**
- * One report as an open section of the page — web's `ReportCard`
- * (`components/reports/primitives/ReportCard.tsx`) in the calm structure: no
- * card and no rule, a 20/600 heading, the muted subtitle under it, the header
- * actions (export icon, the report's figure and trend) on their own line at
- * phone width, then the content. Reports are separated by 40pt of space.
+ * One report as a section of the page, web's `ReportCard`: a hairline above its heading, the
+ * export button at the heading's end, the report's own figure under it, then the content.
+ *
+ * `description` is for a report whose title does not say how it counts, not for describing it.
  */
 export function ReportSection({
   title,
   description,
-  actions,
-  footer,
+  action,
+  summary,
   children,
   testID,
 }: {
   title: string
-  /** Web's `ReportCard` `subtitle`: one muted line saying what the report shows. */
-  description: string
-  actions?: React.ReactNode
-  footer?: React.ReactNode
+  description?: string
+  /** The export button. */
+  action?: React.ReactNode
+  /** The report's figure and trend, or its own controls. */
+  summary?: React.ReactNode
   children: React.ReactNode
   testID?: string
 }) {
+  const palette = usePalette()
   return (
-    <View style={styles.section} testID={testID}>
+    <View style={[styles.section, { borderTopColor: palette.border }]} testID={testID}>
       <View style={styles.sectionHead}>
         <View style={styles.sectionTitle}>
-          <Text accessibilityRole="header" variant="heading">{title}</Text>
-          <Text tone="muted" variant="meta">{description}</Text>
+          <Text accessibilityRole="header" style={styles.flexCell} variant="heading">{title}</Text>
+          {action}
         </View>
-        {actions ? <View style={styles.sectionActions}>{actions}</View> : null}
+        {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
+        {summary ? <View style={styles.sectionSummary}>{summary}</View> : null}
       </View>
-      <View>{children}</View>
-      {footer ? <View style={styles.sectionFooter}>{footer}</View> : null}
+      {children}
     </View>
   )
 }
@@ -183,30 +188,22 @@ export function ReportTrend({ value, percentage, label, direction = 'positive-is
   )
 }
 
-export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right'; width?: number }>
+export type ReportTableColumn = Readonly<{ key: string; label: string; align?: 'left' | 'right' }>
 export type ReportTableRow = Readonly<{
   key: string
   accessibilityLabel: string
   cells: Readonly<Record<string, React.ReactNode>>
-  /** `over` is web's `bg-destructive/5` over-budget row; `total` its `font-medium` total row. */
-  emphasis?: 'over' | 'total'
 }>
 
 /**
- * Web's `SimpleTable` at phone width: a muted header row (14/500 muted), rows
- * split by a hairline, `px-3 py-2` cells, no outer border. With `scrollable`,
- * the columns take fixed widths and the table scrolls sideways, as web's
- * `overflow-x-auto` wrapper does for the five- and six-column reports.
+ * Web's `SimpleTable` at phone width, for a list of up to three columns: a muted header row
+ * (14/500 muted), rows split by a hairline, no outer border.
  */
-export function ReportTable({ columns, rows, scrollable = false, testID }: { columns: readonly ReportTableColumn[]; rows: readonly ReportTableRow[]; scrollable?: boolean; testID?: string }) {
+export function ReportTable({ columns, rows, testID }: { columns: readonly ReportTableColumn[]; rows: readonly ReportTableRow[]; testID?: string }) {
   const palette = usePalette()
-  const cellStyle = (column: ReportTableColumn) => [
-    styles.cell,
-    scrollable ? { width: column.width ?? 128 } : styles.flexCell,
-    column.align === 'right' && styles.right,
-  ]
-  const table = (
-    <View style={scrollable ? null : styles.fill} testID={testID}>
+  const cellStyle = (column: ReportTableColumn) => [styles.cell, styles.flexCell, column.align === 'right' && styles.right]
+  return (
+    <View style={styles.fill} testID={testID}>
       <View style={[styles.row, { backgroundColor: palette.muted }]}>
         {columns.map((column) => (
           <View key={column.key} style={cellStyle(column)}>
@@ -215,23 +212,12 @@ export function ReportTable({ columns, rows, scrollable = false, testID }: { col
         ))}
       </View>
       {rows.map((row) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityLabel={row.accessibilityLabel}
-          style={[
-            styles.row,
-            { borderTopWidth: 1, borderTopColor: palette.border },
-            row.emphasis === 'over' && { backgroundColor: `${palette.destructive}0D` },
-          ]}
-        >
+        <View key={row.key} accessible accessibilityLabel={row.accessibilityLabel} style={[styles.row, { borderTopWidth: 1, borderTopColor: palette.border }]}>
           {columns.map((column) => {
             const cell = row.cells[column.key]
             return (
               <View key={column.key} style={cellStyle(column)}>
-                {typeof cell === 'string' ? (
-                  <Text align={column.align ?? 'left'} variant={row.emphasis === 'total' ? 'metaStrong' : 'meta'}>{cell}</Text>
-                ) : cell}
+                {typeof cell === 'string' ? <Text align={column.align ?? 'left'} variant="meta">{cell}</Text> : cell}
               </View>
             )
           })}
@@ -239,12 +225,61 @@ export function ReportTable({ columns, rows, scrollable = false, testID }: { col
       ))}
     </View>
   )
-  if (!scrollable) return table
+}
+
+export type ReportCardField = Readonly<{ key: string; label: string; value: React.ReactNode; /** Takes the whole width, above the pairs. */ wide?: boolean }>
+export type ReportCardRow = Readonly<{
+  key: string
+  accessibilityLabel: string
+  title: string
+  /** The category's icon. */
+  mark?: React.ReactNode
+  /** Beside the title: "Over budget". */
+  note?: React.ReactNode
+  /** Muted lines under the title. */
+  caveats?: readonly string[]
+  fields: readonly ReportCardField[]
+}>
+
+/**
+ * A table too wide for a phone, web's `mobileCards`: each row is its name, then its figures under
+ * their own labels, two to a line. Nothing scrolls sideways out of sight.
+ */
+export function ReportCardRows({ rows, testID }: { rows: readonly ReportCardRow[]; testID?: string }) {
+  const palette = usePalette()
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      {table}
-    </ScrollView>
+    <View testID={testID}>
+      {rows.map((row, index) => (
+        <View
+          key={row.key}
+          accessible
+          accessibilityLabel={row.accessibilityLabel}
+          style={[styles.card, index === 0 ? styles.firstCard : { borderTopWidth: 1, borderTopColor: palette.border }]}
+        >
+          <View style={styles.cardTitle}>
+            {row.mark}
+            <Text style={styles.shrink} variant="metaStrong">{row.title}</Text>
+            {row.note}
+          </View>
+          {(row.caveats ?? []).map((caveat) => <Text key={caveat} tone="muted" variant="label">{caveat}</Text>)}
+          <View style={styles.cardFields}>
+            {row.fields.map((field) => (
+              <View key={field.key} style={field.wide ? styles.wideField : styles.halfField}>
+                <Text tone="muted" variant="label">{field.label}</Text>
+                {field.value}
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
   )
+}
+
+/** A category's icon in a report's rows: its own, or web's question mark for spending without one. */
+export function ReportCategoryMark({ categoryKey, marks, size = 'md' }: { categoryKey: string; marks?: ReportCategoryMarks; size?: 'md' | 'sm' }) {
+  const mark = marks?.get(categoryKey)
+  return <EntityMark {...(mark ? { icon: mark } : { glyph: 'tag' as const })} size={size} />
 }
 
 /**
@@ -263,7 +298,7 @@ export function useReportCategoryName() {
  * "← Reports" link, then exactly what the hub shows for that report — the one
  * filter row and the open section.
  */
-export function ReportStandalonePage({ onBack, refreshing, onRefresh, controls, children }: { onBack: () => void; refreshing: boolean; onRefresh: () => void | Promise<void>; controls: React.ReactNode; children: React.ReactNode }) {
+export function ReportStandalonePage({ title, onBack, refreshing, onRefresh, controls, children }: { /** For a report that has no heading of its own. */ title?: string; onBack: () => void; refreshing: boolean; onRefresh: () => void | Promise<void>; controls: React.ReactNode; children: React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
   return (
@@ -274,10 +309,9 @@ export function ReportStandalonePage({ onBack, refreshing, onRefresh, controls, 
       >
         <View style={styles.page}>
           <BackControl destination={t('navigation.reports')} fallback="/reports" onPress={onBack} />
-          <View style={styles.reports}>
-            {controls}
-            {children}
-          </View>
+          {title ? <PageHeader title={title} /> : null}
+          {controls}
+          {children}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -288,13 +322,11 @@ export const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[8] },
-  /** Space, not rules, between the filter row and the reports: 40pt and a 20/600 heading. */
-  reports: { gap: themeTokens.spacing[10] },
-  section: { gap: themeTokens.spacing[4] },
-  sectionHead: { gap: themeTokens.spacing[4] },
-  sectionTitle: { gap: themeTokens.spacing[1] },
-  sectionActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
-  sectionFooter: { paddingTop: themeTokens.spacing[4] },
+  reports: { gap: themeTokens.spacing[8] },
+  section: { gap: themeTokens.spacing[5], borderTopWidth: 1, paddingTop: themeTokens.spacing[6] },
+  sectionHead: { gap: themeTokens.spacing[2] },
+  sectionTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[3] },
+  sectionSummary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
   sectionLoading: { width: '100%', gap: themeTokens.spacing[3] },
   skeleton: { height: 72, borderRadius: themeTokens.radius.lg },
   state: { alignItems: 'center', justifyContent: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[10] },
@@ -307,5 +339,12 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   cell: { paddingHorizontal: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[2] },
   flexCell: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  card: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[4] },
+  firstCard: { paddingTop: 0 },
+  cardTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
+  cardFields: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[3] },
+  wideField: { width: '100%', gap: 2 },
+  halfField: { width: '50%', gap: 2, paddingRight: themeTokens.spacing[2] },
   right: { alignItems: 'flex-end' },
 })

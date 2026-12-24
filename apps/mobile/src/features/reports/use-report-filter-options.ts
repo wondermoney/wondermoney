@@ -6,7 +6,7 @@ import { useCategories } from '@/features/categories/use-categories'
 import type { HouseholdMembersModel } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 
-import { deriveAvailableCurrencies, mapAccountFilterOptions, mapCategoryFilterOptions, mapMerchantFilterOptions, type ReportFilterOption } from './report-filter-options'
+import { deriveAvailableCurrencies, mapAccountFilterOptions, mapCategoryFilterOptions, mapCategoryMarks, mapMerchantFilterOptions, type ReportCategoryMarks, type ReportFilterOption } from './report-filter-options'
 import { useReportMerchants } from './use-report-merchants'
 import type { ReportPickerSearch, ReportPickerStatus } from './report-multi-select-picker'
 
@@ -15,6 +15,8 @@ import type { ReportPickerSearch, ReportPickerStatus } from './report-multi-sele
 export type ReportFilterOptions = Readonly<{
   accounts: readonly ReportFilterOption[]
   categories: readonly ReportFilterOption[]
+  /** The icons the reports' own rows show; absent until the categories load. */
+  categoryMarks?: ReportCategoryMarks
   accountsLoad?: ReportPickerStatus
   categoriesLoad?: ReportPickerStatus
   merchants: readonly ReportFilterOption[]
@@ -44,6 +46,7 @@ export function useReportFilterOptions(): ReportFilterOptions {
     () => (categoriesQuery.data ? mapCategoryFilterOptions(categoriesQuery.data, t) : []),
     [categoriesQuery.data, t],
   )
+  const categoryMarks = useMemo(() => (categoriesQuery.data ? mapCategoryMarks(categoriesQuery.data) : undefined), [categoriesQuery.data])
   const merchants = useMemo(
     () => mapMerchantFilterOptions(merchantsQuery.data?.transactionMerchants ?? []),
     [merchantsQuery.data],
@@ -54,7 +57,7 @@ export function useReportFilterOptions(): ReportFilterOptions {
   )
 
   return {
-    accounts, categories, merchants, currencies, members,
+    accounts, categories, categoryMarks, merchants, currencies, members,
     accountsLoad: {
       isLoading: !accountsQuery.data && (accountsQuery.isPending || accountsQuery.isFetching),
       isError: !accountsQuery.data && accountsQuery.isError,

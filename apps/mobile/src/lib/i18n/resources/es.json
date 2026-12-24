@@ -5246,8 +5246,7 @@
       "percentUsed": "% usado",
       "overBudget": "Por encima del presupuesto",
       "emptyTitle": "Sin categorías presupuestadas en el periodo",
-      "emptyMessage": "Crea un presupuesto o amplía el periodo para ver este informe",
-      "category": "Categoría"
+      "emptyMessage": "Crea un presupuesto o amplía el periodo para ver este informe"
     },
     "portfolioPerformance": {
       "title": "Rendimiento de la cartera",
@@ -5263,7 +5262,6 @@
       "noExchangeRate": "Aún no hay tipo de cambio",
       "emptyTitle": "Sin carteras que mostrar",
       "emptyMessage": "Añade una cartera para ver aquí su rendimiento",
-      "portfolio": "Cartera",
       "total": "Total",
       "notCombined": "Se mide por cartera",
       "noCurrentPrice": "Una posición no tiene precio actual",
@@ -5272,7 +5270,6 @@
     },
     "netWorthHistory": {
       "title": "Patrimonio neto en el tiempo",
-      "subtitle": "Total de activos menos pasivos, mes a mes.",
       "loading": "Cargando el historial de patrimonio neto",
       "trend": "{{delta}} ({{percent}}) desde el mes pasado",
       "assets": "Activos",
@@ -5284,7 +5281,6 @@
     },
     "spendingByCategory": {
       "title": "Gastos por categoría",
-      "subtitle": "Adónde fue tu dinero en el periodo.",
       "loading": "Cargando los gastos por categoría",
       "total": "Total gastado",
       "trend": "{{delta}} ({{percent}}) frente al periodo anterior",
@@ -5295,19 +5291,19 @@
     "cashflow": {
       "stale": "No se pudo actualizar. Se muestran las cifras cargadas anteriormente.",
       "title": "Flujo de caja",
-      "subtitle": "Ingresos vs gastos a lo largo del tiempo.",
       "loading": "Cargando el flujo de caja",
       "income": "Ingresos",
       "expenses": "Gastos",
       "net": "Neto",
-      "trailingNetAverage": "{{value}} de media neta de los últimos 3 meses",
+      "trailingNetAverage": "Media de los últimos 3 meses",
       "emptyTitle": "Todavía sin flujo de caja",
       "emptyMessage": "En cuanto se registren transacciones, tu flujo de caja mensual aparecerá aquí",
-      "trailingNetAverageLabel": "Promedio móvil del saldo (3 meses)"
+      "lead": "Lo que entró menos lo que salió en este periodo",
+      "partialCurrent": "{{month}} aún está en curso: las cifras son el acumulado del mes.",
+      "partialRange": "{{month}} solo está en parte dentro del periodo seleccionado, así que las cifras cubren parte del mes."
     },
     "sankey": {
       "title": "Sankey de flujo de caja",
-      "subtitle": "De los ingresos, por las categorías, hasta las cuentas.",
       "loading": "Cargando los flujos de caja",
       "total": "{{value}} de entrada total",
       "source": "Origen",
@@ -5325,19 +5321,17 @@
     },
     "monthComparison": {
       "title": "Comparar meses",
-      "subtitle": "Qué cambió entre dos meses, categoría a categoría.",
       "baseMonth": "Mes",
       "compareMonth": "Comparado con",
-      "metric": "Indicador",
       "income": "Ingresos",
       "expenses": "Gastos",
       "net": "Neto",
       "savingsRate": "Tasa de ahorro",
       "change": "Cambio",
-      "category": "Categoría",
       "loading": "Cargando la comparación de meses",
       "emptyTitle": "Sin gastos en ninguno de los meses",
-      "emptyMessage": "Prueba con otros dos meses o comprueba que las cuentas estén conectadas."
+      "emptyMessage": "Prueba con otros dos meses o comprueba que las cuentas estén conectadas.",
+      "percentagePoints": "{{value}} pp"
     }
   },
   "accountsOverview": {

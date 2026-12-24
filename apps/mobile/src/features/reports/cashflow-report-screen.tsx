@@ -1,27 +1,27 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { CartesianChart, Line, Scatter } from 'victory-native'
 
-import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
+import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { Notice } from '@/components/ui/notice'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import { formatMonthName } from '@/features/net-worth/home-model'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { CashflowChart, expensesInk } from './cashflow-chart'
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
 import {
   ReportEmptyState,
   ReportExportButton,
-  ReportSection,
   ReportSectionFailure,
   ReportSectionLoading,
   ReportStandalonePage,
-  ReportTrend,
 } from './report-screen-parts'
 import type { ReportExportState } from './use-report-export'
 import type { useReportFilterOptions } from './use-report-filter-options'
@@ -52,88 +52,81 @@ export type CashflowReportScreenProps = CashflowReportBodyProps & {
 }
 
 /**
- * Web's `CashflowReport`: the export icon and "Trailing 3-month net average"
- * with its amount in the header; income (success), expenses (destructive) and
- * net (chart 1) over the months, on the page — no box around the chart.
+ * How the reports open, web's `CashflowReport`: what the period left, in less out, with the months
+ * behind it. Every other report explains part of this figure. It has no visible title: the page's
+ * own stands right above it.
  */
 export function CashflowReportBody({ state, currencyCode, exportState, onExport, onRefresh }: CashflowReportBodyProps) {
-  const formatMoney = useFormatMoney()
+  const moneyLabel = useMoneyLabel()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const money = (value: number) => formatMoney(value, { locale, currency: currencyCode })
-  const signedMoney = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`
-  const title = t('reports.cashflow.title')
 
   if (state.status === 'access-transition') return null
+  if (state.status === 'loading') return <View testID="cashflow-report"><ReportSectionLoading label={t('reports.cashflow.loading')} /></View>
+  if (state.status !== 'loaded') return <View testID="cashflow-report"><ReportSectionFailure invalid={state.status === 'invalid-response'} onRetry={onRefresh} /></View>
 
-  const exportAction = <ReportExportButton onExport={onExport} status={exportState.status} />
-  let actions: React.ReactNode = exportAction
-  let content: React.ReactNode
-
-  if (state.status === 'loading') {
-    content = <ReportSectionLoading label={t('reports.cashflow.loading')} />
-  } else if (state.status === 'error' || state.status === 'invalid-response') {
-    content = <ReportSectionFailure invalid={state.status === 'invalid-response'} onRetry={onRefresh} />
-  } else {
-    const { report } = state
-    if (report.points.length > 0) actions = (
-      <>
-        {exportAction}
-        <View
-          accessible
-          accessibilityLabel={t('reports.cashflow.trailingNetAverage', { value: signedMoney(report.trailingNetAverage) })}
-          style={styles.figure}
-        >
-          <ReportTrend label={t('reports.cashflow.trailingNetAverageLabel')} value={report.trailingNetAverage} />
-          <Amount currency={currencyCode} locale={locale} value={report.trailingNetAverage} />
-        </View>
-      </>
-    )
-    content = report.points.length === 0 ? (
+  const { report } = state
+  const note = <UnconvertedAmountsNote completeness={state.completeness} testID="cashflow-report-unconverted" />
+  const stale = state.stale ? (
+    <Notice
+      action={<Button label={t('common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" />}
+      message={t('reports.cashflow.stale')}
+    />
+  ) : null
+  if (report.points.length === 0) return (
+    <View style={styles.lead} testID="cashflow-report">
+      {stale}
       <ReportEmptyState description={t('reports.cashflow.emptyMessage')} icon="arrow-left-right" title={t('reports.cashflow.emptyTitle')} />
-    ) : (
-      <View style={styles.body}>
-        {/* The Skia canvas has nothing a screen reader can walk; the container
-            carries the name, the figures live in the header and the legend. */}
-        <View accessible accessibilityLabel={title} style={styles.chart}>
-          <CartesianChart data={[...report.points]} xKey="x" yKeys={['income', 'expenses', 'net']}>
-            {({ points }) => (
-              <>
-                <Line color={palette.successText} curveType="linear" points={points.income} strokeWidth={2} />
-                <Line color={palette.destructiveText} curveType="linear" points={points.expenses} strokeWidth={2} />
-                <Line color={palette.chart1} curveType="linear" points={points.net} strokeWidth={2} />
-                <Scatter color={palette.successText} points={points.income} radius={2} />
-                <Scatter color={palette.destructiveText} points={points.expenses} radius={2} />
-                <Scatter color={palette.chart1} points={points.net} radius={2} />
-              </>
-            )}
-          </CartesianChart>
-        </View>
-        <View style={styles.legend}>
-          <LegendItem color={palette.successText} label={t('reports.cashflow.income')} />
-          <LegendItem color={palette.destructiveText} label={t('reports.cashflow.expenses')} />
-          <LegendItem color={palette.chart1} label={t('reports.cashflow.net')} />
-        </View>
-      </View>
-    )
-  }
+      {note}
+    </View>
+  )
 
+  const money = { currency: currencyCode, locale }
   return (
-    <ReportSection actions={actions} description={t('reports.cashflow.subtitle')} testID="cashflow-report" title={title}>
-      {state.status === 'loaded' && state.stale ? (
-        <Notice
-          action={<Button label={t('common.retry')} loading={state.refreshing} onPress={onRefresh} size="sm" variant="outline" />}
-          message={t('reports.cashflow.stale')}
+    <View style={styles.lead} testID="cashflow-report">
+      {stale}
+      <View style={styles.figure}>
+        <HeadlineFigure
+          accessibilityLabel={`${t('reports.cashflow.title')}, ${moneyLabel(report.totals.net, money)}`}
+          currency={currencyCode}
+          locale={locale}
+          value={report.totals.net}
         />
-      ) : null}
-      {content}
-      {state.status === 'loaded' ? <UnconvertedAmountsNote completeness={state.completeness} testID="cashflow-report-unconverted" /> : null}
-    </ReportSection>
+        <Text tone="muted" variant="meta">{t('reports.cashflow.lead')}</Text>
+        {note}
+      </View>
+      <LeadStats>
+        <LeadStat label={t('reports.cashflow.income')} value={report.totals.income} {...money} />
+        <LeadStat label={t('reports.cashflow.expenses')} value={report.totals.expenses} {...money} />
+        <LeadStat label={t('reports.cashflow.trailingNetAverage')} value={report.trailingNetAverage} {...money} />
+      </LeadStats>
+      <View style={styles.chart}>
+        <CashflowChart
+          accessibilityLabel={t('reports.cashflow.title')}
+          currency={currencyCode ?? ''}
+          locale={locale}
+          months={report.months}
+          points={report.points}
+        />
+        <View style={styles.legend}>
+          <LegendItem color={palette.chart1} label={t('reports.cashflow.income')} />
+          <LegendItem color={expensesInk(palette.chart1)} label={t('reports.cashflow.expenses')} />
+          <LegendItem color={palette.foreground} label={t('reports.cashflow.net')} />
+          <View style={styles.export}><ReportExportButton onExport={onExport} status={exportState.status} /></View>
+        </View>
+        {report.partialMonths.map(({ month, current }) => (
+          <Text key={month} tone="muted" variant="label">
+            {t(current ? 'reports.cashflow.partialCurrent' : 'reports.cashflow.partialRange', { month: formatMonthName(new Date(month), locale, { utc: true }) })}
+          </Text>
+        ))}
+      </View>
+    </View>
   )
 }
 
 export function CashflowReportScreen({ state, preset, currencyCode, filterState, filterOptions, exportState, onSelectPreset, onExport, onRefresh, onBack }: CashflowReportScreenProps) {
+  const { t } = useTranslation()
   if (state.status === 'access-transition') return null
   return (
     <ReportStandalonePage
@@ -141,6 +134,7 @@ export function CashflowReportScreen({ state, preset, currencyCode, filterState,
       onBack={onBack}
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}
+      title={t('reports.cashflow.title')}
     >
       <CashflowReportBody currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
     </ReportStandalonePage>
@@ -157,10 +151,11 @@ function LegendItem({ label, color }: { label: string; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  figure: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1] },
-  body: { gap: themeTokens.spacing[3] },
-  chart: { width: '100%', height: 240 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: themeTokens.spacing[4] },
+  lead: { gap: themeTokens.spacing[5] },
+  figure: { gap: themeTokens.spacing[1] },
+  chart: { gap: themeTokens.spacing[2] },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[4] },
+  export: { marginLeft: 'auto', flexDirection: 'row', flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
 })

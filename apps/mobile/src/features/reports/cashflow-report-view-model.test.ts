@@ -44,4 +44,14 @@ describe('cashflow report view model', () => {
   it('returns a zero average for no data', () => {
     expect(mapCashflowReport({ data: [] }).trailingNetAverage).toBe(0)
   })
+
+  it('totals the months inside the period and names the ones cut short', () => {
+    const result = mapCashflowReport(
+      { data: [point('2026-05-01', 900, 0), point('2026-06-01', 200, 50), point('2026-07-01', 400, 100)] },
+      { fromDate: '2026-06-15T12:00:00Z', toDate: '2026-07-31T23:59:59.999Z' },
+      new Date('2026-09-15T12:00:00Z'),
+    )
+    expect(result.totals).toEqual({ income: 600, expenses: 150, net: 450 })
+    expect(result.partialMonths[0]).toEqual({ month: '2026-06-01', current: false })
+  })
 })

@@ -1,24 +1,25 @@
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { useFormatMoney } from '@/lib/formatters/money-display'
-import { themeTokens } from '@/theme/tokens'
 
 import type { BudgetVsActualReportViewModel } from './budget-vs-actual-view-model'
 import type { ReportDatePreset } from './report-date-presets'
 import { ReportFiltersBar } from './report-filters-bar'
+import type { ReportCategoryMarks } from './report-filter-options'
 import {
+  ReportCardRows,
+  ReportCategoryMark,
   ReportEmptyState,
   ReportExportButton,
   ReportSection,
   ReportSectionFailure,
   ReportSectionLoading,
   ReportStandalonePage,
-  ReportTable,
   useReportCategoryName,
 } from './report-screen-parts'
 import type { ReportExportState } from './use-report-export'
@@ -35,6 +36,7 @@ export type BudgetVsActualViewState =
 export type BudgetVsActualBodyProps = {
   state: BudgetVsActualViewState
   currencyCode: string | null
+  categoryMarks?: ReportCategoryMarks
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>
@@ -49,15 +51,14 @@ export type BudgetVsActualScreenProps = BudgetVsActualBodyProps & {
 }
 
 /**
- * Web's `BudgetVsActualReport`: a five-column table (Category, Budgeted,
- * Actual, Variance, % Used) that scrolls sideways at phone width, most-used
- * first. An over-budget row takes a faint destructive wash and "Over budget"
- * in destructive text beside the name — the word carries the state.
+ * Web's `BudgetVsActualReport` at phone width: a row per category with what is left of its budget
+ * and the share used, then budgeted and actual, most-used first. "Over budget" stands beside the name:
+ * the word carries the state.
  *
  * It counts what the budget counts (pending payments in, transfers out), so its
  * filter sheet has no pending or transfer checkbox.
  */
-export function BudgetVsActualBody({ state, currencyCode, exportState, onExport, onRefresh }: BudgetVsActualBodyProps) {
+export function BudgetVsActualBody({ state, currencyCode, categoryMarks, exportState, onExport, onRefresh }: BudgetVsActualBodyProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const categoryName = useReportCategoryName()
@@ -75,22 +76,14 @@ export function BudgetVsActualBody({ state, currencyCode, exportState, onExport,
   } else if (state.report.rows.length === 0) {
     content = <ReportEmptyState description={t('reports.budgetVsActual.emptyMessage')} icon="piggy-bank" title={t('reports.budgetVsActual.emptyTitle')} />
   } else {
-    const amount = (value: number) => <Amount align="right" currency={currencyCode} locale={locale} value={value} />
+    const amount = (value: number) => <Amount currency={currencyCode} locale={locale} value={value} />
     content = (
-      <ReportTable
-        columns={[
-          { key: 'category', label: t('reports.budgetVsActual.category'), width: 200 },
-          { key: 'budgeted', label: t('reports.budgetVsActual.budgeted'), align: 'right', width: 120 },
-          { key: 'actual', label: t('reports.budgetVsActual.actual'), align: 'right', width: 120 },
-          { key: 'variance', label: t('reports.budgetVsActual.variance'), align: 'right', width: 120 },
-          { key: 'percentUsed', label: t('reports.budgetVsActual.percentUsed'), align: 'right', width: 88 },
-        ]}
+      <ReportCardRows
         rows={state.report.rows.map((row) => {
           const name = categoryName(row.name)
           const used = row.percentUsed === null ? null : percent(row.percentUsed)
           return {
             key: row.categoryKey,
-            emphasis: row.overBudget ? 'over' as const : undefined,
             accessibilityLabel: [
               name,
               `${t('reports.budgetVsActual.budgeted')}, ${money(row.budgeted)}`,
@@ -99,29 +92,24 @@ export function BudgetVsActualBody({ state, currencyCode, exportState, onExport,
               `${t('reports.budgetVsActual.percentUsed')}, ${used ?? t('common.unavailable')}`,
               row.overBudget ? t('reports.budgetVsActual.overBudget') : null,
             ].filter(Boolean).join(', '),
-            cells: {
-              category: (
-                <View style={styles.category}>
-                  <View style={[styles.dot, { backgroundColor: row.color }]} />
-                  <Text variant="meta">{name}</Text>
-                  {row.overBudget ? <Text style={styles.over} tone="destructive" variant="label">{t('reports.budgetVsActual.overBudget')}</Text> : null}
-                </View>
-              ),
-              budgeted: amount(row.budgeted),
-              actual: amount(row.actual),
-              variance: amount(row.variance),
-              percentUsed: <Text align="right" variant="amount">{used ?? '—'}</Text>,
-            },
+            title: name,
+            mark: <ReportCategoryMark categoryKey={row.categoryKey} marks={categoryMarks} size="sm" />,
+            note: row.overBudget ? <Text style={styles.over} tone="destructive" variant="label">{t('reports.budgetVsActual.overBudget')}</Text> : null,
+            fields: [
+              { key: 'variance', label: t('reports.budgetVsActual.variance'), value: amount(row.variance) },
+              { key: 'percentUsed', label: t('reports.budgetVsActual.percentUsed'), value: <Text variant="amount">{used ?? '—'}</Text> },
+              { key: 'budgeted', label: t('reports.budgetVsActual.budgeted'), value: amount(row.budgeted) },
+              { key: 'actual', label: t('reports.budgetVsActual.actual'), value: amount(row.actual) },
+            ],
           }
         })}
-        scrollable
       />
     )
   }
 
   return (
     <ReportSection
-      actions={state.status === 'loading' || state.status === 'error' || state.status === 'invalid-response' ? undefined : <ReportExportButton onExport={onExport} status={exportState.status} />}
+      action={state.status === 'loading' || state.status === 'error' || state.status === 'invalid-response' ? undefined : <ReportExportButton onExport={onExport} status={exportState.status} />}
       description={t('reports.budgetVsActual.subtitle')}
       testID="budget-vs-actual-report"
       title={t('reports.budgetVsActual.title')}
@@ -141,13 +129,11 @@ export function BudgetVsActualScreen({ state, preset, currencyCode, filterState,
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}
     >
-      <BudgetVsActualBody currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
+      <BudgetVsActualBody categoryMarks={filterOptions.categoryMarks} currencyCode={currencyCode} exportState={exportState} onExport={onExport} onRefresh={onRefresh} state={state} />
     </ReportStandalonePage>
   )
 }
 
 const styles = StyleSheet.create({
-  category: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
-  dot: { width: 8, height: 8, borderRadius: 4 },
   over: { fontWeight: '500' },
 })

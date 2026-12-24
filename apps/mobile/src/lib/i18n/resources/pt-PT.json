@@ -5246,8 +5246,7 @@
       "percentUsed": "% utilizado",
       "overBudget": "Acima do orçamento",
       "emptyTitle": "Sem categorias orçamentadas no período",
-      "emptyMessage": "Cria um orçamento ou alarga o período para ver este relatório",
-      "category": "Categoria"
+      "emptyMessage": "Cria um orçamento ou alarga o período para ver este relatório"
     },
     "portfolioPerformance": {
       "title": "Desempenho do portefólio",
@@ -5263,7 +5262,6 @@
       "noExchangeRate": "Ainda sem taxa de câmbio",
       "emptyTitle": "Sem portefólios para mostrar",
       "emptyMessage": "Adiciona um portefólio para ver aqui o seu desempenho",
-      "portfolio": "Portefólio",
       "total": "Total",
       "notCombined": "Medido por portefólio",
       "noCurrentPrice": "Uma posição não tem preço atual",
@@ -5272,7 +5270,6 @@
     },
     "netWorthHistory": {
       "title": "Património líquido ao longo do tempo",
-      "subtitle": "Total de ativos menos passivos, mês a mês.",
       "loading": "A carregar o histórico do património líquido",
       "trend": "{{delta}} ({{percent}}) desde o mês passado",
       "assets": "Ativos",
@@ -5284,7 +5281,6 @@
     },
     "spendingByCategory": {
       "title": "Gastos por categoria",
-      "subtitle": "Para onde foi o teu dinheiro no período.",
       "loading": "A carregar os gastos por categoria",
       "total": "Total gasto",
       "trend": "{{delta}} ({{percent}}) face ao período anterior",
@@ -5295,19 +5291,19 @@
     "cashflow": {
       "stale": "Não foi possível atualizar. Estão visíveis os valores carregados anteriormente.",
       "title": "Fluxo de caixa",
-      "subtitle": "Receitas vs despesas ao longo do tempo.",
       "loading": "A carregar o fluxo de caixa",
       "income": "Rendimentos",
       "expenses": "Despesas",
       "net": "Líquido",
-      "trailingNetAverage": "{{value}} de média líquida dos últimos 3 meses",
+      "trailingNetAverage": "Média dos últimos 3 meses",
       "emptyTitle": "Ainda sem fluxo de caixa",
       "emptyMessage": "Assim que as transações forem registadas, o teu fluxo de caixa mensal aparecerá aqui",
-      "trailingNetAverageLabel": "Média móvel do saldo (3 meses)"
+      "lead": "O que entrou menos o que saiu neste período",
+      "partialCurrent": "{{month}} ainda está a decorrer — os valores são o acumulado do mês.",
+      "partialRange": "{{month}} está só em parte dentro do período selecionado, por isso os valores cobrem apenas parte do mês."
     },
     "sankey": {
       "title": "Sankey de fluxo de caixa",
-      "subtitle": "Das receitas, pelas categorias, até às contas.",
       "loading": "A carregar os fluxos de caixa",
       "total": "{{value}} de entrada total",
       "source": "Origem",
@@ -5325,19 +5321,17 @@
     },
     "monthComparison": {
       "title": "Comparar meses",
-      "subtitle": "O que mudou entre dois meses, categoria a categoria.",
       "baseMonth": "Mês",
       "compareMonth": "Comparado com",
-      "metric": "Indicador",
       "income": "Receitas",
       "expenses": "Despesas",
       "net": "Saldo",
       "savingsRate": "Taxa de poupança",
       "change": "Variação",
-      "category": "Categoria",
       "loading": "A carregar a comparação de meses",
       "emptyTitle": "Sem despesas em nenhum dos meses",
-      "emptyMessage": "Experimenta outros dois meses ou verifica se as contas estão ligadas."
+      "emptyMessage": "Experimenta outros dois meses ou verifica se as contas estão ligadas.",
+      "percentagePoints": "{{value}} p.p."
     }
   },
   "accountsOverview": {
