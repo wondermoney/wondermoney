@@ -138,6 +138,79 @@ describe('a file with several accounts', () => {
   });
 });
 
+describe('a list of accounts under one !Account', () => {
+  const read = (lines: string[]) => qifImportAdapter.parse(new TextEncoder().encode(lines.join('\n')), {});
+  const LIST = ['!Option:AutoSwitch', '!Account', 'NChecking', 'TBank', 'DMain account', '^', 'NVisa', 'TCCard', 'L5,000.00', '^', 'NSavings', 'TBank', '^', '!Clear:AutoSwitch'];
+  const CHECKING = ['!Account', 'NChecking', 'TBank', '^', '!Type:Bank', 'D01/15/2026', 'T-42.50', 'PShop', '^'];
+  const VISA = ['!Account', 'NVisa', 'TCCard', '^', '!Type:CCard', 'D01/16/2026', 'T-10.00', 'PCafe', '^'];
+
+  it('reads them as accounts, and only transactions become rows', async () => {
+    const result = await read([...LIST, '!Option:AutoSwitch', ...CHECKING, ...VISA]);
+
+    expect(result.warnings).toEqual([]);
+    expect(result.rows.map((row) => row.error)).toEqual([undefined, undefined]);
+    expect(rowsOf(result).map(({ amount, externalId, sourceAccountLabel }) => ({ amount, externalId, sourceAccountLabel }))).toEqual([
+      { amount: -42.5, externalId: 'qif-fp:2026-01-15|-42.50|0', sourceAccountLabel: 'Checking' },
+      { amount: -10, externalId: 'qif-fp:2026-01-16|-10.00|0', sourceAccountLabel: 'Visa' },
+    ]);
+  });
+
+  it('asks for a mapping only of the accounts the file holds transactions for', async () => {
+    expect((await read([...LIST, ...CHECKING, ...VISA])).sourceAccounts).toEqual([
+      { label: 'Checking', rowCount: 1 },
+      { label: 'Visa', rowCount: 1 },
+    ]);
+    expect((await read([...LIST, ...VISA])).sourceAccounts).toEqual([]);
+  });
+
+  it('reads the records after the next header as transactions of the last account named', async () => {
+    const result = await read(['!Account', 'NChecking', '^', 'NVisa', '^', '^', '!Type:CCard', 'D01/16/2026', 'T-10.00', 'NRef 7', '^', ...CHECKING]);
+
+    expect(result.rows.map((row) => [row.normalized?.sourceAccountLabel, row.normalized?.amount])).toEqual([['Checking', -42.5], ['Visa', -10]]);
+  });
+
+  const amountsOf = (result: Awaited<ReturnType<typeof read>>) => result.rows.map((row) => [row.normalized?.sourceAccountLabel, row.normalized?.amount ?? row.error]);
+
+  it('reads transactions that follow an account with no !Type header', async () => {
+    const one = await read(['!Account', 'NChecking', 'TBank', '^', 'D15/01/2026', 'T-42.50', 'N101', 'PShop', '^', 'D16/01/2026', 'U-10.00', 'N102']);
+    expect(one.rows.map((row) => row.normalized?.externalId)).toEqual(['qif-fp:2026-01-15|-42.50|0', 'qif-fp:2026-01-16|-10.00|0']);
+    expect(one.sourceAccounts).toEqual([]);
+
+    const typeFirst = await read(['!Type:Bank', '!Account', 'NA', '^', 'D15/01/2026', 'T-1.00', '^', '!Account', 'NB', '^', 'D16/01/2026', 'T-1.000', '^', 'D16/01/2026', 'T-2.00', '^']);
+    expect(amountsOf(typeFirst)).toEqual([['A', -1], ['B', -1], ['B', -2]]);
+    expect(typeFirst.sourceAccounts).toEqual([{ label: 'A', rowCount: 1 }, { label: 'B', rowCount: 2 }]);
+
+    const second = await read([...CHECKING, '!Account', 'NCard', 'TCCard', '^', 'D01/16/2026', 'T-10.00', 'PCafe', '^']);
+    expect(amountsOf(second)).toEqual([['Checking', -42.5], ['Card', -10]]);
+    expect(second.sourceAccounts).toHaveLength(2);
+  });
+
+  it('gives the transactions after a list with no !Type header to the last account of the list', async () => {
+    const result = await read(['!Account', 'NChecking', '^', 'NVisa', 'TCCard', '^', 'D01/16/2026', 'T-10.00', '^', 'Dsoon', 'T-5.00', '^', ...CHECKING]);
+
+    expect(amountsOf(result)).toEqual([['Checking', -42.5], ['Visa', -10], [undefined, 'Unreadable date']]);
+  });
+
+  it('does not take the statement date, balance or credit limit of an account for a transaction', async () => {
+    const card = ['NVisa', 'TCCard', 'DMain card', 'L5,000.00', '/01/31/2026', '$-120.50', '^'];
+    const result = await read(['!Account', 'NChecking', 'TBank', '/01/31/2026', '$1,000.00', '^', ...card, 'NSavings', 'TBank', 'D01/31/2026', '^', 'NLoan', '^', 'N401', 'T401(k)/403(b)', '^', ...CHECKING]);
+
+    expect(amountsOf(result)).toEqual([[undefined, -42.5]]);
+  });
+
+  it('lists a record that is neither an account nor a readable transaction, and reads on', async () => {
+    const result = await read(['!Account', 'NChecking', '^', 'D99/99/2026', 'T-5.00', 'PShop', '^', 'D01/15/2026', 'N7', 'PShop', '^', 'N8', 'Tlots', 'PShop', '^', 'Xodd', '^', 'NVisa', 'TCCard', '^', 'D01/16/2026', 'T-10.00', '^']);
+
+    expect(result.rows.map((row) => [row.sourceRow, row.normalized?.sourceAccountLabel, row.normalized?.amount ?? row.error])).toEqual([
+      [4, undefined, 'Unreadable date'],
+      [8, undefined, 'Unreadable amount'],
+      [12, undefined, 'Unreadable date'],
+      [16, undefined, 'Unreadable date'],
+      [21, 'Visa', -10],
+    ]);
+  });
+});
+
 describe('transfers and categories', () => {
   it('marks an L[Account] category as a transfer, with the other account and the direction', async () => {
     const result = await parse('transfers-and-categories.qif');

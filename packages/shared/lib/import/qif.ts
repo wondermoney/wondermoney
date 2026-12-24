@@ -1,7 +1,7 @@
 import type { DecimalSeparator } from '../decimal';
 
 import { fileDecimalSeparator, parseImportAmount } from './amount';
-import { type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
+import { classifyDate, type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -27,9 +27,12 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  *
  * ## Accounts
  *
- * A file with no `!Account` block is for the one account the import was started on. Each `!Account`
- * block (a name in `N`) opens a source account for the transactions that follow it; a file with
- * more than one asks for a mapping.
+ * A file with no `!Account` block is for the one account the import was started on. An `!Account`
+ * header is followed by one account (a name in `N`) or, as Quicken exports them, a list. The
+ * transactions after it belong to the last one named; some programs write them with no `!Type:`
+ * header, so the first record after an account with a date and an amount ends the list. A record of
+ * the list that is neither is kept as an unreadable row. A file with transactions for more than one
+ * account asks for a mapping.
  */
 
 /** How a QIF date whose day and month are both 12 or less reads (`date-order.ts`). */
@@ -60,8 +63,10 @@ export const qifImportAdapter: ImportAdapter<QifAdapterOptions> = {
   async parse(input, options) {
     const text = decodeQif(input);
     const { groups, sawHeader, warnings } = scan(text);
-    if (!sawHeader && groups.every((group) => group.records.length === 0)) throw new QifUnreadableError('not_qif');
-    return buildResult(groups, warnings, options);
+    // An account list names accounts the file has no transactions for: those need no mapping.
+    const used = groups.filter((group) => group.records.length > 0);
+    if (!sawHeader && used.length === 0) throw new QifUnreadableError('not_qif');
+    return buildResult(used, warnings, options);
   },
 };
 
@@ -114,6 +119,28 @@ interface QifGroup {
 /** The `!Type:` lists that hold transactions; every other list (categories, memorised, prices) is skipped. */
 const TRANSACTION_LISTS: ReadonlySet<string> = new Set(['bank', 'cash', 'ccard', 'oth a', 'oth l']);
 
+/** The types an `!Account` record states in `T`, beside those of {@link TRANSACTION_LISTS}. */
+const ACCOUNT_TYPES: ReadonlySet<string> = new Set([...TRANSACTION_LISTS, 'invst', 'port', '401(k)/403(b)']);
+
+const isAmount = (text: string | undefined) => parseImportAmount(text ?? '', '.') !== undefined || parseImportAmount(text ?? '', ',') !== undefined;
+
+/** What a record after an `!Account` header's first one is: its fields mean one thing for an account and another for a transaction. */
+function listedKind(record: QifRecord): 'account' | 'transaction' | 'unknown' {
+  const dated = record.date !== undefined && classifyDate(record.date) !== 'unreadable';
+  if (dated && isAmount(record.amount ?? record.amountAlt)) return 'transaction';
+  if (!record.checkNumber) return 'unknown';
+  if (ACCOUNT_TYPES.has(record.amount?.toLowerCase() ?? '')) return 'account';
+  // An account has a name (`N`), a type (`T`), a description (`D`) and a credit limit (`L`), and nothing only a transaction has.
+  const hasTransactionField =
+    dated ||
+    isAmount(record.amount) ||
+    [record.amountAlt, record.payee, record.memo, record.cleared].some((field) => field !== undefined) ||
+    (record.category !== undefined && !isAmount(record.category)) ||
+    record.address.length > 0 ||
+    record.splits.length > 0;
+  return hasTransactionField ? 'unknown' : 'account';
+}
+
 function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings: ImportWarning[] } {
   const lines = text.split(/\r\n|\r|\n/);
   const groups: QifGroup[] = [];
@@ -121,7 +148,8 @@ function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings:
   const warnings: ImportWarning[] = [];
   let current: QifGroup | undefined;
   let pendingAccount: { name?: string; type?: string } | undefined;
-  let section: 'account' | 'skip' | 'transactions' = 'transactions';
+  // 'account' is the record after an `!Account` header, 'listed' the ones after that.
+  let section: 'account' | 'listed' | 'skip' | 'transactions' = 'transactions';
   let record: QifRecord | undefined;
   let split: QifSplit | undefined;
   let sawHeader = false;
@@ -146,6 +174,13 @@ function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings:
   const finishRecord = () => {
     finishSplit();
     if (!record) return;
+    const kind = section === 'listed' ? listedKind(record) : undefined;
+    if (kind === 'account') {
+      current = groupFor(record.checkNumber, record.amount);
+      record = undefined;
+      return;
+    }
+    if (kind === 'transaction') section = 'transactions';
     const empty =
       record.date === undefined &&
       record.amount === undefined &&
@@ -154,7 +189,7 @@ function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings:
       record.memo === undefined &&
       record.category === undefined &&
       record.splits.length === 0;
-    if (!empty) {
+    if (!empty || kind === 'unknown') {
       const group = current ?? groupFor(undefined, undefined);
       current = group;
       group.records.push(record);
@@ -204,7 +239,7 @@ function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings:
       if (line === '^') {
         current = groupFor(pendingAccount?.name, pendingAccount?.type);
         pendingAccount = undefined;
-        section = 'transactions';
+        section = 'listed';
         continue;
       }
       const code = line[0];
@@ -256,12 +291,15 @@ function scan(text: string): { groups: QifGroup[]; sawHeader: boolean; warnings:
         break;
       case 'E':
         if (split) split.memo = value;
+        else if (section === 'listed') ensureRecord(lineNumber);
         break;
       case '$':
         if (split) split.amount = value;
+        else if (section === 'listed') ensureRecord(lineNumber);
         break;
       default:
-        // A field this reader does not use (address lines, investment fields, split percentages).
+        // A field this reader does not use (investment fields, split percentages, an account's statement date or balance).
+        if (section === 'listed') ensureRecord(lineNumber);
         break;
     }
   }
