@@ -34,7 +34,6 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { DI } from '@app/database/di';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
@@ -104,7 +103,6 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
   });
 
   beforeEach(() => {
-    DI.em = db.em();
     // App rows and their keys start over for every test; the logins in `better_auth` do not.
     loginOf.clear();
   });

@@ -11,7 +11,11 @@
  * Usage, once per test file:
  *
  *   const db = useTestDatabase();      // starts in beforeAll, empties every table before each test
- *   ...db.em()                         // a fresh fork per call; also installed as `DI.em`
+ *   ...db.em()                         // a fresh fork per call
+ *
+ * `DI.em` is context-aware, as `app.ts` installs it: each `RequestContext.create(db.orm.em, ...)`
+ * gets its own EntityManager, so code acting as several requests shares no identity map, tenant
+ * context or transaction. Outside a request it is one EntityManager, new for every test.
  *
  * Every test file gets its own PGlite instance; nothing is shared between files. What is shared is
  * the work of building one: the entity metadata (ts-morph discovery in a child process, ~2 s) and
@@ -419,7 +423,10 @@ export function useTestDatabase(options: TestDatabaseOptions = {}): TestDatabase
   }, START_TIMEOUT_MS);
   beforeEach(async () => {
     await handle.reset();
-    DI.em = handle.em();
+    // `useContext` is what makes it resolve to the running request's own fork; a plain fork ignores
+    // `RequestContext`. Not the root itself: a tenant context a test arms on `DI.em` would stay on
+    // it, and on every fork made from it, for the tests after.
+    DI.em = handle.orm.em.fork({ useContext: true });
     DI.orm = handle.orm;
   });
   afterAll(async () => {

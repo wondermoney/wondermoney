@@ -65,7 +65,6 @@ const accountNames = (response: request.Response) =>
 
 describe('OAuth on the MCP server', () => {
   beforeEach(async () => {
-    DI.em = db.em();
     resetMcpToolCallWindows();
     await resetMcpAuthFailures();
     verify.mockReset();
