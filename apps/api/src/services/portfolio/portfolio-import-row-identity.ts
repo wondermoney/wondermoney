@@ -216,7 +216,7 @@ async function findStoredOrderTrades(em: EntityManager, orders: Map<string, Orde
  * same asset decide. Two different times are two parts, when the trade's import row says its time. A trade whose import row is gone may have been corrected since, so it also
  * takes the nearest row of its asset, side and day that has its quantity or its price. A savings
  * certificate's trade is always priced at 1, whatever price its row had worked out from its total,
- * so it is told by its quantity, and by what it paid first. Any other trade came from a row this
+ * so it is told by its quantity, then by its asset and by what it paid. Any other trade came from a row this
  * file does not have.
  */
 function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<OrderRow, FinancialTransaction> {
@@ -252,7 +252,11 @@ function matchStoredTrades(order: OrderRow[], storedTrades: StoredTrade[]): Map<
         && relativeDifference(quantity, row.facts.quantity) === 0 && certificateImportAmounts(row.normalized, side).unitPrice === 1 && agrees(stored, row));
     });
   };
-  pairCertificates(({ trade }, { facts, normalized }) => relativeDifference(Math.abs(trade.settlementAmount), certificateImportAmounts(normalized, facts.side).amountReceived ?? facts.quantity) === 0);
+  const samePaid = ({ trade }: StoredTrade, { facts, normalized }: OrderRow) => relativeDifference(Math.abs(trade.settlementAmount), certificateImportAmounts(normalized, facts.side).amountReceived ?? facts.quantity) === 0;
+  // The certificate first: another série of the same order can have the same quantity and amount.
+  pairCertificates((stored, row) => samePaid(stored, row) && sameAsset(stored, row));
+  pairCertificates(sameAsset);
+  pairCertificates(samePaid);
   for (const agrees of [
     (stored: StoredTrade, row: OrderRow) => sameTime(stored, row) && sameAsset(stored, row),
     sameTime,

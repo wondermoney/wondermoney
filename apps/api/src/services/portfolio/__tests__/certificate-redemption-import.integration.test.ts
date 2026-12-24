@@ -184,6 +184,27 @@ describe('importing what a savings certificate redemption paid', () => {
     await expect(statusesOf(again)).resolves.toEqual(['ready', 'duplicate']);
   });
 
+  describe.each([['while its first rows are kept', false], ['once they are gone', true]])('an order with another asset beside a stored certificate, %s', (_when, purged) => {
+    it.each([
+      ['another série', 'BUY,CA-SERIE-F,1000,1,1000', 'BUY,CA-SERIE-E,1000,1,1000', '1000'],
+      ['another série redeemed for the same amount', 'SELL,CA-SERIE-F,1000,1,1050.05', 'SELL,CA-SERIE-E,1000,1,1050.05', '1050.05'],
+      ['another série redeemed for the amount first stored', 'SELL,CA-SERIE-F,1000,1,1050.05', 'SELL,CA-SERIE-E,1000,1,1060.06', '1050.05'],
+      ['a share', 'BUY,AAPL,1000,1,1000', 'BUY,CA-SERIE-E,1000,1,1000', '1000'],
+    ])('keeps %s apart, whichever comes first', async (_name, other, certificate, storedTotal) => {
+      const type = await setup.em.findOneOrFail(FinancialAssetType, { name: 'Savings Certificate' });
+      const eur = await setup.em.findOneOrFail(Currency, { currencyKey: household.currency.currencyKey });
+      setup.em.create(FinancialAsset, { currencyKey: eur, financialAssetTypeKey: type, name: 'Certificado de Aforro — Série E', symbol: 'CA-SERIE-E' }, { partial: true });
+      await setup.em.flush();
+      const line = (trade: string) => `2026-12-18,${trade},EUR,x`;
+      const mapping = { ...WITH_PRICE_AND_TOTAL, externalTransactionId: 'Order' };
+      const first = certificate.replace(/[^,]+$/, storedTotal);
+      await importFile(fileOf('2024-12-10,BUY,CA-SERIE-E,5000,1,5000,EUR,a', line(first)), mapping);
+      if (purged) await DI.em.nativeDelete(PortfolioImportRow, {});
+      await expect(statusesOf(await preview(fileOf(line(other), line(certificate)), mapping))).resolves.toEqual(['ready', 'duplicate']);
+      await expect(statusesOf(await preview(fileOf(line(certificate), line(other)), mapping))).resolves.toEqual(['duplicate', 'ready']);
+    });
+  });
+
   it('still imports another redemption of the same order', async () => {
     const sale = '2026-12-18,SELL,AFORRO F,4000,1,4200.20,EUR,b';
     const mapping = { ...WITH_TOTAL, externalTransactionId: 'Order' };
