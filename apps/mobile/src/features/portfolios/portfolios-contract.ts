@@ -172,10 +172,11 @@ const holdingBase = z.object({
   unrealizedGainsPercentage: finiteNullable,
 })
 
+// `relatedTransactionKeys` belongs to an invalid holding. Servers up to v1.37.0 also send it on a
+// savings certificate, where it is stripped like any field this build doesn't read.
 const validHoldingSchema = holdingBase.extend({
   invalidReason: z.never().optional(),
   isInvalid: z.literal(false).optional(),
-  relatedTransactionKeys: z.never().optional(),
 })
 
 const invalidHoldingSchema = holdingBase.extend({
