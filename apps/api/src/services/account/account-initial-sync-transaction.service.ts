@@ -44,8 +44,8 @@ import { applyCategorizationOutcome } from '@service/transaction/categorization-
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
-import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
-import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
+import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
+import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
 import deterministicCategorizationService from '@service/transaction/transaction-deterministic-categorization.service';
@@ -283,7 +283,7 @@ class AccountInitialSyncTransactionService {
             const bookedMatchables = booked
               .map((row) => bookedMatchableOf(row, card))
               .filter((matchable) => Number.isFinite(matchable.settlementAmount) && !Number.isNaN(matchable.transactionDate.getTime()));
-            await logDryRunPromotions(em, { account, bookedRows: bookedMatchables, pendingStatus: txnStatusPending, ruleWritten, tenant });
+            await logDryRunPromotions(em, { account, bookedRows: bookedMatchables, isListed: (pending) => isStillPending(pending, seenPendingIdentities), pendingStatus: txnStatusPending, ruleWritten, tenant });
             await logDryRunExpirations(em, { account, coveredFrom, pendingStatus: txnStatusPending, seenIdentities: seenPendingIdentities });
           }
         }
@@ -853,7 +853,10 @@ class AccountInitialSyncTransactionService {
    * pending is not promoted: re-keying it would collide, or, for a row the sync would find through
    * its legacy id, leave two booked copies. A pending that has left the pending feed is the ghost of
    * that booked row and is expired; one still in the feed is a separate transaction and is left alone.
-   * Each promotion writes on its own and a failed write is undone in memory, so one failure never
+   * New booked rows take their pendings first. A stored one makes a ghost only of the single pending
+   * it can be, not dated after it, and none when an earlier sync booked it, or another row that pending
+   * can be, from a pending: of two identical holds, the second waits for its own booking.
+   * Each booked row is looked up and each promotion writes on its own, and a failed write is undone in memory, so one failure never
    * stops the other promotions or leaves a change in the unit of work for every later flush to retry.
    *
    * A pending the bank sent without a creditor is stored under its remittance text, and its booked
@@ -866,27 +869,71 @@ class AccountInitialSyncTransactionService {
     const handled = new Set<number>();
     const accountId = stableIdentityOf(account, enableBanking).id;
     const card = isCardAccount(account);
-    let plan: ReturnType<typeof planPromotions>; let pendingByKey: Map<number, Transaction>;
+    let plan: (PlannedPromotion & { ghost: boolean })[]; let pendingByKey: Map<number, Transaction>;
     try {
       // Hidden pendings too: otherwise the booked row is stored again as a visible duplicate.
       const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
       const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
       if (storedPendings.length === 0) return handled;
+      pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
       const bookedMatchables = booked.map((row) => bookedMatchableOf(row, card));
       const bankNameOf = await bankMerchantNames(em, tenant.tenantKey.tenantKey, storedPendings, ruleWritten);
-      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: bankNameOf(pending), counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty), currencyCode: pending.settlementCurrencyKey?.code ?? '', otherNames: [pending.descriptionDirty], settlementAmount: bankSettlementAmountOf(pending), shownAmount: pending.settlementAmount, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
-      plan = planPromotions(bookedMatchables, pendingMatchables);
-      pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
+      const pendingMatchables = storedPendings.map((pending) => pendingMatchableOf(pending, bankNameOf(pending), (row) => isStillPending(row, seenPendingIdentities)));
+      plan = [];
+      let free = pendingMatchables;
+      const planFor = (indexes: number[], pendings: PendingMatchable[], isGhost?: (promotion: PlannedPromotion) => boolean) => {
+        const found = planPromotions(indexes.flatMap((index) => bookedMatchables[index] ?? []), pendings, { singleOnly: isGhost !== undefined })
+          .flatMap((promotion) => {
+            const bookedIndex = indexes[promotion.bookedIndex];
+            return bookedIndex === undefined ? [] : [{ ...promotion, bookedIndex, ghost: isGhost !== undefined }];
+          })
+          .filter((promotion) => isGhost?.(promotion) ?? true);
+        plan.push(...found);
+        const taken = new Set(found.map((promotion) => promotion.pendingKey));
+        free = free.filter((pending) => !taken.has(pending.transactionKey));
+      };
+      // The booked rows some pending could be, by the row they are already stored as (looked up once
+      // each: a second booked row alike another is one of its own).
+      const fresh: number[] = []; const booksOwn: number[] = []; const storedApart = new Map<number, number>(); const known = new Set<number>();
+      for (const [index, matchable] of bookedMatchables.entries()) {
+        const row = booked[index];
+        if (!row || !pendingMatchables.some((pending) => planPromotions([matchable], [pending]).length > 0)) continue;
+        let existing: null | Transaction;
+        try {
+          existing = await this.findStoredBookedRow(em, account, row, enableBanking, fetchContext && statuses.booked ? { context: fetchContext, status: statuses.booked, tenantKey: tenant.tenantKey.tenantKey } : undefined);
+        } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); continue; }
+        if (!existing || known.has(existing.transactionKey)) { fresh.push(index); continue; }
+        known.add(existing.transactionKey);
+        const own = pendingMatchables.find((pending) => pending.transactionKey === existing.transactionKey);
+        // Stored under this row's own id: it books that pending, and no other booked row takes it.
+        if (own) { booksOwn.push(index); planFor([index], [own]); free = free.filter((pending) => pending !== own); } else storedApart.set(index, existing.transactionKey);
+      }
+      // A new booked row takes its pending before one stored by an earlier sync can make a ghost of it.
+      const mayBeOneOf = (pending: PendingMatchable, indexes: number[]) => indexes.some((index) => planPromotions(bookedMatchables.slice(index, index + 1), [pending]).length > 0);
+      // A hidden one is checked against every booked row stored too: the bank may no longer list its twin.
+      const besideHidden = await this.bookedRowsBeside(em, account, free.filter((pending) => pending.hidden), statuses.booked, (rows) => bankMerchantNames(em, tenant.tenantKey.tenantKey, rows, ruleWritten));
+      planFor(fresh, free.map((pending) => ({ ...pending, contested: mayBeOneOf(pending, [...storedApart.keys(), ...(pending.hidden ? booksOwn : [])]) || (pending.hidden && besideHidden.some((row) => planPromotions([row], [pending]).length > 0)) })));
+      const missing = new Map(free.filter((pending) => !pending.listed && wasAskedAbout(pending.transactionDate, { coveredFrom, now: new Date() })).map((pending) => [pending.transactionKey, pending]));
+      if (statuses.expired && missing.size > 0 && storedApart.size > 0) {
+        // One an earlier sync booked from its own pending says nothing about another pending, except
+        // that a pending it could be had a twin: which of them the others booked is not known.
+        const promoted = await promotedAmong(em, account, tenant.tenantKey.tenantKey, [...storedApart.values()]);
+        // Against every stored pending, those booking now too: with two it could be, it makes a ghost of neither.
+        const ofTwins = [...storedApart].flatMap(([index, key]) => (promoted.has(key) ? [index] : []));
+        planFor([...storedApart].flatMap(([index, key]) => (promoted.has(key) ? [] : [index])), pendingMatchables, ({ bookedIndex, pendingKey }) => {
+          const [pending, row] = [missing.get(pendingKey), bookedMatchables[bookedIndex]];
+          return pending !== undefined && row !== undefined && !isDatedAfter(pending, row) && !mayBeOneOf(pending, ofTwins);
+        });
+      }
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); return handled; }
-    for (const { amountDifference, bookedIndex, matchPass, pendingKey } of plan) {
+    for (const { amountDifference, bookedIndex, ghost, matchPass, pendingKey } of plan) {
       const pending = pendingByKey.get(pendingKey); const row = booked[bookedIndex];
       if (!pending || !row) continue;
       const tx = row as Partial<BankSyncTransaction>;
       try {
-        const alreadyStored = await this.findStoredBookedRow(em, account, row, enableBanking, fetchContext && statuses.booked ? { context: fetchContext, status: statuses.booked, tenantKey: tenant.tenantKey.tenantKey } : undefined);
-        if (alreadyStored && alreadyStored.transactionKey !== pendingKey) {
-          if (!statuses.expired || isStillPending(pending, seenPendingIdentities) || !wasAskedAbout(pending.transactionDate ?? new Date(0), { coveredFrom, now: new Date() })) continue;
+        if (ghost) {
+          if (!statuses.expired) continue;
           await writeIsolated(em, pending, { transactionStatusKey: statuses.expired });
           handled.add(pendingKey);
           await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(pending.appuserKey), changes: { reason: { from: null, to: 'booked_row_already_stored' }, transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-reconciliation', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
@@ -916,6 +963,15 @@ class AccountInitialSyncTransactionService {
       } catch (error) { logger.warn({ error: sanitizeError(error), transactionKey: pendingKey }, 'Pending promotion failed'); }
     }
     return handled;
+  }
+
+  /** The booked rows stored within the match window of `pendings`, hidden ones included, as the planner compares them. */
+  private async bookedRowsBeside(em: EntityManager, account: Account, pendings: PendingMatchable[], bookedStatus: null | TransactionStatus, bankNames: (rows: Transaction[]) => Promise<(row: Transaction) => string | undefined>): Promise<PendingMatchable[]> {
+    if (!bookedStatus || pendings.length === 0) return [];
+    const days = pendings.map((pending) => pending.transactionDate.getTime()); const window = DEFAULT_DATE_WINDOW_DAYS * 86_400_000;
+    const rows = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionDate: { $gte: new Date(Math.min(...days) - window), $lte: new Date(Math.max(...days) + window) }, transactionStatusKey: bookedStatus }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const bankNameOf = await bankNames(rows);
+    return rows.map((row) => pendingMatchableOf(row, bankNameOf(row)));
   }
 
   /**
@@ -1390,6 +1446,12 @@ async function earlierPromotionsOf(em: EntityManager, scope: { account: Account;
     if (numbered?.[1]) earlier.delete(numbered[1]);
   }
   return earlier;
+}
+
+/** Which of these stored rows a sync booked from a pending (`applyPromotions`). */
+async function promotedAmong(em: EntityManager, account: Account, tenantKey: number, transactionKeys: number[]): Promise<Set<number>> {
+  const entries = await em.find(TransactionAuditLog, { accountKey: account, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: PROMOTION_SOURCE, tenantKey: { tenantKey }, transactionKey: { transactionKey: { $in: transactionKeys } } }, { fields: ['transactionKey'] });
+  return new Set(entries.flatMap((entry) => primaryKeyOf(entry.transactionKey, 'transactionKey') ?? []));
 }
 
 /** `value` matched literally inside a SQL `LIKE` pattern. */

@@ -865,6 +865,32 @@ describe('staged transaction import', () => {
       expect(await importLines([line('09', '50,00')])).toMatchObject({ account: 850, rows: [[-10, 1060, 1060], [-20, 1040, 1040], [-40, 1000, 1000], [-50, 950, 950], [-100, 850, 850]] });
     });
 
+    describe('after the bank gave its balance on the 12th', () => {
+      const readAt = async (fields: { balanceDerivedAt?: Date; refreshedAt: Date }) => {
+        await linkAccount();
+        await db.em().nativeUpdate(Account, { accountKey: household.account.accountKey }, fields);
+      };
+
+      it('keeps that balance for a row of an earlier day the sync did not send, as the next sync will', async () => {
+        await readAt({ refreshedAt: new Date('2026-09-12T09:00:00Z') });
+        expect(await importLines([line('10', '100,00')])).toMatchObject({ account: 1000, appuser: 1000, rows: [[-10, 1140, 1140], [-40, 1100, 1100], [-100, 1000, 1000]] });
+
+        const em = db.em().fork();
+        const { changed } = await recalculateChainFromAccountBalance(em, await em.findOneOrFail(Account, { accountKey: household.account.accountKey }));
+        expect(changed).toBe(0);
+      });
+
+      it('moves it by a row of that day or later, which the bank may not have counted', async () => {
+        await readAt({ refreshedAt: new Date('2026-09-12T09:00:00Z') });
+        expect(await importLines([line('10', '100,00'), line('12', '50,00')])).toMatchObject({ account: 950 });
+      });
+
+      it('moves it by every newer row when the balance was derived since, which counts only the stored rows', async () => {
+        await readAt({ balanceDerivedAt: new Date('2026-09-14T09:00:00Z'), refreshedAt: new Date('2026-09-12T09:00:00Z') });
+        expect(await importLines([line('10', '100,00')])).toMatchObject({ account: 900 });
+      });
+    });
+
     it('never shifts the balances recorded before a GoCardless account moved to Enable Banking', async () => {
       await linkAccount('2026-09-03');
       expect(await importLines([line('05', '20,00')])).toMatchObject({ account: 1000, rows: [[-10, 1040, 1040], [-20, 1040, 1040], [-40, 1000, 1000]] });

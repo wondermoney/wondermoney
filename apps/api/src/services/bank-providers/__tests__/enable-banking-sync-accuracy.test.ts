@@ -184,6 +184,181 @@ describe('Enable Banking syncs after a person or the bank changed a payment', ()
     expect(await stored(bank)).toEqual([expect.objectContaining({ amount: -15, key: edited?.key, status: 'PENDING' }), expect.objectContaining({ amount: -30, key: plain?.key, status: 'BOOKED' })]);
   });
 
+  describe('two holds of one amount at one shop', () => {
+    const hold = (age = 2) => payment({ amount: '30.00', date: daysAgo(age), name: 'Pingo Doce' });
+    const bookedHold = (n: number, reference: boolean, age = 1) => payment({ amount: '30.00', booked: daysAgo(age), date: daysAgo(2), name: 'Pingo Doce', ...(reference ? { reference: `ER-${n}` } : {}) });
+    const statuses = async (bank: Bank) => (await stored(bank)).map((row) => row.status);
+    const available = async (bank: Bank) => {
+      const response = await http.as(bank.household.appuser).get('/v1/account');
+      expect(response.status).toBe(200);
+      return (response.body.accounts as { accountKey: number; availableBalance: number }[]).find((account) => account.accountKey === bank.account.accountKey)?.availableBalance;
+    };
+
+    describe.each([{ name: 'an entry_reference', reference: true }, { name: 'no reference', reference: false }])('booked with $name', ({ reference }) => {
+      const [first, second] = [bookedHold(1, reference), bookedHold(2, reference)];
+
+      it.each<{ fetches: RawRow[][]; how: string }>([
+        { fetches: [[hold(), first], [first, second]], how: 'one after the other' },
+        { fetches: [[hold(), first], [hold(), first], [second, first]], how: 'the second after two syncs' },
+        { fetches: [[first, second]], how: 'together' },
+        { fetches: [[first], [first], [first, second]], how: 'after a sync that lists the second in neither state' },
+      ])('become those two rows booked $how', async ({ fetches }) => {
+        const bank = await linkedBank();
+        await sync(bank, [hold(), hold()]);
+        const keys = (await stored(bank)).map((row) => row.key);
+        expect(keys).toHaveLength(2);
+
+        for (const rows of fetches) {
+          await sync(bank, rows);
+          const now = await stored(bank);
+          expect(now.map((row) => row.key)).toEqual(keys);
+          expect(now.filter((row) => row.status === 'BOOKED')).toHaveLength(rows.filter((row) => row.status === 'BOOK').length);
+        }
+        expect(await statuses(bank)).toEqual(['BOOKED', 'BOOKED']);
+        await sync(bank, [first, second]);
+        expect(await statuses(bank)).toEqual(['BOOKED', 'BOOKED']);
+      });
+    });
+
+    it('count once each in the available balance, booked or not', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(), hold()]);
+      expect(await available(bank)).toBe(940);
+
+      await db.em().nativeUpdate(Account, { accountKey: bank.account.accountKey }, { balance: 970 }, { filters: false });
+      await sync(bank, [hold(), bookedHold(1, true)]);
+      expect(await available(bank)).toBe(940);
+    });
+
+    it('book the one the bank stopped listing when they are from different days', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(3), hold(2)]);
+      const [older, newer] = await stored(bank);
+      await db.em().nativeUpdate(Account, { accountKey: bank.account.accountKey }, { balance: 970 }, { filters: false });
+
+      await sync(bank, [hold(2), bookedHold(1, true)]);
+
+      expect((await stored(bank)).map(({ key, status }) => ({ key, status }))).toEqual([{ key: older?.key, status: 'BOOKED' }, { key: newer?.key, status: 'PENDING' }]);
+      expect(await available(bank)).toBe(940);
+    });
+
+    it('leave one of them to expire when the first was stored beside both holds, still listed', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(), hold()]);
+      await sync(bank, [hold(), hold(), bookedHold(1, true)]);
+      expect(await statuses(bank)).toEqual(['PENDING', 'PENDING', 'BOOKED']);
+
+      const both = [bookedHold(1, true), bookedHold(2, true)];
+      for (const rows of [[hold(), bookedHold(1, true)], both, both]) await sync(bank, rows);
+      expect((await statuses(bank)).sort()).toEqual(['BOOKED', 'BOOKED', 'PENDING']);
+    });
+
+    it('stay when one of three books, another is stored beside them, and a sync lists the last in neither state', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(), hold(), hold()]);
+      const booked = [bookedHold(1, true), bookedHold(2, true)];
+      await sync(bank, [hold(), hold(), ...booked]);
+      await sync(bank, [hold(), ...booked]);
+      const before = await stored(bank);
+      await sync(bank, booked);
+      expect(await stored(bank)).toEqual(before);
+    });
+
+    it('book the visible one when the person hid the other', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(), hold()]);
+      const [first, second] = await stored(bank);
+      await db.em().nativeUpdate(Transaction, { transactionKey: second?.key }, { hidden: true }, { filters: false });
+
+      await sync(bank, [bookedHold(1, true)]);
+
+      expect((await stored(bank)).map(({ key, status }) => ({ key, status }))).toEqual([{ key: first?.key, status: 'BOOKED' }, { key: second?.key, status: 'PENDING' }]);
+    });
+
+    it.each([{ gives: 'still gives', refused: undefined }, { gives: 'refuses', refused: 4 }])('keep a later payment in sight when the hidden one is left over and the bank $gives the days the first booked', async ({ refused }) => {
+      const bank = await linkedBank();
+      const booking = (n: number, age: number, date: number) => payment({ amount: '30.00', booked: daysAgo(age), date: daysAgo(date), name: 'Pingo Doce', reference: `ER-${n}` });
+      await sync(bank, [hold(6), hold(6)], { fetchWindowDays: 10 });
+      const [first, second] = await stored(bank);
+      await db.em().nativeUpdate(Transaction, { transactionKey: second?.key }, { hidden: true }, { filters: false });
+      await sync(bank, [booking(1, 5, 6)], { fetchWindowDays: 10 });
+      if (refused) refusesBefore = daysAgo(refused);
+      await sync(bank, [booking(1, 5, 6), booking(2, 2, 2)], { fetchWindowDays: 4 });
+
+      const rows = await db.em().fork().find(Transaction, { accountKey: bank.account, hidden: false }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+      expect(rows.map((row) => row.enableBankingEntryReference)).toEqual(['ER-1', 'ER-2']);
+      expect(rows[0]?.transactionKey).toBe(first?.key);
+    });
+
+    it('stay when a sync lists them in neither state, beside payments the bank sent booked', async () => {
+      const bank = await linkedBank();
+      const direct = [payment({ amount: '30.00', booked: daysAgo(4), date: daysAgo(4), name: 'Pingo Doce', reference: 'ER-8' }), payment({ amount: '30.00', booked: daysAgo(3), date: daysAgo(3), name: 'Pingo Doce', reference: 'ER-9' })];
+      await sync(bank, direct);
+      await sync(bank, [...direct, hold(2), hold(1)]);
+      await sync(bank, direct);
+      expect(await statuses(bank)).toEqual(['BOOKED', 'BOOKED', 'PENDING', 'PENDING']);
+
+      await sync(bank, [...direct, bookedHold(1, true)]);
+      await sync(bank, [...direct, bookedHold(1, true)]);
+      expect(await statuses(bank)).toEqual(['BOOKED', 'BOOKED', 'PENDING', 'PENDING', 'BOOKED']);
+    });
+
+    it('stay when an older payment, sent only as booked, arrives beside them', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [hold(1), hold(1)]);
+      await sync(bank, [hold(1), hold(1), payment({ amount: '30.00', booked: daysAgo(4), date: daysAgo(4), name: 'Pingo Doce', reference: 'ER-9' })]);
+      expect(await statuses(bank)).toEqual(['PENDING', 'PENDING', 'BOOKED']);
+    });
+
+    it('stay when another payment books beside one already stored and the bank still lists the hold', async () => {
+      const bank = await linkedBank();
+      const direct = (n: number, age: number) => payment({ amount: '30.00', booked: daysAgo(age), date: daysAgo(age), name: 'Pingo Doce', reference: `ER-${n}` });
+      await sync(bank, [direct(1, 2)]);
+      await sync(bank, [direct(1, 2), hold(2)]);
+      await sync(bank, [direct(1, 2), hold(2), direct(2, 1)]);
+      expect(await statuses(bank)).toEqual(['BOOKED', 'PENDING', 'BOOKED']);
+    });
+
+    // Purchases alike in amount and shop, each listed as pending, in neither state, then booked, or
+    // sent only as booked, over a few syncs. The numbers seed the order of events.
+    it.each(Array.from({ length: 30 }, (_, seed) => seed + 1))('never lose, hide or merge a booked payment, whatever the order (%i)', async (seed) => {
+      let state = seed * 7919;
+      const pick = (n: number) => { state = (state * 48271) % 2147483647; return state % n; };
+      const purchases = Array.from({ length: 2 + pick(3) }, (_, n) => {
+        const age = 1 + pick(4);
+        const pendingFrom = pick(3); const missing = pick(3) === 0 ? 1 : 0; const bookedFrom = pendingFrom + 1 + pick(3) + missing;
+        const direct = pick(4) === 0;
+        const row = (booked: boolean) => payment({ amount: '30.00', date: daysAgo(age), name: 'Pingo Doce', ...(booked ? { booked: daysAgo(pick(age + 1)), reference: `ER-${n}` } : {}) });
+        const booking = row(true);
+        return { at: (step: number) => (step >= bookedFrom ? booking : direct || step < pendingFrom || step >= bookedFrom - missing ? undefined : row(false)), reference: `ER-${n}` };
+      });
+      const bank = await linkedBank();
+      const booked = new Set<string>();
+      for (let step = 0; step < 8; step++) {
+        const rows = purchases.flatMap((purchase) => purchase.at(step) ?? []);
+        for (const row of rows) if (row.entry_reference) booked.add(row.entry_reference);
+        await sync(bank, rows);
+        const kept = await db.em().fork().find(Transaction, { accountKey: bank.account, hidden: false, transactionStatusKey: { name: 'BOOKED' } }, { filters: false });
+        expect(kept.map((row) => row.enableBankingEntryReference).sort()).toEqual([...booked].sort());
+      }
+      expect(booked.size).toBe(purchases.length);
+    });
+  });
+
+  it('still books the other payments when looking up one of them fails', async () => {
+    const bank = await linkedBank();
+    const [shop, cafe] = [{ amount: '30.00', date: daysAgo(2), name: 'Pingo Doce' }, { amount: '4.50', date: daysAgo(2), name: 'Cafe Central' }];
+    await sync(bank, [payment(shop), payment(cafe)]);
+    const [, second] = await stored(bank);
+    const lookup = vi.spyOn(accountInitialSyncTransactionService as unknown as { findStoredBookedRow: () => Promise<unknown> }, 'findStoredBookedRow').mockRejectedValueOnce(new Error('connection lost'));
+    try {
+      await sync(bank, [payment({ ...shop, booked: daysAgo(1), reference: 'ER-1' }), payment({ ...cafe, booked: daysAgo(1), reference: 'ER-2' })]);
+    } finally {
+      lookup.mockRestore();
+    }
+    expect((await stored(bank)).find((row) => row.key === second?.key)?.status).toBe('BOOKED');
+  });
+
   describe('a pending hold older than the days a scheduled sync asks for', () => {
     const hold = (age: number) => payment({ amount: '200.00', date: daysAgo(age), name: 'Hotel Sol' });
     const statusOf = async (bank: Bank) => (await stored(bank)).map((row) => row.status);
