@@ -4546,7 +4546,7 @@
         "methodMinimum": "The daily benefit cannot be below {{min}} (30% of the {{rmmg}} minimum wage). If the RR itself is lower, the benefit equals the RR.",
         "methodIncrease": "At 55% and 60%, the percentage goes up 5 points when any one of these applies (art. 17(1) of Decree-Law 28/2004): the RR is at most 500 euros a month, the household has 3 or more children up to 16 (or 24 with child benefit), or the household has children who receive the disability bonus on child benefit. The conditions are alternatives, and the 5 points are added once even when more than one applies (art. 17(3)). The calculator asks about all three.",
         "methodNetCap": "The daily benefit also cannot exceed the net value of the RR. The calculator estimates it with 11% Social Security and the 2026 mainland IRS withholding rate for a single holder.",
-        "methodGap": "The income gap compares your normal net pay (14 or 12 payments averaged over 12 months) with what Segurança Social pays. Holiday and Christmas allowances are not recreated for the days on leave.",
+        "methodGap": "The income gap compares your normal net pay (14 or 12 payments averaged over 12 months) with what Segurança Social pays. For a leave under 30 days, only the pay for the days on leave counts. Holiday and Christmas allowances are not recreated for the days on leave.",
         "methodBudget": "The gap is the income you have to cover from savings or by cutting spending while you are on leave. Use it to size your cushion.",
         "methodFormulasLabel": "Formulas",
         "formulaReference": "Reference pay",

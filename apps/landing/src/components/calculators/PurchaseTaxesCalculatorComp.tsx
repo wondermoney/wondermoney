@@ -77,6 +77,7 @@ function PurchaseTaxesCalculator() {
         onChange={(value) => setInput((current) => ({ ...current, [id]: value }))}
         min={0}
         max={HOME_PURCHASE_LIMITS[id]}
+        kind="amount"
         step={1}
         prefix="€"
         error={error

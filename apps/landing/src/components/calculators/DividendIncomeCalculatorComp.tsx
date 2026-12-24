@@ -7,6 +7,7 @@ import {
   type DividendIncomeField,
   type DividendIncomeInput,
 } from "@/lib/calculators/dividendIncome";
+import { roundAmount } from "@/lib/calculators/numericInput";
 import { getPageType, pushGtmEvent } from "@/lib/gtm";
 import { formatMoney } from "@/lib/numberFormat";
 import { ReactTranslationsProvider, useTranslations } from "@/lib/reactTranslations";
@@ -64,7 +65,7 @@ function DividendIncomeContent() {
             onChange={(event) => {
               const period = event.target.value === "annual" ? "annual" : "monthly";
               if (period === input.period) return;
-              edit({ ...input, period, netIncome: input.netIncome * (period === "annual" ? 12 : 1 / 12) });
+              edit({ ...input, period, netIncome: roundAmount(period === "annual" ? input.netIncome * 12 : input.netIncome / 12) });
             }}
           >
             <option value="monthly">{copy("monthly")}</option>
@@ -79,6 +80,7 @@ function DividendIncomeContent() {
             value={input[field]}
             onChange={(value) => edit({ ...input, [field]: value })}
             {...limits}
+            kind={currency ? "amount" : "decimal"}
             prefix={currency ? "€" : undefined}
             suffix={currency ? undefined : "%"}
             error={!calculation.ok && calculation.errors[field] ? copy(`errors.${field}`) : undefined}

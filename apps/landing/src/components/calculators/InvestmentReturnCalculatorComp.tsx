@@ -67,6 +67,7 @@ function InvestmentReturnCalculatorContent() {
           onChange={setInitialInvestment}
           min={1}
           max={10000000}
+          kind="amount"
           step={500}
           prefix={"\u20AC"}
         />
@@ -77,6 +78,7 @@ function InvestmentReturnCalculatorContent() {
           onChange={setCurrentValue}
           min={0}
           max={100000000}
+          kind="amount"
           step={500}
           prefix={"\u20AC"}
         />

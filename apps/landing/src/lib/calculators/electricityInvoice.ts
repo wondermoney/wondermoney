@@ -43,6 +43,7 @@ import {
   type TariffOption,
 } from "./electricityTariffComparison";
 import { OPTION_PERIODS } from "./electricityTariffComparator";
+import { roundAmount } from "./numericInput";
 import type { KnownSupplierCode } from "./electricitySuppliers";
 
 // ---------------------------------------------------------------------------------------------
@@ -661,7 +662,7 @@ export function applyInvoiceReading<T extends InvoiceFormFields>(form: T, readin
     next.source = "periods";
     next.period = "days";
     next.days = reading.periodDays.value;
-    next.periods = fill(form.periods, reading.kwhByPeriod.value);
+    next.periods = fill(form.periods, reading.kwhByPeriod.value.map(roundAmount));
   }
   const prices = reading.prices?.value;
   if (prices) {

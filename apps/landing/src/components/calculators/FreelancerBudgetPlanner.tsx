@@ -71,7 +71,7 @@ function FreelancerBudgetPlanner({ onUseMonth, onEdit }: Props) {
   };
   const useMonth = useCallback((row: Month) => { onEdit(); onUseMonth(row.budget); setLoaded(row.month); }, [onEdit, onUseMonth]);
   const amountInput = (id: string, value: number, onChange: (value: number) => void, max = FREELANCER_MAX_MONTHLY) => (
-    <NumericInput id={id} value={value} min={0} max={max} step={10} prefix="€" onChange={onChange} />
+    <NumericInput id={id} value={value} min={0} max={max} kind="amount" step={10} prefix="€" onChange={onChange} />
   );
 
   return (

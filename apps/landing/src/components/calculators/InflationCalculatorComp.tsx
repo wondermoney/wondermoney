@@ -82,6 +82,7 @@ function InflationCalculator() {
           value={input.amount}
           onChange={(value) => edit("amount", value)}
           min={0}
+          kind="amount"
           max={INFLATION_MAX_AMOUNT}
           prefix="€"
           helpText={t(key("amountHelp"))}
@@ -104,6 +105,7 @@ function InflationCalculator() {
             value={input.finalValue}
             onChange={(value) => edit("finalValue", value)}
             min={0}
+            kind="amount"
             max={INFLATION_MAX_AMOUNT}
             prefix="€"
             helpText={t(key("finalValueHelp"))}

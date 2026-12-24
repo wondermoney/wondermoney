@@ -150,6 +150,7 @@ function VehicleTaxCalculator() {
             value={otherIucEuros}
             onChange={setOtherIucEuros}
             min={0}
+            kind="amount"
             max={VEHICLE_TAX_LIMITS.otherIuc}
             prefix="€"
             helpText={t(k("otherIucHelp"))}
@@ -398,6 +399,7 @@ function VehicleFieldset({
             value={input.year}
             onChange={(value) => onChange({ year: value })}
             min={VEHICLE_TAX_LIMITS.firstYear}
+            kind="whole"
             max={VEHICLE_TAX_LIMITS.lastYear}
             error={err(errors.year, { min: String(VEHICLE_TAX_LIMITS.firstYear), max: String(VEHICLE_TAX_LIMITS.lastYear) })}
           />

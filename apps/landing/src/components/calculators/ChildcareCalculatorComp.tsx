@@ -82,6 +82,7 @@ function ChildcareCalculator() {
           onChange={(value) => update("quote", value)}
           min={0}
           max={CHILDCARE_INPUT_LIMITS.quote}
+          kind="amount"
           step={0.01}
           prefix="€"
           helpText={t(k("help.quote"))}
@@ -126,6 +127,7 @@ function ChildcareCalculator() {
           onChange={(value) => update("income", value)}
           min={0}
           max={CHILDCARE_INPUT_LIMITS.income}
+          kind="amount"
           step={1}
           prefix="€"
           helpText={t(k("help.income"), values)}
@@ -149,6 +151,7 @@ function ChildcareCalculator() {
           onChange={(value) => update("housing", value)}
           min={0}
           max={CHILDCARE_INPUT_LIMITS.housing}
+          kind="amount"
           step={1}
           prefix="€"
           helpText={t(k("help.housing"), values)}

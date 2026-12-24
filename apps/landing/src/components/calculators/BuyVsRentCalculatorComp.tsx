@@ -168,6 +168,7 @@ function BuyVsRentCalculatorContent() {
                   onChange={edit(config.field)}
                   min={config.min}
                   max={config.max}
+                  kind={config.unit === "money" ? "amount" : "decimal"}
                   step={config.step}
                   prefix={config.unit === "money" ? "€" : undefined}
                   suffix={

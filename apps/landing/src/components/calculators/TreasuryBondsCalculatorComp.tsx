@@ -44,7 +44,7 @@ function TreasuryBondsCalculator() {
         error={error("settlement")} />
       {(["nominal", "price", "purchaseFee", "couponFee", "redemptionFee", "couponTaxRate", "redemptionTax"] as const).map((field) =>
         <CalculatorInput key={field} id={`treasury-${field}`} label={text(`fields.${field}`)}
-          value={input[field]} onChange={(value) => set(field, value)} min={0} step={0.01}
+          value={input[field]} onChange={(value) => set(field, value)} min={0} kind={field === "price" || field === "couponTaxRate" ? "decimal" : "amount"} step={0.01}
           prefix={field === "couponTaxRate" ? undefined : "€"} suffix={field === "couponTaxRate" ? "%" : undefined}
           helpText={field === "redemptionTax" || field === "couponFee" ? text(`fields.${field}Help`) : undefined}
           error={error(field)} />)}

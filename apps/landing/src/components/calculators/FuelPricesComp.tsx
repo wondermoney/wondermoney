@@ -128,6 +128,7 @@ function FuelPrices() {
             onChange={(value) => update("distance", value)}
             min={0}
             max={FUEL_COST_LIMITS.distance}
+            kind="whole"
             step={10}
             suffix="km"
             helpText={t(k("help.distance"))}
@@ -141,6 +142,7 @@ function FuelPrices() {
               onChange={(value) => update("tripsPerMonth", value)}
               min={0}
               max={FUEL_COST_LIMITS.tripsPerMonth}
+              kind="whole"
               step={1}
               helpText={t(k("help.trips"))}
               error={errorFor("tripsPerMonth")}

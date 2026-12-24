@@ -28,6 +28,12 @@ const STATE: SharedComparison = {
 };
 
 describe("comparator share link", () => {
+  it("reads amounts to two decimals, as the form shows them", () => {
+    expect(readShareFragment("#v=c1&bill=83.375&kwh=200.125&e=1.125_2_3")).toMatchObject({
+      bill: 83.38, monthlyKwh: 200.13, periods: [1.13, 2, 3],
+    });
+  });
+
   it("reads back what it wrote, in quick mode with the bill", () => {
     const read = readShareFragment(shareFragment(STATE));
     expect(read).toMatchObject({

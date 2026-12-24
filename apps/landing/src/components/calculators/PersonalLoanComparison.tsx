@@ -230,6 +230,7 @@ export default function PersonalLoanComparison({ loan, onEdit }: Props) {
                     value={input.upfrontFees}
                     onChange={(value) => update(id, { upfrontFees: value })}
                     min={0}
+                    kind="amount"
                     step={10}
                     prefix="€"
                     error={errorFor(offer, "upfrontFees")}
@@ -241,6 +242,7 @@ export default function PersonalLoanComparison({ loan, onEdit }: Props) {
                     onChange={(value) => update(id, { monthlyFees: value })}
                     min={0}
                     max={LOAN.maxMonthlyFees}
+                    kind="amount"
                     step={1}
                     prefix="€"
                     error={errorFor(offer, "monthlyFees")}

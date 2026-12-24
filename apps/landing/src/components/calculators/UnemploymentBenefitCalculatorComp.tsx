@@ -62,6 +62,7 @@ function UnemploymentBenefitCalculator() {
           value={input.grossMonthly}
           onChange={(value) => update("grossMonthly", value)}
           min={0}
+          kind="amount"
           max={l.grossMonthly}
           prefix="€"
           helpText={t(k("help.gross"))}

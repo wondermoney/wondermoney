@@ -59,6 +59,36 @@ it('allows corrected replacement but prevents appending a previously added sale'
   expect(apply.mock.calls[1][1]).toBe(true);
 });
 
+it.each(['1.500', '1,500', '1 500'])('applies a typed %s as 1500', async (typed) => {
+  const apply = setup();
+  await load(); review();
+  for (const name of [/Reviewed acquisition basis/, /Reviewed sale proceeds/, /Additional deductible sale costs/]) {
+    fireEvent.change(screen.getByRole('spinbutton', { name }), { target: { value: typed } });
+  }
+  expect(applyButton().hasAttribute('disabled')).toBe(true); // editing invalidates confirmation
+  fireEvent.click(screen.getByRole('checkbox', { name: /I verified/ }));
+  fireEvent.click(applyButton());
+  expect(apply.mock.calls[0][0][0]).toMatchObject({ acquisition: 1500, realisation: 1500, expenses: 1500 });
+});
+
+it.each(['', '-', '-1'])('holds a row back while an amount is %j', async (typed) => {
+  setup(); await load();
+  fireEvent.change(screen.getByRole('spinbutton', { name: /Reviewed sale proceeds/ }), { target: { value: typed } });
+  review();
+  expect(applyButton().hasAttribute('disabled')).toBe(true);
+});
+
+it('imports amounts to the cent, and leaving a field untouched keeps the confirmation', async () => {
+  const apply = setup();
+  await load({ ...report, sales: [{ ...report.sales[0], costBasis: 400.125, proceeds: 595.3333333 }] });
+  const basis = screen.getByRole('spinbutton', { name: /Reviewed acquisition basis/ }) as HTMLInputElement;
+  expect(basis.value).toBe('400.13');
+  review();
+  fireEvent.focus(basis); fireEvent.blur(basis);
+  fireEvent.click(applyButton());
+  expect(apply.mock.calls[0][0][0]).toMatchObject({ acquisition: 400.13, realisation: 595.33 });
+});
+
 it('requires reconciliation for missing currencies and omitted fees, and allows exclusion', async () => {
   const apply = setup();
   await load({ ...report, sales: [{ ...report.sales[0], currencyCode: null, feeConversionIncomplete: true, holdingPeriodStart: null }] });

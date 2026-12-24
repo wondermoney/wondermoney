@@ -5,10 +5,20 @@ import {
   formatNumericInput,
   isNumericDraft,
   parseNumericInput,
+  roundAmount,
   sanitizeNumericInput,
   separatorOf,
   stepNumericValue,
 } from "@/lib/calculators/numericInput";
+
+/**
+ * What a number field holds, which decides how it reads one separator followed by exactly three
+ * digits ("1.500"):
+ * - `amount`: money. 1500.
+ * - `whole`: a quantity counted in whole units that can pass a thousand (km, kWh, cm³, a year). 1500.
+ * - `decimal`: a rate, a percentage, a price per unit, or a quantity with decimals. 1.5.
+ */
+export type NumericInputKind = "amount" | "whole" | "decimal";
 
 type Props = Omit<
   InputProps,
@@ -19,7 +29,10 @@ type Props = Omit<
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  /** How far the arrow keys move; it has no say in how the text is read. */
   step?: number;
+  /** `decimal` unless stated: every money field states `amount` (`amountFields.test.tsx`). */
+  kind?: NumericInputKind;
 };
 
 /**
@@ -29,8 +42,10 @@ type Props = Omit<
  *
  * It is a text input rather than type="number", so a comma works as the decimal separator and
  * no browser rewrites a partial entry; the arrow keys still step by `step` within min and max.
- * With a whole-number `step` the field reads "1,500" and "1.500" as 1500; with a fractional
- * one (a rate) they stay decimals (`parseNumericInput`).
+ * `kind` says what the field holds, and so whether "1,500" and "1.500" are 1500 or 1.5
+ * (`parseNumericInput`). Where they are 1500, the field writes at most two decimals, so what it
+ * shows never reads as another number: leaving it rounds a longer entry to the cent, for the
+ * parent too.
  *
  * It draws the shared `Input`, so `prefix`, `suffix` and `wrapperClassName` work as there, and
  * sets the figure in Geist Mono.
@@ -49,19 +64,21 @@ export default function NumericInput({
   min,
   max,
   step = 1,
+  kind = "decimal",
   onBlur,
   onKeyDown,
   className,
   ...rest
 }: Props) {
-  const parseOptions = { grouping: Number.isInteger(step) };
-  const [text, setText] = useState(() => formatNumericInput(value));
+  const grouping = kind !== "decimal";
+  const toShown = (next: number) => (grouping ? roundAmount(next) : next);
+  const [text, setText] = useState(() => formatNumericInput(toShown(value)));
   // The number `text` stands for. When `value` moves away from it, the parent changed the
   // value itself and the field shows the new one.
   const [shown, setShown] = useState(value);
   if (!Object.is(value, shown)) {
     setShown(value);
-    setText(formatNumericInput(value, separatorOf(text)));
+    setText(formatNumericInput(toShown(value), separatorOf(text)));
   }
 
   const show = (nextText: string, nextValue: number) => {
@@ -77,7 +94,7 @@ export default function NumericInput({
     // Leave browser and system shortcuts (Cmd+Up, Alt+Down) alone.
     if (event.metaKey || event.altKey || event.ctrlKey) return;
     event.preventDefault();
-    const next = stepNumericValue(shown, event.key === "ArrowUp" ? 1 : -1, { min, max, step });
+    const next = toShown(stepNumericValue(shown, event.key === "ArrowUp" ? 1 : -1, { min, max, step }));
     show(formatNumericInput(next, separatorOf(text)), next);
   };
 
@@ -102,13 +119,14 @@ export default function NumericInput({
         const deletion = isDeletion(text, typed);
         const nextText = deletion ? typed : sanitizeNumericInput(typed);
         if (!deletion && !isNumericDraft(nextText)) return;
-        show(nextText, parseNumericInput(nextText, parseOptions));
+        show(nextText, parseNumericInput(nextText, { grouping }));
       }}
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
         // Tidy what was left behind ("3." to "3", "-" to empty), keeping the visitor's
         // decimal mark.
-        setText(formatNumericInput(shown, separatorOf(text)));
+        const tidied = toShown(shown);
+        show(formatNumericInput(tidied, separatorOf(text)), tidied);
         onBlur?.(event);
       }}
     />

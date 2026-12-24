@@ -139,6 +139,7 @@ function GoldPrice() {
             onChange={(value) => update("offer", value)}
             min={0}
             max={GOLD_LIMITS.offer}
+            kind="amount"
             step={1}
             suffix="€"
             helpText={t(k("help.offer"))}
