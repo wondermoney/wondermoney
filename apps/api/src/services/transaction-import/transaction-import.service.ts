@@ -1111,7 +1111,7 @@ export class TransactionImportService {
       byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row]);
     }
     for (const [accountKey, accountRows] of byAccount) {
-      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows);
+      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows, { sameOnly: !autoCommit });
       let context = contexts.get(accountKey);
       if (!context) {
         // A fresh context per chunk: a merchant created in a chunk that rolled back does not exist.
@@ -1126,7 +1126,7 @@ export class TransactionImportService {
       for (const row of accountRows) {
         const normalized = row.normalized!;
         const shared = resettled.get(row.transactionImportRowKey);
-        const storedSince = shared && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') && (shared.same || autoCommit) ? shared.matched : null;
+        const storedSince = shared && shared.matched !== keyOf(row.matchedTransactionKey, 'transactionKey') ? shared.matched : null;
         const nowStored = shared ? storedSince : stored.get(normalized.externalId);
         const arrived = unmatched(row) ? (nowStored ?? undefined) : undefined;
         if (arrived !== undefined) {
@@ -1162,7 +1162,7 @@ export class TransactionImportService {
    * review matched it to, since each accounts for one. The account is locked first, so two imports settle and write one after the other.
    * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`.
    */
-  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[]): Promise<Map<number, SharedIdOutcome>> {
+  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], options: { sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
     const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
     if (ids.length === 0) return new Map();
     await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
@@ -1179,7 +1179,7 @@ export class TransactionImportService {
         normalized: row.normalized!,
         reviewed: matched === null ? undefined : { matched, status: row.status === ROW_STATUS.POSSIBLE_DUPLICATE ? 'possible_duplicate' as const : 'duplicate' as const },
       };
-    }));
+    }), options);
     for (const row of rows) {
       const outcome = settled.get(row.transactionImportRowKey);
       if (row.normalized && outcome) row.normalized = { ...row.normalized, externalId: outcome.externalId };

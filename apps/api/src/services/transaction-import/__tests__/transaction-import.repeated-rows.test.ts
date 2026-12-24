@@ -318,6 +318,28 @@ describe('rows of a bank statement with the same date and amount', () => {
     expect(await texts()).toEqual(['CAFE CENTRAL', 'PADARIA DO BAIRRO']);
   });
 
+  describe.each([['one by one', 1], ['in one chunk', undefined]])('rows written %s after someone typed other payments of that amount for the day', (_how, chunkSize) => {
+    it.each([
+      ['one', [BAKERY, KIOSK], ['skipped', 'imported']],
+      ['two', [BAKERY, KIOSK, CAFE], ['skipped', 'imported', 'imported']],
+    ] as [string, Line[], string[]][])('stores every row the review showed as new, with %s typed since', async (_count, lines, expected) => {
+      const ctx = setup(chunkSize);
+      const stored = await importedByOlderVersion(ctx, BAKERY);
+      const session = await ctx.stage(lines);
+      expect((await session.view()).rows.items.map((row) => row.status)).toEqual(['duplicate', ...lines.slice(1).map(() => 'new')]);
+      for (const _new of lines.slice(1)) {
+        const typed = await addTransaction(db.em(), household, { amount: -1.2, date: stored.transactionDate!, status: 'BOOKED' });
+        await db.em().nativeUpdate(Transaction, { transactionKey: typed.transactionKey }, { description: 'Mercearia', internalTransactionId: stored.internalTransactionId });
+      }
+
+      await ctx.commit(session.id);
+      expect((await session.view()).rows.items.map((row) => row.status)).toEqual(expected);
+      expect(await live()).toHaveLength(1 + 2 * (lines.length - 1));
+      // Each has an id of its own, so the file adds nothing the next time.
+      expect(await ctx.statuses(lines)).toEqual(lines.map(() => 'duplicate'));
+    });
+  });
+
   it('looks only at the account the file goes to', async () => {
     const ctx = setup();
     await ctx.importAll([CAFE, BAKERY]);

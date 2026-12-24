@@ -30,16 +30,16 @@ import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-dupl
  * the first of its kind is stored as it always was, else its own.
  *
  * The commit settles the rows again. What the review matched stays matched, whatever has been
- * written since, and only a transaction stored after the review can match a row the review did not
- * match, or be the very row the review only took for a possible duplicate.
+ * written since. Beyond that, once a person has reviewed the rows, only 1 counts (`sameOnly`): a
+ * transaction stored after the review that is the same payment. One that merely may be it matches
+ * nothing. So a row either has a match the review did not show, and is not written, or has an id
+ * that is free (or the review's `duplicate`, which is stored without a unique id).
  */
 
 export interface SharedIdOutcome {
-  /** The id the row is stored under, or was. */
+  /** The matched transaction's id for a `duplicate`, else one no live transaction of the account holds. */
   externalId: string;
   matched: null | number;
-  /** The match is the same payment by description, or by date and amount (1 above). */
-  same: boolean;
   status: 'duplicate' | 'new' | 'possible_duplicate';
 }
 
@@ -58,7 +58,7 @@ type IdentifiedRow = SharedIdRow & { identity: transactionImport.SharedImportIde
 const LOOKUP_BATCH = 500;
 
 /** Each row's outcome by its `key`. `rows` are in the file's order; those with no shared id are left out. */
-export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[]): Promise<Map<number, SharedIdOutcome>> {
+export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const groups = new Map<string, IdentifiedRow[]>();
   for (const row of rows) {
     const identity = row.normalized.sharedIdentity;
@@ -83,18 +83,18 @@ export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKe
       const id = sharedIdOf.get(holder.id) ?? holder.id.split(csv.OWN_ID_SEPARATOR, 1)[0]!;
       holders.set(id, [...(holders.get(id) ?? []), holder]);
     }
-    for (const group of batch) for (const [key, outcome] of settleGroup(group, holders.get(group[0]!.identity.id) ?? [])) outcomes.set(key, outcome);
+    for (const group of batch) for (const [key, outcome] of settleGroup(group, holders.get(group[0]!.identity.id) ?? [], options.sameOnly === true)) outcomes.set(key, outcome);
   }
   return outcomes;
 }
 
-function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[]): Map<number, SharedIdOutcome> {
+function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly: boolean): Map<number, SharedIdOutcome> {
   const outcomes = new Map<number, SharedIdOutcome>();
   const written = new Set(group.flatMap((row) => row.importedAs ?? []));
   let open = holders.filter(({ transaction }) => !written.has(transaction.transactionKey));
   let left = group.filter((row) => row.importedAs === undefined);
-  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate', same = false) => {
-    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, same, status });
+  const pair = (row: IdentifiedRow, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate') => {
+    outcomes.set(row.key, { externalId: holder.id, matched: holder.transaction.transactionKey, status });
     open = open.filter((other) => other !== holder);
     left = left.filter((other) => other !== row);
   };
@@ -111,9 +111,10 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[]): Map<num
   for (const holder of open) {
     const same = left.filter((row) => agreement(row, holder) === 'same');
     const row = same.find(({ identity }) => identity.ownId === holder.id) ?? same[0];
-    if (row) pair(row, holder, 'duplicate', true);
+    if (row) pair(row, holder, 'duplicate');
   }
   pairReviewed('possible_duplicate');
+  if (sameOnly) open = [];
   const undescribed = open.filter((holder) => left.some((row) => agreement(row, holder) === 'undescribed'));
   const accountForAll = left.length <= undescribed.length;
   for (const holder of undescribed) {
@@ -135,7 +136,7 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[]): Map<num
     const { id, ownId } = row.identity;
     const externalId = [id, ownId, ...group.filter((other) => textOf(other) === textOf(row)).map((other) => other.identity.ownId)].find((candidate) => !taken.has(candidate)) ?? ownId;
     taken.add(externalId);
-    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, same: false, status: outcome?.status ?? 'new' });
+    outcomes.set(row.key, { externalId, matched: outcome?.matched ?? null, status: outcome?.status ?? 'new' });
   }
   return outcomes;
 }
