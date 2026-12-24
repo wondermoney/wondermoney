@@ -434,13 +434,6 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
 /** How often an edit starts over because its row was linked to a loan while it waited for a lock. */
 const MAX_EDIT_RESTARTS = 3;
 
-/** The row was linked to a loan after its loans were locked: the edit must roll back and lock again. */
-class LoanLinkedMeanwhileError extends Error {}
-
-/**
- * {@link applyTransactionUpdate} in a transaction of its own that holds the row's loans, account
- * and row. Locking comes before any write, so an edit that starts over has done nothing yet.
- */
 interface AmountEdit {
   amount: number;
   /** Worked out from an estimated rate, so a better one for the day works it out again. */
@@ -448,6 +441,13 @@ interface AmountEdit {
   raisesOriginal: boolean;
 }
 
+/** The row was linked to a loan after its loans were locked: the edit must roll back and lock again. */
+class LoanLinkedMeanwhileError extends Error {}
+
+/**
+ * {@link applyTransactionUpdate} in a transaction of its own that holds the row's loans, account
+ * and row. Locking comes before any write, so an edit that starts over has done nothing yet.
+ */
 async function applyLockedTransactionUpdate(transaction: Transaction, body: Parameters<typeof applyTransactionUpdate>[1], context: AuthedContext) {
   for (let restarts = 0; restarts <= MAX_EDIT_RESTARTS; restarts += 1) {
     try {

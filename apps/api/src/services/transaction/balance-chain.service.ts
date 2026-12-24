@@ -234,9 +234,14 @@ function countsAsBankRow(row: ChainRow): boolean {
     || row.enableBankingTransactionId != null || row.bankMerchantName != null || (row.nordigenInternalTransactionId?.startsWith(`${SIMPLEFIN_ID_PREFIX}:`) ?? false);
 }
 
-/** Waiting for an amount in the account's currency, and counting in neither balance meanwhile. */
+/**
+ * Waiting for an amount in the account's currency, and counting in neither balance meanwhile. A
+ * manual row says so by its rate alone ({@link NOT_COUNTED}), whatever its status; a bank's row,
+ * which stays as sent, by having no converted amount. `CHAIN_AMOUNT_SQL` (`balance-series.service.ts`)
+ * says the same: change the two together.
+ */
 function countsNothing(row: ChainRow): boolean {
-  return awaitsAccountAmount(row) && (row.settlementExchangeRate === NOT_COUNTED || countsAsBankRow(row));
+  return isForeignToAccount(row) && (row.settlementExchangeRate === NOT_COUNTED || (row.fxStatus === FxStatus.MISSING && countsAsBankRow(row)));
 }
 
 /**

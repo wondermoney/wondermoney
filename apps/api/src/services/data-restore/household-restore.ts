@@ -9,9 +9,10 @@ import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
 import { FxStatus } from '@entity/Transaction';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
+import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
-import { type ChainRow, isSettledStatusName, openingFromTail } from '@service/transaction/balance-chain.service';
+import { type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
@@ -354,6 +355,7 @@ class HouseholdRestore {
     await this.portfolioTransactions();
     await this.priceOverrides();
     const fxOverridePairs = await this.exchangeRateOverrides();
+    await this.estimatedAmounts();
     await this.watchlist();
 
     const others = this.rows.members.filter((member) => member.id !== this.parsed.manifest.exportedBy.memberId);
@@ -994,7 +996,7 @@ class HouseholdRestore {
     const values = list.map((row, index) => {
       const own = row.accountId !== null && accountCurrency.get(row.accountId) === this.memberCurrency;
       const foreign = row.settlementCurrency !== null && row.userCurrency !== null && row.settlementCurrency !== row.userCurrency;
-      // Nor in its account's currency: it had no rate, and still counts in no balance.
+      // Nor in its account's currency: it had no rate. At a rate of 0 it counts in no balance.
       const foreignToAccount = row.settlementCurrency !== null && row.accountId !== null && accountCurrency.get(row.accountId) !== row.settlementCurrency;
       return {
         account_key: this.accounts.get(row.accountId),
@@ -1014,7 +1016,7 @@ class HouseholdRestore {
         description_edited_by_user: row.descriptionEditedByUser,
         edited_settlement_amount: row.editedSettlementAmount,
         // A row with no amount in the member's currency is left for the FX job to convert.
-        fx_status: row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign || foreignToAccount ? 'missing' : null),
+        fx_status: foreignToAccount && row.settlementExchangeRate !== null && Number(row.settlementExchangeRate) === NOT_COUNTED ? 'missing' : row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign || foreignToAccount ? 'missing' : null),
         hidden: row.hidden,
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),
@@ -1053,6 +1055,31 @@ class HouseholdRestore {
         where t.transaction_key = v.k and t.tenant_key = ${this.target.tenantKey}`.execute(this.db);
     }
     this.count('transactions', list.length);
+  }
+
+  /**
+   * The export does not say which amounts in the account's currency were worked out at an estimated
+   * rate. Mark the ones this server's rates, and the household's own just restored, show to be: the
+   * last day that had the rate stored with the amount is too old for the transaction's. Without
+   * those rates the amount stands, as one a person stated does.
+   */
+  private async estimatedAmounts(): Promise<void> {
+    const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
+    const keys = this.rows.transactions.flatMap((row) => (Number(row.settlementExchangeRate ?? 0) > 0 && !row.bankSynced && row.bankMerchantName == null && row.editedSettlementAmount === null
+      && row.accountId !== null && accountCurrency.get(row.accountId) === row.settlementCurrency && row.originalCurrency !== null && row.originalCurrency !== row.settlementCurrency
+      ? [this.transactions.get(row.id)!] : []));
+    for (let index = 0; index < keys.length; index += BATCH) {
+      await sql`
+        update "transaction" t set fx_status = ${FxStatus.PROVISIONAL}
+        where t.transaction_key = any(${keys.slice(index, index + BATCH)}) and t.tenant_key = ${this.target.tenantKey} and t.fx_status is distinct from ${FxStatus.MISSING}
+          and abs(t.original_amount * t.settlement_exchange_rate - coalesce(t.unedited_settlement_amount, t.settlement_amount)) <= abs(t.original_amount) * 0.00000001 + 0.0001
+          and (select max(known.date) from (
+            select r.date, r.rate, r.from_currency_key, r.to_currency_key from exchange_rate r
+            union all
+            select o.date, o.rate, o.from_currency_key, o.to_currency_key from exchange_rate_override o where o.tenant_key = ${this.target.tenantKey} and o.deleted_at is null
+          ) known where known.from_currency_key = t.original_currency_key and known.to_currency_key = t.settlement_currency_key
+            and known.date <= t.transaction_date and round(known.rate, 8) = t.settlement_exchange_rate) < t.transaction_date - make_interval(days => ${FX_STALE_AFTER_DAYS})`.execute(this.db);
+    }
   }
 
   private async transactionSplits(): Promise<void> {

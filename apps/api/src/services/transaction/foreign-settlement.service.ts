@@ -31,7 +31,7 @@ import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
-import { TransactionImportRow } from '@entity/TransactionImportRow';
+import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { convertWithStatus, FX_STALE_AFTER_DAYS, type RateScope, rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
@@ -197,10 +197,13 @@ async function settleAgain(em: EntityManager, row: Transaction, next: Settlement
  * or corrected stands. `workedOut` is {@link isWorkedOut} for the row before its date changed.
  */
 export async function resettleForDate(em: EntityManager, row: Transaction, account: Account, date: Date, workedOut: boolean, scope: RateScope): Promise<void> {
+  const known = { amount: row.appuserSettlementAmount, rate: row.appuserCurrencyExchangeRate };
   if (isForeignToAccount(row) && (await canBeRestated(em, row))) {
     // What it was converted to was for the day it had.
-    if (holdsConversion(row)) row.fxStatus = FxStatus.PROVISIONAL;
-    await settleInAccountCurrency(em, row, account.currencyKey, scope);
+    const converted = holdsConversion(row);
+    const owned = converted || row.settlementExchangeRate === NOT_COUNTED;
+    if (converted) row.fxStatus = FxStatus.PROVISIONAL;
+    if (!(await settleInAccountCurrency(em, row, account.currencyKey, scope)) && owned) await keepOwnersAmount(em, row, date, known, scope);
     return;
   }
   if (workedOut && row.originalCurrencyKey && row.settlementCurrencyKey && row.settlementExchangeRate) {
@@ -210,8 +213,40 @@ export async function resettleForDate(em: EntityManager, row: Transaction, accou
       return;
     }
   }
+  // Left in its own currency, a row that counts in no balance still waits for its account's.
+  if (isForeignToAccount(row) && row.settlementExchangeRate === NOT_COUNTED) {
+    await keepOwnersAmount(em, row, date, known, scope);
+    return;
+  }
   await convertForOwner(em, row, date, scope);
   row.fxStatus = onEstimate(row.fxStatus, workedOut);
+}
+
+/** How {@link restateForeignRows} runs. */
+export interface RestateOptions {
+  /** The member editing, for the audit; a system pass has none. */
+  actorAppuserKey?: number;
+  /** When balances in the owner's currency are valued. Defaults to now. */
+  now?: Date;
+  /**
+   * Which rows to settle: `all` in another currency or estimated; those a new rate may settle
+   * (`waiting`: with no converted amount, or estimated), which leaves a row it cannot settle as it is;
+   * or one in another currency (`transactionKey`), at `stated` when the person says what the
+   * account was charged.
+   */
+  rows: 'all' | 'waiting' | { stated?: number; transactionKey: number };
+  /** The audit's source. */
+  source: string;
+}
+
+/** The owner's amount of a row still waiting for its account's, when it was `known`: converted at `date`, or as it was with no rate. */
+async function keepOwnersAmount(em: EntityManager, row: Transaction, date: Date, known: { amount?: null | number; rate?: number }, scope: RateScope): Promise<void> {
+  if (known.amount != null) await convertForOwner(em, row, date, scope);
+  if (known.amount == null || row.appuserSettlementAmount == null) {
+    row.appuserSettlementAmount = known.amount;
+    row.appuserCurrencyExchangeRate = known.rate;
+  }
+  row.fxStatus = FxStatus.MISSING;
 }
 
 /**
@@ -234,22 +269,6 @@ async function rowsToLeave(em: EntityManager, rows: Transaction[]): Promise<Set<
 }
 
 /** Whether a stored row in another currency may be put in its account's (see {@link rowsToLeave}). */
-export interface RestateOptions {
-  /** The member editing, for the audit; a system pass has none. */
-  actorAppuserKey?: number;
-  /** When balances in the owner's currency are valued. Defaults to now. */
-  now?: Date;
-  /**
-   * Which rows to settle: `all` in another currency or estimated; those a new rate may settle
-   * (`waiting`: with no converted amount, or estimated), which leaves a row it cannot settle as it is;
-   * or one in another currency (`transactionKey`), at `stated` when the person says what the
-   * account was charged.
-   */
-  rows: 'all' | 'waiting' | { stated?: number; transactionKey: number };
-  /** The audit's source. */
-  source: string;
-}
-
 export async function canBeRestated(em: EntityManager, row: Transaction): Promise<boolean> {
   return !(await rowsToLeave(em, [row])).has(row.transactionKey);
 }
@@ -345,7 +364,7 @@ async function improveEstimate(em: EntityManager, row: Transaction, scope: RateS
   return 'settled';
 }
 
-/** The chain's tail as the account's balance, in its owner's currency too. */
+/** The amounts of a row that settling changes, for the audit. */
 function amountsOf(row: Transaction) {
   return {
     appuserSettlementAmount: row.appuserSettlementAmount ?? null,
@@ -373,6 +392,7 @@ async function auditAmounts(em: EntityManager, account: Account, row: Transactio
   }, { flush: false });
 }
 
+/** The chain's tail as the account's balance, in its owner's currency too. */
 async function setBalance(em: EntityManager, account: Account, tail: { appuserCurrencyBalance: null | number; balance: number }, now: Date, scope: RateScope): Promise<void> {
   account.balance = tail.balance;
   const owner = account.accountOwnerAppuserKey?.currencyKey;
@@ -388,22 +408,83 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
 
 /**
  * The rows an import counted backwards from the account's balance (`account-csv-balance-recalculation.service.ts`):
- * nothing already in the account was dated on or before them. An account the import itself created
- * opened at zero with a balance added up from the file, so nobody stated it and none of its rows are.
+ * nothing already in the account was dated on or before them. A row typed or sent by a bank before
+ * the import always was; so was another import's ({@link importsOf}). An account the import itself
+ * created opened at zero with a balance added up from the file, so nobody stated that balance, and
+ * none of that import's rows count. Where the evidence is short, the opening balance is the one kept.
  */
 async function countedBackwards(em: EntityManager, account: Account, rows: Transaction[]): Promise<Set<number>> {
-  const imported = rows.filter((row) => row.descriptionDirty != null || row.nordigenInternalTransactionId != null);
-  if (imported.length === 0) return new Set();
   // Deleted rows too: they were there when the import ran.
-  const others = await em.find(Transaction, { accountKey: account, transactionDate: { $ne: null } }, { fields: ['transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' } });
-  const staged = await em.find(TransactionImportRow, { importedTransactionKey: { transactionKey: { $in: others.map((row) => row.transactionKey) } } }, { fields: ['importedTransactionKey', 'transactionImportSessionKey.createdAt', 'transactionImportSessionKey.transactionImportSessionKey'], filters: false, populate: ['transactionImportSessionKey'] });
-  const sessions = new Map(staged.flatMap((row) => (row.importedTransactionKey ? [[row.importedTransactionKey.transactionKey, row.transactionImportSessionKey] as const] : [])));
-  const backwards = imported.filter((row) => {
-    const session = sessions.get(row.transactionKey);
-    if (session && session.createdAt < account.createdAt) return false;
-    return !others.some((other) => other.transactionKey < row.transactionKey
-      && other.transactionDate! <= row.transactionDate!
-      && sessions.get(other.transactionKey)?.transactionImportSessionKey !== session?.transactionImportSessionKey);
+  const others = await em.find(Transaction, { accountKey: account, transactionDate: { $ne: null } }, {
+    fields: ['accountKey', 'createdAt', 'descriptionDirty', 'enableBankingTransactionId', 'nordigenInternalTransactionId', 'transactionDate', 'transactionKey'], filters: false, orderBy: { transactionKey: 'asc' },
+  });
+  const imports = await importsOf(em, account, others.filter((row) => isImported(row)));
+  const backwards = rows.filter((row) => {
+    const own = imports.get(row.transactionKey);
+    if (!own || own.createdAccount) return false;
+    return !others.some((other) => other.transactionKey < row.transactionKey && other.transactionDate! <= row.transactionDate! && imports.get(other.transactionKey)?.id !== own.id);
   });
   return new Set(backwards.map((row) => row.transactionKey));
+}
+
+function isImported(row: Pick<Transaction, 'accountKey' | 'descriptionDirty' | 'enableBankingTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
+  return (row.descriptionDirty != null || row.nordigenInternalTransactionId != null) && !isBankSyncedTransaction(row);
+}
+
+/** Rows no session accounts for, stored further apart than this, came from different imports. */
+const IMPORT_GAP_MS = 5000;
+
+interface ImportOrigin {
+  /** The import created the account, so its balance is the file's and it opened at zero. */
+  createdAccount: boolean;
+  id: string;
+}
+
+/**
+ * Which import each of an account's imported `rows` came from, by what lasts: the import's session,
+ * whose summary outlives its staged rows, was open when the row was stored. Rows no session accounts
+ * for (restored ones, and those from before sessions) are told apart by when they were stored, one
+ * import writing its rows in one go.
+ */
+async function importsOf(em: EntityManager, account: Account, rows: Pick<Transaction, 'createdAt' | 'transactionKey'>[]): Promise<Map<number, ImportOrigin>> {
+  const found = rows.length === 0 ? [] : await em.find(TransactionImportSession, {
+    $or: [{ committedAt: { $ne: null } }, { status: TransactionImportSessionStatus.IMPORTING }], tenantKey: account.tenantKey,
+  }, { fields: ['accountKey', 'accountMapping', 'committedAt', 'createdAt', 'transactionImportSessionKey'], filters: false });
+  const endOf = (session: { committedAt?: Date }) => session.committedAt?.getTime() ?? Number.POSITIVE_INFINITY;
+  const sessions = found
+    .filter((session) => session.accountKey?.accountKey === account.accountKey || Object.values(session.accountMapping ?? {}).includes(account.accountKey))
+    .sort((a, b) => endOf(a) - endOf(b));
+
+  const origins = new Map<number, ImportOrigin>();
+  const opened = opensWithImport(account);
+  let bursts = 0;
+  let fromSession = false;
+  let last = Number.NEGATIVE_INFINITY;
+  for (const row of [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    const storedAt = row.createdAt.getTime();
+    const session = sessions.find((candidate) => candidate.createdAt.getTime() <= storedAt && storedAt <= endOf(candidate));
+    if (session) {
+      fromSession = true;
+      origins.set(row.transactionKey, { createdAccount: opened !== 'no' && session.createdAt < account.createdAt, id: `session ${session.transactionImportSessionKey}` });
+      continue;
+    }
+    if (storedAt - last > IMPORT_GAP_MS) bursts += 1;
+    last = storedAt;
+    // Only the first import into an account can have created it.
+    origins.set(row.transactionKey, { createdAccount: opened === 'yes' && bursts === 1 && !fromSession, id: `burst ${bursts}` });
+  }
+  return origins;
+}
+
+/**
+ * Whether an import may have created the account, by its own dates: an import dates the opening
+ * balance and then creates the account, while a person's account is created and then given its
+ * balance. Where both have one time (accounts from before opening balances were stored do too), an
+ * opening balance of zero is taken for an import's.
+ */
+function opensWithImport(account: Account): 'no' | 'unclear' | 'yes' {
+  const dated = account.openingBalanceDate?.getTime();
+  const created = account.createdAt.getTime();
+  if (dated === undefined || dated > created) return 'no';
+  return dated < created || account.openingBalance === 0 ? 'yes' : 'unclear';
 }

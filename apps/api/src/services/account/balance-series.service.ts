@@ -322,9 +322,9 @@ function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
  * account counted unconverted before (`NOT_COUNTED`), whose amount here is not known.
  */
 const CHAIN_AMOUNT_SQL = sql.raw(
-  `case when t.fx_status = 'missing' and t.settlement_currency_key <> member_account.currency_key and (t.settlement_exchange_rate = ${NOT_COUNTED}
-      or num_nonnulls(member_account.bank_connection_key, member_account.enable_banking_connection_key, member_account.nordigen_requisition_key, t.enable_banking_transaction_id, t.bank_merchant_name) > 0
-      or t.nordigen_internal_transaction_id like '${SIMPLEFIN_ID_PREFIX}:%') then 0
+  `case when t.settlement_currency_key <> member_account.currency_key and (t.settlement_exchange_rate = ${NOT_COUNTED} or t.fx_status = 'missing' and (
+      num_nonnulls(member_account.bank_connection_key, member_account.enable_banking_connection_key, member_account.nordigen_requisition_key, t.enable_banking_transaction_id, t.bank_merchant_name) > 0
+      or t.nordigen_internal_transaction_id like '${SIMPLEFIN_ID_PREFIX}:%')) then 0
     when member_account.account_owner_appuser_key is null then t.settlement_amount else coalesce(t.appuser_settlement_amount, case when t.fx_status is null then t.settlement_amount end) end`,
 );
 
