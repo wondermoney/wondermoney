@@ -6,6 +6,7 @@ import {
   zLocaleNumber,
   zOptionalLocaleNumber,
 } from "@/lib/utils/number";
+import { enteredTransactionDate } from "@/lib/utils/transaction-date";
 
 /** Where the form's amounts get their currency codes: it holds only ids. */
 export interface TransactionFormCurrencies {
@@ -163,16 +164,20 @@ export const withChargedAmount = (
       };
 
 /**
+ * The date is sent so it counts on the chosen day (`enteredTransactionDate`).
+ *
  * The merchant picker stores either an existing merchant's key or a
  * `[NewMerchant]-<name>` placeholder; the API takes the key as a number and
  * creates a new merchant from `transactionMerchantName` when it is absent.
  */
 export const toTransactionRequest = ({
   chargedAmount: _chargedAmount,
+  transactionDate,
   transactionMerchantId,
   ...values
 }: TransactionFormValues) => ({
   ...values,
+  transactionDate: enteredTransactionDate(transactionDate),
   transactionMerchantId:
     transactionMerchantId &&
     !transactionMerchantId.startsWith(NEW_TRANSACTION_MERCHANT_PREFIX)
