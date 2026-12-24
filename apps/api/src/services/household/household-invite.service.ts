@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { EntityManager } from '@mikro-orm/core';
+import { type EntityManager, LockMode } from '@mikro-orm/core';
 import { renderHouseholdInviteEmail } from '@wondermoney/react-email';
 
 import { householdMaxMembers } from '@config/household';
@@ -162,18 +162,19 @@ export async function getInviteForValidation(em: EntityManager, token: string): 
 /**
  * Send an invite again, with a new link and another seven days. One that still holds its seat keeps
  * it, even in a full household. One that expired gave its seat up, so it takes one again as a new
- * invite does: under the household's lock, and refused when there is none left.
+ * invite does: under the household's lock, and refused when there is none left. It becomes the
+ * invite of whoever resent it: the join page names them, and it ends with their place in the household.
  */
 export async function resendHouseholdInvite(em: EntityManager, inviter: Appuser, tenant: Tenant, householdInviteKey: number): Promise<HouseholdInvite> {
   const invite = await em.transactional(async (tx) => {
     const locked = await lockTenant(tx, tenant.tenantKey);
-    // Read under the lock: the invite may have been accepted or revoked while the request waited.
     const resent = await loadInviteForTenant(tx, locked, householdInviteKey, await roleUnderLock(tx, locked, inviter), RESENDABLE);
     const pending = await pendingInvitesOf(tx, locked);
     if (!pending.some((other) => other.householdInviteKey === resent.householdInviteKey)) {
       const invitee = await tx.getRepository(Appuser).getUserByEmail(resent.emailAddress);
       await assertSeatFor(tx, locked, resent.emailAddress, invitee, pending);
     }
+    resent.inviterAppuserKey = inviter;
     resent.status = HouseholdInviteStatus.PENDING;
     resent.token = generateToken();
     resent.expiresAt = new Date(Date.now() + INVITE_TTL_MS);
@@ -185,9 +186,12 @@ export async function resendHouseholdInvite(em: EntityManager, inviter: Appuser,
 }
 
 export async function revokeHouseholdInvite(em: EntityManager, tenant: Tenant, actorRole: HouseholdRole | undefined, householdInviteKey: number): Promise<void> {
-  const invite = await loadInviteForTenant(em, tenant, householdInviteKey, actorRole, [HouseholdInviteStatus.PENDING]);
-  invite.status = HouseholdInviteStatus.REVOKED;
-  await em.persist(invite).flush();
+  await em.transactional(async (tx) => {
+    const locked = await lockTenant(tx, tenant.tenantKey);
+    const invite = await loadInviteForTenant(tx, locked, householdInviteKey, actorRole, [HouseholdInviteStatus.PENDING]);
+    invite.status = HouseholdInviteStatus.REVOKED;
+    await tx.flush();
+  });
 }
 
 /**
@@ -211,8 +215,13 @@ function inviterLabel(inviter: Appuser): string {
   return inviter.firstName?.trim() || inviter.emailAddress;
 }
 
+/**
+ * The invite, locked until the transaction ends and read as it is now: it may have been accepted,
+ * revoked or marked expired while the request waited. Call under `lockTenant`: the household is
+ * always locked before its invites.
+ */
 async function loadInviteForTenant(em: EntityManager, tenant: Tenant, householdInviteKey: number, actorRole: HouseholdRole | undefined, statuses: HouseholdInviteStatus[]): Promise<HouseholdInvite> {
-  const invite = await em.getRepository(HouseholdInvite).findOne({ deletedAt: null, householdInviteKey, tenantKey: tenant }, { refresh: true });
+  const invite = await em.getRepository(HouseholdInvite).findOne({ deletedAt: null, householdInviteKey, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!invite) throw new NotFoundError('Invite not found');
   if (!householdCan(actorRole, { kind: 'manageInvite', role: invite.role })) {
     throw new ForbiddenError('You can only manage invites for roles below yours.', ERROR_CODE.HOUSEHOLD_ROLE_REQUIRED);
@@ -222,8 +231,9 @@ async function loadInviteForTenant(em: EntityManager, tenant: Tenant, householdI
 }
 
 /**
- * Mark a lapsed invite expired, unless it was resent, or revoked, since it was read: the condition
- * is checked again by the update, so opening an old link never ends the invite that replaced it.
+ * Mark a lapsed invite expired, unless it was resent, or revoked, since it was read. The update
+ * waits for a resend under way and checks the condition again, and a resend locks the invite before
+ * reading it, so opening an old link never ends the invite that replaced it.
  */
 async function markExpired(em: EntityManager, invite: HouseholdInvite): Promise<void> {
   await em.nativeUpdate(

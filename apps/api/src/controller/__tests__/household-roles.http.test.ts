@@ -223,6 +223,22 @@ describe('household roles', () => {
       expect(await seatsHeld()).toBe(5);
     });
 
+    it('makes the invite the one of whoever resent it, and ends it when they leave', async () => {
+      await db.em().nativeUpdate(Appuser, { appuserKey: admin.appuserKey }, { firstName: 'Bea' });
+      const byAdmin = await addInvite(MEMBER);
+      expect((await resend(byAdmin, admin)).status).toBe(200);
+      expect((await getInviteForValidation(db.em(), (await stored(byAdmin)).token)).inviterName).toBe('Bea');
+
+      const byOwner = await addInvite(MEMBER);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: byOwner.householdInviteKey }, { inviterAppuserKey: getRef(db.em(), Appuser, admin.appuserKey) });
+      expect((await resend(byOwner)).status).toBe(200);
+
+      expect((await http.as(admin).delete(`/v1/household/members/${admin.appuserKey}`)).status).toBe(200);
+
+      expect((await stored(byAdmin)).status).toBe(HouseholdInviteStatus.REVOKED);
+      expect((await stored(byOwner)).status).toBe(HouseholdInviteStatus.PENDING);
+    });
+
     it('never gives one person two seats', async () => {
       const lapsed = await lapsedInvite(HouseholdInviteStatus.PENDING, 'twice@example.test');
       await addInvite(MEMBER, 'twice@example.test');

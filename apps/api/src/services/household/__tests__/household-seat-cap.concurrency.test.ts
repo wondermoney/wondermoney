@@ -16,7 +16,7 @@ import { Tenant } from '@entity/Tenant';
 import { getRef } from '@utils/em-helpers';
 import { ERROR_CODE } from '@utils/errors';
 
-import { consumeInvite, createHouseholdInvite, getInviteForValidation, resendHouseholdInvite } from '../household-invite.service';
+import { consumeInvite, createHouseholdInvite, getInviteForValidation, resendHouseholdInvite, revokeHouseholdInvite } from '../household-invite.service';
 import { lockTenant } from '../household-membership.service';
 
 /*
@@ -216,21 +216,81 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('the household seat cap under c
       expect(await seatsTaken(household)).toBe(2);
     });
 
-    it('keeps a resent invite good when its old link is opened at the same moment', async () => {
+    const reload = (key: number) => db.em().findOneOrFail(HouseholdInvite, { householdInviteKey: key });
+    const revoke = async (em: EntityManager, household: Household, key: number) =>
+      revokeHouseholdInvite(em, await em.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey }), HouseholdRole.OWNER, key);
+    /** Opens an invite's link, which marks a lapsed one expired and refuses it. */
+    const openLink = (em: EntityManager, token: string) => getInviteForValidation(em, token).then(() => 'valid', () => 'refused');
+
+    /**
+     * `second` starts once `first` has written but not committed, and `first` commits when `second`
+     * waits for it (or has finished without waiting): what `second` read first may be out of date.
+     */
+    async function overlapping(first: (tx: EntityManager) => Promise<unknown>, second: () => Promise<unknown>) {
+      let settled = false;
+      let running: Promise<PromiseSettledResult<unknown>[]> | undefined;
+      await db.em().transactional(async (tx) => {
+        await first(tx);
+        running = Promise.allSettled([second().finally(() => { settled = true; })]);
+        await vi.waitFor(async () => { expect(settled || await lockWaiters() > 0).toBe(true); }, { interval: 10, timeout: 5000 });
+      });
+      const [result] = await running!;
+      return result!;
+    }
+
+    it('sends a link that works when the old one is marked expired just before', async () => {
       const household = await seedHousehold(db.em());
       const key = await lapsedInvite(household, 'one@example.test');
-      const { token } = await db.em().findOneOrFail(HouseholdInvite, { householdInviteKey: key });
+      const { token } = await reload(key);
 
-      let opened: Promise<unknown> | undefined;
-      await db.em().transactional(async (tx) => {
-        await tx.nativeUpdate(HouseholdInvite, { householdInviteKey: key }, { expiresAt: new Date(Date.now() + DAY_MS), token: 'renewed' });
-        // Reads the lapsed invite, then waits to mark it expired until the resend has committed.
-        opened = getInviteForValidation(db.em(), token).catch((error: unknown) => error);
-        await vi.waitFor(async () => { expect(await lockWaiters()).toBe(1); }, { interval: 10, timeout: 5000 });
-      });
+      const resent = await overlapping((tx) => openLink(tx, token), () => resend(household, key));
 
-      expect(await opened).toMatchObject({ status: 400 });
-      expect((await getInviteForValidation(db.em(), 'renewed')).email).toBe('one@example.test');
+      expect(resent.status).toBe('fulfilled');
+      expect((await getInviteForValidation(db.em(), (await reload(key)).token)).email).toBe('one@example.test');
+    });
+
+    it('sends a link that works when the old one is opened just after', async () => {
+      const household = await seedHousehold(db.em());
+      const key = await lapsedInvite(household, 'one@example.test');
+      const { token } = await reload(key);
+      const { owner, tenant } = await asOwner(household);
+
+      const opened = await overlapping((tx) => resendHouseholdInvite(tx, owner, tenant, key), () => openLink(db.em(), token));
+
+      expect(opened).toMatchObject({ value: 'refused' });
+      expect((await getInviteForValidation(db.em(), (await reload(key)).token)).email).toBe('one@example.test');
+    });
+
+    it('refuses to resend an invite revoked just before, and leaves one revoked just after revoked', async () => {
+      const household = await seedHousehold(db.em());
+      const before = await invite(household, 'one@example.test');
+      const { token } = await reload(before);
+
+      expect(await overlapping((tx) => revoke(tx, household, before), () => resend(household, before))).toMatchObject({ reason: { status: 409 }, status: 'rejected' });
+      expect(await reload(before)).toMatchObject({ status: HouseholdInviteStatus.REVOKED, token });
+
+      const after = await invite(household, 'two@example.test');
+      const { owner, tenant } = await asOwner(household);
+      expect((await overlapping((tx) => resendHouseholdInvite(tx, owner, tenant, after), () => revoke(db.em(), household, after))).status).toBe('fulfilled');
+      expect((await reload(after)).status).toBe(HouseholdInviteStatus.REVOKED);
+    });
+
+    it('refuses to revoke an invite accepted just before, and to accept one revoked just before', async () => {
+      const household = await seedHousehold(db.em());
+      const accepted = await invite(household, 'one@example.test');
+      const user = await newUser(household, 'one@example.test');
+      const revoked = await overlapping(
+        async (tx) => consumeInvite(tx, await tx.findOneOrFail(HouseholdInvite, { householdInviteKey: accepted }, { populate: ['tenantKey'] }), await tx.findOneOrFail(Appuser, { appuserKey: user })),
+        () => revoke(db.em(), household, accepted),
+      );
+      expect(revoked).toMatchObject({ reason: { message: 'This invite is no longer pending', status: 409 }, status: 'rejected' });
+      expect((await reload(accepted)).status).toBe(HouseholdInviteStatus.ACCEPTED);
+
+      const ended = await invite(household, 'two@example.test');
+      const other = await newUser(household, 'two@example.test');
+      expect((await overlapping((tx) => revoke(tx, household, ended), () => accept(ended, other))).status).toBe('rejected');
+      expect((await reload(ended)).status).toBe(HouseholdInviteStatus.REVOKED);
+      expect(await activeMembers(household)).toBe(2);
     });
   });
 });
