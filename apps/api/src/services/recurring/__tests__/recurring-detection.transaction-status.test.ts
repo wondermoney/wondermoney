@@ -136,6 +136,28 @@ describe('recurring detection and transaction status', () => {
       await expect(calendar(household, april)).resolves.toEqual([['2026-04-05', 'paid']]);
     });
 
+    it.each([13, 6])('keep paying a bill charged every %i days, whichever is hidden', async (interval) => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const merchant = await addMerchant(em, household, 'Cleaner');
+      const keys: number[] = [];
+      for (let ago = 9; ago >= 0; ago -= 1) {
+        const date = new Date(Date.UTC(2026, 3, 18, 12) - ago * interval * 86_400_000);
+        keys.push((await addTransaction(em, household, { amount: -10, date, merchant, status: 'BOOKED' })).transactionKey);
+      }
+      await detect(household);
+      const lost: number[] = [];
+      for (const key of keys) {
+        await em.nativeUpdate(Transaction, { transactionKey: key }, { hidden: true });
+        await detect(household);
+        if (await db.em().count(RecurringOccurrence, {}, { filters: false }) !== keys.length) lost.push(key);
+        await em.nativeUpdate(Transaction, { transactionKey: key }, { hidden: false }, { filters: false });
+        await detect(household);
+      }
+
+      expect(lost).toEqual([]);
+    });
+
     it('add nothing to a dismissed bill, and find no new one', async () => {
       const household = await confirmedBill(['2026-04-05'], RecurringSeriesStatus.dismissed);
       await expect(db.em().count(RecurringOccurrence, {}, { filters: false })).resolves.toBe(3);

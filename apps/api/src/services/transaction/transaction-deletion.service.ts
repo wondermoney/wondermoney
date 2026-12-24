@@ -126,9 +126,10 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const deleted: number[] = [];
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
-    const now = new Date();
     const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
     await lockTransactionRows(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
+    // After the locks: a goal archived while this waited was archived before the deletion.
+    const now = new Date();
     const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     for (const accountKey of accountKeys) {
       const keys = byAccount.get(accountKey) ?? [];

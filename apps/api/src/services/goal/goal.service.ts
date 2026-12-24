@@ -532,7 +532,6 @@ export class GoalService {
     return goal;
   }
 
-  /** The goal as it is once nobody else is changing it, held for the rest of the database transaction. */
   private async findTransaction(transactionKey: number, input: GoalContext, em: EntityManager = this.em, lockMode?: LockMode): Promise<Transaction> {
     // `select-in` loads the status in its own query: a joined populate would put the row lock on
     // the nullable side of an outer join, which Postgres rejects.
@@ -549,6 +548,7 @@ export class GoalService {
     return fundings.filter((funding) => !funding.reversedAt).reduce((sum, funding) => sum.plus(funding.amount), new Big(0));
   }
 
+  /** The goal as it is once nobody else is changing it, held for the rest of the database transaction. */
   private async lockGoal(em: EntityManager, input: GoalContext & { goalKey: number }, populate: string[] = []): Promise<Goal> {
     await lockGoals(em, input.tenantKey, [input.goalKey]);
     return this.findGoal(input.goalKey, input, populate, em, true);

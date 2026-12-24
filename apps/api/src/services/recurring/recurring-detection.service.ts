@@ -13,7 +13,7 @@ import { excludeExpired } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 import { big, roundMoney, toNumber } from '@utils/money';
 
-import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
+import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate, shortestGapDays } from './recurring-detection.utils';
 import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from './recurring-next-date';
 import { expectedDateSettledBy } from './recurring-schedule';
 import { loadPaidRecurringOccurrences } from './recurring-schedule.service';
@@ -50,6 +50,17 @@ interface AmountCurrencyResolution {
 
 interface BuildRecurringCandidatesOptions {
   referenceDate?: Date;
+}
+
+interface HiddenPayment extends SettledPayment {
+  charge: Transaction;
+  link?: RecurringOccurrence;
+}
+
+/** A payment and the expected date it settles, when it is near one. */
+interface SettledPayment {
+  paidOn: Date;
+  settledDate?: number;
 }
 
 interface TransactionLike {
@@ -292,7 +303,7 @@ function addPayment(em: EntityManager, series: RecurringSeries, transaction: Tra
  * Link each hidden charge to the known bill it pays, as a charge hidden after it was linked already
  * is: hiding changes what lists and reports show, not what was paid. A charge near none of the
  * bill's expected dates is left alone. So is the hidden copy of a payment kept twice, one that
- * settles a date another payment does; a visible payment that comes later takes its place.
+ * settles the date another payment does, sooner than the bill repeats; a visible payment that comes later takes its place.
  */
 async function linkHiddenPayments(em: EntityManager, tenantKey: number, charges: Transaction[], referenceDate: Date): Promise<void> {
   const chargesByGroup = Map.groupBy(
@@ -315,23 +326,27 @@ async function linkHiddenPayments(em: EntityManager, tenantKey: number, charges:
   const payments = await loadPaidRecurringOccurrences(em, bills, { from: recurringLookbackStart(referenceDate), to: referenceDate });
   for (const series of bills) {
     const settles = (date: Date) => expectedDateSettledBy(series, date)?.getTime();
-    const settled = new Set(payments
+    // Two payments of a drifting bill can be nearest to one date: only a copy is also closer than the bill repeats.
+    const isCopyOf = (one: HiddenPayment, other: SettledPayment) =>
+      one.settledDate === other.settledDate && Math.round(Math.abs(one.paidOn.getTime() - other.paidOn.getTime()) / DAY_MS) < shortestGapDays(series.cadence);
+    const others: SettledPayment[] = payments
       .filter((payment) => payment.seriesKey === series.recurringSeriesKey && !linkOf.has(payment.transactionKey ?? undefined))
-      .map((payment) => settles(payment.date)));
-    const hidden = (chargesByGroup.get(groupOf(series)) ?? []).flatMap((charge) =>
+      .map((payment) => ({ paidOn: payment.date, settledDate: settles(payment.date) }));
+    const hidden = (chargesByGroup.get(groupOf(series)) ?? []).flatMap((charge): HiddenPayment[] =>
       charge.transactionDate ? [{ charge, link: linkOf.get(charge.transactionKey), paidOn: charge.transactionDate, settledDate: settles(charge.transactionDate) }] : []);
-    const kept = hidden.filter(({ link, settledDate }) => {
+    const kept = hidden.filter((payment) => {
+      const { link, settledDate } = payment;
       if (!link || link.deletedAt) return false;
-      if (link.matchStatus !== RecurringOccurrenceMatchStatus.matched || settledDate === undefined || !settled.has(settledDate)) return true;
+      if (link.matchStatus !== RecurringOccurrenceMatchStatus.matched || settledDate === undefined || !others.some((other) => isCopyOf(payment, other))) return true;
       // Not a soft delete: a bill holds one row per charge, and this one may pay it again.
       em.remove(link);
       return false;
     });
-    for (const { settledDate } of kept) settled.add(settledDate);
-    for (const { charge, link, paidOn, settledDate } of hidden) {
-      if (link || settledDate === undefined || settled.has(settledDate) || (series.firstSeenAt && paidOn < series.firstSeenAt)) continue;
-      addPayment(em, series, charge);
-      settled.add(settledDate);
+    others.push(...kept);
+    for (const payment of hidden) {
+      if (payment.link || payment.settledDate === undefined || others.some((other) => isCopyOf(payment, other)) || (series.firstSeenAt && payment.paidOn < series.firstSeenAt)) continue;
+      addPayment(em, series, payment.charge);
+      others.push(payment);
     }
   }
 }

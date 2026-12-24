@@ -15,7 +15,7 @@ import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
-import { Goal } from '@entity/Goal';
+import { Goal, GoalStatus } from '@entity/Goal';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
@@ -38,7 +38,7 @@ import { repairEnableBankingDuplicates } from '../enable-banking-duplicate-repai
 import { TransactionAuditService } from '../transaction-audit.service';
 import { applyBulkTransactionChange } from '../transaction-bulk-update.service';
 import { deleteTransactions } from '../transaction-deletion.service';
-import { lockAccountsOf, lockTransactionRows } from '../transaction-lock';
+import { lockAccountsOf, lockGoals, lockTransactionRows } from '../transaction-lock';
 import { linkReimbursement, unlinkReimbursement } from '../transaction-reimbursement.service';
 import { removeTransactionSplits, setTransactionSplits } from '../transaction-split.service';
 import { retypeTransaction } from '../transaction-transfer.service';
@@ -467,6 +467,32 @@ describe.skipIf(!process.env['TEST_POSTGRES_URL'])('writers of the same transact
       expect(failed).toEqual([]);
       const { summary } = await new GoalService(db.em()).getGoal({ ...actorOf(household), goalKey });
       expect(summary.availableAmount).toBe(action === 'delete it' ? 2 : 0);
+    });
+
+    it('returns the money of a payment deleted while its goal was being archived, once that is restored', async () => {
+      const seeded = await seed();
+      const { em, household } = seeded;
+      const [paid] = await store(seeded, household.account, 1);
+      await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 100, balance: 100 });
+      const currencyKey = household.currency.currencyKey;
+      const { goalKey } = await new GoalService(db.em()).createGoal({ ...actorOf(household), currencyKey, name: 'Trip', targetAmount: 100 });
+      await new GoalService(db.em()).assignMoneyToGoal({ ...actorOf(household), amount: 1, currencyKey, goalKey });
+      await new GoalService(db.em()).fundTransactionFromGoal({ ...actorOf(household), amount: 1, goalKey, transactionKey: paid! });
+
+      const archiving = db.em();
+      await archiving.begin();
+      await lockGoals(archiving, household.tenant.tenantKey, [goalKey]);
+      const deletion = removeRows(household, [paid!]);
+      await waiting(1);
+      await pause(20);
+      await archiving.nativeUpdate(Goal, { goalKey }, { archivedAt: new Date(), status: GoalStatus.ARCHIVED });
+      await archiving.commit();
+      await deletion;
+
+      const available = async () => (await new GoalService(db.em()).getGoal({ ...actorOf(household), goalKey })).summary.availableAmount;
+      await expect(available()).resolves.toBe(0);
+      await new GoalService(db.em()).restoreGoal({ ...actorOf(household), goalKey });
+      await expect(available()).resolves.toBe(1);
     });
 
     it('clears a transfer destination the member cannot see', async () => {
