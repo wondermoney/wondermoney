@@ -87,3 +87,36 @@ export function budgetYearViewMonth(
   const current = budgetMonthOf(periodStartDay, today);
   return year === current.year ? current.month : today.getMonth() + 1;
 }
+
+/** Where `today` falls in a budget period. */
+export interface BudgetPace {
+  /** Days still to go, today included. */
+  daysLeft: number;
+  /** How much of the period has gone, today included (0 to 1). */
+  passed: number;
+  today: Date;
+}
+
+const DAY = 86_400_000;
+
+/**
+ * How far into `period` today is, or null when it is not in it: a past or a
+ * future month has no "today". Days are UTC days, as the API counts them.
+ */
+export function budgetPace(
+  period: BudgetPeriod | undefined,
+  today: Date = new Date(),
+): BudgetPace | null {
+  if (!period) return null;
+  const first = Date.parse(`${period.firstDay}T00:00:00Z`);
+  const last = Date.parse(`${period.lastDay}T00:00:00Z`);
+  const now = Date.UTC(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    today.getUTCDate(),
+  );
+  if (!(first <= now && now <= last)) return null;
+  const days = Math.round((last - first) / DAY) + 1;
+  const gone = Math.round((now - first) / DAY) + 1;
+  return { daysLeft: days - gone + 1, passed: gone / days, today: new Date(now) };
+}

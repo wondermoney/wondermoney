@@ -71,10 +71,9 @@ test("a budget's progress is its spending against plan plus carry", () => {
 });
 
 const barTransform = () =>
-  (
-    document.querySelector('[data-slot="progress-indicator"]') ??
-    document.querySelector('[role="progressbar"] > *, [aria-hidden="true"] > *')
-  )?.getAttribute("style") ?? "";
+  document
+    .querySelector('[role="progressbar"] > *')
+    ?.getAttribute("style") ?? "";
 
 /** The over-budget words, when anyone can see them. */
 const visibleOverBudget = () =>

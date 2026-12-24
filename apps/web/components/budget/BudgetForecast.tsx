@@ -52,7 +52,7 @@ export default function BudgetForecast({ budgetKey }: { budgetKey: number }) {
             <Button
               key={option}
               size="xs"
-              variant={option === months ? "default" : "outline"}
+              variant={option === months ? "secondary" : "ghost"}
               aria-pressed={option === months}
               onClick={() => setMonths(option)}
             >

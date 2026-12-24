@@ -14,9 +14,9 @@ import BudgetAccountSelectModal from "@/components/budget/BudgetAccountSelectMod
 import { PersonalBudgetLabel } from "@/components/budget/PersonalBudgetLabel";
 import { BudgetsMonthlyViewOnboarding } from "@/components/onboarding/BudgetsMonthlyViewOnboarding";
 import { BudgetsYearlyViewOnboarding } from "@/components/onboarding/BudgetsYearlyViewOnboarding";
+import { Link } from "@/components/ui/Link";
 import { Spinner } from "@/components/ui/Spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text } from "@/components/ui/Typography";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
@@ -175,29 +175,39 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
       {!budgetData || isLoadingBudget ? (
         <Spinner />
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-end">
-            <div className="flex flex-col justify-center gap-2">
-              <div className="flex items-center gap-2">
-                <h1 className="text-foreground text-base font-medium">
-                  {budgetData.budget.name}
-                </h1>
-                <PersonalBudgetLabel
-                  budget={budgetData.budget}
-                  variant="badge"
-                />
-                {params.month === undefined ? (
-                  <BudgetsYearlyViewOnboarding />
-                ) : (
-                  <BudgetsMonthlyViewOnboarding />
-                )}
-              </div>
-              {budgetData.budget.description && (
-                <Text className="text-muted-foreground">
-                  {budgetData.budget.description}
-                </Text>
+        <div className="flex flex-col gap-6">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Link
+                href="/budgets"
+                className="text-muted-foreground text-base font-normal"
+              >
+                {t("navigation.budgets")}
+              </Link>
+              <span aria-hidden="true" className="text-muted-foreground">
+                /
+              </span>
+              <h1 className="text-foreground text-base font-medium">
+                {budgetData.budget.name}
+              </h1>
+              <PersonalBudgetLabel budget={budgetData.budget} variant="badge" />
+              {params.month === undefined ? (
+                <BudgetsYearlyViewOnboarding />
+              ) : (
+                <BudgetsMonthlyViewOnboarding />
               )}
             </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Tabs value={params.month !== undefined ? "month" : "year"}>
+                <TabsList aria-label={t("view-by")}>
+                  <TabsTrigger value="month" onClick={navigateToMonthView}>
+                    {t("month")}
+                  </TabsTrigger>
+                  <TabsTrigger value="year" onClick={navigateToYearView}>
+                    {t("year")}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             <BudgetAccountSelectModal
               isOpen={accountSelectModalIsOpen}
               isLoadingRequisition={isLoadingAccountsData}
@@ -209,6 +219,14 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
               onAddOfflineAccountClick={onAddOfflineAccountClick}
               onAccountsSelected={onAccountsSelected}
             />
+            </div>
+          </div>
+          {budgetData.budget.description ? (
+            <p className="text-muted-foreground max-w-prose text-sm">
+              {budgetData.budget.description}
+            </p>
+          ) : null}
+          {children}
             <AccountAddOfflineModal
               isOpen={accountAddOfflineModalIsOpen}
               closeModal={closeAccountAddOfflineModal}
@@ -219,21 +237,6 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
               setOpen={closeAccountAddSyncModal}
               page={pathname}
             />
-          </div>
-          <Tabs value={params.month !== undefined ? "month" : "year"}>
-            <Text variant="smallText" className="text-muted-foreground mr-2">
-              {t("view-by")}:
-            </Text>
-            <TabsList>
-              <TabsTrigger value="month" onClick={navigateToMonthView}>
-                {t("month")}
-              </TabsTrigger>
-              <TabsTrigger value="year" onClick={navigateToYearView}>
-                {t("year")}
-              </TabsTrigger>
-            </TabsList>
-            {children}
-          </Tabs>
         </div>
       )}
     </>

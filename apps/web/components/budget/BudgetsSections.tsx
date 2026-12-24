@@ -1,49 +1,70 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { format } from "date-fns";
+import { useLocale, useTranslations } from "next-intl";
 
-import { SectionHeader } from "@/components/layout/SectionHeader";
-import { Card } from "@/components/ui/card";
+import GoalsBudgetSection from "@/components/goals/GoalsBudgetSection";
+import { Section, SectionRow } from "@/components/ui/RuledSection";
 import type { BudgetFull } from "@/lib/api/budget/useBudgetsFull";
+import { budgetsTotals } from "@/lib/budget/overview";
 import { groupBudgetsByVisibility } from "@/lib/budget/visibility";
+import { getDateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
+import { BudgetLead } from "./BudgetLead";
+import { BudgetsNearLimit } from "./BudgetsNearLimit";
 import BudgetsTable from "./BudgetsTable";
 
 /**
- * The budgets list. With household and personal budgets both present they
- * are two sections, household first; with one kind there is nothing to tell
- * apart, so it stays the one "Budgets" section. `actions` (the create button)
- * sits on the first section only.
+ * The budgets overview: the month's figures where the budgets can be added up,
+ * the budgets, the lines to watch and the goals. With household and personal
+ * budgets both present they are two sections, household first; with one kind
+ * there is nothing to tell apart, so it stays the one list.
  */
-export function BudgetsSections({
-  budgets,
-  actions,
-}: {
-  budgets: BudgetFull[];
-  actions?: ReactNode;
-}) {
+export function BudgetsSections({ budgets }: { budgets: BudgetFull[] }) {
   const t = useTranslations();
+  const locale = useLocale();
   const groups = groupBudgetsByVisibility(budgets);
-  const isGrouped = groups.length > 1;
+  const totals = budgetsTotals(budgets);
+  const [first] = budgets;
+  const monthName = first
+    ? format(new Date(first.year, first.month - 1, 1), "LLLL", {
+        locale: getDateFnsLocale(locale),
+      })
+    : "";
 
   return (
-    <div className="flex flex-col gap-8">
-      {groups.map((group, index) => (
-        <section key={group.visibility} className="flex flex-col gap-2">
-          <SectionHeader
-            title={
-              isGrouped
-                ? t(`budgetVisibility.${group.visibility}-budgets`)
-                : t("budgets")
-            }
-            actions={index === 0 ? actions : undefined}
-          />
-          <Card className="border-none">
-            <BudgetsTable budgets={group.budgets} />
-          </Card>
-        </section>
+    <>
+      {first && totals ? (
+        <BudgetLead
+          name={monthName}
+          {...totals}
+          period={first.period}
+          currency={first.currencyCode}
+        >
+          {budgets.some((budget) => budget.rolloverComplete === false) ? (
+            <p role="note" className="text-muted-foreground text-sm">
+              {t("budgetPage.rollover-incomplete-month")}
+            </p>
+          ) : null}
+        </BudgetLead>
+      ) : null}
+      {groups.map((group) => (
+        <Section
+          key={group.visibility}
+          id={`${group.visibility}-budgets-heading`}
+          title={
+            groups.length > 1
+              ? t(`budgetVisibility.${group.visibility}-budgets`)
+              : t("budgetPage.your-budgets")
+          }
+        >
+          <BudgetsTable budgets={group.budgets} />
+        </Section>
       ))}
-    </div>
+      <SectionRow>
+        <BudgetsNearLimit budgets={budgets} monthName={monthName} />
+        <GoalsBudgetSection />
+      </SectionRow>
+    </>
   );
 }
