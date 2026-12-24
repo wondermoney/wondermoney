@@ -83,6 +83,8 @@ export const ERROR_CODE = {
   ACCOUNT_OWNERSHIP_INVALID: 'account_ownership_invalid',
   /** Changing whether a manual asset is private, by the member who does not own it (403). */
   MANUAL_ASSET_OWNER_REQUIRED: 'manual_asset_owner_required',
+  /** Confirming or rejecting a scanned receipt that already has its transaction (409). Nothing is left to do. */
+  RECEIPT_ALREADY_CONFIRMED: 'receipt_already_confirmed',
   /** Deleting the only valuation of a manual asset (409). An asset keeps one; delete the asset instead. */
   MANUAL_ASSET_LAST_VALUATION: 'manual_asset_last_valuation',
   /**

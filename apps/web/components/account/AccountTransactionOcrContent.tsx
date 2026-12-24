@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/Label";
 import { Text } from "@/components/ui/Typography";
 import useCreateTransactionOcr, {
   OCR_UPLOAD_MAX_BYTES,
+  type TransactionOCRInfo,
 } from "@/lib/api/account/useCreateTransactionOcr";
 import {
   isAiAllowanceExhaustedError,
@@ -34,19 +35,12 @@ import { Checkbox } from "../ui/checkbox";
 import { FileUploader } from "../ui/FileUploader";
 import { Spinner } from "../ui/Spinner";
 
-export interface TransactionOcrData {
-  transactionDate?: Date;
-  originalAmount?: string;
-  originalCurrencyId?: string;
-  transactionMerchantName?: string;
-}
-
 interface AccountTransactionAddModalProps {
   termsAndConditionsAccept: boolean | undefined;
-  onOcrSubmitting: (submitting: boolean) => void;
+  /** Called when the receipt is read, even if this step has been closed by then. */
   onOcrComplete: (
     transactionOcrImportId: number,
-    transactionData: TransactionOcrData,
+    transactionInfo: TransactionOCRInfo,
   ) => void;
 }
 
@@ -63,7 +57,7 @@ type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 const AccountTransactionOcrContent: React.FC<
   AccountTransactionAddModalProps
-> = ({ termsAndConditionsAccept, onOcrSubmitting, onOcrComplete }) => {
+> = ({ termsAndConditionsAccept, onOcrComplete }) => {
   const t = useTranslations();
   const notifyIfRateLimited = useRateLimitToast();
   const formSchema = useMemo(() => createFormSchema(t), [t]);
@@ -78,7 +72,6 @@ const AccountTransactionOcrContent: React.FC<
   const {
     control,
     handleSubmit,
-    reset,
     setValue,
     formState: { errors },
   } = methods;
@@ -90,7 +83,6 @@ const AccountTransactionOcrContent: React.FC<
 
   const onSubmit = async (data: FormSchema) => {
     setIsSubmitLoading(true);
-    onOcrSubmitting(true);
 
     if (data.savePreferences) {
       localStorage.setItem(
@@ -101,35 +93,24 @@ const AccountTransactionOcrContent: React.FC<
       localStorage.removeItem("terms_and_conditions_accept");
     }
 
-    await createTransactionOcrMutation.mutateAsync(
-      { file: data.files[0] },
-      {
-        onSuccess: async (ocrData) => {
-          const { transactionOcrImportId, transactionInfo } = ocrData.data;
-          onOcrComplete(transactionOcrImportId, transactionInfo);
-
-          setIsSubmitLoading(false);
-          onOcrSubmitting(false);
-          reset();
-        },
-        onError: (error) => {
-          if (notifyIfRateLimited(error)) return;
-          setIsSubmitLoading(false);
-          onOcrSubmitting(false);
-          if (isEmailVerificationRequiredError(error)) {
-            setBlockedBy("verification");
-            return;
-          }
-          if (isAiAllowanceExhaustedError(error)) {
-            setBlockedBy("allowance");
-            return;
-          }
-          toast.error(t("toast-ocr-transaction-error"), {
-            duration: 9000,
-          });
-        },
-      },
-    );
+    try {
+      const { data: read } = await createTransactionOcrMutation.mutateAsync({
+        file: data.files[0],
+      });
+      onOcrComplete(read.transactionOcrImportId, read.transactionInfo);
+    } catch (error) {
+      setIsSubmitLoading(false);
+      if (notifyIfRateLimited(error)) return;
+      if (isEmailVerificationRequiredError(error)) {
+        setBlockedBy("verification");
+        return;
+      }
+      if (isAiAllowanceExhaustedError(error)) {
+        setBlockedBy("allowance");
+        return;
+      }
+      toast.error(t("toast-ocr-transaction-error"), { duration: 9000 });
+    }
   };
 
   if (isSubmitLoading) {

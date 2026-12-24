@@ -42,6 +42,8 @@ export function uploadTransactionOcr(file: File, apiClient = api) {
 
 const useCreateTransactionOcr = () => {
   return useMutation({
+    // Offline it fails at once: a paused request would be sent later, after the form is gone.
+    networkMode: "always",
     mutationFn: ({ file }: CreateTransactionOcrRequest) =>
       uploadTransactionOcr(file),
   });
