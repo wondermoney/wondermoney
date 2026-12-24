@@ -9,12 +9,14 @@ import type {
   DashboardSummary,
   PeriodReturns,
 } from "@/lib/api/portfolio/usePortfolioDashboard";
+import type { PortfolioMetrics } from "@/lib/api/portfolio/usePortfolioMetrics";
 import { normalizeFinancialLocale } from "@/lib/utils/formatCurrency";
 
 import enMessages from "../../messages/en/common.json";
 import esMessages from "../../messages/es/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import PortfolioDashboardSummary from "./PortfolioDashboardSummary";
+import PortfolioReturns from "./PortfolioReturns";
 
 beforeAll(() => {
   window.matchMedia ??= ((query: string) => ({
@@ -59,13 +61,21 @@ function renderSummary(
   value: DashboardSummary,
   locale = "en",
   messages: Record<string, unknown> = enMessages,
+  metrics?: PortfolioMetrics,
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
       <PortfolioDashboardSummary summary={value} />
+      <PortfolioReturns
+        summary={value}
+        metrics={metrics}
+        periodLabel="1 year"
+      />
     </NextIntlClientProvider>,
   );
 }
+
+const copy = enMessages["portfolio-overview"];
 
 /** The `dd` of the figure whose label is `name`. */
 function figure(name: string) {
@@ -79,56 +89,32 @@ function figure(name: string) {
 }
 
 for (const { locale, messages } of locales) {
-  test(`both period returns are shown with their one-line explanations in ${locale}`, () => {
+  test(`both period returns are signed percentages in ${locale}'s format, each with its explanation`, () => {
     renderSummary(
       { ...summary, periodReturns: periodReturns() },
       locale,
       messages,
     );
-
-    assert.ok(
-      figure(messages["time-weighted-return"]).textContent?.includes(
-        messages["time-weighted-return-description"],
-      ),
-    );
-    assert.ok(
-      figure(messages["money-weighted-return"]).textContent?.includes(
-        messages["money-weighted-return-description"],
-      ),
-    );
-  });
-
-  test(`the time-weighted figure is a signed percentage in ${locale}'s format`, () => {
-    renderSummary(
-      { ...summary, periodReturns: periodReturns() },
-      locale,
-      messages,
-    );
-
-    const expected = new Intl.NumberFormat(normalizeFinancialLocale(locale), {
+    const copy = messages["portfolio-overview"];
+    const percent = new Intl.NumberFormat(normalizeFinancialLocale(locale), {
       style: "percent",
       maximumFractionDigits: 2,
-      signDisplay: "always",
-    }).format(0.105);
-    // The animated figure renders in a declarative shadow root, out of the
-    // queryable tree; its accessible label is the formatted value.
-    const label = figure(messages["time-weighted-return"]).innerHTML.match(
-      /aria-label="([^"]+)"/,
-    )?.[1];
-    assert.equal(label?.replaceAll("&nbsp;", "\u00a0"), expected);
+      signDisplay: "exceptZero",
+    });
+
+    for (const [name, value] of [
+      [copy["investments-returned"], 0.105],
+      [copy["your-money-returned"], -0.0225],
+    ] as const) {
+      assert.equal(figure(name).textContent, percent.format(value).replace("-", "−"));
+      assert.ok(
+        screen.getByRole("button", {
+          name: messages["metric-help-label"].replace("{metric}", name),
+        }),
+      );
+    }
   });
 }
-
-test("a gain and a loss carry an icon beside their colour", () => {
-  renderSummary({ ...summary, periodReturns: periodReturns() });
-
-  const gain = figure(enMessages["time-weighted-return"])
-    .previousElementSibling as HTMLElement;
-  const loss = figure(enMessages["money-weighted-return"])
-    .previousElementSibling as HTMLElement;
-  assert.ok(gain.querySelector(".text-success-text svg"));
-  assert.ok(loss.querySelector(".text-destructive-text svg"));
-});
 
 test("the money-weighted return says when it is a yearly rate", () => {
   renderSummary({
@@ -136,11 +122,11 @@ test("the money-weighted return says when it is a yearly rate", () => {
     periodReturns: periodReturns({ moneyWeightedAnnualized: true }),
   });
 
-  assert.ok(figure(enMessages["money-weighted-return-annualized"]));
+  assert.ok(figure(copy["your-money-returned-yearly"]));
   assert.equal(
     screen
       .getAllByRole("term")
-      .some((dt) => dt.textContent === enMessages["money-weighted-return"]),
+      .some((dt) => dt.textContent === copy["your-money-returned"]),
     false,
   );
 });
@@ -152,15 +138,63 @@ test("a return that cannot be measured reads as unavailable, not zero", () => {
   });
 
   for (const name of [
-    enMessages["time-weighted-return"],
-    enMessages["money-weighted-return"],
+    copy["investments-returned"],
+    copy["your-money-returned"],
   ]) {
-    assert.ok(
-      figure(name).textContent?.startsWith(
-        enMessages["portfolio-metric-unavailable"],
-      ),
+    assert.equal(
+      figure(name).textContent,
+      enMessages["portfolio-metric-unavailable"],
     );
   }
+});
+
+const metrics: PortfolioMetrics = {
+  annualYield: null,
+  assetAllocation: {},
+  currentValue: 1000,
+  maxDrawdown: 5.6,
+  riskLevel: "High",
+  sharpeRatio: null,
+  totalReturn: null,
+  volatility: 46.9,
+};
+
+test("the risk measures say what is missing, and a fall is negative", () => {
+  renderSummary(
+    { ...summary, periodReturns: periodReturns() },
+    "en",
+    enMessages,
+    metrics,
+  );
+
+  assert.match(figure(copy["largest-fall"]).textContent ?? "", /^[-−]5\.6%$/);
+  assert.equal(figure(enMessages.volatility).textContent, "46.9%");
+  assert.equal(figure(enMessages["risk-level"]).textContent, enMessages.high);
+  assert.ok(screen.getByText(copy["needs-a-year"]));
+  cleanup();
+
+  renderSummary(summary, "en", enMessages, {
+    ...metrics,
+    annualYield: 12,
+    maxDrawdown: null,
+    riskLevel: null,
+    sharpeRatio: 1.234,
+    volatility: null,
+  });
+  assert.equal(
+    figure(copy["largest-fall"]).textContent,
+    enMessages["portfolio-metric-drawdown-unavailable"],
+  );
+  assert.equal(
+    figure(enMessages.volatility).textContent,
+    enMessages["portfolio-metric-volatility-unavailable"],
+  );
+  assert.equal(
+    figure(enMessages["risk-level"]).textContent,
+    enMessages["portfolio-metric-risk-unavailable"],
+  );
+  assert.equal(figure(enMessages["sharpe-ratio"]).textContent, "1.23");
+  assert.equal(screen.queryByText(copy["needs-a-year"]), null);
 });
 
 test("days without a snapshot are noted, and only when there are some", () => {
@@ -177,12 +211,14 @@ test("days without a snapshot are noted, and only when there are some", () => {
   assert.equal(screen.queryByRole("note"), null);
 });
 
-test("without period returns from the API, neither figure is shown", () => {
+test("without period returns from the API, only the simple return is shown", () => {
   renderSummary(summary);
 
-  const names = screen.getAllByRole("term").map((dt) => dt.textContent);
+  assert.equal(figure(copy["investments-returned"]).textContent, "+3.2%");
   assert.equal(
-    names.some((name) => name?.startsWith(enMessages["time-weighted-return"])),
+    screen
+      .getAllByRole("term")
+      .some((dt) => dt.textContent?.startsWith(copy["your-money-returned"])),
     false,
   );
 });
@@ -203,11 +239,12 @@ for (const { locale, messages } of locales) {
       messages,
     );
 
+    const copy = messages["portfolio-overview"];
+    assert.ok(screen.getByText(copy["gain-unknown"]));
     for (const name of [
-      messages["total-gain-loss"],
-      messages["unrealized-gains"],
-      `1Y ${messages["return"]}`,
-      messages["time-weighted-return"],
+      copy.unrealized,
+      copy["investments-returned"],
+      copy["your-money-returned"],
     ]) {
       assert.ok(
         figure(name).textContent?.startsWith(
@@ -218,7 +255,7 @@ for (const { locale, messages } of locales) {
     }
     // Realized gains need no current price: still shown.
     assert.ok(
-      !figure(messages["realized-gains"]).textContent?.startsWith(
+      !figure(copy.realized).textContent?.startsWith(
         messages["portfolio-no-current-price"],
       ),
     );
@@ -237,11 +274,8 @@ test("a trade with no exchange rate makes the gains unknown and says which curre
     isComplete: true,
   });
 
-  for (const name of [
-    enMessages["total-gain-loss"],
-    enMessages["unrealized-gains"],
-    enMessages["realized-gains"],
-  ]) {
+  assert.ok(screen.getByText(copy["gain-unknown"]));
+  for (const name of [copy.unrealized, copy.realized]) {
     assert.ok(figure(name).textContent?.startsWith("—"), name);
   }
   assert.match(screen.getByRole("note").textContent ?? "", /GBP/);
@@ -260,9 +294,7 @@ test("whole figures carry no note", () => {
   });
 
   assert.equal(screen.queryByRole("note"), null);
-  assert.ok(
-    !figure(enMessages["total-gain-loss"]).textContent?.startsWith("—"),
-  );
+  assert.equal(screen.queryByText(copy["gain-unknown"]), null);
 });
 
 test("a missing rate hides only the part of the gains it reaches", () => {
@@ -287,9 +319,9 @@ test("a missing rate hides only the part of the gains it reaches", () => {
     unrealizedCompleteness: missing,
   });
   assert.ok(
-    figure(enMessages["unrealized-gains"]).textContent?.startsWith("—"),
+    figure(copy.unrealized).textContent?.startsWith("—"),
   );
-  assert.ok(!figure(enMessages["realized-gains"]).textContent?.startsWith("—"));
+  assert.ok(!figure(copy.realized).textContent?.startsWith("—"));
   cleanup();
 
   // Only a sale read an unconverted trade: the unrealized gain stays.
@@ -300,8 +332,8 @@ test("a missing rate hides only the part of the gains it reaches", () => {
     realizedCompleteness: missing,
     unrealizedCompleteness: whole,
   });
-  assert.ok(figure(enMessages["realized-gains"]).textContent?.startsWith("—"));
+  assert.ok(figure(copy.realized).textContent?.startsWith("—"));
   assert.ok(
-    !figure(enMessages["unrealized-gains"]).textContent?.startsWith("—"),
+    !figure(copy.unrealized).textContent?.startsWith("—"),
   );
 });
