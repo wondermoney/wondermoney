@@ -10,7 +10,7 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
 import { Rule } from '@entity/Rule';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
@@ -25,7 +25,7 @@ import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { chainAccountAmount, chainAppuserAmount, isBankLinkedAccount, isForeignToAccount, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
-import { isEstimated, onEstimate, restateForeignRows, settledByUs } from '@service/transaction/foreign-settlement.service';
+import { canBeRaised, isEstimated, onEstimate, restateForeignRows } from '@service/transaction/foreign-settlement.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
@@ -578,6 +578,8 @@ async function applyTransactionUpdate(
         lockedTransaction.appuserSettlementAmount = converted.amount;
         lockedTransaction.appuserCurrencyExchangeRate = converted.rate ?? undefined;
         lockedTransaction.fxStatus = waits ? FxStatus.MISSING : onEstimate(converted.fxStatus, estimated ?? false);
+        // The person's word, unless it is their part of an amount we worked out (`settleForAmountEdit`).
+        if (estimated === undefined && !isForeignToAccount(lockedTransaction)) lockedTransaction.settlementBasis = SettlementBasis.STATED;
         // Mirror the edit onto the chain's stored `settlementAmount` so the helper accumulates from
         // the new value (the chain is the source of truth for the running-balance recomputation;
         // `editedSettlementAmount` is just a flag for callers that care to distinguish edited rows).
@@ -736,7 +738,7 @@ async function settleForAmountEdit(em: EntityManager, { account, transaction }: 
   }
   if (!exceeds(input.amount)) return { amount: input.amount, raisesOriginal: false };
   const original = transaction.originalCurrencyKey?.currencyKey;
-  const correctable = (states && original !== undefined && original !== account.currencyKey.currencyKey) || (await settledByUs(em, transaction, rateScope(account.tenantKey)));
+  const correctable = (states && original !== undefined && original !== account.currencyKey.currencyKey) || (await canBeRaised(em, transaction, rateScope(account.tenantKey)));
   if (!correctable) throw refuse();
   return { amount: input.amount, raisesOriginal: true };
 }

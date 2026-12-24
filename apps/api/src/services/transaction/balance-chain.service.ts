@@ -134,7 +134,7 @@ export interface ChainEntityManager {
 }
 
 /** Whether the account's balance is in the user's own currency, so its two balances open alike. */
-function opensInUserCurrency(account: Account, rows: ChainRow[]): boolean {
+export function opensInUserCurrency(account: Account, rows: ChainRow[]): boolean {
   const accountCurrency = (account as Partial<Account>).currencyKey?.currencyKey;
   return rows.every((row) => row.appuserCurrencyKey != null && row.appuserCurrencyKey.currencyKey === (accountCurrency ?? row.settlementCurrencyKey?.currencyKey));
 }

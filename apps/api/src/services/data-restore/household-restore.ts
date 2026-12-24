@@ -1036,6 +1036,7 @@ class HouseholdRestore {
         processed: true,
         reviewed: row.reviewed,
         settlement_amount: row.settlementAmount,
+        settlement_basis: foreignToAccount ? null : restoredBasis(row),
         settlement_currency_key: this.currency(row.settlementCurrency),
         settlement_exchange_rate: row.settlementExchangeRate,
         statement_date_override: row.statementDateOverride ?? null,
@@ -1669,9 +1670,29 @@ function restoredFxStatus(row: DataRows['transactions'][number], { foreign, fore
   // What a row from a bank counts for stands: the restored account has no bank balance to hold it to.
   if ((row.bankSynced || row.bankMerchantName != null) && (foreign || row.fxStatus === 'provisional')) return 'exact';
   if (row.fxStatus !== 'provisional') return row.fxStatus;
-  const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
-  const atRate = rate !== null && rate > 0 && settled !== null && row.originalAmount !== null && row.originalCurrency !== null
-    && row.originalCurrency !== row.settlementCurrency && isAmountAtRate(Number(settled), Number(row.originalAmount), rate);
   // In another currency the owner's amount is a conversion of its own, which may be the estimate.
-  return foreign || atRate ? 'provisional' : 'exact';
+  if (foreign) return 'provisional';
+  const basis = restoredBasis(row);
+  const estimated = basis === null ? isAtItsRate(row) : basis === 'estimated';
+  return estimated ? 'provisional' : 'exact';
+}
+
+/** Whether the row's amount before any edit is what its stored rate makes of its original one. */
+function isAtItsRate(row: DataRows['transactions'][number]): boolean {
+  const rate = Number(row.settlementExchangeRate ?? 0);
+  const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
+  return rate > 0 && settled !== null && row.originalAmount !== null && row.originalCurrency !== null
+    && row.originalCurrency !== row.settlementCurrency && isAmountAtRate(Number(settled), Number(row.originalAmount), rate);
+}
+
+/**
+ * A transaction's `settlementBasis` as the export has it (1.22). An amount that is not its original at
+ * its rate was stated, whatever the file says, and so was one a bank sent. Null in an older export:
+ * the row is read from its rate and `fxStatus`.
+ */
+function restoredBasis(row: DataRows['transactions'][number]): 'estimated' | 'exact' | 'stated' | null {
+  if (row.settlementBasis === undefined || row.settlementAmount === null) return null;
+  if (row.bankSynced || row.bankMerchantName != null) return 'stated';
+  if (row.settlementBasis === null) return null;
+  return isAtItsRate(row) ? row.settlementBasis : 'stated';
 }
