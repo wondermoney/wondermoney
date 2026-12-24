@@ -76,6 +76,14 @@ export interface HoldingDisposal {
   transactionKey: number;
 }
 
+export interface HoldingOversell {
+  /** The sale's UTC day, `YYYY-MM-DD`. */
+  day: string;
+  financialAssetKey: number;
+  /** In today's units: adjusted for the splits after the sale. */
+  quantity: BigType;
+}
+
 export interface HoldingReplayResult {
   allBatches: HoldingBatch[];
   /** One per sale, in replay order (by date, then time, then transaction key). */
@@ -84,6 +92,8 @@ export interface HoldingReplayResult {
   /** Requested purchases whose costs remain in each open position, including AVERAGE pool history. */
   openCostSourceTransactionKeys: Map<string, Set<number>>;
   oversoldByPortfolioAsset: Map<string, number>;
+  /** What each sale sold beyond the open lots, in replay order. */
+  oversells: HoldingOversell[];
   realizedCostBasisByPortfolioAsset: Map<string, number>;
 }
 
@@ -341,6 +351,7 @@ export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioC
   const allBatches: HoldingBatch[] = [];
   const disposals: HoldingDisposal[] = [];
   const oversoldByPortfolioAsset = new Map<string, number>();
+  const oversells: HoldingOversell[] = [];
   const realizedCostBasisBigByPortfolioAsset = new Map<string, BigType>();
   // Running pooled position per `portfolio:asset`, only for AVERAGE portfolios.
   const averagePools = new Map<string, AveragePool>();
@@ -361,6 +372,9 @@ export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioC
       // falls by the same ratio.
       for (const pool of averagePools.values()) {
         if (pool.assetKey === item.financial_asset_key) pool.quantity = pool.quantity.times(big(ratio));
+      }
+      for (const oversell of oversells) {
+        if (oversell.financialAssetKey === item.financial_asset_key) oversell.quantity = oversell.quantity.times(big(ratio));
       }
       return;
     }
@@ -435,6 +449,7 @@ export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioC
     }
     if (sellRemaining > 1e-9) {
       oversoldByPortfolioAsset.set(assetKey, (oversoldByPortfolioAsset.get(assetKey) ?? 0) + sellRemaining);
+      oversells.push({ day: toDateKey(transaction.transaction_date), financialAssetKey: transaction.financial_asset_key, quantity: big(sellRemaining) });
     }
     if (isAverage) {
       const pool = averagePools.get(assetKey);
@@ -499,6 +514,7 @@ export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioC
       disposals,
       openBatches,
       openCostSourceTransactionKeys,
+      oversells,
       oversoldByPortfolioAsset,
       realizedCostBasisByPortfolioAsset: new Map(
         [...realizedCostBasisBigByPortfolioAsset].map(([key, value]) => [key, Number(value.toString())]),
@@ -507,6 +523,26 @@ export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioC
   };
 
   return { apply, result };
+}
+
+/**
+ * Whether `after` leaves a position more oversold than `before` at the end of any day: the whole
+ * dated series is compared, so a change that only moves an oversell to an earlier day counts. Both
+ * timelines are one asset's in one portfolio, with the same splits.
+ */
+export function isMoreOversold(before: HoldingTimelineItem[], after: HoldingTimelineItem[]): boolean {
+  const oversellsAfter = replayHoldingTimeline(after).oversells;
+  if (oversellsAfter.length === 0) return false;
+  const oversellsBefore = replayHoldingTimeline(before).oversells;
+  const oversoldBy = (oversells: HoldingOversell[], day: string) =>
+    oversells.reduce((sum, oversell) => (oversell.day <= day ? sum.plus(oversell.quantity) : sum), big(0));
+  // It only grows on the days of `after`'s own oversells, so no other day needs a look.
+  return [...new Set(oversellsAfter.map((oversell) => oversell.day))].some((day) => {
+    const was = oversoldBy(oversellsBefore, day);
+    // The replay keeps quantities as numbers, so a large one carries a rounding error of its size.
+    const tolerance = Math.max(1e-9, Number(was.toString()) * 1e-12);
+    return oversoldBy(oversellsAfter, day).minus(was).gt(big(tolerance));
+  });
 }
 
 /**

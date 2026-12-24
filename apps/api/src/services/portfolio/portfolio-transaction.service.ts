@@ -7,7 +7,6 @@ import { pick } from 'lodash-es';
 
 import { DI } from '@app/app';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
-import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { TENANT_FILTER, type TenantContext } from '@app/database/filters/tenant-filter';
 import type { Appuser } from '@entity/Appuser';
@@ -31,7 +30,7 @@ import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.ser
 import { resolveOrCreateFinancialAsset } from './financial-asset.service.js';
 import historicalAssetPriceBackfillClient, { type HistoricalAssetPriceBackfillItem, toYmd } from './historical-asset-price-backfill-client.js';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './portfolio-date-bounds.js';
-import { type HoldingTransactionTimelineItem, replayHoldingTimeline, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
+import { type HoldingTransactionTimelineItem, isMoreOversold, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
 import { encodePortfolioTransactionCursor, parsePortfolioTransactionCursor, portfolioTransactionCursorWhere } from './portfolio-transaction-cursor.js';
@@ -117,6 +116,16 @@ const TRADE_TYPE_NAMES: ReadonlySet<string | undefined> = new Set(['BUY', 'SELL'
 function isAllowedTransactionTypeChange(from: FinancialTransactionType | undefined, to: FinancialTransactionType): boolean {
   if (!from || from.financialTransactionTypeKey === to.financialTransactionTypeKey) return true;
   return TRADE_TYPE_NAMES.has(from.name) && TRADE_TYPE_NAMES.has(to.name);
+}
+
+/** The part of a trade the oversell check reads, copied so a later edit of the row leaves it alone. */
+function toQuantityValidationTransaction(transaction: FinancialTransaction): QuantityValidationTransaction {
+  return {
+    financialTransactionTypeKey: transaction.financialTransactionTypeKey,
+    quantity: transaction.quantity,
+    transactionDate: transaction.transactionDate,
+    transactionKey: transaction.transactionKey,
+  };
 }
 
 /** A trade starts no earlier than the first day a portfolio can hold anything on (`portfolio-date-bounds.ts`). */
@@ -293,17 +302,18 @@ class PortfolioTransactionService {
     await historicalAssetPriceBackfillClient.trigger({ items: [item], portfolioId }, { enqueue });
   }
 
-  private async validateTransactionTimelineDoesNotOversell(
+  /**
+   * Refuses a change to one trade (`before` null for a new one, `after` null for a deletion) that
+   * would leave its position more oversold, at any date, than it is. A position can be oversold
+   * already (a reverse split found later, an old import): the changes that correct it, or don't
+   * touch it, go through. The caller holds the portfolio's trade lock.
+   */
+  private async assertNotMoreOversold(
     entityManager: EntityManager,
     portfolioId: number,
     financialAsset: FinancialAsset,
-    proposedTransaction?: QuantityValidationTransaction,
-    excludedTransactionKey?: number,
+    { after, before }: { after: null | QuantityValidationTransaction; before: null | QuantityValidationTransaction },
   ): Promise<void> {
-    // The method does not change which quantities are available, but it is the same replay the
-    // holdings and gains use, so pass the portfolio's method rather than assuming FIFO.
-    const portfolio = await entityManager.findOne(Portfolio, { portfolioKey: portfolioId }, { fields: ['costBasisMethod'] });
-    const costBasisMethod = portfolio?.costBasisMethod ?? PortfolioCostBasisMethod.FIFO;
     // Every member's rows in the portfolio: the caller has already authorised the portfolio,
     // and a household portfolio's holdings are the sum of what both members recorded.
     const existingTransactions = await entityManager.find(
@@ -322,22 +332,13 @@ class PortfolioTransactionService {
       financialAssetKey: financialAsset,
     });
 
-    const timeline = existingTransactions
-      .filter((transaction) => transaction.transactionKey !== excludedTransactionKey)
-      .map((transaction) =>
-        transaction.transactionKey === proposedTransaction?.transactionKey ? proposedTransaction : transaction,
-      );
-
-    if (proposedTransaction && !timeline.some((transaction) => transaction.transactionKey === proposedTransaction.transactionKey)) {
-      timeline.push(proposedTransaction);
-    }
-
-    const replayResult = replayHoldingTimeline([
-      ...timeline.map((transaction) => this.toHoldingTimelineTransaction(transaction, portfolioId, financialAsset)),
+    const unchanged = existingTransactions.filter((transaction) => transaction.transactionKey !== before?.transactionKey);
+    const timelineWith = (changed: null | QuantityValidationTransaction) => [
+      ...(changed ? [...unchanged, changed] : unchanged).map((transaction) => this.toHoldingTimelineTransaction(transaction, portfolioId, financialAsset)),
       ...stockSplits.map((split) => this.toStockSplitTimelineItem(split, financialAsset.financialAssetKey)),
-    ], costBasisMethod);
+    ];
 
-    if (replayResult.oversoldByPortfolioAsset.has(`${portfolioId}:${financialAsset.financialAssetKey}`)) {
+    if (isMoreOversold(timelineWith(before), timelineWith(after))) {
       throw new BadRequestError(SELL_QUANTITY_EXCEEDS_HOLDINGS_MESSAGE);
     }
   }
@@ -611,10 +612,9 @@ class PortfolioTransactionService {
       await em.transactional(async (txEm) => {
         if (financialTransactionType.financialTransactionTypeKey === FINANCIAL_TRANSACTION_TYPES.SELL) {
           await this.lockPortfolioTrades(txEm, portfolioId);
-          await this.validateTransactionTimelineDoesNotOversell(txEm, portfolioId, financialAsset, {
-            financialTransactionTypeKey: financialTransactionType,
-            quantity: normalizedQuantity,
-            transactionDate,
+          await this.assertNotMoreOversold(txEm, portfolioId, financialAsset, {
+            after: { financialTransactionTypeKey: financialTransactionType, quantity: normalizedQuantity, transactionDate },
+            before: null,
           });
         }
         txEm.persist(financialTransaction);
@@ -772,17 +772,16 @@ class PortfolioTransactionService {
       }
     }
 
+    // As on create: a fee without a currency is in the settlement currency, and no fee keeps none.
     if (transaction.feeAmount && !transaction.feeCurrencyKey) {
       transaction.feeCurrencyKey = transaction.settlementCurrencyKey;
+    } else if (!transaction.feeAmount && (params.feeAmount !== undefined || params.feeCurrencyId !== undefined)) {
+      transaction.feeAmount = undefined;
+      transaction.feeCurrencyKey = undefined;
     }
 
     if (params.originalUnitPrice !== undefined) {
       transaction.originalUnitAmount = params.originalUnitPrice ?? undefined;
-      if (transaction.originalUnitAmount && transaction.quantity) {
-        transaction.originalAmount = convertMoney(transaction.originalUnitAmount, transaction.quantity);
-      } else {
-        transaction.originalAmount = undefined;
-      }
     }
 
     if (params.originalCurrencyId !== undefined) {
@@ -795,6 +794,16 @@ class PortfolioTransactionService {
         }
         transaction.originalCurrencyKey = originalCurrency;
       }
+    }
+
+    // As on create, the original price and its currency come together: clearing either clears both.
+    if (params.originalCurrencyId === null || (params.originalUnitPrice !== undefined && !params.originalUnitPrice)) {
+      transaction.originalAmount = undefined;
+      transaction.originalCurrencyKey = undefined;
+      transaction.originalUnitAmount = undefined;
+    } else if (transaction.originalUnitAmount && [params.financialTransactionTypeId, params.originalUnitPrice, params.quantity, params.unitPrice].some((value) => value !== undefined)) {
+      // The total follows the quantity and its sign, as the settlement amount does.
+      transaction.originalAmount = convertMoney(transaction.originalUnitAmount, transaction.quantity);
     }
 
     if (params.notes !== undefined) {
@@ -854,21 +863,15 @@ class PortfolioTransactionService {
       }
       const originalTransactionDate = transaction.transactionDate;
       const originalTransactionTypeName = transaction.financialTransactionTypeKey?.name;
+      const before = toQuantityValidationTransaction(transaction);
 
       await this.applyTransactionUpdate(entityManager, appuser, transaction, params);
 
       if (transaction.financialAssetKey) {
-        await this.validateTransactionTimelineDoesNotOversell(
-          entityManager,
-          portfolioId,
-          transaction.financialAssetKey,
-          {
-            financialTransactionTypeKey: transaction.financialTransactionTypeKey,
-            quantity: transaction.quantity,
-            transactionDate: transaction.transactionDate,
-            transactionKey: transaction.transactionKey,
-          },
-        );
+        await this.assertNotMoreOversold(entityManager, portfolioId, transaction.financialAssetKey, {
+          after: toQuantityValidationTransaction(transaction),
+          before,
+        });
       }
       await entityManager.flush();
       return { originalTransactionDate, originalTransactionTypeName, transaction };
@@ -934,19 +937,16 @@ class PortfolioTransactionService {
     // `clear: true` makes the read a fresh one, rather than the copy the ownership check loaded.
     const transactionDate = await DI.em.transactional(async (entityManager) => {
       await this.lockPortfolioTrades(entityManager, portfolioId);
-      const transaction = await entityManager.findOne(FinancialTransaction, criteria, { populate: ['financialAssetKey'] });
+      const transaction = await entityManager.findOne(FinancialTransaction, criteria, { populate: ['financialAssetKey', 'financialTransactionTypeKey'] });
       if (!transaction) {
         throw new NotFoundError('Transaction not found');
       }
 
       if (transaction.financialAssetKey) {
-        await this.validateTransactionTimelineDoesNotOversell(
-          entityManager,
-          portfolioId,
-          transaction.financialAssetKey,
-          undefined,
-          transaction.transactionKey,
-        );
+        await this.assertNotMoreOversold(entityManager, portfolioId, transaction.financialAssetKey, {
+          after: null,
+          before: toQuantityValidationTransaction(transaction),
+        });
       }
       transaction.deletedAt = new Date();
       await entityManager.flush();

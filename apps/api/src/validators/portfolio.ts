@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
-import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, FUTURE_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay, isTodayOrEarlierSomewhere } from '@service/portfolio/portfolio-date-bounds';
 import { parsePortfolioTransactionCursor, PORTFOLIO_TRANSACTION_CURSOR_PATTERN } from '@service/portfolio/portfolio-transaction-cursor';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
@@ -24,8 +24,10 @@ const priceOverrideDay = isoCalendarDate.refine((value) => {
   return value <= tomorrow;
 }, 'Date cannot be in the future').refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE);
 
-/** A trade's date: any instant from the first day a portfolio can hold anything on. */
-const portfolioTradeDate = validDate.refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE);
+/** A trade's date: any instant from the first day a portfolio can hold anything on to today, wherever the person is. */
+const portfolioTradeDate = validDate
+  .refine(isOnOrAfterMinPortfolioDay, BEFORE_MIN_PORTFOLIO_DAY_MESSAGE)
+  .refine((value) => isTodayOrEarlierSomewhere(value), FUTURE_PORTFOLIO_DAY_MESSAGE);
 
 export const getAssetPriceOverrideRequestSchema = z.object({
   params: z.object({ date: isoCalendarDate, financialAssetKey: positiveIntId }),
