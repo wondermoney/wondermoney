@@ -119,7 +119,10 @@ function BalancesSection({
               ) : null}
               <ul className="divide-border divide-y">
                 {currency.members.map((balance) => {
-                  const status = balanceStatus(balance.balance);
+                  const status = balanceStatus(
+                    balance.balance,
+                    currency.currencyCode,
+                  );
                   return (
                     <li
                       key={balance.memberKey}

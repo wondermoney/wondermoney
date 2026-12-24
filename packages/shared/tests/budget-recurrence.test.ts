@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, isOverPlan, zeroIfUnshown } from '../lib/budget-recurrence';
+import { amountPerOccurrence, currencyDecimals, currencyFractionDigits, isOverPlan, unitPriceDigits, zeroIfUnshown } from '../lib/budget-recurrence';
 
 describe('amountPerOccurrence', () => {
   it.each([
@@ -82,5 +82,20 @@ describe('isOverPlan', () => {
   it('keeps an amount that shows and drops one that would show as a signed zero', () => {
     expect(zeroIfUnshown(-0.001, 'KWD')).toBe(-0.001);
     expect(zeroIfUnshown(-0.001, 'EUR')).toBe(0);
+  });
+});
+
+describe('unitPriceDigits', () => {
+  it.each([
+    ['JPY', 3250.5, { maximumFractionDigits: 2 }],
+    ['EUR', 3250.5, {}],
+    ['KWD', 1.234, {}],
+    [null, 3250.5, {}],
+    ['JPY', 0.000012, { maximumFractionDigits: 8 }],
+    ['EUR', -0.012, { maximumFractionDigits: 5 }],
+    ['EUR', 0, {}],
+    ['EUR', null, {}],
+  ])('gives a %s price of %s the decimals it is quoted with', (currency, price, expected) => {
+    expect(unitPriceDigits(price, currency)).toEqual(expected);
   });
 });

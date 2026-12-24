@@ -63,6 +63,20 @@ describe('HoldingDetailScreen', () => {
     expect(view.getByTestId('holding-totals-unconverted')).toHaveTextContent(/GBP/)
   })
 
+  it.each([
+    ['JPY', 3250.5, '¥3,250.5', 1_234_567.4, '¥1,234,567'],
+    ['JPY', 0.000012, '¥0.000012', 12, '¥12'],
+    ['EUR', 3250.5, '€3,250.50', 1100, '€1,100.00'],
+    ['EUR', 0.000012, '€0.000012', 12, '€12.00'],
+    ['KWD', 1.234, 'KWD 1.234', 12.345, 'KWD 12.345'],
+  ])('shows %s prices at %d with the decimals the market quotes, and amounts with the currency\'s', async (currency, price, shownPrice, amount, shownAmount) => {
+    const { view } = await renderScreen({ status: 'loaded', holding: { ...holding, averageBuyPrice: price, currency, currentPrice: price, currentValue: amount }, activity: [], refreshing: false })
+    const read = (label: RegExp) => String(view.getByLabelText(label).props.accessibilityLabel).replace(/\u00a0/g, ' ')
+    expect(read(/^Current price, /)).toBe(`Current price, ${shownPrice}`)
+    expect(read(/^Average buy price, /)).toBe(`Average buy price, ${shownPrice}`)
+    expect(read(/^Current value, /)).toBe(`Current value, ${shownAmount}`)
+  })
+
   it('renders real position metrics when the holding is valid', async () => {
     const { view } = await renderScreen({ status: 'loaded', holding, activity: [], refreshing: false })
     expect(view.getByText('€1,100.00')).toBeOnTheScreen()

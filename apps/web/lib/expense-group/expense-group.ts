@@ -5,6 +5,7 @@ import {
   decimalToUnits,
   formatUnitsForInput,
   parseSplitLineAmount,
+  smallestAmount,
   type SplitLineError,
   unitsToDecimal,
   unitsToNumber,
@@ -35,18 +36,23 @@ import { formatWireDecimalInput } from "@/lib/utils/number";
  * bigints, so a preview never hangs on a float. Percentages are counted in hundredths.
  */
 
-const CENT = 100n;
+/** A hundredth of a percent, in units. */
+const HUNDREDTH = 100n;
 /** 100% in hundredths of a percent. */
 const WHOLE_PERCENT = 10_000n;
 
 const abs = (value: bigint) => (value < 0n ? -value : value);
 const sign = (value: bigint) => (value < 0n ? -1n : 1n);
 
-/** `numerator / denominator` to the nearest cent in units, halves up; both non-negative. */
-function roundedCents(numerator: bigint, denominator: bigint): bigint {
-  const cents =
-    (numerator * 2n + denominator * CENT) / (2n * denominator * CENT);
-  return cents * CENT;
+/** `numerator / denominator` to the nearest `step` in units, halves up; all non-negative. */
+function roundedToStep(
+  numerator: bigint,
+  denominator: bigint,
+  step: bigint,
+): bigint {
+  const steps =
+    (numerator * 2n + denominator * step) / (2n * denominator * step);
+  return steps * step;
 }
 
 /** A person in the share form, with what was typed for them (amounts and percentages only). */
@@ -94,11 +100,11 @@ function parsePercent(
     return { hundredths: null, error: "invalid" };
   }
   const value = decimalToUnits(parsed);
-  if (value === null || value % CENT !== 0n) {
+  if (value === null || value % HUNDREDTH !== 0n) {
     return { hundredths: null, error: "too-precise" };
   }
   if (value === 0n) return { hundredths: null, error: "zero" };
-  const hundredths = value / CENT;
+  const hundredths = value / HUNDREDTH;
   if (hundredths > WHOLE_PERCENT) return { hundredths: null, error: "invalid" };
   return { hundredths, error: null };
 }
@@ -107,8 +113,8 @@ function parsePercent(
  * How `totalUnits` (the transaction's signed amount) is shared out between `people` by
  * `method`, as the API would do it:
  *
- * - **equal**: the amount over the people, each rounded half up to the cent, the remainder on
- *   the first person;
+ * - **equal**: the amount over the people, each rounded half up to the currency's
+ *   smallest amount, the remainder on the first person;
  * - **percentages**: each person's percentage (more than 0, at most 2 decimals, together exactly
  *   100), rounded the same way, the remainder on the largest percentage (the first of equals);
  * - **amounts**: each person's amount as typed (a magnitude, at most 4 decimals), which must add
@@ -125,6 +131,7 @@ export function previewShares(
 ): SharePreview {
   const magnitude = abs(totalUnits);
   const signOf = sign(totalUnits);
+  const step = smallestAmount(currency);
   const empty = { remainingUnits: 0n, remainingPercent: 0 };
   if (people.length === 0) {
     return { shares: [], ...empty, problem: "no-people" };
@@ -132,7 +139,7 @@ export function previewShares(
 
   if (method === "equal") {
     const count = BigInt(people.length);
-    const each = roundedCents(magnitude, count);
+    const each = roundedToStep(magnitude, count, step);
     const first = magnitude - each * (count - 1n);
     const shares = people.map((person, index) => ({
       memberKey: person.memberKey,
@@ -157,7 +164,7 @@ export function previewShares(
         if (p.hundredths! > parsed[largest]!.hundredths!) largest = index;
       });
       amounts = parsed.map((p) =>
-        roundedCents(magnitude * p.hundredths!, WHOLE_PERCENT),
+        roundedToStep(magnitude * p.hundredths!, WHOLE_PERCENT, step),
       );
       const others = amounts.reduce<bigint>(
         (sum, value, index) => (index === largest ? sum : sum + value!),
@@ -167,7 +174,7 @@ export function previewShares(
     } else if (readable) {
       // Not yet 100: each share as it would be, for the preview.
       amounts = parsed.map((p) =>
-        roundedCents(magnitude * p.hundredths!, WHOLE_PERCENT),
+        roundedToStep(magnitude * p.hundredths!, WHOLE_PERCENT, step),
       );
     }
 
@@ -266,7 +273,7 @@ export function prefillShares(
       );
     shares.forEach((share, index) => {
       values[share.memberKey] = formatWireDecimalInput(
-        unitsToDecimal(hundredths[index]! * CENT),
+        unitsToDecimal(hundredths[index]! * HUNDREDTH),
         locale,
       );
     });
@@ -282,18 +289,21 @@ export function prefillShares(
 
 export type BalanceStatus = "owed" | "owes" | "settled";
 
-/** Positive: the group owes them; negative: they owe the group; under a unit: square. */
-export function balanceStatus(amount: number): BalanceStatus {
+/**
+ * Positive: the group owes them; negative: they owe the group; less than the currency's smallest
+ * amount, which nobody can pay: square.
+ */
+export function balanceStatus(amount: number, currency: string): BalanceStatus {
   const value = amountToUnits(amount);
-  if (value > 0n) return "owed";
-  if (value < 0n) return "owes";
-  return "settled";
+  if (abs(value) < smallestAmount(currency)) return "settled";
+  return value > 0n ? "owed" : "owes";
 }
 
 /** The currencies where the viewer is not square, in the API's order. */
 export function nonZeroBalances(balances: CurrencyAmount[]): CurrencyAmount[] {
   return balances.filter(
-    (balance) => balanceStatus(balance.amount) !== "settled",
+    (balance) =>
+      balanceStatus(balance.amount, balance.currencyCode) !== "settled",
   );
 }
 
@@ -312,9 +322,10 @@ export function yourTotals(
   groups: Pick<ExpenseGroup, "yourBalances">[],
 ): YourTotal[] {
   const totals = new Map<string, { owed: bigint; owes: bigint }>();
-  for (const balance of groups.flatMap((group) => group.yourBalances)) {
+  for (const balance of groups.flatMap((group) =>
+    nonZeroBalances(group.yourBalances),
+  )) {
     const units = amountToUnits(balance.amount);
-    if (units === 0n) continue;
     const total = totals.get(balance.currencyCode) ?? { owed: 0n, owes: 0n };
     if (units > 0n) total.owed += units;
     else total.owes -= units;

@@ -1,3 +1,4 @@
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import { neutralizeCsvFormula } from "@wondermoney/shared/csv-escape";
 import { numberToPlainDecimal } from "@wondermoney/shared/decimal";
 
@@ -33,6 +34,10 @@ export function realizedGainsCsvColumns(labels: RealizedGainsCsvLabels) {
   ];
 }
 
+/** The amounts' decimals: the currency's own, 2 when it is not known. */
+const decimals = (disposal: RealizedDisposal) =>
+  currencyDecimals(disposal.currencyCode ?? "");
+
 /** A UTC calendar day, as sales are dated and the year filter reads them. */
 const utcDay = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 
@@ -51,9 +56,9 @@ export function realizedGainsCsvRows(
     [labels.asset]: neutralizeCsvFormula(disposal.symbol),
     [labels.name]: neutralizeCsvFormula(disposal.financialAssetName),
     [labels.quantity]: numberToPlainDecimal(disposal.quantity),
-    [labels.proceeds]: disposal.proceeds.toFixed(2),
-    [labels.costBasis]: disposal.costBasis?.toFixed(2) ?? "",
-    [labels.realizedGain]: disposal.realizedGain?.toFixed(2) ?? "",
+    [labels.proceeds]: disposal.proceeds.toFixed(decimals(disposal)),
+    [labels.costBasis]: disposal.costBasis?.toFixed(decimals(disposal)) ?? "",
+    [labels.realizedGain]: disposal.realizedGain?.toFixed(decimals(disposal)) ?? "",
     [labels.currency]: neutralizeCsvFormula(disposal.currencyCode ?? ""),
     [labels.heldSince]: utcDay(disposal.holdingPeriodStart),
   }));

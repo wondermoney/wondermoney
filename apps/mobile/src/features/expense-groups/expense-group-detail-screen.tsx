@@ -205,7 +205,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                     <List>
                       {members.map((member, index) => {
                         const balance = entry.members.find((item) => item.memberKey === member.expenseGroupMemberKey)?.balance ?? 0
-                        const standing = balanceStanding(balance)
+                        const standing = balanceStanding(balance, entry.currencyCode)
                         const words = standing === 'settled'
                           ? t('expenseGroups.detail.settled')
                           : t(standing === 'owed' ? 'expenseGroups.detail.isOwed' : 'expenseGroups.detail.owes', { amount: money(Math.abs(balance), entry.currencyCode) })

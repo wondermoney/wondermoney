@@ -176,6 +176,26 @@ test("percentages: the rounding remainder goes on the largest percentage", () =>
   assert.deepEqual(amounts(ten), [3.33, 3.33, 3.34]);
 });
 
+test.each([
+  ["JPY", -1000, [-334, -333, -333], -1001, [-501, -250, -250]],
+  ["EUR", -100, [-33.34, -33.33, -33.33], -10.01, [-5.01, -2.5, -2.5]],
+  ["KWD", -10, [-3.334, -3.333, -3.333], -1.001, [-0.501, -0.25, -0.25]],
+])(
+  "shares round to the smallest amount %s has, as the API does",
+  (currency, equalTotal, equal, percentTotal, percent) => {
+    const everyone = [person(1), person(2), person(3)];
+    assert.deepEqual(
+      amounts(previewShares(units(equalTotal), "equal", everyone, "en", currency)),
+      equal,
+    );
+    const percents = [person(1, "50"), person(2, "25"), person(3, "25")];
+    assert.deepEqual(
+      amounts(previewShares(units(percentTotal), "percentages", percents, "en", currency)),
+      percent,
+    );
+  },
+);
+
 test("toShareRequest sends what each method needs, positive", () => {
   const people = [person(1, "20"), person(2, "30")];
   assert.deepEqual(
@@ -217,11 +237,28 @@ test("toShareRequest sends what each method needs, positive", () => {
 // ---------------------------------------------------------------------------------------------
 
 test("a positive balance is owed, a negative one owes, zero is settled", () => {
-  assert.equal(balanceStatus(12.5), "owed");
-  assert.equal(balanceStatus(-0.01), "owes");
-  assert.equal(balanceStatus(0), "settled");
-  assert.equal(balanceStatus(0.00001), "settled");
+  assert.equal(balanceStatus(12.5, "EUR"), "owed");
+  assert.equal(balanceStatus(-0.01, "EUR"), "owes");
+  assert.equal(balanceStatus(0, "EUR"), "settled");
+  assert.equal(balanceStatus(0.00001, "EUR"), "settled");
 });
+
+test.each([
+  ["JPY", 1, 0.67],
+  ["EUR", 0.01, 0.0067],
+  ["KWD", 0.001, 0.0007],
+])(
+  "less than the smallest amount %s has is settled",
+  (currency, smallest, less) => {
+    assert.equal(balanceStatus(smallest, currency), "owed");
+    assert.equal(balanceStatus(-smallest, currency), "owes");
+    assert.equal(balanceStatus(less, currency), "settled");
+    assert.equal(balanceStatus(-less, currency), "settled");
+    const balance = { currencyCode: currency, amount: less };
+    assert.deepEqual(nonZeroBalances([balance]), []);
+    assert.deepEqual(yourTotals([{ yourBalances: [balance] }]), []);
+  },
+);
 
 test("only the currencies where the viewer is not square", () => {
   assert.deepEqual(

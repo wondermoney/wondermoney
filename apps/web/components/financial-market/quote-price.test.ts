@@ -24,6 +24,10 @@ test("a quote with no known currency shows the bare number, not a dollar sign", 
   assert.equal(text, "185.60");
 });
 
+test("a very low quote with no known currency keeps its digits", () => {
+  assert.equal(formatQuotePrice(formatEn, 0.000012, null), "0.000012");
+});
+
 test("the quote's currency reaches the watchlist", async () => {
   const apiClient = {
     get: async () => ({

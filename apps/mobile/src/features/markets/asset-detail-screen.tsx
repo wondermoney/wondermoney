@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
@@ -84,7 +85,9 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 
   const unavailable = t('assetDetail.unavailable')
   const { data } = state
-  const amount = (value: number) => formatMoney(value, { locale, currency: data.currency ?? null })
+  // The change takes the price's decimals, so the two read alike.
+  const digits = unitPriceDigits(data.price ?? data.change, data.currency)
+  const amount = (value: number) => formatMoney(value, { locale, currency: data.currency ?? null, ...digits })
   const priceText = data.price === null ? unavailable : amount(data.price)
   const changePercentText = data.changePercent === null ? null : formatPercentagePoints(data.changePercent, locale, { maximumFractionDigits: 2 })
   const changeText = data.change === null
@@ -136,6 +139,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
                   ) : undefined}
                   label={t('assetDetail.price')}
                   labelTone="muted"
+                  maximumFractionDigits={digits.maximumFractionDigits}
                   locale={locale}
                   size="md"
                   status={{ label: asOfText, tone: data.marketState === 'open' ? 'success' : 'muted' }}

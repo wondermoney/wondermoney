@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
+import { currencyDecimals } from '@wondermoney/shared';
 import { pick } from 'lodash-es';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -132,8 +133,6 @@ type CategoryDto = Pick<Category, 'bgColor' | 'categoryKey' | 'icon' | 'isSystem
 
 /** Amounts are stored as `numeric(18,4)`. */
 const AMOUNT_SCALE = 4;
-/** A rescaled line is rounded to cents; the largest line takes what is left. */
-const RESCALE_SCALE = 2;
 /** What `Transaction.splits` must be populated with to build {@link SplitLineDto}s. */
 export const SPLIT_LINE_POPULATE = ['splits.categoryKey', 'splits.expenseGroupMemberKey'] as const;
 
@@ -326,7 +325,8 @@ export async function dropGroupShares(em: EntityManager, transactions: Transacti
 
 /**
  * After a transaction's amount changed (sync, pending settling, user edit): rescale its lines so
- * they sum to the new amount again and mark it unreviewed, or remove the split when it cannot be
+ * they sum to the new amount again (each rounded to the currency's smallest amount, the largest line
+ * taking what is left) and mark it unreviewed, or remove the split when it cannot be
  * kept. Does nothing for a transaction that is not split or whose lines still add up. Flushes.
  *
  * Reads with the hidden filter off: a hidden transaction's split must follow its amount too.
@@ -340,7 +340,10 @@ export async function reconcileSplitsWithAmount(em: EntityManager, transaction: 
   const linesTotal = current.reduce((sum, line) => sum.plus(big(line.amount)), big(0));
   if (target !== null && big(target).eq(linesTotal)) return 'unchanged';
 
-  const rescaled = target === null || big(target).eq(0) || Math.sign(target) !== linesTotal.s ? null : allocateProRata(target, current.map((line) => line.amount), RESCALE_SCALE);
+  // A caller may hold the currency as a bare reference.
+  await em.populate(transaction, ['settlementCurrencyKey'], { filters: false });
+  const scale = currencyDecimals(transaction.settlementCurrencyKey?.code ?? '');
+  const rescaled = target === null || big(target).eq(0) || Math.sign(target) !== linesTotal.s ? null : allocateProRata(target, current.map((line) => line.amount), scale);
   if (!rescaled || rescaled.some((amount) => amount === 0 || Math.sign(amount) !== Math.sign(target!))) {
     await unsplit(em, transaction, current, context);
     transaction.reviewed = false;

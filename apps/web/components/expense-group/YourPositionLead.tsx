@@ -24,7 +24,7 @@ export function YourPositionLead({ groups }: { groups: ExpenseGroup[] }) {
       <PageLead
         figure={<p className="text-foreground text-base">{t("title")}</p>}
         stats={totals.map(({ currencyCode, net }) => {
-          const status = balanceStatus(net);
+          const status = balanceStatus(net, currencyCode);
           return (
             <LeadStat
               key={currencyCode}
@@ -40,7 +40,7 @@ export function YourPositionLead({ groups }: { groups: ExpenseGroup[] }) {
 
   const total = totals[0];
   const currency = total?.currencyCode ?? groups[0]?.currencyCode;
-  const status = balanceStatus(total?.net ?? 0);
+  const status = balanceStatus(total?.net ?? 0, currency ?? "");
   // Both sides are worth showing only when the figure is one less the other.
   const bothSides = total && total.owed > 0 && total.owes > 0;
 

@@ -1,5 +1,5 @@
 import type { HouseholdResponseDto } from '@/features/household/household-contract'
-import { amountToUnits, decimalToUnits, formatUnitsForInput, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
+import { amountToUnits, decimalToUnits, formatUnitsForInput, smallestAmount, splitTotalUnits, unitsToDecimal } from '@/features/transactions/transactions-split-view-model'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
@@ -22,8 +22,6 @@ import type {
  * hundredths of a percent (100% is 10000), so "remaining" is never off by a float.
  */
 
-const UNIT = 10_000n
-const CENT = UNIT / 100n
 /** 100% in hundredths of a percent. */
 export const WHOLE_PERCENT = 10_000n
 
@@ -74,12 +72,13 @@ function readMagnitude(text: string, locale: string, { positiveOnly = false } = 
 
 /**
  * Shares `magnitude` by `weights` as the API does (`allocateProRata`): each share rounded half up
- * to cents, and the remainder on the largest weight, the first of equals.
+ * to `currency`'s smallest amount, and the remainder on the largest weight, the first of equals.
  */
-export function allocateByWeights(magnitude: bigint, weights: readonly bigint[]): bigint[] {
+export function allocateByWeights(magnitude: bigint, weights: readonly bigint[], currency: string | null): bigint[] {
+  const step = smallestAmount(currency ?? '')
   const total = weights.reduce((sum, weight) => sum + weight, 0n)
   if (weights.length === 0 || total === 0n) return weights.map(() => 0n)
-  const shares = weights.map((weight) => roundDiv(magnitude * weight, total * CENT) * CENT)
+  const shares = weights.map((weight) => roundDiv(magnitude * weight, total * step) * step)
   let largest = 0
   weights.forEach((weight, index) => { if (weight > weights[largest]!) largest = index })
   const others = shares.reduce((sum, share, index) => (index === largest ? sum : sum + share), 0n)
@@ -90,21 +89,22 @@ export function allocateByWeights(magnitude: bigint, weights: readonly bigint[])
 /**
  * The live preview of sharing `totalUnits` (the transaction's signed amount) between `lines`:
  *
- * - **equal**: the amount over the people, rounded to cents, the remainder on the first person;
+ * - **equal**: the amount over the people, rounded to `currency`'s smallest amount, the remainder
+ *   on the first person;
  * - **amounts**: positive amounts, at most four decimals, adding up to the whole amount;
  * - **percentages**: each more than 0 with at most two decimals, together exactly 100; each share
- *   rounded to cents and the remainder on the largest percentage.
+ *   rounded the same way and the remainder on the largest percentage.
  *
  * No share may come out at zero.
  */
-export function previewShares(method: SplitMethod, totalUnits: bigint | null, lines: readonly ShareDraftLine[], locale: string): SharePreview {
+export function previewShares(method: SplitMethod, totalUnits: bigint | null, lines: readonly ShareDraftLine[], locale: string, currency: string | null): SharePreview {
   const magnitude = totalUnits === null ? 0n : abs(totalUnits)
   const empty = (problem: SharePreviewProblem): SharePreview => ({ lines: lines.map(() => ({ units: null, percent: null, error: null })), remaining: 0n, problem })
   if (magnitude === 0n) return empty('no-amount')
   if (lines.length === 0) return empty('no-people')
 
   if (method === 'equal') {
-    const units = allocateByWeights(magnitude, lines.map(() => 1n))
+    const units = allocateByWeights(magnitude, lines.map(() => 1n), currency)
     return {
       lines: units.map((value) => ({ units: value, percent: null, error: null })),
       remaining: 0n,
@@ -133,10 +133,11 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   })
   const assigned = percents.reduce((sum, line) => sum + (line.percent ?? 0n), 0n)
   const remaining = WHOLE_PERCENT - assigned
+  const step = smallestAmount(currency ?? '')
   const readable = percents.every((line) => line.percent !== null)
   const units = readable && remaining === 0n
-    ? allocateByWeights(magnitude, percents.map((line) => line.percent!))
-    : percents.map((line) => (line.percent === null ? null : roundDiv(magnitude * line.percent, WHOLE_PERCENT * CENT) * CENT))
+    ? allocateByWeights(magnitude, percents.map((line) => line.percent!), currency)
+    : percents.map((line) => (line.percent === null ? null : roundDiv(magnitude * line.percent, WHOLE_PERCENT * step) * step))
   const results = percents.map((line, index) => ({ units: units[index] ?? null, percent: line.percent, error: line.error }))
   return { lines: results, remaining, problem: problemOf(results, remaining) }
 }
@@ -264,10 +265,10 @@ export function draftFromExpense(expense: GroupExpenseDto, locale: string): Shar
 
 export type BalanceStanding = 'owed' | 'owes' | 'settled'
 
-/** Positive: the group owes them; negative: they owe; under a cent either way reads as settled. */
-export function balanceStanding(balance: number): BalanceStanding {
+/** Positive: the group owes them; negative: they owe; less than the currency's smallest amount reads as settled. */
+export function balanceStanding(balance: number, currency: string): BalanceStanding {
   const units = amountToUnits(balance)
-  if (abs(units) < CENT) return 'settled'
+  if (abs(units) < smallestAmount(currency)) return 'settled'
   return units > 0n ? 'owed' : 'owes'
 }
 
@@ -295,7 +296,7 @@ export type YourBalance = Readonly<{ currencyCode: string; amount: number; stand
 /** The reader's standing per currency in a group, leaving out currencies they are square in. */
 export function yourBalances(group: Pick<ExpenseGroupDto, 'yourBalances'>): YourBalance[] {
   return group.yourBalances.flatMap((entry) => {
-    const standing = balanceStanding(entry.amount)
+    const standing = balanceStanding(entry.amount, entry.currencyCode)
     return standing === 'settled' ? [] : [{ currencyCode: entry.currencyCode, amount: Math.abs(entry.amount), standing }]
   })
 }

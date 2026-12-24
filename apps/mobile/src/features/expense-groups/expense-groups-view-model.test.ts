@@ -27,62 +27,73 @@ const people = (...values: string[]) => values.map((value, index) => ({ memberId
 
 describe('sharing an amount', () => {
   it('shares equally to the cent, the remainder on the first person, as the API does', () => {
-    const preview = previewShares('equal', units('-10'), people('', '', ''), 'en')
+    const preview = previewShares('equal', units('-10'), people('', '', ''), 'en', 'EUR')
     expect(preview.lines.map((line) => line.units)).toEqual([units('3.34'), units('3.33'), units('3.33')])
     expect(preview.problem).toBeNull()
     // 0.05 over three: 0.02 each rounds up, so the first takes what is left.
-    expect(previewShares('equal', units('0.05'), people('', '', ''), 'en').lines.map((line) => line.units)).toEqual([units('0.01'), units('0.02'), units('0.02')])
+    expect(previewShares('equal', units('0.05'), people('', '', ''), 'en', 'EUR').lines.map((line) => line.units)).toEqual([units('0.01'), units('0.02'), units('0.02')])
     // A cent over three leaves two people with nothing: refused before it is sent.
-    expect(previewShares('equal', units('0.01'), people('', '', ''), 'en').problem).toBe('zero-share')
+    expect(previewShares('equal', units('0.01'), people('', '', ''), 'en', 'EUR').problem).toBe('zero-share')
+  })
+
+  it.each([
+    ['JPY', '-1000', ['334', '333', '333'], '-1001', ['501', '250', '250']],
+    ['EUR', '-100', ['33.34', '33.33', '33.33'], '-10.01', ['5.01', '2.5', '2.5']],
+    ['KWD', '-10', ['3.334', '3.333', '3.333'], '-1.001', ['0.501', '0.25', '0.25']],
+  ])('shares in the smallest amount %s has, as the API does', (currency, equalTotal, equal, percentTotal, percent) => {
+    expect(previewShares('equal', units(equalTotal), people('', '', ''), 'en', currency).lines.map((line) => line.units)).toEqual(equal.map(units))
+    expect(previewShares('percentages', units(percentTotal), people('50', '25', '25'), 'en', currency).lines.map((line) => line.units)).toEqual(percent.map(units))
+    // Not at 100 yet: each share as it would be.
+    expect(previewShares('percentages', units(equalTotal), people('33.33'), 'en', currency).lines[0]?.units).toBe(units(equal[1] === '333' ? '333' : equal[1]!))
   })
 
   it('takes positive amounts that must add up to the whole, saying what is left', () => {
-    expect(previewShares('amounts', units('-60'), people('25', '20'), 'en')).toMatchObject({ remaining: units('15'), problem: 'unassigned' })
-    expect(previewShares('amounts', units('-60'), people('40', '30'), 'en')).toMatchObject({ remaining: units('-10'), problem: 'over-assigned' })
-    expect(previewShares('amounts', units('-60'), people('40,5', '19,5'), 'pt-PT')).toMatchObject({ remaining: 0n, problem: null })
+    expect(previewShares('amounts', units('-60'), people('25', '20'), 'en', 'EUR')).toMatchObject({ remaining: units('15'), problem: 'unassigned' })
+    expect(previewShares('amounts', units('-60'), people('40', '30'), 'en', 'EUR')).toMatchObject({ remaining: units('-10'), problem: 'over-assigned' })
+    expect(previewShares('amounts', units('-60'), people('40,5', '19,5'), 'pt-PT', 'EUR')).toMatchObject({ remaining: 0n, problem: null })
     // A typed sign is ignored: the share takes the transaction's sign on the server.
-    expect(previewShares('amounts', units('-60'), people('50%', '10'), 'en').problem).toBe('line-errors')
-    expect(previewShares('amounts', units('-60'), people('-30', '30'), 'en').problem).toBeNull()
-    expect(previewShares('amounts', units('-60'), people('0', '60'), 'en').lines[0]?.error).toBe('zero')
-    expect(previewShares('amounts', units('-60'), people('1.23456', '58.76544'), 'en').lines[0]?.error).toBe('too-precise')
-    expect(previewShares('amounts', units('-60'), people('abc', '60'), 'en').problem).toBe('line-errors')
-    expect(previewShares('amounts', units('-60'), people('', '60'), 'en').problem).toBe('line-errors')
+    expect(previewShares('amounts', units('-60'), people('50%', '10'), 'en', 'EUR').problem).toBe('line-errors')
+    expect(previewShares('amounts', units('-60'), people('-30', '30'), 'en', 'EUR').problem).toBeNull()
+    expect(previewShares('amounts', units('-60'), people('0', '60'), 'en', 'EUR').lines[0]?.error).toBe('zero')
+    expect(previewShares('amounts', units('-60'), people('1.23456', '58.76544'), 'en', 'EUR').lines[0]?.error).toBe('too-precise')
+    expect(previewShares('amounts', units('-60'), people('abc', '60'), 'en', 'EUR').problem).toBe('line-errors')
+    expect(previewShares('amounts', units('-60'), people('', '60'), 'en', 'EUR').problem).toBe('line-errors')
   })
 
   it('takes percentages over 0 with at most two decimals making 100, the remainder on the largest', () => {
-    const preview = previewShares('percentages', units('-100'), people('33.33', '33.34', '33.33'), 'en')
+    const preview = previewShares('percentages', units('-100'), people('33.33', '33.34', '33.33'), 'en', 'EUR')
     expect(preview).toMatchObject({ remaining: 0n, problem: null })
     expect(preview.lines.map((line) => line.units)).toEqual([units('33.33'), units('33.34'), units('33.33')])
-    expect(previewShares('percentages', units('-10'), people('50', '25'), 'en')).toMatchObject({ remaining: 2_500n, problem: 'unassigned' })
-    expect(previewShares('percentages', units('-10'), people('60', '60'), 'en')).toMatchObject({ remaining: -2_000n, problem: 'over-assigned' })
-    expect(previewShares('percentages', units('-10'), people('33.333', '66.667'), 'en').lines[0]?.error).toBe('too-precise')
-    expect(previewShares('percentages', units('-10'), people('0', '100'), 'en').lines[0]?.error).toBe('zero')
-    expect(previewShares('percentages', units('-10'), people('120', '-20'), 'en').lines[0]?.error).toBe('over-100')
-    expect(previewShares('percentages', units('-10'), people('50%', '50 %'), 'en').problem).toBeNull()
+    expect(previewShares('percentages', units('-10'), people('50', '25'), 'en', 'EUR')).toMatchObject({ remaining: 2_500n, problem: 'unassigned' })
+    expect(previewShares('percentages', units('-10'), people('60', '60'), 'en', 'EUR')).toMatchObject({ remaining: -2_000n, problem: 'over-assigned' })
+    expect(previewShares('percentages', units('-10'), people('33.333', '66.667'), 'en', 'EUR').lines[0]?.error).toBe('too-precise')
+    expect(previewShares('percentages', units('-10'), people('0', '100'), 'en', 'EUR').lines[0]?.error).toBe('zero')
+    expect(previewShares('percentages', units('-10'), people('120', '-20'), 'en', 'EUR').lines[0]?.error).toBe('over-100')
+    expect(previewShares('percentages', units('-10'), people('50%', '50 %'), 'en', 'EUR').problem).toBeNull()
   })
 
   it('rejects a negative percentage instead of silently turning it into a positive share', () => {
-    const preview = previewShares('percentages', units('-10'), people('-50%', '50%'), 'en')
+    const preview = previewShares('percentages', units('-10'), people('-50%', '50%'), 'en', 'EUR')
     expect(preview.problem).toBe('line-errors')
     expect(preview.lines[0]).toMatchObject({ error: 'invalid', percent: null, units: null })
   })
 
   it('needs an amount and someone to share it with', () => {
-    expect(previewShares('equal', null, people(''), 'en').problem).toBe('no-amount')
-    expect(previewShares('equal', units('-10'), [], 'en').problem).toBe('no-people')
+    expect(previewShares('equal', null, people(''), 'en', 'EUR').problem).toBe('no-amount')
+    expect(previewShares('equal', units('-10'), [], 'en', 'EUR').problem).toBe('no-people')
   })
 
   it('allocates by weights with the remainder on the largest weight, the first of equals', () => {
-    expect(allocateByWeights(units('10'), [1n, 2n])).toEqual([units('3.33'), units('6.67')])
-    expect(allocateByWeights(units('1'), [1n, 1n, 1n])).toEqual([units('0.34'), units('0.33'), units('0.33')])
+    expect(allocateByWeights(units('10'), [1n, 2n], 'EUR')).toEqual([units('3.33'), units('6.67')])
+    expect(allocateByWeights(units('1'), [1n, 1n, 1n], 'EUR')).toEqual([units('0.34'), units('0.33'), units('0.33')])
   })
 
   it('builds the request lines for each method', () => {
     const lines = people('12.5', '7.5')
-    expect(toShareLines('equal', lines, previewShares('equal', units('-20'), lines, 'en'))).toEqual([{ memberId: 1 }, { memberId: 2 }])
-    expect(toShareLines('amounts', lines, previewShares('amounts', units('-20'), lines, 'en'))).toEqual([{ memberId: 1, amount: 12.5 }, { memberId: 2, amount: 7.5 }])
+    expect(toShareLines('equal', lines, previewShares('equal', units('-20'), lines, 'en', 'EUR'))).toEqual([{ memberId: 1 }, { memberId: 2 }])
+    expect(toShareLines('amounts', lines, previewShares('amounts', units('-20'), lines, 'en', 'EUR'))).toEqual([{ memberId: 1, amount: 12.5 }, { memberId: 2, amount: 7.5 }])
     const percents = people('62.5', '37.5')
-    expect(toShareLines('percentages', percents, previewShares('percentages', units('-20'), percents, 'en'))).toEqual([{ memberId: 1, percentage: 62.5 }, { memberId: 2, percentage: 37.5 }])
+    expect(toShareLines('percentages', percents, previewShares('percentages', units('-20'), percents, 'en', 'EUR'))).toEqual([{ memberId: 1, percentage: 62.5 }, { memberId: 2, percentage: 37.5 }])
   })
 })
 
@@ -131,10 +142,17 @@ describe('transactions and groups', () => {
 
 describe('balances in words', () => {
   it('reads a balance as owed, owes or settled, ignoring less than a cent', () => {
-    expect(balanceStanding(30)).toBe('owed')
-    expect(balanceStanding(-0.5)).toBe('owes')
-    expect(balanceStanding(0.004)).toBe('settled')
-    expect(balanceStanding(0)).toBe('settled')
+    expect(balanceStanding(30, 'EUR')).toBe('owed')
+    expect(balanceStanding(-0.5, 'EUR')).toBe('owes')
+    expect(balanceStanding(0.004, 'EUR')).toBe('settled')
+    expect(balanceStanding(0, 'EUR')).toBe('settled')
+  })
+
+  it.each([['JPY', 1, 0.67], ['EUR', 0.01, 0.0067], ['KWD', 0.001, 0.0007]])('reads less than the smallest amount %s has as settled, and no more', (currency, smallest, less) => {
+    expect(balanceStanding(smallest, currency)).toBe('owed')
+    expect(balanceStanding(-smallest, currency)).toBe('owes')
+    expect(balanceStanding(less, currency)).toBe('settled')
+    expect(yourBalances({ yourBalances: [{ currencyCode: currency, amount: less }] })).toEqual([])
   })
 
   it('words a payment from the reader’s side', () => {
