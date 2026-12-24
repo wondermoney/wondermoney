@@ -76,6 +76,8 @@ test("a rule run refreshes what a category, a hidden row and a new name move, on
     (qc) => invalidateRuleRun(qc),
     [
       ...RETYPED_SCREENS,
+      "account",
+      "accounts",
       "installmentPlans",
       "loan",
       "loanRepayments",

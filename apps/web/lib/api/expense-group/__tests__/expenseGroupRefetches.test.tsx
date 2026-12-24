@@ -75,6 +75,7 @@ test("sharing or settling a transaction refreshes the group, its history and eve
       inScreenOrder([
         ...SPENDING_SCREENS,
         ...EXPENSE_GROUP_SCREENS,
+        "loanRepaymentCandidates",
         "transactionHistory",
       ]),
       name,

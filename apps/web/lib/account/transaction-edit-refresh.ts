@@ -4,7 +4,7 @@ import { invalidateTags, tagsKey } from "@/lib/api/tag/useTags";
 import {
   invalidateMovedTransactions,
   invalidateRetypedTransactions,
-  invalidateSpendingTotals,
+  invalidateSplitTransactions,
   invalidateTransactions,
 } from "@/lib/utils/queryInvalidation";
 
@@ -26,7 +26,7 @@ export interface TransactionEditSaved {
  *   it is in (`invalidateMovedTransactions`);
  * - a transfer flag moves the spending totals, the bills and the expense groups
  *   (`invalidateRetypedTransactions`);
- * - a split moves only the spending totals;
+ * - a split moves the spending totals and the bills (`invalidateSplitTransactions`);
  * - tags show in the lists and the reports, so alone they refresh those with the tag list,
  *   and with any of the above only the tag list is left to add.
  *
@@ -43,7 +43,7 @@ export async function refreshAfterTransactionEdit(
       : saved.transfer
         ? invalidateRetypedTransactions
         : saved.split
-          ? invalidateSpendingTotals
+          ? invalidateSplitTransactions
           : null;
   const anything = totals !== null || saved.tags || saved.notes;
   await Promise.all([

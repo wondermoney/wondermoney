@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Text } from 'react-native'
 
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
+import { useAccount } from '@/features/accounts/use-account'
 import { useAccountDeleteMutation } from '@/features/accounts/use-account-delete-mutation'
 import { useAccountForecast } from '@/features/accounts/use-account-forecast'
 import { useAccountMetadataMutation } from '@/features/accounts/use-account-metadata-mutation'
@@ -103,6 +104,7 @@ function useFigures() {
     recurring: useRecurringSummary(),
     forecast: useAccountForecast(3),
     accounts: useAccounts(),
+    account: useAccount(3),
     netWorth: useNetWorth(),
     goals: useGoals(),
     installments: useInstallmentPlans(3),
@@ -129,7 +131,7 @@ function Figures() {
 const spending: Figure[] = ['homeCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
-  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'netWorth', 'goals',
+  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'netWorth', 'goals',
   'installments', 'loans', 'loanCandidates', 'settlementChoices', 'assets', 'groups',
 ]
 
@@ -182,12 +184,12 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'tagging one', change: ({ tags }) => tags.mutateAsync({ transactionId: 9, tagIds: [5] }), moves: ['toReview'] },
   { name: 'recategorising', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, transactionIds: [9] }), moves: retyped },
   { name: 'recategorising every matching row', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, filter: { needsReview: true } }), moves: retyped },
-  { name: 'hiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'hidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
-  { name: 'unhiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'unhidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
+  { name: 'hiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'hidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'accounts', 'account', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
+  { name: 'unhiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'unhidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'accounts', 'account', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
   { name: 'marking as a transfer', change: ({ transfer }) => transfer.mutateAsync({ transactionId: 9, direction: 'debit', transfer: true }), moves: retyped },
   { name: 'setting who spent it', change: ({ attribution }) => attribution.mutateAsync({ transactionId: 9, attributedAppuserKey: 'shared' }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights')] },
-  { name: 'splitting', change: ({ setSplits }) => setSplits.mutateAsync({ transactionId: 9, lines }), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
-  { name: 'removing a split', change: ({ removeSplits }) => removeSplits.mutateAsync(9), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
+  { name: 'splitting', change: ({ setSplits }) => setSplits.mutateAsync({ transactionId: 9, lines }), moves: ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices'] },
+  { name: 'removing a split', change: ({ removeSplits }) => removeSplits.mutateAsync(9), moves: ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices'] },
   { name: 'linking a refund', change: ({ link }) => link.mutateAsync({ transactionId: 9, counterpartTransactionId: 10, amount: '4' } as never), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
   { name: 'unlinking a refund', change: ({ unlink }) => unlink.mutateAsync({ transactionId: 9, transactionReimbursementKey: 3 }), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
   { name: 'sharing in a group', change: ({ share }) => share.mutateAsync({ groupId: 1, share: {} } as never), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices', 'groups'] },
@@ -200,7 +202,7 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'deleting one', change: ({ remove }) => remove.single.mutateAsync(9), moves: everything },
   { name: 'deleting many', change: ({ remove }) => remove.bulk.mutateAsync({ transactionIds: [9] }), moves: everything },
   { name: 'adding one', change: ({ add }) => add.mutateAsync({ accountId: 3, payload: {} } as never), moves: everything.filter((figure) => !['loans', 'assets', 'groups'].includes(figure)) },
-  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'netWorth', 'netWorthReport'] },
+  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'account', 'netWorth', 'netWorthReport'] },
   { name: 'deleting another account', change: ({ removeAccount }) => removeAccount.mutateAsync(4), moves: everything },
   { name: 'applying a categorisation proposal', answer: applied('categorize_transactions'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: retyped },
   { name: 'applying a review proposal', answer: applied('mark_transactions_reviewed'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: ['toReview'] },

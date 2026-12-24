@@ -7,10 +7,13 @@ import {
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
-import { invalidateTransactionSplits } from "@/lib/api/account/useTransactionSplits";
+import {
+  invalidateLinkChoices,
+  invalidateSpendingTotals,
+} from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
-import { expenseGroupKeys, settlementSuggestionsRootKey } from "./keys";
+import { expenseGroupKeys } from "./keys";
 import type {
   CreateExpenseGroupInput,
   ExpenseGroup,
@@ -185,13 +188,13 @@ const invalidateGroup = (qc: QueryClient, groupId: number) =>
 /**
  * Sharing a transaction rewrites its split by person, and only the household's own people's
  * shares count: the transaction lists, category spending, cash flow, budgets and reports are
- * stale, and so is every settlement suggestion list.
+ * stale, and so are the rows offered to settle up with or as a loan repayment.
  */
 const invalidateTotalsFor = async (qc: QueryClient, transactionKey: number) => {
   await Promise.all([
-    // The transaction's history and every spending total.
-    invalidateTransactionSplits(qc, transactionKey),
-    qc.invalidateQueries({ queryKey: settlementSuggestionsRootKey }),
+    qc.invalidateQueries({ queryKey: ["transaction-history", transactionKey] }),
+    invalidateSpendingTotals(qc),
+    invalidateLinkChoices(qc),
   ]);
 };
 

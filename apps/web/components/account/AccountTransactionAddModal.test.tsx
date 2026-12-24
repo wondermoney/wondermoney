@@ -89,11 +89,17 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 beforeEach(() => {
+  // `useFeature` reads the server's own features with `fetch`: never ask a server that happens to run here.
+  vi.stubGlobal("fetch", async (url: string) => {
+    assert.match(url, /\/v1\/instance$/);
+    return Response.json({ features: { ai: { ocr: true } } });
+  });
   mocks.api.get.mockResolvedValue({ data: {} });
   mocks.api.put.mockResolvedValue({ data: {} });
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   onlineManager.setOnline(true);
   localStorage.clear();
   Object.values(mocks.api).forEach((method) => method.mockReset());

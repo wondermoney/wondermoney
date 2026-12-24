@@ -73,7 +73,7 @@ test("deleting from the modal refreshes the accounts, the loans, the groups and 
   assert.deepEqual(refetched, inScreenOrder(MOVED_SCREENS));
 });
 
-test("hiding a bank row from the modal leaves the balances and the loans alone", async () => {
+test("hiding a bank row from the modal refreshes the available balance, not the goals, bills or loans", async () => {
   apiMock.patch.mockResolvedValue({ data: {} });
 
   const { refetched, twice } = await refetchedByPressing(

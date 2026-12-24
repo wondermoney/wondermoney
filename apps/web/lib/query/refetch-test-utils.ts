@@ -163,6 +163,12 @@ export const RECURRING_SCREENS: Screen[] = [
   "accountForecast",
 ];
 
+/** The rows offered to link: to a loan as a repayment, or to a group as a settlement. */
+export const LINK_CHOICE_SCREENS: Screen[] = [
+  "loanRepaymentCandidates",
+  "settlementSuggestions",
+];
+
 /** What `invalidateAccounts` refreshes. */
 export const ACCOUNT_SCREENS: Screen[] = [
   "account",
@@ -171,6 +177,7 @@ export const ACCOUNT_SCREENS: Screen[] = [
   "installmentPlans",
   ...RECURRING_SCREENS,
   ...SPENDING_SCREENS,
+  ...LINK_CHOICE_SCREENS,
 ];
 
 /** The loans list and overview, and loan 5 with its repayments and candidates. */
@@ -189,6 +196,13 @@ export const EXPENSE_GROUP_SCREENS: Screen[] = [
   "settlementSuggestions",
 ];
 
+/** What `invalidateSplitTransactions` refreshes: a split set, changed or removed. */
+export const SPLIT_SCREENS: Screen[] = [
+  ...SPENDING_SCREENS,
+  ...RECURRING_SCREENS,
+  ...LINK_CHOICE_SCREENS,
+];
+
 /** What `invalidateRetypedTransactions` refreshes: a new category, or a transfer marked. */
 export const RETYPED_SCREENS: Screen[] = [
   ...SPENDING_SCREENS,
@@ -200,9 +214,10 @@ export const RETYPED_SCREENS: Screen[] = [
 /** What `invalidateHiddenTransactions` refreshes: rows hidden, or shown again. */
 export const HIDDEN_SCREENS: Screen[] = [
   ...SPENDING_SCREENS,
+  "account",
+  "accounts",
   "installmentPlans",
-  "loanRepaymentCandidates",
-  "settlementSuggestions",
+  ...LINK_CHOICE_SCREENS,
 ];
 
 /** What `invalidateMovedTransactions` refreshes: an amount or a date changed, or a delete. */

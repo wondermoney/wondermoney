@@ -54,10 +54,10 @@ describe('useMarkTransactionReviewed', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('sends a hidden=true PATCH for the hidden action and refreshes the totals that leave hidden rows out, not the balances', async () => {
+  it('sends a hidden=true PATCH for the hidden action and refreshes the totals and available balances that leave hidden rows out, not the booked figures', async () => {
     const client = new QueryClient()
-    const affected = [['transactions', 12, 'aggregate'], ['account-insights', 12, 'metrics'], ['budgets', 'month', 12, 1], ['reports', 12, 'cashflow'], ['insights', 12, 'current']]
-    const keys = [...affected, ['accounts', 12], ['net-worth', 12], ['goals', 12], ['recurring', 12, 'items']]
+    const affected = [['transactions', 12, 'aggregate'], ['account-insights', 12, 'metrics'], ['budgets', 'month', 12, 1], ['reports', 12, 'cashflow'], ['insights', 12, 'current'], ['accounts', 12]]
+    const keys = [...affected, ['net-worth', 12], ['goals', 12], ['recurring', 12, 'items']]
     seedQueries(client, keys)
     let commit: (() => void) | undefined
     mockWrite.mockImplementation(async (_endpoint, options) => { commit = options.commit })

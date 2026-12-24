@@ -8,7 +8,7 @@ import {
   RETYPED_SCREENS,
   type Screen,
   screensRefetchedBy,
-  SPENDING_SCREENS,
+  SPLIT_SCREENS,
 } from "@/lib/query/refetch-test-utils";
 
 import {
@@ -55,9 +55,9 @@ test("a transfer flag moves the spending totals, the bills and the groups", asyn
   ]);
 });
 
-test("a split moves the spending totals", async () => {
+test("a split moves the spending totals, the bills and the rows offered to link", async () => {
   await assertRefreshesOnce({ ...nothing, split: true }, [
-    ...SPENDING_SCREENS,
+    ...SPLIT_SCREENS,
     "transactionHistory",
   ]);
 });

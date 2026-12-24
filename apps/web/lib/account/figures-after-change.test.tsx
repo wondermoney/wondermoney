@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
+import useAccounts from "@/lib/api/account/useAccounts";
 import useDeleteAccount from "@/lib/api/account/useDeleteAccount";
 import {
   useDeleteTransaction,
@@ -16,13 +17,17 @@ import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction
 import { invalidateTransactionReimbursements } from "@/lib/api/account/useTransactionReimbursements";
 import { invalidateTransactionSplits } from "@/lib/api/account/useTransactionSplits";
 import { useApplyAssistantProposal } from "@/lib/api/assistant/useDecideAssistantProposal";
+import { useDecideExistingAccountOffer } from "@/lib/api/banking/useExistingAccountOffers";
+import { useAnswerReconnectCardQuestion } from "@/lib/api/banking/useReconnectCardQuestions";
 import {
   useExpenseGroupBalances,
   useExpenseGroups,
+  useSettlementSuggestions,
 } from "@/lib/api/expense-group/useExpenseGroups";
 import useInsights from "@/lib/api/insights/useInsights";
 import { useDeleteInstallmentPlan } from "@/lib/api/installment-plans/useInstallmentPlanMutations";
 import useLoan from "@/lib/api/loan/useLoan";
+import useLoanRepaymentCandidates from "@/lib/api/loan/useLoanRepaymentCandidates";
 import useLoanRepayments from "@/lib/api/loan/useLoanRepayments";
 import useLoans from "@/lib/api/loan/useLoans";
 import useManualAssets from "@/lib/api/manual-asset/useManualAssets";
@@ -33,8 +38,11 @@ import { invalidateTags } from "@/lib/api/tag/useTags";
 import { runMutation } from "@/lib/query/mutation-test-utils";
 import { getQueryClient } from "@/lib/query/query-client";
 import {
+  invalidateAccounts,
   invalidateBudgets,
   invalidateCategories,
+  invalidateHiddenTransactions,
+  invalidateRuleRun,
   invalidateTransactions,
 } from "@/lib/utils/queryInvalidation";
 
@@ -55,7 +63,15 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/api", () => ({ default: api }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: vi.fn() } }));
 
+const SETTLEMENT = { fromMemberId: 1, toMemberId: 2 };
 const FIGURES = {
+  accounts: useAccounts,
+  repaymentChoices: function useRepaymentChoices() {
+    return useLoanRepaymentCandidates(5, {});
+  },
+  settlementChoices: function useSettlementChoices() {
+    return useSettlementSuggestions(2, SETTLEMENT);
+  },
   insights: useInsights,
   recurring: useRecurringItems,
   recurringSummary: useRecurringSummary,
@@ -114,7 +130,7 @@ async function readAgainAfter(
     return api.get.mock.calls.length > before;
   };
 
-  api.get.mockResolvedValue({ data: {} });
+  api.get.mockResolvedValue({ data: { accounts: [] } });
   for (const name of NAMES) assert.ok(await open(name), `${name} never loads`);
   for (const name of NAMES)
     assert.ok(!(await open(name)), `${name} is read again with no change`);
@@ -140,8 +156,12 @@ const applyProposal = (kind: string) => (client: QueryClient) => {
   return runMutation(client, useApplyAssistantProposal, 4);
 };
 
-const RETYPED: Figure[] = ["insights", ...RECURRING, ...GROUPS];
-const MOVED: Figure[] = [...RETYPED, ...LOANS];
+const CHOICES: Figure[] = ["repaymentChoices", "settlementChoices"];
+const RETYPED: Figure[] = ["insights", ...RECURRING, ...GROUPS, ...CHOICES];
+const MOVED: Figure[] = [...RETYPED, ...LOANS, "accounts"];
+const SPLIT: Figure[] = ["insights", ...RECURRING, ...CHOICES];
+/** The available balance leaves out a hidden pending row. */
+const HIDDEN: Figure[] = ["insights", "accounts", ...CHOICES];
 
 const CASES: [string, (client: QueryClient) => unknown, Figure[]][] = [
   [
@@ -163,16 +183,49 @@ const CASES: [string, (client: QueryClient) => unknown, Figure[]][] = [
   ["an applied review", applyProposal("mark_transactions_reviewed"), []],
   ["an applied note", applyProposal("update_transaction_note"), []],
   ["marking a transfer", edit({ transfer: true }), RETYPED],
-  ["a split", edit({ split: true }), ["insights"]],
+  ["a split", edit({ split: true }), SPLIT],
   [
     "a split in the row",
     (client) => invalidateTransactionSplits(client, 31),
-    ["insights"],
+    SPLIT,
+  ],
+  ["hiding a row", invalidateHiddenTransactions, HIDDEN],
+  ["a rule run", invalidateRuleRun, [...RETYPED, "accounts", "loan", "loanRepayments"]],
+  [
+    "adding or importing",
+    invalidateAccounts,
+    ["insights", "accounts", ...RECURRING, ...CHOICES],
+  ],
+  [
+    "using the household's account a bank link found",
+    (client) => {
+      api.post.mockResolvedValue({
+        data: { accountKey: 7, choice: "use_existing" },
+      });
+      return runMutation(client, useDecideExistingAccountOffer, {
+        offerId: 1,
+        choice: "use_existing",
+      });
+    },
+    ["insights", "accounts", ...RECURRING, ...CHOICES, ...GROUPS, "loanRepayments"],
+  ],
+  [
+    "answering which card a reconnect found",
+    (client) => {
+      api.post.mockResolvedValue({
+        data: { accountKey: 7, choice: "different" },
+      });
+      return runMutation(client, useAnswerReconnectCardQuestion, {
+        questionId: 1,
+        answer: { choice: "different" },
+      });
+    },
+    ["insights", "accounts", ...RECURRING, ...CHOICES],
   ],
   [
     "a linked refund",
     (client) => invalidateTransactionReimbursements(client, [31, 32]),
-    ["insights"],
+    ["insights", ...CHOICES],
   ],
   ["a new amount", edit({ amount: true }), MOVED],
   ["a new date", edit({ date: true }), MOVED],
@@ -229,7 +282,7 @@ const CASES: [string, (client: QueryClient) => unknown, Figure[]][] = [
         sharing: false,
         ownership: false,
       }),
-    [],
+    ["accounts"],
   ],
 ];
 

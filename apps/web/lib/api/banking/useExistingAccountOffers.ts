@@ -3,9 +3,10 @@ import type { AxiosInstance } from "axios";
 
 import api from "@/lib/api/api";
 import { BANK_CONNECTIONS_QUERY_KEY } from "@/lib/api/banking/useBankConnections";
+import { expenseGroupKeys } from "@/lib/api/expense-group/keys";
+import { loanDetailsRootKey } from "@/lib/api/loan/keys";
 import {
   invalidateAccounts,
-  invalidateNetWorth,
   invalidateRequisitions,
 } from "@/lib/utils/queryInvalidation";
 
@@ -91,8 +92,15 @@ export function useDecideExistingAccountOffer() {
         }),
         queryClient.invalidateQueries({ queryKey: BANK_CONNECTIONS_QUERY_KEY }),
         invalidateRequisitions(queryClient),
+        // Net worth among them.
         invalidateAccounts(queryClient),
-        invalidateNetWorth(queryClient),
+        // Using the household's account can give the person access to a private
+        // one: its rows now show in the groups and loans that hold them.
+        queryClient.invalidateQueries({ queryKey: expenseGroupKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: loanDetailsRootKey,
+          predicate: (query) => query.queryKey[2] === "repayments",
+        }),
       ]);
     },
   });
