@@ -39,6 +39,10 @@ overrides:
   # @bossbench/core lists zod ^3 and @hono/zod-validator but its build imports neither, so
   # nothing loads this copy; zod 3 has no fixed release. Remove when bossbench drops them.
   '@bossbench/core>zod': ^4.6.6
+  # @vercel/nft's node-pre-gyp asks for tar ^7, which has no fixed release. nft only uses its
+  # version and napi helpers, so tar is never loaded. node-pre-gyp's own install command fails
+  # with tar 8: drop this if a package ever needs it to fetch a prebuilt binary.
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
 
   react-native-worklets: 0.13.0
   react-native-reanimated: 4.7.1
