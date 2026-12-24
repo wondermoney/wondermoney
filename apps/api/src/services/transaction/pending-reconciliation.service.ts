@@ -62,6 +62,15 @@ export function bankMerchantNameOf(transaction: Pick<Transaction, 'bankMerchantN
 }
 
 /**
+ * The settlement amount the bank gave a stored row: a person's edit of the amount keeps the bank's
+ * in `uneditedSettlementAmount`. The booked version of a pending is matched on this one.
+ */
+export function bankSettlementAmountOf(transaction: Pick<Transaction, 'editedSettlementAmount' | 'settlementAmount' | 'uneditedSettlementAmount'>): number {
+  const { editedSettlementAmount, settlementAmount, uneditedSettlementAmount } = transaction;
+  return (editedSettlementAmount == null ? settlementAmount : uneditedSettlementAmount ?? settlementAmount) ?? 0;
+}
+
+/**
  * Resolve the rollout mode. Defaults to `apply` (live) so reconciliation runs on deploy; set the
  * env flag to `off` for an instant kill switch, or `dry_run` to observe without mutating.
  */
@@ -117,7 +126,12 @@ function planOnDates(
   // Pass 1: every exact match claims its pending first, so a loose match can never take a pending
   // that a later booked row would have matched exactly.
   bookedRows.forEach((booked, bookedIndex) => {
-    const result = findPendingMatchInPass(booked, available, 'exact', options);
+    let result = findPendingMatchInPass(booked, available, 'exact', options);
+    // Of several alike, one still shown at the bank's amount goes before one a person edited.
+    if (result.status === 'ambiguous') {
+      const unedited = findPendingMatchInPass(booked, result.candidates.filter((pending) => pending.shownAmount === undefined || pending.shownAmount === pending.settlementAmount), 'exact', options);
+      if (unedited.status === 'promote') result = unedited;
+    }
     if (result.status === 'promote') {
       plan.push({ amountDifference: result.amountDifference, bookedIndex, matchPass: 'exact', pendingKey: result.pending.transactionKey });
       consume(available, result.pending);
@@ -169,7 +183,8 @@ export async function logDryRunPromotions(
       counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty),
       currencyCode: pending.settlementCurrencyKey?.code ?? '',
       otherNames: [pending.descriptionDirty],
-      settlementAmount: pending.settlementAmount ?? 0,
+      settlementAmount: bankSettlementAmountOf(pending),
+      shownAmount: pending.settlementAmount,
       transactionDate: pending.transactionDate ?? new Date(0),
       transactionKey: pending.transactionKey,
     }));
@@ -187,7 +202,7 @@ export async function logDryRunPromotions(
         transactionStatusKey: { from: 'PENDING', to: 'BOOKED' },
       };
       if (promotion.matchPass === 'loose' && booked) {
-        changes['settlementAmount'] = { from: pending.settlementAmount ?? 0, to: booked.settlementAmount };
+        changes['settlementAmount'] = { from: bankSettlementAmountOf(pending), to: booked.settlementAmount };
       }
       await TransactionAuditService.log(em, {
         accountKey: params.account.accountKey,

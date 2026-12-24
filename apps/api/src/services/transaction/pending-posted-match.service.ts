@@ -38,6 +38,8 @@ export interface MatchableTransaction {
   /** Other text the row goes by (its description), compared only when its counterparty is bank text. */
   otherNames?: (null | string | undefined)[];
   settlementAmount: number;
+  /** The amount the person sees, when they may have edited it; `settlementAmount` is the bank's. */
+  shownAmount?: number;
   transactionDate: Date;
   transactionKey?: number;
 }

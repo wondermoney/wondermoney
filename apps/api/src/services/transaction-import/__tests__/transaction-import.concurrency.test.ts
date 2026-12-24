@@ -9,8 +9,13 @@ import { type Household, seedHousehold } from '@app/__tests__/__helpers__/financ
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
+import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
+import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
+import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 
@@ -139,5 +144,55 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('two imports at once', () => {
       expect(rows.slice(1).map((row) => row.balance)).toEqual(chain);
       expect(account.balance).toBe(running);
     }
+  });
+
+  it.each(['the import inside the sync', 'the sync inside the import', 'both at once'])('keeps the bank\'s balance and one chain when a sync and an import of an older row overlap: %s', async (order) => {
+    const scope = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+    const accountId = household.account.accountKey;
+    const em = db.em();
+    const connection = em.create(BankConnection, { accessValidUntil: new Date(Date.now() + 86_400_000), appuserKey: household.appuser, externalId: 'session-overlap', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    em.create(EnableBankingConnection, { accessValidUntil: new Date(Date.now() + 86_400_000), appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Test Bank', bankConnectionKey: connection, sessionId: 'session-overlap', state: 'state-overlap', status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    await em.nativeUpdate(Account, { accountKey: accountId }, { accountId: 'eb-overlap', appuserCurrencyBalance: 1000, balance: 1000, bankConnectionKey: connection });
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    const bankRow = (name: string, amount: string, age: number) => ({ booking_date: day(age), credit_debit_indicator: 'DBIT', creditor: { name }, entry_reference: `ER-${name}`, status: 'BOOK', transaction_amount: { amount, currency: 'EUR' }, value_date: day(age) });
+    let rows = [bankRow('Continente', '10.00', 9), bankRow('Lidl', '5.00', 4)];
+    let whileFetching = () => Promise.resolve();
+    const client = { getAccountBalances: () => Promise.resolve({ balances: [] }), getAccountTransactions: async () => { await whileFetching(); return { transactions: rows }; } } as unknown as EnableBankingClient;
+    const sync = () => accountInitialSyncTransactionService.syncTransactionsForRequisition({ connection: { appuserId: scope.appuserKey, bankConnectionKey: connection.bankConnectionKey, externalId: 'session-overlap', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: scope.tenantKey }, fetchWindowDays: 30 }, { em: db.em().fork(), provider: new EnableBankingProvider({ clientFor: () => client }) });
+    await sync();
+
+    const [year, month, date] = day(6).split('-');
+    const statement = Buffer.from(['Movimentos da conta', '', 'Data mov.;Data valor;Descrição;Débito;Crédito;Saldo', `${date}-${month}-${year};${date}-${month}-${year};LOJA;20,00;;0,00`].join('\r\n'), 'latin1');
+    const storage: TransactionImportStorage = { getAccountCsvBucketName: () => 'csv', getObjectBuffer: () => Promise.resolve(statement), getObjectSize: () => Promise.resolve(statement.length), presignAccountUpload: () => Promise.reject(new Error('not used')) };
+    const correlationIds: string[] = [];
+    const enqueue: Enqueue = { send: (_queue, data) => Promise.resolve(`job-${correlationIds.push((data as { correlationId: string }).correlationId)}`), sendAfter: () => Promise.resolve(null) };
+    const service = (onChunk?: (index: number) => Promise<void>) => new TransactionImportService(DI.em.fork(), { enqueue, onChunk, storage });
+    const { id } = await service().create(scope, { accountId, format: 'statement', key: `account-${accountId}-generic-1.csv` });
+    await service().run(correlationIds[0] ?? '', 'job-1', 'parse');
+    await service().commit(scope, id);
+    const commit = (onChunk?: (index: number) => Promise<void>) => service(onChunk).run(correlationIds[1] ?? '', 'job-2', 'commit');
+
+    rows = [...rows, bankRow('Galp', '40.00', 2)];
+    if (order === 'the import inside the sync') {
+      whileFetching = async () => { whileFetching = () => Promise.resolve(); await commit(); };
+      await sync();
+    } else if (order === 'the sync inside the import') {
+      await commit(async (index) => { if (index === 1) await sync(); });
+    } else {
+      await Promise.all([sync(), commit()]);
+    }
+
+    const chain = async () => {
+      const stored = await db.em().fork().find(Transaction, { accountKey: household.account, deletedAt: null }, { orderBy: { transactionDate: 'ASC' } });
+      const account = await db.em().fork().findOneOrFail(Account, { accountKey: accountId });
+      return { account: account.balance, rows: stored.map((row) => [row.settlementAmount, row.balance]) };
+    };
+    const settled = { account: 1000, rows: [[-10, 1065], [-20, 1045], [-5, 1040], [-40, 1000]] };
+    // Whatever a true overlap left, the balance is the bank's and the next sync closes the chain.
+    const left = await chain();
+    expect(left).toEqual({ account: 1000, rows: order === 'both at once' ? left.rows : settled.rows });
+    await sync();
+    expect(await chain()).toEqual(settled);
   });
 });
