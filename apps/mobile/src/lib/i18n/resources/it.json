@@ -1205,7 +1205,8 @@
       "allMatchingSelected_other": "Tutte le {{count}} transazioni corrispondenti sono selezionate",
       "matchingScope": "Ogni transazione che corrisponde all'intervallo di date e ai filtri, caricata o no.",
       "tooManyMatching": "Restringi i filtri per modificare più di {{max}} transazioni alla volta."
-    }
+    },
+    "flowsCaption": "Tutti i conti in queste date, senza i trasferimenti tra i tuoi conti né le categorie che non contano come spesa."
   },
   "tags": {
     "title": "Tag",
@@ -1712,10 +1713,10 @@
     "restoreMerchant": "Ripristina {{merchant}}",
     "usuallyPerCharge": "Di solito {{amount}} per addebito",
     "cadenceBasedEstimate": "Stimato in base alla frequenza dei pagamenti",
-    "paymentsSeen_one": "{{{count}}} pagamento rilevato",
-    "paymentsSeen_other": "{{{count}}} pagamenti rilevati",
-    "paymentCount_one": "{{{count}}} pagamento",
-    "paymentCount_other": "{{{count}}} pagamenti",
+    "paymentsSeen_one": "{{count}} pagamento rilevato",
+    "paymentsSeen_other": "{{count}} pagamenti rilevati",
+    "paymentCount_one": "{{count}} pagamento",
+    "paymentCount_other": "{{count}} pagamenti",
     "shareOfTotal": "{{percentage}}% del totale",
     "upcoming": "In arrivo",
     "timelineDescription": "Prossimi pagamenti previsti.",

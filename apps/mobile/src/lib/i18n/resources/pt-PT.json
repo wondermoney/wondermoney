@@ -1205,7 +1205,8 @@
       "allMatchingSelected_other": "As {{count}} transações correspondentes estão selecionadas",
       "matchingScope": "Todas as transações que o período e os filtros abrangem, carregadas ou não.",
       "tooManyMatching": "Restringe os filtros para alterar mais de {{max}} transações de uma vez."
-    }
+    },
+    "flowsCaption": "Todas as contas nestas datas, sem as transferências entre as tuas contas nem as categorias que não contam como despesa."
   },
   "tags": {
     "title": "Etiquetas",
@@ -1712,10 +1713,10 @@
     "restoreMerchant": "Repor {{merchant}}",
     "usuallyPerCharge": "Normalmente {{amount}} por cobrança",
     "cadenceBasedEstimate": "Estimativa baseada no calendário de pagamentos",
-    "paymentsSeen_one": "{{{count}}} pagamento encontrado",
-    "paymentsSeen_other": "{{{count}}} pagamentos encontrados",
-    "paymentCount_one": "{{{count}}} pagamento",
-    "paymentCount_other": "{{{count}}} pagamentos",
+    "paymentsSeen_one": "{{count}} pagamento encontrado",
+    "paymentsSeen_other": "{{count}} pagamentos encontrados",
+    "paymentCount_one": "{{count}} pagamento",
+    "paymentCount_other": "{{count}} pagamentos",
     "shareOfTotal": "{{percentage}}% do total",
     "upcoming": "Próximos",
     "timelineDescription": "Pagamentos previstos para breve.",

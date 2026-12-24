@@ -16,12 +16,24 @@ export function focusParam(params: TransactionsRouteParams): number | null {
 }
 
 /**
+ * Every row waiting for review, whatever its date: the rows the review count counts. It leaves
+ * transfers out, as web's inbox does, so the list it opens agrees with it.
+ */
+export const REVIEW_FILTERS: TransactionFilters = { excludeTransfers: true, limit: 100, needsReview: true }
+
+/** The needs-review switch. Transfers come back with it off, unless a home link had left them out. */
+export function withNeedsReview(filters: TransactionFilters, on: boolean): TransactionFilters {
+  const { needsReview: _, excludeTransfers, ...rest } = filters
+  if (on) return { ...rest, excludeTransfers: true, needsReview: true }
+  return excludeTransfers && filters.excludeNonSpending ? { ...rest, excludeTransfers } : rest
+}
+
+/**
  * The list's opening filters. A home insight links here with its own date range, the time zone it counted in and its categories,
  * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days.
  */
 export function initialFilters(params: TransactionsRouteParams, reviewOnly: boolean): TransactionFilters {
-  // Home's review count leaves transfers out, as web's inbox does; the list it opens agrees.
-  if (reviewOnly) return { excludeTransfers: true, limit: 100, needsReview: true }
+  if (reviewOnly) return REVIEW_FILTERS
   const fromDate = firstParam(params.fromDate)
   const toDate = firstParam(params.toDate)
   // A followed link opens on the linked row's day, in both directions, transfers included.
