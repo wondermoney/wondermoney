@@ -8000,7 +8000,7 @@
               },
               "spendingAmount": {
                 "type": "number",
-                "description": "Interest plus fees: the part that counts as spending."
+                "description": "The part that counts as spending: interest plus fees, or the whole payment while its repayment needs review."
               }
             },
             "required": [

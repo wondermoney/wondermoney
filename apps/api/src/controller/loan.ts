@@ -41,7 +41,7 @@ import {
 import { isLoanRepayment, isLoanRepaymentSql } from '@service/loan/loan-link';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
 import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matching.service';
-import { fundingSettlementAmount, repaymentFitsTransaction, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
+import { fundingSettlementAmount, repaymentApplies, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
@@ -690,6 +690,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     if (fundingSettlementAmount(transaction) >= 0) {
       throw new BadRequestError('Repayment transaction is no longer an outflow');
     }
+    const savesAllocation = [body.feeAmount, body.interestAmount, body.principalAmount, body.totalPaymentAmount].some((amount) => amount !== undefined);
     const mergedAllocation = {
       feeAmount: body.feeAmount ?? repayment.feeAmount,
       interestAmount: body.interestAmount ?? repayment.interestAmount,
@@ -706,6 +707,8 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     }
     await keepLoanBalancesCovered(em, [loan], () => {
       em.assign(repayment, body);
+      // Saving the split, changed or not, is the review: it counts again, and is refused if it still doesn't fit.
+      if (savesAllocation) repayment.needsReview = false;
       repayment.linkedByAppuserKey = appuser;
       return em.persist(repayment).flush();
     });
@@ -830,9 +833,9 @@ async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, te
     const loan = loansByKey.get(repayment.loanKey.loanKey);
     if (!loan) continue;
     const transaction = repayment.transactionKey;
-    const valid = repaymentFitsTransaction(repayment, transaction, loan);
-    if (repayment.needsReview || !valid) repaymentsNeedingReviewCount++;
-    if (!valid || !isPostedStatusName(transaction.transactionStatusKey?.name)) continue;
+    const applies = repaymentApplies(repayment, transaction, loan);
+    if (!applies) repaymentsNeedingReviewCount++;
+    if (!applies || !isPostedStatusName(transaction.transactionStatusKey?.name)) continue;
     const date = repaymentDateOf(repayment, transaction);
     if (date >= startOfMonth && (repayment.interestAmount > 0 || repayment.feeAmount > 0)) {
       costs.push({ date, fee: repayment.feeAmount, from: loan.currencyKey.code, interest: repayment.interestAmount });
@@ -973,7 +976,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     interestAmount: repayment.interestAmount,
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
     maximumPaymentAmount: repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey),
-    needsReview: repayment.needsReview || !repaymentFitsTransaction(repayment, transaction, loan),
+    needsReview: !repaymentApplies(repayment, transaction, loan),
     notes: repayment.notes ?? null,
     paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,

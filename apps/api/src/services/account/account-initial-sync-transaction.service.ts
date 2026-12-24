@@ -32,6 +32,7 @@ import { fetchWindowFor, FULL_HISTORY_WINDOW_DAYS, historyWindowFor, SyncDeadlin
 import { isCardAccount, legacyBookingFirstDate, syncedTransactionDate, syncedTransactionDates } from '@service/bank-sync/synced-transaction-date';
 import { convertWithStatus, rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
+import { writeBankTransaction } from '@service/loan/loan-balance-guard';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
@@ -763,9 +764,10 @@ class AccountInitialSyncTransactionService {
       if (keepsMerchant) delete common.transactionMerchantKey;
       if (keepsDescription) delete common.description;
       const previousId = existing.enableBankingTransactionId;
-      Object.assign(existing as unknown as Record<string, unknown>, common);
+      const write = (tx: EntityManager) => tx.persist(Object.assign(existing, common)).flush();
       try {
-        await em.persist(existing).flush();
+        // A loan this row repays may have no room for what the bank says now: its repayment then needs review.
+        await (movesRepayment(existing, common) ? writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write) : write(em));
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
@@ -1857,6 +1859,16 @@ function windowDaysFrom(fetchedFrom: string): number | undefined {
 /** Whether a stored pending is still in this fetch's pending feed, under any identity it is stored with. */
 function isoDate(date: Date) { return date.toISOString().slice(0, 10); }
 function isStillPending(pending: Transaction, seenIdentities: Set<string>): boolean { return [pending.nordigenInternalTransactionId, pending.externalTransactionId, pending.enableBankingTransactionId].some((id) => id != null && seenIdentities.has(id)); }
+/** Whether the bank's `next` differs from the stored row in what decides if, and when, a loan repayment linked to it counts. */
+function movesRepayment(stored: Transaction, next: EntityData<Transaction>): boolean {
+  const facts = (row: EntityData<Transaction> | Transaction) => [
+    row.settlementAmount, row.uneditedSettlementAmount, row.originalAmount, (row.settlementCurrencyKey as Currency | undefined)?.currencyKey,
+    (row.originalCurrencyKey as Currency | undefined)?.currencyKey, primaryKeyOf(row.transactionStatusKey, 'transactionStatusKey'), (row.transactionDate as Date | undefined)?.getTime(),
+  ];
+  const before = facts(stored);
+  // The bank's amount is written beside an edited one only (`uneditedSettlementAmount`): left out, it stays.
+  return facts({ uneditedSettlementAmount: stored.uneditedSettlementAmount, ...next }).some((value, index) => (value ?? null) !== (before[index] ?? null));
+}
 function nonEmpty(value?: null | string) { return value?.trim() ? value : undefined; }
 function sanitizeDirty(value?: string): string | undefined { if (!value) return undefined; return value.normalize('NFKC').split('').map((char) => { const code = char.charCodeAt(0); return code <= 31 || code === 127 ? ' ' : char; }).join('').replace(/\s+/g, ' ').trim().slice(0, 255) || undefined; }
 /** An error as it may be logged; a database error by its reason only (`reportableSyncError`), since its message can quote the row. */

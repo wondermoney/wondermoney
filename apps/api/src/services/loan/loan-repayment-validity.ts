@@ -70,7 +70,16 @@ export function repaymentFitsTransaction(
   return fundingSettlementAmount(transaction) < 0 && (maximum === null || !exceedsRepaymentLimit(link.totalPaymentAmount, maximum));
 }
 
-/** SQL form of {@link repaymentFitsTransaction}, for a link to a live loan. Callers scope the transaction and its status. */
+/**
+ * Whether the saved split counts: toward the loan's balance, and as interest and fees instead of the
+ * whole payment. One in review (`needsReview`: the bank brought it back when the loan had no room
+ * for it, `loan-balance-guard.ts`) does not, though the payment covers it, until a person saves it.
+ */
+export function repaymentApplies(link: Pick<LoanRepaymentLink, 'needsReview' | 'totalPaymentAmount'>, transaction: Payment, loan: Pick<Loan, 'currencyKey'>): boolean {
+  return !link.needsReview && repaymentFitsTransaction(link, transaction, loan);
+}
+
+/** SQL form of {@link repaymentApplies}, for a link to a live loan. Callers scope the transaction and its status. */
 export function appliedRepaymentSql(linkAlias: string, transactionAlias: string): string {
   const link = `"${linkAlias}"`;
   const tx = `"${transactionAlias}"`;
@@ -83,6 +92,7 @@ export function appliedRepaymentSql(linkAlias: string, transactionAlias: string)
       then round(-${tx}."original_amount" * ${amount} / ${bankSettlement}, 4)
     end`;
   return `${link}."tenant_key" = ${tx}."tenant_key"
+    and not ${link}."needs_review"
     and ${amount} < 0
     and ${liveLoanLinkSql(linkAlias, `coalesce(${link}."total_payment_amount" <= (${maximum}) + ${REPAYMENT_LIMIT_TOLERANCE}, true)`)}`;
 }

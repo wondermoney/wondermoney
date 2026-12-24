@@ -1,22 +1,28 @@
 import { type EntityManager, type FilterQuery, LockMode, raw } from '@mikro-orm/core';
 
 import { Loan } from '@entity/Loan';
-import { BadRequestError } from '@utils/errors';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
+import { BadRequestError, ConflictError } from '@utils/errors';
 
 import { loadLoanBalances } from './loan-balance';
 import { exceedsRepaymentLimit } from './loan-calculation.service';
-import { liveLoanLinkSql } from './loan-link';
+import { liveLoanLinkSql, liveLoanLinkWhere } from './loan-link';
 
 export const principalExceeded = () => new BadRequestError('principalAmount exceeds outstanding principal');
 
+/** How often a write starts over because its row was linked to a loan while it waited for a lock. */
+const MAX_RESTARTS = 3;
+
 /**
- * Lock the live loans the transaction `transactionKey` repays, in key order. Every change to a
+ * Lock the live loans these transactions repay, in key order. Every change to a
  * loan's balance holds this lock, so two of them never both pass
  * {@link keepLoanBalancesCovered}. The loan's own routes lock the loan before the transaction:
  * take this lock first too.
  */
-export function lockLoansRepaidBy(em: EntityManager, tenantKey: number, transactionKey: number): Promise<Loan[]> {
-  return em.find(Loan, repaidByWhere(tenantKey, transactionKey), { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { loanKey: 'asc' }, refresh: true });
+export function lockLoansRepaidBy(em: EntityManager, tenantKey: number, ...transactionKeys: number[]): Promise<Loan[]> {
+  if (transactionKeys.length === 0) return Promise.resolve([]);
+  return em.find(Loan, repaidByWhere(tenantKey, transactionKeys), { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { loanKey: 'asc' }, refresh: true });
 }
 
 /**
@@ -25,17 +31,17 @@ export function lockLoansRepaidBy(em: EntityManager, tenantKey: number, transact
  * stands, since linking takes that lock.
  */
 export async function repaysUnlockedLoan(em: EntityManager, tenantKey: number, transactionKey: number, locked: readonly Loan[]): Promise<boolean> {
-  const linked = await em.find(Loan, repaidByWhere(tenantKey, transactionKey), { disableIdentityMap: true, fields: ['loanKey'] });
+  const linked = await em.find(Loan, repaidByWhere(tenantKey, [transactionKey]), { disableIdentityMap: true, fields: ['loanKey'] });
   return linked.some(({ loanKey }) => !locked.some((loan) => loan.loanKey === loanKey));
 }
 
-function repaidByWhere(tenantKey: number, transactionKey: number): FilterQuery<Loan> {
+function repaidByWhere(tenantKey: number, transactionKeys: number[]): FilterQuery<Loan> {
   return {
     deletedAt: null,
     [raw((alias) => `exists (
       select 1 from "loan_repayment_link" as link
-      where link."loan_key" = "${alias}"."loan_key" and link."transaction_key" = ? and ${liveLoanLinkSql('link')}
-    )`, [transactionKey])]: true,
+      where link."loan_key" = "${alias}"."loan_key" and link."transaction_key" in (?) and ${liveLoanLinkSql('link')}
+    )`, [transactionKeys])]: true,
     tenantKey: { tenantKey },
   };
 }
@@ -51,7 +57,47 @@ function repaidByWhere(tenantKey: number, transactionKey: number): FilterQuery<L
  * series holds repayments the member cannot see, so the refusal names no row and no amount.
  */
 export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>): Promise<T> {
-  if (loans.length === 0) return change();
+  const { overpaid, result } = await changeBalances(em, loans, change);
+  if (overpaid.length > 0) throw principalExceeded();
+  return result;
+}
+
+/**
+ * Run `change`, which writes and flushes what the bank says about the transaction `transactionKey`.
+ * The bank's transaction always stands, so where {@link keepLoanBalancesCovered} would refuse the
+ * change, the transaction's repayment is marked for review instead: its split is kept as it was
+ * saved, and counts for nothing until a person saves one that fits. The caller holds the lock on
+ * every loan, then the transaction's.
+ */
+export async function reviewRepaymentPastBalance(em: EntityManager, loans: readonly Loan[], transactionKey: number, change: () => Promise<unknown>): Promise<void> {
+  const { overpaid } = await changeBalances(em, loans, change);
+  if (overpaid.length === 0) return;
+  const links = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanKey: { $in: overpaid }, transactionKey: { transactionKey } }, { filters: false, refresh: true });
+  for (const link of links) link.needsReview = true;
+  await em.flush();
+}
+
+/**
+ * {@link reviewRepaymentPastBalance} in a transaction of its own, with the locks it needs. Locking
+ * comes before `change`, so a write that starts over has done nothing yet.
+ */
+export async function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<void> {
+  for (let restarts = 0; restarts <= MAX_RESTARTS; restarts += 1) {
+    const written = await em.transactional(async (tx) => {
+      const loans = await lockLoansRepaidBy(tx, tenantKey, transactionKey);
+      await lockTransactionRows(tx, tenantKey, [transactionKey]);
+      if (await repaysUnlockedLoan(tx, tenantKey, transactionKey, loans)) return false;
+      await reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx));
+      return true;
+    });
+    if (written) return;
+  }
+  throw new ConflictError('The transaction was linked to a loan during the write. Try again');
+}
+
+/** Run `change`, and tell which `loans` it takes further below zero on some date. */
+async function changeBalances<T>(em: EntityManager, loans: readonly Loan[], change: () => Promise<T>): Promise<{ overpaid: Loan[]; result: T }> {
+  if (loans.length === 0) return { overpaid: [], result: await change() };
   const before = await loadLoanBalances(em, loans);
   // The old terms are copied, since the change may be to the loan itself.
   const terms = loans.map((loan) => {
@@ -60,12 +106,12 @@ export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: reado
   });
   const result = await change();
   const after = await loadLoanBalances(em, loans);
-  for (const { loan, was } of terms) {
+  const overpaid = terms.filter(({ loan, was }) => {
     const dates = new Map([...before.eventDates(was), ...after.eventDates(loan)].map((date) => [date.getTime(), date]));
-    for (const date of dates.values()) {
+    return [...dates.values()].some((date) => {
       const balance = after.outstandingPrincipal(loan, date);
-      if (exceedsRepaymentLimit(-balance, 0) && balance < before.outstandingPrincipal(was, date)) throw principalExceeded();
-    }
-  }
-  return result;
+      return exceedsRepaymentLimit(-balance, 0) && balance < before.outstandingPrincipal(was, date);
+    });
+  });
+  return { overpaid: overpaid.map(({ loan }) => loan), result };
 }

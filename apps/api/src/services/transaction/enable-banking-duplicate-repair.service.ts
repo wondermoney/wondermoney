@@ -19,6 +19,8 @@ import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
+import { lockLoansRepaidBy, repaysUnlockedLoan, reviewRepaymentPastBalance } from '@service/loan/loan-balance-guard';
+import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
@@ -300,6 +302,9 @@ function errorText(error: unknown): string {
 
 async function repairAccount(em: EntityManager, accountKey: number, tenantKey: number, apply: boolean): Promise<AccountResult> {
   const result: AccountResult = { groups: [], review: [] };
+  // A kept row that repays a loan takes its booked copy's date and amount: lock the loans first (`transaction-lock.ts`).
+  const repaying = apply ? await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), transactionKey: { accountKey, tenantKey } } as FilterQuery<LoanRepaymentLink>, { disableIdentityMap: true, fields: ['transactionKey'], filters: false }) : [];
+  const loans = await lockLoansRepaidBy(em, tenantKey, ...repaying.map((link) => link.transactionKey.transactionKey));
   const account = await em.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey } }, { filters: false, ...(apply ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) });
   const statuses = await em.find(TransactionStatus, { name: { $in: [...SETTLED_OR_PENDING] } });
   if (statuses.length === 0) return result;
@@ -362,9 +367,12 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     const removed = merge.remove.map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);
     if (!keep || !identity || removed.length !== merge.remove.length) continue;
     const reviewedByHand = merge.remove.some((key) => candidateByKey.get(key)?.touches.includes('reviewed'));
-    await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
+    if (await repaysUnlockedLoan(em, tenantKey, merge.keep, loans)) throw new Error(`Transaction ${merge.keep} was linked to a loan during the repair: run it again`);
+    await reviewRepaymentPastBalance(em, loans, merge.keep, async () => {
+      await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
+      await em.flush();
+    });
   }
-  await em.flush();
   const removedKeys = new Set(merges.flatMap((merge) => merge.remove));
   if (account.balanceDerivedAt) {
     // A balance derived from the chain counted the booked copies: it loses them, and gains a kept
