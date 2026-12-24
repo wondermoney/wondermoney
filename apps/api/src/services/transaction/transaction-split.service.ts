@@ -1,4 +1,4 @@
-import { type EntityManager, LockMode } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/core';
 import { pick } from 'lodash-es';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -16,6 +16,7 @@ import { markUserCategorized } from '@service/transaction/categorization-confide
 import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -416,13 +417,15 @@ async function loadSplitTransaction(em: EntityManager, actor: Actor, transaction
   };
 }
 
+/** The transaction, when the member sees it, locked after its account (`transaction-lock.ts`): the audit entry needs the account. */
 async function lockVisibleTransaction(em: EntityManager, actor: Actor, transactionKey: number): Promise<Transaction> {
+  await lockTransactionRows(em, actor.tenantKey, [transactionKey]);
   // The tenant filter (and its private-account carve-out) stays on: a member can only split what
   // they can see. Only the hidden filter is off, so a revealed hidden transaction can be split.
   const transaction = await em.findOne(
     Transaction,
     { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
-    { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
+    { filters: { [HIDDEN_FILTER]: false }, refresh: true },
   );
   if (!transaction) throw new NotFoundError('Transaction not found');
   return transaction;

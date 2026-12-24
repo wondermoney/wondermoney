@@ -19,6 +19,7 @@ import { fundedSettlementAmount, fundedSettlementAmountSql } from './funded-sett
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { TransactionAuditService } from './transaction-audit.service';
 import { isDateOnlyTransactionDate, transactionDateRangeWhere } from './transaction-date-range';
+import { lockTransactionRows } from './transaction-lock';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-type-sql';
 
@@ -36,7 +37,8 @@ import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-type-sql';
  * - **Currency.** Both are settled in the same currency (v1). `amount` is in the expense's
  *   settlement currency, so the model is ready for links across currencies later.
  * - **Amounts.** `amount` is positive with at most 4 decimals, and the live links on either side
- *   never add up to more than that side's amount. Both transactions are locked while linking, so
+ *   never add up to more than that side's amount. Both transactions are locked while linking,
+ *   after their accounts (`transaction-lock.ts`), so
  *   two concurrent links cannot together exceed one side. If the settlement changes later, the
  *   saved amount still reserves capacity, and both totals reflect the same applied amount.
  * - **Tenancy and privacy.** Both sides are in the member's household and visible to them, and
@@ -176,11 +178,11 @@ function auditValue(link: TransactionReimbursement) {
   };
 }
 
-async function findVisible(em: EntityManager, actor: Actor, transactionKey: number, lock = false): Promise<Transaction> {
+async function findVisible(em: EntityManager, actor: Actor, transactionKey: number, options: { refresh?: boolean } = {}): Promise<Transaction> {
   const transaction = await em.findOne(
     Transaction,
     { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
-    { filters: { [HIDDEN_FILTER]: false }, populate: LINKED_TRANSACTION_POPULATE, ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) },
+    { filters: { [HIDDEN_FILTER]: false }, populate: LINKED_TRANSACTION_POPULATE, refresh: options.refresh },
   );
   if (!transaction || !isVisibleTo(transaction, actor, await loadSharedAccountKeys(em, actor)) || isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new NotFoundError('Transaction not found');
   return transaction;
@@ -256,12 +258,9 @@ export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Acto
   if (input.expenseTransactionKey === reimbursementTransactionKey) throw invalid('A transaction cannot reimburse itself');
 
   const linkKey = await em.transactional(async (tx) => {
-    // Locked in key order, so two requests over the same pair never wait on each other in a cycle.
-    const keys = [reimbursementTransactionKey, input.expenseTransactionKey].sort((a, b) => a - b);
-    const locked: Transaction[] = [];
-    for (const key of keys) locked.push(await findVisible(tx, actor, key, true));
-    const [reimbursement, expense] = [reimbursementTransactionKey, input.expenseTransactionKey].map((key) => locked.find((row) => row.transactionKey === key));
-    if (!reimbursement || !expense) throw new NotFoundError('Transaction not found');
+    await lockTransactionRows(tx, actor.tenantKey, [reimbursementTransactionKey, input.expenseTransactionKey]);
+    const reimbursement = await findVisible(tx, actor, reimbursementTransactionKey, { refresh: true });
+    const expense = await findVisible(tx, actor, input.expenseTransactionKey, { refresh: true });
 
     if (reimbursementRoleOf(reimbursement) !== 'reimbursement') throw invalid('Only money coming in can be a reimbursement');
     if (reimbursementRoleOf(expense) !== 'expense') throw invalid('Only money going out can be reimbursed');
@@ -314,11 +313,16 @@ export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Acto
 export async function unlinkReimbursement(em: EntityManager, actor: Actor, transactionKey: number, transactionReimbursementKey: number): Promise<void> {
   await em.transactional(async (tx) => {
     const transaction = await findVisible(tx, actor, transactionKey);
-    const link = await tx.findOne(
+    const findLink = (options: { lockMode?: LockMode.PESSIMISTIC_WRITE; refresh?: boolean } = {}) => tx.findOne(
       TransactionReimbursement,
       { $or: [{ expenseTransactionKey: transaction }, { reimbursementTransactionKey: transaction }], deletedAt: null, tenantKey: getRef(tx, Tenant, actor.tenantKey), transactionReimbursementKey },
-      { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
+      { filters: { [HIDDEN_FILTER]: false }, ...options },
     );
+    // A link's two sides never change, so they can be read before they are locked. Deleting either
+    // side ends the link with these locks held: read it again once they are ours.
+    const found = await findLink();
+    if (found) await lockTransactionRows(tx, actor.tenantKey, [found.expenseTransactionKey.transactionKey, found.reimbursementTransactionKey.transactionKey]);
+    const link = found && await findLink({ lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!link) throw new NotFoundError('Reimbursement link not found');
     const other = link.expenseTransactionKey.transactionKey === transaction.transactionKey ? link.reimbursementTransactionKey : link.expenseTransactionKey;
     const counterpart = await tx.findOne(Transaction, { transactionKey: other.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: ['accountKey'] });

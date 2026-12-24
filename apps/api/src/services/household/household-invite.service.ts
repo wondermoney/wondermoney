@@ -401,10 +401,11 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
   }
 
   const joined = await em.transactional(async (tx) => {
-    // Both households are locked, in key order so two people swapping households cannot deadlock.
-    const [first, second] = [currentTenant.tenantKey, targetKey].sort((a, b) => a - b) as [number, number];
-    await lockTenant(tx, first);
-    await lockTenant(tx, second);
+    // Both households are locked, in key order so two people swapping households cannot deadlock. The
+    // one they leave must hold no data, so an account still being saved there is waited for.
+    for (const tenantKey of [currentTenant.tenantKey, targetKey].sort((a, b) => a - b)) {
+      await lockTenant(tx, tenantKey, { againstInserts: tenantKey === currentTenant.tenantKey });
+    }
     const source = await lockTenant(tx, currentTenant.tenantKey);
 
     const current = await findActiveMembership(tx, source, user.appuserKey);
