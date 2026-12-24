@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
@@ -126,7 +127,9 @@ function WatchlistRowView({ row, separated, removing, removeDisabled, onPress, o
   const formatMoney = useFormatMoney()
   const quote = row.quoteStatus === 'loaded' ? row.quote : null
   // In the listing's currency; with none known (null), the bare number rather than a guessed symbol.
-  const money = (value: number) => formatMoney(value, { locale, currency: quote?.currency ?? null })
+  const currency = quote?.currency ?? null
+  // The change takes the price's decimals, so the two read alike.
+  const money = (value: number) => formatMoney(value, { locale, currency, ...unitPriceDigits(quote?.price ?? value, currency) })
   const priceText = quote && quote.price !== null ? money(quote.price) : null
   const changeText = quote && quote.change !== null
     ? `${signPrefix(quote.change)}${money(quote.change)}${quote.changePercent === null ? '' : ` (${formatPercentagePoints(quote.changePercent, locale, { maximumFractionDigits: 2 })})`}`

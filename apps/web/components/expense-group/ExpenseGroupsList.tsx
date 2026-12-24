@@ -42,7 +42,7 @@ export function YourBalances({ group }: { group: ExpenseGroup }) {
   return (
     <span className="flex flex-col items-end gap-0.5">
       {balances.map((balance) => {
-        const status = balanceStatus(balance.amount);
+        const status = balanceStatus(balance.amount, balance.currencyCode);
         const amount = (
           <Amount
             value={Math.abs(balance.amount)}

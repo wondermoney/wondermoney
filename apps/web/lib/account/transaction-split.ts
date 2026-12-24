@@ -25,7 +25,7 @@ const UNIT = 10n ** BigInt(SPLIT_AMOUNT_DECIMALS);
  * The currency's smallest amount in units (a cent, a whole yen, a fils): even splits and
  * percentages round to it, so the figures shown are the figures saved.
  */
-const smallestAmount = (currency: string) =>
+export const smallestAmount = (currency: string) =>
   10n ** BigInt(SPLIT_AMOUNT_DECIMALS - currencyDecimals(currency));
 
 export interface SplitDraftLine {

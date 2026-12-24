@@ -1,4 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
+import { currencyDecimals } from '@wondermoney/shared';
 import { pick } from 'lodash-es';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -11,9 +12,10 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
+import { shareSigned } from '@service/expense-group/expense-group-math';
 import { isLoanRepayment } from '@service/loan/loan-link';
 import { markUserCategorized } from '@service/transaction/categorization-confidence';
-import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
+import { categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { lockTransactionRows } from '@service/transaction/transaction-lock';
@@ -47,8 +49,8 @@ import { big } from '@utils/money';
  * ## When the amount changes later
  *
  * A bank sync, a pending row settling, or a user's amount edit can change the amount of a split
- * transaction. If the lines no longer add up, they are rescaled pro rata (cents, the largest line
- * taking the remainder) and the transaction goes back to the review inbox (`reviewed = false`).
+ * transaction. If the lines no longer add up, they are rescaled pro rata (in the currency's smallest
+ * amounts, or cents when a line is worth less than that) and the transaction goes back to the review inbox (`reviewed = false`).
  * When rescaling cannot keep the invariant (the amount is now zero or changed sign, or a line would
  * round to zero) the split is removed instead, leaving the largest line's category. An unchanged
  * amount leaves the split, and the review state, alone.
@@ -132,8 +134,6 @@ type CategoryDto = Pick<Category, 'bgColor' | 'categoryKey' | 'icon' | 'isSystem
 
 /** Amounts are stored as `numeric(18,4)`. */
 const AMOUNT_SCALE = 4;
-/** A rescaled line is rounded to cents; the largest line takes what is left. */
-const RESCALE_SCALE = 2;
 /** What `Transaction.splits` must be populated with to build {@link SplitLineDto}s. */
 export const SPLIT_LINE_POPULATE = ['splits.categoryKey', 'splits.expenseGroupMemberKey'] as const;
 
@@ -326,7 +326,7 @@ export async function dropGroupShares(em: EntityManager, transactions: Transacti
 
 /**
  * After a transaction's amount changed (sync, pending settling, user edit): rescale its lines so
- * they sum to the new amount again and mark it unreviewed, or remove the split when it cannot be
+ * they sum to the new amount again (in the currency's smallest amounts, `shareInSmallestAmounts`) and mark it unreviewed, or remove the split when it cannot be
  * kept. Does nothing for a transaction that is not split or whose lines still add up. Flushes.
  *
  * Reads with the hidden filter off: a hidden transaction's split must follow its amount too.
@@ -340,8 +340,17 @@ export async function reconcileSplitsWithAmount(em: EntityManager, transaction: 
   const linesTotal = current.reduce((sum, line) => sum.plus(big(line.amount)), big(0));
   if (target !== null && big(target).eq(linesTotal)) return 'unchanged';
 
-  const rescaled = target === null || big(target).eq(0) || Math.sign(target) !== linesTotal.s ? null : allocateProRata(target, current.map((line) => line.amount), RESCALE_SCALE);
-  if (!rescaled || rescaled.some((amount) => amount === 0 || Math.sign(amount) !== Math.sign(target!))) {
+  // A caller may hold the currency as a bare reference.
+  await em.populate(transaction, ['settlementCurrencyKey'], { filters: false });
+  const decimals = currencyDecimals(transaction.settlementCurrencyKey?.code ?? '');
+  const signed = (amounts: number[]) => amounts.every((amount) => Math.sign(amount) === Math.sign(target ?? 0));
+  const keepable = target !== null && target !== 0 && signed(current.map((line) => line.amount));
+  // To the cent when a line is worth less than the currency's smallest amount: a line of ¥0.40 is
+  // better than losing the split.
+  const rescaled = keepable
+    ? [decimals, Math.max(decimals, 2)].map((scale) => shareSigned(big(target), current.map((line) => big(line.amount)), scale)).find(signed)
+    : undefined;
+  if (!rescaled) {
     await unsplit(em, transaction, current, context);
     transaction.reviewed = false;
     await em.flush();

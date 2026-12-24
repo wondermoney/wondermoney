@@ -36,6 +36,12 @@ async function renderPanel(state: TickerFundamentalsState, currency: string | nu
 }
 
 describe('TickerFundamentalsPanel', () => {
+  it('keeps the decimals the market quotes in the 52-week range and earnings per share', async () => {
+    const view = await renderPanel({ status: 'loaded', data: { ...data, earningsPerShare: 187.5, fiftyTwoWeekHigh: 3250.5, fiftyTwoWeekLow: 0.012 } }, 'JPY')
+    expect(view.getByText('¥0.012 – ¥3,250.5')).toBeOnTheScreen()
+    expect(view.getByText('¥187.5')).toBeOnTheScreen()
+  })
+
   it('shows a loading indicator while fundamentals load', async () => {
     const view = await renderPanel({ status: 'loading' })
     expect(view.getByRole('progressbar')).toBeOnTheScreen()

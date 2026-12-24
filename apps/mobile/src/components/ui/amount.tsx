@@ -16,6 +16,8 @@ export type AmountProps = {
   value: number | null | undefined
   currency?: string | null
   locale: string
+  /** More decimals than the currency has, for a price per unit (`unitPriceDigits`). */
+  maximumFractionDigits?: number
   /**
    * A mono role from the scale: `display` 48 (page lead), `figure` 36 (object
    * header), `stat` 24 (stat cell), `amount` 14 (row), `amountSmall` 12.
@@ -72,6 +74,7 @@ export function Amount({
   value,
   currency,
   locale,
+  maximumFractionDigits,
   size = 'amount',
   delta = false,
   toneValue,
@@ -117,7 +120,7 @@ export function Amount({
     )
   }
 
-  const parts = formatParts(value, locale, currency, delta)
+  const parts = formatParts(value, locale, currency, delta, maximumFractionDigits)
   const plain = parts.map((part) => part.value).join('')
   const scale = themeTokens.typography.scale[size]
   // The fraction keeps the figure's line height, so the smaller run sits on
@@ -204,16 +207,16 @@ function decimalSeparator(locale: string): string {
  * marks what surrounds it as the currency. The sign is written in front, which
  * is where `Intl` puts it for every locale the app ships (en, pt-PT, es, it).
  */
-function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean): Part[] {
+function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean, maximumFractionDigits?: number): Part[] {
   const sign = value < 0 ? '-' : signed && value > 0 ? '+' : ''
   const magnitude = Math.abs(value)
 
   if (!currency) {
-    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)}` }]
+    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, currencyFractionDigits(null, { maximumFractionDigits })).format(magnitude)}` }]
   }
 
   try {
-    const digits = currencyFractionDigits(currency)
+    const digits = currencyFractionDigits(currency, { maximumFractionDigits })
     const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits }).format(magnitude)
     const number = new Intl.NumberFormat(locale, digits).format(magnitude)
     const at = full.indexOf(number)

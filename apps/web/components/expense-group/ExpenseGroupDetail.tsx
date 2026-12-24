@@ -61,6 +61,7 @@ import {
 } from "@/lib/api/expense-group/useExpenseGroups";
 import {
   balanceStatus,
+  everyoneSettled,
   memberName,
   paymentPerspective,
 } from "@/lib/expense-group/expense-group";
@@ -119,7 +120,10 @@ function BalancesSection({
               ) : null}
               <ul className="divide-border divide-y">
                 {currency.members.map((balance) => {
-                  const status = balanceStatus(balance.balance);
+                  const status = balanceStatus(
+                    balance.balance,
+                    currency.currencyCode,
+                  );
                   return (
                     <li
                       key={balance.memberKey}
@@ -144,64 +148,67 @@ function BalancesSection({
                   );
                 })}
               </ul>
-              <div className="border-border space-y-2 border-t pt-4">
-                <h3 className="text-muted-foreground text-sm">
-                  {t("payments")}
-                </h3>
-                {currency.payments.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">
-                    {t("payments-empty")}
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {currency.payments.map((payment) => {
-                      const from = memberName(
-                        group.members,
-                        payment.fromMemberKey,
-                      );
-                      const to = memberName(group.members, payment.toMemberKey);
-                      return (
-                        <li
-                          key={`${payment.fromMemberKey}-${payment.toMemberKey}`}
-                          className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                        >
-                          <span>
-                            {t(paymentPerspective(payment, group.members), {
-                              from,
-                              to,
-                            })}
-                          </span>
-                          <span className="flex items-center gap-2">
-                            <Amount
-                              value={payment.amount}
-                              currency={currency.currencyCode}
-                              className="font-mono"
-                            />
-                            {readOnly ? null : (
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="xs"
-                                aria-label={t("record-label", { from, to })}
-                                onClick={() =>
-                                  onRecord({
-                                    fromMemberKey: payment.fromMemberKey,
-                                    toMemberKey: payment.toMemberKey,
-                                    amount: payment.amount,
-                                    currencyCode: currency.currencyCode,
-                                  })
-                                }
-                              >
-                                {t("record")}
-                              </Button>
-                            )}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+              {/* What is left can be too little to pay without everyone being square. */}
+              {currency.payments.length > 0 || everyoneSettled(currency) ? (
+                <div className="border-border space-y-2 border-t pt-4">
+                  <h3 className="text-muted-foreground text-sm">
+                    {t("payments")}
+                  </h3>
+                  {currency.payments.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                      {t("payments-empty")}
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {currency.payments.map((payment) => {
+                        const from = memberName(
+                          group.members,
+                          payment.fromMemberKey,
+                        );
+                        const to = memberName(group.members, payment.toMemberKey);
+                        return (
+                          <li
+                            key={`${payment.fromMemberKey}-${payment.toMemberKey}`}
+                            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                          >
+                            <span>
+                              {t(paymentPerspective(payment, group.members), {
+                                from,
+                                to,
+                              })}
+                            </span>
+                            <span className="flex items-center gap-2">
+                              <Amount
+                                value={payment.amount}
+                                currency={currency.currencyCode}
+                                className="font-mono"
+                              />
+                              {readOnly ? null : (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="xs"
+                                  aria-label={t("record-label", { from, to })}
+                                  onClick={() =>
+                                    onRecord({
+                                      fromMemberKey: payment.fromMemberKey,
+                                      toMemberKey: payment.toMemberKey,
+                                      amount: payment.amount,
+                                      currencyCode: currency.currencyCode,
+                                    })
+                                  }
+                                >
+                                  {t("record")}
+                                </Button>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

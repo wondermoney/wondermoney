@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -59,6 +60,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
 
   const { holding, activity } = state
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
+  const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(value, locale, { maximumFractionDigits: 1 })
 
   const value = (text: string, available: boolean) => <StatValue tone={available ? 'default' : 'muted'}>{text}</StatValue>
@@ -74,12 +76,12 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
     { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
-      key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null,
+      key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,
       helper: holding.currentPrice === null
         ? (holding.symbolUnrecognised === true ? t('holdingDetail.symbolUnrecognised') : undefined)
         : (holding.priceStale === true ? t('holdingDetail.priceStale') : undefined),
     },
-    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: money(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
+    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: unitPrice(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
   ]
 
   return (

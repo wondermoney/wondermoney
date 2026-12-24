@@ -78,7 +78,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   const lines = draft
     ? ordered.filter((member) => draft.memberIds.includes(member.expenseGroupMemberKey)).map((member) => ({ memberId: member.expenseGroupMemberKey, value: draft.values[member.expenseGroupMemberKey] ?? '' }))
     : []
-  const preview = draft ? previewShares(draft.method, total, lines, locale) : null
+  const preview = draft ? previewShares(draft.method, total, lines, locale, currency) : null
   const payers = payerOptions(ordered)
   const payerId = payers.find((member) => member.expenseGroupMemberKey === draft?.paidByMemberId)?.expenseGroupMemberKey ?? null
   const pending = share.isPending || unshare.isPending

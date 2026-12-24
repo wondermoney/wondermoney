@@ -380,7 +380,7 @@ export async function shareGroupExpense(em: EntityManager, actor: Actor, expense
 
     const amount = settlementOf(transaction);
     if (amount === null || amount === 0) throw invalid('A transaction with no amount cannot be shared');
-    const computed = computeShares(amount, input.method, input.shares);
+    const computed = computeShares(amount, input.method, input.shares, transaction.settlementCurrencyKey?.code ?? '');
 
     const category = await resolveCategory(tx, actor, transaction, input.categoryKey);
     await writeGroupShareLines(tx, transaction, computed.map((share, index) => ({ amount: share.amount, category, member: members[index]! })), context);

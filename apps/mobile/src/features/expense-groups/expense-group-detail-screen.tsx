@@ -31,7 +31,7 @@ import {
   type GroupSettlementDto,
   MEMBER_NAME_MAX,
 } from './expense-groups-contract'
-import { balanceStanding, classifyGroupFailure, describePayment, memberName } from './expense-groups-view-model'
+import { balanceStanding, classifyGroupFailure, describePayment, everyoneSettled, memberName } from './expense-groups-view-model'
 import { ExpenseGroupEditSheet } from './expense-group-edit-sheet'
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
 import { useAddGroupMember, useDeleteExpenseGroup, useDeleteSettlement, useRemoveGroupMember, useUpdateExpenseGroup } from './use-expense-groups'
@@ -205,7 +205,7 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                     <List>
                       {members.map((member, index) => {
                         const balance = entry.members.find((item) => item.memberKey === member.expenseGroupMemberKey)?.balance ?? 0
-                        const standing = balanceStanding(balance)
+                        const standing = balanceStanding(balance, entry.currencyCode)
                         const words = standing === 'settled'
                           ? t('expenseGroups.detail.settled')
                           : t(standing === 'owed' ? 'expenseGroups.detail.isOwed' : 'expenseGroups.detail.owes', { amount: money(Math.abs(balance), entry.currencyCode) })
@@ -220,8 +220,11 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
                         )
                       })}
                     </List>
-                    <Text accessibilityRole="header" variant="metaStrong">{t('expenseGroups.detail.suggestedPayments')}</Text>
-                    {entry.payments.length === 0 ? (
+                    {/* What is left can be too little to pay without everyone being square. */}
+                    {entry.payments.length > 0 || everyoneSettled(entry) ? (
+                      <Text accessibilityRole="header" variant="metaStrong">{t('expenseGroups.detail.suggestedPayments')}</Text>
+                    ) : null}
+                    {everyoneSettled(entry) ? (
                       <Text tone="muted" variant="meta">{t('expenseGroups.detail.allSettled')}</Text>
                     ) : entry.payments.map((payment) => {
                       const wording = describePayment(payment, members, someone)
