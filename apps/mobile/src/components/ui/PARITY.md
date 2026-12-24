@@ -192,10 +192,10 @@ The secondary stats under a page's one `HeadlineFigure`: one row of 2–3 equal 
 on one line and shrinks to fit its column (`Amount fit`, down to 60%). Never stack summary
 figures full-width at a large size.
 ```tsx
-<HeadlineFigure label={t('goals.status.funded')} status={{ label: t('goals.ofAmount', { amount }) }} value={funded} currency={currency} locale={locale} />
+<HeadlineFigure label={t('x.value')} value={value} currency={currency} locale={locale} />
 <StatColumns>
-  <StatCell label={t('goals.target')} value={target} currency={currency} locale={locale} />
-  <StatCell label={t('goals.tabActive')} locale={locale}>{String(activeCount)}</StatCell>
+  <StatCell label={t('x.cost')} value={cost} currency={currency} locale={locale} />
+  <StatCell label={t('x.count')} locale={locale}>{String(count)}</StatCell>
 </StatColumns>
 ```
 
@@ -301,6 +301,11 @@ a figure with its own comparison.
 <LeadStats><LeadStat label={t('x.inflow')} value={in_} currency="EUR" locale={locale} /></LeadStats>
 ```
 
+#### `LeadProgress` (`lead-progress`): web `LeadProgress`
+How far along the page's main figure is (a loan paid down, goals filled): one 16pt bar under the
+`LeadStats`. `value` is 0 to 100; `start` and `end` say in words what it draws, with a figure in
+`CaptionFigure` where it should stand out.
+
 #### `Stat`, `StatList`, `StatValue` (`stat`): web StatCard / StatCardGrid
 `Stat` props: `label`, `icon?` (IconName), `value?`, `currency?`, `locale`, `signed?`,
 `valueNode?` (use `<StatValue>` for counts and percentages), `comparison?: {value,label}`,
@@ -331,7 +336,7 @@ Props: `value?`, `placeholder?`, `onPress` (you open the picker), `accessibility
 `block?` (default hugs, min 180), `icon?` (a muted leading glyph, e.g. `calendar`), `invalid?`,
 `disabled?`.
 
-#### `SegmentedControl` (`segmented-control`): web Tabs (Month | Year, Active | Archived)
+#### `SegmentedControl` (`segmented-control`): web Tabs (Month | Year)
 Props: `options: {value,label}[]`, `value`, `onChange`, `accessibilityLabel`, `scrollable?`. The
 track is muted and the selected segment is the canvas colour plus `shadow-xs`. No violet.
 

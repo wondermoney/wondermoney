@@ -1,4 +1,4 @@
-import { mapLoan, mapLoanProjection, mapLoans, mapRepayments, monthsUntil } from './loans-view-model'
+import { loansProgress, mapLoan, mapLoanProjection, mapLoans, mapRepayments, monthsUntil } from './loans-view-model'
 import { loanFixture, repaymentFixture } from './test-fixtures'
 
 describe('loan view models', () => {
@@ -105,5 +105,21 @@ describe('loan view models', () => {
         payoffBeyondContractMonths: null,
       })
     })
+  })
+})
+
+describe('loansProgress', () => {
+  const loan = (extra: Partial<typeof loanFixture> = {}) => mapLoan({ ...loanFixture, ...extra })
+
+  it('adds up the active loans, by the opening balance when the original amount is unknown', () => {
+    expect(loansProgress([loan(), loan({ originalPrincipal: null, openingPrincipalBalance: 30_000, outstandingPrincipal: 10_000 }), loan({ status: 'PAID_OFF', outstandingPrincipal: 0 })], 'EUR'))
+      .toEqual({ borrowed: 250_000, repaid: 60_000, percent: 24 })
+  })
+
+  it('is unknown across currencies or with nothing active, and never negative', () => {
+    expect(loansProgress([loan(), loan({ currency: { currencyKey: 2, code: 'USD' } })], 'EUR')).toBeNull()
+    expect(loansProgress([loan()], null)).toBeNull()
+    expect(loansProgress([], 'EUR')).toBeNull()
+    expect(loansProgress([loan({ outstandingPrincipal: 230_000 })], 'EUR')).toMatchObject({ repaid: 0, percent: 0 })
   })
 })

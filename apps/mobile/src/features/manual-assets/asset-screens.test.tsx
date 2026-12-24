@@ -32,7 +32,12 @@ describe('Assets list', () => {
     const onOpenAsset = jest.fn()
     const view = await renderScreen(<AssetsScreen state={{ status: 'loaded', data: assetsFixture([assetFixture, { ...assetFixture, manualAssetKey: 8, name: 'Car', kind: 'vehicle', value: 18_000, valueInUserCurrency: 18_000, isPrivate: true }], { totalValue: 268_000 }) }} onOpenAsset={onOpenAsset} onCreateAsset={jest.fn()} onRefresh={jest.fn()} />)
     expect(view.getByRole('header', { name: 'Assets' })).toBeOnTheScreen()
-    expect(within(view.getByTestId('assets-summary')).getByText('Total value')).toBeOnTheScreen()
+    const summary = within(view.getByTestId('assets-summary'))
+    expect(summary.getByText('Total value')).toBeOnTheScreen()
+    expect(summary.getByText('Assets counted')).toBeOnTheScreen()
+    expect(summary.getByText('2')).toBeOnTheScreen()
+    // Largest kind first.
+    expect(within(view.getByTestId('asset-kinds')).getAllByText(/^(Property|Vehicle)$/).map((node) => node.props.children)).toEqual(['Property', 'Vehicle'])
     // Sorted by name, the private one marked.
     const car = view.getByRole('button', { name: /^Car, Vehicle, Private, €18,000\.00, EUR/ })
     expect(view.getByRole('button', { name: /^Family home, Property, €250,000\.00, EUR, Valued Jun 1, 2026/ })).toBeOnTheScreen()
@@ -47,6 +52,8 @@ describe('Assets list', () => {
     )))
     expect(view.getByRole('button', { name: /^Flat in Lagos, Property, NGN\s?90,000,000\.00, NGN, No exchange rate/ })).toBeOnTheScreen()
     expect(view.getByText('1 asset is left out of the total: there is no exchange rate for NGN yet.')).toBeOnTheScreen()
+    // One kind is the total itself.
+    expect(view.queryByTestId('asset-kinds')).not.toBeOnTheScreen()
   })
 
   it('keeps archived assets in their own section at their last value', async () => {

@@ -2018,10 +2018,7 @@
     "previewTermValue": "28a 4m",
     "remainingTerm": "Prazo restante",
     "outstanding": "Capital em dívida",
-    "paymentUnavailable": "Prestação regular indisponível",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Próximo pagamento em {{date}}",
-    "paymentDayValue": "Pagamento habitual no dia {{day}}",
     "frequency": {
       "MONTHLY": "por mês",
       "UNKNOWN": "com uma frequência desconhecida"
@@ -2039,17 +2036,17 @@
       "PAID_OFF": "Liquidado",
       "UNKNOWN": "Estado indisponível"
     },
-    "description": "Acompanha empréstimos, planos de pagamento e saldos num só lugar.",
     "summary": {
       "outstandingDebt": "Dívida em aberto",
       "monthlyRepayments": "Pagamentos mensais",
-      "interestFees": "Juros e taxas",
-      "netWorthImpact": "Impacto no património líquido",
-      "needReview": "A rever"
+      "interestFees": "Juros e taxas este mês",
+      "needReview": "A rever",
+      "repaidOf": "{{repaid}} de {{borrowed}}",
+      "unconverted_one": "{{count}} empréstimo fica fora do total: ainda não há taxa de câmbio para a moeda.",
+      "unconverted_other": "{{count}} empréstimos ficam fora do total: ainda não há taxa de câmbio para a moeda."
     },
     "progressRepaid": "{{value}}% pago",
-    "nextPayment": "Próximo pagamento",
-    "rate": "Taxa"
+    "nextPayment": "Próximo pagamento"
   },
   "loanDetail": {
     "back": "Voltar a Empréstimos",
@@ -2508,7 +2505,6 @@
   },
   "manualAssets": {
     "title": "Bens",
-    "description": "Casas, veículos e outras coisas tuas a que nenhum banco ou mercado dá preço. És tu que dizes quanto valem.",
     "loading": "A carregar os bens",
     "errorTitle": "Não foi possível carregar os bens",
     "errorMessage": "Verifica a ligação e tenta outra vez.",
@@ -2543,7 +2539,8 @@
       "invalid-response": "Pode ter ficado guardado, mas não foi possível ler a resposta do servidor. Atualiza antes de tentar outra vez.",
       "network-ambiguous": "A ligação caiu, por isso não se sabe se ficou guardado. Atualiza antes de tentar outra vez.",
       "general": "Não foi possível guardar. Tenta outra vez."
-    }
+    },
+    "count": "Bens contados"
   },
   "manualAssetDetail": {
     "back": "Bens",
@@ -3179,7 +3176,6 @@
     "createUnknownTitle": "Resultado da criação do objetivo desconhecido",
     "createUnknownMessage": "Não é possível criar outro objetivo durante esta sessão. Atualiza Objetivos para rever a lista oficial; detalhes coincidentes não confirmam o resultado anterior",
     "helper": "Reservas internas atribuídas por finalidade",
-    "tabActive": "Ativos",
     "tabArchived": "Arquivados",
     "loading": "A carregar objetivos",
     "empty": "Cria um objetivo para reservar dinheiro orçamentado para algo específico, como um fundo de emergência, férias, impostos ou a entrada de uma casa.",
@@ -3258,13 +3254,17 @@
       "ineligibleTitle": "Não há dívidas suficientes para comparar",
       "ineligibleMessage": "Comparar estratégias de quitação requer pelo menos dois objetivos de dívida."
     },
-    "subtitle": "Reserva dinheiro orçamentado para planos futuros.",
     "typeDebt": "Pagar dívida",
     "debtRemaining": "Em dívida",
     "payoffBy": "Quitação até {{date}}",
     "payoffTooLow": "Pagamento baixo",
     "payoffTimeline": "Cronograma de quitação",
-    "ofAmount": "de {{amount}}"
+    "ofAmount": "de {{amount}}",
+    "neededThisMonth": "Necessário este mês",
+    "showAchieved": "Mostrar alcançados",
+    "showArchived": "Mostrar arquivados",
+    "noActive": "Não há objetivos ativos. Mostra os alcançados ou cria um novo.",
+    "typeSaveUp": "Poupar"
   },
   "goalCreate": {
     "title": "Criar objetivo",

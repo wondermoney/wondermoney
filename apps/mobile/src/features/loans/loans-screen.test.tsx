@@ -15,26 +15,32 @@ const renderScreen = async (node: React.ReactElement) => {
 }
 
 describe('loan screens', () => {
-  it('leads the list with web\'s four totals from the overview, and shows none without it', async () => {
+  it('leads with what is owed, the month and how much is repaid, and shows no totals without the overview', async () => {
     const loans = mapLoans({ loans: [loanFixture] })
-    const overview = { currency: 'EUR', interestFeesThisMonth: 0, monthlyRepaymentTotal: 742.18, netWorthImpact: -168_382.33, repaymentsNeedingReviewCount: 0, totalOutstandingDebt: 168_382.33 }
+    const overview = { currency: 'EUR', interestFeesThisMonth: 0, monthlyRepaymentTotal: 742.18, netWorthImpact: -180_000, repaymentsNeedingReviewCount: 0, totalOutstandingDebt: 180_000 }
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} overview={overview} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(view.getByRole('header', { name: 'Loans' })).toBeOnTheScreen()
-    expect(view.getByText('Track loans, repayment plans, and balances in one place.')).toBeOnTheScreen()
-    const summary = view.getByTestId('loans-summary')
-    // Outstanding debt is the one headline; the month's figures follow as columns.
-    expect(within(summary).getAllByText(/^(Outstanding debt|Monthly repayments|Interest & fees|Net worth impact)$/).map((node) => node.props.children)).toEqual(['Outstanding debt', 'Monthly repayments', 'Interest & fees', 'Net worth impact'])
-    expect(within(summary).queryByText('Need review')).not.toBeOnTheScreen()
-    view.unmount()
+    const summary = within(view.getByTestId('loans-summary'))
+    expect(summary.getAllByText(/^(Outstanding debt|Monthly repayments|Interest and fees this month)$/).map((node) => node.props.children)).toEqual(['Outstanding debt', 'Monthly repayments', 'Interest and fees this month'])
+    expect(summary.queryByText('Need review')).not.toBeOnTheScreen()
+    expect(summary.queryByText(/left out of the total/)).not.toBeOnTheScreen()
+    expect(summary.getByText('18% repaid')).toBeOnTheScreen()
+    expect(summary.getByText('€40,000.00 of €220,000.00')).toBeOnTheScreen()
+    await view.unmount()
+    const partial = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} overview={{ ...overview, repaymentsNeedingReviewCount: 2, unconvertedLoanCount: 1 }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
+    expect(partial.getByText('Need review')).toBeOnTheScreen()
+    expect(partial.getByText(/^1 loan is left out of the total/)).toBeOnTheScreen()
+    await partial.unmount()
     const without = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(without.queryByTestId('loans-summary')).not.toBeOnTheScreen()
   })
 
-  it('shows each loan\'s type and provider, progress, next payment and rate', async () => {
+  it('shows each loan\'s type, progress and next payment', async () => {
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans({ loans: [loanFixture] }) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
-    expect(view.getByText('Mortgage, Example lender')).toBeOnTheScreen()
+    expect(view.getByText('Mortgage')).toBeOnTheScreen()
     expect(view.getByText('18% repaid')).toBeOnTheScreen()
-    expect(view.getByText(/Next payment Aug 5, 2026 · Rate 4\.25%/)).toBeOnTheScreen()
+    expect(view.getByText('Next payment Aug 5, 2026')).toBeOnTheScreen()
+    expect(view.getByText('€950.00')).toBeOnTheScreen()
   })
 
   it('shows mixed currencies only on their own loans without a combined total', async () => {
@@ -164,8 +170,7 @@ describe('loan screens with values this build does not know', () => {
   it('renders a loan whose type, status and frequency are new to this build', async () => {
     const response = loansResponseSchema.parse({ loans: [{ ...loanFixture, type: 'CREDIT_LINE', status: 'IN_ARREARS', paymentFrequency: 'WEEKLY', regularPaymentAmount: 100, extra: true }] })
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans(response) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} onCreateLoan={jest.fn()} />)
-    expect(view.getByText('Other, Example lender')).toBeOnTheScreen()
+    expect(view.getByText('Other')).toBeOnTheScreen()
     expect(view.getByText('Status unavailable')).toBeOnTheScreen()
-    expect(view.getByText(/on an unknown schedule/)).toBeOnTheScreen()
   })
 })
