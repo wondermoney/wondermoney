@@ -56,12 +56,13 @@ test("shows spending only for the current month and marks later months as projec
 
   const [, november, december] = screen.getAllByRole("row");
   assert.ok(november && december);
-  assert.match(within(november).getByText(/so far/i).textContent ?? "", /actual so far/i);
+  assert.match(within(november).getByText(/actual so far/i).textContent ?? "", /actual so far/i);
   assert.match(november.textContent ?? "", /120\.00/);
   assert.match(within(december).getByText("Projected").textContent ?? "", /Projected/);
   // A future month has no spending: an em dash, never a zero.
   const decemberCells = within(december).getAllByRole("cell");
-  assert.equal(decemberCells[3]?.textContent?.trim(), "—");
+  // The cell also holds its column's name, shown only on a phone.
+  assert.equal(decemberCells[3]?.textContent?.trim(), "Spent so far—");
 });
 
 test("says what the forecast rests on", () => {

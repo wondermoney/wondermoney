@@ -54,6 +54,13 @@ export default function ManualAssetsTable({
               <div className="text-muted-foreground text-xs">
                 {t(`kinds.${row.original.kind}`)}
               </div>
+              {/* On a phone the date has no column of its own: beside it, the values were cut off. */}
+              {row.original.lastValuation ? (
+                <div className="text-muted-foreground text-xs sm:hidden">
+                  {t("table.lastValued")}:{" "}
+                  {formatShortDate(calendarDay(row.original.lastValuation.date))}
+                </div>
+              ) : null}
             </div>
           </div>
         ),
@@ -121,12 +128,14 @@ export default function ManualAssetsTable({
   );
 
   return (
-    <Table
-      columns={columns as any}
-      data={assets}
-      variant="ledger"
-      withScrollAffordance
-      onRowClick={(row) => onRowClick(row.original.manualAssetKey)}
-    />
+    <div className="max-sm:[&_tr>*:nth-child(2)]:hidden">
+      <Table
+        columns={columns as any}
+        data={assets}
+        variant="ledger"
+        withScrollAffordance={hasForeign}
+        onRowClick={(row) => onRowClick(row.original.manualAssetKey)}
+      />
+    </div>
   );
 }
