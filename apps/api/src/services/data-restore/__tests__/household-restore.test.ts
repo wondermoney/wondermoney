@@ -568,6 +568,28 @@ describe('household restore', () => {
       expect(summary.warnings).toEqual([]);
     });
 
+    it('keeps when a person stated it, unless it was worked out here, and no later than the restore', async () => {
+      const at = new Date('2026-03-01T10:20:30.456Z');
+      const statedAt = async (account: Partial<Account>, linked: boolean, change: (parsed: ParsedExport) => void = () => undefined) => {
+        const em = db.em();
+        const owner = await seedHousehold(em);
+        Object.assign(owner.account, { balance: 500, openingBalance: 500, openingBalanceStatedAt: at, ...account });
+        await em.flush();
+        if (linked) await linkToSimplefin(em, owner, owner.account.accountKey);
+        const parsed = await parsedExportOf(scopeOf(owner));
+        change(parsed);
+        const target = await emptyHousehold(db.em());
+        await restore(scopeOf(target), parsed);
+        return (await db.em().findOneOrFail(Account, { tenantKey: { tenantKey: target.tenant.tenantKey } }, { filters: false })).openingBalanceStatedAt ?? null;
+      };
+
+      expect(await statedAt({}, false)).toEqual(at);
+      expect(await statedAt({}, true)).toBeNull();
+      expect(await statedAt({ openingBalanceStatedAt: undefined }, false)).toBeNull();
+      const claimed = await statedAt({}, false, (parsed) => { parsed.rows.accounts[0]!.openingBalanceStatedAt = '2999-01-01T00:00:00.000Z'; });
+      expect(claimed!.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
     it('keeps the balance of one with no transactions', async () => {
       const owner = await syncedAccount({ rows: false });
       const target = await emptyHousehold(db.em());

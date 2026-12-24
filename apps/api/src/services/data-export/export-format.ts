@@ -119,13 +119,17 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * included the payment when it was linked. An activity has it with `countedAmount`, what still counts
  * of a debt goal's spending whose payment is not in the file (deleted, or on an account the member
  * cannot see); both are null on any other activity.
+ * 1.21 added `fxStatus` to `data/transactions.json`: how the row's amounts were converted, `exact`,
+ * `provisional` (at an estimated rate, so a better one works them out again), `missing` or null. A
+ * restore of an older export works out which are estimates from the rates it finds. It added
+ * `openingBalanceStatedAt` to `data/accounts.json`: when a person last set the opening balance, or null.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.20';
+export const EXPORT_FORMAT_VERSION = '1.21';
 
 export interface ExportManifest {
   appVersion: string;

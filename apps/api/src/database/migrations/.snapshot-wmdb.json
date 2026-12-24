@@ -505,6 +505,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "opening_balance_stated_at": {
+          "name": "opening_balance_stated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "refreshed_at": {
           "name": "refreshed_at",
           "type": "timestamptz(6)",

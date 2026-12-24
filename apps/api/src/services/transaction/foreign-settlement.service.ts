@@ -141,9 +141,13 @@ export async function settledByUs(em: EntityManager, row: Transaction, scope: Ra
   const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
   if (rate == null || originalAmount == null || settled == null || !from || !to || !date || from.currencyKey === to.currencyKey || isBankSyncedTransaction(row)) return false;
   if (!(await storedRateDay(em, { date, from, rate, to }, scope))) return false;
-  // The stored rate keeps eight decimals of the one used, so a large amount may differ by a unit.
-  const tolerance = big(originalAmount).abs().times('1e-8').plus('0.0001');
-  return big(convertMoney(originalAmount, rate)).minus(big(settled)).abs().lte(tolerance) || row.editedSettlementAmount != null;
+  return isAmountAtRate(settled, originalAmount, rate) || row.editedSettlementAmount != null;
+}
+
+/** Whether `settled` is what `rate` makes of `original`. The stored rate keeps eight decimals of the one used, so a large amount may differ by a unit. */
+export function isAmountAtRate(settled: number, original: number, rate: number): boolean {
+  const tolerance = big(original).abs().times('1e-8').plus('0.0001');
+  return big(convertMoney(original, rate)).minus(big(settled)).abs().lte(tolerance);
 }
 
 /** The latest day up to `date` that had `rate`, or null when none did. */
@@ -281,7 +285,7 @@ export async function canBeRestated(em: EntityManager, row: Transaction): Promis
  * On a bank account the bank's balance stands and the rows' balances follow. On a manual account
  * the balance moves by the difference, except for rows an import counted backwards from the balance
  * the person had stated: that balance already included them, so the opening balance moves instead
- * ({@link countedBackwards}). Asked for `all` or for one row, a row that has no rate stops counting,
+ * ({@link countedBackwards}), unless the person stated that one since. Asked for `all` or for one row, a row that has no rate stops counting,
  * if it did.
  */
 export async function restateForeignRows(em: EntityManager, account: Account, { actorAppuserKey, now = new Date(), rows: which, source }: RestateOptions): Promise<number> {
@@ -411,7 +415,8 @@ async function setBalance(em: EntityManager, account: Account, tail: { appuserCu
  * nothing already in the account was dated on or before them. A row typed or sent by a bank before
  * the import always was; so was another import's ({@link importsOf}). An account the import itself
  * created opened at zero with a balance added up from the file, so nobody stated that balance, and
- * none of that import's rows count. Where the evidence is short, the opening balance is the one kept.
+ * none of that import's rows count. Nor do rows stored before a person stated the opening balance itself
+ * (`openingBalanceStatedAt`): they count on top of it. Where the evidence is short, the opening balance is the one kept.
  */
 async function countedBackwards(em: EntityManager, account: Account, rows: Transaction[]): Promise<Set<number>> {
   // Deleted rows too: they were there when the import ran.
@@ -422,6 +427,7 @@ async function countedBackwards(em: EntityManager, account: Account, rows: Trans
   const backwards = rows.filter((row) => {
     const own = imports.get(row.transactionKey);
     if (!own || own.createdAccount) return false;
+    if (account.openingBalanceStatedAt && row.createdAt <= account.openingBalanceStatedAt) return false;
     return !others.some((other) => other.transactionKey < row.transactionKey && other.transactionDate! <= row.transactionDate! && imports.get(other.transactionKey)?.id !== own.id);
   });
   return new Set(backwards.map((row) => row.transactionKey));

@@ -13,6 +13,7 @@ import { FX_STALE_AFTER_DAYS } from '@service/currency/exchange-rate';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { type ChainRow, isSettledStatusName, NOT_COUNTED, openingFromTail } from '@service/transaction/balance-chain.service';
+import { isAmountAtRate } from '@service/transaction/foreign-settlement.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
@@ -147,6 +148,8 @@ type Row = Record<string, unknown>;
 const BATCH = 500;
 /** The export format's minor version from which `bankLinked` and `bankSynced` can be taken at their word. */
 const BANK_FLAGS_CORRECTED_MINOR = 19;
+/** The export format's minor version from which a transaction says how its amounts were converted. */
+const FX_STATUS_MINOR = 21;
 const MAX_WARNING_VALUES = 10;
 /** Every account language. An older export carries EN or PT; one this server cannot hold keeps the member's own. */
 const LANGUAGES = new Set<string>(Object.values(SupportedLanguages));
@@ -311,6 +314,10 @@ class HouseholdRestore {
   private readonly transactions = new Keys();
   private readonly walletAddresses = new Keys();
   private readonly warnings = new Warnings();
+
+  private get formatMinor(): number {
+    return Number(this.parsed.manifest.formatVersion.split('.')[1]);
+  }
 
   constructor(
     private readonly db: Db,
@@ -505,6 +512,8 @@ class HouseholdRestore {
         is_private: row.isPrivate,
         opening_balance: opening ?? row.openingBalance,
         opening_balance_date: row.openingBalanceDate ?? (opening === null ? null : (row.createdAt ?? this.now)),
+        // One worked out here is nobody's statement. No later than now: a file imported from here on is newer than it.
+        opening_balance_stated_at: opening === null && row.openingBalance !== null && row.openingBalanceStatedAt ? new Date(Math.min(Date.parse(row.openingBalanceStatedAt), this.now.getTime())) : null,
         tenant_key: this.target.tenantKey,
         ...this.stamp(row.createdAt),
       };
@@ -540,7 +549,7 @@ class HouseholdRestore {
   private bankAccounts(): { linked: Set<number>; reopened: Map<number, null | string> } {
     const linked = new Set(this.rows.accounts.filter((row) => row.bankLinked).map((row) => row.id));
     const reopening = new Set(linked);
-    if (Number(this.parsed.manifest.formatVersion.split('.')[1]) < BANK_FLAGS_CORRECTED_MINOR) {
+    if (this.formatMinor < BANK_FLAGS_CORRECTED_MINOR) {
       const manual = new Set(this.rows.accounts.filter((row) => row.openingBalanceDate !== null && new Date(row.openingBalanceDate).getUTCMilliseconds() !== 0).map((row) => row.id));
       for (const row of this.rows.transactions) {
         if (!row.bankSynced || row.accountId === null) continue;
@@ -1015,8 +1024,7 @@ class HouseholdRestore {
         description_dirty: row.descriptionRaw,
         description_edited_by_user: row.descriptionEditedByUser,
         edited_settlement_amount: row.editedSettlementAmount,
-        // A row with no amount in the member's currency is left for the FX job to convert.
-        fx_status: foreignToAccount && row.settlementExchangeRate !== null && Number(row.settlementExchangeRate) === NOT_COUNTED ? 'missing' : row.userAmount !== null ? (foreign ? 'exact' : null) : (foreign || foreignToAccount ? 'missing' : null),
+        fx_status: restoredFxStatus(row, { foreign, foreignToAccount }),
         hidden: row.hidden,
         installment_number: row.installmentNumber ?? null,
         installment_plan_key: this.plans.get(row.installmentPlanId),
@@ -1058,12 +1066,13 @@ class HouseholdRestore {
   }
 
   /**
-   * The export does not say which amounts in the account's currency were worked out at an estimated
+   * An export before 1.21 does not say which amounts in the account's currency were worked out at an estimated
    * rate. Mark the ones this server's rates, and the household's own just restored, show to be: the
    * last day that had the rate stored with the amount is too old for the transaction's. Without
    * those rates the amount stands, as one a person stated does.
    */
   private async estimatedAmounts(): Promise<void> {
+    if (this.formatMinor >= FX_STATUS_MINOR) return;
     const accountCurrency = new Map(this.rows.accounts.map((row) => [row.id, row.currency]));
     const keys = this.rows.transactions.flatMap((row) => (Number(row.settlementExchangeRate ?? 0) > 0 && !row.bankSynced && row.bankMerchantName == null && row.editedSettlementAmount === null
       && row.accountId !== null && accountCurrency.get(row.accountId) === row.settlementCurrency && row.originalCurrency !== null && row.originalCurrency !== row.settlementCurrency
@@ -1641,4 +1650,27 @@ async function lookup(db: Db, query: ReturnType<typeof sql<{ k: number; name: st
   const map = new Map<string, number>();
   for (const row of (await query.execute(db)).rows) if (!map.has(row.name)) map.set(row.name, row.k);
   return map;
+}
+
+/**
+ * A transaction's `fxStatus` as the export has it (1.21), where the row's own amounts allow it. A
+ * later rate works a `provisional` amount out again, so one that was stated is never taken for one,
+ * whatever the file says: in its owner's currency only an amount that is its original at its rate is
+ * an estimate, and one a bank sent never is. An older export has no status: converted is `exact`
+ * until {@link HouseholdRestore.estimatedAmounts} finds the estimates.
+ */
+function restoredFxStatus(row: DataRows['transactions'][number], { foreign, foreignToAccount }: { foreign: boolean; foreignToAccount: boolean }): 'exact' | 'missing' | 'provisional' | null {
+  const rate = row.settlementExchangeRate === null ? null : Number(row.settlementExchangeRate);
+  if (foreignToAccount && rate === NOT_COUNTED) return 'missing';
+  // With no amount in the member's currency it is left for the FX job to convert.
+  if (row.userAmount === null) return foreign || foreignToAccount ? 'missing' : null;
+  if (row.fxStatus === undefined) return foreign ? 'exact' : null;
+  if (row.fxStatus === 'missing') return 'exact';
+  if (row.fxStatus !== 'provisional') return row.fxStatus;
+  const settled = row.uneditedSettlementAmount ?? row.settlementAmount;
+  const atRate = rate !== null && rate > 0 && settled !== null && row.originalAmount !== null && row.originalCurrency !== null
+    && row.originalCurrency !== row.settlementCurrency && isAmountAtRate(Number(settled), Number(row.originalAmount), rate);
+  const fromBank = row.bankSynced || row.bankMerchantName != null;
+  // In another currency it may be the owner's amount alone that is estimated, which moves no balance.
+  return (foreign ? atRate && fromBank : !atRate || fromBank) ? 'exact' : 'provisional';
 }
