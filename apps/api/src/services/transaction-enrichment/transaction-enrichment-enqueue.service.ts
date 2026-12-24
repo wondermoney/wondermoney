@@ -19,7 +19,7 @@ import type { Enqueue } from '@service/queue/enqueue';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
 
-import { isUncategorisableByDescription } from './enrichment-eligibility';
+import { categorisableByDescriptionWhere } from './enrichment-eligibility';
 import { buildTransactionEnrichmentIdempotencyKey } from './idempotency';
 
 /**
@@ -28,6 +28,12 @@ import { buildTransactionEnrichmentIdempotencyKey } from './idempotency';
  * next ingestion.
  */
 const CANDIDATE_BATCH_LIMIT = 200;
+
+/**
+ * Why a skipped enrichment got no answer it could use: the category the model chose was deleted
+ * while it was thinking. The only outcome after which a row is queued again.
+ */
+export const CATEGORY_UNAVAILABLE_REASON = 'category_unavailable';
 
 interface EnqueueTransactionEnrichmentDeps {
   config?: TransactionEnrichmentConfig;
@@ -69,7 +75,8 @@ export async function enqueueTransactionEnrichmentForTenant(
     // categorizers still run; only this model-backed pipeline skips them.
     const hiddenAiAccountKeys = await hiddenAiAccountKeysForTenant(em, tenantKey);
 
-    // Exclude transactions that already have an enrichment row. Shadow mode never changes
+    // Exclude transactions that already have an enrichment row, whatever came of it, unless the
+    // category it chose was deleted before it could be written. Shadow mode never changes
     // categorizationConfidence, so enriched rows stay in the NONE/LOW pool forever; without this
     // exclusion (plus a deterministic ORDER BY) a tenant with >LIMIT low-confidence txns would keep
     // re-fetching the same enriched page and the tail would never be reached. We fetch
@@ -79,7 +86,7 @@ export async function enqueueTransactionEnrichmentForTenant(
     const enrichedRows = await em
       .createQueryBuilder(TransactionEnrichment, 'te')
       .select('transactionKey')
-      .where({ tenantKey: getRef(em, Tenant, tenantKey) })
+      .where({ $or: [{ eligibilityReason: null }, { eligibilityReason: { $ne: CATEGORY_UNAVAILABLE_REASON } }], tenantKey: getRef(em, Tenant, tenantKey) })
       .execute<{ transactionKey: number }[]>();
 
     // `execute()` maps rows to *entity property* names, so these come back as `transactionKey`,
@@ -102,7 +109,12 @@ export async function enqueueTransactionEnrichmentForTenant(
       );
     }
 
-    const selected = await em.find(
+    // Withdrawals and transfers never reach the model. A bank branch name resolves to a merchant,
+    // so `LEV ATM 3170 BPI Braga` has one and looks like an ordinary card purchase, which is how the
+    // model came to categorise cash withdrawals as FUEL. Everything that rules a row out is part of
+    // this query: such rows stay uncategorized for good, so dropping them after the limit would let
+    // the oldest ones fill every page and no newer purchase would ever be reached.
+    const candidates = await em.find(
       Transaction,
       {
         categorizationConfidence: { $in: [CategorizationConfidence.NONE, CategorizationConfidence.LOW] },
@@ -113,16 +125,10 @@ export async function enqueueTransactionEnrichmentForTenant(
           ? { $or: [{ accountKey: { $nin: hiddenAiAccountKeys } }, { accountKey: null }] }
           : {}),
         ...(enrichedTransactionKeys.length > 0 ? { transactionKey: { $nin: enrichedTransactionKeys } } : {}),
+        ...categorisableByDescriptionWhere(),
       } as FilterQuery<Transaction>,
       { limit: CANDIDATE_BATCH_LIMIT, orderBy: { transactionKey: 'ASC' } },
     );
-    // Drop withdrawals and transfers before the model ever sees them.
-    // A bank branch name resolves to a merchant, so `LEV ATM 3170 BPI Braga`
-    // satisfies the transactionMerchantKey filter above and looks like an
-    // ordinary card purchase to the query — which is how the model came to
-    // categorise cash withdrawals as FUEL.
-    const candidates = selected.filter((transaction) => !isUncategorisableByDescription(transaction));
-    const skippedUncategorisable = selected.length - candidates.length;
     // Say so. A silent return makes a pipeline that has stopped producing indistinguishable from
     // one with nothing to do. `enqueued: 0` in the logs is the signal; its absence means the
     // producer never ran, which is a different and equally useful fact.
@@ -131,7 +137,6 @@ export async function enqueueTransactionEnrichmentForTenant(
         candidates: candidates.length,
         enriched: enrichedTransactionKeys.length,
         hiddenAiAccounts: hiddenAiAccountKeys.length,
-        skippedUncategorisable,
         source,
         tenantKey,
       },

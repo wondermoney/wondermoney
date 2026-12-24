@@ -1,3 +1,5 @@
+import { raw } from '@mikro-orm/core';
+
 /**
  * Inputs the AI categoriser must never be asked about.
  *
@@ -18,6 +20,16 @@
  * alongside, so both spellings are matched.
  */
 
+/*
+ * The markers are regular expression sources, matched without regard to case both here (`RegExp`)
+ * and by PostgreSQL (`~*`, `categorisableByDescriptionWhere`), so the two must read them alike. Each
+ * engine has its own idea of `\b`, `\s` and `\d` outside ASCII, and PostgreSQL's idea of an accented
+ * letter's case depends on the database's locale: these spell all of that out instead.
+ */
+const SPACES = String.raw`[ \t\n\v\f\r\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]`;
+const WORD_START = '(?:^|[^A-Za-z0-9_])';
+const WORD_END = '(?:[^A-Za-z0-9_]|$)';
+
 /**
  * Cash withdrawals: `LEV ATM 3170 BPI ...`, `LEVANT Ecomarche ...`,
  * `Levantamento Pingo Doce`, and the bare `LEV <reference>` form Portuguese
@@ -27,14 +39,17 @@
  *
  * `LEVANT` is a prefix match, so it covers `LEVANTAMENTO` too.
  */
-const CASH_WITHDRAWAL_PATTERN = /\b(?:LEV\s+(?:ATM|\d)|LEVANT|ATM\s+WITHDRAWAL)/u;
+const CASH_WITHDRAWAL = `${WORD_START}(?:LEV${SPACES}+(?:ATM|[0-9])|LEVANT|ATM${SPACES}+WITHDRAWAL)`;
 
 /**
  * Value moved between people or accounts: MB Way, SEPA transfers, standing
  * orders, and the `Trsf.p/Ferias`-style self-transfers to a savings pot.
  */
-const TRANSFER_PATTERN =
-  /\b(?:MB\s*WAY|TRF|TRSF|TRANSFER|TRANSFERENCIA|TRANSFERÊNCIA|ORDEM\s+PERMANENTE|PERMANENT\s+ORDER)\b/u;
+const TRANSFER = `${WORD_START}(?:MB${SPACES}*WAY|TRF|TRSF|TRANSFER|TRANSFER[EÊê]NCIA|ORDEM${SPACES}+PERMANENTE|PERMANENT${SPACES}+ORDER)${WORD_END}`;
+
+const UNCATEGORISABLE = `${CASH_WITHDRAWAL}|${TRANSFER}`;
+// eslint-disable-next-line regexp/no-dupe-characters-character-class, regexp/prefer-d, regexp/prefer-w -- spelled out for PostgreSQL, see above.
+const UNCATEGORISABLE_PATTERN = new RegExp(UNCATEGORISABLE, 'i');
 
 /**
  * True when the transaction's description identifies it as a withdrawal or a
@@ -47,7 +62,15 @@ const TRANSFER_PATTERN =
 export function isUncategorisableByDescription(
   transaction: Readonly<{ description?: null | string; descriptionDirty?: null | string }>,
 ): boolean {
-  const haystack = `${transaction.description ?? ''}\n${transaction.descriptionDirty ?? ''}`.toUpperCase();
-  if (!haystack.trim()) return false;
-  return CASH_WITHDRAWAL_PATTERN.test(haystack) || TRANSFER_PATTERN.test(haystack);
+  return UNCATEGORISABLE_PATTERN.test(`${transaction.description ?? ''}\n${transaction.descriptionDirty ?? ''}`);
+}
+
+/**
+ * The opposite of {@link isUncategorisableByDescription} as a MikroORM `where` entry on the
+ * `Transaction` root, for a query that reads a limited page: rows left out after the limit would
+ * fill it. A fresh raw fragment per call, as MikroORM requires.
+ */
+export function categorisableByDescriptionWhere(): Record<string, unknown> {
+  const haystack = (alias: string) => `(coalesce("${alias}"."description", '') || chr(10) || coalesce("${alias}"."description_dirty", ''))`;
+  return { [raw((alias: string) => `${haystack(alias)} !~* ?`, [UNCATEGORISABLE])]: true };
 }

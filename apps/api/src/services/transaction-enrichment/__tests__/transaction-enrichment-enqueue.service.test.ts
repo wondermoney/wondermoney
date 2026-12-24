@@ -102,7 +102,7 @@ describe('enqueueTransactionEnrichmentForTenant', () => {
     // The enriched transaction keys are fetched (executed), not embedded as a raw QueryBuilder.
     expect(createQueryBuilder).toHaveBeenCalledWith(expect.anything(), 'te');
     expect(qb.select).toHaveBeenCalledWith('transactionKey');
-    expect(qb.where).toHaveBeenCalledWith({ tenantKey: expect.objectContaining({ tenantKey: 7 }) });
+    expect(qb.where).toHaveBeenCalledWith(expect.objectContaining({ tenantKey: expect.objectContaining({ tenantKey: 7 }) }));
     expect(qb.execute).toHaveBeenCalled();
 
     const where = find.mock.calls[0]?.[1] as Record<string, unknown>;
