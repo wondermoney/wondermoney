@@ -6,7 +6,7 @@ import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
 import type { AppuserTenant } from '@entity/AppuserTenant';
-import { BankConnectionStatus } from '@entity/BankConnection';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus } from '@entity/Transaction';
 import { recordAccountCreated } from '@service/analytics/service-events.service';
@@ -199,6 +199,8 @@ class AccountInitialSyncAccountService {
     const fulfilled: { accountId: string; created: boolean; institutionId: string }[] = [];
     const failedAccountIds: string[] = [];
     const heldByAnotherHouseholdAccountIds: string[] = [];
+    // Accounts the person deleted: no part of the run, neither synced nor failed.
+    const deletedAccountIds: string[] = [];
     const balanceUnavailableAccountIds: string[] = [];
     const derivedBalanceReplacedAccountIds: string[] = [];
     let balanceUnavailableCode: BankReportedErrorCode | undefined;
@@ -223,6 +225,11 @@ class AccountInitialSyncAccountService {
       const balanceBefore: { account: Account; fields: Pick<Account, BalanceField> }[] = [];
       try {
       const existingDeleted = await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
+      if (existingDeleted && !(await isReconnectedSinceDeletion(em, existingDeleted, connection))) {
+        deletedAccountIds.push(accountId);
+        log.info({ accountKey: existingDeleted.accountKey, bankConnectionKey: connection.bankConnectionKey }, 'Account initial sync skipped an account its owner deleted');
+        continue;
+      }
       let existingActive = existingDeleted ?? await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
       // The owner holds this provider account in another household, one they left: it stays there
       // with its transactions. A provider account is one row per owner (`accountId` and owner are
@@ -388,15 +395,16 @@ class AccountInitialSyncAccountService {
       }
     }
     const accountsFetched = fulfilled.length;
-    // Accounts that stay with another household are no part of this connection's run.
-    const accountsToSync = accountIds.length - heldByAnotherHouseholdAccountIds.length;
-    const everyAccountHeldElsewhere = accountIds.length > 0 && accountsToSync === 0;
+    // Accounts that stay with another household, or that the person deleted, are no part of this connection's run.
+    const accountsListed = accountIds.length - deletedAccountIds.length;
+    const accountsToSync = accountsListed - heldByAnotherHouseholdAccountIds.length;
+    const everyAccountHeldElsewhere = accountsListed > 0 && accountsToSync === 0;
     const outageCode = sharedOutageCodeOf(failedAccountIds, outageByAccount);
     const result: AccountInitialSyncAccountsResult = {
       accountsCreated: fulfilled.filter((r) => r.created).length,
       accountsFailed: failedAccountIds.length,
       accountsFetched,
-      accountsTotal: accountIds.length,
+      accountsTotal: accountsListed,
       accountsUpdated: fulfilled.filter((r) => !r.created).length,
       appuserKey: getAppuserKey(appuserRef),
       balanceUnavailableAccountIds,
@@ -410,7 +418,7 @@ class AccountInitialSyncAccountService {
       requisitionKey,
       // An aggregator's own error report, or a balance the bank did not give, keeps an otherwise
       // complete run partial, so it is recorded.
-      status: accountIds.length === 0 || accountsFetched === 0 ? 'failed' : failedAccountIds.length === 0 && balanceUnavailableAccountIds.length === 0 && !reportedErrorCode ? 'completed' : 'partial',
+      status: accountIds.length === 0 || (accountsFetched === 0 && accountsListed > 0) ? 'failed' : failedAccountIds.length === 0 && balanceUnavailableAccountIds.length === 0 && !reportedErrorCode ? 'completed' : 'partial',
       ...(accountsFetched === 0 && accountsToSync > 0 && rejectedCount === accountsToSync ? { everyAccountRejected: true } : {}),
       ...(rateLimited ? { rateLimited } : {}),
       ...(everyAccountHeldElsewhere
@@ -482,6 +490,17 @@ function getAppuserKey(appuserKey?: unknown): number {
   if (typeof appuserKey === 'number') return appuserKey;
   if (appuserKey && typeof appuserKey === 'object' && typeof (appuserKey as { appuserKey?: unknown }).appuserKey === 'number') return (appuserKey as { appuserKey: number }).appuserKey;
   return 0;
+}
+
+/**
+ * Whether the person connected the bank again after deleting the account, which brings it back with
+ * its history. A sync over a connection they already had, or the one the account was deleted on,
+ * never does: the bank lists the account on every sync, deleted here or not.
+ */
+async function isReconnectedSinceDeletion(em: NonNullable<Deps['em']>, account: Account, connection: BankConnectionRef): Promise<boolean> {
+  if (account.bankConnectionKey?.bankConnectionKey === connection.bankConnectionKey) return false;
+  const stored = await em.findOne(BankConnection, { bankConnectionKey: connection.bankConnectionKey }, { filters: false });
+  return Boolean(stored?.createdAt && account.deletedAt && stored.createdAt.getTime() > account.deletedAt.getTime());
 }
 
 function isUniqueConstraintError(error: unknown) {

@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
   process.env['CREDENTIAL_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 7).toString('base64');
 });
 
-import { currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
@@ -37,7 +39,7 @@ describe('SimpleFIN syncs through the provider interface', () => {
     }
     await currencyFor(em, 'USD');
     await currencyFor(em, 'CAD');
-    const connection = em.create(BankConnection, { appuserKey: household.appuser, externalId: `simplefin:${household.tenant.tenantKey}`, provider: 'simplefin', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    const connection = em.create(BankConnection, { appuserKey: household.appuser, externalId: `simplefin:${randomUUID()}`, provider: 'simplefin', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     em.create(SimplefinConnection, { ...encryptAccessUrl(ACCESS_URL), appuserKey: household.appuser, bankConnectionKey: connection, serverHost: 'beta-bridge.simplefin.org', tenantKey: household.tenant }, { partial: true });
     await em.flush();
     return connection;
@@ -161,6 +163,100 @@ describe('SimpleFIN syncs through the provider interface', () => {
 
     const rows = await storedRows('ACT-CARD-1');
     expect(rows.map((row) => [row.transactionKey, row.nordigenInternalTransactionId, row.transactionDate?.toISOString().slice(0, 10)])).toEqual([[before?.transactionKey, 'simplefin:TRN-2001', '2026-11-01']]);
+  });
+
+  it('keeps an account the person deleted deleted on every later sync, and still syncs the others', async () => {
+    const household = await seedHousehold(db.em());
+    const connection = await linkSimplefin(household);
+    await sync(connection, providerFor(fakeSimplefinServer()));
+    await db.em().nativeUpdate(Account, { accountId: 'ACT-CHECKING-1' }, { balance: 5, deletedAt: new Date() }, { filters: false });
+
+    const result = await sync(connection, providerFor(fakeSimplefinServer(), new Date('2026-11-12T09:00:00Z')), 5);
+
+    expect(result.status).toBe('full_success');
+    const deleted = await db.em().findOneOrFail(Account, { accountId: 'ACT-CHECKING-1' }, { filters: false });
+    expect(deleted).toMatchObject({ balance: 5, deletedAt: expect.any(Date) });
+    const card = await db.em().findOneOrFail(Account, { accountId: 'ACT-CARD-1' }, { filters: false });
+    expect(card).toMatchObject({ balance: -310, deletedAt: null });
+  });
+
+  it('finishes well, with nothing synced, when the person deleted every account', async () => {
+    const household = await seedHousehold(db.em());
+    const connection = await linkSimplefin(household);
+    await sync(connection, providerFor(fakeSimplefinServer()));
+    await db.em().nativeUpdate(Account, { bankConnectionKey: connection }, { deletedAt: new Date() }, { filters: false });
+
+    const result = await sync(connection, providerFor(fakeSimplefinServer(), new Date('2026-11-12T09:00:00Z')), 5);
+
+    expect(result.status).toBe('full_success');
+    expect(await db.em().count(Account, { bankConnectionKey: connection, deletedAt: null }, { filters: false })).toBe(0);
+  });
+
+  it('brings a deleted account back, history included, when the person connects SimpleFIN again, until they delete it again', async () => {
+    const household = await seedHousehold(db.em());
+    const first = await linkSimplefin(household);
+    await sync(first, providerFor(fakeSimplefinServer()));
+    const original = await db.em().findOneOrFail(Account, { accountId: 'ACT-CHECKING-1' }, { filters: false });
+    await db.em().nativeUpdate(Account, { accountId: 'ACT-CHECKING-1' }, { deletedAt: new Date() }, { filters: false });
+    const deletedAt = async () => (await db.em().findOneOrFail(Account, { accountKey: original.accountKey }, { filters: false })).deletedAt;
+
+    const second = await linkSimplefin(household);
+    // The earlier connection still runs: it lists the account too, and is no reconnect.
+    await sync(first, providerFor(fakeSimplefinServer(), new Date('2026-11-12T09:00:00Z')), 5);
+    expect(await deletedAt()).toEqual(expect.any(Date));
+
+    await sync(second, providerFor(fakeSimplefinServer(), new Date('2026-11-12T09:00:00Z')));
+    expect(await deletedAt()).toBeNull();
+    expect(await storedRows('ACT-CHECKING-1')).toHaveLength(3);
+
+    await db.em().nativeUpdate(Account, { accountId: 'ACT-CHECKING-1' }, { deletedAt: new Date() }, { filters: false });
+    await sync(second, providerFor(fakeSimplefinServer(), new Date('2026-11-13T09:00:00Z')), 5);
+    await sync(first, providerFor(fakeSimplefinServer(), new Date('2026-11-13T09:00:00Z')), 5);
+    expect(await deletedAt()).toEqual(expect.any(Date));
+  });
+
+  it('gives a second member who links the same bank their own account, and leaves the one the first deleted deleted', async () => {
+    const household = await seedHousehold(db.em());
+    const first = await linkSimplefin(household);
+    await sync(first, providerFor(fakeSimplefinServer()));
+    await db.em().nativeUpdate(Account, { accountId: 'ACT-CHECKING-1' }, { deletedAt: new Date() }, { filters: false });
+    const partner = await addPartner(db.em(), household);
+
+    const theirs = await linkSimplefin({ ...household, appuser: partner });
+    await sync(theirs, providerFor(fakeSimplefinServer()));
+    await sync(first, providerFor(fakeSimplefinServer(), new Date('2026-11-12T09:00:00Z')), 5);
+
+    const accounts = await db.em().find(Account, { accountId: 'ACT-CHECKING-1' }, { filters: false, orderBy: { accountKey: 'ASC' } });
+    expect(accounts.map((account) => [account.accountOwnerAppuserKey?.appuserKey, account.deletedAt == null])).toEqual([[household.appuser.appuserKey, false], [partner.appuserKey, true]]);
+    expect(await db.em().count(Transaction, { accountKey: accounts[1] }, { filters: false })).toBe(3);
+  });
+
+  it('asks from the oldest pending hold, so one the server still lists is never expired', async () => {
+    const household = await seedHousehold(db.em());
+    const connection = await linkSimplefin(household);
+    const now = new Date();
+    const day = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const set = accountSetV1();
+    const checking = set.accounts[0] as { transactions: Record<string, unknown>[] };
+    checking.transactions = [{ amount: '-200.00', description: 'Hotel Sol', id: 'TRN-HOLD', pending: true, posted: 0, transacted_at: at(day(14)) }];
+    // Answers with the rows from the start date it was asked for only.
+    const answering = () => {
+      const server = fakeSimplefinServer({
+        accounts: () => {
+          const from = Number(new URL(server.calls.at(-1)?.url ?? '').searchParams.get('start-date'));
+          return { ...set, accounts: set.accounts.map((account) => ({ ...account as object, transactions: (account as { transactions: { posted: number; transacted_at?: number }[] }).transactions.filter((row) => (row.posted || (row.transacted_at ?? 0)) >= from) })) };
+        },
+      });
+      return server;
+    };
+    await sync(connection, providerFor(answering(), now));
+
+    await sync(connection, providerFor(answering(), now), 5);
+    expect((await storedRows('ACT-CHECKING-1')).map((row) => row.transactionStatusKey?.name)).toEqual(['PENDING']);
+
+    checking.transactions = [];
+    await sync(connection, providerFor(answering(), now), 5);
+    expect((await storedRows('ACT-CHECKING-1')).map((row) => row.transactionStatusKey?.name)).toEqual(['EXPIRED']);
   });
 
   it('moves the connection to revoked on a 403 and fails the run as an ended consent', async () => {

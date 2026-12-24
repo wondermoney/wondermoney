@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { DI } from '@app/database/di';
 import type { Account } from '@entity/Account';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
@@ -150,13 +151,25 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
 }
 
 /**
+ * Whether a sync will read the account's balance from the bank again: its connection is linked, not
+ * removed, and its consent has not ended. Otherwise (a GoCardless requisition, a disconnected or
+ * expired bank) the balance is the last one known, which imported rows move.
+ */
+async function isRefreshedByBank(em: EM, account: Account): Promise<boolean> {
+  const bankConnectionKey = account.bankConnectionKey?.bankConnectionKey;
+  if (bankConnectionKey === undefined) return false;
+  const connection = await em.findOne(BankConnection, { bankConnectionKey, deletedAt: null, status: BankConnectionStatus.LINKED }, { filters: false });
+  return connection !== null && (connection.accessValidUntil == null || connection.accessValidUntil > new Date());
+}
+
+/**
  * Inside the import's database transaction, once its lines are written: the account's balance
  * chain over `existing` and `imported` rows, then the household's rules once for every imported
  * row, then learned categorization, which leaves a row a rule categorized as it is. A rule
  * failure never fails the import.
  */
 export async function settleStatementImport(em: EM, account: Account, existing: Transaction[], imported: Transaction[]): Promise<void> {
-  const plan = accountCsvBalanceRecalculationService.planBankBalances(account, existing, imported);
+  const plan = accountCsvBalanceRecalculationService.planBankBalances(account, existing, imported, { bankRefreshed: await isRefreshedByBank(em, account) });
   account.balance = plan.accountBalance;
   if (plan.accountAppuserBalance !== undefined) {
     account.appuserCurrencyBalance = plan.accountAppuserBalance;

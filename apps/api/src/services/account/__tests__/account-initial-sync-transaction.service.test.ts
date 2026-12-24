@@ -87,7 +87,9 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
 }
 
 function isChainQuery(where: Record<string, unknown> | undefined) {
-  return where !== undefined && Object.hasOwn(where, 'transactionDate') && !Object.hasOwn(where, 'enableBankingTransactionId');
+  // The oldest-pending lookup is dated too, and asks for that one status.
+  const pendingOnly = (where?.['transactionStatusKey'] as undefined | { name?: unknown })?.name === 'PENDING';
+  return where !== undefined && !pendingOnly && Object.hasOwn(where, 'transactionDate') && !Object.hasOwn(where, 'enableBankingTransactionId');
 }
 
 const getTransactionsMock = vi.fn();
