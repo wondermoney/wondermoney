@@ -14,6 +14,7 @@ import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
 import LoanPayoffSection from "@/components/loan/LoanPayoffSection";
 import LoanRateHistory from "@/components/loan/LoanRateHistory";
 import LoanRepaymentsTable from "@/components/loan/LoanRepaymentsTable";
+import ReopenLoanDialog from "@/components/loan/ReopenLoanDialog";
 import RepaymentCandidateDrawer from "@/components/loan/RepaymentCandidateDrawer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +32,7 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
   const [candidatesOpen, setCandidatesOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
   const [editingAdjustment, setEditingAdjustment] =
     useState<LoanAdjustment | null>(null);
   const [editingRepayment, setEditingRepayment] =
@@ -87,6 +89,7 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
           summary={summary}
           onLinkRepayments={() => setCandidatesOpen(true)}
           onEdit={() => setEditOpen(true)}
+          onReopen={() => setReopenOpen(true)}
         />
         <LoanDetailSummaryCards loan={loan} summary={summary} />
       </div>
@@ -138,6 +141,11 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
         initialRepayment={editingRepayment}
       />
       <LoanFormDrawer open={editOpen} onOpenChange={setEditOpen} loan={loan} />
+      <ReopenLoanDialog
+        loan={loan}
+        open={reopenOpen}
+        onOpenChange={setReopenOpen}
+      />
       <LoanAdjustmentDialog
         open={adjustOpen}
         onOpenChange={setAdjustOpen}

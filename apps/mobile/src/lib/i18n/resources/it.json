@@ -2101,6 +2101,13 @@
     "transactionDate": "Data della transazione {{date}}",
     "needsReview": "Ripartizione da rivedere",
     "edit": "Modifica dettagli del prestito",
+    "reopen": {
+      "action": "Riapri prestito",
+      "title": "Riaprire questo prestito?",
+      "message": "Torna a contare nei totali dei tuoi prestiti e, se vi è incluso, nel tuo patrimonio netto, anche nei mesi passati. Il saldo e i rimborsi restano come sono.",
+      "failed": "Impossibile riaprire il prestito. Riprova.",
+      "unknown": "Non è stato possibile confermare che il prestito sia stato riaperto. Aggiornalo prima di riprovare."
+    },
     "linkRepayment": "Collega rimborso",
     "editLoan": "Modifica prestito",
     "providerUnavailable": "Fornitore non disponibile",
@@ -2175,6 +2182,7 @@
       "cancelled": "La richiesta è stata annullata prima dell'invio. Non è cambiato nulla e puoi confermare di nuovo.",
       "not-found": "Questo rimborso collegato non è più disponibile. Aggiorna lo storico dei rimborsi.",
       "staleCandidate": "Questo candidato non è più disponibile. Aggiorna i candidati prima di selezionare un'altra transazione.",
+      "closed": "Questo prestito è chiuso o estinto. Riaprilo per collegare o modificare i rimborsi.",
       "conflict": "Questa transazione è già collegata a questo prestito. Aggiorna storico e candidati.",
       "invalid": "Il server ha rifiutato questa ripartizione. Controlla il capitale residuo attuale e l'importo della transazione.",
       "unknown": "Il risultato è sconosciuto. Aggiorna storico e candidati prima di fare un'altra modifica ai rimborsi.",

@@ -133,6 +133,41 @@ describe('repairing Enable Banking duplicates', () => {
     expect((await outstandingPrincipalsOn(db.em().fork(), [loan], daysAgo(1))).get(loan.loanKey)).toBe(10);
   });
 
+  it('counts a repayment it marked for review again when a later merge makes room for it', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const twice = async (name: string, amount: number, day: number) => {
+      const merchant = await addMerchant(em, household, name);
+      const copy = async (id: string, status: 'BOOKED' | 'PENDING', date: Date, hoursAgo: number) => {
+        const row = await addTransaction(em, household, { amount, date, enableBankingTransactionId: id, merchant, status });
+        Object.assign(row, { createdAt: new Date(Date.now() - hoursAgo * HOUR), descriptionDirty: `COMPRA 4321 ${name}`, externalTransactionId: id });
+        await em.flush();
+        return row;
+      };
+      await copy(`${name}-p0`, 'PENDING', daysAgo(day), 30);
+      const kept = await copy(`${name}-p1`, 'PENDING', daysAgo(day), 24);
+      await copy(`ER-${name}`, 'BOOKED', daysAgo(day - 1), 18);
+      return kept;
+    };
+    const car = await twice('CAR', -30, 3);
+    const extra = await twice('EXTRA', -20, 2);
+    // The lender says 30 two days ago. The 20 paid that day moves to the next one, when 20 more was borrowed.
+    const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: daysAgo(30), openingPrincipalBalance: 30, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
+    em.create(LoanAdjustment, { amount: 30, createdByAppuserKey: household.appuser, effectiveDate: daysAgo(2), loanKey: loan, tenantKey: household.tenant, type: LoanAdjustmentType.BALANCE_CORRECTION }, { partial: true });
+    em.create(LoanAdjustment, { amount: 20, createdByAppuserKey: household.appuser, effectiveDate: daysAgo(1), loanKey: loan, tenantKey: household.tenant, type: LoanAdjustmentType.PRINCIPAL_INCREASE }, { partial: true });
+    for (const [row, principalAmount, day] of [[car, 30, 3], [extra, 20, 2]] as const) {
+      em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: household.appuser, loanKey: loan, paymentDate: daysAgo(day), principalAmount, tenantKey: household.tenant, totalPaymentAmount: principalAmount, transactionKey: row }, { partial: true });
+    }
+    await em.flush();
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report?.groups.map((group) => group.keep.transactionKey)).toEqual([car.transactionKey, extra.transactionKey]);
+    const links = await db.em().fork().find(LoanRepaymentLink, { loanKey: loan }, { filters: false });
+    expect(links.map((link) => link.needsReview)).toEqual([false, false]);
+    expect((await outstandingPrincipalsOn(db.em().fork(), [loan], daysAgo(0))).get(loan.loanKey)).toBe(0);
+  });
+
   it('keeps the pending a person categorized, with its note, tag and split, as the booked transaction', async () => {
     const em = db.em();
     const { household } = await linkedHousehold(em);

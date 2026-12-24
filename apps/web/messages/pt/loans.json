@@ -7,6 +7,7 @@
       "add": "Adicionar empréstimo",
       "edit": "Editar empréstimo",
       "delete": "Eliminar empréstimo",
+      "reopen": "Reabrir empréstimo",
       "linkRepayment": "Associar pagamento",
       "unlinkRepayment": "Desassociar pagamento",
       "save": "Guardar alterações"
@@ -115,6 +116,13 @@
         "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente."
       },
       "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente.",
+      "loanClosed": "Este empréstimo está encerrado ou pago. Reabre-o para fazeres alterações.",
+      "reopen": {
+        "title": "Reabrir este empréstimo?",
+        "description": "Volta a contar nos totais dos teus empréstimos e, se estiver incluído, no teu património líquido, também nos meses passados. O saldo e os pagamentos ficam como estão.",
+        "failed": "Não foi possível reabrir o empréstimo. Tenta novamente.",
+        "unknown": "Não foi possível confirmar se o empréstimo foi reaberto. Verifica o estado antes de tentares novamente."
+      },
       "assumptions": {
         "title": "Detalhes do empréstimo"
       },
@@ -159,6 +167,7 @@
         "manualAmount": "Introduz os montantes do extrato do empréstimo em {currency}.",
         "abovePaymentAmount": "O pagamento total excede o montante registado pelo banco.",
         "splitRefused": "Esta repartição não cabe no empréstimo. O capital tem de ser superior a zero e não pode exceder o que está em dívida na data do pagamento nem em qualquer data posterior.",
+        "notOutflow": "O banco já não mostra esta transação como um pagamento. Remove a associação para a tirares do empréstimo.",
         "totalPayment": "Pagamento total",
         "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",

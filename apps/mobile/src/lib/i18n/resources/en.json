@@ -2101,6 +2101,13 @@
     "transactionDate": "Transaction date {{date}}",
     "needsReview": "Allocation needs review",
     "edit": "Edit loan details",
+    "reopen": {
+      "action": "Reopen loan",
+      "title": "Reopen this loan?",
+      "message": "It counts again in your loan totals and, if it is included there, in your net worth, past months too. Its balance and repayments stay as they are.",
+      "failed": "The loan could not be reopened. Try again.",
+      "unknown": "We could not confirm that the loan was reopened. Refresh it before trying again."
+    },
     "linkRepayment": "Link repayment",
     "editLoan": "Edit loan",
     "providerUnavailable": "Provider unavailable",
@@ -2175,6 +2182,7 @@
       "cancelled": "The request was cancelled before dispatch. Nothing changed and you may confirm again.",
       "not-found": "This linked repayment is no longer available. Refresh repayment history.",
       "staleCandidate": "This candidate is no longer available. Refresh candidates before selecting another transaction.",
+      "closed": "This loan is closed or paid off. Reopen it to link or edit repayments.",
       "conflict": "This transaction is already linked to this loan. Refresh history and candidates.",
       "invalid": "The server rejected this allocation. Review current outstanding principal and transaction amount.",
       "unknown": "The result is unknown. Refresh history and candidates before making another repayment change.",

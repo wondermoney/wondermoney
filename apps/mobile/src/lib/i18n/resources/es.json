@@ -2101,6 +2101,13 @@
     "transactionDate": "Fecha de la transacción {{date}}",
     "needsReview": "La distribución necesita revisión",
     "edit": "Editar detalles del préstamo",
+    "reopen": {
+      "action": "Reabrir préstamo",
+      "title": "¿Reabrir este préstamo?",
+      "message": "Vuelve a contar en los totales de tus préstamos y, si está incluido, en tu patrimonio neto, también en los meses pasados. El saldo y los pagos se quedan como están.",
+      "failed": "No se pudo reabrir el préstamo. Inténtalo de nuevo.",
+      "unknown": "No se pudo confirmar que el préstamo se haya reabierto. Actualízalo antes de volver a intentarlo."
+    },
     "linkRepayment": "Vincular pago",
     "editLoan": "Editar préstamo",
     "providerUnavailable": "Proveedor no disponible",
@@ -2175,6 +2182,7 @@
       "cancelled": "La solicitud se canceló antes del envío. Nada cambió y puedes confirmar de nuevo.",
       "not-found": "Este pago vinculado ya no está disponible. Actualiza el historial.",
       "staleCandidate": "Este candidato ya no está disponible. Actualiza los candidatos antes de elegir otra transacción.",
+      "closed": "Este préstamo está cerrado o pagado. Reábrelo para vincular o editar pagos.",
       "conflict": "Esta transacción ya está vinculada al préstamo. Actualiza el historial y los candidatos.",
       "invalid": "El servidor rechazó la distribución. Revisa el principal pendiente y el importe de la transacción.",
       "unknown": "El resultado es desconocido. Actualiza el historial y los candidatos antes de otro cambio.",

@@ -1,4 +1,5 @@
 import { type EntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
+import { orderBy } from 'lodash-es';
 
 import { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -19,7 +20,7 @@ import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
-import { lockLoansRepaidBy, repaysUnlockedLoan, reviewRepaymentPastBalance } from '@service/loan/loan-balance-guard';
+import { clearReviewThatFits, lockLoansRepaidBy, repaysUnlockedLoan, reviewRepaymentPastBalance } from '@service/loan/loan-balance-guard';
 import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
@@ -362,16 +363,18 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   const now = new Date();
   // Before the merges read and move categories, so one the AI or a split is writing is seen.
   await lockTransactionRows(em, tenantKey, merges.flatMap((merge) => [merge.keep, ...merge.remove]));
+  const reviews: { date?: Date | null; link: LoanRepaymentLink }[] = [];
   for (const merge of merges) {
     const keep = byKey.get(merge.keep); const identity = byKey.get(merge.identityFrom);
     const removed = merge.remove.map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);
     if (!keep || !identity || removed.length !== merge.remove.length) continue;
     const reviewedByHand = merge.remove.some((key) => candidateByKey.get(key)?.touches.includes('reviewed'));
     if (await repaysUnlockedLoan(em, tenantKey, merge.keep, loans)) throw new Error(`Transaction ${merge.keep} was linked to a loan during the repair: run it again`);
-    await reviewRepaymentPastBalance(em, loans, merge.keep, async () => {
+    const marked = await reviewRepaymentPastBalance(em, loans, merge.keep, async () => {
       await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
       await em.flush();
     });
+    reviews.push(...marked.map((link) => ({ date: keep.transactionDate, link })));
   }
   const removedKeys = new Set(merges.flatMap((merge) => merge.remove));
   if (account.balanceDerivedAt) {
@@ -391,6 +394,8 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   }
   markRemoved(merges, byKey, now);
   await em.flush();
+  // As a sync does: a later merge can make room for a repayment an earlier one marked.
+  for (const { link } of orderBy(reviews, [({ date }) => date?.getTime(), ({ link }) => link.transactionKey.transactionKey])) await clearReviewThatFits(em, loans, link);
   // Tail anchor (no `anchor`): the account's stored balance (the bank's, or the derived one just
   // corrected) stays, the rows' running balances follow.
   await recalculateChainFromAccountBalance(em, account);

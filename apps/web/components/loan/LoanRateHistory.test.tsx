@@ -41,6 +41,7 @@ vi.mock("@/lib/api/errors", () => ({
   getApiErrorMessage: () =>
     "A rate period already exists for this effective date",
   isDemoReadOnlyError: () => false,
+  isLoanClosedError: (error: unknown) => error === "closed",
 }));
 vi.mock("sonner", () => ({ toast: { error: mock.toastError } }));
 vi.mock("@/components/ui/DatePicker", () => ({
@@ -80,10 +81,13 @@ const loan: LoanDetail = {
   type: "MORTGAGE",
 };
 
-function renderHistory(locale = "en") {
+function renderHistory(
+  locale = "en",
+  status: LoanDetail["status"] = "ACTIVE",
+) {
   render(
     <NextIntlClientProvider locale={locale} messages={{ ...common, ...loans }}>
-      <LoanRateHistory loan={loan} />
+      <LoanRateHistory loan={{ ...loan, status }} />
     </NextIntlClientProvider>,
   );
 }
@@ -207,4 +211,30 @@ it("can retry loading rate changes without clearing the rate draft", () => {
 
   expect(mock.refetch).toHaveBeenCalledOnce();
   expect(rate.value).toBe("3.75");
+});
+
+const period: LoanRatePeriod = {
+  loanRatePeriodKey: 9,
+  effectiveDate: "2026-01-01T00:00:00.000Z",
+  annualInterestRateBps: 425,
+};
+
+it.each(["CLOSED", "PAID_OFF"] as const)("offers no adding or editing on a %s loan, and keeps the list and removing", (status) => {
+  mock.periods = [period];
+  renderHistory("en", status);
+  expect(screen.getByRole("listitem").textContent).toMatch(/4\.25%/);
+  expect(screen.queryByRole("button", { name: "Add rate change" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit rate change" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Delete rate change" })).toBeTruthy();
+});
+
+it("says the loan is closed when it was closed after the page loaded", async () => {
+  mock.periods = [period];
+  mock.update.mockRejectedValue("closed");
+  renderHistory();
+  fireEvent.click(screen.getByRole("button", { name: "Edit rate change" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save rate change" }));
+  await waitFor(() =>
+    expect(mock.toastError).toHaveBeenCalledWith(loans.loans.detail.loanClosed),
+  );
 });

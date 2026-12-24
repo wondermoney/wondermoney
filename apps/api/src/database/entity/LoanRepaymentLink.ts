@@ -45,6 +45,13 @@ export class LoanRepaymentLink extends Base {
   @Property({ columnType: 'numeric(18, 4)' })
   principalAmount!: number;
 
+  /**
+   * Set with `needsReview` by a bank sync, until a sync that stored every row has checked the
+   * repayment again. Null for any other mark, which only a person clears.
+   */
+  @Property({ columnType: 'timestamptz', nullable: true })
+  reviewUncheckedSince?: Date | null;
+
   @ManyToOne({ cascade: [], entity: () => Tenant, fieldName: 'tenant_key' })
   tenantKey!: Rel<Tenant>;
 

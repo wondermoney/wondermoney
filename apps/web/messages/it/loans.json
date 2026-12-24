@@ -7,6 +7,7 @@
       "add": "Aggiungi prestito",
       "edit": "Modifica prestito",
       "delete": "Elimina prestito",
+      "reopen": "Riapri prestito",
       "linkRepayment": "Collega rimborso",
       "unlinkRepayment": "Scollega rimborso",
       "save": "Salva modifiche"
@@ -115,6 +116,13 @@
         "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova."
       },
       "loadFailedBody": "Non siamo riusciti a caricare il prestito selezionato. Riprova.",
+      "loanClosed": "Questo prestito è chiuso o estinto. Riaprilo per fare modifiche.",
+      "reopen": {
+        "title": "Riaprire questo prestito?",
+        "description": "Torna a contare nei totali dei tuoi prestiti e, se vi è incluso, nel tuo patrimonio netto, anche nei mesi passati. Il saldo e i rimborsi restano come sono.",
+        "failed": "Impossibile riaprire il prestito. Riprova.",
+        "unknown": "Non è stato possibile confermare che il prestito sia stato riaperto. Controlla il suo stato prima di riprovare."
+      },
       "assumptions": {
         "title": "Dettagli del prestito"
       },
@@ -159,6 +167,7 @@
         "manualAmount": "Inserisci gli importi dell’estratto del prestito in {currency}.",
         "abovePaymentAmount": "Il pagamento totale supera l’importo registrato dalla banca.",
         "splitRefused": "Questa ripartizione non è compatibile con il prestito. Il capitale deve essere maggiore di zero e non può superare quanto è dovuto alla data del pagamento o in una data successiva.",
+        "notOutflow": "La banca non mostra più questa transazione come un pagamento. Rimuovi il collegamento per toglierla dal prestito.",
         "totalPayment": "Pagamento totale",
         "splitMismatch": "La somma di capitale, interessi e commissioni deve corrispondere al totale del pagamento.",
         "saveAllocation": "Salva ripartizione",

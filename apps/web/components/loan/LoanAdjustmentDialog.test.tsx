@@ -29,6 +29,7 @@ vi.mock("@/lib/api/loan/useLoanHistory", () => ({
 vi.mock("@/lib/api/errors", () => ({
   getApiErrorMessage: () => "API unavailable",
   isDemoReadOnlyError: (error: unknown) => error === "demo",
+  isLoanClosedError: (error: unknown) => error === "closed",
 }));
 vi.mock("sonner", () => ({ toast: { error: mock.toastError } }));
 vi.mock("@/components/ui/dialog-responsive", () => ({
@@ -181,6 +182,7 @@ it("edits an adjustment, reading the amount in the reader's locale", async () =>
 it.each([
   [new Error("bad request"), "API unavailable"],
   ["demo", "Read-only demo"],
+  ["closed", "This loan is closed or paid off. Reopen it to make changes."],
 ])("says why a save failed (%s)", async (error, message) => {
   mock.create.mockRejectedValue(error);
   renderDialog();

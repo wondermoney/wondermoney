@@ -42,6 +42,8 @@ export default function LoanRepaymentsTable({
 }) {
   const t = useTranslations("loans");
   const formatShortDate = useFormatShortDate();
+  // The API refuses an edit on a closed or paid-off loan, and takes a removal.
+  const editable = loan.status === "ACTIVE";
   // Newest first, as every other list of payments.
   const repayments = [...unsorted].sort((a, b) =>
     b.paymentDate.localeCompare(a.paymentDate),
@@ -106,14 +108,16 @@ export default function LoanRepaymentsTable({
                   {money(repayment.totalPaymentAmount)}
                 </span>
                 <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("detail.repayments.editAllocation")}
-                    onClick={() => onEditRepayment(repayment)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
+                  {editable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("detail.repayments.editAllocation")}
+                      onClick={() => onEditRepayment(repayment)}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -208,14 +212,16 @@ export default function LoanRepaymentsTable({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t("detail.repayments.editAllocation")}
-                          onClick={() => onEditRepayment(repayment)}
-                        >
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </Button>
+                        {editable ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t("detail.repayments.editAllocation")}
+                            onClick={() => onEditRepayment(repayment)}
+                          >
+                            <Pencil className="size-4" aria-hidden="true" />
+                          </Button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           size="icon"

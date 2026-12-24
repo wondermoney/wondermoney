@@ -29,7 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isLoanClosedError,
+} from "@/lib/api/errors";
 import type {
   LoanAdjustment,
   LoanAdjustmentType,
@@ -141,7 +145,11 @@ export default function LoanAdjustmentDialog({
         });
         return;
       }
-      toast.error(getApiErrorMessage(error) ?? t("saveError"));
+      toast.error(
+        isLoanClosedError(error)
+          ? tCommon("loans.detail.loanClosed")
+          : (getApiErrorMessage(error) ?? t("saveError")),
+      );
     }
   };
 
