@@ -285,8 +285,15 @@ test("a subscription has no amount received", async () => {
   assert.ok(!Object.hasOwn(await savedBody(), "amountReceived"));
 });
 
-test("a redemption kept in another currency is saved in euros, as its amount is labelled", async () => {
+test("a redemption kept in another currency turns to euros only with the amount received", async () => {
   estimateRedemptions(10344.6);
   renderEditor({ ...redemption, settlementAmount: "-10000", settlementCurrencyId: 152 });
+  const useEstimate = await screen.findByRole("button", {
+    name: messages["portfolio-ca-amount-received-use-estimate"],
+  });
+  assert.equal(Number((await savedBody()).settlementCurrencyId), 152);
+
+  mutateAsync.mockClear();
+  await userEvent.setup().click(useEstimate);
   assert.equal(Number((await savedBody()).settlementCurrencyId), 151);
 });

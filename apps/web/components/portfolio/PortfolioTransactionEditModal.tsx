@@ -245,10 +245,11 @@ const PortfolioTransactionEditModal = (
       quantity: formData.quantity,
       unitPrice: formData.unitPrice,
       financialTransactionTypeId: formData.financialTransactionTypeId,
-      // A redemption's amount is in euros, and its form offers no other currency.
+      // The amount received is in euros. With none given, an old redemption keeps its currency.
       settlementCurrencyId:
-        (isRedemption ? euroCurrencyId : undefined) ??
-        formData.settlementCurrencyId,
+        (isRedemption && formData.amountReceived != null
+          ? euroCurrencyId
+          : undefined) ?? formData.settlementCurrencyId,
       brokerId: formData.brokerId
         ? Number.parseInt(formData.brokerId, 10)
         : null,
