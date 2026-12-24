@@ -1,6 +1,7 @@
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import type { RecurringOccurrenceDto } from '@/features/recurring/recurring-contract'
+import { inTimeZone } from '@/test/time-zone'
 
 import { peakDay, timelineDays, timelineScale, upcomingPayments } from './home-timeline'
 
@@ -237,4 +238,14 @@ test('both sides share one scale, and a side with little on it keeps room for a 
 
   expect(peakDay([day(1, 0), day(5, 0)], 'moneyIn')).toBe(1)
   expect(peakDay([day(1, 0)], 'due')).toBe(-1)
+})
+
+describe('for a viewer west of UTC', () => {
+  inTimeZone('America/Sao_Paulo')
+
+  test('a repayment booked with a date only counts on that date', () => {
+    const due = { ...loan, nextPaymentDate: '2027-01-10T00:00:00.000Z' }
+    const repaid = { loanRepayment: { loanKey: 1, loanKeys: [1], loanName: 'Mortgage' } as never, transactionDate: '2027-01-03T00:00:00.000Z' }
+    check(names({ loans: [due], transactions: [repaid] }), [])
+  })
 })

@@ -3,6 +3,7 @@ import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract
 import type { LoanDto } from '@/features/loans/loans-contract'
 import type { InstallmentOccurrenceDto, RecurringOccurrenceDto } from '@/features/recurring/recurring-contract'
 import type { TransactionDto } from '@/features/transactions/transactions-contract'
+import { localCalendarDay } from '@/lib/dates/transaction-date'
 
 import { calendarDay, upcomingLoanPayments } from './home-model'
 
@@ -105,7 +106,7 @@ export function upcomingPayments({ bills, installments = [], loans, cards, trans
         loanRepayment
         && transactionDate
         && loanRepayment.loanKeys.includes(loanKey)
-        && daysApart(payment.day, dayKey(new Date(transactionDate))) <= SAME_PAYMENT_DAYS))
+        && daysApart(payment.day, localCalendarDay(transactionDate)) <= SAME_PAYMENT_DAYS))
     .map(({ payment }) => payment)
   const openBills = allBills
     .filter((bill) => !bill.paid && !loanPayments.some((loan) => isSamePayment(loan.payment, bill.payment)))

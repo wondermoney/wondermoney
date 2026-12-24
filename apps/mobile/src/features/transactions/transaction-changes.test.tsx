@@ -35,6 +35,7 @@ import { useNetWorth } from '@/features/net-worth/use-net-worth'
 import { useRecurringSummary } from '@/features/recurring/use-recurring-summary'
 import { SpendingByCategoryReportRoute } from '@/features/reports/spending-by-category-report-route'
 import { useBudgetVsActualReport } from '@/features/reports/use-budget-vs-actual'
+import { useHomeDailyCashflow } from '@/features/net-worth/use-home-data'
 import { useCashflowReport } from '@/features/reports/use-cashflow-report'
 import { useNetWorthHistoryReport } from '@/features/reports/use-net-worth-history-report'
 import { usePortfolioPerformanceReport } from '@/features/reports/use-portfolio-performance-report'
@@ -83,6 +84,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }))
 jest.mock('@/features/reports/use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
 jest.mock('@/features/reports/use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 
+/** One Date for every render, as `useToday` gives Home. */
+const TODAY = new Date(2026, 11, 24)
 const month = { fromDate: '2026-12-01T00:00:00.000Z', toDate: '2026-12-31T00:00:00.000Z' }
 
 /** Every figure of the app a transaction can move, and some it never can, each as its own hook reads it. */
@@ -91,6 +94,7 @@ function useFigures() {
   return {
     toReview: useTransactionReviewSummary(),
     homeCashflow: home.cashflow,
+    homeDailyCashflow: useHomeDailyCashflow(TODAY, 7),
     homeCategories: home.categories,
     homeInsights: useInsights(),
     budgets: useBudgets(),
@@ -128,7 +132,7 @@ function Figures() {
   ))
 }
 
-const spending: Figure[] = ['homeCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
+const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
   'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'netWorth', 'goals',
