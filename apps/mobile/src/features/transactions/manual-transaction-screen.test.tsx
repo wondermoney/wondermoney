@@ -173,6 +173,32 @@ describe('manual transaction screen', () => {
     view.unmount()
   })
 
+  it.each([
+    ['EUR', '33.33', 'JPY', '33'],
+    ['JPY', '33', 'EUR', '33.33'],
+  ])('works a sum out again when %s (%s) becomes %s after a failed save', async (from, before, to, after) => {
+    const submit = jest.fn().mockResolvedValue(undefined)
+    const { view, rerender } = await renderScreen({ onSubmit: submit, currencies: [...baseProps.currencies, { currencyKey: 88, code: 'JPY', description: null }] })
+    await choose(view, 'Transaction type', 'Payment')
+    await choose(view, 'Settlement currency', new RegExp(from))
+    await fillAmount(view, '100/3')
+    await fireEvent(view.getByLabelText('Settlement amount'), 'blur')
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(before)
+    await choose(view, 'Existing merchant', 'Cafe')
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    await rerender({ outcome: 'access' })
+    await fireEvent.press(view.getByRole('button', { name: 'Edit details' }))
+    await rerender({ outcome: null })
+
+    await choose(view, 'Settlement currency', new RegExp(to))
+    expect(view.getByLabelText('Settlement amount').props.value).toBe(after)
+    await fireEvent.press(view.getByRole('button', { name: 'Review transaction' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm and record' }))
+    expect(submit).toHaveBeenLastCalledWith(expect.objectContaining({ payload: expect.objectContaining({ settlementAmount: after }) }))
+    view.unmount()
+  })
+
   it('tags a new transaction, creating a tag inline, and shows the tags in the review', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const onCreateTag = jest.fn().mockResolvedValue({ tag: { tagKey: 12, name: 'Holiday', color: '#94a3b8' } })

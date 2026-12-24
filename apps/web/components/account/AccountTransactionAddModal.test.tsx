@@ -35,6 +35,7 @@ const mocks = vi.hoisted(() => {
         { accountKey: 9, accountName: "Everyday", currencyKey: euro, source: "manual" },
         { accountKey: 10, accountName: "Savings", currencyKey: pound, source: "manual" },
         { accountKey: 11, accountName: "Bank", currencyKey: euro, source: "open_banking" },
+        { accountKey: 12, accountName: "Yen wallet", currencyKey: yen, source: "manual" },
       ],
     },
     api: {
@@ -315,6 +316,71 @@ test("a sum typed before the currency was picked is saved in that currency's dec
   const body = await submitReceipt(user);
   assert.equal(body.settlementAmount, "33");
   assert.equal(body.settlementCurrencyId, "88");
+});
+
+const originalField = () =>
+  document.querySelector<HTMLInputElement>('input[name="originalAmount"]');
+
+test.each([
+  ["the details are folded", /^USD/, "33.33", /^JPY/, "33"],
+  ["the details are folded", /^JPY/, "33", /^USD/, "33.33"],
+  ["the switch is turned off", /^USD/, "33.33", /^JPY/, "33"],
+  ["the switch is turned off", /^JPY/, "33", /^USD/, "33.33"],
+])(
+  "an original amount typed as a sum follows its currency after %s and back (%s)",
+  async (hidden, from, before, to, after) => {
+    const { user } = renderPage([everyday]);
+    const details = messages["other-details"];
+    const toggle = () =>
+      hidden === "the details are folded"
+        ? user.click(button(details))
+        : user.click(screen.getByRole("switch"));
+    await user.click(await screen.findByRole("button", { name: details }));
+    await user.click(screen.getByRole("switch"));
+    await pick(user, messages.currency, from);
+    await user.type(originalField()!, "100/3");
+    await user.tab();
+    assert.equal(originalField()?.value, before);
+
+    await toggle();
+    await waitFor(() => assert.equal(originalField(), null));
+    await toggle();
+    await waitFor(() => assert.equal(originalField()?.value, before));
+
+    await pick(user, from.source.slice(1), to);
+    await waitFor(() => assert.equal(originalField()?.value, after));
+  },
+);
+
+test("a charge typed as a sum follows the account when another one is asked about", async () => {
+  const { user } = renderPage(allAccounts);
+  mocks.api.post.mockResolvedValue(receipt());
+  await scan(user);
+  await pickType(user);
+  await pick(user, messages["transaction-account-placeholder"], /Everyday/);
+  mocks.api.put.mockRejectedValueOnce(noRate);
+  await user.click(button(messages.submit));
+  await screen.findByText("Amount charged in EUR");
+  await user.type(chargedField()!, "100/3");
+  await user.tab();
+  assert.equal(chargedField()?.value, "33.33");
+
+  await pick(user, "Everyday", /Yen wallet/);
+  assert.equal(chargedField(), null);
+  mocks.api.put.mockRejectedValueOnce(
+    Object.assign(new Error("422"), {
+      response: {
+        data: {
+          ...noRate.response.data,
+          details: { accountCurrency: "JPY", transactionCurrency: "USD" },
+        },
+        status: 422,
+      },
+    }),
+  );
+  await user.click(button(messages.submit));
+  await screen.findByText("Amount charged in JPY");
+  await waitFor(() => assert.equal(chargedField()?.value, "33"));
 });
 
 test("stops asking for the amount charged once the amount is in the account's currency", async () => {

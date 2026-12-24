@@ -8,6 +8,11 @@ import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
+/** A typed sum and the figure it settled to. */
+export type SettledSum = Readonly<{ sum: string; figure: string }>
+/** What `useState<SettledSum | null>(null)` returns. */
+export type SettledSumState = readonly [SettledSum | null, (next: SettledSum | null) => void]
+
 /**
  * The amount a flow is about, entered big and centred: Geist Mono at the
  * display size, the currency symbol muted on whichever side the locale puts
@@ -21,7 +26,8 @@ import { usePalette } from '@/theme/use-palette'
  * ("12,40+3,15"), the keyboard offers the operators, and leaving the field
  * settles it to its result, in the decimals of `currency`. When the currency
  * changes while the field still holds that result, the sum is worked out again.
- * A plain number behaves exactly as before.
+ * A plain number behaves exactly as before. A screen that takes the field away
+ * and brings it back keeps that sum for it, in state of its own.
  */
 export function AmountEntry({
   value,
@@ -34,6 +40,7 @@ export function AmountEntry({
   editable = true,
   autoFocus = false,
   allowExpressions = false,
+  settledSumState,
   testID,
 }: {
   value: string
@@ -50,6 +57,8 @@ export function AmountEntry({
   autoFocus?: boolean
   /** Accept a small arithmetic expression and settle it on blur. */
   allowExpressions?: boolean
+  /** Where the settled sum is kept, when the value outlives this field (a review step). */
+  settledSumState?: SettledSumState
   testID?: string
 }) {
   const palette = usePalette()
@@ -60,22 +69,22 @@ export function AmountEntry({
   const expressionResult = allowExpressions ? amountExpressionResult(value, locale, currency) : null
   const hint = expressionResult === null ? null : formatNumberInput(expressionResult, locale)
   // The sum behind the figure in the field, until something else is typed.
-  const settledSum = useRef<{ sum: string; figure: string } | null>(null)
+  const ownState = useState<SettledSum | null>(null)
+  const [settledSum, setSettledSum] = settledSumState ?? ownState
   const settle = () => {
     if (hint === null) return
-    settledSum.current = { sum: value, figure: hint }
+    setSettledSum({ sum: value, figure: hint })
     onChangeText(hint)
   }
   useEffect(() => {
-    const settled = settledSum.current
-    if (!settled || value !== settled.figure) return
-    const again = amountExpressionResult(settled.sum, locale, currency)
+    if (!settledSum || value !== settledSum.figure) return
+    const again = amountExpressionResult(settledSum.sum, locale, currency)
     if (again === null) return
     const figure = formatNumberInput(again, locale)
-    if (figure === settled.figure) return
-    settledSum.current = { sum: settled.sum, figure }
+    if (figure === settledSum.figure) return
+    setSettledSum({ sum: settledSum.sum, figure })
     onChangeText(figure)
-  }, [currency, locale, onChangeText, value])
+  }, [currency, locale, onChangeText, setSettledSum, settledSum, value])
   const symbolText = symbol ? (
     <Text accessible={false} style={styles.symbol} tone="muted" variant="display">
       {symbol.text}
@@ -104,7 +113,7 @@ export function AmountEntry({
             settle()
           }}
           onChangeText={(text) => {
-            settledSum.current = null
+            setSettledSum(null)
             onChangeText(
               allowExpressions
                 ? text.replace(/[^\d.,+\-*/() ]/g, '')

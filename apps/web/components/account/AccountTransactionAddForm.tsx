@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
-import { MoneyInput } from "@/components/ui/MoneyInput";
+import { MoneyInput, type SettledSum } from "@/components/ui/MoneyInput";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/Typography";
@@ -104,6 +104,10 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   const autoSelectedAccountIdRef = useRef<string | undefined>(
     defaultAccountId || undefined,
   );
+
+  // These two fields come and go while the form keeps their amounts.
+  const originalSum = useState<SettledSum | null>(null);
+  const chargedSum = useState<SettledSum | null>(null);
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -526,6 +530,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                     {...field}
                     onEvaluated={field.onChange}
                     amountCurrency={chargedCurrency.code}
+                    settledSumState={chargedSum}
                   />
                 </FormControl>
                 <FormDescription className="mt-2">
@@ -628,6 +633,7 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                             currencies,
                             selectedOriginalCurrency,
                           )}
+                          settledSumState={originalSum}
                           currencySlot={
                             <ComboBoxForm
                               triggerClassName={CURRENCY_TRIGGER_CLASS}

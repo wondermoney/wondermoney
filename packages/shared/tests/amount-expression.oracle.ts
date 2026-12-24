@@ -61,9 +61,9 @@
  * currency, no-break spaces and U+2212), damaged in one named way for the third, and as
  * arbitrary strings with lone surrogates and invalid locale tags, and values that are not
  * strings, for the fourth. Constructed
- * histories reach the half cent on both signs, including division by a negative number, half the
- * smallest amount of a currency with no, three or four decimals, a quotient that only comes out
- * right when it is not rounded on the way, a currency that is missing or unknown, a value
+ * histories reach half the smallest amount of a currency with no, two, three and four decimals, on
+ * both signs, including division by a negative number, and a hair either side of it, a quotient that
+ * only comes out right when it is not rounded on the way, a currency that is missing or unknown, a value
  * a hair from a half cent, a negative value that rounds to zero, exactly 64 characters, trillions,
  * and each refusal. The driver records the return value, whether it is -0, and any thrown error.
  *
@@ -432,6 +432,15 @@ const HALVES = [
   { half: 'half a ten-thousandth', decimals: 4, currency: 'CLF' },
 ] as const;
 
+/**
+ * A hair under or over half a smallest amount: 100.49999999999999 or 100.50000000000001 in yen.
+ * Rounded to any other decimals first, the one under goes up.
+ */
+function besideHalf(base: Num, decimals: number, side: 'under' | 'over'): Node {
+  const kept = decimals === 0 ? '' : String(base.int % 100).padStart(decimals, '0');
+  return bin('+', num(base.int % 1000, `${kept}${side === 'over' ? `5${'0'.repeat(12)}1` : `4${'9'.repeat(13)}`}`), num(0));
+}
+
 /** An odd number of `decimals`-decimal smallest amounts, which halved is exactly half of one. */
 function oddSmallest(base: Num, decimals: number): Num {
   const odd = (base.int % 50) * 2 + 1;
@@ -465,7 +474,17 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
       'exactly 64 characters',
       'trillions',
       'exactly zero',
-      ...HALVES.flatMap(({ half }) => [`${half}, income`, `${half}, expense`]),
+      'a hair under half cent',
+      'a hair over half cent',
+      ...HALVES.flatMap(({ half }) => [
+        `${half}, income`,
+        `${half}, expense`,
+        `${half}, negative divisor, income`,
+        `${half}, negative divisor, expense`,
+        `a hair under ${half}`,
+        `a hair over ${half}`,
+        `negative under ${half} rounds to zero`,
+      ]),
       'rounding on the way changes the result',
       'no currency',
       'unknown currency',
@@ -544,7 +563,37 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
           enters: [`${half}, expense`],
           build: (g: ValueHistory): ValueHistory => ({ ...g, currency, tree: bin('/', unary('-', oddSmallest(firstNum(g.tree), decimals)), num(2)) }),
         },
+        {
+          name: `${half}, negative divisor, income`,
+          enters: [`${half}, negative divisor, income`],
+          build: (g: ValueHistory): ValueHistory => ({
+            ...g,
+            currency,
+            tree: bin('/', unary('-', oddSmallest(firstNum(g.tree), decimals)), unary('-', num(2))),
+          }),
+        },
+        {
+          name: `${half}, negative divisor, expense`,
+          enters: [`${half}, negative divisor, expense`],
+          build: (g: ValueHistory): ValueHistory => ({ ...g, currency, tree: bin('/', oddSmallest(firstNum(g.tree), decimals), unary('-', num(2))) }),
+        },
+        {
+          name: `negative under ${half} rounds to zero`,
+          enters: [`negative under ${half} rounds to zero`],
+          build: (g: ValueHistory): ValueHistory => ({
+            ...g,
+            currency,
+            tree: unary('-', num(0, `${'0'.repeat(decimals)}${(firstNum(g.tree).int % 4) + 1}`)),
+          }),
+        },
       ]),
+      ...[{ half: 'half cent', decimals: 2, currency: 'EUR' }, ...HALVES].flatMap(({ half, decimals, currency }) =>
+        (['under', 'over'] as const).map((side) => ({
+          name: `a hair ${side} ${half}`,
+          enters: [`a hair ${side} ${half}`],
+          build: (g: ValueHistory): ValueHistory => ({ ...g, currency, tree: besideHalf(firstNum(g.tree), decimals, side) }),
+        }))
+      ),
       {
         name: 'rounding on the way changes the result',
         enters: ['rounding on the way changes the result'],
@@ -585,13 +634,18 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
     const states: string[] = [];
     if (value === 'divides by zero') return states;
     const decimals = decimalsOf(plan.currency);
+    const half = HALVES.find((h) => h.decimals === decimals)?.half ?? 'half cent';
     if (onHalf(value, decimals)) {
       const direction = value.n > B0 ? 'income' : 'expense';
-      const half = HALVES.find((h) => h.decimals === decimals)?.half ?? 'half cent';
       states.push(`${half}, ${direction}`);
-      if (decimals === 2 && plan.text.includes('/-')) states.push(`half cent, negative divisor, ${direction}`);
+      if (plan.text.includes('/-')) states.push(`${half}, negative divisor, ${direction}`);
     }
-    if (decimals === 2 && nearHalf(value, decimals)) states.push('a hair from a half cent');
+    if (nearHalf(value, decimals)) {
+      if (decimals === 2) states.push('a hair from a half cent');
+      // Rounded away from the half, the amount grew only when it was over it.
+      const grew = smallest(value, decimals) * value.d * (value.n < B0 ? -B1 : B1) > abs(value.n) * B10 ** BigInt(decimals);
+      states.push(`a hair ${grew ? 'over' : 'under'} ${half}`);
+    }
     const onTheWay = roundedOnTheWay(plan.tree, decimals);
     if (onTheWay === 'divides by zero' || smallest(onTheWay, decimals) !== smallest(value, decimals)) {
       states.push('rounding on the way changes the result');
@@ -599,7 +653,10 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
     if (decimals === 0 && value.n % value.d !== B0) states.push('a fraction of a yen');
     if (plan.currency === undefined || plan.currency === null) states.push('no currency');
     else if (UNKNOWN.includes(plan.currency)) states.push('unknown currency');
-    if (value.n < B0 && smallest(value, decimals) === B0) states.push('negative rounds to zero');
+    if (value.n < B0 && smallest(value, decimals) === B0) {
+      states.push('negative rounds to zero');
+      if (decimals !== 2) states.push(`negative under ${half} rounds to zero`);
+    }
     if (plan.text.trim().length === 64) states.push('exactly 64 characters');
     if (abs(value.n) >= BigInt(1_000_000_000_000) * value.d) states.push('trillions');
     if (value.n === B0) states.push('exactly zero');

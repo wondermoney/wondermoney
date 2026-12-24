@@ -27,6 +27,18 @@ interface CurrencyPicker {
   label: string;
 }
 
+/** A typed sum and the figure it settled to. */
+export interface SettledSum {
+  sum: string;
+  figure: string;
+}
+
+/** What `useState<SettledSum | null>(null)` returns. */
+export type SettledSumState = readonly [
+  SettledSum | null,
+  (next: SettledSum | null) => void,
+];
+
 export interface MoneyInputProps extends Omit<InputProps, "startAdornment"> {
   /** The currency code shown inside the field when it is fixed. */
   currency?: string;
@@ -51,6 +63,11 @@ export interface MoneyInputProps extends Omit<InputProps, "startAdornment"> {
    * unit price), where that rounding would lose precision.
    */
   onEvaluated?: (value: string) => void;
+  /**
+   * Where the settled sum is kept, for a form that takes the field away and brings
+   * it back with its value (a folded section, a switch). The field keeps it otherwise.
+   */
+  settledSumState?: SettledSumState;
 }
 
 /**
@@ -86,6 +103,7 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
       onChange,
       onKeyDown,
       onEvaluated,
+      settledSumState,
       ...props
     },
     ref,
@@ -105,27 +123,25 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
         ? amountExpressionResult(value, locale, currencyCode)
         : null;
     // The sum behind the figure in the field, until something else is typed.
-    const settledSum = React.useRef<{ sum: string; figure: string } | null>(
-      null,
-    );
+    const ownState = React.useState<SettledSum | null>(null);
+    const [settledSum, setSettledSum] = settledSumState ?? ownState;
 
     const settle = React.useCallback(() => {
       if (!onEvaluated || result === null) return false;
       const figure = formatLocaleNumberInput(result, locale);
-      settledSum.current = { sum: String(value), figure };
+      setSettledSum({ sum: String(value), figure });
       onEvaluated(figure);
       return true;
-    }, [locale, onEvaluated, result, value]);
+    }, [locale, onEvaluated, result, setSettledSum, value]);
 
     React.useEffect(() => {
-      const settled = settledSum.current;
-      if (!onEvaluated || !settled || value !== settled.figure) return;
-      const again = amountExpressionResult(settled.sum, locale, currencyCode);
+      if (!onEvaluated || !settledSum || value !== settledSum.figure) return;
+      const again = amountExpressionResult(settledSum.sum, locale, currencyCode);
       const figure = formatLocaleNumberInput(again, locale);
-      if (again === null || figure === settled.figure) return;
-      settledSum.current = { sum: settled.sum, figure };
+      if (again === null || figure === settledSum.figure) return;
+      setSettledSum({ sum: settledSum.sum, figure });
       onEvaluated(figure);
-    }, [currencyCode, locale, onEvaluated, value]);
+    }, [currencyCode, locale, onEvaluated, setSettledSum, settledSum, value]);
 
     const amountPlaceholder = useAmountPlaceholder(currencyCode);
     const adornment = currencySlot ? (
@@ -169,7 +185,7 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
         }
         {...props}
         onChange={(event) => {
-          settledSum.current = null;
+          setSettledSum(null);
           onChange?.(event);
         }}
         onBlur={(event) => {
