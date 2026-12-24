@@ -1205,7 +1205,8 @@
       "allMatchingSelected_other": "All {{count}} matching transactions are selected",
       "matchingScope": "Every transaction the date range and filters match, loaded or not.",
       "tooManyMatching": "Narrow the filters to change more than {{max}} transactions at once."
-    }
+    },
+    "flowsCaption": "All accounts over these dates. Transfers between your own accounts and categories that don't count as spending are left out."
   },
   "tags": {
     "title": "Tags",
@@ -1712,10 +1713,10 @@
     "restoreMerchant": "Restore {{merchant}}",
     "usuallyPerCharge": "Usually {{amount}} per charge",
     "cadenceBasedEstimate": "Estimated from the payment schedule",
-    "paymentsSeen_one": "{{{count}}} payment seen",
-    "paymentsSeen_other": "{{{count}}} payments seen",
-    "paymentCount_one": "{{{count}}} payment",
-    "paymentCount_other": "{{{count}}} payments",
+    "paymentsSeen_one": "{{count}} payment seen",
+    "paymentsSeen_other": "{{count}} payments seen",
+    "paymentCount_one": "{{count}} payment",
+    "paymentCount_other": "{{count}} payments",
     "shareOfTotal": "{{percentage}}% of total",
     "upcoming": "Upcoming",
     "timelineDescription": "Upcoming expected payments.",

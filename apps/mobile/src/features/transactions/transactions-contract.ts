@@ -4,6 +4,7 @@ import { parseRuleSuggestion } from '@/features/rules/rules-contract'
 import { transactionRowMerchantSchema } from '@/features/merchants/merchant-contract'
 import { SHARED_MEMBER, transactionAttributionSchema, type SpentByValue } from '@/features/household/member-attribution'
 import { tagSchema } from '@/features/tags/tags-contract'
+import { amountsCompletenessSchema } from '@/lib/api/completeness'
 import { fxRateDateSchema, fxStatusSchema } from '@/lib/api/fx-status'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
@@ -160,6 +161,10 @@ const pageFacts = {
   total: z.number().int().nonnegative().nullable().optional(),
   hasMore: z.boolean().optional(),
   nextCursor: z.string().max(64).nullable().optional(),
+  /** The matching rows' sums in the reader's currency, on the first page only; an older server sends none. */
+  moneyIn: z.number().finite().nullable().optional(),
+  moneyOut: z.number().finite().nullable().optional(),
+  completeness: amountsCompletenessSchema.nullable().optional().catch(undefined),
 }
 export const aggregateTransactionsResponseSchema = z.object({
   transactions: z.array(aggregateTransactionSchema),

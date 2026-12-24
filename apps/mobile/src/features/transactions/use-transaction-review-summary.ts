@@ -7,16 +7,17 @@ import { transactionReviewSummaryKey } from './query-keys'
 import { transactionReviewSummaryEndpoint } from './transactions-contract'
 
 /**
- * The review inbox's status for Home: how many transactions await review and
+ * The review inbox's status, for Home and above the ledger: how many transactions await review and
  * what their absolute amounts add up to in the reader's base currency. The API
- * counts the same rows as the list's `unreviewedOnly=true`, so the two agree.
+ * counts the same rows as the list's `unreviewedOnly=true` with transfers left out.
  */
-export function useTransactionReviewSummary() {
+export function useTransactionReviewSummary(enabled = true) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useTransactionReviewSummary requires an authenticated runtime')
   return useGuardedQuery(useQuery({
     queryKey: transactionReviewSummaryKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(transactionReviewSummaryEndpoint),
+    enabled,
     retry: false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,

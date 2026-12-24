@@ -404,9 +404,10 @@ describe('TransactionsScreen', () => {
     expect(view.getByText('Money in')).toBeOnTheScreen()
     expect(view.getByText('Money out')).toBeOnTheScreen()
     expect(view.getByText('7 need review')).toBeOnTheScreen()
-    expect(view.queryByText(/cover every account over the date range/)).not.toBeOnTheScreen()
+    expect(view.getByText(/Transfers between your own accounts/)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Review them' }))
-    expect(changeFilters).toHaveBeenCalledWith({ limit: 100, needsReview: true })
+    // The rows it counted: any date, transfers left out.
+    expect(changeFilters).toHaveBeenCalledWith({ excludeTransfers: true, limit: 100, needsReview: true })
   })
 
   it('drops the review line when nothing needs review', async () => {

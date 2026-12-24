@@ -279,6 +279,18 @@ describe('mobile product i18n', () => {
     }
   })
 
+  it('has no placeholder i18next would print as code', () => {
+    for (const resources of [en, ptPT, es, italian]) expect(JSON.stringify(resources)).not.toMatch(/\{{3}|\}{3}(?=[^,}\]])/)
+  })
+
+  it('counts recurring payments in every locale', async () => {
+    for (const locale of ['en', 'pt-PT', 'es', 'it'] as const) {
+      const i18n = await initMobileI18n(locale)
+      expect(i18n.t('recurring.paymentCount', { count: 3 })).toMatch(/^3 \p{L}+$/u)
+      expect(i18n.t('recurring.paymentsSeen', { count: 1 })).toMatch(/^1 /)
+    }
+  })
+
   it('fails parity when a product key is missing', () => {
     const { refresh: _refresh, ...commonWithoutRefresh } = ptPT.common
     expect(() => validateFoundationResources({

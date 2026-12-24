@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Text } from '@/components/ui/text'
+import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -66,6 +67,8 @@ export function TransactionsLead({
           </Pressable>
         </View>
       ) : null}
+      <Text tone="muted" variant="label">{t('transactions.flowsCaption')}</Text>
+      {flows.status === 'loaded' ? <UnconvertedAmountsNote completeness={flows.value.completeness} /> : null}
     </View>
   )
 }

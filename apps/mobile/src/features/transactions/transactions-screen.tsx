@@ -60,6 +60,7 @@ import { TransactionAttachmentsSection } from './transaction-attachments-section
 import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, signedAmountEdit, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
 import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
+import { REVIEW_FILTERS, withNeedsReview } from './transactions-link'
 import { TransactionsLead } from './transactions-lead'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -910,7 +911,7 @@ function TransactionsContent({
         <TransactionsLead
           data={lead}
           locale={locale}
-          onReview={() => onFiltersChange({ ...filters, needsReview: true })}
+          onReview={() => onFiltersChange(REVIEW_FILTERS)}
           reviewDisabled={scopeLocked}
           viewTotal={total ?? loaded.length}
         />
@@ -1016,7 +1017,7 @@ function TransactionsContent({
           </View>
         ) : null}
         <View>
-          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} palette={palette} onChange={(value) => onFiltersChange({ ...filters, needsReview: value })} />
+          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} palette={palette} onChange={(value) => onFiltersChange(withNeedsReview(filters, value))} />
           <ToggleRow disabled={scopeLocked} label={t('transactions.showHidden')} value={filters.includeHidden === true} palette={palette} onChange={(value) => onFiltersChange({ ...filters, includeHidden: value })} />
         </View>
         {tags.status === 'loaded' && (tags.tags.length > 0 || tagFilter.length > 0) ? (
