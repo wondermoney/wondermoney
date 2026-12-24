@@ -1,8 +1,6 @@
-import Big from 'big.js';
-
 import type { DecimalSeparator } from '../decimal';
 
-import { fileDecimalSeparator, parseImportAmount, parseImportDecimal, roundImportAmount } from './amount';
+import { fileDecimalSeparator, parseImportAmount } from './amount';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -15,9 +13,10 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  * else as Windows-1252. Every `STMTTRN` becomes a row: `DTPOSTED` is the date, `TRNAMT` the signed amount, `NAME`/`PAYEE` the merchant, `MEMO` the description and `FITID` the id.
  *
  * An amount is in the statement's currency (`CURDEF`), unless its `STMTTRN` has a `CURRENCY`: then it
- * was not converted and is in that aggregate's `CURSYM`. Its `CURRATE` (`CURDEF` to `CURSYM`) gives what
- * the account was charged, kept as the row's original amount. An `ORIGCURRENCY` says the opposite, that
- * the amount was already converted to `CURDEF`, so it changes nothing.
+ * was not converted and is in that aggregate's `CURSYM`. An `ORIGCURRENCY` says the opposite, that
+ * the amount was already converted to `CURDEF`, so it changes nothing. A `CURRATE` is not read: which
+ * way round a bank states it, and its decimals, can't be told from the file, so the import converts
+ * such an amount at WonderMoney's own rate for the day.
  *
  * A `FITID` is trusted only when it is non-empty and unique inside its statement. Empty or
  * repeated ids fall back to a date+amount fingerprint, marked `externalIdTrusted: false` so the
@@ -357,8 +356,6 @@ interface OfxTransaction {
   amount?: string;
   /** The `CURSYM` of a `CURRENCY` aggregate: what the amount is in when it is not the statement's currency. */
   currency?: string;
-  /** The `CURRATE` beside it: how much of the statement's currency one unit of that one is. */
-  currencyRate?: string;
   datePosted?: string;
   fitId?: string;
   line: number;
@@ -450,9 +447,6 @@ function scan(tokens: OfxToken[]): { statements: OfxStatement[]; warnings: Impor
         break;
       case 'CURSYM':
         if (transaction && currencyOf === 'amount') transaction.currency = token.value;
-        break;
-      case 'CURRATE':
-        if (transaction && currencyOf === 'amount') transaction.currencyRate = token.value;
         break;
       case 'LEDGERBAL':
       case 'AVAILBAL':
@@ -563,7 +557,6 @@ function rowFor(transaction: OfxTransaction, context: RowContext): ParsedImportR
   if (amount === undefined) return { error: 'Unreadable amount', raw, sourceRow: transaction.line };
 
   const currency = normalizeCurrency(transaction.currency) ?? context.currency;
-  const charged = currency === context.currency ? undefined : chargedAmount(amount, transaction.currencyRate);
   const merchant = clean(transaction.name, 255);
   const description = clean(transaction.memo, 500) ?? merchant ?? clean(transaction.type, 50) ?? (amount < 0 ? 'Payment' : 'Deposit');
   const fitId = transaction.fitId?.trim();
@@ -584,19 +577,10 @@ function rowFor(transaction: OfxTransaction, context: RowContext): ParsedImportR
     externalId,
     externalIdTrusted: trusted,
     ...(currency ? { currency } : {}),
-    ...(charged !== undefined && context.currency ? { originalAmount: charged, originalCurrency: context.currency } : {}),
     ...(merchant ? { merchant } : {}),
     ...(context.label ? { sourceAccountLabel: context.label } : {}),
   };
   return { normalized, raw, sourceRow: transaction.line };
-}
-
-/** A foreign amount at the rate the file states, or undefined with none. A rate of exactly 1 is a filler, not a rate. */
-function chargedAmount(amount: number, rate: string | undefined): number | undefined {
-  const decimal = parseImportDecimal(rate ?? '', '.');
-  if (decimal === null) return undefined;
-  const value = new Big(decimal);
-  return value.lte(0) || value.eq(1) ? undefined : roundImportAmount(new Big(amount).times(value).toFixed());
 }
 
 function clean(value: string | undefined, maxLength: number): string | undefined {

@@ -166,9 +166,9 @@ describe('staged OFX import', () => {
     expect(again.session.counts).toMatchObject({ duplicate: 2, new: 1 });
     expect(again.rows.items.map((row) => row.normalized?.currency)).toEqual(['USD', 'USD', 'USD']);
 
-    // The file's own rate says what the account was charged.
+    // The file's rate is not used: with none of ours, the row is stored in dollars, not converted.
     await commitAndRun(ctx, again.session.id);
-    expect((await storedTransactions()).map((row) => row.amount)).toEqual([-10, -7, -2.76]);
+    expect((await storedTransactions()).map((row) => row.amount)).toEqual([-10, -7, -3]);
   });
 
   it('marks a re-imported empty-FITID row as a duplicate through its fingerprint', async () => {

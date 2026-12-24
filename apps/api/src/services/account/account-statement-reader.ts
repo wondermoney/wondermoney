@@ -423,8 +423,9 @@ function placeCombinedColumn(grid: StatementGrid, headerRowIndex: number, column
  * Makes a lone debit or credit column the signed amount when the balance beside it moves by the
  * signs as written: "-10,00" out, then an unsigned "1.500,00" in. Those signs must explain the file
  * better, in one row order for all of it, than reading every amount as what the column is named for,
- * and than reading a minus as a reversal ("Débito -10,00" is money back). Otherwise, or with no
- * balance to say so, the column keeps its name.
+ * and than reading a minus as a reversal ("Débito -10,00" is money back). Most amounts must have a
+ * minus too: beside a balance that is what a card owes, an unsigned purchase moves it as money in
+ * would. Otherwise, or with no balance to say so, the column keeps its name.
  */
 function placeSignedLoneColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, language?: string) {
   const index = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
@@ -433,7 +434,8 @@ function placeSignedLoneColumn(grid: StatementGrid, headerRowIndex: number, colu
   const rows = dataRows(grid, headerRowIndex).filter((row) => isDateLike(row[date] ?? '') && isNumericCell(row[index] ?? ''));
   const decimalSeparator = inferCellDecimalSeparator(rows.flatMap((row) => [row[index] ?? '', row[balance] ?? '']), language);
   const amounts = rows.map((row) => readAmountCell(row[index] ?? '', decimalSeparator));
-  if (!amounts.some((reading) => reading && reading.amount < 0) || !amounts.some((reading) => reading && reading.amount > 0)) return;
+  const [out, into] = [amounts.filter((reading) => reading && reading.amount < 0).length, amounts.filter((reading) => reading && reading.amount > 0).length];
+  if (into === 0 || out <= into) return;
   const balances = rows.map((row) => parseAmountCell(row[balance] ?? '', decimalSeparator));
   const named = columns.credit === undefined ? -1 : 1;
   const signed = balanceSteps(amounts.map((reading) => reading?.amount), balances);

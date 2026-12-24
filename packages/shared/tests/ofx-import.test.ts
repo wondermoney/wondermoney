@@ -164,15 +164,11 @@ describe('the currency of an amount', () => {
   });
 });
 
-it.each([
-  ['0.92', [-9.2, 'EUR']],
-  ['1.0', [undefined, undefined]],
-  ['0', [undefined, undefined]],
-  ['?', [undefined, undefined]],
-])('keeps what the account was charged for an amount in another currency at the CURRATE %s', async (rate, expected) => {
+it.each(['0.92', '1,087', '1.087'])('believes no CURRATE (%s): only the amount and its currency are read', async (rate) => {
   const text = `<OFX><STMTRS><CURDEF>EUR<BANKTRANLIST><STMTTRN><DTPOSTED>20260115<TRNAMT>-10.00<FITID>a<CURRENCY><CURRATE>${rate}<CURSYM>USD</STMTTRN></BANKTRANLIST></STMTRS></OFX>`;
   const { rows: [row] } = await ofxImportAdapter.parse(new Uint8Array(Buffer.from(text)), {});
-  expect([row?.normalized?.originalAmount, row?.normalized?.originalCurrency]).toEqual(expected);
+  expect(row?.normalized).toMatchObject({ amount: -10, currency: 'USD' });
+  expect(row?.normalized?.originalAmount).toBeUndefined();
 });
 
 describe('FITIDs', () => {

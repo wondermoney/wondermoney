@@ -176,11 +176,11 @@ describe('reading a bank statement export', () => {
   });
 
   it.each(['Debit', 'Credit'])('reads a lone "%s" column that holds both signs as the signed amount when the balance moves by them', async (name) => {
-    const oldestFirst = ['2026-02-01,Shop,-10.00,990.00', '2026-02-02,Salary,1500.00,2490.00', '2026-02-03,Rent,-500.00,1990.00', '2026-02-04,Refund,5.00,1995.00'];
+    const oldestFirst = ['2026-02-01,Shop,-10.00,990.00', '2026-02-02,Salary,1500.00,2490.00', '2026-02-03,Rent,-500.00,1990.00', '2026-02-04,Refund,5.00,1995.00', '2026-02-05,Shop,-20.00,1975.00'];
     for (const lines of [oldestFirst, [...oldestFirst].reverse()]) {
       const { mapping, result } = await readAndSuggest([`Date,Description,${name},Balance`, ...lines, ''].join('\n'));
       expect(mapping.columns).toMatchObject({ amount: 2, balance: 3 });
-      expect(result.rows.map((row) => row.amount).sort((a, b) => a - b)).toEqual([-500, -10, 5, 1500]);
+      expect(result.rows.map((row) => row.amount).sort((a, b) => a - b)).toEqual([-500, -20, -10, 5, 1500]);
     }
   });
 
@@ -190,6 +190,12 @@ describe('reading a bank statement export', () => {
     const { result } = await readAndSuggest(['Date,Description,Debit,Balance', ...lines, `2026-01-30,Salary,1500.00,${balance + 1500}.00`, ''].join('\n'));
     expect(result.rows.at(-1)?.amount).toBe(1500);
     expect(result.rows.slice(0, -1).every((row) => row.amount < 0)).toBe(true);
+  });
+
+  it('keeps the purchases of a card whose balance is what is owed as money out', async () => {
+    const { mapping, result } = await readAndSuggest('Date,Description,Debit,Balance\n2026-01-01,Shop,10.00,110.00\n2026-01-02,Shop,20.00,130.00\n2026-01-03,Refund,-5.00,125.00\n2026-01-04,Shop,40.00,165.00\n');
+    expect(mapping.columns).toMatchObject({ debit: 2 });
+    expect(result.rows.filter((row) => row.description === 'Shop').map((row) => row.amount)).toEqual([-10, -20, -40]);
   });
 
   it.each([
