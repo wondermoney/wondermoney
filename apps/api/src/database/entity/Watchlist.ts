@@ -7,14 +7,14 @@ import { Appuser } from './Appuser';
 import { Base } from './BaseEntity';
 import { Tenant } from './Tenant';
 
-// A user's Financial Markets watchlist: one row per (appuser, symbol). Personal to
-// the appuser but tenant-scoped for consistency with the rest of the domain. Hard
-// deleted on removal so re-adding a symbol is trivial and the unique constraint
-// stays simple (no soft-deleted rows to collide with).
+// A person's Financial Markets watchlist in one household: one row per (appuser, tenant,
+// symbol). Someone who joins another household starts another list there, and finds the old
+// one as it was when they go back. Hard deleted on removal so re-adding a symbol is trivial
+// and the unique constraint stays simple (no soft-deleted rows to collide with).
 @Entity()
 @Filter({ args: false, cond: tenantScopedCond, default: true, name: TENANT_FILTER })
 @Index({ properties: ['tenantKey', 'appuserKey'] })
-@Unique({ properties: ['appuserKey', 'symbol'] })
+@Unique({ properties: ['appuserKey', 'tenantKey', 'symbol'] })
 export class Watchlist extends Base {
   @ManyToOne({ cascade: [], entity: () => Appuser, fieldName: 'appuser_key' })
   appuserKey!: Rel<Appuser>;

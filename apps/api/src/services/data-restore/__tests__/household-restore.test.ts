@@ -20,11 +20,14 @@ import { FinancialAssetPriceOverride } from '@entity/FinancialAssetPriceOverride
 import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
+import { Tenant } from '@entity/Tenant';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { Watchlist } from '@entity/Watchlist';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
 import { reconvertFx } from '@service/currency/fx-reconvert.service';
 import { EXPORT_FORMAT_VERSION } from '@service/data-export/export-format';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
+import { getRef } from '@utils/em-helpers';
 
 import { resolveCatalogueAsset } from '../catalogue-asset';
 import { restoreHousehold } from '../household-restore';
@@ -306,6 +309,22 @@ describe('household restore', () => {
         [target.tenant.tenantKey, target.tenant.tenantKey],
       );
       expect(crossed[0]!.n).toBe(0);
+    });
+
+    it('restores the watchlist of someone whose list in another household holds the same symbol', async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const target = await emptyHousehold(db.em());
+      const elsewhere = await emptyHousehold(db.em());
+      const em = db.em();
+      em.create(Watchlist, { appuserKey: getRef(em, Appuser, target.appuser.appuserKey), symbol: 'MSFT', tenantKey: getRef(em, Tenant, elsewhere.tenant.tenantKey) }, { partial: true });
+      await em.flush();
+
+      const { summary } = await restore(scopeOf(target), parsed);
+
+      expect(summary.counts.watchlist).toBe(1);
+      const lists = await db.em().find(Watchlist, { appuserKey: { appuserKey: target.appuser.appuserKey } }, { orderBy: { watchlistKey: 'asc' } });
+      expect(lists.map((row) => [row.tenantKey.tenantKey, row.symbol])).toEqual([[elsewhere.tenant.tenantKey, 'MSFT'], [target.tenant.tenantKey, 'MSFT']]);
     });
 
     it('refuses a household that already has data, and writes nothing', async () => {
