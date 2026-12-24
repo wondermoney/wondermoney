@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next'
 import { formatIsoDate } from '@/components/ui/date-field'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import { RecordSettlementScreen, type SettlementPrefill } from './record-settlement-screen'
 import { groupFixture, suggestionFixture } from './test-fixtures'
@@ -36,15 +37,17 @@ function serve() {
   })
 }
 
-async function renderScreen(prefill: SettlementPrefill | null = null) {
+async function renderScreen(prefill: SettlementPrefill | null = null, hidden = false) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
   const screen = (group = groupFixture) => (
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}>
-        <RecordSettlementScreen group={group} locale="en" onClose={onClose} prefill={prefill} />
-      </I18nextProvider>
+      <PrivacyModeProvider hidden={hidden}>
+        <I18nextProvider i18n={i18n}>
+          <RecordSettlementScreen group={group} locale="en" onClose={onClose} prefill={prefill} />
+        </I18nextProvider>
+      </PrivacyModeProvider>
     </QueryClientProvider>
   )
   const view = await render(screen())
@@ -193,4 +196,13 @@ describe('Record settlement', () => {
     expect(onClose).not.toHaveBeenCalled()
     client.clear()
   })
+})
+
+it('masks settlement suggestions without a currency in text and accessible labels', async () => {
+  mockRead.mockResolvedValue({ suggestions: [suggestionFixture({ currencyCode: null, settlementAmount: 876.54, remainingAmount: 743.21 })] })
+  const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 20, currencyCode: 'EUR' }, true)
+  await view.findByRole('radio', { name: /^Transfer from Sam/ })
+  await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
+  expect(renderedText(view.toJSON())).not.toMatch(/876[.]54|743[.]21/)
+  client.clear()
 })

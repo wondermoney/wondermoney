@@ -97,6 +97,7 @@ function CompoundInterestCalculatorContent() {
           onChange={edit(setPrincipal)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={500}
           prefix={"€"}
         />
@@ -107,6 +108,7 @@ function CompoundInterestCalculatorContent() {
           onChange={edit(setMonthlyContribution)}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={50}
           prefix={"€"}
         />
@@ -460,6 +462,7 @@ function ComparisonCard({
           onChange={onComparisonChange}
           min={0}
           max={MAX_AMOUNT}
+          kind="amount"
           step={50}
           prefix={"€"}
           helpText={t(k("comparisonHelp"), { fallback: money(COMPARISON_FALLBACK) })}

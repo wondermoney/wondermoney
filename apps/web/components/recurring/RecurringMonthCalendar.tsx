@@ -197,9 +197,7 @@ export function RecurringMonthCalendar({
             const hasDue = dayItems.some((item) => item.status === "due");
             const totalLabel =
               total.amount !== null && isCurrencyCode(total.currency)
-                ? formatMoney(total.amount, total.currency, {
-                    maximumFractionDigits: 2,
-                  })
+                ? formatMoney(total.amount, total.currency)
                 : labels.paymentCount(total.count);
 
             return (
@@ -308,9 +306,7 @@ export function RecurringMonthCalendar({
                   <span className="font-mono text-sm tabular-nums">
                     {item.expectedAmount !== null &&
                     isCurrencyCode(item.currency)
-                      ? formatMoney(item.expectedAmount, item.currency, {
-                          minimumFractionDigits: 2,
-                        })
+                      ? formatMoney(item.expectedAmount, item.currency)
                       : "—"}
                   </span>
                 </li>

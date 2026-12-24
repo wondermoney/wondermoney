@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
@@ -253,5 +253,64 @@ describe('PATCH /v1/recurring/:recurringSeriesId', () => {
 
     const stored = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey: series.recurringSeriesKey });
     expect(stored).toMatchObject({ expectedAmountMax: 50, expectedAmountMin: 30 });
+  });
+});
+
+describe('PATCH /v1/recurring/:recurringSeriesId cadence', () => {
+  const db = useTestDatabase();
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A monthly bill paid on each of `paid`, edited with `body` on `today`; returns its stored next date. */
+  async function editedNextDate(input: { body: Record<string, unknown>; paid?: string[]; status?: RecurringSeriesStatus; today?: string }) {
+    vi.useFakeTimers({ now: day(input.today ?? '2026-03-20'), toFake: ['Date'] });
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const { account, currency: currencyKey } = household;
+    const series = await addSeries(em, { account, currencyKey, displayName: 'Insurance', nextExpectedAt: day('2026-04-05'), status: input.status, tenantKey: household.tenant });
+    for (const date of input.paid ?? ['2026-01-05', '2026-02-05', '2026-03-05']) {
+      const transactionKey = await addTransaction(em, household, { amount: -20, date: day(date), status: 'BOOKED' });
+      em.create(RecurringOccurrence, { amount: 20, currencyKey, matchStatus: RecurringOccurrenceMatchStatus.matched, occurrenceDate: day(date), recurringSeriesKey: series, transactionKey }, { partial: true });
+      series.lastSeenAt = day(date);
+    }
+    await em.flush();
+
+    setTenantContext(DI.em, { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey });
+    const json = vi.fn();
+    await updateRecurringSeries(
+      Object.assign(mockReq({ body: input.body, params: { recurringSeriesId: String(series.recurringSeriesKey) } }), { appuser: household.appuser, tenant: household.tenant, user: household.appuser }),
+      mockRes({ json }),
+    );
+    const stored = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey: series.recurringSeriesKey });
+    expect((json.mock.calls[0]?.[0] as { recurringSeries: { nextExpectedAt: Date } }).recurringSeries.nextExpectedAt).toEqual(stored.nextExpectedAt);
+    return stored.nextExpectedAt?.toISOString().slice(0, 10);
+  }
+
+  it.each([
+    ['quarterly', '2026-06-05'],
+    ['yearly', '2027-03-05'],
+    ['biweekly', '2026-04-02'],
+    ['weekly', '2026-03-26'],
+  ])('moves the next date of a bill now %s to %s, counted from its last payment', async (cadence, next) => {
+    await expect(editedNextDate({ body: { cadence } })).resolves.toBe(next);
+  });
+
+  it('keeps a month-end payment day', async () => {
+    await expect(editedNextDate({ body: { cadence: 'quarterly' }, paid: ['2025-12-31', '2026-01-31', '2026-02-28'] })).resolves.toBe('2026-05-31');
+  });
+
+  it('never leaves the next date in the past', async () => {
+    await expect(editedNextDate({ body: { cadence: 'quarterly' }, today: '2026-10-01' })).resolves.toBe('2026-12-05');
+  });
+
+  it.each([
+    ['the cadence is sent unchanged', { body: { cadence: 'monthly', displayName: 'Cover' }, today: '2026-10-01' }],
+    ['the bill is paused', { body: { cadence: 'quarterly' }, status: RecurringSeriesStatus.paused }],
+    ['the same edit ends the bill', { body: { cadence: 'quarterly', status: 'ended' } }],
+    ['no payment is known', { body: { cadence: 'quarterly' }, paid: [] }],
+  ])('keeps the next date when %s', async (_case, input) => {
+    await expect(editedNextDate(input)).resolves.toBe('2026-04-05');
   });
 });

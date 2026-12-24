@@ -181,7 +181,7 @@ function buildResult(records: { info: { lines: number }; record: string[] }[], c
   const warnings: ImportParseResult['warnings'] = [];
   const { order, warning } = resolveDateOrder(lines.flatMap((line) => (line.date ? [line.date] : [])), options.dateOrder);
   if (warning) warnings.push(warning);
-  const decimal = decimalSeparatorOf(lines.flatMap((line) => [line.amount, line.splitAmount]));
+  const decimal = decimalSeparatorOf(lines.flatMap((line) => [line.amount, line.splitAmount]), '.');
   const accountsByName = new Map<string, string>();
   for (const line of lines) {
     const label = line.account?.slice(0, 255);

@@ -14,7 +14,7 @@ import {
   type TransactionOcrFile,
   type TransactionOcrScanDto,
 } from './transaction-ocr-contract'
-import { isManualTransactionAffectedQuery } from './use-create-manual-transaction'
+import { refreshAfterTransactionChange } from './transaction-changes'
 
 export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' | 'unverified' | 'allowance' | 'access' | 'mfa' | 'cancelled' | 'network' | 'validation' | 'general'
 
@@ -88,9 +88,7 @@ export function useTransactionOcr() {
     try {
       await runtime.apiClient.write(createConfirmTransactionOcrEndpoint(frozen.transactionOcrImportId), {
         body: frozen.payload,
-        commit: () => {
-          void queryClient.invalidateQueries({ predicate: (query) => isManualTransactionAffectedQuery(query.queryKey, runtime.epochId) })
-        },
+        commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'added') },
       })
       setState({ phase: 'succeeded' })
     } catch (error) {

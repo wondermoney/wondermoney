@@ -10,13 +10,18 @@ import Text from "@/components/ui/Typography/Text";
 import useBudgetSuggestions, {
   type BudgetSuggestionMonths,
 } from "@/lib/api/budget/useBudgetSuggestions";
+import {
+  useAmountPerPeriod,
+  useBudgetSuggestionAmount,
+} from "@/lib/budget/useBudgetSuggestionAmount";
 import { getCategoryDisplayName } from "@/lib/utils/categories";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
-/** The parts of a budget table row a suggestion needs: its key, amount and children. */
+/** The parts of a budget table row a suggestion needs: its key, amount, times a year and children. */
 type SuggestionRow = {
   budgeted: number;
   key: number;
+  recurrency?: number;
   subRows?: SuggestionRow[];
 };
 
@@ -32,25 +37,26 @@ type Props = {
   year: number;
 };
 
-/** Leaf rows the table shows, keyed by category key, with their current monthly amount. */
-function currentAmounts(rows: SuggestionRow[]): Map<number, number> {
-  const amounts = new Map<number, number>();
+/** Leaf rows the table shows, keyed by category key. */
+function leafRows(rows: SuggestionRow[]): Map<number, SuggestionRow> {
+  const leaves = new Map<number, SuggestionRow>();
   const walk = (nextRows: SuggestionRow[]) => {
     for (const row of nextRows) {
       if (row.subRows && row.subRows.length > 0) {
         walk(row.subRows);
         continue;
       }
-      amounts.set(row.key, row.budgeted);
+      leaves.set(row.key, row);
     }
   };
   walk(rows);
-  return amounts;
+  return leaves;
 }
 
 /**
  * "Suggest from my spending": each category's median complete-month spending, rounded up to five,
- * beside the amount it would replace, with Apply per category and Apply all.
+ * beside the amount it would replace, with Apply per category and Apply all. A category that is not
+ * monthly is offered, and applied, as the amount per occurrence with the same yearly total.
  */
 export function BudgetSuggestionsCard({
   budgetKey,
@@ -67,10 +73,21 @@ export function BudgetSuggestionsCard({
     { budgetKey, month, months, year },
     { staleTime: 60_000 },
   );
-  const amounts = useMemo(() => currentAmounts(rows), [rows]);
+  const suggestionAmount = useBudgetSuggestionAmount(currency);
+  const amountPerPeriod = useAmountPerPeriod(currency);
+  const leaves = useMemo(() => leafRows(rows), [rows]);
   const suggestions = data?.categories ?? [];
-  const applicable = suggestions.filter(
-    (suggestion) => suggestion.hasEnoughData && suggestion.suggested !== null,
+  const offers = new Map(
+    suggestions.flatMap(({ categoryKey, hasEnoughData, suggested }) =>
+      hasEnoughData && suggested !== null
+        ? [
+            [
+              categoryKey,
+              suggestionAmount(suggested, leaves.get(categoryKey)?.recurrency),
+            ] as const,
+          ]
+        : [],
+    ),
   );
 
   const apply = async (updates: { amount: number; categoryKey: number }[]) => {
@@ -100,9 +117,8 @@ export function BudgetSuggestionsCard({
           <>
             <div className="space-y-2">
               {suggestions.map((suggestion) => {
-                const current = amounts.get(suggestion.categoryKey);
-                const canApply =
-                  suggestion.hasEnoughData && suggestion.suggested !== null;
+                const current = leaves.get(suggestion.categoryKey);
+                const offer = offers.get(suggestion.categoryKey);
                 return (
                   <div
                     key={suggestion.categoryKey}
@@ -116,18 +132,20 @@ export function BudgetSuggestionsCard({
                         {t("budget-suggestions-current")}:{" "}
                         {current === undefined ? (
                           "—"
+                        ) : (current.recurrency ?? 12) !== 12 ? (
+                          amountPerPeriod(current.budgeted, current.recurrency)
                         ) : (
-                          <Amount value={current} currency={currency} />
+                          <Amount
+                            value={current.budgeted}
+                            currency={currency}
+                          />
                         )}
                       </span>
-                      {canApply ? (
+                      {offer ? (
                         <>
                           <span className="font-mono font-medium">
                             {t("budget-suggestions-suggested")}:{" "}
-                            <Amount
-                              value={suggestion.suggested!}
-                              currency={currency}
-                            />
+                            {offer.label}
                           </span>
                           <Button
                             type="button"
@@ -137,7 +155,7 @@ export function BudgetSuggestionsCard({
                             onClick={() =>
                               void apply([
                                 {
-                                  amount: suggestion.suggested!,
+                                  amount: offer.amount,
                                   categoryKey: suggestion.categoryKey,
                                 },
                               ])
@@ -156,16 +174,16 @@ export function BudgetSuggestionsCard({
                 );
               })}
             </div>
-            {applicable.length > 0 && (
+            {offers.size > 0 && (
               <Button
                 type="button"
                 disabled={applying}
                 loading={applying}
                 onClick={() =>
                   void apply(
-                    applicable.map((suggestion) => ({
-                      amount: suggestion.suggested!,
-                      categoryKey: suggestion.categoryKey,
+                    [...offers].map(([categoryKey, { amount }]) => ({
+                      amount,
+                      categoryKey,
                     })),
                   )
                 }

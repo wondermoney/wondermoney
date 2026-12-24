@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
+
 import { normalizePersistedTransactionIds, useMarkTransactionReviewed, useTransactionBulkActions } from './use-mark-reviewed'
 
 const mockWrite = jest.fn()
@@ -11,18 +13,16 @@ describe('useMarkTransactionReviewed', () => {
   beforeEach(() => mockWrite.mockReset())
   it('uses guarded bulk PATCH once and invalidates only current-epoch transactions after commit', async () => {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } })
-    client.setQueryData(['transactions', 12, 'aggregate'], { transactions: [] })
-    client.setQueryData(['accounts', 12], { accounts: [] })
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const keys = [['transactions', 12, 'aggregate'], ['transactions', 11, 'aggregate'], ['account-insights', 12, 'cashflow'], ['accounts', 12]]
+    seedQueries(client, keys)
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
     const hook = await renderHook(() => useMarkTransactionReviewed(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync(41) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH', path: '/v1/account/transaction' }), expect.objectContaining({ body: { transactionIds: [41], reviewed: true }, commit: expect.any(Function) }))
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['transactions', 12] }))
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account-insights', 12] })
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['accounts', 12] })
+    // Being reviewed changes no total.
+    expect(invalidatedKeys(client, keys)).toEqual(keys.slice(0, 1))
     await hook.unmount()
     client.clear()
   })
@@ -36,9 +36,11 @@ describe('useMarkTransactionReviewed', () => {
     client.clear()
   })
 
-  it('deduplicates and sorts category ids, omits reviewed, and invalidates category-dependent current-epoch roots only on commit', async () => {
+  it('deduplicates and sorts category ids, omits reviewed, and refreshes what a category moves only on commit', async () => {
     const client = new QueryClient()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const affected = [['transactions', 12, 'aggregate'], ['account-insights', 12, 'category-spending'], ['budgets', 'list', 12], ['budgets', 'month', 12, 1], ['recurring', 12, 'items'], ['reports', 12, 'cashflow'], ['insights', 12, 'current']]
+    const keys = [...affected, ['accounts', 12], ['goals', 12], ['reports', 11, 'cashflow']]
+    seedQueries(client, keys)
     let commit: (() => void) | undefined
     mockWrite.mockImplementation(async (_endpoint, options) => { commit = options.commit })
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -46,18 +48,17 @@ describe('useMarkTransactionReviewed', () => {
     await act(async () => { await hook.result.current.mutateAsync({ type: 'category', transactionIds: [9, 2, 9], categoryId: 7 }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0]?.[1].body).toEqual({ transactionIds: [2, 9], categoryId: '7' })
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(invalidatedKeys(client, keys)).toEqual([])
     await act(async () => { commit?.() })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['transactions', 12] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account-insights', 12] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['budgets', 'month', 12] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recurring', 12] })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
     await hook.unmount(); client.clear()
   })
 
-  it('sends a hidden=true PATCH for the hidden action and invalidates only transactions and insights', async () => {
+  it('sends a hidden=true PATCH for the hidden action and refreshes the totals that leave hidden rows out, not the balances', async () => {
     const client = new QueryClient()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const affected = [['transactions', 12, 'aggregate'], ['account-insights', 12, 'metrics'], ['budgets', 'month', 12, 1], ['reports', 12, 'cashflow'], ['insights', 12, 'current']]
+    const keys = [...affected, ['accounts', 12], ['net-worth', 12], ['goals', 12], ['recurring', 12, 'items']]
+    seedQueries(client, keys)
     let commit: (() => void) | undefined
     mockWrite.mockImplementation(async (_endpoint, options) => { commit = options.commit })
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -65,12 +66,9 @@ describe('useMarkTransactionReviewed', () => {
     await act(async () => { await hook.result.current.mutateAsync({ type: 'hidden', transactionIds: [9, 2, 9] }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0]?.[1].body).toEqual({ transactionIds: [2, 9], hidden: true })
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(invalidatedKeys(client, keys)).toEqual([])
     await act(async () => { commit?.() })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['transactions', 12] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account-insights', 12] })
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['budgets', 'month', 12] })
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['recurring', 12] })
+    expect(invalidatedKeys(client, keys)).toEqual(affected)
     await hook.unmount(); client.clear()
   })
 

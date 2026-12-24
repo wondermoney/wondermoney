@@ -391,3 +391,9 @@ describe('goal deadlines in a device calendar ahead of UTC', () => {
     expect(parseGoalTargetDate('2026-07-22', now)).toBe('2026-07-22T00:00:00.000Z')
   })
 })
+
+it('rejects goal money that would lose digits before the precision check', () => {
+  expect(parseLocalizedGoalMoney('10000000000000.0001', 'en')).toBeNull()
+  expect(parseLocalizedGoalMoney('12,3400000000000001', 'pt-PT')).toBeNull()
+  expect(parseLocalizedGoalMoney('12,340000', 'pt-PT')).toBe(12.34)
+})

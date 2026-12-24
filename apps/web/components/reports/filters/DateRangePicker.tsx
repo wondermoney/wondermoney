@@ -1,13 +1,13 @@
 "use client";
 
-import { format } from "date-fns";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import DatePickerWithRange, {
   type DateRangePresetItem,
 } from "@/components/ui/DatePickerRange";
 import { cn } from "@/lib/utils";
+import { formatShortDateForLocale } from "@/lib/utils/formatDate";
 
 import {
   type DateRangePreset,
@@ -44,6 +44,7 @@ export function DateRangePicker({
   className,
 }: DateRangePickerProps) {
   const t = useTranslations("reports.filters");
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
   const presets: DateRangePresetItem[] = REPORT_PRESET_KEYS.map((preset) => ({
@@ -53,9 +54,11 @@ export function DateRangePicker({
   }));
 
   const activePreset = detectPresetForRange(value);
+  const formatDay = (date: Date) =>
+    formatShortDateForLocale(date, locale, { alwaysShowYear: true });
   const displayLabel =
     activePreset === "custom"
-      ? `${format(value.from, "dd MMM yyyy")} - ${format(value.to, "dd MMM yyyy")}`
+      ? `${formatDay(value.from)} – ${formatDay(value.to)}`
       : t(`preset.${activePreset}` as const);
 
   return (
@@ -66,7 +69,7 @@ export function DateRangePicker({
       presetHeading={t("dateRange")}
       triggerVariant="input"
       triggerClassName={cn("justify-start px-3 text-left", className)}
-      ariaLabel={t("dateRange")}
+      ariaLabel={`${t("dateRange")}: ${displayLabel}`}
       displayLabel={displayLabel}
       showChevron
       // The API limits how long a range is (`MAX_REPORT_RANGE_DAYS`), not how

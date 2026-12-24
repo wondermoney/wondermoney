@@ -60,7 +60,8 @@ type Props = Readonly<{
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSaveAccount: (value: AccountUpdateWrite) => Promise<void>
-  onSaveCreditCard: (value: CreditCardWrite) => Promise<void>
+  /** `cycleChanged`: the closing or due day differs from the saved one. */
+  onSaveCreditCard: (value: CreditCardWrite, cycleChanged: boolean) => Promise<void>
   onDeleteAccount: () => Promise<void>
   pending: boolean
   creditCardPending: boolean
@@ -220,7 +221,9 @@ function AccountEditForm({ model, stale, onBack, onRetry, onSaveAccount, onSaveC
     setSharingFailure(null)
     try {
       if (cardChanges) {
-        await onSaveCreditCard(cardChanges)
+        const cycleChanged = saved.creditCard?.statementCloseDay !== cardChanges.statementCloseDay
+          || saved.creditCard.paymentDueDay !== cardChanges.paymentDueDay
+        await onSaveCreditCard(cardChanges, cycleChanged)
         setSaved((current) => ({
           ...current,
           creditCard: {

@@ -1,3 +1,4 @@
+import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type TextStyle } from 'react-native'
 
@@ -212,9 +213,9 @@ function formatParts(value: number, locale: string, currency: string | null | un
   }
 
   try {
-    const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency })
-    const full = formatter.format(magnitude)
-    const number = new Intl.NumberFormat(locale, fractionDigitsOf(formatter)).format(magnitude)
+    const digits = currencyFractionDigits(currency)
+    const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits }).format(magnitude)
+    const number = new Intl.NumberFormat(locale, digits).format(magnitude)
     const at = full.indexOf(number)
     if (at < 0) return [{ kind: 'value', value: `${sign}${full}` }]
     // The space beside the symbol belongs to the muted half, so the gap doesn't
@@ -230,15 +231,6 @@ function formatParts(value: number, locale: string, currency: string | null | un
     // it — render the number and let the code sit beside it as plain text.
     const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)
     return [{ kind: 'value', value: `${sign}${number} ` }, { kind: 'currency', value: currency }]
-  }
-}
-
-function fractionDigitsOf(formatter: Intl.NumberFormat): Intl.NumberFormatOptions {
-  try {
-    const { minimumFractionDigits, maximumFractionDigits } = formatter.resolvedOptions()
-    return { minimumFractionDigits, maximumFractionDigits }
-  } catch {
-    return { minimumFractionDigits: 2, maximumFractionDigits: 2 }
   }
 }
 

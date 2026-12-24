@@ -30,6 +30,22 @@ import { notTransferSql } from '../transaction/transaction-type-sql';
  * holds even if it were.
  */
 
+/**
+ * SQL: the split line aliased `line` is live. A share only is while its group stands: one left in a
+ * deleted group reads as not there, so its transaction is whole again.
+ */
+export function liveSplitLineSql(line: string): string {
+  return `(${line}.deleted_at is null and (${line}.expense_group_member_key is null or exists (select 1 from "expense_group_member" line_member
+    join "expense_group" line_group on line_group.expense_group_key = line_member.expense_group_key
+    where line_member.expense_group_member_key = ${line}.expense_group_member_key and line_group.deleted_at is null)))`;
+}
+
+/** SQL: the settlement aliased `settlement` is live: not removed, and its group stands. */
+export function liveGroupSettlementSql(settlement: string): string {
+  return `(${settlement}.deleted_at is null and exists (select 1 from "expense_group" settlement_group
+    where settlement_group.expense_group_key = ${settlement}.expense_group_key and settlement_group.deleted_at is null))`;
+}
+
 /** SQL: the split line aliased `line` is the share of someone outside the household. */
 export function outsideShareLineSql(line: string): string {
   return `(${line}.expense_group_member_key is not null and exists (select 1 from "expense_group_member" share_member
@@ -48,7 +64,7 @@ export function appliedGroupSettlementsSql(filter: string): string {
       join "transaction" settled on settled.transaction_key = link.transaction_key and settled.tenant_key = link.tenant_key
       join "expense_group_member" payer on payer.expense_group_member_key = link.from_member_key
       join "expense_group_member" recipient on recipient.expense_group_member_key = link.to_member_key
-      where (${filter}) and link.deleted_at is null and settled.deleted_at is null
+      where (${filter}) and ${liveGroupSettlementSql('link')} and settled.deleted_at is null
         and settled.settlement_currency_key = link.currency_key
         and settled.transfer_counterpart_key is null and ${notTransferSql('settled')} and ${notExpiredTransactionSql('settled')}
         and ((payer.appuser_key is null and recipient.appuser_key is not null and ${amount} > 0)
@@ -61,7 +77,7 @@ export function appliedGroupSettlementsSql(filter: string): string {
  */
 export function groupTakenOffOfSql(transactionKeySql: string): string {
   return `(coalesce((select sum(abs(outside_line.amount)) from "transaction_split" outside_line
-      where outside_line.transaction_key = ${transactionKeySql} and outside_line.deleted_at is null and ${outsideShareLineSql('outside_line')}), 0)
+      where outside_line.transaction_key = ${transactionKeySql} and ${liveSplitLineSql('outside_line')} and ${outsideShareLineSql('outside_line')}), 0)
     + coalesce((select sum(applied.amount) from (${appliedGroupSettlementsSql(`link.transaction_key = ${transactionKeySql}`)}) applied), 0))`;
 }
 
@@ -74,7 +90,7 @@ export function groupTakenOffRowsSql(tenantKey: number): string {
   if (!Number.isSafeInteger(tenantKey)) throw new TypeError('tenantKey must be an integer');
   return `select outside_line.transaction_key, abs(outside_line.amount) as amount
       from "transaction_split" outside_line
-      where outside_line.tenant_key = ${tenantKey} and outside_line.deleted_at is null and ${outsideShareLineSql('outside_line')}
+      where outside_line.tenant_key = ${tenantKey} and ${liveSplitLineSql('outside_line')} and ${outsideShareLineSql('outside_line')}
       union all
       select applied.transaction_key, applied.amount
       from (${appliedGroupSettlementsSql(`link.tenant_key = ${tenantKey}`)}) applied`;

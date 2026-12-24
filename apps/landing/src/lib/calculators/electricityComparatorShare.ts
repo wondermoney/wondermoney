@@ -7,6 +7,7 @@
 import type { ContractedPowerKva } from "./electricityOfferTypes";
 import { CONTRACTED_POWER_OPTIONS_KVA, type ComparisonSort, type TariffOption } from "./electricityTariffComparison";
 import type { HourlyCycle } from "./electricityPeriods";
+import { roundAmount } from "./numericInput";
 import type { OfferFilters, PricingFilter } from "./electricityTariffComparator";
 
 /** The fields of the form a link carries. */
@@ -68,11 +69,11 @@ export function shareFragment(state: SharedComparison): string {
 const oneOf = <T extends string>(value: string | null, choices: readonly T[]): T | undefined =>
   choices.includes(value as T) ? (value as T) : undefined;
 
-/** A finite number from 0 to `max`, or undefined. */
+/** A finite number from 0 to `max`, to two decimals as the form's fields show it, or undefined. */
 function amount(value: string | null, max: number): number | undefined {
   if (value === null || value.trim() === "") return undefined;
   const number = Number(value);
-  return Number.isFinite(number) && number >= 0 && number <= max ? number : undefined;
+  return Number.isFinite(number) && number >= 0 && number <= max ? roundAmount(number) : undefined;
 }
 
 /** What a fragment gave: any of the fields, and any of the filters. */

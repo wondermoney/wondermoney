@@ -90,6 +90,7 @@ function ParentalLeaveCalculator() {
               onChange={(value) => update(referenceField, value)}
               min={0}
               max={limits.reference}
+              kind="amount"
               step={0.01}
               prefix="€"
               helpText={t(k("help.reference"))}
@@ -106,6 +107,7 @@ function ParentalLeaveCalculator() {
             onChange={(value) => update(netField, value)}
             min={0}
             max={limits.net}
+            kind="amount"
             step={0.01}
             prefix="€"
             helpText={t(k("help.net"))}

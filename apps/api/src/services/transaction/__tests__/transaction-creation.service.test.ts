@@ -32,7 +32,11 @@ vi.mock('@app/app', () => {
     flush: mocks.flush,
     getRepository: mocks.getRepository,
     persist: mocks.persist,
+    populate: vi.fn(),
     // The account's lock is covered against a real database in `transaction-creation.balances.test.ts`.
+    getConnection: () => ({ execute: vi.fn().mockResolvedValue([]) }),
+    getTransactionContext: vi.fn(),
+    isInTransaction: () => true,
     refresh: (entity: unknown) => Promise.resolve(entity),
     transactional: (work: (tx: unknown) => Promise<unknown>) => work(em),
   };

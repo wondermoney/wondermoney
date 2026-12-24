@@ -30,11 +30,12 @@ import {
   getBudgetRowProgress,
   getBudgetRowRemaining,
   getMonthlyAvailableValue,
+  shareOf,
 } from "@/lib/utils/budget";
 import { getThresholdClassName } from "@/lib/utils/formatCurrency";
 import { convertMonthlyAmountToAnuallizedMonthlyAmount } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
-import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
+import { useFormatShare } from "@/lib/utils/useFormatShare";
 import { useBreakpoint } from "@/lib/utils/useTailwindBreakpoints";
 
 import { getCategoryTranslationKey } from "../../lib/utils/categories";
@@ -85,7 +86,7 @@ function MobileBudgetCategoriesList({
   onDeleteRow: (row: Row<BudgetRow>) => void;
 }) {
   const t = useTranslations();
-  const formatPercentage = useFormatPercentage();
+  const formatShare = useFormatShare();
   const formatCurrency = useFormatCurrency();
   const scaleMax = measureScale(data);
 
@@ -105,7 +106,7 @@ function MobileBudgetCategoriesList({
         // Measured against what the month may spend: the plan plus what
         // rollover carried in.
         const parentAvailable = getMonthlyAvailableValue(parentRow);
-        const parentRemaining = getBudgetRowRemaining(parentRow);
+        const parentRemaining = getBudgetRowRemaining(parentRow, currency);
         const parentProgress = getBudgetRowProgress(parentRow);
         const parentName = parentRow.isSystemCategory
           ? t(getCategoryTranslationKey(parentRow.name))
@@ -184,7 +185,7 @@ function MobileBudgetCategoriesList({
                   {t("progress")}
                 </Text>
                 <Text className="font-mono text-sm whitespace-nowrap">
-                  {formatPercentage(parentProgress)}
+                  {formatShare(parentProgress)}
                 </Text>
               </div>
               <Measure
@@ -208,7 +209,7 @@ function MobileBudgetCategoriesList({
                       row.recurrency,
                     );
                   const available = getMonthlyAvailableValue(row);
-                  const remaining = getBudgetRowRemaining(row);
+                  const remaining = getBudgetRowRemaining(row, currency);
                   const progress = getBudgetRowProgress(row);
 
                   return (
@@ -309,7 +310,7 @@ function MobileBudgetCategoriesList({
                         <div className="text-muted-foreground mb-1 flex items-center justify-between text-xs">
                           <span className="truncate">{t("progress")}</span>
                           <span className="text-foreground font-mono">
-                            {formatPercentage(progress)}
+                            {formatShare(progress)}
                           </span>
                         </div>
                         <Measure
@@ -347,7 +348,8 @@ interface BudgetTableProps {
   footerData?: {
     totalPlanned: string;
     totalSpent: string;
-    totalPercentage: number;
+    /** Null when nothing is available to be a share of. */
+    totalPercentage: number | null;
   };
   noActions?: boolean;
 }
@@ -364,7 +366,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
     noActions = false,
   }) => {
     const t = useTranslations();
-    const formatPercentage = useFormatPercentage();
+    const formatShare = useFormatShare();
     const formatCurrency = useFormatCurrency();
     const notifyIfRateLimited = useRateLimitToast();
     const [data, setData] = useState(budget);
@@ -623,10 +625,12 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                 <CellNumeric>
                   {/* Locale-aware, like every other percentage in the
                       table: `toFixed` printed `53.17%` to pt and es too. */}
-                  {formatPercentage(footerData.totalPercentage / 100, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatShare(
+                    footerData.totalPercentage === null
+                      ? null
+                      : footerData.totalPercentage / 100,
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  )}
                 </CellNumeric>
               </div>
             ),
@@ -634,9 +638,8 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
             // Against what the month may spend: the plan plus what
             // rollover carried in.
             const available = getMonthlyAvailableValue(row.original);
-            const remaining = getBudgetRowRemaining(row.original);
-            const remainingPercentage =
-              available === 0 ? 0 : remaining / available;
+            const remaining = getBudgetRowRemaining(row.original, currency);
+            const remainingPercentage = shareOf(remaining, available);
 
             return (
               <CellNumeric className="flex-col items-end">
@@ -673,7 +676,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
                   variant="smallText"
                   className={getThresholdClassName(remaining)}
                 >
-                  {formatPercentage(remainingPercentage)}
+                  {formatShare(remainingPercentage)}
                 </Text>
               </CellNumeric>
             );
@@ -711,7 +714,7 @@ const BudgetTable: React.FC<BudgetTableProps> = React.memo(
           : []),
       ],
       [
-        formatPercentage,
+        formatShare,
         columnHelper,
         t,
         isDesktop,

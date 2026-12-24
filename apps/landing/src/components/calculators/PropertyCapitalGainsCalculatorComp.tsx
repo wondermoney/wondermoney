@@ -67,6 +67,7 @@ function PropertyCapitalGainsCalculator() {
       value={input[field] ?? Number.NaN}
       onChange={(value) => setInput((current) => ({ ...current, [field]: value }))}
       min={0}
+      kind="amount"
       max={CAPITAL_GAINS_LIMITS.amount}
       prefix="€"
       helpText={help ? t(k(`help.${field}`)) : undefined}
@@ -110,6 +111,7 @@ function PropertyCapitalGainsCalculator() {
               value={input.purchaseYear}
               onChange={(value) => setInput((current) => ({ ...current, purchaseYear: value }))}
               min={CAPITAL_GAINS_TABLES.firstYear}
+              kind="whole"
               max={CAPITAL_GAINS_TABLES.saleYear}
               error={err("purchaseYear")}
             />

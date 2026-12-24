@@ -368,6 +368,7 @@ function Deduction({ onUse }: { onUse: () => void }) {
           onChange={(value) => update("contribution", value)}
           min={0}
           max={DEDUCTION_INPUT_LIMITS.maxContribution}
+          kind="amount"
           step={100}
           prefix="€"
           error={

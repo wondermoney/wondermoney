@@ -101,3 +101,38 @@ test("a category without a carry shows no carry line", () => {
 
   assert.doesNotMatch(pageText(), /last month/);
 });
+
+/** Every percentage on the page, each the whole text of its element. */
+const percentages = () =>
+  screen
+    .queryAllByText(/^[−-]?(?:[\d.,]+|NaN|∞)%$/)
+    .map((element) => element.textContent);
+
+test("a category with nothing to spend shows no percentage, whatever was spent", () => {
+  // Nothing planned; then a carried overspend larger than the plan.
+  renderTable([child({ budgeted: 0, spent: 40 })]);
+  assert.deepEqual(percentages(), []);
+  assert.ok(screen.getAllByText("—").length > 0);
+  cleanup();
+
+  renderTable([
+    child({ budgeted: 100, spent: 40, rolledOver: -150, rolloverEnabled: true }),
+  ]);
+  assert.deepEqual(percentages(), []);
+  assert.match(pageText(), /−€90\.00/);
+});
+
+test("a category spent to the cent keeps its real 0%", () => {
+  renderTable([child({ spent: 100 })]);
+
+  assert.ok(percentages().includes("0%"));
+  assert.equal(screen.queryAllByText("—").length, 0);
+});
+
+test("a line spent exactly to its plan has nothing left and is not over budget", () => {
+  renderTable([child({ budgeted: 0.3, spent: 0.1 + 0.2 })]);
+
+  assert.equal(screen.queryAllByText(commonMessages["over-budget"]).length, 0);
+  assert.ok(percentages().includes("0%"));
+  assert.equal(percentages().filter((text) => /^[−-]/.test(text ?? "")).length, 0);
+});

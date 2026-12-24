@@ -188,6 +188,36 @@ describe("income gap", () => {
     expect(result.averageMonthlyGapCents).toBeGreaterThan(0);
   });
 
+  // Normal net pay on 1500 gross is 1361.30 a month, 45.3767 a day.
+  it.each([
+    [1, 4538],
+    [2, 9075],
+    [3, 13_613],
+    [4, 18_151 - 2750],
+    [10, 45_377 - 7 * 2750],
+    [29, 131_592 - 26 * 2750],
+  ])("counts only the %d days of a leave under 30 days", (sickDays, gap) => {
+    const result = run({ sickDays });
+    expect(result.firstMonthGapCents).toBe(gap);
+    // Shorter than a month: the whole loss falls in one month, so the average is the same figure.
+    expect(result.averageMonthlyGapCents).toBe(gap);
+  });
+
+  it("loses only the unpaid part of each day when there are no waiting days", () => {
+    expect(run({ sickDays: 3, hospitalisation: true }).firstMonthGapCents).toBe(13_613 - 3 * 2750);
+  });
+
+  it.each([
+    [30, 61_880, 61_880],
+    [31, 61_880, 61_372],
+    [45, 61_880, 56_630],
+    [400, 61_880, 35_030],
+  ])("keeps a leave of %d days against full months", (sickDays, first, average) => {
+    const result = run({ sickDays });
+    expect(result.firstMonthGapCents).toBe(first);
+    expect(result.averageMonthlyGapCents).toBe(average);
+  });
+
   it("is never negative", () => {
     expect(run({ grossMonthly: 240 }).averageMonthlyGapCents).toBeGreaterThanOrEqual(0);
   });

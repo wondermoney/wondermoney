@@ -16,13 +16,17 @@ import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
+import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionImportRow } from '@entity/TransactionImportRow';
 import { TransactionImportSession } from '@entity/TransactionImportSession';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
+import { getBalanceSeries } from '@service/account/balance-series.service';
 import type { Enqueue } from '@service/queue/enqueue';
+import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -791,6 +795,79 @@ describe('staged transaction import', () => {
       await overlapping.service({ onChunk }).run(lateJob.data.correlationId, `job-${overlapping.sent.length}`, 'commit');
 
       expect(await balances()).toEqual(expected);
+    });
+  });
+
+  describe('importing into an account a bank syncs', () => {
+    /** The account linked to a bank that says it holds 1000, after -10 on the 1st and -40 on the 8th of September. */
+    async function linkAccount(legacyBankHistoryThrough?: string) {
+      const em = db.em();
+      const connection = em.create(BankConnection, { appuserKey: household.appuser, externalId: 'session-import', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 1000, balance: 1000, bankConnectionKey: connection, ...(legacyBankHistoryThrough ? { legacyBankHistoryThrough } : {}) });
+      await addTransaction(em, household, { amount: -10, appuserCurrencyBalance: 1040, date: new Date('2026-09-01T00:00:00Z'), enableBankingTransactionId: 'bank-1', status: 'BOOKED' });
+      await addTransaction(em, household, { amount: -40, appuserCurrencyBalance: 1000, date: new Date('2026-09-08T00:00:00Z'), enableBankingTransactionId: 'bank-2', status: 'BOOKED' });
+    }
+    const line = (day: string, debit: string) => `${day}-09-2026;${day}-09-2026;LOJA ${day};${debit};;0,00`;
+    async function importLines(rows: string[]) {
+      const ctx = setup();
+      await commitAndRun(ctx, (await staged(ctx, statement(rows))).session.id);
+      const account = await db.em().fork().findOneOrFail(Account, { accountKey: household.account.accountKey });
+      const stored = await db.em().fork().find(Transaction, { accountKey: household.account }, { orderBy: { transactionDate: 'ASC', transactionKey: 'ASC' } });
+      return { account: account.balance, appuser: account.appuserCurrencyBalance, opening: account.openingBalance, rows: stored.map((row) => [row.settlementAmount, row.balance, row.appuserCurrencyBalance]) };
+    }
+
+    it.each(['a GoCardless requisition', 'a consent that ended', 'a removed connection'])('counts every imported row on an account linked by %s, which no sync refreshes', async (link) => {
+      await linkAccount();
+      const em = db.em();
+      if (link === 'a GoCardless requisition') {
+        const requisition = em.create(NordigenRequisition, { appuserKey: household.appuser, internalReference: 'ref-import', requisitionId: 'requisition-import', status: NordigenRequisitionStatus.LN, tenantKey: household.tenant }, { partial: true });
+        await em.flush();
+        await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { bankConnectionKey: null, nordigenRequisitionKey: requisition });
+        await em.nativeUpdate(Transaction, { accountKey: household.account }, { enableBankingTransactionId: null });
+        await em.nativeUpdate(Transaction, { accountKey: household.account, settlementAmount: -10 }, { nordigenInternalTransactionId: 'gc-1' });
+        await em.nativeUpdate(Transaction, { accountKey: household.account, settlementAmount: -40 }, { nordigenInternalTransactionId: 'gc-2' });
+      } else {
+        await em.nativeUpdate(BankConnection, { externalId: 'session-import' }, link === 'a removed connection' ? { deletedAt: new Date() } : { accessValidUntil: new Date(Date.now() - 1000) });
+      }
+      expect(await importLines([line('20', '100,00')])).toMatchObject({ account: 900 });
+      expect(await importLines([line('15', '50,00')])).toMatchObject({ account: 850 });
+      expect(await importLines([line('05', '20,00')])).toMatchObject({ account: 830 });
+    });
+
+    it('keeps the bank\'s balance and moves the older rows when a missing one is added', async () => {
+      await linkAccount();
+      const after = await importLines([line('05', '20,00')]);
+      expect(after).toEqual({ account: 1000, appuser: 1000, opening: 1070, rows: [[-10, 1060, 1060], [-20, 1040, 1040], [-40, 1000, 1000]] });
+
+      // What the next sync does with the same bank balance changes nothing.
+      const em = db.em().fork();
+      const { changed } = await recalculateChainFromAccountBalance(em, await em.findOneOrFail(Account, { accountKey: household.account.accountKey }));
+      expect(changed).toBe(0);
+    });
+
+    it('draws the net worth history through the imported row up to the bank\'s balance', async () => {
+      await linkAccount();
+      await importLines([line('05', '20,00')]);
+      const series = await getBalanceSeries(db.em(), { fromDate: new Date('2026-09-01T00:00:00Z'), now: new Date('2026-09-09T12:00:00Z'), scope: 'all-accounts', tenantKey: household.tenant.tenantKey, timeZone: 'UTC', viewerAppuserKey: household.appuser.appuserKey });
+      expect(series.points.map((point) => point.balance)).toEqual([1060, 1060, 1060, 1060, 1040, 1040, 1040, 1000, 1000]);
+    });
+
+    it('keeps it for a row on the day of the last synced one', async () => {
+      await linkAccount();
+      expect(await importLines([line('08', '20,00')])).toMatchObject({ account: 1000, rows: [[-10, 1060, 1060], [-40, 1020, 1020], [-20, 1000, 1000]] });
+    });
+
+    it('moves the balance only by the rows newer than the last synced one', async () => {
+      await linkAccount();
+      expect(await importLines([line('05', '20,00'), line('10', '100,00')])).toMatchObject({ account: 900, rows: [[-10, 1060, 1060], [-20, 1040, 1040], [-40, 1000, 1000], [-100, 900, 900]] });
+      // The last synced row is still the 8th's: a row between it and an imported one is newer too.
+      expect(await importLines([line('09', '50,00')])).toMatchObject({ account: 850, rows: [[-10, 1060, 1060], [-20, 1040, 1040], [-40, 1000, 1000], [-50, 950, 950], [-100, 850, 850]] });
+    });
+
+    it('never shifts the balances recorded before a GoCardless account moved to Enable Banking', async () => {
+      await linkAccount('2026-09-03');
+      expect(await importLines([line('05', '20,00')])).toMatchObject({ account: 1000, rows: [[-10, 1040, 1040], [-20, 1040, 1040], [-40, 1000, 1000]] });
     });
   });
 

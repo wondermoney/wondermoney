@@ -150,6 +150,17 @@ export class Account extends Base {
   balanceDerivedAt?: Date;
 
   /**
+   * Whether the bank's figure in `balance` already counts its pending payments: false for a booked
+   * balance, true for an expected or available one, null when the bank does not say or no sync has
+   * recorded it yet. Written with `balance` by the account phase; a balance derived from the chain
+   * keeps it, since the chain was last rebuilt from the bank's figure, and so does an account that
+   * loses its bank. Null on a manual, imported or restored account. Read it with
+   * `balanceExcludesPending` (`balance-chain.service.ts`).
+   */
+  @Property({ nullable: true, type: 'boolean' })
+  balanceIncludesPending?: boolean | null;
+
+  /**
    * Since when the bank no longer gives access to this account (`AccountUnavailableError`: closed
    * there, or left out of the consent). The transaction phase sets it the first time the bank says
    * so, keeps it while the bank still does, and clears it when the bank sends its transactions again.

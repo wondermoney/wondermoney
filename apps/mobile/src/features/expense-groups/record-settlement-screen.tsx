@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/text'
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
 import { TextField } from '@/features/transactions/form-field'
-import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
+import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -77,7 +77,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const canSave = hasPayer && hasRecipient && !samePerson && read.units !== null && read.error === null && validDate && !record.isPending
   const currencyOptions = [...new Set([group.currencyCode, ...currencies, currencyCode])]
 
-  const money = (value: number, code: string | null = currencyCode) => (code ? formatMoneyForDisplay(value, { locale, currency: code }, amountsHidden) : String(value))
+  const money = (value: number, code: string | null = currencyCode) => formatTransactionMoney(value, locale, code, amountsHidden)
   const personOptions = members.map((member) => ({ value: member.expenseGroupMemberKey, label: member.isYou ? t('expenseGroups.youNamed', { name: member.name }) : member.name }))
 
   // Changing who pays whom or the currency changes which transactions fit.

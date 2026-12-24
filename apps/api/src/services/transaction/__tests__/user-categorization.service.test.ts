@@ -48,6 +48,7 @@ const merchant = Object.assign(new TransactionMerchant(), { transactionMerchantK
 describe('applyUserCategorization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    em.isInTransaction.mockReturnValue(true);
     // None of these transactions is split.
     em.find.mockResolvedValue([]);
   });

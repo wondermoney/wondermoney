@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { EntityManager } from '@mikro-orm/core';
+import { type EntityManager, LockMode } from '@mikro-orm/core';
 import { renderHouseholdInviteEmail } from '@wondermoney/react-email';
 
 import { householdMaxMembers } from '@config/household';
@@ -23,6 +23,9 @@ const INVITE_TTL_DAYS = 7;
 const INVITE_TTL_MS = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
 /** The invite email is written in English, Portuguese, Spanish and Italian. */
 const INVITE_EMAIL_LOCALES = ['en', 'pt', 'es', 'it'] as const;
+
+/** An expired invite can be sent again, whether or not anyone has opened its link and had it marked so. */
+const RESENDABLE = [HouseholdInviteStatus.EXPIRED, HouseholdInviteStatus.PENDING];
 
 const normalizeEmail = (email: string) => email.toLowerCase().trim();
 // 64 hex chars — opaque, unguessable, single-use.
@@ -88,26 +91,10 @@ export async function createHouseholdInvite(
 
   const invite = await em.transactional(async (tx) => {
     const locked = await lockTenant(tx, tenant.tenantKey);
-    // The role the request was resolved with may be gone by now: the inviter was removed, left, or
-    // the household was dissolved while the request waited for the lock.
-    const inviterMembership = await tx.findOne(
-      AppuserTenant,
-      { appuserKey: { appuserKey: inviter.appuserKey }, deletedAt: null, recordActive: true, tenantKey: locked },
-      { refresh: true },
-    );
-    if (!householdCan(inviterMembership?.role, { kind: 'invite', role })) {
+    if (!householdCan(await roleUnderLock(tx, locked, inviter), { kind: 'invite', role })) {
       throw new ForbiddenError('You can only invite people with a role below yours.', ERROR_CODE.HOUSEHOLD_ROLE_REQUIRED);
     }
-    if (existing && await findActiveMembership(tx, locked, existing.appuserKey)) {
-      throw new ConflictError('This person is already in your household.', ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
-    }
-    const pending = await pendingInvitesOf(tx, locked);
-    if (pending.some((other) => other.emailAddress === normalizedEmail)) {
-      throw new ConflictError('This person already has a pending invite. Resend it instead.');
-    }
-    if (await seatsTaken(tx, locked, pending) >= householdMaxMembers()) {
-      throw new ConflictError('Your household is full: members and pending invites take every seat.', ERROR_CODE.HOUSEHOLD_FULL);
-    }
+    await assertSeatFor(tx, locked, normalizedEmail, existing, await pendingInvitesOf(tx, locked));
     const created = tx.create(HouseholdInvite, {
       emailAddress: normalizedEmail,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
@@ -160,8 +147,7 @@ export async function getInviteForValidation(em: EntityManager, token: string): 
     throw new BadRequestError('This invitation is invalid or has already been used.');
   }
   if (invite.expiresAt.getTime() <= Date.now()) {
-    invite.status = HouseholdInviteStatus.EXPIRED;
-    await em.persist(invite).flush();
+    await markExpired(em, invite);
     throw new BadRequestError('This invitation has expired.');
   }
   return {
@@ -173,39 +159,88 @@ export async function getInviteForValidation(em: EntityManager, token: string): 
   };
 }
 
-export async function resendHouseholdInvite(
-  em: EntityManager,
-  inviter: Appuser,
-  inviterRole: HouseholdRole | undefined,
-  tenant: Tenant,
-  householdInviteKey: number,
-): Promise<HouseholdInvite> {
-  const invite = await loadPendingInviteForTenant(em, tenant, householdInviteKey, inviterRole);
-  invite.token = generateToken();
-  invite.expiresAt = new Date(Date.now() + INVITE_TTL_MS);
-  await em.persist(invite).flush();
+/**
+ * Send an invite again, with a new link and another seven days. One that still holds its seat keeps
+ * it, even in a full household. One that expired gave its seat up, so it takes one again as a new
+ * invite does: under the household's lock, and refused when there is none left. It becomes the
+ * invite of whoever resent it: the join page names them, and it ends with their place in the household.
+ */
+export async function resendHouseholdInvite(em: EntityManager, inviter: Appuser, tenant: Tenant, householdInviteKey: number): Promise<HouseholdInvite> {
+  const invite = await em.transactional(async (tx) => {
+    const locked = await lockTenant(tx, tenant.tenantKey);
+    const resent = await loadInviteForTenant(tx, locked, householdInviteKey, await roleUnderLock(tx, locked, inviter), RESENDABLE);
+    const pending = await pendingInvitesOf(tx, locked);
+    if (!pending.some((other) => other.householdInviteKey === resent.householdInviteKey)) {
+      const invitee = await tx.getRepository(Appuser).getUserByEmail(resent.emailAddress);
+      await assertSeatFor(tx, locked, resent.emailAddress, invitee, pending);
+    }
+    resent.inviterAppuserKey = inviter;
+    resent.status = HouseholdInviteStatus.PENDING;
+    resent.token = generateToken();
+    resent.expiresAt = new Date(Date.now() + INVITE_TTL_MS);
+    await tx.flush();
+    return resent;
+  });
   sendInviteEmail(invite.emailAddress, inviter, invite.token);
   return invite;
 }
 
 export async function revokeHouseholdInvite(em: EntityManager, tenant: Tenant, actorRole: HouseholdRole | undefined, householdInviteKey: number): Promise<void> {
-  const invite = await loadPendingInviteForTenant(em, tenant, householdInviteKey, actorRole);
-  invite.status = HouseholdInviteStatus.REVOKED;
-  await em.persist(invite).flush();
+  await em.transactional(async (tx) => {
+    const locked = await lockTenant(tx, tenant.tenantKey);
+    const invite = await loadInviteForTenant(tx, locked, householdInviteKey, actorRole, [HouseholdInviteStatus.PENDING]);
+    invite.status = HouseholdInviteStatus.REVOKED;
+    await tx.flush();
+  });
+}
+
+/**
+ * Whether `email` may take a seat: they are not in the household, hold no other invite to it, and
+ * members and pending invites leave a seat free. Call under `lockTenant`, with the invites that hold
+ * a seat now and the account of that address, if there is one.
+ */
+async function assertSeatFor(tx: EntityManager, tenant: Tenant, email: string, account: Appuser | null, pending: HouseholdInvite[]): Promise<void> {
+  if (account && await findActiveMembership(tx, tenant, account.appuserKey)) {
+    throw new ConflictError('This person is already in your household.', ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
+  }
+  if (pending.some((other) => other.emailAddress === email)) {
+    throw new ConflictError('This person already has a pending invite. Resend it instead.');
+  }
+  if (await seatsTaken(tx, tenant, pending) >= householdMaxMembers()) {
+    throw new ConflictError('Your household is full: members and pending invites take every seat.', ERROR_CODE.HOUSEHOLD_FULL);
+  }
 }
 
 function inviterLabel(inviter: Appuser): string {
   return inviter.firstName?.trim() || inviter.emailAddress;
 }
 
-async function loadPendingInviteForTenant(em: EntityManager, tenant: Tenant, householdInviteKey: number, actorRole: HouseholdRole | undefined): Promise<HouseholdInvite> {
-  const invite = await em.getRepository(HouseholdInvite).findOne({ deletedAt: null, householdInviteKey, tenantKey: tenant });
+/**
+ * The invite, locked until the transaction ends and read as it is now: it may have been accepted,
+ * revoked or marked expired while the request waited. Call under `lockTenant`: the household is
+ * always locked before its invites.
+ */
+async function loadInviteForTenant(em: EntityManager, tenant: Tenant, householdInviteKey: number, actorRole: HouseholdRole | undefined, statuses: HouseholdInviteStatus[]): Promise<HouseholdInvite> {
+  const invite = await em.getRepository(HouseholdInvite).findOne({ deletedAt: null, householdInviteKey, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!invite) throw new NotFoundError('Invite not found');
   if (!householdCan(actorRole, { kind: 'manageInvite', role: invite.role })) {
     throw new ForbiddenError('You can only manage invites for roles below yours.', ERROR_CODE.HOUSEHOLD_ROLE_REQUIRED);
   }
-  if (invite.status !== HouseholdInviteStatus.PENDING) throw new ConflictError('This invite is no longer pending');
+  if (!statuses.includes(invite.status)) throw new ConflictError('This invite is no longer pending');
   return invite;
+}
+
+/**
+ * Mark a lapsed invite expired, unless it was resent, or revoked, since it was read. The update
+ * waits for a resend under way and checks the condition again, and a resend locks the invite before
+ * reading it, so opening an old link never ends the invite that replaced it.
+ */
+async function markExpired(em: EntityManager, invite: HouseholdInvite): Promise<void> {
+  await em.nativeUpdate(
+    HouseholdInvite,
+    { expiresAt: { $lte: new Date() }, householdInviteKey: invite.householdInviteKey, status: HouseholdInviteStatus.PENDING },
+    { status: HouseholdInviteStatus.EXPIRED },
+  );
 }
 
 /** Pending invites that still hold a seat: a lapsed one stops counting before it is marked expired. */
@@ -216,6 +251,19 @@ function pendingInvitesOf(em: EntityManager, tenant: Tenant): Promise<HouseholdI
     status: HouseholdInviteStatus.PENDING,
     tenantKey: tenant,
   });
+}
+
+/**
+ * The inviter's role now. The one the request was resolved with may be gone: they were removed,
+ * left, or the household was dissolved while the request waited for the lock.
+ */
+async function roleUnderLock(tx: EntityManager, tenant: Tenant, inviter: Appuser): Promise<HouseholdRole | undefined> {
+  const membership = await tx.findOne(
+    AppuserTenant,
+    { appuserKey: { appuserKey: inviter.appuserKey }, deletedAt: null, recordActive: true, tenantKey: tenant },
+    { refresh: true },
+  );
+  return membership?.role;
 }
 
 /** Seats taken: active members plus pending invites. Call under `lockTenant`. */
@@ -262,8 +310,7 @@ export async function validateInviteForEmail(em: EntityManager, token: string, e
     throw new BadRequestError('This invitation is invalid or has been revoked.', ERROR_CODE.INVITE_INVALID);
   }
   if (invite.expiresAt.getTime() <= Date.now()) {
-    invite.status = HouseholdInviteStatus.EXPIRED;
-    await em.persist(invite).flush();
+    await markExpired(em, invite);
     throw new BadRequestError('This invitation has expired.', ERROR_CODE.INVITE_EXPIRED);
   }
   if (normalizeEmail(invite.emailAddress) !== normalizeEmail(email)) {

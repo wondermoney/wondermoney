@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { decimalSeparatorForLocale, detectDecimalSeparator, parseDecimal, transactionImport } from '@wondermoney/shared';
+import { decimalSeparatorForLocale, detectDecimalSeparator, parseDecimal, plainAmountText, transactionImport } from '@wondermoney/shared';
 import { parse } from 'csv-parse/sync';
 
 import { CsvLimitError, DEFAULT_CSV_UPLOAD_LIMITS, isSpreadsheetUpload, parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
@@ -164,35 +164,69 @@ export function inferDateFormat(values: string[]): { ambiguous: boolean; format:
 const NUMBER_BODY = String.raw`[\s',.]*\d[\s\d',.]*`;
 const NUMBER_PATTERN = new RegExp(String.raw`^(?:[+-]?${NUMBER_BODY}|\(${NUMBER_BODY}\)|${NUMBER_BODY}-)$`);
 
-/** A number with optional signs, brackets and separators; the pattern itself requires a digit. */
-export function isNumberLike(value: string) {
-  return NUMBER_PATTERN.test(stripCurrency(value));
+const DIRECTION_OUT = new Set(['cargo', 'd', 'deb', 'debit', 'debito', 'dr', 'out', 'saida']);
+const DIRECTION_IN = new Set(['abono', 'c', 'cr', 'cre', 'cred', 'credit', 'credito', 'entrada', 'in']);
+
+/** Which way a debit or credit word says the money went. */
+function wordDirection(word: string): -1 | 1 | undefined {
+  const normalized = normalizeHeader(word);
+  if (DIRECTION_OUT.has(normalized)) return -1;
+  return DIRECTION_IN.has(normalized) ? 1 : undefined;
 }
 
-export function parseStatementAmount(value: string, decimalSeparator: ',' | '.'): number | undefined {
-  const text = stripCurrency(value);
+/**
+ * An amount cell as its number (sign, brackets and separators in plain characters, no currency)
+ * and the direction a debit or credit word beside it states: "10,00 DR", "10,00C". Before the
+ * number only three letters count ("DEB 10,00"), as a currency code would: "D1234" is a reference.
+ */
+function amountParts(value: string): { direction?: -1 | 1; text: string } {
+  let direction: -1 | 1 | undefined;
+  const text = value.replace(/(?<!\p{L})\p{L}+(?![\p{L}\p{Sc}])/gu, (word, offset: number) => {
+    const stated = word.length === 3 || !/\d/.test(value.slice(offset)) ? wordDirection(word) : undefined;
+    direction ??= stated;
+    return stated === undefined ? word : '';
+  });
+  return { direction, text: plainAmountText(text) };
+}
+
+/** A number with optional signs, brackets and separators; the pattern itself requires a digit. */
+export function isNumberLike(value: string) {
+  return NUMBER_PATTERN.test(amountParts(value).text);
+}
+
+/** An amount cell as read, and what states its sign: a written one, a debit or credit word, or nothing. */
+interface AmountReading {
+  amount: number;
+  stated?: 'sign' | 'word';
+}
+
+/** A written sign wins over a debit or credit word: "-10,00 CR" is money out. */
+export function parseStatementAmount(value: string, decimalSeparator: ',' | '.'): AmountReading | undefined {
+  const { direction, text } = amountParts(value);
   if (!NUMBER_PATTERN.test(text)) return undefined;
   const signed = text.endsWith('-') ? `-${text.slice(0, -1).trimEnd()}` : text;
-  const stated = detectDecimalSeparator([signed]);
-  if (stated !== null && stated !== decimalSeparator) return undefined;
+  const separator = detectDecimalSeparator([signed]);
+  if (separator !== null && separator !== decimalSeparator) return undefined;
   const decimal = parseDecimal(signed, { decimalSeparator });
-  return decimal === null ? undefined : transactionImport.roundImportAmount(decimal);
+  if (decimal === null) return undefined;
+  const amount = transactionImport.roundImportAmount(decimal);
+  if (!/^[-+(]/.test(signed)) return direction === undefined ? { amount } : { amount: amount * direction, stated: 'word' };
+  return { amount, stated: direction === (/^[-(]/.test(signed) ? -1 : 1) ? 'word' : 'sign' };
 }
 
 function isNumericCell(value: StatementCell) {
   return typeof value === 'number' ? Number.isFinite(value) : isNumberLike(value);
 }
 
-function parseAmountCell(value: StatementCell, decimalSeparator: ',' | '.'): number | undefined {
+function readAmountCell(value: StatementCell, decimalSeparator: ',' | '.'): AmountReading | undefined {
   if (typeof value === 'string') return parseStatementAmount(value, decimalSeparator);
   // Large values that previously arrived in scientific notation still fall outside the import range.
   if (!Number.isFinite(value) || Math.abs(value) >= 1e21) return undefined;
-  return transactionImport.roundImportAmount(big(value).toFixed());
+  const amount = transactionImport.roundImportAmount(big(value).toFixed());
+  return amount < 0 ? { amount, stated: 'sign' } : { amount };
 }
 
-function stripCurrency(value: string) {
-  return value.replace(/[€$£¥]|(?<![a-z])[a-z]{3}(?![a-z])/gi, '').trim();
-}
+const parseAmountCell = (value: StatementCell, decimalSeparator: ',' | '.') => readAmountCell(value, decimalSeparator)?.amount;
 
 /**
  * The file's decimal separator: the one its unambiguous amounts state, by the decimal module's
@@ -208,9 +242,9 @@ function inferCellDecimalSeparator(cells: StatementCell[], language?: string): '
   return inferDecimalSeparator(cells.filter((cell) => typeof cell === 'string'), language);
 }
 
-/** An amount without its currency, a trailing minus or brackets, as the decimal module reads it. */
+/** An amount without its currency, direction, a trailing minus or brackets, as the decimal module reads it. */
 function bareNumber(raw: string): string {
-  return stripCurrency(raw).replace(/-$|^\(|\)$/g, '');
+  return amountParts(raw).text.replace(/-$|^\(|\)$/g, '');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -281,7 +315,7 @@ export function profileColumns(grid: StatementGrid, headerRowIndex: number): Sta
       emptyShare: round(values.length ? 1 - filled.length / values.length : 1),
       header,
       index,
-      negativeShare: round(share((value) => (typeof value === 'number' ? value < 0 : isNumberLike(value) && /^\s*-|-\s*$|^\(/.test(stripCurrency(value))))),
+      negativeShare: round(share((value) => isNumericCell(value) && writtenNegative(value))),
       numberShare: round(share((value) => !isDateLike(value) && isNumericCell(value))),
     };
     if (distinct.length > 0 && distinct.length <= 4 && filled.length >= 4 && distinct.every((value): value is string => typeof value === 'string' && value.length <= 12 && !isNumberLike(value) && !isDateLike(value))) profile.distinctValues = distinct;
@@ -299,7 +333,15 @@ function dataRows(grid: StatementGrid, headerRowIndex: number) {
   return grid.slice(headerRowIndex + 1).filter((row) => row.some((cell) => cell !== ''));
 }
 
+/** Whether a number is written with a minus or brackets. */
+const writtenNegative = (value: StatementCell) => (typeof value === 'number' ? value < 0 : /^-|-$|^\(/.test(amountParts(value).text));
+
 const round = (value: number) => Math.round(value * 100) / 100;
+
+function directionOf(value: string): -1 | 1 | undefined {
+  const text = value.trim();
+  return text === '-' ? -1 : text === '+' ? 1 : wordDirection(text);
+}
 
 /**
  * Columns their names did not settle, judged by their values alone: the first column of dates, a lone
@@ -328,10 +370,6 @@ function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profil
   }
 }
 
-/**
- * Of two number columns, which is the amount and which the running balance: the balance moves by the
- * amount from one row to the next (in date order, or newest first). Undefined when neither does.
- */
 function fitsKind(profile: StatementColumnProfile, field: StatementColumnField) {
   const kind = KIND_REQUIRED[field];
   if (kind === 'date') return profile.dateShare >= 0.6;
@@ -341,6 +379,10 @@ function fitsKind(profile: StatementColumnProfile, field: StatementColumnField) 
   return profile.dateShare < 0.6;
 }
 
+/**
+ * Of two number columns, which is the amount and which the running balance: the balance moves by the
+ * amount from one row to the next (in date order, or newest first). Undefined when neither does.
+ */
 function runningBalancePair(rows: StatementGrid, first: number, second: number, language?: string): undefined | { amount: number; balance: number } {
   const decimalSeparator = inferCellDecimalSeparator(rows.flatMap((row) => [row[first] ?? '', row[second] ?? '']), language);
   const read = (index: number) => rows.map((row) => parseAmountCell(row[index] ?? '', decimalSeparator));
@@ -359,14 +401,30 @@ function runningBalancePair(rows: StatementGrid, first: number, second: number, 
   return undefined;
 }
 
-const DIRECTION_OUT = new Set(['-', 'cargo', 'd', 'deb', 'debit', 'debito', 'dr', 'out', 'saida']);
-const DIRECTION_IN = new Set(['+', 'abono', 'c', 'cr', 'cred', 'credit', 'credito', 'entrada', 'in']);
+/** One column named for both money out and money in ("Débito/Crédito"). */
+const namesBothDirections = (header: string) => headerScore(header, 'debit') > 0 && headerScore(header, 'credit') > 0;
 
-function directionOf(value: string): -1 | 1 | undefined {
-  const normalized = value.trim() === '-' || value.trim() === '+' ? value.trim() : normalizeHeader(value);
-  if (DIRECTION_OUT.has(normalized)) return -1;
-  if (DIRECTION_IN.has(normalized)) return 1;
-  return undefined;
+/**
+ * Makes the one money column, when it is named for both directions, the signed amount if one of its
+ * transactions has a minus or brackets, or a marker column signs them. Left as money out otherwise,
+ * a plus or a word beside an amount still says its sign (`readAmount`).
+ */
+function placeCombinedColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, marked: boolean) {
+  const index = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
+  if (index === undefined || !namesBothDirections(cellText(grid[headerRowIndex]?.[index]))) return;
+  const signed = marked || dataRows(grid, headerRowIndex).some((row) => isDateLike(row[columns.date ?? -1] ?? '') && isNumericCell(row[index] ?? '') && writtenNegative(row[index] ?? ''));
+  if (!signed) return;
+  delete columns.debit;
+  delete columns.credit;
+  columns.amount = index;
+}
+
+/** Whether a column holds only debit and credit markers ("D"/"C"). */
+const isMarkerColumn = (profile: StatementColumnProfile | undefined) => profile?.distinctValues?.every((value) => directionOf(value) !== undefined) ?? false;
+
+/** The only one of the debit and credit columns, when the other is missing. */
+function loneMoneyColumn({ credit, debit }: Partial<StatementColumns>): number | undefined {
+  return debit === undefined ? credit : credit === undefined ? debit : undefined;
 }
 
 /**
@@ -397,7 +455,7 @@ export function reconcileColumns(grid: StatementGrid, headerRowIndex: number, gu
   for (const field of order) place(field, guess[field]);
   if (columns.amount !== undefined) { delete columns.debit; delete columns.credit; }
   // Money in alone, or money out alone, holding both signs is the signed amount.
-  const lone = columns.debit === undefined ? columns.credit : columns.credit === undefined ? columns.debit : undefined;
+  const lone = loneMoneyColumn(columns);
   if (columns.amount === undefined && lone !== undefined && (profiles[lone]?.negativeShare ?? 0) > 0) {
     delete columns.debit;
     delete columns.credit;
@@ -410,6 +468,7 @@ export function reconcileColumns(grid: StatementGrid, headerRowIndex: number, gu
     if (columns[field] === undefined && !(isMoney && guessedMoney)) place(field, fallback[field]);
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
+  placeCombinedColumn(grid, headerRowIndex, columns, columns.direction !== undefined && isMarkerColumn(profiles[columns.direction]));
   return columns;
 }
 
@@ -433,7 +492,8 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
     delete columns.amount;
   }
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
-  const direction = profiles.find((profile) => !taken.has(profile.index) && profile.distinctValues?.every((value) => directionOf(value) !== undefined));
+  const direction = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
+  placeCombinedColumn(grid, headerRowIndex, columns, direction !== undefined);
   if (direction && columns.amount !== undefined) columns.direction = direction.index;
   return columns;
 }
@@ -453,13 +513,15 @@ export function inferFormats(grid: StatementGrid, headerRowIndex: number, column
 
 /**
  * The file's transactions under `mapping`. A row with neither a date nor an amount is not a
- * transaction and is passed over. A dated row with an amount-like cell can still be a transaction
- * when that amount is malformed. Other incomplete rows past the last transaction are the footer.
+ * transaction and is passed over. A dated row whose amount cell holds something unreadable ("n/a")
+ * is listed wherever it stands: it can be a transaction. Other incomplete rows past the last
+ * transaction (an undated total, a closing balance with no amount) are the footer.
+ * `invertAmounts` turns every amount round except one whose debit or credit word states its direction.
  */
 export function applyStatementMapping(grid: StatementGrid, mapping: StatementMapping): AppliedStatement {
   const { columns } = mapping;
   const rows: StatementRow[] = [];
-  const invalid: { reason: string; row: number }[] = [];
+  const incomplete: { listed: boolean; reason: string; row: number }[] = [];
   // The reference identifies a line only when every transaction has one and no two share it.
   const referenceColumn = columns.reference;
   const references = referenceColumn === undefined ? undefined : grid.slice(mapping.headerRowIndex + 1)
@@ -468,6 +530,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
   const occurrences = new Map<string, number>();
   const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
+  const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
+  const combined = lone !== undefined && namesBothDirections(cellText(grid[mapping.headerRowIndex]?.[lone]));
   let lastTransactionRow = 0;
 
   for (let index = mapping.headerRowIndex + 1; index < grid.length; index++) {
@@ -475,12 +539,13 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     if (cells.every((cell) => cell === '')) continue;
     const cell = (column: number | undefined) => (column === undefined ? '' : cells[column] ?? '');
     const date = parseStatementDate(cellText(cell(columns.date)), mapping.dateFormat);
-    const amount = readAmount(cell, mapping);
+    const amount = readAmount(cell, mapping, combined);
     const sourceRow = index + 1;
     if (date && (amount !== undefined || amountColumns.some((column) => isNumericCell(cell(column))))) lastTransactionRow = sourceRow;
     if (!date && amount === undefined) continue;
     if (!date || amount === undefined) {
-      invalid.push({ reason: !date ? 'Unreadable date' : 'Unreadable amount', row: sourceRow });
+      const listed = date !== undefined && amountColumns.some((column) => !isAmountPlaceholder(cell(column)));
+      incomplete.push({ listed, reason: !date ? 'Unreadable date' : 'Unreadable amount', row: sourceRow });
       continue;
     }
     const description = cellText(cell(columns.description)).replace(/\s+/g, ' ').trim() || (amount < 0 ? 'Payment' : 'Deposit');
@@ -499,32 +564,37 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     });
   }
 
-  return { invalid: invalid.filter((entry) => entry.row <= lastTransactionRow), rows };
+  const invalid = incomplete.filter(({ listed, row }) => listed || row <= lastTransactionRow).map(({ reason, row }) => ({ reason, row }));
+  return { invalid, rows };
 }
 
-/** A blank or a single dash can stand for the unused debit or credit column. */
+/** A blank or a single dash states no amount: an unused debit or credit column, or a closing line. */
 function isAmountPlaceholder(cell: StatementCell): boolean {
   return typeof cell === 'string' && /^[–—-]?$/.test(cell.trim());
 }
 
-function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping): number | undefined {
+function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping, combined: boolean): number | undefined {
   const { columns, decimalSeparator, invertAmounts } = mapping;
-  let amount: number | undefined;
+  const turn = (amount: number) => transactionImport.roundAmount(invertAmounts ? -amount : amount);
   if (columns.amount !== undefined) {
-    amount = parseAmountCell(cell(columns.amount), decimalSeparator);
+    const reading = readAmountCell(cell(columns.amount), decimalSeparator);
+    if (!reading) return undefined;
     const direction = columns.direction === undefined ? undefined : directionOf(cellText(cell(columns.direction)));
-    if (amount !== undefined && direction !== undefined) amount = Math.abs(amount) * direction;
-  } else {
-    const debitCell = cell(columns.debit);
-    const creditCell = cell(columns.credit);
-    const debit = parseAmountCell(debitCell, decimalSeparator);
-    const credit = parseAmountCell(creditCell, decimalSeparator);
-    if (debit === undefined && credit === undefined) return undefined;
-    if ((debit === undefined && !isAmountPlaceholder(debitCell)) || (credit === undefined && !isAmountPlaceholder(creditCell))) return undefined;
-    amount = Math.abs(credit ?? 0) - Math.abs(debit ?? 0);
+    if (direction !== undefined) return turn(Math.abs(reading.amount) * direction);
+    return reading.stated === 'word' ? transactionImport.roundAmount(reading.amount) : turn(reading.amount);
   }
-  if (amount === undefined) return undefined;
-  return transactionImport.roundAmount(invertAmounts ? -amount : amount);
+  const debitCell = cell(columns.debit);
+  const creditCell = cell(columns.credit);
+  const debit = readAmountCell(debitCell, decimalSeparator);
+  const credit = readAmountCell(creditCell, decimalSeparator);
+  if (debit === undefined && credit === undefined) return undefined;
+  if ((debit === undefined && !isAmountPlaceholder(debitCell)) || (credit === undefined && !isAmountPlaceholder(creditCell))) return undefined;
+  // The one cell with money in it: a blank or a zero is the other column unused.
+  const lone = !credit?.amount ? debit : !debit?.amount ? credit : undefined;
+  // A word beside that amount says its direction, whatever its column is called.
+  if (lone?.stated === 'word') return transactionImport.roundAmount(lone.amount);
+  if (combined && lone?.stated) return turn(lone.amount);
+  return turn(Math.abs(credit?.amount ?? 0) - Math.abs(debit?.amount ?? 0));
 }
 
 /** The first rows as one letter per cell (D date, N number, T text, _ empty): their shape without their content. */

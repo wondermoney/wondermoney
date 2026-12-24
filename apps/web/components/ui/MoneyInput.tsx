@@ -81,7 +81,6 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
     ref,
   ) => {
     const currencyErrorId = React.useId();
-    const amountPlaceholder = useAmountPlaceholder();
     const locale = useLocale();
 
     // Only a string can be an expression; a stored number is already a figure.
@@ -98,6 +97,9 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
 
     const selectedCurrency = currencyPicker?.options.find(
       (option) => option.value === currencyPicker.value,
+    );
+    const amountPlaceholder = useAmountPlaceholder(
+      currency ?? selectedCurrency?.shortLabel,
     );
     const adornment = currencySlot ? (
       currencySlot

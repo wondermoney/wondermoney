@@ -1,3 +1,4 @@
+import { zeroIfUnshown } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -197,6 +198,16 @@ export function MeasureKey() {
   )
 }
 
+/** Below this a sum of amounts is zero: what floating point leaves of 0.1 + 0.2 - 0.3. */
+const ZERO_TOLERANCE = 1e-6
+
+/**
+ * Web's `shareOf`: `value` as a share of `base`, or null when there is nothing to be a share of. A
+ * base of zero or less (a carried overspend past the plan) gives no share, or one whose sign
+ * contradicts the amount.
+ */
+export const shareOf = (value: number, base: number): number | null => (base > ZERO_TOLERANCE ? value / base : null)
+
 export const formatPercent = (value: number, locale: string) => {
   try {
     return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value)
@@ -229,7 +240,7 @@ export function BudgetLine({ category, view, currency, locale, scaleMax, separat
   const { t } = useTranslation()
   const palette = usePalette()
   const money = (value: number) => formatMoney(value, { locale, currency })
-  const progress = category.planned === 0 ? 0 : category.spent / category.planned
+  const progress = shareOf(category.spent, category.planned)
   const remainingLabel = t(view === 'month' ? 'budgetMonth.monthlyRemaining' : 'budgetMonth.annualRemaining')
   const tone = category.overspent ? 'destructive' : 'default'
   const meta = [t('budgetMonth.spentOfPlanned', { spent: money(category.spent), planned: money(category.planned) }), extraMeta].filter(Boolean).join(' · ')
@@ -255,7 +266,7 @@ export function BudgetLine({ category, view, currency, locale, scaleMax, separat
           />
           <View style={styles.lineMeta}>
             <Text style={styles.shrink} tone="muted" variant="label">{meta}</Text>
-            <Text tone={category.overspent ? 'destructive' : 'muted'} variant="amountSmall">{formatPercent(progress, locale)}</Text>
+            <Text tone={category.overspent ? 'destructive' : 'muted'} variant="amountSmall">{progress === null ? '—' : formatPercent(progress, locale)}</Text>
           </View>
           {view === 'month' ? <RolledOverLine category={category} money={money} testID={`budget-rollover-${category.id}`} /> : null}
         </View>
@@ -312,8 +323,8 @@ export function BudgetOverviewTable({ rows, currency, locale }: {
         </View>
       </View>
       {rows.map((row) => {
-        const remaining = row.budgeted - row.spent
-        const share = row.budgeted === 0 ? null : remaining / row.budgeted
+        const remaining = zeroIfUnshown(row.budgeted - row.spent, currency)
+        const share = shareOf(remaining, row.budgeted)
         return (
           <View
             accessibilityLabel={`${row.name}, ${t('budgetMonth.spent')} ${money(row.spent)}, ${t('budgetMonth.budgeted')} ${money(row.budgeted)}, ${t('budgetMonth.remaining')} ${money(remaining)}`}

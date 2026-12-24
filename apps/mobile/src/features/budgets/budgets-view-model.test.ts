@@ -311,3 +311,19 @@ describe('budget month title', () => {
     expect(budgetMonthTitle(2026, 11, locale)).toBe(title)
   })
 })
+
+describe('a budget spent exactly to its plan', () => {
+  const spentTo = (spent: number, planned: number, currencyCode: string) => mapBudget({ ...budgetFixture, currencyCode, categories: [{ ...parentRow, category_amount: spent }, { ...childRow, category_amount: spent, category_budgeted_amount: planned }] }, fixtureT)
+
+  it('is not over it for what floating point leaves', () => {
+    const budget = spentTo(0.1 + 0.2, 0.3, 'EUR')
+    expect(budget.totals.spent > budget.totals.planned).toBe(true)
+    expect(budget.totals).toMatchObject({ overspent: false, remaining: 0 })
+    expect(budget.categories[0]!.children[0]).toMatchObject({ overspent: false, remaining: 0 })
+  })
+
+  it('is over it by the smallest amount of its currency', () => {
+    expect(spentTo(100.01, 100, 'EUR').totals.overspent).toBe(true)
+    expect(spentTo(100.001, 100, 'KWD').totals.overspent).toBe(true)
+  })
+})

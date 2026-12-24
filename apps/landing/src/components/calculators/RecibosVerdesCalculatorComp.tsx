@@ -43,7 +43,7 @@ function Calculator() {
         options={[1, 4, 7, 10].map((month) => ({ value: String(month), label: monthLabel(locale, 2026, month) }))}
         onChange={(value) => update("declarationMonth", Number(value))} help={text("incomePeriod", { period: reportingLabel(locale, input.year, input.declarationMonth) })} />
       {(["services", "goods"] as const).map((field) => <CalculatorInput key={field} id={`rv-${field}`} label={text(`fields.${field}`)}
-        value={input[field]} onChange={(value) => update(field, value)} min={0} max={1000000} step={0.01} prefix="€"
+        value={input[field]} onChange={(value) => update(field, value)} min={0} max={1000000} kind="amount" step={0.01} prefix="€"
         helpText={text(`help.${field}`)} error={errors[field] ? text("error") : undefined} />)}
       <SelectField<RecibosVerdesInput["category"]> id="rv-category" label={text("fields.category")} value={input.category}
         options={(["independent", "soleTrader"] as const).map((value) => ({ value, label: text(`categories.${value}`) }))}

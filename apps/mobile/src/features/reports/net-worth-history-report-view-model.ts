@@ -1,5 +1,7 @@
 import { monthlyHistoryPoints } from '@/features/net-worth/net-worth-history-view-model'
+import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
 
+import { reportChangePercent } from './report-change'
 import type { ReportNetWorthPoint } from './reports-contract'
 
 export type NetWorthHistoryChartPoint = Readonly<{ x: number; value: number }>
@@ -22,9 +24,9 @@ function computeTrend(points: readonly ReportNetWorthPoint[]): NetWorthHistoryRe
   const latest = points.at(-1)
   const previous = points.at(-2)
   if (!latest || !previous || monthOrdinal(latest.date) - monthOrdinal(previous.date) !== 1) return null
-  const delta = latest.netWorth - previous.netWorth
-  const percent = previous.netWorth !== 0 ? Number(((delta / Math.abs(previous.netWorth)) * 100).toFixed(1)) : null
-  return { delta, percent }
+  const previousCents = roundedHundredths(previous.netWorth)
+  const deltaCents = roundedHundredths(latest.netWorth) - previousCents
+  return { delta: deltaCents / 100, percent: reportChangePercent(deltaCents, Math.abs(previousCents), 1) }
 }
 
 export function mapNetWorthHistoryReport(response: { data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {

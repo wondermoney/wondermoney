@@ -1,5 +1,6 @@
 "use client";
 
+import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -13,7 +14,6 @@ const activityDateFormatOptions = {
   day: "numeric",
   month: "short",
   year: "numeric",
-  timeZone: "UTC",
 } as const;
 
 const formatActivityDate = (
@@ -22,7 +22,7 @@ const formatActivityDate = (
 ) => {
   if (!value) return null;
 
-  return formatter.format(new Date(value));
+  return formatter.format(tradeDisplayDate(value));
 };
 
 type HoldingActivitySummaryProps = {

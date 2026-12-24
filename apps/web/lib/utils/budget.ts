@@ -1,3 +1,5 @@
+import { zeroIfUnshown } from "@wondermoney/shared/budget-recurrence";
+
 import { BudgetCategory } from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import type { BudgetRow, BudgetRowLike, BudgetSubRow } from "@/lib/budget/rows";
 
@@ -19,18 +21,30 @@ export const getMonthlyBudgetedValue = (row: BudgetRowLike) =>
 export const getMonthlyAvailableValue = (row: BudgetRowLike) =>
   getMonthlyBudgetedValue(row) + (row.rolledOver ?? 0);
 
-/** What the row has left this month: available minus spent (negative when over). */
-export const getBudgetRowRemaining = (row: BudgetRowLike) =>
-  getMonthlyAvailableValue(row) - (row.spent ?? 0);
+/**
+ * What the row has left this month: available minus spent (negative when over),
+ * and 0 for a difference too small to show in `currency`.
+ */
+export const getBudgetRowRemaining = (row: BudgetRowLike, currency: string) =>
+  zeroIfUnshown(getMonthlyAvailableValue(row) - (row.spent ?? 0), currency);
+
+/** Below this a sum of amounts is zero: what floating point leaves of 0.1 + 0.2 - 0.3. */
+const ZERO_TOLERANCE = 1e-6;
 
 /**
- * Spent as a share of what the row may spend (1 = all of it). 0 when nothing
- * is available, so an empty plan never divides by zero.
+ * `value` as a share of `base` (1 = all of it), or null when there is nothing
+ * to be a share of: a base that is zero, negative (a carried overspend past
+ * the plan) or missing. Dividing by one gives NaN, infinity, or a share whose
+ * sign contradicts the amount.
  */
-export const getBudgetRowProgress = (row: BudgetRowLike) => {
-  const available = getMonthlyAvailableValue(row);
-  return available === 0 ? 0 : (row.spent ?? 0) / available;
-};
+export const shareOf = (
+  value: number,
+  base: number | null | undefined,
+): number | null => (base && base > ZERO_TOLERANCE ? value / base : null);
+
+/** Spent as a share of what the row may spend; null when it may spend nothing. */
+export const getBudgetRowProgress = (row: BudgetRowLike) =>
+  shareOf(row.spent ?? 0, getMonthlyAvailableValue(row));
 
 export const calculateParentBudgetedFromSubRows = (subRows: BudgetRowLike[]) =>
   subRows.reduce((sum, subRow) => sum + getMonthlyBudgetedValue(subRow), 0);
@@ -131,9 +145,13 @@ export const convertBudgetTemplatesIntoRows = (
 /**
  * The month's totals. `totalPlanned` is the plan alone (the Planned column's
  * sum); `totalAvailable` adds what rollover carried in, and is what remaining
- * and `totalPercentage` (remaining as a share of available) measure against.
+ * and `totalPercentage` (remaining as a share of available; null when nothing
+ * is available) measure against.
  */
-export const calculatePlannedAndSpentValue = (data: BudgetRowLike[]) => {
+export const calculatePlannedAndSpentValue = (
+  data: BudgetRowLike[],
+  currency: string,
+) => {
   const totalPlanned = getBudgetRowMonthlyBudgetedTotal(data);
   let totalSpent = 0;
   let totalRolledOver = 0;
@@ -145,14 +163,15 @@ export const calculatePlannedAndSpentValue = (data: BudgetRowLike[]) => {
   }
 
   const totalAvailable = totalPlanned + totalRolledOver;
+  const remainingShare = shareOf(
+    zeroIfUnshown(totalAvailable - totalSpent, currency),
+    totalAvailable,
+  );
 
   return {
     totalPlanned,
     totalAvailable,
     totalSpent,
-    totalPercentage:
-      totalAvailable > 0
-        ? ((totalAvailable - totalSpent) / totalAvailable) * 100
-        : 0,
+    totalPercentage: remainingShare === null ? null : remainingShare * 100,
   };
 };

@@ -133,6 +133,7 @@ function SavingsCertificatesCalculator() {
           value={input.amount}
           onChange={set("amount")}
           min={minAmount}
+          kind="amount"
           max={maxAmount}
           prefix="€"
           error={fieldError("amount")}

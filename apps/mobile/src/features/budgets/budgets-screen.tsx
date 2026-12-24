@@ -22,7 +22,7 @@ import { usePalette } from '@/theme/use-palette'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 
-import { formatPercent } from './budget-parts'
+import { formatPercent, shareOf } from './budget-parts'
 import { budgetedLineCount, groupBudgetsByVisibility, monthlyIncome, type BudgetViewModel } from './budgets-view-model'
 
 export type BudgetsViewState =
@@ -132,7 +132,13 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
     budget.accounts.length === 1 ? budget.accounts[0]!.name ?? t('budgetMonth.unnamedAccount') : budget.accounts.length > 1 ? t('budgets.rowAccountCount', { count: budget.accounts.length }) : null,
   ].filter((fact): fact is string => Boolean(fact))
   const { planned, spent, overspent, meterPercentage } = budget.totals
-  const progressText = planned <= 0 ? t('budgets.nothingBudgeted') : spent === 0 ? t('budgets.nothingSpent') : formatPercent(spent / planned, locale)
+  const budgeted = budget.categories.reduce((sum, category) => sum + category.budgeted, 0)
+  const share = shareOf(spent, planned)
+  // Web's rule. A carried overspend can use a plan up: there is then no share to print, so the
+  // words take its place beside a full bar; a net refund within the limit leaves the bar empty.
+  const usedUp = share === null && overspent
+  const plain = share === null && budgeted <= 0 ? t('budgets.nothingBudgeted') : spent === 0 && !usedUp ? t('budgets.nothingSpent') : null
+  const progressText = plain ?? (usedUp ? t('budgets.overspent') : share === null ? '—' : formatPercent(share, locale))
   const personal = budget.visibility === 'personal'
   const label = [
     budget.name,
@@ -141,9 +147,9 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
     `${t('budgets.planned')}, ${money(planned)}`,
     `${t('budgets.spent')}, ${money(spent)}`,
     `${t('budgets.progress')}, ${progressText}`,
-    overspent ? t('budgets.overspent') : null,
+    overspent && progressText !== t('budgets.overspent') ? t('budgets.overspent') : null,
   ].filter(Boolean).join(', ')
-  const hasProgress = planned > 0 && spent > 0
+  const hasProgress = plain === null
   return (
     <ListRow
       accessibilityLabel={label}
@@ -159,7 +165,7 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
       title={budget.name}
     >
       <View style={styles.rowBody}>
-        <ProgressBar color={overspent ? palette.destructive : palette.primary} height={6} testID={`budget-progress-${budget.id}`} value={hasProgress ? meterPercentage : 0} />
+        <ProgressBar color={overspent ? palette.destructive : palette.primary} height={6} testID={`budget-progress-${budget.id}`} value={!hasProgress ? 0 : usedUp ? 100 : meterPercentage} />
         {/* Facts set apart by space, not joined with middle dots (web's comment). */}
         <UiText numberOfLines={1} tone="muted" variant="meta">{hasProgress ? facts.join('   ') : [progressText, ...facts].join('   ')}</UiText>
       </View>

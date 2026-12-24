@@ -10,10 +10,11 @@ import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAud
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
+import { isSettledStatusName, openingFromTail } from '@service/transaction/balance-chain.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
-import type { AssetRef, DataFileName, DataRows } from './restore-format';
+import { type AssetRef, type DataFileName, type DataRows, isinsDiffer } from './restore-format';
 import { type ParsedExport, RestoreError } from './restore-reader';
 
 /**
@@ -41,7 +42,8 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   by both keeps the restoring member's own category.
  * - Currencies by ISO code (an unknown one stops the restore), transaction types and statuses by
  *   name, account types by name and institutions and brokers by name when this server knows them.
- * - Assets by ISIN, then symbol; missing ones are looked up in market data before the transaction
+ * - Assets by symbol, then ISIN (one ISIN can have several listings). A symbol whose ISIN here is
+ *   another one names another security, so it is no match; missing ones are looked up in market data before the transaction
  *   ({@link RestoreDeps.resolveAsset}), in a dry run too, so the check shows what a restore will
  *   do. The trades of an asset still unknown are left out and listed (`assets_left_out`); the
  *   portfolio itself is restored.
@@ -53,7 +55,10 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   member, anyone else keeps their name and email; shared expenses keep their per-person split
  *   lines, and settlements stay linked to their transaction when the export holds it.
  * - Formerly bank-linked accounts come back as manual accounts with their full history; no
- *   connection or credential is restored, and the summary lists them for reconnecting.
+ *   connection or credential is restored, and the summary lists them for reconnecting. A manual
+ *   account's balance is its opening balance plus its rows, while a synced one's opening balance is
+ *   what the bank said when it was linked, whatever rows came with it: so theirs is worked out again
+ *   as the one their rows add up from to the exported balance. A manual account keeps its own.
  * - The member's preferences (currency, language, email notifications) and account order are applied,
  *   and so is their app preferences document (home layout, onboarding goals, AI and preview switches),
  *   but only the exporter's own: another member's row never reaches anyone. An export without one
@@ -138,6 +143,8 @@ type Db = Kysely<SqlDatabase>;
 type Row = Record<string, unknown>;
 
 const BATCH = 500;
+/** The export format's minor version from which `bankLinked` and `bankSynced` can be taken at their word. */
+const BANK_FLAGS_CORRECTED_MINOR = 19;
 const MAX_WARNING_VALUES = 10;
 /** Every account language. An older export carries EN or PT; one this server cannot hold keeps the member's own. */
 const LANGUAGES = new Set<string>(Object.values(SupportedLanguages));
@@ -197,7 +204,7 @@ async function householdHasData(db: Db, tenantKey: number): Promise<boolean> {
 
 const assetKey = (asset: AssetRef) => `${asset.symbol}\u0000${asset.isin ?? ''}`;
 
-/** Assets of the export the catalogue knows by ISIN or symbol, keyed by {@link assetKey}. */
+/** Assets of the export the catalogue knows by symbol (with no other ISIN), else by ISIN, keyed by {@link assetKey}. */
 async function findAssets(db: Db, assets: AssetRef[]): Promise<Map<string, number>> {
   const found = new Map<string, number>();
   if (assets.length === 0) return found;
@@ -207,13 +214,14 @@ async function findAssets(db: Db, assets: AssetRef[]): Promise<Map<string, numbe
     select financial_asset_key, isin, symbol from financial_asset
     where deleted_at is null and (isin = any(${isins}) or symbol = any(${symbols})) order by financial_asset_key`.execute(db);
   const byIsin = new Map<string, number>();
-  const bySymbol = new Map<string, number>();
+  const bySymbol = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     if (row.isin && !byIsin.has(row.isin)) byIsin.set(row.isin, row.financial_asset_key);
-    if (!bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row.financial_asset_key);
+    if (!bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row);
   }
   for (const asset of assets) {
-    const key = (asset.isin ? byIsin.get(asset.isin) : undefined) ?? bySymbol.get(asset.symbol);
+    const listing = bySymbol.get(asset.symbol);
+    const key = listing && !isinsDiffer(listing.isin, asset.isin) ? listing.financial_asset_key : asset.isin ? byIsin.get(asset.isin) : undefined;
     if (key !== undefined) found.set(assetKey(asset), key);
   }
   return found;
@@ -466,13 +474,15 @@ class HouseholdRestore {
     const institutions = await lookup(this.db, sql`
       select account_financial_institution_key as k, name from account_financial_institution
       where deleted_at is null and name = any(${list.map((row) => row.institution).filter(Boolean)}) order by account_financial_institution_key`);
+    const { linked, reopened } = this.bankAccounts();
     const keys = await allocateKeys(this.db, 'account', 'account_key', list.length);
     const values = list.map((row, index) => {
       const key = keys[index]!;
       this.accounts.set(row.id, key);
       if (row.type && !types.has(row.type)) this.warnings.add('unknown_account_types', row.type);
       if (row.institution && !institutions.has(row.institution)) this.warnings.add('unknown_institutions', row.institution);
-      if (row.bankLinked) this.warnings.add('bank_linked_accounts', row.name);
+      const opening = reopened.get(row.id) ?? null;
+      if (linked.has(row.id)) this.warnings.add('bank_linked_accounts', row.name);
       const own = row.currency === this.memberCurrency;
       return {
         account_financial_institution_key: row.institution ? (institutions.get(row.institution) ?? null) : null,
@@ -490,8 +500,8 @@ class HouseholdRestore {
         holder_name: row.holderName,
         is_joint: row.isJoint ?? false,
         is_private: row.isPrivate,
-        opening_balance: row.openingBalance,
-        opening_balance_date: row.openingBalanceDate,
+        opening_balance: opening ?? row.openingBalance,
+        opening_balance_date: row.openingBalanceDate ?? (opening === null ? null : (row.createdAt ?? this.now)),
         tenant_key: this.target.tenantKey,
         ...this.stamp(row.createdAt),
       };
@@ -506,6 +516,54 @@ class HouseholdRestore {
       : []));
     await insertRows(this.db, 'account_ownership', ownership);
     this.count('accounts', values.length);
+  }
+
+  /**
+   * The accounts whose opening balance a restore works out again, by export id, and which of them to
+   * list for reconnecting. From 1.19 on, those the export says were linked to a bank.
+   *
+   * An older export says a SimpleFIN account was not linked, and marks both the rows the bank sent
+   * and those imported from a statement file as `bankSynced`. For an account with such rows:
+   *
+   * - one the bank named the merchant of (1.17), or that is not booked, was sent by a sync, as an
+   *   import writes neither: the account was linked;
+   * - otherwise the opening balance's date tells a manual account. The app dates it by its own
+   *   clock, to the millisecond, and SimpleFIN by its `balance-date`, in whole seconds: a fraction
+   *   of a second means manual, and the account keeps its opening balance;
+   * - otherwise nothing tells (a person may have typed the date, a whole day). The opening balance
+   *   is worked out, so the balance the person sees survives a recalculation either way, but the
+   *   account is not listed for reconnecting: it may never have had a bank.
+   */
+  private bankAccounts(): { linked: Set<number>; reopened: Map<number, null | string> } {
+    const linked = new Set(this.rows.accounts.filter((row) => row.bankLinked).map((row) => row.id));
+    const reopening = new Set(linked);
+    if (Number(this.parsed.manifest.formatVersion.split('.')[1]) < BANK_FLAGS_CORRECTED_MINOR) {
+      const manual = new Set(this.rows.accounts.filter((row) => row.openingBalanceDate !== null && new Date(row.openingBalanceDate).getUTCMilliseconds() !== 0).map((row) => row.id));
+      for (const row of this.rows.transactions) {
+        if (!row.bankSynced || row.accountId === null) continue;
+        const sentByBank = row.bankMerchantName != null || (row.status !== null && !isSettledStatusName(row.status));
+        if (sentByBank) linked.add(row.accountId);
+        if (sentByBank || !manual.has(row.accountId)) reopening.add(row.accountId);
+      }
+    }
+    return { linked, reopened: this.openingsFromBalance(reopening) };
+  }
+
+  /**
+   * The opening balance each of `accountIds` had if its restored balance chain
+   * (`balance-chain.service.ts`) ends on its exported balance: that balance minus every row the
+   * chain holds. Null for an account with no balance.
+   */
+  private openingsFromBalance(accountIds: ReadonlySet<number>): Map<number, null | string> {
+    const chains = new Map<number, { settlementAmount: number }[]>([...accountIds].map((id) => [id, []]));
+    for (const row of this.rows.transactions) {
+      if (row.accountId === null || row.date === null || !isSettledStatusName(row.status ?? undefined)) continue;
+      chains.get(row.accountId)?.push({ settlementAmount: Number(row.settlementAmount ?? 0) });
+    }
+    return new Map(this.rows.accounts.filter((row) => accountIds.has(row.id)).map((row) => [
+      row.id,
+      row.balance === null ? null : String(openingFromTail(chains.get(row.id) ?? [], { appuserCurrencyBalance: null, balance: Number(row.balance) }).balance),
+    ]));
   }
 
   /** Card settings, on the restored card. Every account is new, so none has settings yet. */
@@ -685,6 +743,8 @@ class HouseholdRestore {
         completed_at: row.completedAt,
         currency_key: this.currency(row.currency),
         current_balance: row.currentBalance,
+        current_balance_entered_at: row.currentBalanceEnteredAt,
+        current_balance_includes_until: row.currentBalanceIncludesUntil,
         description: row.description,
         extra_payment: row.extraPayment,
         goal_key: keys[index],
@@ -1196,10 +1256,12 @@ class HouseholdRestore {
       amount: row.amount,
       appuser_key: this.target.appuserKey,
       category_key: this.categories.get(row.categoryId),
+      counted_amount: row.countedAmount,
       created_by_appuser_key: this.member(row.createdByMemberId),
       currency_key: this.currency(row.currency),
       destination_type: row.destinationType,
       goal_key: this.goals.get(row.goalId),
+      in_balance_when_spent: row.inBalanceWhenSpent,
       note: row.note,
       occurred_at: row.occurredAt,
       source_type: row.sourceType,
@@ -1216,10 +1278,11 @@ class HouseholdRestore {
       currency_key: this.currency(row.currency),
       funding_type: row.fundingType,
       goal_key: this.goals.get(row.goalId),
+      in_balance_when_spent: row.inBalanceWhenSpent,
       reversed_at: row.reversedAt,
       tenant_key: this.target.tenantKey,
       transaction_key: this.transactions.get(row.transactionId),
-      ...this.stamp(),
+      ...this.stamp(row.createdAt),
     }));
     await insertRows(this.db, 'goal_transaction_funding', fundings);
     this.count('goal-transaction-fundings', fundings.length);
@@ -1511,7 +1574,7 @@ class HouseholdRestore {
     let written = 0;
     for (let index = 0; index < values.length; index += BATCH) {
       const result = await this.db.insertInto('watchlist').values(values.slice(index, index + BATCH))
-        .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
+        .onConflict((conflict) => conflict.columns(['appuser_key', 'tenant_key', 'symbol']).doNothing()).returning('watchlist_key').execute();
       written += result.length;
     }
     this.count('watchlist', written);

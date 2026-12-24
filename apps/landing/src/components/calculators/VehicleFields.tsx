@@ -25,6 +25,7 @@ export function EngineSizeField({ id, value, onChange, error, helpText }: {
       value={value}
       onChange={onChange}
       min={1}
+      kind="whole"
       max={VEHICLE_TAX_LIMITS.cc}
       suffix="cm³"
       helpText={helpText}

@@ -2,15 +2,17 @@ import { type EntityManager, raw } from '@mikro-orm/core';
 
 import { Transaction } from '@entity/Transaction';
 
+import { liveGroupSettlementSql, liveSplitLineSql } from './expense-group-sql';
+
 /** Whether the transaction plays a live role as a shared expense or settlement. */
 export function hasExpenseGroupRoleSql(transactionKeySql: string): string {
   return `(exists (
     select 1 from "transaction_split" split
     where split.transaction_key = ${transactionKeySql}
-      and split.expense_group_member_key is not null and split.deleted_at is null
+      and split.expense_group_member_key is not null and ${liveSplitLineSql('split')}
   ) or exists (
     select 1 from "expense_group_settlement" settlement
-    where settlement.transaction_key = ${transactionKeySql} and settlement.deleted_at is null
+    where settlement.transaction_key = ${transactionKeySql} and ${liveGroupSettlementSql('settlement')}
   ))`;
 }
 

@@ -178,6 +178,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "balance_includes_pending": {
+          "name": "balance_includes_pending",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "bank_connection_key": {
           "name": "bank_connection_key",
           "type": "int",
@@ -16484,6 +16501,40 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "current_balance_entered_at": {
+          "name": "current_balance_entered_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "current_balance_includes_until": {
+          "name": "current_balance_includes_until",
+          "type": "varchar(29)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 29,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamptz(6)",
@@ -17125,6 +17176,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "counted_amount": {
+          "name": "counted_amount",
+          "type": "numeric(18,4)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 18,
+          "scale": 4,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz(6)",
@@ -17260,6 +17328,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "in_balance_when_spent": {
+          "name": "in_balance_when_spent",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         },
         "note": {
           "name": "note",
@@ -17683,6 +17768,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "in_balance_when_spent": {
+          "name": "in_balance_when_spent",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         },
         "reversed_at": {
           "name": "reversed_at",
@@ -34213,11 +34315,12 @@
         {
           "columnNames": [
             "appuser_key",
+            "tenant_key",
             "symbol"
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "watchlist_appuser_key_symbol_unique",
+          "keyName": "watchlist_appuser_key_tenant_key_symbol_unique",
           "primary": false,
           "unique": true
         },

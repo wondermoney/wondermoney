@@ -183,6 +183,8 @@ export interface CreateGoalRequest {
   priority?: number;
   targetAmount?: number;
   targetDate?: Date | null | string;
+  /** The person's IANA zone, sent with `currentBalance`: which day today is for them. */
+  timezone?: string;
   type?: GoalType;
 }
 
@@ -199,6 +201,8 @@ export interface UpdateGoalRequest {
   priority?: number;
   targetAmount?: number;
   targetDate?: Date | null | string;
+  /** The person's IANA zone, sent with `currentBalance`: which day today is for them. */
+  timezone?: string;
   type?: GoalType;
 }
 

@@ -18,7 +18,7 @@ import { linkReceiptAttachment } from '@service/transaction/transaction-attachme
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { STORAGE_OCR_PREFIX } from '@utils/constants';
 import { convertPDFToImage } from '@utils/documents';
-import { BadRequestError, ConflictError, FeatureDisabledError, InternalServerError, NotFoundError } from '@utils/errors';
+import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, InternalServerError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { fromMimetypeToExtension } from '@utils/mimetype';
 import {
@@ -37,13 +37,13 @@ const MAX_LLM_RESPONSE_LENGTH = 1024;
 /**
  * What the vision model must return for a receipt. `additionalProperties: false` keeps it inside
  * OpenAI's strict structured-output rules; the controller validates the same shape with
- * `transactionOCRModelOutputSchema`, which is stricter still (currency code, date, length).
+ * `transactionOCRModelOutputSchema`, which also checks the date and length, and drops a currency that is not a code.
  */
 const RECEIPT_RESPONSE_SCHEMA = jsonSchema({
   additionalProperties: false,
   properties: {
     settlementAmount: { type: 'number' },
-    settlementCurrency: { type: 'string' },
+    settlementCurrency: { description: 'The ISO 4217 code of the currency of the amount, such as EUR or USD. Empty when the receipt does not show which currency it is.', type: 'string' },
     transactionDate: { type: 'string' },
     transactionMerchantName: { type: 'string' },
   },
@@ -60,6 +60,7 @@ export async function confirmTransactionOCRImportAndCreateTransaction(req: Reque
       categoryIds,
       description,
       exchangeRate,
+      notes,
       originalAmount,
       originalCurrencyId,
       settlementAmount,
@@ -81,7 +82,7 @@ export async function confirmTransactionOCRImportAndCreateTransaction(req: Reque
     return;
   }
   if (transactionOCRImport.status !== TransactionOCRImportStatus.STARTED) {
-    next(new ConflictError('Transaction OCR import has already been processed'));
+    next(new ConflictError('Transaction OCR import has already been processed', processedCode(transactionOCRImport)));
     return;
   }
 
@@ -126,6 +127,7 @@ export async function confirmTransactionOCRImportAndCreateTransaction(req: Reque
       // The user reviewed and confirmed the scanned values.
       enteredByHand: true,
       exchangeRate,
+      notes,
       originalAmount,
       originalCurrencyId,
       settlementAmount,
@@ -323,7 +325,7 @@ export async function rejectTransactionOCRImport(req: Request, res: Response, ne
     return;
   }
   if (transactionOCRImport.status === TransactionOCRImportStatus.SUCCESS) {
-    next(new ConflictError('Transaction OCR import has already been confirmed'));
+    next(new ConflictError('Transaction OCR import has already been confirmed', processedCode(transactionOCRImport)));
     return;
   }
   if (transactionOCRImport.status === TransactionOCRImportStatus.FAILED) {
@@ -351,7 +353,7 @@ export async function rejectTransactionOCRImport(req: Request, res: Response, ne
       { refresh: true },
     );
     if (current?.status === TransactionOCRImportStatus.SUCCESS) {
-      next(new ConflictError('Transaction OCR import has already been confirmed'));
+      next(new ConflictError('Transaction OCR import has already been confirmed', processedCode(current)));
       return;
     }
   }
@@ -364,4 +366,12 @@ export function sanitizeLlmResponse(response: null | string | undefined) {
   }
 
   return response.slice(0, MAX_LLM_RESPONSE_LENGTH);
+}
+
+/**
+ * Why a processed receipt can't be processed again. It counts as confirmed only once its transaction
+ * is stored: until then the confirm that claimed it may still fail and release it.
+ */
+function processedCode(receipt: TransactionOCRImport) {
+  return receipt.status === TransactionOCRImportStatus.SUCCESS && receipt.transactionKey ? ERROR_CODE.RECEIPT_ALREADY_CONFIRMED : ERROR_CODE.CONFLICT;
 }

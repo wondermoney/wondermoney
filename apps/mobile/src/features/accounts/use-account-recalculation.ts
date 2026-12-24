@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
-import { isManualTransactionAffectedQuery } from '@/features/transactions/use-create-manual-transaction'
+import { refreshAfterTransactionChange } from '@/features/transactions/transaction-changes'
 
 import {
   type AccountRecalculationResult,
@@ -68,7 +68,7 @@ export function useAccountRecalculation(options: UseAccountRecalculationOptions 
         })
         if (operation && isTerminalOperationStatus(operation.status)) {
           const result = operation.status === 'succeeded' ? readAccountRecalculationResult(operation.progress) : null
-          void queryClient.invalidateQueries({ predicate: (query) => isManualTransactionAffectedQuery(query.queryKey, runtime.epochId) })
+          refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
           setState(result ? { phase: 'done', result } : { phase: 'error', reason: 'failed' })
           return
         }

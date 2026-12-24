@@ -2,6 +2,7 @@ import { type EntityManager, LockMode } from '@mikro-orm/core';
 import * as Sentry from '@sentry/node';
 import { type AnalyticsImportRowFailureClass, normalizePortfolioTransactionQuantity } from '@wondermoney/shared';
 
+import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -16,6 +17,8 @@ import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
 import portfolioImportParserSpecService from './portfolio-import-parser-spec.service';
+import { identifyImportRows, type ImportedTradeRow, orderSharedId } from './portfolio-import-row-identity';
+import { buysNeededBySale, inTradeOrder, toDate } from './portfolio-import-row-order';
 import { terminalKind, type TerminalKind } from './portfolio-import-session-state';
 import portfolioTransactionService from './portfolio-transaction.service.js';
 
@@ -73,7 +76,9 @@ class PortfolioImportFinalizeService {
       if (!session) throw new NotFoundError('Import session not found');
       if (session.status !== PortfolioImportSessionStatus.IMPORTING) throw new ConflictError('Import session cannot be finalized');
 
-      const rows = (await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey', 'importedFinancialTransactionKey'] })).sort((a, b) => compareRowsByDateThenRowNumber(a, b));
+      const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { orderBy: { rowNumber: 'asc' }, populate: ['financialAssetKey', 'importedFinancialTransactionKey'] });
+      await settleOrderRowIds(em, session, rows);
+      const queue = inTradeOrder(rows);
 
       const create = deps.createPortfolioTransaction ?? ((appuser, params, entityManager) => portfolioTransactionService.createPortfolioTransaction(appuser, params, entityManager));
       let newlyImportedRows = 0;
@@ -88,7 +93,7 @@ class PortfolioImportFinalizeService {
       // Why each row this run could not write was refused: the row itself keeps only a sentence.
       const rowFailures = new Map<PortfolioImportRow, AnalyticsImportRowFailureClass>();
 
-      for (const row of rows) {
+      for (let row = queue.shift(); row; row = queue.shift()) {
       if (row.status === PortfolioImportRowStatus.IMPORTED) {
         continue;
       }
@@ -204,6 +209,11 @@ class PortfolioImportFinalizeService {
           recoveredImportErrors.push(error instanceof Error ? error.message : 'Post-insert import maintenance failed');
           if (!earliestNewlyImportedDate || created.transactionDate && created.transactionDate < earliestNewlyImportedDate) earliestNewlyImportedDate = created.transactionDate;
         } else {
+          const buysAhead = await buysNeededBySale(em, session, row, queue);
+          if (buysAhead.length > 0) {
+            queue.splice(0, queue.length, ...buysAhead, row, ...queue.filter((pending) => !buysAhead.includes(pending)));
+            continue;
+          }
           row.status = PortfolioImportRowStatus.FAILED;
           row.failureReason = error instanceof Error ? error.message : 'Import failed';
           rowFailures.set(row, importRowFailureClass(error));
@@ -339,14 +349,6 @@ class PortfolioImportFinalizeService {
   }
 }
 
-function compareRowsByDateThenRowNumber(a: PortfolioImportRow, b: PortfolioImportRow) {
-  const aTime = toDate(a.normalizedJson?.['date'])?.getTime() ?? 0;
-  const bTime = toDate(b.normalizedJson?.['date'])?.getTime() ?? 0;
-  const dateDiff = aTime - bTime;
-  if (dateDiff !== 0) return dateDiff;
-  return a.rowNumber - b.rowNumber;
-}
-
 function createdDate(transaction: FinancialTransaction) {
   return transaction.transactionDate ?? new Date(0);
 }
@@ -407,6 +409,34 @@ function summarizeRows(rows: PortfolioImportRow[]) {
 }
 
 /**
+ * Settles again which id each row with an order id is stored under. The preview did,
+ * but another import may have stored some of the order's trades since, from a file in another order.
+ */
+async function settleOrderRowIds(em: EntityManager, session: PortfolioImportSession, rows: PortfolioImportRow[]): Promise<void> {
+  const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
+  const byOrder = new Map<string, (ImportedTradeRow & { row: PortfolioImportRow })[]>();
+  for (const row of rows) {
+    const normalized = row.normalizedJson;
+    const sharedId = row.internalTransactionId && normalized ? orderSharedId(normalized, context) : undefined;
+    if (!sharedId || !normalized) continue;
+    const order = byOrder.get(sharedId) ?? [];
+    byOrder.set(sharedId, order);
+    order.push({ normalized, raw: row.rawJson, row, sharedId });
+  }
+  const trades = [...byOrder.values()].filter((order) => order.some(({ row }) => row.status === PortfolioImportRowStatus.READY)).flat();
+  if (trades.length === 0) return;
+  // Held until the import commits, so two imports of one order cannot both find it missing.
+  await em.getConnection().execute('SELECT pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.PORTFOLIO_TRADES, session.portfolioKey.portfolioKey], 'run', em.getTransactionContext());
+  const identities = await identifyImportRows(em, trades, context);
+  for (const [index, { normalized, row }] of trades.entries()) {
+    const identity = identities[index];
+    if (!identity || identity.repeatsEarlierRow || row.status !== PortfolioImportRowStatus.READY || row.internalTransactionId === identity.internalTransactionId) continue;
+    row.internalTransactionId = identity.internalTransactionId;
+    row.normalizedJson = { ...normalized, internalTransactionId: identity.internalTransactionId };
+  }
+}
+
+/**
  * Fetches the stock splits of every asset an importing session's ready rows trade, once each and
  * outside any transaction. A failed fetch is logged and the rows import without it, as a trade
  * recorded by hand does.
@@ -425,27 +455,6 @@ async function syncImportAssetStockSplits(importSessionId: number): Promise<void
   for (const asset of assets.values()) {
     await portfolioTransactionService.syncStockSplitsForTradeAsset(asset);
   }
-}
-
-function toDate(value: unknown): Date | undefined {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? undefined : value;
-  }
-  if (typeof value !== 'string') return undefined;
-  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (isoDate) {
-    const [_, year, month, day] = isoDate;
-    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-    return date.toISOString().slice(0, 10) === value ? date : undefined;
-  }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
-    const ymd = parsed.toISOString().slice(0, 10);
-    const inputYmd = value.slice(0, 10);
-    if (ymd !== inputYmd) return undefined;
-  }
-  return parsed;
 }
 
 export default new PortfolioImportFinalizeService();

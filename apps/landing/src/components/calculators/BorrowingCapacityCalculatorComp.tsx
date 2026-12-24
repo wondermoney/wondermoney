@@ -97,6 +97,7 @@ function BorrowingCapacityCalculatorContent() {
       onChange={edit(id)}
       min={props.min ?? 0}
       max={props.max}
+      kind={props.prefix ? "amount" : "decimal"}
       step={props.step}
       prefix={props.prefix}
       suffix={props.suffix}

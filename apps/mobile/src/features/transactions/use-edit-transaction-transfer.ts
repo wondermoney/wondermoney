@@ -1,21 +1,11 @@
-import type { QueryKey } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
+import { refreshAfterTransactionChange } from './transaction-changes'
 import { createEditTransactionAmountEndpoint, freezeTransferEdit, type TransferEditDraft } from './transactions-contract'
-import { isTransactionRowsAffectedQuery } from './use-create-manual-transaction'
-
-/**
- * Re-typing a transaction changes the lists, home cash flow, budgets and reports
- * that exclude transfers. It does not move a linked goal balance.
- */
-export const isTransferEditAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
-  isTransactionRowsAffectedQuery(queryKey, epochId)
-  || (queryKey[0] === 'reports' && queryKey[1] === epochId)
-)
 
 /** Marks a transaction as a transfer (optionally with where it went), or back as not one. */
 export function useEditTransactionTransfer() {
@@ -32,9 +22,7 @@ export function useEditTransactionTransfer() {
       try {
         return await runtime.apiClient.write(createEditTransactionAmountEndpoint(frozen.transactionId), {
           body: frozen.payload,
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'type') },
         })
       } finally {
         inFlight.current = false

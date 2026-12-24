@@ -203,6 +203,16 @@ describe('portfolio csv parse preview service', () => {
     expect(result).toBeDefined();
   });
 
+  it('counts an internalTransactionId the file repeats once, as the import stores it once', async () => {
+    const session = buildSession();
+    em.findOne.mockImplementation((entity: { name?: string }) => (entity.name === 'PortfolioImportSession' ? session : null));
+    const row = { assetSymbol: 'VWCE', date: '2026-06-18', internalTransactionId: 'same-1', quantity: 2, settlementCurrencyId: 1, transactionTypeId: 1, unitPrice: 120 };
+
+    const result = await new PortfolioCsvParsePreviewService().parseImportSession({ importSessionId: 456 }, buildDeps({ getObjectText: vi.fn().mockResolvedValue('header'), parseCsvRows: vi.fn().mockResolvedValue([row, row]) }));
+
+    expect(result).toMatchObject({ duplicateRows: 1, readyRows: 1 });
+  });
+
   it('marks mixed invalid rows as partial', async () => {
     const session = buildSession();
     em.findOne.mockResolvedValueOnce(session);

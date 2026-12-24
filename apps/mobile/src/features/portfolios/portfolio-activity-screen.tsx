@@ -1,4 +1,5 @@
 import { numberToPlainDecimal } from '@wondermoney/shared/decimal'
+import { tradeDisplayDate } from '@wondermoney/shared/trade-date'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -17,7 +18,6 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text as UiText } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
-import { formatTransactionDate, isDateOnlyTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput, toWireDecimalInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -27,6 +27,7 @@ import { activeRowFilterCount, NO_ROW_FILTERS, PortfolioActivityToolbar, type Po
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { type Palette, PortfolioFailure, PortfolioLoading, ScreenAction } from './portfolio-screen-parts'
 import type { PortfolioActivityFilters, PortfolioTransactionEditDraft } from './portfolios-contract'
+import { formatTradeDate, tradeCalendarDay } from './trade-date'
 import { classifyDeletePortfolioTransactionFailure, type DeletePortfolioTransactionFailure } from './use-delete-portfolio-transaction'
 import { classifyEditPortfolioTransactionFailure, type EditPortfolioTransactionFailure } from './use-edit-portfolio-transaction'
 
@@ -41,9 +42,7 @@ export { activityCalendarFilters } from './portfolio-activity-toolbar'
 
 export function formatPortfolioActivityTimestamp(value: string | null, locale: string, unavailable: string): string {
   if (value === null) return unavailable
-  return isDateOnlyTransactionDate(value)
-    ? formatTransactionDate(value, locale)
-    : formatTransactionDate(value, locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatTradeDate(value, locale, { withTime: true })
 }
 
 export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, rowFilters = NO_ROW_FILTERS, onRowFiltersChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
@@ -138,7 +137,7 @@ function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
   const groups = new Map<number, { key: number; title: string; rows: PortfolioActivityRow[] }>()
   const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
   for (const row of rows) {
-    const date = row.timestamp ? transactionDisplayDate(row.timestamp) : null
+    const date = row.timestamp ? tradeDisplayDate(row.timestamp) : null
     const hasDate = date !== null && Number.isFinite(date.getTime())
     const key = hasDate ? date.getFullYear() * 12 + date.getMonth() : -Infinity
     let group = groups.get(key)
@@ -200,7 +199,7 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
     if (!canEdit) return
     setQuantityDraft(row.quantity !== null ? formatNumberInput(row.quantity, locale) : '')
     setUnitPriceDraft(row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : '')
-    setDateDraft(row.timestamp !== null ? row.timestamp.slice(0, 10) : '')
+    setDateDraft(row.timestamp !== null ? tradeCalendarDay(row.timestamp) : '')
     setNotesDraft(row.notes ?? '')
     setEditFailure(null)
     setEditing(true)
@@ -221,7 +220,7 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
 
   const saveEdit = () => {
     if (!canEdit || saving || quantityInvalid || unitPriceInvalid) return
-    const originalDate = row.timestamp !== null ? row.timestamp.slice(0, 10) : ''
+    const originalDate = row.timestamp !== null ? tradeCalendarDay(row.timestamp) : ''
     setSaving(true)
     setEditFailure(null)
     void onEdit!(row.transactionKey!, {
@@ -235,7 +234,7 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
       .finally(() => setSaving(false))
   }
 
-  const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : formatTransactionDate(row.timestamp, locale)
+  const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : formatTradeDate(row.timestamp, locale)
   const title = row.cashCurrency ?? row.ticker ?? identity
   // Edit and delete sit behind the row's "…", as on the account ledger.
   const menu = [

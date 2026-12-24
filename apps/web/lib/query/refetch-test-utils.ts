@@ -4,6 +4,7 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 
+import { installmentPlanKeys } from "@/lib/api/installment-plans/keys";
 import { loanKeys } from "@/lib/api/loan/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
@@ -102,6 +103,7 @@ export const SCREENS = {
   cardStatementDetail: ["credit-card-statements", "7", "detail", "2026-11-25"],
   // Home's credit cards, the household's (`useCreditCardSummaries` with no member).
   cardSummaries: ["credit-card-summaries", null],
+  installmentPlans: installmentPlanKeys.list(7),
 } as const satisfies Record<string, QueryKey>;
 
 export type Screen = keyof typeof SCREENS;
@@ -152,6 +154,7 @@ export const ACCOUNT_SCREENS: Screen[] = [
   "account",
   "accounts",
   "categories",
+  "installmentPlans",
   ...RECURRING_SCREENS,
   ...SPENDING_SCREENS,
 ];

@@ -90,6 +90,7 @@ function AllowanceCalculator({ kind }: { kind: AllowanceKind }) {
           value={input.grossMonthly}
           onChange={(value) => update("grossMonthly", value)}
           min={0}
+          kind="amount"
           max={PAYROLL_LIMITS.grossMonthly}
           prefix="€"
           helpText={t(a("help.gross"))}

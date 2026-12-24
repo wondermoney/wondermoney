@@ -389,8 +389,9 @@ export async function getBudgetForecast(req: Request, res: Response, next: NextF
 
 /**
  * Suggested monthly limits from the household's own spending, per budget category. The window is
- * the `months` complete months before the requested month; a category with too little history is
- * returned flagged rather than suggested.
+ * the last `months` complete months before the requested month, which for a month ahead end where
+ * the running month starts; a category with too little history is returned flagged rather than
+ * suggested.
  */
 export async function getBudgets(_req: Request, res: Response) {
   const budgets = await DI.em.find(
@@ -536,6 +537,8 @@ export async function getBudgetSuggestions(req: Request, res: Response, next: Ne
   if (!budget) {
     next(new NotFoundError('Budget not found')); return;
   }
+  // A month of next year may not have its rows yet, and the suggestions are for its categories.
+  await extendBudgetIntoYear(budgetKey, tenant.tenantKey, year);
   // The budget's own accounts when it has any; the service falls back to every visible account.
   const templates = await DI.em.find(
     BudgetTemplateCategory,

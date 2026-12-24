@@ -107,6 +107,44 @@ describe('budget child-category editor', () => {
     expect(view.getByLabelText('Amount per occurrence').props.value).toBe('105')
   })
 
+  const suggestion = { average: 100, categoryKey: child.id, categoryName: child.name, hasEnoughData: true, median: 100, monthsWithData: 3, suggested: 105 }
+  const childWith = (recurrence: string | null) => mapBudget({ ...budgetFixture, categories: [budgetFixture.categories[0], { ...childRow, category_recurrency: recurrence as typeof childRow.category_recurrency }] }, fixtureT).categories[0].children[0]
+
+  it.each([
+    ['ANNUALLY', 1260, '€1,260.00 a year (€105.00 a month)'],
+    ['BI_ANNUALLY', 630, '€630.00 twice a year (€105.00 a month)'],
+    ['QUARTERLY', 315, '€315.00 a quarter (€105.00 a month)'],
+    ['MONTHLY_14', 90, '€90.00, 14 times a year (€105.00 a month)'],
+  ])('offers and saves a monthly suggestion as the same yearly total for %s', async (recurrency, amount, offered) => {
+    const save = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({ child: childWith(recurrency), onSave: save, suggestion })
+
+    expect(view.getByText(`Suggested from your spending: ${offered}`)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Apply' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Save category budget' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ amount, recurrency, applyToFollowingMonths: false }))
+  })
+
+  it('changes the suggestion on offer with the recurrence and leaves the typed amount alone', async () => {
+    const { view } = await renderEditor({ suggestion })
+    expect(view.getByText('Suggested from your spending: €105.00')).toBeOnTheScreen()
+    await fireEvent.changeText(view.getByLabelText('Amount per occurrence'), '250')
+    await fireEvent.press(view.getByRole('radio', { name: 'Yearly' }))
+
+    expect(view.getByText('Suggested from your spending: €1,260.00 a year (€105.00 a month)')).toBeOnTheScreen()
+    expect(view.getByLabelText('Amount per occurrence').props.value).toBe('250')
+  })
+
+  it('waits for a recurrence before a suggestion can be applied to a category without one', async () => {
+    const { view } = await renderEditor({ child: childWith(null), suggestion })
+    expect(view.getByText('Suggested from your spending: €105.00 a month')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Apply' }).props.accessibilityState.disabled).toBe(true)
+
+    await fireEvent.press(view.getByRole('radio', { name: 'Yearly' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Apply' }))
+    expect(view.getByLabelText('Amount per occurrence').props.value).toBe('1260')
+  })
+
   it('says when there is not enough history for a suggestion', async () => {
     const { view } = await renderEditor({ suggestion: { average: 100, categoryKey: child.id, categoryName: child.name, hasEnoughData: false, median: 100, monthsWithData: 1, suggested: null } })
 

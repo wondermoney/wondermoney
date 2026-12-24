@@ -8,6 +8,7 @@ import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNoti
 import type { HoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 export function HoldingPositionMetrics({
@@ -32,6 +33,10 @@ export function HoldingPositionMetrics({
   // Needs the active locale, so it lives inside the component.
   const formatMaybeCurrency = (value: number | null, currency: string) =>
     value === null ? "—" : formatCurrency(value, currency);
+  const formatMaybePrice = (value: number | null, currency: string) =>
+    value === null
+      ? "—"
+      : formatCurrency(value, currency, unitPriceDigits(value, currency));
   const isCash = summary.type.toLowerCase() === "cash";
   const isSavingsCertificate =
     summary.type.toLowerCase() === "savings certificate";
@@ -77,11 +82,11 @@ export function HoldingPositionMetrics({
           },
           {
             label: t("average-cost"),
-            value: formatMaybeCurrency(summary.averageCost, summary.currency),
+            value: formatMaybePrice(summary.averageCost, summary.currency),
           },
           {
             label: t("price"),
-            value: formatMaybeCurrency(summary.currentPrice, summary.currency),
+            value: formatMaybePrice(summary.currentPrice, summary.currency),
             helper:
               summary.currentPrice === null
                 ? summary.symbolUnrecognised

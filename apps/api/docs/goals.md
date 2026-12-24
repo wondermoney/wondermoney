@@ -137,6 +137,24 @@ Non-money/audit types:
 - Archiving requires a zero available balance.
 - Source/destination/budget metadata for goal moves is not accepted in V1, because reciprocal envelope accounting is not implemented yet.
 
+### What a debt goal still owes
+
+`remainingGoalDebt` (`goal-summary.service.ts`) is the one rule, read by the summary, the payoff projection and the strategy comparison: the entered `currentBalance`, less the goal's spending that it does not include, less the money still reserved, never below zero.
+
+- `currentBalanceEnteredAt` is when the balance was entered. A funding made by then is in the balance for good, whatever date the bank gives the payment later. This is decided per funding, since one payment can be funded before and after. A funding made afterwards goes by the payment's date when it is linked. If the balance includes it then, `inBalanceWhenSpent` keeps it included, in later balances too; otherwise its present date keeps deciding:
+- `currentBalanceIncludesUntil` is the end of the last day whose payments the balance already includes, with the UTC offset of whoever entered it. It is written with every `currentBalance`; a payment of that day or before is in the balance, whenever it was imported or linked. A bank row with only a date is compared by its date, a row with a time by its instant.
+- The first balance of a goal that has paid nothing includes nothing of the day it is entered, so the day before is stored. Every later one stores the day itself.
+- The day is the one in the request's `timezone`, else UTC.
+- Without these two (goals from before it was recorded), the larger of the lowered balance and all spending counts as paid. Without a balance, the target amount and all spending are used.
+- Unlinked fundings do not count. A payment counts for no more than its present amount less its refunds, shared among the goals that funded it, and is compared in the goal's currency. One that is deleted or expired counts nothing; a hidden one counts.
+
+- It is worked out for the whole household (`loadGoalSpending`), payments on accounts the member asking cannot see included, so every member reads one figure. Only totals of it leave the API.
+- An export leaves some payments out (deleted, or on an account the member cannot see). For those the goal's activity carries `countedAmount`, what still counts, and `inBalanceWhenSpent`, and a restore reads the figures from them.
+
+### What a deadline needs each month
+
+`requiredMonthlyContribution` for a goal with a target date and no monthly target is what was missing when the month began, over the months left. `monthlyShortfall` compares it with this month's contributions less what was moved out. On a debt goal, this month's spending is put back when it lowered the debt, or when a balance entered since includes it. It is not when it changed nothing: the payment was deleted or refunded, or the balance already included it (`inBalanceWhenSpent`). Such spending is taken off this month's contributions too, so in the deadline's own month the shortfall is exactly what is still owed.
+
 ## Concurrency and locking
 
 Balance-affecting operations run inside `EntityManager.transactional(...)` and use `LockMode.PESSIMISTIC_WRITE` on relevant rows:

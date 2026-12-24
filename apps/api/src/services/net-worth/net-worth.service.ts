@@ -1,4 +1,5 @@
 import { MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
@@ -21,6 +22,7 @@ import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualA
 import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortfolioLink } from '@service/portfolio/portfolio-account-link';
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
+import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, Money, subtractMoney, sumMoney } from '@utils/money';
@@ -243,16 +245,19 @@ export class NetWorthService {
    * `startAtFirstItem` drops the points before the first account, portfolio, manual asset or loan
    * counted existed: before it every subtotal is a trivially complete zero, so a long range would
    * open on months of a net worth of nothing.
+   *
+   * With `timeZone`, the points are days of the viewer's calendar: today and `toDate` (an instant)
+   * are read in it, and a point closes on the last of its day there. Without it every day is a UTC day.
    */
-  async getNetWorthHistory(appuser: Appuser, options?: NetWorthOptions & { granularity?: NetWorthHistoryGranularity; months?: number; startAtFirstItem?: boolean; toDate?: Date }): Promise<NetWorthHistorySummary> {
+  async getNetWorthHistory(appuser: Appuser, options?: NetWorthOptions & { granularity?: NetWorthHistoryGranularity; months?: number; startAtFirstItem?: boolean; timeZone?: string; toDate?: Date }): Promise<NetWorthHistorySummary> {
     const currencyCode = await this.resolveCurrencyCode(appuser);
     const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
     if (!appuserTenant) throw new Error("User doesn't have AppuserTenant");
     const months = clampHistoryMonths(options?.months);
-    const now = new Date();
-    const toDate = resolveHistoryToDate(options?.toDate, now);
+    const calendar = historyCalendar(options?.timeZone);
+    const today = calendar.dayOfInstant(new Date());
+    const toDate = resolveHistoryToDate(options?.toDate && calendar.dayOfInstant(options.toDate), today);
     const basePoints = buildMonthlyHistoryPointDates(months, toDate);
-    const today = startOfUtcDay(now);
 
     const [allAccounts, allPortfolios, allManualAssets, allLoans] = await Promise.all([
       DI.em.find(Account, { deletedAt: undefined, tenantKey: appuserTenant.tenantKey }, { populate: ACCOUNT_BALANCE_POPULATE }),
@@ -268,14 +273,15 @@ export class NetWorthService {
 
     const allPointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });
     // With nothing tracked at all, only the last point is left.
-    const firstPoint = options?.startAtFirstItem ? startOfUtcDay(firstTrackedDate({ accounts, loans, manualAssets, portfolios }) ?? toDate) : undefined;
-    const pointDates = firstPoint ? allPointDates.filter((pointDate) => pointDate.getTime() >= firstPoint.getTime()) : allPointDates;
+    const firstPoint = options?.startAtFirstItem ? startOfUtcDay(firstTrackedDate({ accounts, loans, manualAssets, portfolios }, calendar) ?? toDate) : undefined;
+    // What was added this evening west of UTC is dated tomorrow in UTC, and counts today all the same.
+    const pointDates = firstPoint ? allPointDates.filter((pointDate) => pointDate.getTime() >= firstPoint.getTime() || (options?.timeZone !== undefined && isCurrentHistoryPoint(pointDate, today))) : allPointDates;
 
     const historicalPoints = pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today));
     const throughDate = endOfHistoryDay(historicalPoints.at(-1) ?? toDate);
     const historicalLoans = loans.filter((loan) => loan.openingBalanceDate <= throughDate);
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
-      prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates),
+      prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates, calendar),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
       // last one (`countsAt`), which can fall after the window.
@@ -288,7 +294,7 @@ export class NetWorthService {
     const ratesFrom = minDate([pointDates[0] ?? toDate, ...snapshots.map((snapshot) => new Date(`${snapshot.date}T00:00:00.000Z`))]);
     const pairs = [...historyRatePairs(accounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode), ...loanRatePairs(historicalLoans, currencyCode)];
     const rates = await loadRateTable(DI.em, pairs, { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
-    const toViewer = historyBalanceConverter(currencyCode, rates);
+    const toViewer = historyBalanceConverter(currencyCode, rates, calendar);
 
     // Today's point is the figure Home shows: `getNetWorth` values portfolios live, while
     // snapshots lag (yesterday's misses today's trades). Earlier points stay on snapshots.
@@ -298,12 +304,12 @@ export class NetWorthService {
 
     const pointSummaries = await Promise.all(pointDates.map(async (pointDate) => {
       const isCurrentPoint = isCurrentHistoryPoint(pointDate, today);
-      const [accountsTotal, accountsComplete] = await calculateAccountsHistoryTotal(accounts, toViewer, appuserTenant.tenantKey, pointDate, isCurrentPoint, prefetchedBalances, (account, value) => Money.toNumber(selection.part(account, Money.of(value, currencyCode))));
+      const [accountsTotal, accountsComplete] = await calculateAccountsHistoryTotal(relevantAccountsAt(accounts, pointDate, calendar), toViewer, appuserTenant.tenantKey, pointDate, isCurrentPoint, prefetchedBalances, (account, value) => Money.toNumber(selection.part(account, Money.of(value, currencyCode))));
       if (isCurrentPoint && currentSummary) {
         return currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountsComplete);
       }
       // Counted against the household's accounts, as `getNetWorth` does: a portfolio inside one is in its holders' parts.
-      const [portfoliosTotal, portfoliosComplete] = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountsCountedAt(allAccounts, pointDate));
+      const [portfoliosTotal, portfoliosComplete] = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountsCountedAt(allAccounts, pointDate, calendar));
       const [manualAssetsTotal, manualAssetsComplete] = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
       const [loansTotal, loansComplete] = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
       const complete = accountsComplete && portfoliosComplete && manualAssetsComplete && loansComplete;
@@ -580,18 +586,17 @@ function buildNetWorthSummary(input: {
 }
 
 /** The accounts a history point counts: those that existed by its day. */
-function accountsCountedAt(accounts: Account[], pointDate: Date): Set<number> {
-  return new Set(relevantAccountsAt(accounts, pointDate).map((account) => account.accountKey));
+function accountsCountedAt(accounts: Account[], pointDate: Date, calendar: HistoryCalendar): Set<number> {
+  return new Set(relevantAccountsAt(accounts, pointDate, calendar).map((account) => account.accountKey));
 }
 
 /**
- * The accounts' total at one point. Each account counts at its newest balance-carrying row on or
- * before the point; an account with no such row counts at its opening balance, once the point
+ * The total at one point of the accounts that count at it. Each counts at its newest
+ * balance-carrying row on or before the point; an account with no such row counts at its opening balance, once the point
  * reaches the date it was recorded. An account with neither, or whose opening balance cannot be
  * converted to the viewer's currency at the point's rate, leaves the point incomplete.
  */
-async function calculateAccountsHistoryTotal(accounts: Account[], toViewer: HistoryBalanceConverter, tenantKey: AppuserTenant['tenantKey'], pointDate: Date, isCurrentPoint: boolean, prefetched?: Map<number, Map<number, number>>, partOf: (account: Account, value: number) => number = (_account, value) => value): Promise<[null | number, boolean]> {
-  const relevantAccounts = relevantAccountsAt(accounts, pointDate);
+async function calculateAccountsHistoryTotal(relevantAccounts: Account[], toViewer: HistoryBalanceConverter, tenantKey: AppuserTenant['tenantKey'], pointDate: Date, isCurrentPoint: boolean, prefetched?: Map<number, Map<number, number>>, partOf: (account: Account, value: number) => number = (_account, value) => value): Promise<[null | number, boolean]> {
   if (relevantAccounts.length === 0) return [0, true];
 
   // Every balance is converted to the viewer's currency before it is added; one that cannot be
@@ -703,9 +708,9 @@ function clamp(value: number, min: number, max: number) { return Math.min(max, M
 function endOfUtcMonth(date: Date) { return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)); }
 
 /** When the first of these began to count in the history: an account or portfolio from when it was added, a manual asset from its first valuation, a loan from its opening. */
-function firstTrackedDate(items: { accounts: Account[]; loans: Loan[]; manualAssets: LoadedManualAsset[]; portfolios: Portfolio[] }): Date | undefined {
+function firstTrackedDate(items: { accounts: Account[]; loans: Loan[]; manualAssets: LoadedManualAsset[]; portfolios: Portfolio[] }, calendar: HistoryCalendar): Date | undefined {
   const dates = [
-    ...items.accounts.map((account) => account.createdAt),
+    ...items.accounts.map((account) => calendar.dayOfRecord(account.createdAt)),
     ...items.portfolios.map((portfolio) => portfolio.createdAt),
     ...items.manualAssets.flatMap((loaded) => loaded.valuations.map((valuation) => new Date(valuation.valuationDate))),
     ...items.loans.map((loan) => loan.openingBalanceDate),
@@ -713,9 +718,21 @@ function firstTrackedDate(items: { accounts: Account[]; loans: Loan[]; manualAss
   return dates.length === 0 ? undefined : minDate(dates);
 }
 
+/**
+ * Whose days the history's points are. A day is written as its UTC midnight whichever calendar it
+ * belongs to, so the points stay plain dates.
+ */
+interface HistoryCalendar {
+  /** The first instant after the day. */
+  closeOf(day: Date): Date;
+  dayOfInstant(instant: Date): Date;
+  /** The day of a stored date, which at exactly UTC midnight is a date with no time (`transaction-date-range.ts`). */
+  dayOfRecord(date: Date): Date;
+}
+
 function formatUtcDate(date: Date) { return date.toISOString().slice(0, 10); }
 
-function historyBalanceConverter(viewerCurrency: string, rates: RateTable): HistoryBalanceConverter {
+function historyBalanceConverter(viewerCurrency: string, rates: RateTable, calendar: HistoryCalendar): HistoryBalanceConverter {
   // The rate in force at the close of the point's day.
   const closeOf = (pointDate: Date) => new Date(nextUtcDay(pointDate).getTime() - 1);
   const convert = (amount: number, from: string | undefined, pointDate: Date): null | number => {
@@ -727,7 +744,7 @@ function historyBalanceConverter(viewerCurrency: string, rates: RateTable): Hist
   return {
     openingBalance: (account, pointDate) => {
       if (account.openingBalance == null || account.openingBalanceDate == null) return null;
-      if (pointDate.getTime() < startOfUtcDay(account.openingBalanceDate).getTime()) return null;
+      if (pointDate.getTime() < calendar.dayOfRecord(account.openingBalanceDate).getTime()) return null;
       return convert(account.openingBalance, account.currencyKey.code, pointDate);
     },
     portfolioSnapshot: (snapshot) => snapshotInViewerCurrency(snapshot, viewerCurrency, rates),
@@ -735,6 +752,16 @@ function historyBalanceConverter(viewerCurrency: string, rates: RateTable): Hist
       if (balance == null) return null;
       return convert(balance, account.accountOwnerAppuserKey?.currencyKey.code, pointDate);
     },
+  };
+}
+
+function historyCalendar(timeZone: string | undefined): HistoryCalendar {
+  if (timeZone === undefined) return { closeOf: nextUtcDay, dayOfInstant: startOfUtcDay, dayOfRecord: startOfUtcDay };
+  const midnight = (day: string) => new Date(`${day}T00:00:00.000Z`);
+  return {
+    closeOf: (day) => fromZonedTime(`${formatUtcDate(nextUtcDay(day))}T00:00:00`, timeZone),
+    dayOfInstant: (instant) => midnight(formatInTimeZone(instant, timeZone, 'yyyy-MM-dd')),
+    dayOfRecord: (date) => midnight(transactionCalendarDay(date, timeZone)),
   };
 }
 
@@ -766,7 +793,7 @@ async function loadAccountBalancesAt(accounts: Account[], tenantKey: AppuserTena
 }
 
 /**
- * Each portfolio's latest snapshot holding a value on or before each point, keyed by point time
+ * Each portfolio's latest snapshot on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
  */
 function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
@@ -782,9 +809,9 @@ async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates
     { deletedAt: undefined, portfolioKey: { $in: portfolios }, snapshotDate: { $lt: nextUtcDay(lastPoint) } },
     { orderBy: [{ snapshotDate: 'ASC' }, { portfolioSnapshotKey: 'ASC' }], populate: ['appuserCurrencyKey', 'currencyKey'] },
   );
-  // A snapshot with no value at all says nothing about the portfolio; an older one stands in.
+  // A snapshot with no value at all says the portfolio's value is unknown from that day (nothing it
+  // still holds has a price): it supersedes the older ones, so a value sold since is not carried on.
   const snapshots = rows
-    .filter((row) => row.appuserCurrencyTotalValue != null || row.totalValue != null)
     .map((row) => ({ portfolioKey: row.portfolioKey.portfolioKey, time: new Date(row.snapshotDate).getTime(), value: storedSnapshotValue(row, ownerCurrency.get(row.portfolioKey.portfolioKey)) }));
 
   // One sweep: points and snapshots both run oldest first, each point keeping the newest so far.
@@ -815,6 +842,10 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * the row the code actually wanted. It is served by `transaction_account_date_active_idx`
  * (`account_key, transaction_date DESC, transaction_key DESC` WHERE `deleted_at IS NULL`).
  *
+ * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
+ * day's bookings, which are stored at its UTC midnight: an account with one closes there instead,
+ * since every running balance from it on includes money of the next day.
+ *
  * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
  * account had no balance-carrying row at that point; the caller then falls back to its opening
  * balance.
@@ -823,47 +854,55 @@ async function prefetchAccountBalancesByPoint(
   accounts: Account[],
   tenantKey: AppuserTenant['tenantKey'],
   pointDates: Date[],
+  calendar: HistoryCalendar,
 ): Promise<Map<number, Map<number, number>>> {
   const byPoint = new Map<number, Map<number, number>>();
   for (const pointDate of pointDates) byPoint.set(pointDate.getTime(), new Map());
   if (accounts.length === 0 || pointDates.length === 0) return byPoint;
 
   const accountKeys = accounts.map((account) => account.accountKey);
-  const pointIsoDates = pointDates.map((pointDate) => nextUtcDay(pointDate).toISOString());
+  const points = pointDates.map((pointDate) => pointDate.toISOString());
+  const nextDays = pointDates.map((pointDate) => nextUtcDay(pointDate).toISOString());
+  const closes = pointDates.map((pointDate) => calendar.closeOf(pointDate).toISOString());
+  const tenant = resolveTenantKeyNumber(tenantKey);
 
   const { rows } = await sql<{ account_key: number; balance: null | number | string; point_date: Date | string }>`
     select p.point_date as point_date, a.account_key as account_key, latest.appuser_currency_balance as balance
-    from unnest(${pointIsoDates}::timestamptz[]) as p(point_date)
+    from unnest(${points}::timestamptz[], ${nextDays}::timestamptz[], ${closes}::timestamptz[]) as p(point_date, next_day, close)
     cross join unnest(${accountKeys}::int[]) as a(account_key)
+    cross join lateral (
+         select case when p.close > p.next_day and exists (
+           select 1
+           from "transaction" booking
+           where booking."account_key" = a.account_key
+             and booking."tenant_key" = ${tenant}
+             and booking."deleted_at" is null
+             and ${sql.raw(notExpiredTransactionSql('booking'))}
+             and booking."transaction_date" = p.next_day
+         ) then p.next_day else p.close end as before
+       ) closing
     left join lateral (
          select t."appuser_currency_balance"
          from "transaction" t
          where t."account_key" = a.account_key
-           and t."tenant_key" = ${resolveTenantKeyNumber(tenantKey)}
+           and t."tenant_key" = ${tenant}
            and t."deleted_at" is null
            and t."appuser_currency_balance" is not null
            and ${sql.raw(notExpiredTransactionSql('t'))}
-           and t."transaction_date" < p.point_date
+           and t."transaction_date" < closing.before
          order by t."transaction_date" desc, t."transaction_key" desc
          limit 1
        ) latest on true`.execute(sqlQuery(DI.em));
 
-  // `p.point_date` is the exclusive upper bound (next UTC day); map it back to the point.
-  const boundToPoint = new Map<number, number>();
-  for (const pointDate of pointDates) boundToPoint.set(nextUtcDay(pointDate).getTime(), pointDate.getTime());
-
   for (const row of rows) {
     if (row.balance == null) continue;
-    const boundMs = new Date(row.point_date).getTime();
-    const pointMs = boundToPoint.get(boundMs);
-    if (pointMs == null) continue;
-    byPoint.get(pointMs)?.set(row.account_key, Number(row.balance));
+    byPoint.get(new Date(row.point_date).getTime())?.set(row.account_key, Number(row.balance));
   }
   return byPoint;
 }
 
-function relevantAccountsAt(accounts: Account[], pointDate: Date): Account[] {
-  return accounts.filter((account) => pointDate.getTime() >= startOfUtcDay(account.createdAt).getTime());
+function relevantAccountsAt(accounts: Account[], pointDate: Date, calendar: HistoryCalendar): Account[] {
+  return accounts.filter((account) => pointDate.getTime() >= calendar.dayOfRecord(account.createdAt).getTime());
 }
 
 function resolveTenantKeyNumber(tenantKey: AppuserTenant['tenantKey']): number {

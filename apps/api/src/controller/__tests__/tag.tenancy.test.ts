@@ -270,6 +270,44 @@ describe('tags', () => {
     });
   });
 
+  describe('on a hidden transaction', () => {
+    async function hiddenRow() {
+      const { neighbour, owner, shared } = await households();
+      const [trip, work] = [await createTag(owner.appuser, 'Trip'), await createTag(owner.appuser, 'Work')];
+      await setTags(owner.appuser, shared.transactionKey, [trip.tagKey]).expect(200);
+      const bulk = (body: object, user = owner.appuser) => accounts.as(user).patch('/v1/account/transaction').send({ transactionIds: [shared.transactionKey], ...body });
+      await bulk({ hidden: true }).expect(200);
+      const stored = async () => (await db.em().find(TransactionTag, { transactionKey: { transactionKey: shared.transactionKey } }, { filters: false })).map((link) => link.tagKey.tagKey).sort((a, b) => a - b);
+      return { bulk, neighbour, owner, shared, stored, trip, work };
+    }
+
+    it('replaces and removes tags, and takes a tag it already has', async () => {
+      const { owner, shared, stored, trip, work } = await hiddenRow();
+
+      await setTags(owner.appuser, shared.transactionKey, [trip.tagKey]).expect(200);
+      expect(await stored()).toEqual([trip.tagKey]);
+      await setTags(owner.appuser, shared.transactionKey, [work.tagKey]).expect(200);
+      expect(await stored()).toEqual([work.tagKey]);
+      await setTags(owner.appuser, shared.transactionKey, []).expect(200);
+      expect(await stored()).toEqual([]);
+    });
+
+    it('adds and removes tags in bulk, adding one it already has as a no-op', async () => {
+      const { bulk, stored, trip, work } = await hiddenRow();
+
+      await bulk({ addTagIds: [trip.tagKey] }).expect(200);
+      expect(await stored()).toEqual([trip.tagKey]);
+      await bulk({ addTagIds: [work.tagKey], removeTagIds: [trip.tagKey] }).expect(200);
+      expect(await stored()).toEqual([work.tagKey]);
+    });
+
+    it('stays out of another household\'s reach', async () => {
+      const { neighbour, shared, stored, trip } = await hiddenRow();
+      await setTags(neighbour.appuser, shared.transactionKey, []).expect(404);
+      expect(await stored()).toEqual([trip.tagKey]);
+    });
+  });
+
   describe('filtering by tag', () => {
     async function tagged() {
       const setup = await households();

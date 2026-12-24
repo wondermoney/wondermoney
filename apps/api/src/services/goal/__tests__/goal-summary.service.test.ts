@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildGoalSummary } from '../goal-summary.service';
+import { buildGoalSummary as build, type GoalSummaryInput, remainingGoalDebt } from '../goal-summary.service';
+
+/** A month where nothing was moved out of the goal or spent from it, unless the case says so. */
+const buildGoalSummary = (input: Omit<GoalSummaryInput, 'contributedThisMonth' | 'spentThisMonth'> & Partial<GoalSummaryInput>) =>
+  build({ contributedThisMonth: input.assignedThisMonth, spentThisMonth: 0, ...input });
 
 describe('buildGoalSummary', () => {
   it('counts deadline months in UTC when the host is west of UTC', () => {
@@ -25,7 +29,7 @@ describe('buildGoalSummary', () => {
   it('derives required contribution from target date and marks behind when assigned is short', () => {
     const result = buildGoalSummary({
       assignedThisMonth: 100,
-      availableAmount: 250,
+      availableAmount: 350,
       now: new Date('2024-01-15T00:00:00.000Z'),
       paused: false,
       spentAmount: 0,
@@ -37,11 +41,11 @@ describe('buildGoalSummary', () => {
       result
     ).toEqual({
       assignedThisMonth: 100,
-      availableAmount: 250,
-      fundedHistorically: 250,
+      availableAmount: 350,
+      fundedHistorically: 350,
       monthlyShortfall: 150,
-      progressPercentage: 25,
-      remainingToTarget: 750,
+      progressPercentage: 35,
+      remainingToTarget: 650,
       requiredMonthlyContribution: 250,
       spentAmount: 0,
       status: 'behind',
@@ -234,5 +238,106 @@ describe('buildGoalSummary', () => {
         targetAmount: 1000,
       }).progressPercentage,
     ).toBe(100);
+  });
+});
+
+describe('the amount a deadline needs this month', () => {
+  const now = new Date('2026-12-10T00:00:00Z');
+  const due = (targetDate: string) => ({ now, paused: false, spentAmount: 0, targetAmount: 1000, targetDate: new Date(targetDate) });
+
+  it.each([
+    { assigned: 0, shortfall: 1000, status: 'behind' },
+    { assigned: 250, shortfall: 750, status: 'behind' },
+    { assigned: 500, shortfall: 500, status: 'behind' },
+    { assigned: 1000, shortfall: 0, status: 'funded' },
+  ])('counts $assigned assigned toward 1000 due this month once', ({ assigned, shortfall, status }) => {
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: assigned, availableAmount: assigned }))
+      .toMatchObject({ monthlyShortfall: shortfall, requiredMonthlyContribution: 1000, status });
+  });
+
+  it('stays the same through the month as money is assigned', () => {
+    // 200 was there when the month began: 800 to go over four months.
+    for (const [assigned, shortfall, status] of [[0, 200, 'behind'], [150, 50, 'behind'], [200, 0, 'on_track'], [300, 0, 'on_track']] as const) {
+      expect(buildGoalSummary({ ...due('2027-04-30'), assignedThisMonth: assigned, availableAmount: 200 + assigned }))
+        .toMatchObject({ monthlyShortfall: shortfall, requiredMonthlyContribution: 200, status });
+    }
+  });
+
+  it('is met by the amount shown, when the months do not divide it evenly', () => {
+    expect(buildGoalSummary({ ...due('2027-03-31'), assignedThisMonth: 333.33, availableAmount: 333.33 }))
+      .toMatchObject({ monthlyShortfall: 0, requiredMonthlyContribution: 333.33, status: 'on_track' });
+  });
+
+  it('does not count money moved back out as contributed', () => {
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: 500, availableAmount: 200, contributedThisMonth: 200 }))
+      .toMatchObject({ monthlyShortfall: 800, requiredMonthlyContribution: 1000, status: 'behind' });
+  });
+
+  it('is not lowered by spending what was assigned this month from a savings goal', () => {
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: 500, availableAmount: 200, spentAmount: 300, spentThisMonth: 300 }))
+      .toMatchObject({ monthlyShortfall: 500, progressPercentage: 20, requiredMonthlyContribution: 1000, status: 'behind' });
+  });
+
+  it('leaves a monthly target the person set as it is', () => {
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: 100, availableAmount: 100, monthlyContributionTarget: 300 }))
+      .toMatchObject({ monthlyShortfall: 200, requiredMonthlyContribution: 300, status: 'behind' });
+  });
+
+  it('counts a debt goal once too, before and after the money pays the debt', () => {
+    const debt = { currentBalance: 1000, currentBalanceIncludesUntil: '2026-12-01T23:59:59.999+00:00' };
+    const expected = { monthlyShortfall: 500, remainingToTarget: 500, requiredMonthlyContribution: 1000, status: 'behind' };
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: 500, availableAmount: 500, debt: { ...debt, spending: [] }, isDebt: true })).toMatchObject(expected);
+    expect(buildGoalSummary({ ...due('2026-12-31'), assignedThisMonth: 500, availableAmount: 0, debt: { ...debt, spending: [{ amount: 500, date: new Date('2026-12-05'), inBalanceWhenSpent: false, spent: 500, spentAt: new Date('2026-12-05') }] }, isDebt: true, spentAmount: 500, spentThisMonth: 500 })).toMatchObject(expected);
+  });
+});
+
+describe('remainingGoalDebt', () => {
+  const debt = { availableAmount: 0, currentBalance: 1000, currentBalanceEnteredAt: null, currentBalanceIncludesUntil: '2026-12-05T23:59:59.999+00:00', originalAmount: 1000 };
+  const paid = (day: string, amount = 400) => ({ amount, date: new Date(day), inBalanceWhenSpent: null, spent: amount, spentAt: new Date(day) });
+
+  it('takes off what was spent after the day the balance was entered, and what is reserved', () => {
+    expect(remainingGoalDebt({ ...debt, availableAmount: 400, spending: [] })).toBe(600);
+    expect(remainingGoalDebt({ ...debt, availableAmount: 0, spending: [paid('2026-12-06')] })).toBe(600);
+    expect(remainingGoalDebt({ ...debt, availableAmount: 100, spending: [paid('2026-12-06')] })).toBe(500);
+  });
+
+  it.each(['2026-12-04', '2026-12-05'])('holds spending dated %s to be in the entered balance already', (day) => {
+    expect(remainingGoalDebt({ ...debt, currentBalance: 600, spending: [paid(day)] })).toBe(600);
+  });
+
+  it.each([
+    { included: ['2026-12-05T00:00:00Z', '2026-12-05T10:59:00Z'], later: ['2026-12-05T11:00:00Z', '2026-12-06T00:00:00Z'], offset: '+13:00' },
+    { included: ['2026-12-05T00:00:00Z', '2026-12-06T02:59:00Z'], later: ['2026-12-06T00:00:00Z', '2026-12-06T03:00:00Z'], offset: '-03:00' },
+  ])('ends the day where the balance was entered, at $offset, and reads a bank row by its date alone', ({ included, later, offset }) => {
+    const owed = (date: string) => remainingGoalDebt({ ...debt, currentBalanceIncludesUntil: `2026-12-05T23:59:59.999${offset}`, spending: [paid(date)] });
+    expect(included.map(owed)).toEqual([1000, 1000]);
+    expect(later.map(owed)).toEqual([600, 600]);
+  });
+
+  it('holds what was spent when the balance was entered to be in it, whatever its date', () => {
+    const entered = { ...debt, currentBalance: 600, currentBalanceEnteredAt: new Date('2026-12-05T18:00:00Z') };
+    const spent = (spentAt: string) => remainingGoalDebt({ ...entered, spending: [{ ...paid('2026-12-07'), spentAt: new Date(spentAt) }] });
+    expect(['2026-12-05T17:59:59Z', '2026-12-05T18:00:00Z', '2026-12-05T18:00:01Z'].map(spent)).toEqual([600, 600, 200]);
+  });
+
+  it('never goes below zero', () => {
+    expect(remainingGoalDebt({ ...debt, availableAmount: 700, spending: [paid('2026-12-06')] })).toBe(0);
+  });
+
+  it('uses the original amount and all spending without an entered balance', () => {
+    expect(remainingGoalDebt({ ...debt, availableAmount: 50, currentBalance: null, currentBalanceIncludesUntil: null, spending: [paid('2020-01-01'), paid('2026-12-06', 100)] })).toBe(450);
+  });
+
+  it('counts the larger of the lowered balance and the spending when the day is unknown', () => {
+    const legacy = { ...debt, currentBalanceIncludesUntil: null };
+    expect(remainingGoalDebt({ ...legacy, spending: [paid('2026-12-06')] })).toBe(600);
+    expect(remainingGoalDebt({ ...legacy, currentBalance: 600, spending: [paid('2026-12-06')] })).toBe(600);
+    expect(remainingGoalDebt({ ...legacy, availableAmount: 100, currentBalance: 300, spending: [paid('2026-12-06')] })).toBe(200);
+  });
+
+  it('keeps a debt that grew past its original amount, when the day is unknown', () => {
+    const grown = { ...debt, currentBalance: 1250, currentBalanceIncludesUntil: null };
+    expect(remainingGoalDebt({ ...grown, spending: [] })).toBe(1250);
+    expect(remainingGoalDebt({ ...grown, spending: [paid('2026-12-06', 100)] })).toBe(1150);
   });
 });

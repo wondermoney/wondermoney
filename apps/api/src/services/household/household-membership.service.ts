@@ -103,15 +103,16 @@ export async function revokeBankConnectionsOf(em: EntityManager, tenant: Tenant,
 }
 
 /**
- * Revoke pending invites: every one of a household (`tenant` alone), or those one person sent
- * (`sentBy`), in one household or in all of them. An invite admits someone into the household as
- * it is when they accept, so it ends with the household, and with its sender's place in it.
+ * Revoke pending invites, and expired ones, which could be sent again: every one of a household
+ * (`tenant` alone), or those one person sent (`sentBy`), in one household or in all of them. An
+ * invite admits someone into the household as it is when they accept, so it ends with the
+ * household, and with its sender's place in it.
  */
 export async function revokePendingInvites(em: EntityManager, scope: { sentBy: number; tenant?: Tenant } | { tenant: Tenant }): Promise<void> {
   await em.nativeUpdate(
     HouseholdInvite,
     {
-      status: HouseholdInviteStatus.PENDING,
+      status: { $in: [HouseholdInviteStatus.PENDING, HouseholdInviteStatus.EXPIRED] },
       ...('sentBy' in scope ? { inviterAppuserKey: { appuserKey: scope.sentBy } } : {}),
       ...(scope.tenant ? { tenantKey: scope.tenant } : {}),
     },

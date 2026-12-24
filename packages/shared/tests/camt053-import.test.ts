@@ -217,3 +217,28 @@ it('identifies an unreadable amount on a row with a valid booking date', async (
   expect(result.rows[0]).toMatchObject({ error: 'Unreadable amount', raw: { date: '2026-01-15' } });
   expect(result.rows[1]?.normalized?.amount).toBe(1500);
 });
+
+describe('the counterparty when only the entry states the direction', () => {
+  const file = (entryDirection: string, detailDirection = '') => `<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">10.00</Amt><CdtDbtInd>${entryDirection}</CdtDbtInd><BookgDt><Dt>2026-01-15</Dt></BookgDt><NtryDtls><TxDtls>${detailDirection}<RltdPties><Dbtr><Nm>THE PAYER</Nm></Dbtr><Cdtr><Nm>THE PAYEE</Nm></Cdtr></RltdPties></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+
+  it.each([
+    ['CRDT', '', 'THE PAYER'],
+    ['DBIT', '', 'THE PAYEE'],
+    ['DBIT', '<CdtDbtInd>CRDT</CdtDbtInd>', 'THE PAYER'],
+  ])('entry %s, detail "%s": %s', async (entryDirection, detailDirection, merchant) => {
+    const result = await camt053ImportAdapter.parse(new TextEncoder().encode(file(entryDirection, detailDirection)), {});
+
+    expect(result.rows[0]?.normalized?.merchant).toBe(merchant);
+  });
+});
+
+it('gives an entry known by its NtryRef an id of its own beside the reference, and one known by its AcctSvcrRef none', async () => {
+  const result = await parse('bank-pt.camt053.xml');
+
+  expect(result.rows.map((row) => row.normalized?.sharedIdentity)).toEqual([
+    undefined,
+    undefined,
+    { basis: 'reference', id: 'camt:2026020300003', ownId: 'camt053-ref:2026-02-03|-12.30|2026020300003' },
+    undefined,
+  ]);
+});

@@ -76,6 +76,14 @@ export interface HoldingDisposal {
   transactionKey: number;
 }
 
+export interface HoldingOversell {
+  /** The sale's UTC day, `YYYY-MM-DD`. */
+  day: string;
+  financialAssetKey: number;
+  /** In today's units: adjusted for the splits after the sale. */
+  quantity: BigType;
+}
+
 export interface HoldingReplayResult {
   allBatches: HoldingBatch[];
   /** One per sale, in replay order (by date, then time, then transaction key). */
@@ -84,6 +92,8 @@ export interface HoldingReplayResult {
   /** Requested purchases whose costs remain in each open position, including AVERAGE pool history. */
   openCostSourceTransactionKeys: Map<string, Set<number>>;
   oversoldByPortfolioAsset: Map<string, number>;
+  /** What each sale sold beyond the open lots, in replay order. */
+  oversells: HoldingOversell[];
   realizedCostBasisByPortfolioAsset: Map<string, number>;
 }
 
@@ -305,14 +315,14 @@ export function replayHoldingTimeline(
   /** Opt-in provenance for the purchases whose missing rates the caller needs to explain. */
   costSourceKeys?: ReadonlySet<number>,
 ): HoldingReplayResult {
-  const methodFor = typeof method === 'function' ? method : () => method;
-  const allBatches: HoldingBatch[] = [];
-  const disposals: HoldingDisposal[] = [];
-  const oversoldByPortfolioAsset = new Map<string, number>();
-  const realizedCostBasisBigByPortfolioAsset = new Map<string, BigType>();
-  // Running pooled position per `portfolio:asset`, only for AVERAGE portfolios.
-  const averagePools = new Map<string, AveragePool>();
-  const sorted = [...items].sort((a, b) => {
+  const replay = createHoldingReplay(method, costSourceKeys);
+  for (const item of sortHoldingTimeline(items)) replay.apply(item);
+  return replay.result();
+}
+
+/** The order trades and splits count in: by UTC day, a day's splits before its trades. */
+export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): HoldingTimelineItem[] {
+  return [...items].sort((a, b) => {
     const dateKeyA = toDateKey('date' in a ? a.date : a.transaction_date);
     const dateKeyB = toDateKey('date' in b ? b.date : b.transaction_date);
     if (dateKeyA !== dateKeyB) return dateKeyA.localeCompare(dateKeyB);
@@ -327,11 +337,29 @@ export function replayHoldingTimeline(
     }
     return 0;
   });
+}
 
-  for (const item of sorted) {
+/** A {@link replayHoldingTimeline} taken item by item, in {@link sortHoldingTimeline} order. */
+export interface HoldingReplay {
+  apply(item: HoldingTimelineItem): void;
+  /** The position after the items applied so far; more can be applied after it. Its lots are the live ones. */
+  result(): HoldingReplayResult;
+}
+
+export function createHoldingReplay(method: CostBasisMethodResolver = PortfolioCostBasisMethod.FIFO, costSourceKeys?: ReadonlySet<number>): HoldingReplay {
+  const methodFor = typeof method === 'function' ? method : () => method;
+  const allBatches: HoldingBatch[] = [];
+  const disposals: HoldingDisposal[] = [];
+  const oversoldByPortfolioAsset = new Map<string, number>();
+  const oversells: HoldingOversell[] = [];
+  const realizedCostBasisBigByPortfolioAsset = new Map<string, BigType>();
+  // Running pooled position per `portfolio:asset`, only for AVERAGE portfolios.
+  const averagePools = new Map<string, AveragePool>();
+
+  const apply = (item: HoldingTimelineItem): void => {
     if (item.itemType === 'SPLIT') {
       const { denominator, numerator } = normalizeSplitRatio(item);
-      if (!isFinitePositiveRatio(numerator, denominator)) continue;
+      if (!isFinitePositiveRatio(numerator, denominator)) return;
       const ratio = Number(numerator) / Number(denominator);
       for (const batch of allBatches) {
         if (batch.financial_asset_key !== item.financial_asset_key || batch.remaining_batch == null || batch.remaining_batch <= 0) continue;
@@ -345,16 +373,19 @@ export function replayHoldingTimeline(
       for (const pool of averagePools.values()) {
         if (pool.assetKey === item.financial_asset_key) pool.quantity = pool.quantity.times(big(ratio));
       }
-      continue;
+      for (const oversell of oversells) {
+        if (oversell.financialAssetKey === item.financial_asset_key) oversell.quantity = oversell.quantity.times(big(ratio));
+      }
+      return;
     }
 
     const transaction = item;
     const normalizedQuantity = Number(transaction.quantity);
     const normalizedTransactionTypeKey = Number(transaction.financial_transaction_type_key);
 
-    if (!Number.isFinite(normalizedQuantity)) continue;
+    if (!Number.isFinite(normalizedQuantity)) return;
     // A zero-quantity sale still has proceeds the realized total counts, so it is a disposal.
-    if (normalizedQuantity === 0 && normalizedTransactionTypeKey !== FINANCIAL_TRANSACTION_TYPES.SELL) continue;
+    if (normalizedQuantity === 0 && normalizedTransactionTypeKey !== FINANCIAL_TRANSACTION_TYPES.SELL) return;
     const absoluteQuantity = Math.abs(normalizedQuantity);
     const assetKey = `${transaction.portfolio_key}:${transaction.financial_asset_key}`;
     const isAverage = methodFor(transaction.portfolio_key) === PortfolioCostBasisMethod.AVERAGE;
@@ -362,8 +393,8 @@ export function replayHoldingTimeline(
     if (normalizedTransactionTypeKey === FINANCIAL_TRANSACTION_TYPES.BUY) {
       const normalizedUnitSettlementAmount = Number(transaction.unit_settlement_amount);
       const normalizedUnitAppuserAmount = transaction.unit_appuser_amount == null ? transaction.unit_appuser_amount : Number(transaction.unit_appuser_amount);
-      if (!Number.isFinite(normalizedUnitSettlementAmount)) continue;
-      if (normalizedUnitAppuserAmount != null && !Number.isFinite(normalizedUnitAppuserAmount)) continue;
+      if (!Number.isFinite(normalizedUnitSettlementAmount)) return;
+      if (normalizedUnitAppuserAmount != null && !Number.isFinite(normalizedUnitAppuserAmount)) return;
       const batch = {
         ...toHoldingBatch(transaction, absoluteQuantity),
         financial_transaction_type_key: normalizedTransactionTypeKey,
@@ -382,10 +413,10 @@ export function replayHoldingTimeline(
         pool.fees = pool.fees.plus(fee);
         averagePools.set(assetKey, pool);
       }
-      continue;
+      return;
     }
 
-    if (normalizedTransactionTypeKey !== FINANCIAL_TRANSACTION_TYPES.SELL) continue;
+    if (normalizedTransactionTypeKey !== FINANCIAL_TRANSACTION_TYPES.SELL) return;
 
     const costSourceTransactionKeys = new Set<number>();
     let sellRemaining = absoluteQuantity;
@@ -418,6 +449,7 @@ export function replayHoldingTimeline(
     }
     if (sellRemaining > 1e-9) {
       oversoldByPortfolioAsset.set(assetKey, (oversoldByPortfolioAsset.get(assetKey) ?? 0) + sellRemaining);
+      oversells.push({ day: toDateKey(transaction.transaction_date), financialAssetKey: transaction.financial_asset_key, quantity: big(sellRemaining) });
     }
     if (isAverage) {
       const pool = averagePools.get(assetKey);
@@ -459,33 +491,58 @@ export function replayHoldingTimeline(
       transactionDate: transaction.transaction_date,
       transactionKey: transaction.transaction_key,
     });
-  }
-
-  if (averagePools.size > 0) applyAveragePoolToOpenBatches(allBatches, averagePools);
-
-  const openBatches = allBatches.filter((batch) => batch.remaining_batch != null && batch.remaining_batch > 0);
-  const openCostSourceTransactionKeys = new Map<string, Set<number>>();
-  for (const batch of openBatches) {
-    const key = getPortfolioAssetInvalidKey(batch.portfolio_key, batch.financial_asset_key);
-    const pool = averagePools.get(key);
-    if (pool) {
-      if (!openCostSourceTransactionKeys.has(key)) openCostSourceTransactionKeys.set(key, pool.costSourceTransactionKeys);
-    } else if (costSourceKeys?.has(batch.transaction_key)) {
-      const sources = openCostSourceTransactionKeys.get(key) ?? new Set<number>();
-      sources.add(batch.transaction_key);
-      openCostSourceTransactionKeys.set(key, sources);
-    }
-  }
-  return {
-    allBatches,
-    disposals,
-    openBatches,
-    openCostSourceTransactionKeys,
-    oversoldByPortfolioAsset,
-    realizedCostBasisByPortfolioAsset: new Map(
-      [...realizedCostBasisBigByPortfolioAsset].map(([key, value]) => [key, Number(value.toString())]),
-    ),
   };
+
+  const result = (): HoldingReplayResult => {
+    if (averagePools.size > 0) applyAveragePoolToOpenBatches(allBatches, averagePools);
+
+    const openBatches = allBatches.filter((batch) => batch.remaining_batch != null && batch.remaining_batch > 0);
+    const openCostSourceTransactionKeys = new Map<string, Set<number>>();
+    for (const batch of openBatches) {
+      const key = getPortfolioAssetInvalidKey(batch.portfolio_key, batch.financial_asset_key);
+      const pool = averagePools.get(key);
+      if (pool) {
+        if (!openCostSourceTransactionKeys.has(key)) openCostSourceTransactionKeys.set(key, pool.costSourceTransactionKeys);
+      } else if (costSourceKeys?.has(batch.transaction_key)) {
+        const sources = openCostSourceTransactionKeys.get(key) ?? new Set<number>();
+        sources.add(batch.transaction_key);
+        openCostSourceTransactionKeys.set(key, sources);
+      }
+    }
+    return {
+      allBatches,
+      disposals,
+      openBatches,
+      openCostSourceTransactionKeys,
+      oversells,
+      oversoldByPortfolioAsset,
+      realizedCostBasisByPortfolioAsset: new Map(
+        [...realizedCostBasisBigByPortfolioAsset].map(([key, value]) => [key, Number(value.toString())]),
+      ),
+    };
+  };
+
+  return { apply, result };
+}
+
+/**
+ * Whether `after` leaves a position more oversold than `before` at the end of any day: the whole
+ * dated series is compared, so a change that only moves an oversell to an earlier day counts. Both
+ * timelines are one asset's in one portfolio, with the same splits.
+ */
+export function isMoreOversold(before: HoldingTimelineItem[], after: HoldingTimelineItem[]): boolean {
+  const oversellsAfter = replayHoldingTimeline(after).oversells;
+  if (oversellsAfter.length === 0) return false;
+  const oversellsBefore = replayHoldingTimeline(before).oversells;
+  const oversoldBy = (oversells: HoldingOversell[], day: string) =>
+    oversells.reduce((sum, oversell) => (oversell.day <= day ? sum.plus(oversell.quantity) : sum), big(0));
+  // It only grows on the days of `after`'s own oversells, so no other day needs a look.
+  return [...new Set(oversellsAfter.map((oversell) => oversell.day))].some((day) => {
+    const was = oversoldBy(oversellsBefore, day);
+    // The replay keeps quantities as numbers, so a large one carries a rounding error of its size.
+    const tolerance = Math.max(1e-9, Number(was.toString()) * 1e-12);
+    return oversoldBy(oversellsAfter, day).minus(was).gt(big(tolerance));
+  });
 }
 
 /**

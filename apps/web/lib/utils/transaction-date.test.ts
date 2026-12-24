@@ -60,7 +60,7 @@ for (const zone of ["America/New_York", "Asia/Tokyo"]) {
     });
 
     test("sees it on its own date in the accounts list", () => {
-      assert.equal(formatTxDate("2026-01-01T00:00:00.000Z"), "1 Jan");
+      assert.match(formatTxDate("2026-01-01T00:00:00.000Z", "en"), /^Jan 1\b/);
     });
 
     test("groups it with its own day and month in the ledger", () => {

@@ -195,6 +195,7 @@ function RentUpdateCalculator() {
           onChange={(value) => update("rent", value)}
           min={0}
           max={RENT_UPDATE_INPUT_LIMITS.rent}
+          kind="amount"
           step={0.01}
           prefix="€"
           helpText={t(k("help.rent"))}
@@ -265,6 +266,7 @@ function RentUpdateCalculator() {
                 onChange={(value) => update("vpt", value)}
                 min={0}
                 max={RENT_UPDATE_INPUT_LIMITS.vpt}
+                kind="amount"
                 step={1}
                 prefix="€"
                 helpText={t(k("help.vpt"))}

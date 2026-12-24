@@ -86,6 +86,7 @@ function DepositRateIndex() {
               onChange={(value) => update("amount", value)}
               min={0}
               max={DEPOSIT_BENCHMARK_LIMITS.maxAmount}
+              kind="amount"
               step={500}
               prefix="€"
               error={errorFor("amount")}

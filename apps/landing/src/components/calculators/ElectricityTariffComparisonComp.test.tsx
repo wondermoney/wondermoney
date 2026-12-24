@@ -37,6 +37,10 @@ const SOURCE = {
 const loadFixtures: OffersLoader = async () => ({ ELECTRICITY_OFFERS: FIXTURE_OFFERS, ELECTRICITY_OFFERS_SOURCE: SOURCE });
 const TUR = FIXTURE_OFFERS.find((offer) => offer.regulated)!;
 const loadMarket: MarketLoader = async () => ({ OMIE_MONTHS, OMIE_PRICES_SOURCE, INDEXED_FORMULAS });
+/** The months the OMIE snapshot covers, as the page writes them: "from November 2025 to October 2026". */
+const longMonth = (month: string) =>
+  new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01`));
+const OMIE_SPAN = `from ${longMonth(OMIE_PRICES_SOURCE.firstMonth)} to ${longMonth(OMIE_PRICES_SOURCE.lastMonth)}`;
 
 const eur = (value: number) =>
   new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
@@ -244,14 +248,14 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     const priced = view.results.find((result) => result.offer.id === "EDPC_36")!;
     expect(priced.priceBasis).toBe("market");
     expect(shows(edp, eur(priced.firstYear.total))).toBe(true);
-    expect(within(edp).getByText(/supplier's published formula and OMIE prices from November 2025 to October 2026/)).toBeTruthy();
+    expect(within(edp).getByText(new RegExp(`supplier's published formula and OMIE prices ${OMIE_SPAN}`))).toBeTruthy();
     expect(within(edp).getByRole("link", { name: "Supplier's formula (read on 20 November 2026)", hidden: true }).getAttribute("href")).toBe(
       "https://www.edp.pt/media/uknapr1m/fin-indexada.pdf",
     );
     // An offer whose supplier publishes no complete formula stays on ERSE's estimate.
     expect(within(card("TOP -T0 INDEXADO 12 meses")).getByText("Estimated price")).toBeTruthy();
     expect(screen.getByText("1 indexed offer without a published formula stays on ERSE's estimate (3-month futures).")).toBeTruthy();
-    expect(screen.getByText(/real cost with OMIE's Portuguese prices from November 2025 to October 2026/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`real cost with OMIE's Portuguese prices ${OMIE_SPAN}`))).toBeTruthy();
     expect(screen.getByRole("link", { name: "Day-ahead market prices (OMIE, Portugal)" }).getAttribute("href")).toBe(OMIE_PRICES_SOURCE.url);
 
     fireEvent.click(screen.getByLabelText("ERSE's estimate"));
@@ -297,7 +301,7 @@ describe("electricity tariff comparator", { timeout: 20_000 }, () => {
     fireEvent.click(screen.getByLabelText("Real cost on the dates of your consumption file with OMIE prices"));
     expect(await screen.findByText(/covers 1 of the 12 months with OMIE prices; at least 6 are needed/, {}, wait)).toBeTruthy();
     expect(quarterHours).toHaveBeenCalledExactlyOnceWith("/data/omie-pt-quarter-hours.json");
-    expect(within(edp()).getByText(/OMIE prices from November 2025 to October 2026/)).toBeTruthy();
+    expect(within(edp()).getByText(new RegExp(`OMIE prices ${OMIE_SPAN}`))).toBeTruthy();
 
     // A day in each of six months: priced on the file's own quarter-hours.
     fireEvent.click(screen.getByRole("button", { name: "Remove the file" }));

@@ -1,4 +1,4 @@
-import { csv } from '@wondermoney/shared';
+import { csv, type transactionImport } from '@wondermoney/shared';
 
 import { isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
 import type { AiNotUsedReason } from '@service/ai/ai-availability';
@@ -37,6 +37,7 @@ export interface NativeBankRow {
   internalTransactionId: string;
   settlementAmount: number | string | { toString: () => string };
   settlementCurrency: string;
+  sharedIdentity?: transactionImport.SharedImportIdentity;
   transactionDate: Date;
   transactionMerchant: string;
   transactionType: string;

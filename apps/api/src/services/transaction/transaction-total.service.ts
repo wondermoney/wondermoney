@@ -2,7 +2,7 @@ import type { FilterQuery } from '@mikro-orm/core';
 import type { QBFilterQuery } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, liveSplitCond } from '@app/database/filters/tenant-filter';
 import type { HouseholdRole } from '@entity/AppuserTenant';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import type { MemberFilter } from '@service/household/member-attribution';
@@ -176,16 +176,16 @@ function buildCategoryWhere(
 
   // A split transaction matches through its lines, an unsplit one through its single assignment
   // (a split keeps the largest line's category as its assignment, which must not stand in for the
-  // others). `deletedAt: null` keeps removed lines out of the EXISTS subqueries.
-  const notSplit = { splits: { $none: { deletedAt: null } } };
+  // others). `liveSplitCond` keeps removed lines out of the EXISTS subqueries.
+  const notSplit = { splits: { $none: liveSplitCond() } };
   const branches: Record<string, unknown>[] = [];
   if (keys.length > 0) {
     branches.push({ appuserTransactionCategories: { $some: { categoryKey: { $in: keys } } }, ...notSplit });
-    branches.push({ splits: { $some: { categoryKey: { $in: keys }, deletedAt: null } } });
+    branches.push({ splits: { $some: { categoryKey: { $in: keys }, ...liveSplitCond() } } });
   }
   if (includeUncategorized) {
     branches.push({ appuserTransactionCategories: { $none: {} }, ...notSplit });
-    branches.push({ splits: { $some: { categoryKey: null, deletedAt: null } } });
+    branches.push({ splits: { $some: { categoryKey: null, ...liveSplitCond() } } });
   }
 
   return { $or: branches };

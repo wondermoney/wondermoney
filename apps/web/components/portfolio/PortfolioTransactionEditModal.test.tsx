@@ -162,3 +162,70 @@ test("a blank enabled fee needs an amount, and switching fees off clears the sav
   assert.equal(body.feeAmount, null);
   assert.equal(body.feeCurrencyId, null);
 });
+
+/** The day the date button shows. */
+const dateButton = () =>
+  screen
+    .getAllByRole("button")
+    .find((button) => /\b20\d\d\b/.test(button.textContent ?? ""))!;
+
+/** Runs `body` with the device in `zone` and its clock at `now`. */
+async function onDevice(zone: string, now: string, body: () => Promise<void>) {
+  const systemZone = process.env.TZ;
+  process.env.TZ = zone;
+  vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+  try {
+    await body();
+  } finally {
+    vi.useRealTimers();
+    if (systemZone === undefined) delete process.env.TZ;
+    else process.env.TZ = systemZone;
+  }
+}
+
+const sentBody = () =>
+  (
+    JSON.parse(JSON.stringify(mutateAsync.mock.calls[0]?.[0])) as {
+      body: { transactionDate?: string };
+    }
+  ).body;
+
+for (const [zone, stored, shown] of [
+  ["America/Sao_Paulo", "2026-07-17T00:00:00.000Z", "Jul 17, 2026"],
+  ["Pacific/Auckland", "2026-07-17T12:00:00.000Z", "Jul 17, 2026"],
+  ["Europe/Madrid", "2026-07-16T22:00:00.000Z", "Jul 17, 2026"],
+  ["Europe/Madrid", "2026-07-17T15:42:10.000Z", "Jul 17, 2026"],
+] as const) {
+  test(`opening and saving a trade stored at ${stored} in ${zone} does not move it`, () =>
+    onDevice(zone, "2026-07-20T12:00:00Z", async () => {
+      mutateAsync.mockResolvedValue(undefined);
+      renderEditor({ transactionDate: stored });
+      assert.equal(dateButton().textContent, shown);
+      await userEvent.setup().click(screen.getByRole("button", { name: messages.save }));
+      assert.equal(mutateAsync.mock.calls.length, 1);
+      assert.ok(!Object.hasOwn(sentBody(), "transactionDate"));
+    }));
+}
+
+for (const zone of ["Europe/Madrid", "America/Sao_Paulo", "Pacific/Auckland"]) {
+  test(`moving a trade to another day in ${zone} sends that day at noon UTC`, () =>
+    onDevice(zone, "2026-07-20T12:00:00Z", async () => {
+      mutateAsync.mockResolvedValue(undefined);
+      renderEditor();
+      const user = userEvent.setup();
+      await user.click(dateButton());
+      await user.click(
+        [...document.querySelectorAll<HTMLButtonElement>("td button")].find(
+          (button) => button.textContent === "6",
+        )!,
+      );
+      assert.equal(dateButton().textContent, "Jul 6, 2026");
+      await user.click(screen.getByRole("button", { name: messages.save }));
+      assert.equal(sentBody().transactionDate, "2026-07-06T12:00:00.000Z");
+    }));
+}
+
+test("a trade without a date opens with none picked", () => {
+  renderEditor({ transactionDate: null as unknown as string });
+  assert.ok(screen.getByRole("button", { name: messages["pick-date"] }));
+});

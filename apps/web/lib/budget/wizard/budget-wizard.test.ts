@@ -89,6 +89,7 @@ test("parent categories without a positive budget are created without adding zer
 
 test("starter profiles return conservative category suggestions", () => {
   const suggestions = getBudgetStarterCategorySuggestions({
+    currency: "EUR",
     profileKey: "family",
     averageMonthlyIncome: 4000,
     householdSize: 4,
@@ -107,10 +108,12 @@ test("starter profiles return conservative category suggestions", () => {
 
 test("starter profile suggested amounts scale with income", () => {
   const lowerIncomeSuggestions = getBudgetStarterCategorySuggestions({
+    currency: "EUR",
     profileKey: "single",
     averageMonthlyIncome: 3000,
   });
   const higherIncomeSuggestions = getBudgetStarterCategorySuggestions({
+    currency: "EUR",
     profileKey: "single",
     averageMonthlyIncome: 6000,
   });
@@ -134,19 +137,36 @@ test("starter profile totals do not exceed income", () => {
     "freelancer",
   ] as const) {
     const suggestions = getBudgetStarterCategorySuggestions({
+      currency: "EUR",
       profileKey,
       averageMonthlyIncome: 3200,
       householdSize: profileKey === "single" ? 1 : 3,
       dependentCount: profileKey === "family" ? 1 : 0,
     });
 
-    assert.ok(calculateStarterProfileMonthlyTotal(suggestions) <= 3200);
+    assert.ok(calculateStarterProfileMonthlyTotal(suggestions, "EUR") <= 3200);
   }
+});
+
+test("starter suggestions are whole yen, so what is shown is what is saved", () => {
+  const input = { currency: "JPY", profileKey: "single", averageMonthlyIncome: 333_333 } as const;
+  const suggestions = getBudgetStarterCategorySuggestions(input);
+
+  assert.equal(suggestions.find(({ key }) => key === "housing")?.monthlyAmount, 116_667);
+  assert.ok(suggestions.every(({ monthlyAmount }) => Number.isInteger(monthlyAmount)));
+  assert.ok(Number.isInteger(calculateStarterProfileMonthlyTotal(suggestions, "JPY")));
+
+  const { changedRows } = applyBudgetStarterProfileToBudgetRows({
+    ...input,
+    rows: [{ key: 1, name: "HOUSING", budgeted: 0, subRows: [{ key: 2, name: "RENT_MORTGAGE", budgeted: 0 }] }],
+  });
+  assert.deepEqual(changedRows, [{ categoryKey: 2, amount: 116_667 }]);
 });
 
 test("custom starter profile preserves manual category behavior", () => {
   assert.deepEqual(
     getBudgetStarterCategorySuggestions({
+      currency: "EUR",
       profileKey: "custom",
       averageMonthlyIncome: 5000,
       householdSize: 2,
@@ -207,7 +227,7 @@ test("starter suggestions only update safely matched system categories", () => {
       group: "essentials",
       monthlyAmount: 120,
     },
-  ]);
+  ], "EUR");
 
   assert.equal(result.matchedCount, 2);
   assert.deepEqual(result.matchedRows, [
@@ -252,7 +272,7 @@ test("starter suggestions do not update read-only parents or unmatched categorie
       group: "essentials",
       monthlyAmount: 900,
     },
-  ]);
+  ], "EUR");
 
   assert.equal(result.matchedCount, 0);
   assert.equal(result.changedCount, 0);
@@ -284,7 +304,7 @@ test("starter suggestions report already-applied editable matches without changi
       group: "essentials",
       monthlyAmount: 120,
     },
-  ]);
+  ], "EUR");
 
   assert.equal(result.matchedCount, 1);
   assert.deepEqual(result.matchedRows, [{ categoryKey: 2, amount: 120 }]);
@@ -328,7 +348,7 @@ test("starter suggestions skip duplicate unsafe matches", () => {
       group: "essentials",
       monthlyAmount: 120,
     },
-  ]);
+  ], "EUR");
 
   assert.equal(result.changedCount, 0);
   assert.deepEqual(result.rows, rows);
@@ -345,7 +365,7 @@ test("custom starter profile leaves manual budget rows unchanged", () => {
   ];
 
   assert.deepEqual(
-    applyBudgetStarterCategorySuggestionsToBudgetRows(rows, []),
+    applyBudgetStarterCategorySuggestionsToBudgetRows(rows, [], "EUR"),
     {
       rows,
       matchedCount: 0,
@@ -402,6 +422,7 @@ test("starter profile application updates editable rows and preserves metadata",
 
   const result = applyBudgetStarterProfileToBudgetRows({
     rows,
+    currency: "EUR",
     profileKey: "single",
     averageMonthlyIncome: 4000,
   });
@@ -416,6 +437,38 @@ test("starter profile application updates editable rows and preserves metadata",
   assert.equal(result.rows[0].subRows?.[0].icon, "house");
   assert.equal(result.rows[0].subRows?.[0].budgeted, 1400);
   assert.equal(result.rows[1].subRows?.[0].budgeted, 560);
+});
+
+test("a starter suggestion is saved as the amount per occurrence of a category that is not monthly", () => {
+  const rows = [
+    {
+      key: 1,
+      name: "INSURANCE_AND_HEALTH",
+      budgeted: 20,
+      subRows: [
+        { key: 2, name: "INSURANCE", budgeted: 240, recurrency: 1 },
+        { key: 3, name: "HEALTH", budgeted: 0, recurrency: 12 },
+      ],
+    },
+  ];
+  const suggestions = [
+    { key: "insurance", labelKey: "budget-starter-category-insurance", group: "planning", monthlyAmount: 105 },
+    { key: "health", labelKey: "budget-starter-category-health", group: "essentials", monthlyAmount: 50 },
+  ];
+
+  const result = applyBudgetStarterCategorySuggestionsToBudgetRows(rows, suggestions, "EUR");
+
+  assert.deepEqual(result.changedRows, [
+    { categoryKey: 2, amount: 1260 },
+    { categoryKey: 3, amount: 50 },
+  ]);
+  assert.equal(result.rows[0].subRows[0].budgeted, 1260);
+  assert.equal(result.rows[0].budgeted, 155);
+  assert.equal(
+    applyBudgetStarterCategorySuggestionsToBudgetRows(result.rows, suggestions, "EUR").changedCount,
+    0,
+    "applying twice changes nothing",
+  );
 });
 
 test("applying spending suggestions sets leaf amounts and recomputes their parent", () => {

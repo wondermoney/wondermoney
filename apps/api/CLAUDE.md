@@ -199,8 +199,8 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   Changed by the account owner or the household owner (`PUT /v1/account/:accountId/ownership`),
   only for active members who can see the account.
 - **Invites**: `HouseholdInvite` is a 7-day single-use token carrying the role to join with; a
-  pending one holds a seat. The seat count and the write run under the tenant row lock
-  (`lockTenant`). A new signup joins through the auth callback's `inviteToken`; an existing,
+  pending one holds a seat until it expires, and resending an expired one takes a seat again. The
+  seat count and the write run under the tenant row lock (`lockTenant`). A new signup joins through the auth callback's `inviteToken`; an existing,
   signed-in user joins only by confirming (`POST /v1/household/invites/:token/accept`), and
   only from a household holding no accounts or transactions (nothing is merged). Signing in
   never moves anyone: `provisionHomeTenant` keeps an active membership, else restores the
@@ -342,7 +342,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   links that visitor to the account in PostHog (`docs/landing-attribution.md`).
 - **Retention.** The daily `privacy.retention-purge` job (`services/privacy/retention-purge.service.ts`)
   deletes the personal data the privacy policy keeps for `PERSONAL_DATA_RETENTION_DAYS` (30): a
-  household its owner's account deletion dissolved and the anonymised account record, retired
+  household its owner's account deletion dissolved and the anonymised account record
+  (kept when a household goes on, without the rows only that person saw: `OWN_ROWS` in
+  `deleted-account-erasure.ts`), retired
   Enable Banking keys, the assistant/MCP audit log, sent email and notification records, sign-in
   devices, delivered analytics events, receipt scans and portfolio imports, files included. A household is erased
   through its foreign keys (`services/privacy/row-erasure.ts`), so a new table with a `tenant_key`

@@ -7,9 +7,10 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  * OFX/QFX (Open Financial Exchange) statement reader, for the staged import session.
  *
  * It reads both OFX 1.x (SGML, where aggregate tags may never close) and OFX 2.x (XML), and
- * decodes the file by the header's `ENCODING`/`CHARSET` (or the XML declaration), including
- * Windows-1252 and ISO-8859-1. Every `STMTTRN` becomes a row: `DTPOSTED` is the date, `TRNAMT`
- * the signed amount, `NAME`/`PAYEE` the merchant, `MEMO` the description and `FITID` the id.
+ * decodes the file by the header's `ENCODING`/`CHARSET` (or the XML declaration): UTF-8, the
+ * Windows and ISO-8859 code pages and code page 850. A byte-order mark wins over the header. A
+ * file that declares no charset, or one with no decoder, is read as UTF-8 when it is valid UTF-8,
+ * else as Windows-1252. Every `STMTTRN` becomes a row: `DTPOSTED` is the date, `TRNAMT` the signed amount, `NAME`/`PAYEE` the merchant, `MEMO` the description and `FITID` the id.
  *
  * A `FITID` is trusted only when it is non-empty and unique inside its statement. Empty or
  * repeated ids fall back to a date+amount fingerprint, marked `externalIdTrusted: false` so the
@@ -62,13 +63,36 @@ function decodeOfx(input: Uint8Array): string {
   const utf16 = utf16BomEncoding(input);
   if (utf16) return new TextDecoder(utf16).decode(input);
   const bytes = stripBom(input);
+  if (bytes !== input) return new TextDecoder('utf-8').decode(bytes);
   const label = headerCharset(new TextDecoder('latin1').decode(bytes.subarray(0, 4096)));
-  if (label) return new TextDecoder(label).decode(bytes);
+  if (label === 'cp850') return decodeCp850(bytes);
+  const declared = label === undefined ? undefined : decoderOf(label);
+  if (declared) return declared.decode(bytes);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     return new TextDecoder('windows-1252').decode(bytes);
   }
+}
+
+/** The decoder of a charset label, or undefined when there is none, or it cannot be the one the header itself was read in (UTF-16). */
+function decoderOf(label: string): TextDecoder | undefined {
+  try {
+    const decoder = new TextDecoder(label);
+    return decoder.encoding.startsWith('utf-16') ? undefined : decoder;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Code page 850 (DOS Western European) from 0x80 up, which `TextDecoder` does not have; below it is ASCII. */
+const CP850_UPPER =
+  'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0';
+
+function decodeCp850(bytes: Uint8Array): string {
+  let text = '';
+  for (const byte of bytes) text += byte < 0x80 ? String.fromCharCode(byte) : CP850_UPPER[byte - 0x80];
+  return text;
 }
 
 function stripBom(input: Uint8Array): Uint8Array {
@@ -94,19 +118,34 @@ function headerCharset(header: string): string | undefined {
 function charsetLabel(encoding: string | undefined, charset: string | undefined): string | undefined {
   const enc = encoding?.trim().toUpperCase();
   const cs = charset?.trim().toUpperCase();
-  if (enc === 'UTF-8' || enc === 'UTF8' || cs === 'UTF-8' || cs === 'UTF8') return 'utf-8';
-  if (enc === 'UNICODE') return 'utf-8';
-  if (cs) {
-    if (cs === '1252' || cs === 'CP1252' || cs === 'WINDOWS-1252') return 'windows-1252';
-    if (cs === '8859-1' || cs === 'ISO-8859-1' || cs === 'ISO8859-1' || cs === 'LATIN1' || cs === 'LATIN-1') return 'iso-8859-1';
-    if (cs === 'UTF-16' || cs === 'UTF16') return 'utf-16le';
-    // Windows code pages 1250..1258 are all TextDecoder labels.
-    if (/^\d+$/.test(cs)) return `windows-${cs}`;
-    if (cs === 'NONE' || cs === 'USASCII' || cs === 'ASCII') return 'us-ascii';
-    if (/^[A-Z0-9-]+$/.test(cs)) return cs.toLowerCase();
-  }
-  if (enc === 'USASCII' || enc === 'ASCII') return 'us-ascii';
-  return undefined;
+  if (enc === 'UTF-8' || enc === 'UTF8' || enc === 'UNICODE' || cs === 'UTF-8' || cs === 'UTF8') return 'utf-8';
+  // `NONE` and ASCII say nothing about the bytes above ASCII, if there are any.
+  if (!cs || cs === 'NONE' || cs === 'USASCII' || cs === 'US-ASCII' || cs === 'ASCII') return undefined;
+  if (cs === 'LATIN-1') return 'iso-8859-1';
+  const iso = /^(?:ISO[-_ ]?)?8859[-_](\d{1,2})$/.exec(cs)?.[1];
+  if (iso) return `iso-8859-${iso}`;
+  const codePage = /^(?:WINDOWS|CP|IBM)?[-_ ]?(\d+)$/.exec(cs)?.[1];
+  if (codePage) return codePageLabel(Number(codePage));
+  return cs.toLowerCase();
+}
+
+/** The code pages whose `TextDecoder` label is neither `windows-<number>` for 1250 to 1258 nor `cp<number>`. */
+const CODE_PAGE_LABELS: ReadonlyMap<number, string> = new Map([
+  [850, 'cp850'],
+  [874, 'windows-874'],
+  [932, 'shift_jis'],
+  [936, 'gbk'],
+  [949, 'windows-949'],
+  [950, 'big5'],
+  [65001, 'utf-8'],
+]);
+
+/** The label of a Windows code page number; 28591 to 28606 are the ISO-8859 parts. */
+function codePageLabel(codePage: number): string {
+  const label = CODE_PAGE_LABELS.get(codePage);
+  if (label) return label;
+  if (codePage > 28590 && codePage <= 28606) return `iso-8859-${codePage - 28590}`;
+  return codePage >= 1250 && codePage <= 1258 ? `windows-${codePage}` : `cp${codePage}`;
 }
 
 /** The document from its `<OFX>` element on, without comments, processing instructions or doctype. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { Wallet } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { TransactionAmount } from "@/components/account/TransactionAmount";
 import { InstallmentBadge } from "@/components/installments/InstallmentBadge";
@@ -17,6 +17,7 @@ export default function TransactionsList({
   transactions: Transaction[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
 
   // Show at most 8 recent transactions
   const recentTxs = transactions.slice(0, 8);
@@ -65,7 +66,7 @@ export default function TransactionsList({
                   <InstallmentBadge installment={tx.installment} />
                 </div>
                 <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                  <span>{formatTxDate(tx.transactionDate)}</span>
+                  <span>{formatTxDate(tx.transactionDate, locale)}</span>
                   {category && (
                     <>
                       <span

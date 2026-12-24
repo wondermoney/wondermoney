@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import React from "react";
 import colors from "tailwindcss/colors";
 
@@ -23,10 +23,16 @@ export default function AccountsCashflowChart({
   data: AccountCashflow[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const formatAmount = useFormatReportAmount();
+  // A month is labelled by its first day at UTC midnight, so it is read in UTC.
+  const monthName = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    timeZone: "UTC",
+  });
   const chartData = data
     .map((item) => ({
-      month: new Date(item.date).toLocaleString("default", { month: "short" }),
+      month: monthName.format(new Date(item.date)),
       amount: item.amount,
     }))
     .toReversed();

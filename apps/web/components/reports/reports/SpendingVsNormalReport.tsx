@@ -88,6 +88,7 @@ export function SpendingVsNormalReport() {
     month,
   });
   const currencyKey = reportCurrencyCode(data);
+  const readAt = data?.generatedAt;
   const { data: categoriesData } = useCategories();
 
   const categoryByKey = useMemo(
@@ -119,18 +120,23 @@ export function SpendingVsNormalReport() {
     () => rows.find((row) => row.categoryKey === activeKey) ?? null,
     [activeKey, rows],
   );
-  // A top-level row's total is the sum of its subcategories, and transactions are assigned to
-  // those, never to the parent. Its link must therefore ask for the children's keys too.
+  // A top-level row's total adds up its subcategories, so its link asks for their keys too: every
+  // one, since a subcategory whose refunds outweigh its spending lowers the total but has no row.
   const childKeysByParent = useMemo(() => {
-    const map = new Map<string, string[]>();
+    const map = new Map<string, Set<string>>();
+    const add = (parentKey: string, key: string) => {
+      map.set(parentKey, (map.get(parentKey) ?? new Set()).add(key));
+    };
     for (const row of rows) {
-      if (row.parentKey === null) continue;
-      const keys = map.get(row.parentKey) ?? [];
-      keys.push(row.categoryKey);
-      map.set(row.parentKey, keys);
+      if (row.parentKey !== null) add(row.parentKey, row.categoryKey);
+    }
+    for (const category of categoriesData?.categories ?? []) {
+      for (const child of category.childCategory ?? []) {
+        add(category.categoryKey.toString(), child.categoryKey.toString());
+      }
     }
     return map;
-  }, [rows]);
+  }, [categoriesData, rows]);
 
   const changeText = useCallback(
     (row: SpendingVsNormalRow) => {
@@ -163,25 +169,33 @@ export function SpendingVsNormalReport() {
 
   const transactionsHref = useCallback(
     (categoryKey: string) => {
-      const scope = reportTransactionScope(
-        {
-          ...filters,
-          ...monthKeyDateRange(month),
-          // The report counts a pending row as committed and never counts a transfer, exactly as
-          // the insight does; the list must count the same rows. A top-level row's money sits in
-          // its subcategories, so its link asks for their keys as well.
-          categoryKeys: [
-            categoryKey,
-            ...(childKeysByParent.get(categoryKey) ?? []),
-          ],
-          includePending: true,
-          includeTransfers: false,
-        },
-        "out",
+      const { fromDate, toDate } = monthKeyDateRange(month);
+      const counted = [
+        categoryKey,
+        ...(childKeysByParent.get(categoryKey) ?? []),
+      ].filter(
+        (key) =>
+          !filters.categoryKeys.length || filters.categoryKeys.includes(key),
       );
-      return scope ? transactionReportScopeHref(scope) : null;
+      // Only the filters the API applies to the figure (`spendingVsNormal.service.ts`), named one
+      // by one: it ignores the merchant, tag, currency, pending and transfer ones, counting a
+      // row of any status but expired and never a transfer. The figure is net of refunds, so the list is
+      // not limited to money out, and it stops at the moment the current month was read.
+      const scope = reportTransactionScope({
+        accountKeys: filters.accountKeys,
+        categoryKeys: counted,
+        fromDate,
+        includeTransfers: false,
+        memberKeys: filters.memberKeys,
+        timezone: filters.timezone,
+        toDate:
+          readAt && Date.parse(readAt) < Date.parse(toDate) ? readAt : toDate,
+      });
+      return scope
+        ? transactionReportScopeHref({ ...scope, statuses: [] })
+        : null;
     },
-    [childKeysByParent, filters, month],
+    [childKeysByParent, filters, month, readAt],
   );
 
   const tiles = useMemo<TreemapTile[]>(

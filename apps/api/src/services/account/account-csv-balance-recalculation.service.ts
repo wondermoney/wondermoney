@@ -1,6 +1,7 @@
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
-import { accountAppuserTail, chainAppuserAmount, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, chainAppuserAmount, openingFromTail, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 
 /*
@@ -32,12 +33,13 @@ export interface AccountCsvBalancePlanItem {
 }
 
 class AccountCsvBalanceRecalculationService {
-  planBankBalances(account: Account, existingTransactions: Transaction[], importedTransactions: Transaction[]): AccountCsvBalancePlan {
-    const plan = this.planChain(account, existingTransactions, importedTransactions);
+  /** `bankRefreshed`: whether a bank still refreshes the account's balance (`isRefreshedByBank`), which then anchors the chain. */
+  planBankBalances(account: Account, existingTransactions: Transaction[], importedTransactions: Transaction[], { bankRefreshed = false }: { bankRefreshed?: boolean } = {}): AccountCsvBalancePlan {
+    const plan = this.planChain(account, existingTransactions, importedTransactions, bankRefreshed);
     return { ...plan, openingBalance: openingBalanceOf([...existingTransactions, ...importedTransactions]) };
   }
 
-  private planChain(account: Account, existingTransactions: Transaction[], importedTransactions: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
+  private planChain(account: Account, existingTransactions: Transaction[], importedTransactions: Transaction[], bankRefreshed: boolean): Omit<AccountCsvBalancePlan, 'openingBalance'> {
     const existing = [...existingTransactions].sort(sortByDateThenKey);
     const imported = [...importedTransactions].sort(sortByDateThenKey);
     const currentBalance = account.balance ?? 0;
@@ -53,6 +55,8 @@ class AccountCsvBalanceRecalculationService {
     const latestExisting = existing.at(-1)?.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
 
     if (existing.length === 0) return this.planEmptyAccount(account, imported);
+
+    if (bankRefreshed && account.balance != null) return this.planLinkedImports(account, existing, imported);
 
     if (earliestImported > latestExisting) {
       return this.planNewerImports(account, existing, imported);
@@ -80,6 +84,45 @@ class AccountCsvBalanceRecalculationService {
       items.push({ appuserBalance: forwardAppuser, balance: forward, imported: true, transaction: tx });
     }
     return { accountAppuserBalance: currentAppuserBalance, accountBalance: currentBalance, items };
+  }
+
+  /**
+   * An account a bank still syncs: the balance the bank gave already counts every row up to the last one it
+   * sent, so an imported row no newer than that (by day) leaves `account.balance` alone, and the chain
+   * is rebuilt backwards from it, as after a sync. A newer row is one the bank had not counted yet,
+   * and adds its amount. With no synced row at all, the bank's balance stands.
+   *
+   * On an account moved from GoCardless, the rows up to `legacyBankHistoryThrough` keep the balances
+   * recorded then: the days between them and the first new row may be missing some, and a sync leaves
+   * them alone too. A row imported among them moves only the ones before it.
+   */
+  private planLinkedImports(account: Account, existing: Transaction[], imported: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
+    const lastSynced = existing.findLast((tx) => isBankSyncedTransaction(tx));
+    const newer = lastSynced ? imported.filter((tx) => dayOf(tx) > dayOf(lastSynced)) : [];
+    if (newer.length === imported.length && imported.every((tx) => sortByDateThenKey(existing.at(-1) ?? tx, tx) < 0)) return this.planNewerImports(account, existing, imported);
+
+    const added = new Set(imported);
+    const rows = [...existing, ...imported].sort(sortByDateThenKey);
+    const accountBalance = sumMoney([account.balance, ...newer.map((tx) => tx.settlementAmount)]);
+    const accountAppuserBalance = newer.reduce<MaybeAmount>((total, tx) => plus(total, chainAppuserAmount(tx)), accountAppuserTail(account));
+    const bankTail = { appuserCurrencyBalance: accountAppuserBalance, balance: accountBalance };
+    const historyThrough = account.legacyBankHistoryThrough;
+    const recorded = historyThrough ? rows.filter((tx) => dayOf(tx) <= historyThrough) : [];
+    const lastRecorded = recorded.findLastIndex((tx) => !added.has(tx) && tx.balance != null);
+    const anchor = recorded[lastRecorded];
+    if (anchor?.balance == null) {
+      accumulateChain(rows, openingFromTail(rows, bankTail));
+    } else {
+      const current = rows.slice(recorded.length);
+      accumulateChain(current, openingFromTail(current, bankTail));
+      if (recorded.some((tx) => added.has(tx))) {
+        const upToAnchor = recorded.slice(0, lastRecorded + 1);
+        const tail = { appuserCurrencyBalance: storedAppuserBalance(anchor, anchor.balance), balance: anchor.balance };
+        accumulateChain(recorded.slice(lastRecorded + 1), accumulateChain(upToAnchor, openingFromTail(upToAnchor, tail)));
+      }
+    }
+    const items = rows.flatMap((tx) => (tx.balance == null ? [] : [{ appuserBalance: tx.appuserCurrencyBalance ?? null, balance: tx.balance, imported: added.has(tx), transaction: tx }]));
+    return { accountAppuserBalance, accountBalance, items };
   }
 
   private planMixedImports(account: Account, existing: Transaction[], imported: Transaction[]): AccountCsvBalancePlan {
@@ -164,6 +207,11 @@ function openingBalanceOf(transactions: Transaction[]): number | undefined {
   const oldest = [...transactions].sort(sortByDateThenKey)[0];
   if (oldest?.balance == null) return undefined;
   return subtractMoney(oldest.balance, oldest.settlementAmount ?? 0);
+}
+
+/** The row's UTC day, `YYYY-MM-DD`. */
+function dayOf(transaction: Transaction): string {
+  return (transaction.transactionDate ?? new Date(0)).toISOString().slice(0, 10);
 }
 
 function sortByDateThenKey(a: Transaction, b: Transaction) {

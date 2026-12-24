@@ -519,7 +519,6 @@ export default function RecurringClient({
                             amount: formatAmountText(
                               fallbackAmount,
                               itemCurrencyCode,
-                              { minimumFractionDigits: 2 },
                             ),
                           })}
                         </span>

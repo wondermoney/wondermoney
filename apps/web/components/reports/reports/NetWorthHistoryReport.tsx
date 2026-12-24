@@ -23,6 +23,7 @@ import useNetWorthHistory, {
 } from "@/lib/api/reports/netWorthHistory";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
+  isMonthAfter,
   monthlyNetWorthPoints,
   netWorthAxisLabels,
 } from "@/lib/reports/net-worth-labels";
@@ -73,11 +74,14 @@ export function NetWorthHistoryReport() {
 
   const trend = useMemo(() => {
     const points = data?.data ? monthlyNetWorthPoints(data.data) : undefined;
-    if (!points || points.length < 2) return null;
-    return periodTrend(
-      points[points.length - 1].netWorth,
-      points[points.length - 2].netWorth,
-    );
+    const latest = points?.at(-1);
+    const previous = points?.at(-2);
+    // Month on month: the API leaves out a month it cannot value, and then the point before is not
+    // last month's.
+    if (!latest || !previous || !isMonthAfter(latest.date, previous.date)) {
+      return null;
+    }
+    return periodTrend(latest.netWorth, previous.netWorth);
   }, [data]);
 
   const latestBreakdown = data?.data.at(-1)?.breakdown;
@@ -133,9 +137,7 @@ export function NetWorthHistoryReport() {
             }
             tooltipValueFormatter={(value) => (
               <span className="font-mono whitespace-nowrap tabular-nums">
-                {formatAmountText(Number(value), currencyKey, {
-                  maximumFractionDigits: 2,
-                })}
+                {formatAmountText(Number(value), currencyKey)}
               </span>
             )}
           />

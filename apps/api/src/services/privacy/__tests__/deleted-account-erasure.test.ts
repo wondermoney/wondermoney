@@ -2,19 +2,30 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addCategory, addMerchant, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addMerchant, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { AccountOwnership } from '@entity/AccountOwnership';
+import { ApiToken } from '@entity/ApiToken';
 import { Appuser } from '@entity/Appuser';
-import { AppuserTenant } from '@entity/AppuserTenant';
+import { AppuserAccountPosition } from '@entity/AppuserAccountPosition';
+import { AppuserOnboarding } from '@entity/AppuserOnboarding';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
+import { AssistantAuditEventType, AssistantAuditLog, AssistantAuditSource } from '@entity/AssistantAuditLog';
+import { AssistantConsent } from '@entity/AssistantConsent';
+import { AssistantProposal, AssistantProposalKind, AssistantProposalSource } from '@entity/AssistantProposal';
 import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
+import { MobilePairing } from '@entity/MobilePairing';
+import { Onboarding } from '@entity/Onboarding';
+import { RuleSuggestionDismissal } from '@entity/RuleSuggestionDismissal';
 import { SentEmail } from '@entity/SentEmail';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
+import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
+import { Watchlist } from '@entity/Watchlist';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 
 import { eraseDeletedAccounts } from '../deleted-account-erasure';
@@ -94,6 +105,54 @@ describe('erasing what an account deletion left, 30 days on', () => {
     return out;
   }
 
+  /** Tables only the person a row belongs to ever sees, with the column that names them. */
+  const PERSONAL_TABLES = {
+    api_token: 'appuser_key',
+    appuser_account_position: 'appuser_key',
+    appuser_onboarding: 'appuser_key',
+    assistant_consent: 'appuser_key',
+    assistant_proposal: 'appuser_key',
+    mobile_pairing: 'appuser_key',
+    rule_suggestion_dismissal: 'appuser_key',
+    transaction_template: 'owner_appuser_key',
+    watchlist: 'appuser_key',
+  };
+
+  /** One row of `person` in each table kept per household, about the household's own account and transaction. */
+  async function personalRowsIn(household: Household, person: Appuser) {
+    const transaction = await addTransaction(db.em(), household, { amount: -7, date: daysAgo(45), status: 'BOOKED' });
+    const em = db.em();
+    const unique = `${household.tenant.tenantKey}-${person.appuserKey}`;
+    const owned = { appuserKey: person, tenantKey: household.tenant };
+    const token = em.create(ApiToken, { ...owned, expiresAt: now, name: 'Sheet', prefix: 'wm_pat_test', scopes: ['mcp:propose'], secretHash: `token-${unique}` }, { partial: true });
+    em.create(AssistantProposal, { ...owned, apiTokenKey: token, expiresAt: now, kind: AssistantProposalKind.UPDATE_TRANSACTION_NOTE, payload: { note: 'Gift', transactionId: transaction.transactionKey }, source: AssistantProposalSource.MCP, summary: 'Set the note on 1 transaction' }, { partial: true });
+    em.create(AssistantConsent, { ...owned, assistantEnabled: true }, { partial: true });
+    em.create(Watchlist, { ...owned, symbol: 'AAPL' }, { partial: true });
+    em.create(AppuserAccountPosition, { accountKey: household.account, appuserKey: person, position: 1 }, { partial: true });
+    em.create(TransactionTemplate, { accountKey: household.account, amount: 7, direction: TransactionTemplateDirection.OUT, name: 'Lunch', ownerAppuserKey: person, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+  }
+
+  /** One row of `person` in each table that has no household. */
+  async function personalRowsOf(person: Appuser) {
+    const em = db.em();
+    const step = (await em.findOne(Onboarding, { step: 1 })) ?? em.create(Onboarding, { description: 'Start', step: 1 }, { partial: true });
+    em.create(AppuserOnboarding, { appuserKey: person, onboardingKey: step });
+    em.create(MobilePairing, { appuserKey: person, codeHash: `code-${person.appuserKey}`, deviceLabel: 'Phone', expiresAt: now }, { partial: true });
+    em.create(RuleSuggestionDismissal, { appuserKey: person, fingerprint: `rule-${person.appuserKey}` }, { partial: true });
+    await em.flush();
+  }
+
+  /** How many rows `person` has in each of {@link PERSONAL_TABLES}, those with none left out. */
+  async function personalRowsLeft(person: Appuser) {
+    const out: Record<string, number> = {};
+    for (const [table, owner] of Object.entries(PERSONAL_TABLES)) {
+      const [row] = await query(`select count(*)::int as n from ${table} where ${owner} = ?`, [person.appuserKey]);
+      if (Number(row?.['n']) > 0) out[table] = Number(row?.['n']);
+    }
+    return out;
+  }
+
   const transactionsLeft = async (keys: number[]) => (await query(`select transaction_key from "transaction" where transaction_key in (${keys.map(() => '?').join(', ')})`, keys)).length;
   const appuserExists = async (key: number) => (await query('select 1 from appuser where appuser_key = ?', [key])).length > 0;
 
@@ -152,6 +211,118 @@ describe('erasing what an account deletion left, 30 days on', () => {
     const kept = await db.em().findOneOrFail(Appuser, { appuserKey: member.appuserKey }, { filters: false });
     expect(kept).toMatchObject({ emailAddress: `deleted+${member.appuserKey}@deleted.invalid`, firstName: 'Deleted', lastName: 'User', preferences: {} });
     expect(kept.onboardingCompletedAt ?? null).toBeNull();
+  });
+
+  it("erases a deleted member's watchlist in every household that goes on, and nobody else's", async () => {
+    const current = await seedHousehold(db.em());
+    const earlier = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), current);
+    const stays = await addPartner(db.em(), current);
+    const recent = await addPartner(db.em(), current);
+    const em = db.em();
+    for (const [appuser, tenant] of [[member, current.tenant], [member, earlier.tenant], [stays, current.tenant], [recent, current.tenant], [earlier.appuser, earlier.tenant]] as const) {
+      em.create(Watchlist, { appuserKey: appuser, symbol: 'AAPL', tenantKey: tenant }, { partial: true });
+    }
+    await em.flush();
+    await deleteAccount(member, daysAgo(31));
+    await deleteAccount(recent, daysAgo(29));
+
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 2 });
+
+    const left = await query('select appuser_key from watchlist order by watchlist_key');
+    expect(left.map((row) => row['appuser_key'])).toEqual([stays.appuserKey, recent.appuserKey, earlier.appuser.appuserKey]);
+  });
+
+  it('erases what only a deleted member could see, in the household they were in and one they had left, and nothing of anybody else', async () => {
+    const current = await seedHousehold(db.em());
+    const left = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), current);
+    const stays = await addPartner(db.em(), current);
+    const recent = await addPartner(db.em(), current);
+    const em = db.em();
+    em.create(AppuserTenant, { appuserKey: member, deletedAt: daysAgo(80), recordActive: false, role: HouseholdRole.MEMBER, tenantKey: left.tenant }, { partial: true });
+    await em.flush();
+    const memberAccount = await addAccount(db.em(), current, { owner: member });
+    for (const [household, person] of [[current, member], [left, member], [current, stays], [current, recent], [left, left.appuser]] as const) await personalRowsIn(household, person);
+    for (const person of [member, stays, recent]) await personalRowsOf(person);
+    await deleteAccount(member, daysAgo(31));
+    await deleteAccount(recent, daysAgo(29));
+    const others = [stays, recent, left.appuser];
+    const othersBefore = await Promise.all(others.map(personalRowsLeft));
+    const shared = async () => query('select md5(t::text) as h from "transaction" t union all select md5(a::text) from account a order by 1');
+    const sharedBefore = await shared();
+    expect(Object.keys(await personalRowsLeft(member)).sort()).toEqual(Object.keys(PERSONAL_TABLES).sort());
+
+    // Six tables in each of two households, three with no household.
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, households: 0, keptAccounts: 1, rows: 15 });
+
+    expect(await personalRowsLeft(member)).toEqual({});
+    expect(await Promise.all(others.map(personalRowsLeft))).toEqual(othersBefore);
+    expect(await shared()).toEqual(sharedBefore);
+    expect(await query('select 1 from account where account_key = ?', [memberAccount.accountKey])).toHaveLength(1);
+  });
+
+  it("keeps an audit log row that names a deleted person's API token, without the token", async () => {
+    const household = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), household);
+    await personalRowsIn(household, member);
+    const em = db.em();
+    const token = await em.findOneOrFail(ApiToken, { appuserKey: member }, { filters: false });
+    const log = em.create(AssistantAuditLog, { apiTokenKey: token, appuserKey: member, conversationId: 'mcp:1', eventType: AssistantAuditEventType.TOOL_CALLED, source: AssistantAuditSource.MCP, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    const row = () => query('select api_token_key from assistant_audit_log where assistant_audit_log_key = ?', [log.assistantAuditLogKey]);
+    expect(await row()).toEqual([{ api_token_key: token.apiTokenKey }]);
+    await deleteAccount(member, daysAgo(31));
+
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1 });
+
+    expect(await personalRowsLeft(member)).toEqual({});
+    expect(await row()).toEqual([{ api_token_key: null }]);
+  });
+
+  it("erases them for someone whose record an earlier run already kept, and finds nothing on the run after", async () => {
+    const household = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), household);
+    await deleteAccount(member, daysAgo(60));
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ keptAccounts: 1, rows: 0 });
+    // As an earlier version's run left them: the record cleared, these rows still there.
+    await personalRowsIn(household, member);
+    await personalRowsOf(member);
+
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 9 });
+    expect(await personalRowsLeft(member)).toEqual({});
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 0, keptAccounts: 1, rows: 0 });
+  });
+
+  it('counts a kept person it erased rows of against the per-run limit, and not one with nothing left', async () => {
+    const household = await seedHousehold(db.em());
+    const members: Appuser[] = [];
+    for (let index = 0; index < 4; index += 1) members.push(await addPartner(db.em(), household));
+    // The last two have nothing to erase.
+    for (const member of members.slice(0, 2)) await personalRowsOf(member);
+    for (const member of members) await deleteAccount(member, daysAgo(40));
+
+    expect(await eraseDeletedAccounts({ em: db.em(), maxAccounts: 1, now, storage: storage() })).toMatchObject({ more: true, rows: 3 });
+    expect(await eraseDeletedAccounts({ em: db.em(), maxAccounts: 2, now, storage: storage() })).toMatchObject({ keptAccounts: 4, more: false, rows: 3 });
+    for (const member of members) expect(await personalRowsLeft(member)).toEqual({});
+  });
+
+  it("erases a kept person's rows in the run that refuses somebody else", async () => {
+    const other = await seedHousehold(db.em());
+    const refused = await seedHousehold(db.em());
+    const { merchant } = await furnish(refused, 'refused');
+    await addTransaction(db.em(), other, { amount: -1, date: daysAgo(40), merchant, status: 'BOOKED' });
+    const member = await addPartner(db.em(), other);
+    await personalRowsIn(other, member);
+    await personalRowsIn(refused, refused.appuser);
+    await deleteAccount(refused.appuser, daysAgo(31));
+    await deleteAccount(member, daysAgo(31));
+    const refusedBefore = await personalRowsLeft(refused.appuser);
+
+    expect(await eraseDeletedAccounts({ em: db.em(), now, storage: storage() })).toMatchObject({ failed: 1, keptAccounts: 1, rows: 6 });
+
+    expect(await personalRowsLeft(member)).toEqual({});
+    expect(await personalRowsLeft(refused.appuser)).toEqual(refusedBefore);
   });
 
   it("keeps a former member's own Enable Banking key, which follows them, and erases the owner's", async () => {

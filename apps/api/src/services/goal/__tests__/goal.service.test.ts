@@ -161,8 +161,8 @@ describe('GoalService', () => {
     em.find.mockImplementation((Entity) => {
       if (Entity === Goal) {
         return [
-          { annualInterestRateBps: 2500, currencyKey: { code: 'EUR' }, currentBalance: 1000, extraPayment: 100, goalKey: 1, minimumPayment: 50, name: 'Visa' },
-          { annualInterestRateBps: 800, currencyKey: { code: 'EUR' }, currentBalance: 500, extraPayment: 0, goalKey: 2, minimumPayment: 50, name: 'Car' },
+          { annualInterestRateBps: 2500, currencyKey: { code: 'EUR' }, currentBalance: 1000, extraPayment: 100, goalKey: 1, minimumPayment: 50, name: 'Visa', targetAmount: 1000 },
+          { annualInterestRateBps: 800, currencyKey: { code: 'EUR' }, currentBalance: 500, extraPayment: 0, goalKey: 2, minimumPayment: 50, name: 'Car', targetAmount: 500 },
         ];
       }
       return [];
@@ -194,10 +194,10 @@ describe('GoalService', () => {
     em.find.mockImplementation((Entity) => {
       if (Entity === Goal) {
         return [
-          { currencyKey: { code: 'EUR' }, currentBalance: 1000, goalKey: 1, minimumPayment: 50, name: 'Visa' },
-          { currencyKey: { code: 'EUR' }, currentBalance: 500, goalKey: 2, minimumPayment: 50, name: 'Car' },
+          { currencyKey: { code: 'EUR' }, currentBalance: 1000, goalKey: 1, minimumPayment: 50, name: 'Visa', targetAmount: 1000 },
+          { currencyKey: { code: 'EUR' }, currentBalance: 500, goalKey: 2, minimumPayment: 50, name: 'Car', targetAmount: 500 },
           { currencyKey: { code: 'EUR' }, goalKey: 3, minimumPayment: 50, name: 'Personal loan', targetAmount: 300 },
-          { currencyKey: { code: 'EUR' }, currentBalance: 100, goalKey: 4, minimumPayment: 50, name: 'Cleared loan' },
+          { currencyKey: { code: 'EUR' }, currentBalance: 100, goalKey: 4, minimumPayment: 50, name: 'Cleared loan', targetAmount: 100 },
         ];
       }
       if (Entity === GoalActivity) {
@@ -291,10 +291,12 @@ describe('GoalService', () => {
     expect(result.summary).toEqual(buildGoalSummary({
       assignedThisMonth: 500,
       availableAmount: 400,
+      contributedThisMonth: 500,
       monthlyContributionTarget: null,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
       spentAmount: 100,
+      spentThisMonth: 100,
       targetAmount: 1000,
       targetDate: undefined,
     }));
@@ -304,10 +306,12 @@ describe('GoalService', () => {
     const summary = buildGoalSummary({
       assignedThisMonth: 10,
       availableAmount: 200,
+      contributedThisMonth: 10,
       monthlyContributionTarget: 75,
       now: new Date('2024-01-31T00:00:00.000Z'),
       paused: false,
       spentAmount: 0,
+      spentThisMonth: 0,
       targetAmount: 1000,
       targetDate: new Date('2024-12-31T00:00:00.000Z'),
     });

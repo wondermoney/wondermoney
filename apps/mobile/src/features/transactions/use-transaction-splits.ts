@@ -4,22 +4,13 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
+import { refreshAfterTransactionChange } from './transaction-changes'
 import {
   createRemoveTransactionSplitsEndpoint,
   createSetTransactionSplitsEndpoint,
   freezeSetTransactionSplits,
   type TransactionSplitLineRequest,
 } from './transactions-contract'
-import { isTransactionRowsAffectedQuery } from './use-create-manual-transaction'
-
-/**
- * A split moves spending between categories, so after one changes the lists, the transaction's
- * history, budgets and reports are all stale.
- */
-export const isSplitAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
-  isTransactionRowsAffectedQuery(queryKey, epochId)
-  || (queryKey[0] === 'reports' && queryKey[1] === epochId)
-)
 
 /** Replaces every line of a transaction's split (at least two, summing exactly to its amount). */
 export function useSetTransactionSplits() {
@@ -36,9 +27,7 @@ export function useSetTransactionSplits() {
       try {
         return await runtime.apiClient.write(createSetTransactionSplitsEndpoint(frozen.transactionId), {
           body: frozen.payload,
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isSplitAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'split') },
         })
       } finally {
         inFlight.current = false
@@ -63,9 +52,7 @@ export function useRemoveTransactionSplits() {
       inFlight.current = true
       try {
         return await runtime.apiClient.write(createRemoveTransactionSplitsEndpoint(transactionId), {
-          commit: () => {
-            void queryClient.invalidateQueries({ predicate: (query) => isSplitAffectedQuery(query.queryKey, runtime.epochId) })
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, 'split') },
         })
       } finally {
         inFlight.current = false

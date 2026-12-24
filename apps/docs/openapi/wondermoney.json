@@ -3889,7 +3889,7 @@
               "number",
               "null"
             ],
-            "description": "The monthly target, else what reaching the target by its date takes; null with neither."
+            "description": "The monthly target, else what was missing when this month began, over the months left to the target date; null with neither."
           },
           "spentAmount": {
             "type": "number"
@@ -17923,6 +17923,9 @@
                       }
                     ]
                   },
+                  "timezone": {
+                    "type": "string"
+                  },
                   "type": {
                     "type": "string",
                     "enum": [
@@ -18384,6 +18387,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "timezone": {
+                    "type": "string"
                   },
                   "type": {
                     "type": "string",
@@ -23024,6 +23030,16 @@
           },
           {
             "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day.",
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -24112,6 +24128,16 @@
             "required": false,
             "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
             "name": "ticker",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day."
+            },
+            "required": false,
+            "description": "The viewer's IANA time zone, whose calendar days the two dates bound. A trade dated by day is matched by that day.",
+            "name": "timezone",
             "in": "query"
           },
           {

@@ -121,6 +121,7 @@ export function previewShares(
   method: ExpenseGroupSplitMethod,
   people: SharePerson[],
   locale: string,
+  currency: string,
 ): SharePreview {
   const magnitude = abs(totalUnits);
   const signOf = sign(totalUnits);
@@ -185,7 +186,7 @@ export function previewShares(
   }
 
   const lines = people.map((person) =>
-    parseSplitLineAmount(person.value, totalUnits, locale),
+    parseSplitLineAmount(person.value, totalUnits, locale, currency),
   );
   const assigned = lines.reduce((sum, line) => sum + abs(line.units ?? 0n), 0n);
   const remainingUnits = magnitude - assigned;

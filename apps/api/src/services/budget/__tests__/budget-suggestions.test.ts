@@ -6,7 +6,6 @@ import {
   roundUpToNearestFive,
   summarizeBudgetSuggestions,
 } from '../budget-suggestions';
-import { priorMonth } from '../budget-suggestions.service';
 
 const big = (value: number) => new Big(value);
 
@@ -87,13 +86,6 @@ describe('budget suggestions', () => {
       });
 
       expect(suggestion).toMatchObject({ hasEnoughData: false, suggested: null });
-    });
-  });
-
-  describe('priorMonth', () => {
-    it('walks back across a year boundary', () => {
-      expect(priorMonth({ month: 1, year: 2027 }, 1)).toEqual({ month: 12, year: 2026 });
-      expect(priorMonth({ month: 3, year: 2027 }, 3)).toEqual({ month: 12, year: 2026 });
     });
   });
 });

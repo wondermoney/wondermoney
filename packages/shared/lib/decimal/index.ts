@@ -17,8 +17,8 @@
  * - Thousands groups must be well formed (1-3 digits, then groups of exactly 3); anything else
  *   ("1.23.456", "1,234,56", "12,", "1e5") is rejected rather than guessed.
  *
- * A leading sign ("-", "+", U+2212), accounting parentheses, and a currency symbol or ISO code
- * on either side are accepted. The result is a canonical decimal string ("-1234.56"), never a
+ * A leading sign ("-", "+", U+2212), accounting parentheses, and a currency symbol, abbreviation
+ * ("zł", "kr") or ISO code on either side are accepted. The result is a canonical decimal string ("-1234.56"), never a
  * float, so no digit is lost; `null` means the input is not a number.
  *
  * This module has no dependencies so web and mobile can import it directly
@@ -35,14 +35,39 @@ export interface ParseDecimalOptions {
 }
 
 const CURRENCY_SYMBOLS = '$€£¥¢₹₽₩₪₫₺₴₦฿₱₲₵₡₸₼₾₿';
-// "€", "R$", "US$", "EUR", "CHF".
-const CURRENCY = `(?:[A-Z]{0,3}[${CURRENCY_SYMBOLS}]|[A-Z]{3})`;
+// "R$", "US$" and the abbreviations written in place of a symbol.
+const CURRENCY_MARK = `[A-Z]{0,3}[${CURRENCY_SYMBOLS}]|zł|kr\\.?|Kč|Ft`;
+// "€", "R$", "US$", "zł", "EUR", "CHF".
+const CURRENCY = `(?:${CURRENCY_MARK}|[A-Z]{3})`;
 const SIGN = '[-+\u2212]';
 const NUMBER_SHAPE = new RegExp(
   `^(\\()?\\s*(${SIGN})?\\s*(${CURRENCY})?\\s*(${SIGN})?\\s*([0-9.,'\u2019 ]+?)\\s*(${CURRENCY})?\\s*(\\))?$`
 );
 const SPACES = /[\u00a0\u2007\u2009\u202f]/g;
+// Web and mobile load this module, so no lookbehind or \p{…}: an engine without them throws on load.
+const WORD_BEFORE_MARK = new RegExp(`([A-Za-z\\u00c0-\\u024f]+)([${CURRENCY_SYMBOLS}.]?)`, 'g');
+const CURRENCY_WORD = /^(?:zł|kr|Kč|Ft|[A-Za-z]{3})$/;
+const ANY_SYMBOL = new RegExp(`[${CURRENCY_SYMBOLS}]`, 'g');
 const GROUP_ONLY = [' ', "'", '\u2019'] as const;
+
+/**
+ * An exported amount in plain characters, for a reader that takes more than `parseDecimal` does
+ * (a trailing minus, a "DR" beside the number): U+2212 as "-", U+2019 as "'", no-break and thin
+ * spaces as " ", and every currency symbol, abbreviation and three-letter code left out.
+ */
+export function plainAmountText(value: string): string {
+  return value
+    .replace(SPACES, ' ')
+    .replace(/\u2212/g, '-')
+    .replace(/\u2019/g, "'")
+    .replace(WORD_BEFORE_MARK, (text, word: string, mark: string) => {
+      if (mark && mark !== '.' && /^[A-Z]{1,3}$/.test(word)) return '';
+      if (!CURRENCY_WORD.test(word)) return text;
+      return word === 'kr' && mark === '.' ? '' : mark;
+    })
+    .replace(ANY_SYMBOL, '')
+    .trim();
+}
 
 const separatorCache = new Map<string, DecimalSeparator>();
 

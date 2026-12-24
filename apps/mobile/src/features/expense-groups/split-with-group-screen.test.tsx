@@ -7,6 +7,7 @@ import { transactionFixture } from '@/features/transactions/test-fixtures'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { PrivacyModeProvider, renderedText } from '@/test/privacy-mode'
 
 import type { ExpenseGroupDto, GroupExpenseDto } from './expense-groups-contract'
 import { expenseGroupsListKey } from './query-keys'
@@ -55,15 +56,17 @@ function serve(groups: ExpenseGroupDto[] = [groupFixture, { ...groupFixture, exp
   })
 }
 
-async function renderScreen(transaction = dinner, canWrite = true) {
+async function renderScreen(transaction = dinner, canWrite = true, hidden = false) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const onClose = jest.fn()
   const view = await render(
     <QueryClientProvider client={client}>
-      <I18nextProvider i18n={i18n}>
-        <SplitWithGroupScreen canWrite={canWrite} locale="en" onClose={onClose} transaction={transaction} />
-      </I18nextProvider>
+      <PrivacyModeProvider hidden={hidden}>
+        <I18nextProvider i18n={i18n}>
+          <SplitWithGroupScreen canWrite={canWrite} locale="en" onClose={onClose} transaction={transaction} />
+        </I18nextProvider>
+      </PrivacyModeProvider>
     </QueryClientProvider>,
   )
   return { view, onClose, client }
@@ -217,7 +220,7 @@ describe('Split with group', () => {
 
     await fireEvent.press(view.getByRole('button', { name: 'Stop sharing' }))
     const buttons = alert.mock.calls[0]?.[2] ?? []
-    await buttons.find((button) => button.style === 'destructive')?.onPress?.()
+    await act(async () => { await buttons.find((button) => button.style === 'destructive')?.onPress?.() })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(writes()).toEqual([{ method: 'DELETE', path: '/v1/expense-groups/4/shares/41', body: undefined }])
     alert.mockRestore()
@@ -233,4 +236,13 @@ describe('Split with group', () => {
     expect(view.queryByRole('tab', { name: 'Equally' })).not.toBeOnTheScreen()
     client.clear()
   })
+})
+
+it('masks each group share when the transaction has no currency', async () => {
+  serve()
+  const { view, client } = await renderScreen({ ...dinner, settlementCurrency: null, settlementAmount: -962.73 }, true, true)
+  await view.findByRole('button', { name: 'Paid by, Ana (you)' })
+  await waitFor(() => expect(renderedText(view.toJSON())).toContain('•••••'))
+  expect(renderedText(view.toJSON())).not.toContain('320.91')
+  client.clear()
 })

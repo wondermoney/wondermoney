@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { tradeDateOfDay } from "@wondermoney/shared/trade-date";
 import { Download, Plus } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -265,6 +266,7 @@ const PortfolioTransactionAddModal: React.FC<
     } = {
       ...data,
       brokerId: data.brokerId ? Number.parseInt(data.brokerId, 10) : undefined,
+      transactionDate: tradeDateOfDay(data.transactionDate),
     };
 
     if (!hasFees) {

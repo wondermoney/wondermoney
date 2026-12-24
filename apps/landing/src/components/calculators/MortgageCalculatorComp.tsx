@@ -171,6 +171,7 @@ function MortgageCalculatorContent() {
             onChange={edit(setLoanAmount)}
             min={MORTGAGE_LIMITS.minLoanAmount}
             max={MORTGAGE_LIMITS.maxLoanAmount}
+            kind="amount"
             step={1000}
             prefix={"€"}
             helpText={t("tools.mortgage.loanAmountHelp")}
@@ -206,6 +207,7 @@ function MortgageCalculatorContent() {
             onChange={edit(setMonthlyFees)}
             min={0}
             max={MORTGAGE_LIMITS.maxMonthlyFees}
+            kind="amount"
             step={5}
             prefix={"€"}
             helpText={t("tools.mortgage.monthlyFeesHelp")}

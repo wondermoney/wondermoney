@@ -16,7 +16,8 @@ import { ApiError } from '@/lib/api/errors'
 
 import type { FrozenManualTransaction } from './manual-transaction-contract'
 import { ManualTransactionScreen } from './manual-transaction-screen'
-import { classifyManualTransactionFailure, isManualTransactionAffectedQuery, type ManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
+import { refreshAfterTransactionChange } from './transaction-changes'
+import { classifyManualTransactionFailure, type ManualTransactionFailure, useCreateManualTransaction } from './use-create-manual-transaction'
 import { useManualTransactionMetadata } from './use-manual-transaction-metadata'
 
 export const resolveMerchantSearchStatus = ({ isError, isFetching, isPending }: { isError: boolean; isFetching: boolean; isPending: boolean }): 'loading' | 'error' | 'loaded' => (
@@ -52,7 +53,7 @@ export function ManualTransactionRoute() {
   }, [blockAccess, metadata.currencies.error, metadata.merchants.error, metadata.types.error])
 
   const inspect = (frozen: FrozenManualTransaction, refresh: boolean) => {
-    if (refresh && runtime) void queryClient.invalidateQueries({ predicate: (query) => isManualTransactionAffectedQuery(query.queryKey, runtime.epochId) })
+    if (refresh && runtime) refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
     router.replace({
       pathname: '/accounts/[accountId]/transactions',
       params: { accountId: String(frozen.accountId) },

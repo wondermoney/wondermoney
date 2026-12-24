@@ -117,6 +117,7 @@ function EarlyRepaymentCalculatorContent() {
             onChange={edit(setBalance)}
             min={EARLY_REPAYMENT_LIMITS.minBalance}
             max={EARLY_REPAYMENT_LIMITS.maxBalance}
+            kind="amount"
             step={1000}
             prefix={"€"}
             helpText={t(k("balanceHelp"))}
@@ -172,6 +173,7 @@ function EarlyRepaymentCalculatorContent() {
             onChange={edit(setRepayment)}
             min={0}
             max={EARLY_REPAYMENT_LIMITS.maxBalance}
+            kind="amount"
             step={1000}
             prefix={"€"}
             helpText={t(k("repaymentHelp"))}

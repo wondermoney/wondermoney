@@ -44,6 +44,12 @@ describe('working out how to read a statement', () => {
     expect(parseSpreadsheetRows).not.toHaveBeenCalled();
   });
 
+  it('counts a dated last row with no readable amount as unreadable in the preview', async () => {
+    const buffer = Buffer.from('Date;Description;Amount\n2026-01-02;A;-1,40\n2026-01-03;B;-2,40\n2026-01-04;C;-3,40\n2026-01-05;D;-4,40\n2026-01-06;E;n/a\n;Total;\n');
+
+    expect(toStatementPreview(await detectStatement({ buffer }), 'EUR')).toMatchObject({ invalidRows: 1, source: 'columns', totalRows: 4 });
+  });
+
   it('maps by column names without spending a model call', async () => {
     const spend = vi.fn().mockResolvedValue(true);
 
@@ -139,6 +145,20 @@ describe('working out how to read a statement', () => {
     const detection = await detectStatement({ buffer: UNNAMED, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
 
     expect(detection.applied?.rows.map((row) => row.amount)).toEqual([-12.4, 2000]);
+  });
+
+  it.each([
+    ['is no debit or credit marker', ['Card', 'Transfer', 'Card', 'Card'], [-10, -50, -500, -5]],
+    ['is one', ['D', 'D', 'C', 'D'], [-10, -50, 500, -5]],
+  ])('signs an unsigned column named for both debit and credit by the marker column the model named only when it %s', async (_case, [a, b, c, d], expected) => {
+    // Four short descriptions look like a marker column, so the names leave the description to the model.
+    requestStatementMapping.mockResolvedValue({ columns: { date: 0, debit: 2, description: 1, direction: 3 }, headerRowIndex: 0, spendingIsPositive: false });
+    const buffer = Buffer.from(`k1;k2;Debit/Credit;k4\n2026-01-02;Shop;10,00;${a}\n2026-01-03;Rent;50,00;${b}\n2026-01-04;Pay;500,00;${c}\n2026-01-05;Shop;5,00;${d}\n`);
+
+    const detection = await detectStatement({ buffer, model: { allowed: true, spend: vi.fn().mockResolvedValue(true) } });
+
+    expect(detection.source).toBe('model');
+    expect(detection.applied?.rows.map((row) => row.amount)).toEqual(expected);
   });
 
   it('turns the sign round for a single amount column, never for money out and money in columns', async () => {

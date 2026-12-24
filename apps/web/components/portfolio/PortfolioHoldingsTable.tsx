@@ -18,6 +18,7 @@ import { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
 import { getDeltaClassName } from "@/lib/utils/formatCurrency";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -281,6 +282,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ),
@@ -303,6 +308,10 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
+                  {...unitPriceDigits(
+                    info.getValue(),
+                    info.row.original.currency,
+                  )}
                 />
               </CellNumeric>
             ) : info.row.original.symbolUnrecognised ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
@@ -14,7 +15,6 @@ const lotDateFormatOptions = {
   day: "numeric",
   month: "short",
   year: "numeric",
-  timeZone: "UTC",
 } as const;
 
 /**
@@ -75,7 +75,7 @@ export function CertificadoAforroAccrualPanel({
     {
       key: "next-capitalization",
       label: t("portfolio-ca-accrual-next-capitalization"),
-      value: lotDateFormatter.format(new Date(detail.nextCapitalizationDate)),
+      value: lotDateFormatter.format(tradeDisplayDate(detail.nextCapitalizationDate)),
     },
   ];
 
@@ -121,7 +121,7 @@ export function CertificadoAforroAccrualPanel({
                       {t("portfolio-ca-accrual-lot-subscribed")}
                     </Text>
                     <Text variant="smallText" className="font-medium">
-                      {lotDateFormatter.format(new Date(lot.subscriptionDate))}
+                      {lotDateFormatter.format(tradeDisplayDate(lot.subscriptionDate))}
                     </Text>
                     <Text variant="smallText" className="text-muted-foreground">
                       {t(

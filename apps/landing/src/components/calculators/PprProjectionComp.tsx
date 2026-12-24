@@ -34,7 +34,7 @@ export default function PprProjectionComp({ onUse }: { onUse: () => void }) {
   const field = (name: ProjectionField) => {
     const [min, max] = PPR_PROJECTION_BOUNDS[name];
     return <CalculatorInput key={name} id={`ppr-projection-${name}`} label={t(k(`fields.${name}`))}
-      value={input[name]} min={min} max={max} step={name === "age" || name === "years" ? 1 : 0.01}
+      value={input[name]} min={min} max={max} kind={name === "initial" || name === "monthly" ? "amount" : "decimal"} step={name === "age" || name === "years" ? 1 : 0.01}
       prefix={name === "initial" || name === "monthly" ? "€" : undefined}
       suffix={name.endsWith("Pct") ? "%" : undefined}
       onChange={(value) => update(name, value)}

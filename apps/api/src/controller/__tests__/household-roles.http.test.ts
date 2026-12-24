@@ -164,6 +164,118 @@ describe('household roles', () => {
     });
   });
 
+  describe('resending an invite', () => {
+    const DAY_MS = 86_400_000;
+    const resend = (invite: HouseholdInvite, actor = owner) => http.as(actor).post(`/v1/household/invites/${invite.householdInviteKey}/resend`);
+    const stored = (invite: HouseholdInvite) => db.em().findOneOrFail(HouseholdInvite, { householdInviteKey: invite.householdInviteKey });
+    const seatsHeld = async () => {
+      const view = await http.as(owner).get('/v1/household');
+      return (view.body.members as unknown[]).length + (view.body.pendingInvites as unknown[]).length;
+    };
+
+    /** An invite past its seven days: still `pending` until someone opens its link, then `expired`. */
+    async function lapsedInvite(status = HouseholdInviteStatus.PENDING, email?: string) {
+      const invite = await addInvite(MEMBER, email);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: invite.householdInviteKey }, { expiresAt: new Date(Date.now() - DAY_MS), status });
+      return invite;
+    }
+
+    const LAPSED = [HouseholdInviteStatus.PENDING, HouseholdInviteStatus.EXPIRED] as const;
+
+    it.each(LAPSED)('refuses a lapsed invite (stored as %s) once its seat is taken, and changes nothing', async (status) => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '5');
+      const lapsed = await lapsedInvite(status);
+      await addInvite(MEMBER);
+      const before = await stored(lapsed);
+
+      const response = await resend(lapsed);
+
+      expect(response.status).toBe(409);
+      expect(response.body.code).toBe(ERROR_CODE.HOUSEHOLD_FULL);
+      expect(await stored(lapsed)).toMatchObject({ expiresAt: before.expiresAt, status, token: before.token });
+      expect(mocks.sendRenderedEmail).not.toHaveBeenCalled();
+      expect(await seatsHeld()).toBe(5);
+    });
+
+    it.each(LAPSED)('gives a lapsed invite (stored as %s) a seat again while there is one', async (status) => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '5');
+      const lapsed = await lapsedInvite(status);
+
+      const response = await resend(lapsed);
+
+      expect(response.status).toBe(200);
+      expect(response.body.invite).toMatchObject({ householdInviteKey: lapsed.householdInviteKey, status: 'pending' });
+      const renewed = await stored(lapsed);
+      expect(renewed.expiresAt.getTime()).toBeGreaterThan(Date.now() + 6 * DAY_MS);
+      expect(await getInviteForValidation(db.em(), renewed.token)).toMatchObject({ email: lapsed.emailAddress });
+      await vi.waitFor(() => { expect(mocks.sendRenderedEmail).toHaveBeenCalledOnce(); });
+      // The seat is held: nobody else fits.
+      expect((await http.as(owner).post('/v1/household/invites').send({ email: 'sixth@example.test' })).body.code).toBe(ERROR_CODE.HOUSEHOLD_FULL);
+    });
+
+    it('resends an invite that still holds its seat in a full household', async () => {
+      vi.stubEnv('HOUSEHOLD_MAX_MEMBERS', '5');
+      const invite = await addInvite(MEMBER);
+
+      expect((await resend(invite)).status).toBe(200);
+
+      expect((await stored(invite)).token).not.toBe(invite.token);
+      expect(await seatsHeld()).toBe(5);
+    });
+
+    it('makes the invite the one of whoever resent it, and ends it when they leave', async () => {
+      await db.em().nativeUpdate(Appuser, { appuserKey: admin.appuserKey }, { firstName: 'Bea' });
+      const byAdmin = await addInvite(MEMBER);
+      expect((await resend(byAdmin, admin)).status).toBe(200);
+      expect((await getInviteForValidation(db.em(), (await stored(byAdmin)).token)).inviterName).toBe('Bea');
+
+      const byOwner = await addInvite(MEMBER);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: byOwner.householdInviteKey }, { inviterAppuserKey: getRef(db.em(), Appuser, admin.appuserKey) });
+      expect((await resend(byOwner)).status).toBe(200);
+
+      expect((await http.as(admin).delete(`/v1/household/members/${admin.appuserKey}`)).status).toBe(200);
+
+      expect((await stored(byAdmin)).status).toBe(HouseholdInviteStatus.REVOKED);
+      expect((await stored(byOwner)).status).toBe(HouseholdInviteStatus.PENDING);
+    });
+
+    it('never gives one person two seats', async () => {
+      const lapsed = await lapsedInvite(HouseholdInviteStatus.PENDING, 'twice@example.test');
+      await addInvite(MEMBER, 'twice@example.test');
+      expect((await resend(lapsed)).status).toBe(409);
+
+      const toMember = await lapsedInvite(HouseholdInviteStatus.PENDING, viewer.emailAddress);
+      expect((await resend(toMember)).body.code).toBe(ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
+      expect(await seatsHeld()).toBe(5);
+    });
+
+    it.each([HouseholdInviteStatus.ACCEPTED, HouseholdInviteStatus.REVOKED])('refuses an invite that is %s', async (status) => {
+      const invite = await addInvite(MEMBER);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: invite.householdInviteKey }, { status });
+
+      expect((await resend(invite)).status).toBe(409);
+      expect((await stored(invite)).status).toBe(status);
+    });
+
+    it("does not find another household's invite", async () => {
+      const elsewhere = await seedHousehold(db.em());
+      const invite = await addInvite(MEMBER, 'elsewhere@example.test', elsewhere.tenant);
+
+      expect((await resend(invite)).status).toBe(404);
+      expect((await stored(invite)).token).toBe(invite.token);
+    });
+
+    it('refuses an expired invite whose sender has left, as one still pending', async () => {
+      const opened = await lapsedInvite(HouseholdInviteStatus.EXPIRED);
+      const live = await addInvite(MEMBER);
+      await db.em().nativeUpdate(HouseholdInvite, { householdInviteKey: { $in: [opened.householdInviteKey, live.householdInviteKey] } }, { inviterAppuserKey: getRef(db.em(), Appuser, admin.appuserKey) });
+      expect((await http.as(admin).delete(`/v1/household/members/${admin.appuserKey}`)).status).toBe(200);
+
+      expect((await resend(opened)).status).toBe(409);
+      expect((await resend(live)).status).toBe(409);
+    });
+  });
+
   describe('changing roles', () => {
     it.each([
       ['owner', 'member', ADMIN, 200],

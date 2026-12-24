@@ -1,5 +1,6 @@
 import { calendarDay, type PortfolioTaxSale } from '@wondermoney/shared/portfolio-tax-review';
 import { INVESTMENT_TAX, INVESTMENT_TAX_LIMITS, type InvestmentOperation } from './investmentTax';
+import { roundAmount } from './numericInput';
 
 export interface PortfolioSaleDraft {
   id: string;
@@ -17,8 +18,8 @@ export interface PortfolioSaleDraft {
 export function draftPortfolioSale(source: PortfolioTaxSale, reportCurrency: string, id: string): PortfolioSaleDraft {
   const usableMoney = source.currencyCode === 'EUR' && reportCurrency === 'EUR' && !source.feeConversionIncomplete;
   return { id, source, reportCurrency, asset: '', acquiredOn: '', soldOn: source.date.slice(0, 10),
-    acquisition: usableMoney ? String(source.costBasis) : '',
-    realisation: usableMoney ? String(source.proceeds) : '', expenses: '0', confirmed: false };
+    acquisition: usableMoney ? String(roundAmount(source.costBasis)) : '',
+    realisation: usableMoney ? String(roundAmount(source.proceeds)) : '', expenses: '0', confirmed: false };
 }
 
 /** Article 50 corrections are outside the manual estimator's supported calculations. */

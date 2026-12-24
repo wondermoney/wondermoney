@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import useTickerHistoryPrice from "@/lib/api/financial-markets/useTickerHistoryPrice";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
+import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const timeframes: ChartTimeframeT[] = [
@@ -150,14 +151,20 @@ const FinancialMarketsTickerPrice: React.FC<
               formatChartDate(value as string | number | Date)
             }
             yFormatter={(value) =>
-              formatCurrency(value, quoteCurrency, { maximumFractionDigits: 2 })
+              formatCurrency(
+                value,
+                quoteCurrency,
+                unitPriceDigits(value, quoteCurrency),
+              )
             }
             yTicks={yTicks}
             xTicks={xTicks}
             tooltipValueFormatter={(value) =>
-              formatCurrency(Number(value), quoteCurrency, {
-                maximumFractionDigits: 2,
-              })
+              formatCurrency(
+                Number(value),
+                quoteCurrency,
+                unitPriceDigits(Number(value), quoteCurrency),
+              )
             }
             showLegend={false}
           />

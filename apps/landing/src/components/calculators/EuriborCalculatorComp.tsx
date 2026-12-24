@@ -135,6 +135,7 @@ function EuriborContent() {
             value={input.balance}
             onChange={(value) => update("balance", value)}
             min={0}
+            kind="amount"
             step={1000}
             prefix="€"
             error={errorFor("balance")}

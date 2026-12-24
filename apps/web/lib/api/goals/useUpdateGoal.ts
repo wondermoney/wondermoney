@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import api from "../api";
+import { withBalanceTimeZone } from "./balance-timezone";
 import { goalActivityListQueryKey, goalQueryKey, goalsQueryKey } from "./keys";
 import type { UpdateGoalRequest, UpdateGoalResponse } from "./types";
 
@@ -9,7 +10,7 @@ const useUpdateGoal = (goalKey: number) => {
 
   return useMutation({
     mutationFn: (body: UpdateGoalRequest) =>
-      api.patch<UpdateGoalResponse>(`/v1/goals/${goalKey}`, body),
+      api.patch<UpdateGoalResponse>(`/v1/goals/${goalKey}`, withBalanceTimeZone(body)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: goalsQueryKey });
       queryClient.invalidateQueries({ queryKey: goalQueryKey(goalKey) });

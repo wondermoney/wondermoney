@@ -2892,6 +2892,13 @@
     "scopeMonth": "Selected month only",
     "scopeNote": "Choosing following months also updates later years. Earlier months stay unchanged.",
     "suggestionLabel": "Suggested from your spending: {{amount}}",
+    "suggestionPeriod": {
+      "ANNUALLY": "{{amount}} a year",
+      "BI_ANNUALLY": "{{amount}} twice a year",
+      "QUARTERLY": "{{amount}} a quarter",
+      "MONTHLY_14": "{{amount}}, 14 times a year",
+      "MONTHLY": "{{amount}} a month"
+    },
     "suggestionApply": "Apply",
     "suggestionNotEnoughData": "Not enough history yet for a suggestion.",
     "save": "Save category budget",

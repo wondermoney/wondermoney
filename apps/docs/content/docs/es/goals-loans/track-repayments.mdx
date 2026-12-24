@@ -31,6 +31,8 @@ Solo la parte de capital reduce el saldo del préstamo, y solo los intereses y l
 - Un reembolso sigue a su transacción. Si el banco cancela el pago y caduca, el reembolso deja de reducir el saldo del préstamo, el calendario y tu patrimonio, y sale de la tabla **Pagos** hasta que el pago se contabilice.
 - Introduce el desglose en la moneda del préstamo. Para un pago en otra moneda, WonderMoney usa el importe original si el banco lo registró en la moneda del préstamo. En los demás casos puede estimarlo con el tipo de cambio del día del pago. Comprueba la estimación con el extracto del préstamo y usa los importes del extracto si no hay estimación.
 - Si el importe que registró el banco en la moneda del préstamo es inferior al asignado, aparece **Necesita revisión**. WonderMoney suspende la asignación hasta que la corrijas y cuenta la transacción liquidada como un gasto normal. Si el banco revierte el pago, quita el vínculo.
+- Ocultar la transacción la quita de tus listas de transacciones y de los totales, no del préstamo. El reembolso sigue reduciendo el saldo, y puedes editarlo o quitar su vínculo en la tabla **Pagos**.
+- WonderMoney rechaza un cambio que deje el saldo por debajo de cero en cualquier fecha, también posterior. Revisa el capital de los reembolsos con fecha posterior al que estás cambiando. Si un préstamo ya está por debajo de cero, aún puedes hacer un cambio que reduzca la diferencia.
 
 ## Qué te indica la vista
 

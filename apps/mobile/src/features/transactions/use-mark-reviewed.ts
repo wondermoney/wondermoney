@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
-import { transactionsRootKey } from './query-keys'
+import { refreshAfterTransactionChange, type TransactionChange } from './transaction-changes'
 import { type TransactionFilters, transactionFilterParams, updateTransactionsEndpoint } from './transactions-contract'
 
 /**
@@ -42,6 +42,15 @@ const changeOf = (action: TransactionBulkAction) => {
   }
 }
 
+const CHANGED: Readonly<Record<TransactionBulkAction['type'], TransactionChange>> = {
+  review: 'reviewed',
+  category: 'category',
+  hidden: 'visibility',
+  unhidden: 'visibility',
+  addTag: 'labels',
+  removeTag: 'labels',
+}
+
 export function normalizePersistedTransactionIds(transactionIds: readonly number[]): number[] {
   if (transactionIds.length === 0 || transactionIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
     throw new Error('Only positive persisted transactions can be changed.')
@@ -69,14 +78,7 @@ export function useTransactionBulkActions() {
       try {
         return await runtime.apiClient.write(updateTransactionsEndpoint, {
           body: { ...selection, ...changeOf(action) },
-          commit: () => {
-            void queryClient.invalidateQueries({ queryKey: transactionsRootKey(runtime.epochId) })
-            void queryClient.invalidateQueries({ queryKey: ['account-insights', runtime.epochId] })
-            if (action.type === 'category') {
-              void queryClient.invalidateQueries({ queryKey: ['budgets', 'month', runtime.epochId] })
-              void queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId] })
-            }
-          },
+          commit: () => { refreshAfterTransactionChange(queryClient, runtime.epochId, CHANGED[action.type]) },
         })
       } finally {
         inFlight.current = false

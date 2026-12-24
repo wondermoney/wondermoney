@@ -18,6 +18,7 @@ import {
   Form,
   FormContent,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -114,14 +115,10 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
   }, [register]);
 
   const selectedAccount = useWatch({ control, name: "accountId" });
-  const watchedSettlementCurrency = useWatch({
+  const selectedCurrency = useWatch({
     control,
     name: "settlementCurrencyId",
   });
-  const selectedCurrency =
-    watchedSettlementCurrency === undefined && ocrData?.settlementCurrencyId
-      ? String(ocrData.settlementCurrencyId)
-      : watchedSettlementCurrency;
   const selectedOriginalCurrency = useWatch({
     control,
     name: "originalCurrencyId",
@@ -131,6 +128,9 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     name: "hasOriginalAmount",
   });
 
+  const [hasOwnCurrency, setHasOwnCurrency] = useState(
+    !!ocrData?.settlementCurrencyId,
+  );
   const [isOtherDetailsOpen, setIsOtherDetailsOpen] = useState(false);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [newMerchantNames, setNewMerchantNames] = useState<string[]>([]);
@@ -242,6 +242,8 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     ) {
       setValue("accountId", prefill.accountId);
     }
+    // A template names no currency: its amount is in the account's.
+    setHasOwnCurrency(false);
     setValue("transactionDate", prefill.transactionDate);
     if (prefill.settlementAmount === undefined) {
       resetField("settlementAmount");
@@ -269,44 +271,31 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
     keywords: [currency.code, currency.description],
   }));
 
+  const formAccount = selectableAccounts.find(
+    (account) => account.accountKey.toString() === selectedAccount,
+  );
+  const accountCurrency = configsData?.currencies.find(
+    (currency) => currency.code === formAccount?.currencyKey.code,
+  );
+  const defaultCurrencyId = (
+    accountCurrency ??
+    configsData?.currencies.find((currency) => currency.code === "EUR")
+  )?.currencyKey.toString();
+
+  // The amount is in the account's currency unless the receipt or the person says otherwise.
   useEffect(() => {
-    if (!configsData?.currencies) return;
-    const defaultCurrency = configsData?.currencies.find(
-      (currency) => currency.code === "EUR",
-    );
+    if (hasOwnCurrency || !defaultCurrencyId) return;
+    setValue("settlementCurrencyId", defaultCurrencyId);
+  }, [hasOwnCurrency, defaultCurrencyId, setValue]);
 
-    const selectedAccountId = getValues("accountId");
-    const selectedAccount = accountsData?.accounts.find(
-      (account) => account.accountKey.toString() === selectedAccountId,
-    );
-    if (!selectedAccount) {
-      defaultCurrency &&
-        setValue(
-          "settlementCurrencyId",
-          defaultCurrency?.currencyKey.toString(),
-        );
-      return;
-    }
-
-    const currency = configsData?.currencies.find(
-      (currency) => currency.code === selectedAccount.currencyKey.code,
-    );
-    if (!currency) {
-      defaultCurrency &&
-        setValue(
-          "settlementCurrencyId",
-          defaultCurrency.currencyKey.toString(),
-        );
-      return;
-    }
-    setValue("settlementCurrencyId", currency.currencyKey.toString());
-  }, [
-    selectedAccount,
-    configsData?.currencies,
-    accountsData?.accounts,
-    getValues,
-    setValue,
-  ]);
+  const isCurrencyUnread =
+    !!ocrData && !ocrData.settlementCurrencyId && !hasOwnCurrency;
+  // A manual account's balance adds the amount unconverted; a bank account's is the bank's own.
+  const isCountedUnconverted =
+    formAccount?.source === "manual" &&
+    accountCurrency !== undefined &&
+    !!selectedCurrency &&
+    selectedCurrency !== accountCurrency.currencyKey.toString();
 
   return (
     <>
@@ -451,7 +440,11 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                       triggerClassName={CURRENCY_TRIGGER_CLASS}
                       field={{ value: selectedCurrency }}
                       onSelect={(opt) => {
-                        form.setValue("settlementCurrencyId", opt?.value || "");
+                        setHasOwnCurrency(!!opt);
+                        setValue(
+                          "settlementCurrencyId",
+                          opt?.value ?? defaultCurrencyId ?? "",
+                        );
                       }}
                       placeholder={t("currency")}
                       options={buildCurrencyOptions(configsData?.currencies)}
@@ -459,6 +452,18 @@ const AccountTransactionAddForm: React.FC<AccountTransactionAddFormProps> = ({
                   }
                 />
               </FormControl>
+              {isCurrencyUnread ? (
+                <FormDescription className="mt-2">
+                  {t("receipt-currency-unread")}
+                </FormDescription>
+              ) : null}
+              {isCountedUnconverted ? (
+                <FormDescription className="mt-2">
+                  {t("transaction-currency-not-account", {
+                    currency: accountCurrency.code,
+                  })}
+                </FormDescription>
+              ) : null}
               <FormMessage role="alert" />
             </FormItem>
           )}

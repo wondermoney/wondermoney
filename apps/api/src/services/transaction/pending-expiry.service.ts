@@ -8,8 +8,13 @@
  * the default list, but auditable ("merchant dropped this hold") rather than silently deleted.
  *
  * Pure and conservative: a pending still present under any of its provider ids is kept, however old.
+ *
+ * A feed only answers for the days it was asked about, so a pending dated before them is not missing
+ * from it (`wasAskedAbout`). A sync asks back to the oldest live pending (`oldestPendingDate`), up to
+ * `PENDING_LOOKBACK_DAYS`; past that a pending the feed does not show expires whether it was asked
+ * about or not, so none lingers.
  */
-import type { EntityManager } from '@mikro-orm/core';
+import { type EntityManager, QueryOrder } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
@@ -23,6 +28,9 @@ import { TransactionAuditService } from './transaction-audit.service';
 /** Default grace period before a dropped pending is considered expired. */
 export const DEFAULT_PENDING_GRACE_DAYS = 7;
 
+/** How many days back a sync widens its window to ask about a live pending. */
+export const PENDING_LOOKBACK_DAYS = 30;
+
 export interface ExpirablePending {
   /** Provider identities on the stored row (nordigenInternalTransactionId, externalTransactionId). */
   identities: (null | string | undefined)[];
@@ -31,6 +39,8 @@ export interface ExpirablePending {
 }
 
 export interface ExpiryOptions {
+  /** The first day the feed covers; omitted when it covers every day. */
+  coveredFrom?: Date;
   /** Days a dropped pending is kept before it is considered expired. */
   graceDays: number;
   now: Date;
@@ -45,9 +55,42 @@ export function planPendingExpirations(pendings: ExpirablePending[], seenIdentit
     .filter((pending) => {
       const stillInFeed = pending.identities.some((id) => id != null && seenIdentities.has(id));
       if (stillInFeed) return false;
-      return pending.transactionDate.getTime() < cutoff;
+      return pending.transactionDate.getTime() < cutoff && wasAskedAbout(pending.transactionDate, options);
     })
     .map((pending) => pending.transactionKey);
+}
+
+/**
+ * Whether a pending's absence from a feed says anything: the feed covers its day, or it is older than
+ * any sync asks about.
+ */
+export function wasAskedAbout(transactionDate: Date, { coveredFrom, now }: Pick<ExpiryOptions, 'coveredFrom' | 'now'>): boolean {
+  return coveredFrom === undefined || transactionDate.getTime() >= coveredFrom.getTime() || daysSince(transactionDate, now) > PENDING_LOOKBACK_DAYS;
+}
+
+/** Whole UTC days from the day of `date` to today. */
+export function daysSince(date: Date, now: Date): number {
+  return Math.floor(now.getTime() / MS_PER_DAY) - Math.floor(date.getTime() / MS_PER_DAY);
+}
+
+/**
+ * The day of the oldest live pending on these accounts, hidden ones included, among those a sync
+ * still asks about (and dated from `notBefore` on, when given).
+ */
+export async function oldestPendingDate(em: Pick<EntityManager, 'find'>, accountKeys: number[], now: Date, notBefore?: Date): Promise<Date | undefined> {
+  if (accountKeys.length === 0) return undefined;
+  const lookback = new Date((Math.floor(now.getTime() / MS_PER_DAY) - PENDING_LOOKBACK_DAYS) * MS_PER_DAY);
+  const [oldest] = await em.find(
+    Transaction,
+    {
+      accountKey: { accountKey: { $in: accountKeys } },
+      deletedAt: null,
+      transactionDate: { $gte: notBefore && notBefore > lookback ? notBefore : lookback },
+      transactionStatusKey: { name: 'PENDING' },
+    },
+    { fields: ['transactionDate'], filters: { [HIDDEN_FILTER]: false }, limit: 1, orderBy: { transactionDate: QueryOrder.ASC } },
+  );
+  return oldest?.transactionDate;
 }
 
 /**
@@ -57,7 +100,7 @@ export function planPendingExpirations(pendings: ExpirablePending[], seenIdentit
  */
 export async function logDryRunExpirations(
   em: EntityManager,
-  params: { account: Account; graceDays?: number; now?: Date; pendingStatus: TransactionStatus; seenIdentities: Set<string> },
+  params: { account: Account; coveredFrom?: Date; graceDays?: number; now?: Date; pendingStatus: TransactionStatus; seenIdentities: Set<string> },
 ): Promise<number[]> {
   try {
     // Hidden pendings too, as the live path (`applyExpirations`) reads them.
@@ -71,7 +114,7 @@ export async function logDryRunExpirations(
       transactionKey: pending.transactionKey,
     }));
 
-    const keys = planPendingExpirations(expirable, params.seenIdentities, { graceDays: params.graceDays ?? DEFAULT_PENDING_GRACE_DAYS, now: params.now ?? new Date() });
+    const keys = planPendingExpirations(expirable, params.seenIdentities, { coveredFrom: params.coveredFrom, graceDays: params.graceDays ?? DEFAULT_PENDING_GRACE_DAYS, now: params.now ?? new Date() });
     const pendingByKey = new Map(pendings.map((pending) => [pending.transactionKey, pending]));
 
     for (const key of keys) {

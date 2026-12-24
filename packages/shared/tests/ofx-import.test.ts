@@ -65,6 +65,74 @@ describe('encodings', () => {
   });
 });
 
+describe('the charset the header declares', () => {
+  const NAME = 'Café Ñandú';
+  /** An SGML statement whose one payee is the given bytes. */
+  const merchantOf = async (header: string, name: Uint8Array) => {
+    const file = Buffer.concat([
+      Buffer.from(`${header}\n\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR<BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260115<TRNAMT>-100.00<FITID>a<NAME>`),
+      name,
+      Buffer.from('</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'),
+    ]);
+    const result = await ofxImportAdapter.parse(new Uint8Array(file), {});
+    expect(result.rows[0]?.normalized).toMatchObject({ amount: -100, externalId: 'fitid:a' });
+    return result.rows[0]?.normalized?.merchant;
+  };
+  const sgml = (charset: string, encoding = 'USASCII') => `OFXHEADER:100\nDATA:OFXSGML\nENCODING:${encoding}\nCHARSET:${charset}`;
+  const latin1 = Buffer.from(NAME, 'latin1');
+  const utf8 = Buffer.from(NAME, 'utf8');
+
+  it.each(['850', 'CP850', 'cp-850', 'IBM850'])('reads code page 850 (%s)', async (charset) => {
+    expect(await merchantOf(sgml(charset), Buffer.from([0x43, 0x61, 0x66, 0x82, 0x20, 0xa5, 0x61, 0x6e, 0x64, 0xa3]))).toBe(NAME);
+    expect(await merchantOf(sgml(charset), Buffer.from([0x80, 0xc7, 0xd5, 0xe4, 0xfd]))).toBe('ÇÃıõ²');
+  });
+
+  it.each(['1252', 'CP1252', 'WINDOWS-1252', '8859-1', 'ISO-8859-1', 'ISO8859-1', 'LATIN1', 'LATIN-1', '28591'])('reads Western European text (%s)', async (charset) => {
+    expect(await merchantOf(sgml(charset), latin1)).toBe(NAME);
+  });
+
+  it.each(['8859-15', 'ISO-8859-15', 'ISO8859-15', '28605'])('reads ISO-8859-15 with its euro sign (%s)', async (charset) => {
+    expect(await merchantOf(sgml(charset), Buffer.concat([latin1, Buffer.from([0x20, 0xa4])]))).toBe(`${NAME} €`);
+  });
+
+  it('reads the other Windows code pages', async () => {
+    expect(await merchantOf(sgml('1250'), Buffer.from([0xa3, 0xf3, 0x64, 0xbc]))).toBe('ŁódĽ');
+  });
+
+  it.each([
+    ['874', [0xa1, 0xd2], 'กา'],
+    ['WINDOWS-874', [0xa1, 0xd2], 'กา'],
+    ['949', [0xb0, 0xa1], '가'],
+    ['CP949', [0xb0, 0xa1], '가'],
+    ['932', [0x82, 0xa0], 'あ'],
+    ['936', [0xd6, 0xd0], '中'],
+    ['950', [0xa4, 0xa4], '中'],
+    ['CP866', [0x80], 'А'],
+  ])('reads the Asian and Cyrillic code pages (%s)', async (charset, bytes, text) => {
+    expect(await merchantOf(sgml(charset), Buffer.from(bytes))).toBe(text);
+    expect(await merchantOf(`<?xml version="1.0" encoding="${charset}"?>`, Buffer.from(bytes))).toBe(text);
+  });
+
+  it.each(['1252', '850', 'UTF-16'])('reads a file with a UTF-8 byte-order mark as UTF-8, whatever it declares (%s)', async (charset) => {
+    expect(await merchantOf(`\ufeff${sgml(charset)}`, utf8)).toBe(NAME);
+  });
+
+  it.each(['65001', 'UTF-8', 'UTF8'])('reads UTF-8 (%s)', async (charset) => {
+    expect(await merchantOf(sgml(charset), utf8)).toBe(NAME);
+  });
+
+  it.each(['NONE', '', 'ASCII', '99999', 'UTF-16', 'UTF-7', 'made up!'])('reads a charset that names no decoder (%s) as UTF-8 when it is valid, else Windows-1252', async (charset) => {
+    expect(await merchantOf(sgml(charset), utf8)).toBe(NAME);
+    expect(await merchantOf(sgml(charset), latin1)).toBe(NAME);
+  });
+
+  it('reads the encoding an XML document declares the same way', async () => {
+    expect(await merchantOf('<?xml version="1.0" encoding="ISO-8859-15"?>', Buffer.from([0xa4]))).toBe('€');
+    expect(await merchantOf('<?xml version="1.0" encoding="cp850"?>', Buffer.from([0x82]))).toBe('é');
+    expect(await merchantOf('<?xml version="1.0" encoding="unheard-of"?>', utf8)).toBe(NAME);
+  });
+});
+
 describe('FITIDs', () => {
   it('trusts a unique FITID and falls back to a date+amount fingerprint for empty or repeated ones', async () => {
     const result = await parse('statement-empty-fitids.ofx');

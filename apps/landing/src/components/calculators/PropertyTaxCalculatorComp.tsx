@@ -127,6 +127,7 @@ function PropertyTaxCalculator() {
           value={input.vpt}
           onChange={(value) => setInput((current) => ({ ...current, vpt: value }))}
           min={0}
+          kind="amount"
           max={PROPERTY_TAX_LIMITS.vpt}
           prefix="€"
           helpText={t(k("vptHelp"))}

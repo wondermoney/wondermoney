@@ -1,7 +1,6 @@
 import type { Job } from 'pg-boss';
 
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
-import { isMarketDataEnabled } from '@service/market-data/registry';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import historicalAssetPriceBackfillService from '@service/portfolio/historical-asset-price-backfill.service';
 
@@ -16,8 +15,6 @@ export const handleHistoricalAssetPriceBackfillJob = async (
   job: Job<{ correlationId?: string; items?: never[]; portfolioId?: number }>,
   deps: { backgroundOperationService?: typeof backgroundOperationService; historicalAssetPriceBackfillService?: typeof historicalAssetPriceBackfillService } = {},
 ) => {
-  // No market-data provider configured: there is no price history to fetch.
-  if (!isMarketDataEnabled()) return false;
   const bg = deps.backgroundOperationService ?? backgroundOperationService;
   const correlationId = job.data.correlationId ?? `asset-price.historical-backfill:${job.id}`;
   try { await bg.createQueuedOperation({ correlationId, operationType: HISTORICAL_ASSET_PRICE_BACKFILL_OPERATION_TYPE, resourceId: `portfolio:${job.data.portfolioId ?? 'unknown'}`, retryable: false }); } catch (error) { if (!isDuplicate(error)) throw error; }

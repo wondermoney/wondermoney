@@ -134,7 +134,7 @@ export async function setTransactionTags(em: EntityManager, actor: Actor, transa
     if (!transaction) throw new NotFoundError('Transaction not found');
     const tags = await resolveTags(tx, actor.tenantKey, tagKeys);
 
-    const current = await tx.find(TransactionTag, { tenantKey: tenant, transactionKey: transaction });
+    const current = await tx.find(TransactionTag, { tenantKey: tenant, transactionKey: transaction }, { filters: { [HIDDEN_FILTER]: false } });
     const wanted = new Set(tags.map((tag) => tag.tagKey));
     const kept = new Set<number>();
     for (const link of current) {
@@ -182,7 +182,7 @@ export async function changeTransactionTags(
   });
   if (locked.length === 0) return changes;
   const lockedKeys = new Set(locked.map((transaction) => transaction.transactionKey));
-  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { transactionKey: { $in: [...lockedKeys] } } });
+  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { transactionKey: { $in: [...lockedKeys] } } }, { filters: { [HIDDEN_FILTER]: false } });
   const linksByTransaction = new Map<number, TransactionTag[]>();
   for (const link of links) {
     const key = link.transactionKey.transactionKey;

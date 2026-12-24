@@ -1,10 +1,11 @@
 import { parseMemberFilter } from '@service/household/member-attribution';
 import netWorthService, { type NetWorthHistoryPoint } from '@service/net-worth/net-worth.service';
 import { sumMoney } from '@utils/money';
+import type { ReportFilters } from '@validators/reports';
 
 import { round2, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
-import { getMonthKey, resolveReportTimeZone } from './report-months';
+import { getMonthKey, isSupportedTimeZone, resolveReportTimeZone } from './report-months';
 
 export interface NetWorthHistoryRow {
   breakdown: {
@@ -24,6 +25,9 @@ export interface NetWorthHistoryReport {
   data: NetWorthHistoryRow[];
 }
 
+/** A report request whose `timezone` is absent when the caller named none. */
+export type NetWorthHistoryReportInput = Omit<ReportServiceInput, 'filters'> & { filters: Omit<ReportFilters, 'timezone'> & { timezone?: string } };
+
 /** One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's `currencyCode` does. */
 export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryReport): string {
   const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency'];
@@ -37,10 +41,11 @@ export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryR
   return toCsv(header, body);
 }
 
-export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryReport> {
-  // `fromDate` is an *instant*; a Lisbon viewer picking August sends
-  // `2026-07-31T23:00:00Z`. Reading its month in UTC resolved to July, so a July
-  // point cleared a filter for August. Resolve it in the caller's calendar.
+export async function getNetWorthHistoryReport(input: NetWorthHistoryReportInput): Promise<NetWorthHistoryReport> {
+  // `fromDate` and `toDate` are *instants*; a Lisbon viewer picking August sends
+  // `2026-07-31T23:00:00Z`, and a São Paulo one ends it at `2026-09-01T02:59:59Z`. Read in UTC, those
+  // are in July and September. The months are the ones the range touches on the caller's calendar,
+  // which also says what day it is now. A request that names no calendar has its end read in UTC.
   //
   // The points are not instants: `point.date` is a floating `YYYY-MM-DD`, so its
   // month key is a plain prefix and must not be run through a time zone.
@@ -48,14 +53,16 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
     ? getMonthKey(new Date(input.filters.fromDate), resolveReportTimeZone(input.filters.timezone))
     : null;
   const toDate = input.filters.toDate ? new Date(input.filters.toDate) : undefined;
+  const timeZone = input.filters.timezone !== undefined && isSupportedTimeZone(input.filters.timezone) ? input.filters.timezone : undefined;
 
   const summary = await netWorthService.getNetWorthHistory(input.user, {
     granularity: 'monthly',
     members: parseMemberFilter(input.filters.memberKeys),
     // Every month from the range's first to its last, however long the range.
-    months: fromMonthKey === null ? DEFAULT_HISTORY_MONTHS : monthsThrough(fromMonthKey, toDate),
+    months: fromMonthKey === null ? DEFAULT_HISTORY_MONTHS : monthsThrough(fromMonthKey, toDate, timeZone ?? 'UTC'),
     // Not months of zeros before the household tracked anything, however far back the range goes.
     startAtFirstItem: true,
+    timeZone,
     toDate,
   });
 
@@ -74,14 +81,19 @@ function monthStartOf(date: string): Date {
 
 /**
  * The calendar months from `fromMonthKey` (`YYYY-MM`) through the month the history ends in, both
- * included: `toDate`'s, or this one's when it is absent or later (the history stops at today).
- * The history's monthly points run in UTC months, so the end's month is read in UTC.
+ * included: `toDate`'s, or this one's when it is absent or later (the history stops at today),
+ * read in `timeZone` as the history reads them.
  */
-function monthsThrough(fromMonthKey: string, toDate: Date | undefined): number {
+function monthsThrough(fromMonthKey: string, toDate: Date | undefined, timeZone: string): number {
   const now = new Date();
   const end = toDate && toDate.getTime() < now.getTime() ? toDate : now;
-  const [fromYear, fromMonth] = fromMonthKey.split('-').map(Number) as [number, number];
-  return (end.getUTCFullYear() - fromYear) * 12 + (end.getUTCMonth() + 1 - fromMonth) + 1;
+  return monthNumber(getMonthKey(end, timeZone)) - monthNumber(fromMonthKey) + 1;
+}
+
+/** Months since year 0, to count between two `YYYY-MM` keys. */
+function monthNumber(monthKey: string): number {
+  const [year, month] = monthKey.split('-').map(Number) as [number, number];
+  return year * 12 + month;
 }
 
 function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow {

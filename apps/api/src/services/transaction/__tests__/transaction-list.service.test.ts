@@ -89,7 +89,7 @@ describe('listTransactions', () => {
       db.many.set(Transaction, [transaction(123, 1)]);
     });
 
-    it('attaches the repayment split of an active loan link, counting only active loans', async () => {
+    it('attaches the repayment split of a live loan link', async () => {
       db.many.set(LoanRepaymentLink, [loanLink(123, 9, 'Crédito habitação', { feeAmount: 8.83, interestAmount: 240, principalAmount: 238.4 })]);
 
       const page = await listTransactions(request());
@@ -98,7 +98,8 @@ describe('listTransactions', () => {
         loanRepayment: { feeAmount: 8.83, interestAmount: 240, loanKey: 9, loanKeys: [9], loanName: 'Crédito habitação', principalAmount: 238.4, spendingAmount: 248.83 },
       });
       const linkQuery = db.find.mock.calls.find(([entity]) => entity === LoanRepaymentLink);
-      expect(linkQuery?.[1]).toMatchObject({ deletedAt: undefined, loanKey: { deletedAt: undefined } });
+      expect(linkQuery?.[1]).toMatchObject({ deletedAt: null });
+      // Links of a deleted loan are left out in SQL: loan-hidden-repayment.http.test.ts covers it.
     });
 
     it('sums several links on one transaction, ordered by loan so the name is stable', async () => {

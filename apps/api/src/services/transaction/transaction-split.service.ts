@@ -7,11 +7,11 @@ import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCa
 import type { Category } from '@entity/Category';
 import { ExpenseGroupExpense } from '@entity/ExpenseGroupExpense';
 import type { ExpenseGroupMember } from '@entity/ExpenseGroupMember';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
+import { isLoanRepayment } from '@service/loan/loan-link';
 import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
@@ -64,7 +64,8 @@ import { big } from '@utils/money';
  * every share to the new category instead of dropping the split, and an amount change rescales the
  * shares like any lines. When the split has to go (the amount became zero or changed sign), the
  * transaction leaves its group too. A group split may have a single line: someone else's share of
- * the whole amount.
+ * the whole amount. A share left in a deleted group is not live (`liveSplitLineSql`), so nothing here
+ * sees it; {@link dropGroupShares} clears it when the transaction is split or shared again.
  */
 
 export interface SplitLineDto {
@@ -177,7 +178,7 @@ export function toSplitLineDtos(transaction: Transaction): SplitLineDto[] {
 export async function setTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
   const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
-    if (await txEm.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction }) > 0) {
+    if (await isLoanRepayment(txEm, transaction)) {
       throw new ConflictError('A loan repayment cannot be split', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
     }
     assertValidLines(lines, effectiveSettlementAmount(transaction));
@@ -186,6 +187,8 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
     const current = await liveSplits(txEm, transaction);
     assertNotGroupSplit(current);
     if (sameLines(current, lines)) return null;
+    const context = { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits' };
+    await dropGroupShares(txEm, [transaction], context, { leftInDeletedGroups: true });
 
     const now = new Date();
     for (const line of current) line.deletedAt = now;
@@ -202,7 +205,7 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
 
     const largest = lines[largestIndex(lines.map((line) => line.amount))]!;
     const categoryChange = await mirrorAssignment(txEm, transaction, largest.categoryKey === null ? null : categories.get(largest.categoryKey)!, actor.appuserKey);
-    await audit(txEm, transaction, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits' }, {
+    await audit(txEm, transaction, context, {
       ...categoryChange,
       ...categorizedByHand(transaction),
       splits: { from: current.map(auditLine), to: lines.map((line) => ({ amount: line.amount, categoryKey: line.categoryKey })) },
@@ -295,6 +298,29 @@ export async function removeGroupShareLines(em: EntityManager, transaction: Tran
   const current = await liveSplits(em, transaction);
   if (current.length === 0) return;
   await unsplit(em, transaction, current, context);
+}
+
+/**
+ * Take `transactions` (locked by the caller) out of their expense groups, whoever can see them:
+ * those being deleted, or already gone when their group or a person in it goes. Each keeps its own
+ * category, which is the largest share's already. With `leftInDeletedGroups`, only the shares a
+ * deleted group left behind. Audited, except on a deleted transaction, whose history ends with its
+ * deletion. Flushes.
+ */
+export async function dropGroupShares(em: EntityManager, transactions: Transaction[], context: AuditContext, options: { leftInDeletedGroups?: boolean } = {}): Promise<void> {
+  if (transactions.length === 0) return;
+  const group = options.leftInDeletedGroups ? { expenseGroupKey: { deletedAt: { $ne: null } } } : {};
+  const where = { deletedAt: null, transactionKey: { $in: transactions } };
+  const expenses = await em.find(ExpenseGroupExpense, { ...where, ...group }, { filters: false });
+  const lines = await em.find(TransactionSplit, { ...where, expenseGroupMemberKey: { expenseGroupMemberKey: { $ne: null }, ...group } }, { filters: false });
+  if (expenses.length + lines.length === 0) return;
+  const now = new Date();
+  for (const row of [...expenses, ...lines]) row.deletedAt = now;
+  for (const transaction of transactions) {
+    const dropped = sortLines(lines.filter((line) => line.transactionKey.transactionKey === transaction.transactionKey));
+    if (dropped.length > 0 && !transaction.deletedAt) await audit(em, transaction, context, { splits: { from: dropped.map(auditLine), to: [] } });
+  }
+  await em.flush();
 }
 
 /**

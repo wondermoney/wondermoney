@@ -117,6 +117,7 @@ function FamilyAllowanceCalculator() {
           onChange={setIncome}
           min={0}
           max={FAMILY_ALLOWANCE_LIMITS.income}
+          kind="amount"
           step={1}
           prefix="€"
           helpText={t(k("help.income"))}

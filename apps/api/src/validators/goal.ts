@@ -1,6 +1,8 @@
 import Big from 'big.js';
 import { z } from 'zod';
 
+import { viewerTimeZone } from '@validators/shared';
+
 const numericStringSchema = z.string().trim().regex(/^\d+(?:\.\d+)?$/);
 
 const positiveFiniteMoneySchema = z
@@ -87,6 +89,8 @@ const goalBodySchema = z.object({
   priority: z.number().int().min(0).max(2).optional(),
   targetAmount: positiveFiniteMoneySchema.optional(),
   targetDate: futureDateSchema,
+  /** Which day today is for whoever enters `currentBalance`: the balance is taken to include payments by day. */
+  timezone: viewerTimeZone,
   type: goalTypeSchema.optional().default('save_up'),
 });
 

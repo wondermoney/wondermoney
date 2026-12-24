@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SubmitHandler } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -16,8 +16,12 @@ import {
 import { Account } from "@/lib/api/account/useAccounts";
 import useConfirmTransactionOcr from "@/lib/api/account/useConfirmTransactionOcr";
 import useCreateTransaction from "@/lib/api/account/useCreateTransaction";
+import type { TransactionOCRInfo } from "@/lib/api/account/useCreateTransactionOcr";
 import useRejectTransactionOcr from "@/lib/api/account/useRejectTransactionOcr";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  isDemoReadOnlyError,
+  isReceiptAlreadyConfirmedError,
+} from "@/lib/api/errors";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
@@ -26,9 +30,7 @@ import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 import { useLocalStorageItem } from "@/lib/utils/useLocalStorageItem";
 
 import AccountTransactionAddForm from "./AccountTransactionAddForm";
-import AccountTransactionOcrContent, {
-  TransactionOcrData,
-} from "./AccountTransactionOcrContent";
+import AccountTransactionOcrContent from "./AccountTransactionOcrContent";
 
 interface AccountTransactionAddModalProps {
   isOpen: boolean;
@@ -37,7 +39,11 @@ interface AccountTransactionAddModalProps {
   trigger?: React.ReactNode;
 }
 
-type AccountTransactionFormData = TransactionFormValues;
+/** Scanning a receipt in one entry of the form; `receipt` once it has been read. */
+interface ReceiptScan {
+  entryId: number;
+  receipt?: { data: TransactionOCRInfo; importId: number };
+}
 
 enum TransactionAddStep {
   MANUAL,
@@ -56,11 +62,44 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
 
   const queryClient = useQueryClient();
 
-  const [currentStep, setCurrentStep] = useState<TransactionAddStep>(
-    TransactionAddStep.MANUAL,
-  );
-  const [ocrKey, setOcrKey] = useState<number>();
-  const [ocrData, setOcrData] = useState<TransactionOcrData>();
+  const onlyAccountKey =
+    accounts.length === 1 ? accounts[0].accountKey : undefined;
+  // Each opening of the form, and each account it is opened for, is a new entry.
+  // A receipt belongs to the entry it was scanned in and never shows in another.
+  const [entry, setEntry] = useState({
+    accountKey: onlyAccountKey,
+    id: 0,
+    isOpen,
+  });
+  const accountKey = onlyAccountKey ?? entry.accountKey;
+  if (entry.isOpen !== isOpen || entry.accountKey !== accountKey) {
+    const isReopened = isOpen && !entry.isOpen;
+    const isOtherAccount =
+      entry.accountKey !== undefined && entry.accountKey !== accountKey;
+    setEntry({
+      accountKey,
+      id: isReopened || isOtherAccount ? entry.id + 1 : entry.id,
+      isOpen,
+    });
+  }
+  const [scan, setScan] = useState<ReceiptScan>();
+  const receipt = scan?.entryId === entry.id ? scan.receipt : undefined;
+  const currentStep =
+    scan?.entryId !== entry.id
+      ? TransactionAddStep.MANUAL
+      : receipt
+        ? TransactionAddStep.OCR_FILLED
+        : TransactionAddStep.OCR;
+
+  // The entry now on screen, for requests that answer after it was closed.
+  const openEntryId = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    openEntryId.current = isOpen ? entry.id : undefined;
+    return () => {
+      openEntryId.current = undefined;
+    };
+  }, [entry.id, isOpen]);
+
   // The OCR step remembers the user's terms acceptance in localStorage.
   const storedTermsAccept = useLocalStorageItem("terms_and_conditions_accept");
   const termsAndConditionsAccept =
@@ -70,103 +109,91 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
   const confirmTransactionOcrMutation = useConfirmTransactionOcr();
   const rejectTransactionOcrMutation = useRejectTransactionOcr();
 
-  const onOcrComplete = (
-    transactionOcrImportId: number,
-    transactionData: TransactionOcrData,
-  ) => {
-    setOcrKey(transactionOcrImportId);
-    setOcrData(transactionData);
-    setCurrentStep(TransactionAddStep.OCR_FILLED);
-  };
+  const isSaving =
+    createTransactionMutation.isPending ||
+    confirmTransactionOcrMutation.isPending;
 
-  const onManualAddSubmit: SubmitHandler<AccountTransactionFormData> = async (
-    data,
-  ) => {
-    await createTransactionMutation.mutateAsync(toTransactionRequest(data), {
-      onSuccess: async (response) => {
-        await invalidateAccounts(queryClient);
-        setOpen(false);
-        toast.success(t("toast-add-transaction-success"), { duration: 9000 });
-        // Warn-and-allow: the transaction was created; just flag a likely duplicate.
-        const possibleDuplicate = (
-          response as { data?: { possibleDuplicate?: boolean } } | undefined
-        )?.data?.possibleDuplicate;
-        if (possibleDuplicate) {
-          toast.warning(t("toast-possible-duplicate"), { duration: 9000 });
-        }
-      },
-      onError: (error) => {
-        if (notifyIfRateLimited(error)) return;
-        if (isDemoReadOnlyError(error)) {
-          toast.error(t("demo-read-only-title"), {
-            description: t("demo-read-only-description"),
-            duration: 9000,
-          });
-          return;
-        }
-
-        toast.error(t("toast-add-transaction-error"), { duration: 9000 });
-      },
-    });
-  };
-
-  const onOCrDataSubmit: SubmitHandler<AccountTransactionFormData> = async (
-    data,
-  ) => {
-    if (!ocrKey) {
-      toast.error(t("toast-add-transaction-error"), { duration: 9000 });
+  const showError = (error: unknown) => {
+    if (isDemoReadOnlyError(error)) {
+      toast.error(t("demo-read-only-title"), {
+        description: t("demo-read-only-description"),
+        duration: 9000,
+      });
       return;
     }
-
-    await confirmTransactionOcrMutation.mutateAsync(
-      {
-        transactionOcrImportId: ocrKey,
-        ...toTransactionRequest(data),
-      },
-      {
-        onSuccess: async () => {
-          await invalidateAccounts(queryClient);
-          setOpen(false);
-          toast.success(t("toast-add-transaction-success"), { duration: 9000 });
-        },
-        onError: (error) => {
-          if (notifyIfRateLimited(error)) return;
-          if (isDemoReadOnlyError(error)) {
-            toast.error(t("demo-read-only-title"), {
-              description: t("demo-read-only-description"),
-              duration: 9000,
-            });
-            return;
-          }
-
-          toast.error(t("toast-add-transaction-error"), { duration: 9000 });
-        },
-      },
-    );
+    toast.error(t("toast-add-transaction-error"), { duration: 9000 });
   };
+
+  /**
+   * The server had saved the receipt although its answer never arrived. It holds
+   * what was sent then, not what may have been changed since.
+   */
+  const reportAlreadySaved = async () => {
+    toast.success(t("toast-receipt-already-saved"), { duration: 9000 });
+    await invalidateAccounts(queryClient);
+  };
+
+  const onOcrComplete = (importId: number, data: TransactionOCRInfo) => {
+    if (openEntryId.current !== entry.id) {
+      // The form this receipt was for is gone. Nobody is waiting for the
+      // answer, so a failure to discard it is not reported.
+      rejectTransactionOcrMutation
+        .mutateAsync({ transactionOcrImportId: importId })
+        .catch(() => undefined);
+      return;
+    }
+    setScan({ entryId: entry.id, receipt: { data, importId } });
+  };
+
+  /** Saves the entry and closes it; on failure it stays open as typed. */
+  const save = async (send: () => Promise<unknown>) => {
+    let response: unknown;
+    try {
+      response = await send();
+    } catch (error) {
+      if (isReceiptAlreadyConfirmedError(error)) {
+        if (openEntryId.current === entry.id) setOpen(false);
+        await reportAlreadySaved();
+        return;
+      }
+      if (!notifyIfRateLimited(error)) showError(error);
+      return;
+    }
+    if (openEntryId.current === entry.id) setOpen(false);
+    toast.success(t("toast-add-transaction-success"), { duration: 9000 });
+    // Warn-and-allow: the transaction was created; just flag a likely duplicate.
+    const possibleDuplicate = (
+      response as { data?: { possibleDuplicate?: boolean } } | undefined
+    )?.data?.possibleDuplicate;
+    if (possibleDuplicate) {
+      toast.warning(t("toast-possible-duplicate"), { duration: 9000 });
+    }
+    await invalidateAccounts(queryClient);
+  };
+
+  const onSubmit: SubmitHandler<TransactionFormValues> = (data) =>
+    save(() =>
+      receipt
+        ? confirmTransactionOcrMutation.mutateAsync({
+            transactionOcrImportId: receipt.importId,
+            ...toTransactionRequest(data),
+          })
+        : createTransactionMutation.mutateAsync(toTransactionRequest(data)),
+    );
 
   const _setOpen = async (open: boolean) => {
     setOpen(open);
 
-    if (!open && currentStep === TransactionAddStep.OCR_FILLED && ocrKey) {
+    if (!open && receipt) {
       try {
         await rejectTransactionOcrMutation.mutateAsync({
-          transactionOcrImportId: ocrKey,
+          transactionOcrImportId: receipt.importId,
         });
       } catch (error) {
-        if (isDemoReadOnlyError(error)) {
-          toast.error(t("demo-read-only-title"), {
-            description: t("demo-read-only-description"),
-            duration: 9000,
-          });
-        } else {
-          toast.error(t("toast-add-transaction-error"), { duration: 9000 });
-        }
+        if (isReceiptAlreadyConfirmedError(error)) await reportAlreadySaved();
+        else showError(error);
       }
     }
-    setCurrentStep(TransactionAddStep.MANUAL);
-    setOcrKey(undefined);
-    setOcrData(undefined);
   };
 
   // Receipt scanning needs a vision model on the server, and this person must not have hidden AI.
@@ -184,7 +211,7 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
                 type="button"
                 variant="outline"
                 loading={createTransactionMutation.isPending}
-                onClick={() => setCurrentStep(TransactionAddStep.OCR)}
+                onClick={() => setScan({ entryId: entry.id })}
               >
                 <Sparkles className="size-4" />
                 {t("autofill-transaction")}
@@ -241,22 +268,17 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
       case TransactionAddStep.OCR_FILLED:
         return (
           <AccountTransactionAddForm
+            key={`${entry.id}-${receipt?.importId ?? "manual"}`}
             accounts={accounts}
-            ocrData={ocrData}
-            onSubmit={
-              currentStep === TransactionAddStep.MANUAL
-                ? onManualAddSubmit
-                : onOCrDataSubmit
-            }
+            ocrData={receipt?.data}
+            onSubmit={onSubmit}
           />
         );
       case TransactionAddStep.OCR:
         return (
           <AccountTransactionOcrContent
+            key={entry.id}
             termsAndConditionsAccept={termsAndConditionsAccept}
-            onOcrSubmitting={(submitting) => {
-              // We don't need to do anything here since we're using the mutation's isPending status
-            }}
             onOcrComplete={onOcrComplete}
           />
         );
@@ -267,6 +289,8 @@ const AccountTransactionAddModal: React.FC<AccountTransactionAddModalProps> = ({
     <DrawerDialog
       open={isOpen}
       onOpenChange={_setOpen}
+      // Closing while it saves would lose what was typed if the save then failed.
+      dismissible={!isSaving}
       title={title()}
       trigger={
         // `trigger={null}` means the caller opens this modal itself (e.g. an
