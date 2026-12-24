@@ -42,6 +42,11 @@ export class GoalActivity extends Base {
   @ManyToOne({ cascade: [], entity: () => Category, fieldName: 'category_key', nullable: true })
   categoryKey?: Rel<Category>;
 
+  // Only on restored spending of a debt goal whose payment was not in the export (deleted, or on an
+  // account the exporter could not see): what still counts of `amount`, for the payment cannot tell.
+  @Property({ columnType: 'numeric(18, 4)', nullable: true })
+  countedAmount?: number;
+
   @ManyToOne({ cascade: [], entity: () => Appuser, fieldName: 'created_by_appuser_key', nullable: true })
   createdByAppuserKey?: Rel<Appuser>;
 
@@ -59,6 +64,10 @@ export class GoalActivity extends Base {
 
   @ManyToOne({ cascade: [], entity: () => Goal, fieldName: 'goal_key' })
   goalKey!: Rel<Goal>;
+
+  // With `countedAmount`: whether the balance included the payment when it was spent. Null when it was unlinked.
+  @Property({ nullable: true })
+  inBalanceWhenSpent?: boolean;
 
   @Property({ nullable: true })
   note?: string;

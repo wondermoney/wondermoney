@@ -111,13 +111,21 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * bank sent: before, it was also true for one imported from a statement file. A rule naming a deleted
  * account is exported without that account instead of left out; an account condition may then have
  * no `values`.
+ * 1.20 added `currentBalanceIncludesUntil` to `data/goals.json`: the end of the last day whose payments a
+ * debt goal's balance already includes, as an ISO time with its UTC offset, or null when it is not known.
+ * It added `currentBalanceEnteredAt` there too, and `createdAt` to `data/goal-transaction-fundings.json`:
+ * what a goal had spent when its balance was entered is in the balance, whatever the payment's date.
+ * There, and in `data/goal-activities.json`, `inBalanceWhenSpent` says whether the balance already
+ * included the payment when it was linked. An activity has it with `countedAmount`, what still counts
+ * of a debt goal's spending whose payment is not in the file (deleted, or on an account the member
+ * cannot see); both are null on any other activity.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.19';
+export const EXPORT_FORMAT_VERSION = '1.20';
 
 export interface ExportManifest {
   appVersion: string;

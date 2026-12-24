@@ -33,6 +33,12 @@ export class GoalTransactionFunding extends Base {
   @PrimaryKey()
   goalTransactionFundingKey!: number;
 
+  // Debt paydown: whether the goal's balance already included the payment, by its date, when it was
+  // linked. It then stays included whatever date the payment gets, and never lowered the debt. Null on
+  // a goal with no balance, and before this was recorded.
+  @Property({ nullable: true })
+  inBalanceWhenSpent?: boolean;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   reversedAt?: Date;
 

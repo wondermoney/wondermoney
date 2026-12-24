@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isSupportedTimeZone } from '@service/reports/report-months';
+
 const numericString = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const positiveIntString = /^[1-9]\d*$/;
 const epochMsString = /^-?\d+$/;
@@ -68,3 +70,9 @@ export function boundedLimit(options: { defaultValue: number; max: number; min?:
  * only keeps the request small.
  */
 export const importFileNameInput = z.string().max(2048);
+
+/**
+ * The viewer's IANA time zone, sent where the API needs their calendar: a date range, so that a bank
+ * booking (a date with no time) matches by the viewer's calendar day (`services/transaction/transaction-date-range.ts`).
+ */
+export const viewerTimeZone = z.string().refine(isSupportedTimeZone, { message: 'timezone must be a valid IANA time zone name, e.g. Europe/Lisbon' }).optional();

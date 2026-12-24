@@ -355,6 +355,10 @@ const goal = z.object({
   createdAt: optionalTimestamp,
   currency,
   currentBalance: optionalDecimal,
+  /** When a debt's balance was entered (1.20). */
+  currentBalanceEnteredAt: optionalTimestamp.default(null),
+  /** The end of the last day whose payments a debt's balance includes, with its UTC offset (1.20). */
+  currentBalanceIncludesUntil: z.iso.datetime({ offset: true, precision: 3 }).nullable().default(null),
   description: text(10_000),
   extraPayment: optionalDecimal,
   icon: text(255),
@@ -375,10 +379,13 @@ const goalAccountLink = z.object({ accountId: id, goalId: id });
 const goalActivity = z.object({
   amount: optionalDecimal,
   categoryId: ref,
+  /** What still counts of a debt goal's spending whose payment is not in the file (1.20). */
+  countedAmount: optionalDecimal.default(null),
   createdByMemberId: ref,
   currency: currency.nullable(),
   destinationType: text(255),
   goalId: id,
+  inBalanceWhenSpent: z.boolean().nullable().default(null),
   memberId: ref,
   note: text(10_000),
   occurredAt: timestamp,
@@ -386,7 +393,8 @@ const goalActivity = z.object({
   transactionId: ref,
   type: z.enum(['archived', 'assigned', 'completed', 'goal_created', 'goal_updated', 'manual_adjustment', 'moved_in', 'moved_out', 'paused', 'resumed', 'spent_from_goal', 'transaction_funding_reversed']),
 });
-const goalFunding = z.object({ amount: decimal, currency, fundingType: z.literal('funded_expense'), goalId: id, reversedAt: optionalTimestamp, transactionId: id });
+/** `createdAt` and `inBalanceWhenSpent` since 1.20. */
+const goalFunding = z.object({ amount: decimal, createdAt: optionalTimestamp.default(null), currency, fundingType: z.literal('funded_expense'), goalId: id, inBalanceWhenSpent: z.boolean().nullable().default(null), reversedAt: optionalTimestamp, transactionId: id });
 
 const loan = z.object({
   /** How payments split into principal and interest (1.8); French (level payments) otherwise. */
