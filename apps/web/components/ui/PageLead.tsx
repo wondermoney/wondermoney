@@ -104,7 +104,12 @@ export function LeadStat({
   );
 }
 
-export function PageLeadSkeleton() {
+export function PageLeadSkeleton({
+  withAside = true,
+}: {
+  /** False for a page whose figure stands alone. */
+  withAside?: boolean;
+} = {}) {
   return (
     <PageLead
       figure={<Skeleton className="h-14 w-72 max-w-full" />}
@@ -114,7 +119,7 @@ export function PageLeadSkeleton() {
           <Skeleton className="h-12 w-28" />
         </div>
       }
-      aside={<Skeleton className={LEAD_CHART_CLASS} />}
+      aside={withAside ? <Skeleton className={LEAD_CHART_CLASS} /> : undefined}
     >
       <Skeleton className="h-5 w-56 max-w-full" />
     </PageLead>

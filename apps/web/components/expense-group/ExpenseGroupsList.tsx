@@ -1,17 +1,21 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { IconTile } from "@/components/ui/IconTile";
 import { Link } from "@/components/ui/Link";
-import { TableSkeleton } from "@/components/ui/PageSkeleton";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
+import {
+  RowsSkeleton,
+  Section,
+  SectionEmpty,
+} from "@/components/ui/RuledSection";
+import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import type { ExpenseGroup } from "@/lib/api/expense-group/types";
 import { useExpenseGroups } from "@/lib/api/expense-group/useExpenseGroups";
 import {
@@ -22,6 +26,7 @@ import {
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 import { CreateExpenseGroupDialog } from "./CreateExpenseGroupDialog";
+import { YourPositionLead } from "./YourPositionLead";
 
 /** "You owe €12.00" / "You are owed $5.00" per currency, or "Settled up". */
 export function YourBalances({ group }: { group: ExpenseGroup }) {
@@ -60,43 +65,36 @@ export function YourBalances({ group }: { group: ExpenseGroup }) {
 function GroupRows({ groups }: { groups: ExpenseGroup[] }) {
   const t = useTranslations("expenseGroups");
   return (
-    <Card>
-      <ul className="divide-border divide-y">
-        {groups.map((group) => (
-          <li key={group.expenseGroupKey}>
-            <Link
-              href={`/groups/${group.expenseGroupKey}`}
-              className="hover:bg-accent flex min-h-14 items-center justify-between gap-4 rounded-none px-4 py-3 text-sm transition-colors"
-            >
-              <span className="min-w-0 space-y-0.5">
-                <span className="flex items-center gap-2">
-                  <span className="text-foreground truncate font-medium">
-                    {group.name}
-                  </span>
-                  {group.archived ? (
-                    <Badge variant="muted" className="font-normal">
-                      {t("archived-badge")}
-                    </Badge>
-                  ) : null}
+    <ul className="border-border divide-border divide-y border-y">
+      {groups.map((group) => (
+        <li key={group.expenseGroupKey}>
+          <Link
+            href={`/groups/${group.expenseGroupKey}`}
+            className="hover:bg-accent flex items-center gap-3 rounded-none py-3 text-sm transition-colors"
+          >
+            <IconTile icon={Users} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="text-foreground truncate font-medium">
+                  {group.name}
                 </span>
-                <span className="text-muted-foreground block text-xs">
-                  {t("people-count", { count: group.members.length })}
-                  {" · "}
-                  {group.currencyCode}
-                </span>
+                {group.archived ? (
+                  <Badge variant="muted" className="font-normal">
+                    {t("archived-badge")}
+                  </Badge>
+                ) : null}
               </span>
-              <span className="flex shrink-0 items-center gap-2 text-right">
-                <YourBalances group={group} />
-                <ChevronRight
-                  className="text-muted-foreground size-4"
-                  aria-hidden
-                />
+              <span className="text-muted-foreground block truncate text-xs">
+                {t("people-count", { count: group.members.length })}
               </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+            </span>
+            <span className="shrink-0 text-right">
+              <YourBalances group={group} />
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -108,50 +106,42 @@ export function ExpenseGroupsList() {
   const [creating, setCreating] = useState(false);
   const { active, archived } = partitionGroups(query.data ?? []);
 
-  const newGroup = readOnly ? null : (
-    <Button onClick={() => setCreating(true)}>
-      <Plus className="size-4" aria-hidden />
-      {t("new")}
-    </Button>
-  );
-
   return (
-    <div className="flex flex-col gap-8">
-      <PageHeader
-        title={t("page.title")}
-        description={t("page.description")}
-        actions={newGroup}
-      />
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <header className="flex min-h-11 items-center justify-between gap-4">
+          <h1 className="text-foreground text-base font-medium">
+            {t("page.title")}
+          </h1>
+          {readOnly ? null : (
+            <ToolbarAction
+              label={t("new")}
+              icon={<Plus className="size-4" aria-hidden />}
+              onClick={() => setCreating(true)}
+            />
+          )}
+        </header>
+        {query.isPending ? (
+          <PageLeadSkeleton withAside={false} />
+        ) : query.isError ? (
+          <DataLoadError onRetry={() => void query.refetch()} />
+        ) : active.length === 0 && archived.length === 0 ? (
+          <SectionEmpty
+            title={t("empty.title")}
+            body={t("empty.description")}
+          />
+        ) : (
+          <YourPositionLead groups={query.data} />
+        )}
+      </div>
 
-      {query.isPending ? (
-        <TableSkeleton rows={4} columns={2} />
-      ) : query.isError ? (
-        <DataLoadError onRetry={() => void query.refetch()} />
-      ) : active.length === 0 && archived.length === 0 ? (
-        <Card className="space-y-2 p-6">
-          <h2 className="text-foreground text-base font-semibold">
-            {t("empty.title")}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {t("empty.description")}
-          </p>
-        </Card>
-      ) : (
-        <>
-          {active.length > 0 ? <GroupRows groups={active} /> : null}
-          {archived.length > 0 ? (
-            <section className="space-y-3" aria-labelledby="archived-groups">
-              <h2
-                id="archived-groups"
-                className="text-muted-foreground text-sm font-medium"
-              >
-                {t("archived-heading")}
-              </h2>
-              <GroupRows groups={archived} />
-            </section>
-          ) : null}
-        </>
-      )}
+      {query.isPending ? <RowsSkeleton rows={3} /> : null}
+      {active.length > 0 ? <GroupRows groups={active} /> : null}
+      {archived.length > 0 ? (
+        <Section id="archived-groups" title={t("archived-heading")}>
+          <GroupRows groups={archived} />
+        </Section>
+      ) : null}
 
       <CreateExpenseGroupDialog open={creating} onOpenChange={setCreating} />
     </div>

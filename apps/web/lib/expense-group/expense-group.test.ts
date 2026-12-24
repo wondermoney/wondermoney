@@ -24,6 +24,7 @@ import {
   previewShares,
   sharedGroupOf,
   toShareRequest,
+  yourTotals,
 } from "./expense-group";
 
 const units = (amount: number) => amountToUnits(amount);
@@ -483,5 +484,17 @@ test("an edit that changes nothing sends nothing", () => {
   assert.equal(
     groupEditChanges(lisbon, { name: " Lisbon trip ", currencyCode: "eur" }),
     null,
+  );
+});
+
+test("your totals: both sides per currency, exact, and square balances left out", () => {
+  const eur = (amount: number) => ({ currencyCode: "EUR", amount });
+  assert.deepEqual(
+    yourTotals([
+      { yourBalances: [eur(20.1)] },
+      { yourBalances: [eur(0.2), { currencyCode: "USD", amount: 0 }] },
+      { yourBalances: [eur(-5)] },
+    ]),
+    [{ currencyCode: "EUR", owed: 20.3, owes: 5, net: 15.3 }],
   );
 });
