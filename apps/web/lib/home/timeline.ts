@@ -8,6 +8,7 @@ import type {
   InstallmentOccurrence,
   RecurringOccurrence,
 } from "@/lib/api/recurring/useRecurringOccurrences";
+import { localCalendarDay } from "@/lib/utils/transaction-date";
 
 import { upcomingLoanPayments } from "./month-overview";
 
@@ -118,7 +119,7 @@ export function upcomingPayments({
           const keys = loanRepayment.loanKeys ?? [loanRepayment.loanKey];
           return (
             keys.includes(loanKey) &&
-            daysApart(payment.day, dayKey(new Date(transactionDate))) <=
+            daysApart(payment.day, localCalendarDay(transactionDate)) <=
               SAME_PAYMENT_DAYS
           );
         }),

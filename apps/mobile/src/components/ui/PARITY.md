@@ -158,6 +158,15 @@ dense summaries; `ObjectHeader leading` puts it before a detail title.
 <ListRow leading={<EntityMark {...assetMark(holding.symbol, holding.logoUrl)} />} title={holding.symbol} … />
 ```
 
+### `DateBlock` (`date-block`)
+Web's `DateBlock`: the day at 20/600 over its short month at 12 muted, 36pt wide, so a list of
+dated rows scans by day. `DateBlock({ date, tone?: default | overdue, testID? })`; `date` is local
+(`transactionDisplayDate`, `calendarDay`). Read out as one date. It leads a row before the mark:
+```tsx
+<ListRow leading={<View style={styles.lead}><DateBlock date={date} /><EntityMark … /></View>} … />
+```
+Use it on short lists that mix days (Home, upcoming payments); the ledger groups by day instead.
+
 ### `MerchantAvatar` (`features/merchants/merchant-avatar`)
 Web's `MerchantAvatar`: the lead mark of a transaction row that has a merchant, in the same
 36pt column as `EntityMark` but a circle. `MerchantAvatar({ name, resolvedLogoUrl?, size?: md | sm })`

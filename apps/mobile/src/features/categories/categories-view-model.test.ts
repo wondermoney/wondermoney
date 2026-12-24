@@ -57,4 +57,10 @@ describe('category presentation policy', () => {
     expect(resolveCategorySymbol('untrusted-symbol')).toEqual({ ios: 'folder.fill', android: 'folder' })
     expect(resolveCategorySymbol(null)).toEqual({ ios: 'folder.fill', android: 'folder' })
   })
+
+  it('draws every icon the seeded categories carry, never the folder of an unknown name', () => {
+    const seeded = 'banknote bus cart construction cooking-pot cross cylinder droplet dumbbell fuel gift graduation-cap heart-pulse home house laugh navigation package-2 piggy-bank plane-takeoff question radio-tower shield-check shield-question tree-palm trending-up tv users utensils volleyball wrench zap'.split(' ')
+    const folder = resolveCategorySymbol('folder')
+    expect(seeded.filter((icon) => resolveCategorySymbol(icon).ios === folder.ios)).toEqual([])
+  })
 })

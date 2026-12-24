@@ -43,6 +43,8 @@ const sections: HomeSections = {
   cashflow: { status: 'loaded', data: { zero: 0, bars: [] } },
   loans: { status: 'loaded', data: { upcoming: [], hasLoans: false } },
   latest: { status: 'loaded', data: { review: null, transactions: [] } },
+  timeline: { status: 'loaded', data: { currency: 'EUR', days: [] } },
+  upcoming: { payments: [], busy: false, failed: false },
   insights: { status: 'hidden' },
   insight: { status: 'hidden' },
 }
@@ -293,17 +295,70 @@ describe('NetWorthScreen (Home)', () => {
         description: 'Coffee shop', appuserSettlementAmount: -4.5, appuserCurrencyKey: { code: 'EUR' }, reviewed: false, appuserTransactionCategories: [], recurringSeries: null,
       }] } },
     })
-    expect(view.getByRole('header', { name: 'Net cash flow by month' })).toBeOnTheScreen()
-    expect(view.getByText('Money in less money out across your accounts.')).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'What was left' })).toBeOnTheScreen()
+    expect(view.getByText('Last 2 months')).toBeOnTheScreen()
+    expect(view.getByLabelText('Nov, €300')).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Up to today' })).toBeOnTheScreen()
     expect(view.getByRole('header', { name: 'Next loan payments' })).toBeOnTheScreen()
     expect(view.getByRole('link', { name: 'Mortgage' })).toBeOnTheScreen()
     expect(view.getByText(/left at 3\.50%, Bank/)).toBeOnTheScreen()
     expect(view.getByText('Coffee shop')).toBeOnTheScreen()
-    expect(view.getByText('Uncategorised')).toBeOnTheScreen()
-    expect(view.getByText('Needs review')).toBeOnTheScreen()
+    expect(view.getByText('Uncategorized')).toBeOnTheScreen()
+    expect(view.getByLabelText('November 3')).toBeOnTheScreen()
     expect(view.getByText('3 transactions to review · €1,240.00 in total')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Review now' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'All transactions' })).toBeOnTheScreen()
+  })
+
+  describe('the cash flow timeline', () => {
+    const day = (date: Date, figures: Partial<{ moneyIn: number; moneyOut: number; due: number }> = {}) => ({
+      date, moneyIn: 0, moneyOut: 0, due: 0, isToday: date.getTime() === new Date(2026, 10, 5).getTime(), ...figures,
+    })
+    const days = [day(new Date(2026, 10, 4), { moneyIn: 2000, moneyOut: 64 }), day(new Date(2026, 10, 5)), day(new Date(2026, 10, 6), { due: 35 })]
+    const water = { key: 'bill-1', kind: 'bill' as const, name: 'Water', day: '2026-11-02', amount: 21.5, currency: 'EUR', href: '/accounts/recurring', overdue: true }
+    const mortgage = { key: 'loan-3', kind: 'loan' as const, name: 'Mortgage', day: '2026-11-20', amount: 900, currency: 'EUR', href: '/loans/3', overdue: false }
+    const loaded = { timeline: { status: 'loaded' as const, data: { currency: 'EUR', days } }, upcoming: { payments: [water, mortgage], busy: false, failed: false } }
+
+    it('reads out each day that moved or is due', async () => {
+      const { view } = await renderScreen({}, loaded)
+      expect(view.getByTestId('home-timeline-plot').props.accessibilityLabel).toBe(
+        'Money in and out by day. November 4: €2,000 in, €64 out. November 6: €35 to pay',
+      )
+      expect(view.getByText('To pay')).toBeOnTheScreen()
+    })
+
+    it('lists what comes next, says what is overdue and opens a payment', async () => {
+      const { view, props } = await renderScreen({}, loaded)
+      expect(view.getByLabelText('Water, Bill or subscription, November 2, overdue, €21.50')).toBeOnTheScreen()
+      await fireEvent.press(view.getByLabelText('Mortgage, Loan payment, November 20, €900.00'))
+      expect(props.onNavigate).toHaveBeenCalledWith('/loans/3')
+    })
+
+    it('shows six payments, then the rest', async () => {
+      const payments = Array.from({ length: 8 }, (_, index) => ({ ...mortgage, key: `loan-${index}`, name: `Loan ${index + 1}` }))
+      const { view } = await renderScreen({}, { upcoming: { payments, busy: false, failed: false } })
+      expect(view.queryByText('Loan 7')).toBeNull()
+      await fireEvent.press(view.getByRole('button', { name: '2 more' }))
+      expect(view.getByText('Loan 8')).toBeOnTheScreen()
+    })
+
+    it('says when some payments did not load, rather than that nothing is due', async () => {
+      const { view } = await renderScreen({}, { upcoming: { payments: [], busy: false, failed: true } })
+      expect(view.getByText('Some upcoming payments didn’t load.')).toBeOnTheScreen()
+      expect(view.queryByText('Nothing due in the next few weeks.')).toBeNull()
+    })
+
+    it('draws nothing for a server without daily rows, and keeps the lists', async () => {
+      const { view } = await renderScreen({}, { ...loaded, timeline: { status: 'loaded', data: { currency: null, days } } })
+      expect(view.queryByTestId('home-timeline-plot')).toBeNull()
+      expect(view.getByText('Mortgage')).toBeOnTheScreen()
+    })
+
+    it('hides every amount in privacy mode', async () => {
+      const { view } = await renderScreen({}, loaded, memoryPreferenceStorage(true))
+      expect(view.getByTestId('home-timeline-plot').props.accessibilityLabel).toContain('Hidden amount in')
+      expect(renderedText(view.toJSON())).not.toMatch(/2,000|900|21\.50/)
+    })
   })
 
   describe('the review status', () => {
@@ -320,11 +375,11 @@ describe('NetWorthScreen (Home)', () => {
       expect(props.onNavigate).toHaveBeenCalledWith('/accounts/transactions?filter=unreviewed')
     })
 
-    it('says all caught up when nothing is waiting', async () => {
+    it('is not there when nothing is waiting', async () => {
       const { view } = await renderScreen({}, {
         latest: { status: 'loaded', data: { review: { count: 0, currency: 'EUR', totalAbs: 0 }, transactions: [latestTransaction] } },
       })
-      expect(view.getByText('All caught up')).toBeOnTheScreen()
+      expect(view.getByText('Coffee shop')).toBeOnTheScreen()
       expect(view.queryByRole('button', { name: 'Review now' })).toBeNull()
     })
 
@@ -332,15 +387,14 @@ describe('NetWorthScreen (Home)', () => {
       const { view } = await renderScreen({}, {
         latest: { status: 'loaded', data: { review: { count: 0, currency: 'EUR', totalAbs: 0 }, transactions: [] } },
       })
-      expect(view.queryByText('All caught up')).toBeNull()
       expect(view.queryByRole('button', { name: 'Review now' })).toBeNull()
     })
 
     it('shows nothing for an account with only an opening balance', async () => {
       const { view } = await renderScreen({}, {
-        latest: { status: 'loaded', data: { review: { count: 0, currency: 'EUR', totalAbs: 0 }, transactions: [{ ...latestTransaction, transactionKey: -1, description: 'Initial balance' }] } },
+        latest: { status: 'loaded', data: { review: { count: 3, currency: 'EUR', totalAbs: 1240 }, transactions: [{ ...latestTransaction, transactionKey: -1, description: 'Initial balance' }] } },
       })
-      expect(view.queryByText('All caught up')).toBeNull()
+      expect(view.queryByRole('button', { name: 'Review now' })).toBeNull()
     })
 
     it('masks the amount at stake in privacy mode, but not the count', async () => {
@@ -372,7 +426,7 @@ describe('NetWorthScreen (Home)', () => {
     })
 
     const text = renderedText(view.toJSON())
-    expect(text).toContain('This month')
+    expect(text).toContain('November')
     expect(text).toContain('Income')
     expect(text).toContain('€2,000.00')
     expect(text).toContain('Spending')
@@ -394,7 +448,7 @@ describe('NetWorthScreen (Home)', () => {
           description: 'Coffee shop', appuserSettlementAmount: -4.5, appuserCurrencyKey: { code: 'EUR' }, reviewed: true, appuserTransactionCategories: [], recurringSeries: null,
         }] } },
       })
-      expect(view.getByText('Aug 1, Checking')).toBeOnTheScreen()
+      expect(view.getByLabelText('August 1')).toBeOnTheScreen()
     })
   })
 
@@ -631,7 +685,7 @@ describe('NetWorthScreen (Home)', () => {
       })
 
       const order = headingOrder(view)
-      expect(order.indexOf('Next loan payments')).toBeLessThan(order.indexOf('Net cash flow by month'))
+      expect(order.indexOf('Next loan payments')).toBeLessThan(order.indexOf('What was left'))
       expect(view.queryByRole('header', { name: 'This month' })).toBeNull()
       expect(view.getByRole('header', { name: 'Net worth' })).toBeOnTheScreen()
     })
@@ -649,7 +703,7 @@ describe('NetWorthScreen (Home)', () => {
       const { view } = await renderScreen()
 
       expect(view.getByRole('header', { name: 'This month' })).toBeOnTheScreen()
-      expect(view.getByRole('header', { name: 'Latest transactions' })).toBeOnTheScreen()
+      expect(view.getByRole('header', { name: 'Cash flow' })).toBeOnTheScreen()
     })
   })
 })

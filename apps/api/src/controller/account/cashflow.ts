@@ -14,7 +14,8 @@ import { DI } from '../../app.js';
  * (a bank booking counts from that calendar day). A month is of the viewer's calendar: a bank
  * booking is in the month of its own date, a card payment in the month of its instant in
  * `timezone` (UTC without one). With `groupBy=day` it is one entry per day with a transaction, on
- * the same calendar.
+ * the same calendar. The response names its `groupBy`: a server from before it answers by month
+ * whatever was asked, and an app that draws days must be able to tell.
  *
  * Summed by the same query as the transaction list's total (`transaction-totals.ts`): a partner's
  * rows are converted at the rate of their date, a row settled in the viewer's currency is read at
@@ -53,5 +54,5 @@ export async function getAccountsCashflow(req: Request, res: Response) {
       savingsRate: savingsRateNumber(income, expenses),
     };
   });
-  return res.json({ cashflow, completeness });
+  return res.json({ cashflow, completeness, groupBy });
 }
