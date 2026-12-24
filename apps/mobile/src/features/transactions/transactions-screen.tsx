@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button as UiButton } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
+import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
@@ -41,7 +42,7 @@ import { MerchantAvatar } from '@/features/merchants/merchant-avatar'
 import { TagChips, TagDot } from '@/features/tags/tag-chip'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import { InstallmentBadge, useInstallmentLabel } from '@/features/installments/installment-badge'
-import { formatTransactionDate, localCalendarDay, localDayRange, rangeBoundDay } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, localCalendarDay, localDayRange, rangeBoundDay, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, PRIVACY_MASK } from '@/lib/formatters/money-display'
@@ -771,6 +772,8 @@ function TransactionsContent({
       item={item}
       isFirst={index === 0}
       monthStart={index === 0 || monthKey(visible[index - 1].date) !== monthKey(item.date)}
+      dayStart={index === 0 || localCalendarDay(visible[index - 1].date) !== localCalendarDay(item.date)}
+      showAccount={!perAccount}
       expanded={expandedId === item.id}
       readOnly={readOnlyAccountIds.has(item.accountId)}
       selecting={selecting}
@@ -887,15 +890,12 @@ function TransactionsContent({
     <View style={styles.headerGroup}>
       <View style={styles.titleBlock}>
         {perAccount ? <BackControl destination={accountName ?? undefined} disabled={mutationPending} fallback="/accounts" onPress={onBack} /> : null}
-        {/* Title row: the title, its help glyph and one overflow menu (import or scan).
+        {/* Title row: the title and one overflow menu (import or scan).
             Adding a transaction is the floating button, always in the same place. */}
         <PageHeader
           action={secondaryActions.length > 0 ? (
             <IconButton accessibilityLabel={t('transactions.importOrScan')} icon="more-vertical" onPress={() => setActionsOpen(true)} style={styles.overflow} />
           ) : undefined}
-          helpLabel={false}
-          helpText={perAccount ? undefined : t('transactions.help')}
-          provenance={perAccount ? undefined : freshnessLine}
           title={t('transactions.title')}
         />
       </View>
@@ -1118,6 +1118,7 @@ function TransactionsContent({
       <Text tone="muted" variant="label">{countLine}</Text>
       {showMoreLocal ? <UiButton disabled={scopeLocked} label={t('transactions.showMore', { count: filtered.length - visible.length })} onPress={() => setVisibleCount((count) => count + 50)} size="sm" variant="outline" /> : null}
       {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
+      {!perAccount && freshnessLine ? <Text tone="muted" variant="label">{freshnessLine}</Text> : null}
     </View>
   )
   // "Nothing recorded yet" only when there is nothing at all, as on web: a filter or a date range
@@ -1319,6 +1320,10 @@ type TransactionRowProps = Readonly<{
   isFirst: boolean
   /** Opens a month: the row carries web's month line ("October 2025") above it. */
   monthStart: boolean
+  /** Opens a day: the row carries the date, the day's other rows leave its place empty. */
+  dayStart: boolean
+  /** Off on one account's own list, where the back link names it. */
+  showAccount: boolean
   expanded: boolean
   /** The row's account is one the caller can only view: details only, no change. */
   readOnly: boolean
@@ -1361,10 +1366,9 @@ type TransactionRowProps = Readonly<{
 }>
 
 /**
- * Web's phone ledger row (`MobileTransactionsList`, ledger layout): the name
- * and amount on the first line with the "…" menu after them, then muted
- * lines for account · date and the category, and "Needs review" in warning
- * text. Tapping the row opens its details in place.
+ * Web's phone ledger row (`MobileTransactionsList`, ledger layout): the day once, the category's
+ * icon, the name and amount with the "…" menu after them, then muted lines for the account and the
+ * category, and "Needs review" in warning text. Tapping the row opens its details in place.
  *
  * Memoized so an unrelated state change elsewhere on the screen doesn't make
  * every visible row re-run its date/currency formatting.
@@ -1373,6 +1377,8 @@ const TransactionRow = memo(function TransactionRow({
   item,
   isFirst,
   monthStart,
+  dayStart,
+  showAccount,
   expanded,
   readOnly,
   selecting,
@@ -1443,7 +1449,7 @@ const TransactionRow = memo(function TransactionRow({
   const memberMark = attributionMark(item.attribution, members)
   const memberName = memberMark ? attributionName(memberMark, t) : null
   const figure = shownValue !== null && shownCurrency !== null
-    ? <Amount currency={shownCurrency} locale={locale} size="amountBase" value={shownValue} />
+    ? <Amount currency={shownCurrency} delta={shownValue > 0} locale={locale} size="amountBase" value={shownValue} />
     : <Text variant="amountBase">{amount}</Text>
 
   return (
@@ -1456,7 +1462,6 @@ const TransactionRow = memo(function TransactionRow({
           <>
             <InstallmentBadge installment={item.installment} />
             {badgeLabel ? <Badge label={badgeLabel} testID="transaction-reimbursement-badge" tone="outline" /> : null}
-            <MemberBadge mark={memberMark} testID="transaction-member-badge" />
           </>
         )}
         density="comfortable"
@@ -1473,10 +1478,15 @@ const TransactionRow = memo(function TransactionRow({
           >
             {selected ? <Icon color={palette.primaryForeground} name="check" size={14} weight="bold" /> : null}
           </Pressable>
-        ) : item.merchantAvatar
-          ? <MerchantAvatar {...item.merchantAvatar} testID="transaction-merchant-avatar" />
-          : <EntityMark {...(item.mark ?? { glyph: 'tag' })} testID="transaction-mark" />}
-        meta={[`${account} · ${formatShortDate(item.date, locale)}`, splitLabel ?? categoryLabel]}
+        ) : (
+          <View style={styles.dated}>
+            {/* The row's own label reads the date. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.day}>
+              {dayStart ? <DateBlock date={transactionDisplayDate(item.date)} testID="transaction-day" /> : null}
+            </View>
+            <EntityMark {...(item.mark ?? { glyph: 'tag' })} testID="transaction-mark" />
+          </View>
+        )}
         moreAccessibilityLabel={t('transactions.rowActions', { name: title })}
         onMorePress={() => onOpenMenu(item.id)}
         // While selecting, the row is the checkbox's larger target; it never
@@ -1484,6 +1494,13 @@ const TransactionRow = memo(function TransactionRow({
         onPress={() => { if (!selecting) onToggleExpand(item.id); else if (selectable && !scopeLocked) onToggleSelect(item.id) }}
         title={title}
       >
+        {showAccount || memberMark ? (
+          <View style={styles.accountLine}>
+            <MemberBadge mark={memberMark} testID="transaction-member-badge" />
+            {showAccount ? <Text numberOfLines={1} style={styles.shrink} tone="muted" variant="meta">{account}</Text> : null}
+          </View>
+        ) : null}
+        {splitLabel ?? categoryLabel ? <Text numberOfLines={1} tone="muted" variant="meta">{splitLabel ?? categoryLabel}</Text> : null}
         {!item.reviewed || item.hidden || fxCopy ? (
           <View style={styles.statusLine}>
             {!item.reviewed ? <Text style={styles.statusText} tone="warning" variant="meta">{t('transactions.needsReview')}</Text> : null}
@@ -1495,6 +1512,12 @@ const TransactionRow = memo(function TransactionRow({
       </ListRow>
       {expanded ? (
         <View style={[styles.details, { backgroundColor: palette.muted }]}>
+          {item.merchantAvatar ? (
+            <View style={styles.merchant}>
+              <MerchantAvatar {...item.merchantAvatar} testID="transaction-merchant-avatar" />
+              <Text style={styles.flex} variant="metaStrong">{item.merchantAvatar.name}</Text>
+            </View>
+          ) : null}
           <Detail label={t('transactions.rawDescription')} value={item.rawDescription ?? t('transactions.unavailable')} />
           <Detail label={t('transactions.settlement')} value={formatAvailableMoney(item.settlementAmount, item.settlementCurrency, locale, t, amountsHidden)} data />
           <Detail label={t('transactions.balanceAfter')} value={formatAvailableMoney(item.balance, item.balanceCurrency, locale, t, amountsHidden)} data />
@@ -1737,8 +1760,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8], ...paddedPageColumn },
-  // Title, figures and the control row sit close: the list is the page.
-  headerGroup: { width: '100%', gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[2] },
+  headerGroup: { width: '100%', gap: themeTokens.spacing[5], paddingBottom: themeTokens.spacing[2] },
   titleBlock: { gap: themeTokens.spacing[3] },
   // The glyph's 44pt target overhangs the title row so the drawn glyph sits on the gutter.
   overflow: { marginRight: -11, marginVertical: -6 },
@@ -1753,6 +1775,11 @@ const styles = StyleSheet.create({
   toggleRow: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[3] },
   dateCell: { flexGrow: 1, flexBasis: 140 },
+  dated: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  day: { width: 36 },
+  accountLine: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
+  shrink: { flexShrink: 1 },
+  merchant: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   hiddenRow: { opacity: 0.5 },
   statusLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[2], rowGap: themeTokens.spacing[1] },
   statusText: { fontWeight: '500' },

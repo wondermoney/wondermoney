@@ -1010,7 +1010,6 @@
     "moreFilters_zero": "Filtros",
     "moreFilters_one": "{{count}} filtro",
     "moreFilters_other": "{{count}} filtros",
-    "help": "Sigue todos los movimientos financieros de tus cuentas conectadas en una vista ordenada.",
     "inView": "Transacciones en vista",
     "moneyIn": "Entradas",
     "moneyOut": "Salidas",

@@ -29,9 +29,8 @@ export function transactionMark(input: Readonly<{
 }
 
 /**
- * The merchant avatar a transaction row leads with in place of its category mark, or null to
- * keep `transactionMark`. Only an ordinary row with a merchant gets one: the opening balance row
- * is the account, and a transfer keeps its arrows, since the arrows are what says "transfer".
+ * The merchant avatar a transaction's details open with, or null. Only an ordinary row with a
+ * merchant gets one: the opening balance row is the account, and a transfer is between accounts.
  */
 export function transactionMerchantAvatar(input: Readonly<{
   synthetic?: boolean

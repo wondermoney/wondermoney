@@ -517,7 +517,7 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
         const rounded = Math.round(share * 10) / 10
         return (
           <View accessible key={`${group.label}-${group.currency}`} style={styles.impactRow}>
-            {group.mark ? <EntityMark icon={group.mark} /> : <EntityMark glyph="circle-help" />}
+            {group.mark ? <EntityMark icon={group.mark} /> : <EntityMark glyph="tag" />}
             <View style={styles.impactBody}>
               <View style={styles.inline}>
                 <Text numberOfLines={1} style={styles.shrink} variant="metaStrong">{group.label}</Text>
