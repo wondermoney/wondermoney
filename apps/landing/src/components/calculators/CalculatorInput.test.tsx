@@ -243,6 +243,42 @@ describe("CalculatorInput", () => {
     expect(received.at(-1)).toBe(expected);
   });
 
+  it.each([
+    ["1.1250", "1.13", 1.13],
+    ["1,1250", "1,13", 1.13],
+    ["1234.567", "1234.57", 1234.57],
+  ])("rounds %s to the cent when an amount field is left, and gives the parent what it shows", async (typed, shown, value) => {
+    const { input, received, user } = setup({ initial: 0, kind: "amount" });
+    await user.clear(input);
+    await user.type(input, typed);
+    await user.tab();
+    expect(input.value).toBe(shown);
+    expect(received.at(-1)).toBe(value);
+    expect(parentValue()).toBe(String(value));
+    await user.clear(input);
+    await user.type(input, shown);
+    expect(received.at(-1)).toBe(value);
+  });
+
+  it("shows a value the parent sets, and one the arrow keys reach, to the cent in an amount field", async () => {
+    const { input, received, user } = setup({ initial: 5, presets: [83.375], kind: "amount" });
+    await user.click(screen.getByRole("button", { name: "Preset 83.375" }));
+    expect(input.value).toBe("83.38");
+    await user.click(input);
+    await user.keyboard("{ArrowUp}");
+    expect(input.value).toBe("84.38");
+    expect(received.at(-1)).toBe(84.38);
+  });
+
+  it("keeps three decimals in a rate field when it is left", async () => {
+    const { input, received, user } = setup({ initial: 0, step: 0.05 });
+    await user.clear(input);
+    await user.type(input, "3,125");
+    await user.tab();
+    expect(input.value).toBe("3,125");
+    expect(received.at(-1)).toBe(3.125);
+  });
+
   it("lets every character of a very large or very small value be deleted", async () => {
     const { input, received, user } = setup({ initial: 1e21 });
     expect(input.value).toBe("1000000000000000000000");

@@ -94,6 +94,18 @@ function plainDigits(value: number): string {
   return value.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
 }
 
+/**
+ * A number to the cent, as an amount field shows it: with three decimals it would read back as
+ * thousands (83.375 as 83,375). A calculator that works out an amount for a field rounds it with
+ * this too, so it uses the number the field shows.
+ */
+export function roundAmount(value: number): number {
+  if (!Number.isFinite(value) || decimalsOf(value) <= 2) return value;
+  // Shifted as text, so 1.005 rounds up although 1.005 * 100 is 100.49999999999999.
+  const cents = Math.round(Number(`${plainDigits(Math.abs(value))}e2`));
+  return cents === 0 ? 0 : (Math.sign(value) * cents) / 100;
+}
+
 /** The text a field shows for a number: empty for NaN, and with `separator` as the decimal mark. */
 export function formatNumericInput(value: number, separator: "." | "," = "."): string {
   if (!Number.isFinite(value)) return "";

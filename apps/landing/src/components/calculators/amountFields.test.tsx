@@ -10,7 +10,7 @@ import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 vi.mock("@/lib/gtm", () => ({ pushGtmEvent: () => undefined, getPageType: () => "tools/test" }));
 
 const DIRECTORY = "src/components/calculators";
-const modules = import.meta.glob<{ default: ComponentType<{ locale: Lang; onUse: () => void }> }>("./*Comp.tsx");
+const modules = import.meta.glob<{ default: ComponentType<{ locale: Lang; onUse?: () => void; kind?: "holiday" }> }>("./*Comp.tsx");
 
 afterEach(cleanup);
 
@@ -49,6 +49,9 @@ const CASES: [component: string, thousands: string[], decimals: string[]][] = [
   ["SickPayCalculatorComp", ["sick-gross", "sick-days"], []],
 ];
 
+/** Text whose last mark precedes exactly three digits: it would read as thousands when retyped. */
+const AMBIGUOUS = /^-?[1-9]\d{0,2}[.,]\d{3}$/;
+
 describe("a thousands separator in the calculators", () => {
   it.each(CASES)("%s reads 1.500 by what each field holds", async (component, thousands, decimals) => {
     const { default: Calculator } = await modules[`./${component}.tsx`]();
@@ -71,6 +74,55 @@ describe("a thousands separator in the calculators", () => {
     }
   }, 30_000);
 });
+
+describe("what an amount field shows", () => {
+  it.each(CASES)("%s shows, once left, text that reads back as the number it uses", async (component, thousands) => {
+    const { default: Calculator } = await modules[`./${component}.tsx`]();
+    render(
+      <ReactTranslationsProvider locale="pt">
+        <Calculator locale="pt" onUse={() => undefined} />
+      </ReactTranslationsProvider>,
+    );
+    for (const id of thousands) {
+      for (const text of ["12.3450", "12,3450", "1234.567"]) {
+        const input = () => document.getElementById(id) as HTMLInputElement;
+        fireEvent.change(input(), { target: { value: text } });
+        fireEvent.blur(input());
+        const { value } = input();
+        const used = input().getAttribute("aria-valuenow");
+        expect(value).not.toMatch(AMBIGUOUS);
+        expect(read(id, value)).toBe(used);
+        expect(value.replace(",", ".")).toBe(used);
+      }
+    }
+  });
+
+  it.each(Object.keys(modules).filter((path) => !path.includes("PprProjection")))("%s opens with no ambiguous amount", async (path) => {
+    const { default: Calculator } = await modules[path]();
+    render(<Calculator locale="pt" kind="holiday" />);
+    for (const input of screen.queryAllByRole<HTMLInputElement>("spinbutton")) {
+      const money = /^[€$](?!\/)/.test(input.parentElement?.textContent ?? "");
+      if (money) expect([input.id, input.value]).not.toEqual([input.id, expect.stringMatching(AMBIGUOUS)]);
+    }
+  }, 30_000);
+});
+
+/** Each raw number `Input` in `source`: it reads "1.500" as 1.5 whatever it holds. */
+function rawNumberInputs(source: string): string[] {
+  const file = ts.createSourceFile("field.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))
+      && /^(?:Input|input)$/.test(node.tagName.getText())
+      && node.attributes.properties.some((property) =>
+        ts.isJsxAttribute(property) && property.name.getText() === "type" && /["']number["']/.test(property.initializer?.getText() ?? ""))
+    ) found.push(node.getText().replace(/\s+/g, " ").slice(0, 60));
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
 
 /** Each number field in `source` that draws a currency sign, or may draw one, and does not say what it holds. */
 function unstated(source: string): string[] {
@@ -103,6 +155,15 @@ describe("money fields", () => {
       .filter((name) => name.endsWith(".tsx") && !name.includes(".test."))
       .flatMap((name) => unstated(readFileSync(`${DIRECTORY}/${name}`, "utf8")).map((id) => `${name} ${id}`));
     expect(offenders).toEqual([]);
+  });
+
+  it("never use a raw number input", () => {
+    const offenders = readdirSync(DIRECTORY)
+      .filter((name) => name.endsWith(".tsx") && !name.includes(".test."))
+      .flatMap((name) => rawNumberInputs(readFileSync(`${DIRECTORY}/${name}`, "utf8")).map((tag) => `${name} ${tag}`));
+    expect(offenders).toEqual([]);
+    expect(rawNumberInputs(`<><Input type="number" /><Input type={date ? 'date' : 'number'} /><Input type="text" /><XAxis type="number" /></>`))
+      .toHaveLength(2);
   });
 
   it("are found by their currency sign", () => {
