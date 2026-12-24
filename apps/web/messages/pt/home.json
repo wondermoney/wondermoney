@@ -192,9 +192,13 @@
       "kind": {
         "bill": "Fatura ou subscrição",
         "loan": "Prestação do empréstimo",
-        "card": "Extrato do cartão"
+        "card": "Extrato do cartão",
+        "installment": "Prestação"
       },
-      "amount-unknown": "Montante por saber"
+      "amount-unknown": "Montante por saber",
+      "overdue": "em atraso",
+      "show-more": "Mais {count}",
+      "show-less": "Mostrar menos"
     }
   }
 }

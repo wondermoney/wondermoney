@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
@@ -21,6 +22,7 @@ import { LatestTransactionsSection } from "./LatestTransactionsSection";
 const state = vi.hoisted(() => ({
   summary: undefined as TransactionReviewSummary | undefined,
   transactions: [] as Transaction[],
+  latestError: null as Error | null,
   daily: { data: undefined, error: null, isPending: false } as Record<
     string,
     unknown
@@ -48,7 +50,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api/account/useTransactions", () => ({
   default: () => ({
     data: { transactions: state.transactions, total: 0 },
-    error: null,
+    error: state.latestError,
     isPending: false,
     refetch: () => {},
   }),
@@ -74,6 +76,7 @@ afterEach(() => {
   setStoredPrivacyMode(false);
   state.summary = undefined;
   state.transactions = [];
+  state.latestError = null;
   state.daily = { data: undefined, error: null, isPending: false };
   state.bills = { data: undefined, error: null, isPending: false };
   vi.useRealTimers();
@@ -113,7 +116,7 @@ function renderSection({
       locale="en"
       messages={{ ...commonMessages, ...homeMessages, ...categoriesMessages }}
     >
-      <LatestTransactionsSection member={member} />
+      <LatestTransactionsSection member={member} aside={<p>Budget</p>} />
     </NextIntlClientProvider>
   );
   return render(
@@ -291,4 +294,59 @@ test("privacy mode hides the timeline's figures", () => {
   renderSection({ hidden: true });
 
   assert.doesNotMatch(document.body.textContent ?? "", /2,000|€25|€35/);
+});
+
+test("the section beside it stays when the transactions fail to load", () => {
+  state.latestError = new Error("boom");
+  renderSection();
+
+  assert.ok(screen.getByText("Budget"));
+});
+
+test("days with only unconverted amounts say so, with nothing to draw", () => {
+  november5();
+  state.bills = { data: { items: [] }, error: null, isPending: false };
+  state.daily = {
+    data: {
+      cashflow: [],
+      completeness: {
+        currencyCode: "EUR",
+        isComplete: false,
+        unconvertedCurrencies: ["USD"],
+        unconvertedTransactions: 1,
+      },
+    },
+    error: null,
+    isPending: false,
+  };
+  renderSection();
+
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /1 transaction in USD is left out/,
+  );
+});
+
+test("payments past the sixth are counted and can be shown", async () => {
+  november5();
+  vi.useRealTimers();
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 3);
+  state.bills = {
+    data: {
+      items: Array.from({ length: 8 }, (_, index) => ({
+        ...bill,
+        date: soon.toISOString(),
+        name: `Bill ${index}`,
+        seriesKey: index,
+      })),
+    },
+    error: null,
+    isPending: false,
+  };
+  renderSection();
+
+  assert.equal(screen.queryByText("Bill 7"), null);
+  await userEvent.click(screen.getByRole("button", { name: "2 more" }));
+  assert.ok(screen.getByText("Bill 7"));
 });

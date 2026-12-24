@@ -192,9 +192,13 @@
       "kind": {
         "bill": "Bill or subscription",
         "loan": "Loan payment",
-        "card": "Card statement"
+        "card": "Card statement",
+        "installment": "Installment"
       },
-      "amount-unknown": "Amount not known"
+      "amount-unknown": "Amount not known",
+      "overdue": "overdue",
+      "show-more": "{count} more",
+      "show-less": "Show fewer"
     }
   }
 }

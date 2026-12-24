@@ -37,7 +37,8 @@ import { CashflowTimeline, TimelineKey } from "./CashflowTimeline";
 import { UpcomingSection } from "./UpcomingSection";
 
 const SHOWN = 6;
-const LATEST = { limit: SHOWN } as const;
+/** More than are shown, for the loans the last days' transactions repaid. */
+const READ = 50;
 
 /**
  * The review inbox at a glance, above the latest transactions: how many rows are
@@ -98,9 +99,12 @@ export function LatestTransactionsSection({
   const today = useMemo(() => new Date(), []);
   const memberKeys = memberKeysFor(member);
   const household = !memberKeys;
-  const latest = useTransactions(
-    memberKeys ? { ...LATEST, memberKeys } : LATEST,
-  );
+  const latest = useTransactions({
+    limit: READ,
+    // "Up to today": a transaction dated ahead is not in it yet.
+    toDate: today,
+    ...(memberKeys ? { memberKeys } : {}),
+  });
 
   const back = household ? DAYS_BACK : DAYS_BACK + DAYS_AHEAD;
   const ahead = household ? DAYS_AHEAD : 0;
@@ -111,32 +115,39 @@ export function LatestTransactionsSection({
     groupBy: "day",
     ...(memberKeys ? { memberKeys } : {}),
   });
-  const bills = useRecurringOccurrences(dayKey(today), dayKey(until), {
-    enabled: household,
-  });
+  const bills = useRecurringOccurrences(
+    dayKey(addDaysTo(today, -DAYS_BACK)),
+    dayKey(until),
+    { enabled: household },
+  );
   const loans = useLoans({ enabled: household });
   const cards = useCreditCardSummaries(null, { enabled: household });
 
   if (latest.isPending) {
     return (
-      <Section id="latest-heading" title={tTimeline("title")} busy>
-        <RowsSkeleton rows={SHOWN} />
-      </Section>
+      <>
+        <Section id="latest-heading" title={tTimeline("title")} busy>
+          <RowsSkeleton rows={SHOWN} />
+        </Section>
+        {aside}
+      </>
     );
   }
 
   if (latest.error) {
     return (
-      <Section id="latest-heading" title={tTimeline("title")}>
-        <DataLoadError
-          error={latest.error}
-          onRetry={() => void latest.refetch()}
-        />
-      </Section>
+      <>
+        <Section id="latest-heading" title={tTimeline("title")}>
+          <DataLoadError
+            error={latest.error}
+            onRetry={() => void latest.refetch()}
+          />
+        </Section>
+        {aside}
+      </>
     );
   }
 
-  // The API may return more than asked for; the section shows a fixed six.
   const transactions = latest.data.transactions.slice(0, SHOWN);
   // An offline account with only its opening balance has no real transaction (that row's key is
   // negative), so the review status stays out of it, exactly as for an empty account.
@@ -148,6 +159,8 @@ export function LatestTransactionsSection({
   const payments = household
     ? upcomingPayments({
         bills: bills.data?.items ?? [],
+        installments: bills.data?.installments,
+        transactions: latest.data.transactions,
         loans: loans.data?.loans ?? [],
         cards: cards.data?.creditCards ?? [],
         today,
@@ -155,7 +168,14 @@ export function LatestTransactionsSection({
       })
     : [];
 
-  if (transactions.length === 0 && payments.length === 0) {
+  const upcomingFailed = Boolean(bills.error || loans.error || cards.error);
+
+  if (
+    transactions.length === 0 &&
+    payments.length === 0 &&
+    !upcomingBusy &&
+    !upcomingFailed
+  ) {
     return (
       <>
         <Section id="latest-heading" title={tTimeline("title")}>
@@ -205,15 +225,15 @@ export function LatestTransactionsSection({
           error={daily.error}
           onRetry={() => void daily.refetch()}
         />
-      ) : drawn ? (
+      ) : (
         <>
-          <CashflowTimeline days={days} currency={currency} />
+          {drawn ? <CashflowTimeline days={days} currency={currency} /> : null}
           <UnconvertedAmountsNotice
-            completeness={daily.data.completeness}
+            completeness={daily.data?.completeness}
             className="mt-3 max-w-prose"
           />
         </>
-      ) : null}
+      )}
       <div className="mt-8 grid gap-12 lg:grid-cols-2 lg:gap-16 lg:has-[>:only-child]:grid-cols-1 [&_section]:border-t-0 [&_section]:pt-0 [&>*]:min-w-0">
         <Section
           id="latest-heading"
@@ -233,7 +253,7 @@ export function LatestTransactionsSection({
               <UpcomingSection
                 payments={payments}
                 busy={upcomingBusy}
-                failed={Boolean(bills.error || loans.error || cards.error)}
+                failed={upcomingFailed}
               />
             ) : null}
             {aside}

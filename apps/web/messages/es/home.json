@@ -192,9 +192,13 @@
       "kind": {
         "bill": "Factura o suscripción",
         "loan": "Cuota del préstamo",
-        "card": "Extracto de la tarjeta"
+        "card": "Extracto de la tarjeta",
+        "installment": "Cuota"
       },
-      "amount-unknown": "Importe sin conocer"
+      "amount-unknown": "Importe sin conocer",
+      "overdue": "vencido",
+      "show-more": "{count} más",
+      "show-less": "Mostrar menos"
     }
   }
 }

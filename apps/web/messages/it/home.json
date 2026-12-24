@@ -192,9 +192,13 @@
       "kind": {
         "bill": "Bolletta o abbonamento",
         "loan": "Rata del prestito",
-        "card": "Estratto conto della carta"
+        "card": "Estratto conto della carta",
+        "installment": "Rata"
       },
-      "amount-unknown": "Importo non noto"
+      "amount-unknown": "Importo non noto",
+      "overdue": "scaduto",
+      "show-more": "Altri {count}",
+      "show-less": "Mostra meno"
     }
   }
 }
