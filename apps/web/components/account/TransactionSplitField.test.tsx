@@ -326,3 +326,42 @@ test("a yen split saved with decimals opens with its own figures and nothing to 
   assert.match(remainder().textContent ?? "", /Fully assigned/);
   assert.equal((save() as HTMLButtonElement).disabled, true);
 });
+
+const yenPurchase = () =>
+  purchase({
+    settlementAmount: -1001,
+    settlementCurrencyKey: { code: "JPY" } as Transaction["settlementCurrencyKey"],
+  });
+
+test("two halves typed one after the other add up to an odd total", async () => {
+  const user = userEvent.setup();
+  renderField(yenPurchase());
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  await user.clear(amountInput(1));
+  await user.type(amountInput(1), "50%");
+  await user.type(amountInput(2), "50%");
+  assert.equal(amountInput(1).value, "501");
+  await user.tab();
+
+  assert.equal(amountInput(1).value, "501");
+  assert.equal(amountInput(2).value, "500");
+  assert.match(remainder().textContent ?? "", /Fully assigned/);
+  assert.equal((save() as HTMLButtonElement).disabled, false);
+});
+
+test("a figure typed over a settled percentage counts as typed", async () => {
+  const user = userEvent.setup();
+  renderField(yenPurchase());
+  await user.click(screen.getByRole("button", { name: "Split" }));
+  await user.clear(amountInput(1));
+  await user.type(amountInput(1), "50%");
+  await user.clear(amountInput(2));
+  await user.clear(amountInput(1));
+  await user.type(amountInput(1), "400");
+  await user.type(amountInput(2), "50%");
+  await user.tab();
+
+  assert.equal(amountInput(1).value, "400");
+  assert.equal(amountInput(2).value, "501");
+  assert.match(remainder().textContent ?? "", /Remaining to assign.*100/);
+});

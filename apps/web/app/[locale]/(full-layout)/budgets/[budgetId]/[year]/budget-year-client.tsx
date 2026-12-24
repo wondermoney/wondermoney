@@ -53,6 +53,7 @@ export default function BudgetYearClient({
     budgetCategoriesData?.budget.incomes ?? [],
   );
 
+  const currency = budgetCategoriesData?.budget.currencyCode ?? "";
   const {
     totalPlanned,
     totalSpent,
@@ -61,8 +62,8 @@ export default function BudgetYearClient({
     useMemo(() => {
       if (!data) return {};
 
-      return calculatePlannedAndSpentValue(data);
-    }, [data]);
+      return calculatePlannedAndSpentValue(data, currency);
+    }, [currency, data]);
 
   const {
     totalPlanned: totalPlannedToDate,
@@ -75,8 +76,8 @@ export default function BudgetYearClient({
   } = useMemo(() => {
     if (!yearlyToDateData) return {};
 
-    return calculatePlannedAndSpentValue(yearlyToDateData);
-  }, [yearlyToDateData]);
+    return calculatePlannedAndSpentValue(yearlyToDateData, currency);
+  }, [currency, yearlyToDateData]);
 
   const isTotalsDataReady =
     totalSpent !== undefined &&

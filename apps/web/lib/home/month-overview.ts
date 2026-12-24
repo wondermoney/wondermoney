@@ -42,7 +42,7 @@ export function monthSummary(
   currency: string,
 ): MonthSummary {
   const { totalPlanned, totalAvailable, totalSpent } =
-    calculatePlannedAndSpentValue(rows);
+    calculatePlannedAndSpentValue(rows, currency);
   const left = zeroIfUnshown(totalAvailable - totalSpent, currency);
 
   return {

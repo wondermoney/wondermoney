@@ -112,3 +112,17 @@ test("a budget spent exactly to its plan is not over it", () => {
   assert.match(row, /100%/);
   assert.doesNotMatch(row, new RegExp(commonMessages["over-budget"]));
 });
+
+test("spending past a carried surplus shows its share and over budget without a plan", () => {
+  const row = renderBudget(80, 0, 50);
+
+  assert.match(row, /160%/);
+  assert.match(row, new RegExp(commonMessages["over-budget"]));
+});
+
+test("no plan and nothing carried in still says nothing is budgeted", () => {
+  assert.match(
+    renderBudget(80, 0, 0),
+    new RegExp(commonMessages["budget-row-nothing-budgeted"]),
+  );
+});

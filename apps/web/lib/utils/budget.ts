@@ -148,7 +148,10 @@ export const convertBudgetTemplatesIntoRows = (
  * and `totalPercentage` (remaining as a share of available; null when nothing
  * is available) measure against.
  */
-export const calculatePlannedAndSpentValue = (data: BudgetRowLike[]) => {
+export const calculatePlannedAndSpentValue = (
+  data: BudgetRowLike[],
+  currency: string,
+) => {
   const totalPlanned = getBudgetRowMonthlyBudgetedTotal(data);
   let totalSpent = 0;
   let totalRolledOver = 0;
@@ -160,7 +163,10 @@ export const calculatePlannedAndSpentValue = (data: BudgetRowLike[]) => {
   }
 
   const totalAvailable = totalPlanned + totalRolledOver;
-  const remainingShare = shareOf(totalAvailable - totalSpent, totalAvailable);
+  const remainingShare = shareOf(
+    zeroIfUnshown(totalAvailable - totalSpent, currency),
+    totalAvailable,
+  );
 
   return {
     totalPlanned,

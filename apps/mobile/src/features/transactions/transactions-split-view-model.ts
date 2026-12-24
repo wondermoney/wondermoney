@@ -135,9 +135,50 @@ export function parseSplitLineAmount(input: string, totalUnits: bigint, locale: 
   return { units: sign(totalUnits) * magnitude, error: null }
 }
 
+/** A line typed as a percentage, in units (25% is 250000); null when it is anything else. */
+function parsePercentage(input: string, locale: string): bigint | null {
+  const percent = /^(.*?)\s*%$/.exec(input.trim())
+  const parsed = percent ? parseAmountInput(percent[1]!, locale) : null
+  return parsed === null ? null : decimalToUnits(parsed.replace(/^-/, ''))
+}
+
+/**
+ * `totalUnits` shared by percentages (in units: 25% is 250000) that make exactly 100: each rounded
+ * down to `currency`'s smallest amount, then the leftover ones to the largest fractions, the first
+ * line on a tie. Anything below the smallest amount (a four-decimal total) goes to the first of
+ * those, so the lines always add up exactly.
+ */
+function shareByPercentages(totalUnits: bigint, percentages: readonly bigint[], currency: string): bigint[] {
+  const step = smallestAmount(currency)
+  const whole = 100n * UNIT * step
+  const magnitude = abs(totalUnits)
+  const shares = percentages.map((percentage) => ((magnitude * percentage) / whole) * step)
+  const fraction = (index: number) => (magnitude * percentages[index]!) % whole
+  // A stable sort, so equal fractions keep the order of the lines.
+  const order = percentages.map((_, index) => index).sort((a, b) => {
+    const difference = fraction(b) - fraction(a)
+    return difference > 0n ? 1 : difference < 0n ? -1 : 0
+  })
+  let left = magnitude - shares.reduce((sum, share) => sum + share, 0n)
+  shares[order[0]!]! += left % step
+  left -= left % step
+  for (const index of order) {
+    if (left === 0n) break
+    shares[index]! += step
+    left -= step
+  }
+  return shares.map((share) => sign(totalUnits) * share)
+}
+
 /** Everything the editor shows live, and whether the lines can be saved. */
 export function summarizeSplit(lines: readonly SplitDraftLine[], totalUnits: bigint, locale: string, currency: string): SplitSummary {
-  const results = lines.map((line) => parseSplitLineAmount(line.amount, totalUnits, locale, currency))
+  const percentages = lines.map((line) => parsePercentage(line.amount, locale))
+  const sharesWhole = percentages.every((percentage) => percentage !== null)
+    && percentages.reduce((sum, percentage) => sum + percentage, 0n) === 100n * UNIT
+  // Percentages that make 100 share the whole amount; any others are each rounded alone.
+  const results: SplitLineResult[] = sharesWhole
+    ? shareByPercentages(totalUnits, percentages, currency).map((units) => (units === 0n ? { units: null, error: 'zero' } : { units, error: null }))
+    : lines.map((line) => parseSplitLineAmount(line.amount, totalUnits, locale, currency))
   const assignedUnits = results.reduce((sum, line) => sum + (line.units ?? 0n), 0n)
   const remainingUnits = totalUnits - assignedUnits
 

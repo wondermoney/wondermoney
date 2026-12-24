@@ -243,3 +243,69 @@ describe("a currency's own decimals", () => {
     assert.equal(summary.problem, null);
   });
 });
+
+describe("percentages that make 100", () => {
+  const shares = (total: string, currency: string, ...percents: string[]) =>
+    summarizeSplit(percents.map((percent) => line(percent)), units(total), "en", currency)
+      .lines.map((entry) => (entry.units === null ? null : unitsToDecimal(entry.units)));
+
+  // A fixed seed, so a failure repeats.
+  let seed = 1752;
+  const random = (below: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * below);
+  };
+  /** 2 to 6 percentages with two decimals that make exactly 100. */
+  const percentages = () => {
+    const count = 2 + random(5);
+    const cuts = new Set<number>([0, 10000]);
+    while (cuts.size < count + 1) cuts.add(1 + random(9999));
+    const sorted = [...cuts].sort((a, b) => a - b);
+    return sorted.slice(1).map((cut, index) => cut - sorted[index]!);
+  };
+
+  test.each([
+    ["JPY", 0],
+    ["EUR", 2],
+    ["KWD", 3],
+  ])("always add up to the total in %s, each within one smallest amount", (currency, decimals) => {
+    const step = 10n ** BigInt(4 - decimals);
+    for (let run = 0; run < 500; run += 1) {
+      // Large enough that no line rounds to nothing.
+      const total = -BigInt(100000 + random(900000)) * step;
+      const hundredths = percentages();
+      const summary = summarizeSplit(
+        hundredths.map((value) => line(`${(value / 100).toFixed(2)}%`)),
+        total,
+        "en",
+        currency,
+      );
+      assert.equal(summary.problem, null, `${total}: ${hundredths}`);
+      summary.lines.forEach((entry, index) => {
+        const off = entry.units! * 10000n - total * BigInt(hundredths[index]!);
+        assert.ok(off < step * 10000n && off > -step * 10000n);
+        assert.equal(entry.units! % step, 0n);
+      });
+    }
+  });
+
+  test("the leftover goes to the largest fraction, the first line on a tie", () => {
+    assert.deepEqual(shares("-1001", "JPY", "50%", "50%"), ["-501", "-500"]);
+    assert.deepEqual(shares("10.01", "EUR", "50%", "50%"), ["5.01", "5"]);
+    assert.deepEqual(shares("10.001", "KWD", "50%", "50%"), ["5.001", "5"]);
+    // 33.1, 33.2 and 33.7 of 100 yen.
+    assert.deepEqual(shares("100", "JPY", "33.1%", "33.2%", "33.7%"), ["33", "33", "34"]);
+  });
+
+  test("a total finer than its currency is still shared whole", () => {
+    assert.equal(
+      summarizeSplit([line("50%"), line("50%")], units("1001.5"), "en", "JPY").problem,
+      null,
+    );
+  });
+
+  test("another sum, or a typed amount among them, rounds each percentage alone", () => {
+    assert.deepEqual(shares("-1001", "JPY", "50%", "49%"), ["-501", "-490"]);
+    assert.deepEqual(shares("-1001", "JPY", "50%", "50%", "1"), ["-501", "-501", "-1"]);
+  });
+});

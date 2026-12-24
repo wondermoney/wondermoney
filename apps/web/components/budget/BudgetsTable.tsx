@@ -118,7 +118,7 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
       budgets.map((budget) => {
         const rows = convertBudgetTemplatesIntoRows(budget.categories);
         const { totalPlanned, totalAvailable, totalSpent } =
-          calculatePlannedAndSpentValue(rows);
+          calculatePlannedAndSpentValue(rows, budget.currencyCode);
         // Spent against what the month may spend: plan plus rollover.
         const progress = shareOf(totalSpent, totalAvailable);
 
@@ -306,7 +306,8 @@ const BudgetsTable: React.FC<BudgetsTableProps> = memo(({ budgets }) => {
           // right — a full-width hairline sitting between the name and the
           // figures, which is the shape this system uses for a divider. It
           // measured nothing, so it now says what it knows in words instead.
-          if (totalBudgeted <= 0) {
+          // A surplus carried in can be spent without a plan: it has a share.
+          if (totalBudgeted <= 0 && progress === null) {
             return (
               <Text
                 variant="smallText"

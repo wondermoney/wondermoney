@@ -76,6 +76,7 @@ export default function BudgetMonthClient({
     );
   }, [budgetCategoriesData]);
 
+  const currency = budgetCategoriesData?.budget.currencyCode ?? "";
   const {
     totalPlanned,
     totalAvailable,
@@ -89,8 +90,8 @@ export default function BudgetMonthClient({
   } = useMemo(() => {
     if (!data) return {};
 
-    return calculatePlannedAndSpentValue(data);
-  }, [data]);
+    return calculatePlannedAndSpentValue(data, currency);
+  }, [currency, data]);
 
   const yearlyData = useMemo(() => {
     if (!budgetCategoriesYearlyData) return null;
@@ -111,8 +112,8 @@ export default function BudgetMonthClient({
   } = useMemo(() => {
     if (!yearlyData) return {};
 
-    return calculatePlannedAndSpentValue(yearlyData);
-  }, [yearlyData]);
+    return calculatePlannedAndSpentValue(yearlyData, currency);
+  }, [currency, yearlyData]);
 
   const isTotalsDataReady =
     totalSpent !== undefined &&

@@ -53,7 +53,7 @@ test("budget row totals include top-level rows without children", () => {
 
   assert.equal(getBudgetRowMonthlyBudgetedTotal(rows), 150);
 
-  const totals = calculatePlannedAndSpentValue(rows);
+  const totals = calculatePlannedAndSpentValue(rows, "EUR");
   assert.equal(totals.totalPlanned, 150);
   assert.equal(totals.totalSpent, 35);
 });
@@ -123,7 +123,7 @@ test("planned and spent totals avoid NaN percentages when nothing is budgeted", 
       isSystemCategory: false,
       subRows: [],
     },
-  ]);
+  ], "EUR");
 
   assert.equal(totals.totalPlanned, 0);
   assert.equal(totals.totalSpent, 0);
@@ -182,7 +182,7 @@ test("overview planned total matches detail child-category total for QA budget v
 
   const expectedDetailPlannedTotal = 1903.31;
   const monthlyIncome = 3600;
-  const overviewTotals = calculatePlannedAndSpentValue(rows as any);
+  const overviewTotals = calculatePlannedAndSpentValue(rows as any, "EUR");
 
   assert.equal(
     Math.round(getBudgetRowMonthlyBudgetedTotal(rows) * 100) / 100,
@@ -356,7 +356,7 @@ test("month totals keep the plan as planned and measure remaining against plan p
         { key: 3, name: "CAFES", budgeted: 100, spent: 100, recurrency: 12, rolledOver: -25 },
       ],
     },
-  ]);
+  ], "EUR");
 
   assert.equal(totals.totalPlanned, 300);
   assert.equal(totals.totalAvailable, 315);
@@ -370,4 +370,14 @@ test("a share needs something to be a share of", () => {
   assert.equal(shareOf(-90, 100), -0.9);
   for (const base of [0, -50, 0.1 + 0.2 - 0.3, Number.NaN, undefined, null])
     assert.equal(shareOf(25, base), null);
+});
+
+test("a month spent exactly to its plan has a plain zero left", () => {
+  const totals = calculatePlannedAndSpentValue(
+    [{ key: 1, name: "FOOD", budgeted: 0.3, spent: 0.1 + 0.2 }],
+    "EUR",
+  );
+
+  // Object.is, so a minus zero ("-0.00%") fails too.
+  assert.ok(Object.is(totals.totalPercentage, 0));
 });
