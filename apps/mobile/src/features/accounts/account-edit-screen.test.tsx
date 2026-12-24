@@ -331,8 +331,23 @@ describe('credit card settings in the editor', () => {
     await fireEvent.changeText(view.getByLabelText('Statement closes on (1–31)'), '31')
     await fireEvent.changeText(view.getByLabelText('Payment due on (1–31)'), '10')
     await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
-    await waitFor(() => expect(saveCard).toHaveBeenCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: null, minimumPaymentPercent: null }))
+    await waitFor(() => expect(saveCard).toHaveBeenCalledWith({ statementCloseDay: 31, paymentDueDay: 10, creditLimit: null, minimumPaymentPercent: null }, true))
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Credit limit', '2000', false],
+    ['Statement closes on (1–31)', '28', true],
+    ['Payment due on (1–31)', '12', true],
+  ])('says whether a new %s moves the cycle', async (label, value, cycleChanged) => {
+    const saveCard = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderEditor({
+      onSaveCreditCard: saveCard,
+      state: { status: 'loaded', model: { ...ownedModel, creditCard: { statementCloseDay: 31, paymentDueDay: 10, creditLimit: 1000, minimumPaymentPercent: null } } },
+    })
+    await fireEvent.changeText(view.getByLabelText(label), value)
+    await fireEvent.press(view.getByRole('button', { name: 'Save details' }))
+    await waitFor(() => expect(saveCard).toHaveBeenCalledWith(expect.anything(), cycleChanged))
   })
 
   it('retries only the account details after its card settings were saved', async () => {
