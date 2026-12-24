@@ -1491,6 +1491,7 @@
     "confirm": "Confirmar e registar",
     "confirming": "A registar…",
     "succeeded": "Transação registada.",
+    "alreadySaved": "Este recibo já estava guardado. Se alteraste alguma coisa entretanto, edita a transação.",
     "scanAnother": "Digitalizar outro recibo",
     "done": "Concluído",
     "tryAgain": "Tentar novamente",

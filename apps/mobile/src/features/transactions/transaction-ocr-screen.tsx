@@ -102,7 +102,7 @@ export function TransactionOcrScreen({
 
           {state.phase === 'succeeded' ? (
             <View style={styles.form}>
-              <Text accessibilityRole="alert" variant="bodyStrong">{t('transactionOcr.succeeded')}</Text>
+              <Text accessibilityRole="alert" variant="bodyStrong">{t(state.alreadySaved ? 'transactionOcr.alreadySaved' : 'transactionOcr.succeeded')}</Text>
               <View style={styles.actions}>
                 <Button block label={t('transactionOcr.done')} onPress={onBack} />
                 <Button block label={t('transactionOcr.scanAnother')} onPress={onReset} variant="outline" />
