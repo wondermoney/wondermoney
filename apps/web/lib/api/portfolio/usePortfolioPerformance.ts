@@ -63,7 +63,8 @@ export interface PerformanceResponse {
   /** Benchmark price, % since the portfolio's first day: no flows, so the same basis. */
   normalizedBenchmarkDataPoints?: PerformanceDataPoint[];
   /**
-   * Cumulative time-weighted return, % since the first day: a deposit or
+   * Cumulative time-weighted return, % since the period opened
+   * (or the first buy in it, so the first day need not be 0): a deposit or
    * withdrawal with flat prices leaves it flat. A day that could not be
    * measured (no snapshot) has no point, so its dates are a subset of
    * `dataPoints`'.

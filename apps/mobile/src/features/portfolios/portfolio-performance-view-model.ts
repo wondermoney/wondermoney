@@ -20,7 +20,7 @@ export type PortfolioPerformanceViewModel = Readonly<{
     points: readonly { x: number; portfolio: number | null; benchmark: number | null }[]
   }>
   points: readonly PortfolioPerformanceChartPoint[]
-  /** The time-weighted return over the history, % since the first day; null when it was not measured. */
+  /** The time-weighted return over the history, % since the period opened or the first buy in it; null when it was not measured. */
   totalReturnPercent: number | null
   /** The last day the return was measured; earlier than `endDate` when the latest days were not. */
   returnEndDate: string | null
