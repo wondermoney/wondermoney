@@ -107,7 +107,19 @@ test("renders a spending card with its sentence, figures and filtered transactio
   const link = screen.getByRole("link", { name: "View transactions" });
   assert.match(link.getAttribute("href") ?? "", /^\/accounts\/transactions\?/);
   assert.match(link.getAttribute("href") ?? "", /categoryKeys=10%2C11/);
-  assert.match(link.getAttribute("href") ?? "", /direction=out/);
+  const params = new URL(link.getAttribute("href") ?? "", "https://app.example")
+    .searchParams;
+  // The insight is read on Lisbon's calendar, up to but not including its end, and counts every
+  // row but an expired one.
+  assert.equal(params.get("timezone"), "Europe/Lisbon");
+  assert.equal(params.get("fromDate"), spending.facts.fromDate);
+  assert.equal(
+    Date.parse(params.get("toDate") ?? ""),
+    Date.parse(spending.facts.toDate) - 1,
+  );
+  assert.equal(params.get("statuses"), null);
+  // The figure is net of refunds, so the list keeps the money that came back.
+  assert.doesNotMatch(link.getAttribute("href") ?? "", /direction=/);
 });
 
 test("renders a budget card with its projection and budget link", () => {

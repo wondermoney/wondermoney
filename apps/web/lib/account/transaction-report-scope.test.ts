@@ -58,6 +58,7 @@ test("the link carries the scope under the API's parameter names, and reads back
       currencyKey: "USD",
       merchantKeys: ["9"],
       tagKeys: ["2"],
+      timezone: "America/New_York",
     },
     "out",
   );
@@ -76,6 +77,7 @@ test("the link carries the scope under the API's parameter names, and reads back
     merchantKeys: "9",
     statuses: "BOOKED",
     tagKeys: "2",
+    timezone: "America/New_York",
   });
   assert.deepEqual(parseTransactionReportScope(searchParamsOf(href)), scope);
 });
@@ -118,11 +120,13 @@ test("values the API would refuse are dropped from a hand-edited link", () => {
     accountKeys: "4,abc,-1",
     direction: "sideways",
     memberCurrency: "dollars",
+    timezone: "Middle/Earth",
     statuses: "BOOKED,BOOKED,NONSENSE",
   });
 
   assert.deepEqual(scope?.accountKeys, ["4"]);
   assert.equal(scope?.direction, undefined);
   assert.equal(scope?.memberCurrency, undefined);
+  assert.equal(scope?.timezone, undefined);
   assert.deepEqual(scope?.statuses, ["BOOKED"]);
 });

@@ -90,6 +90,9 @@ export function InsightsSection() {
   );
 }
 
+/** The calendar the API reads every insight's month on (`insights.service.ts`). */
+const INSIGHT_TIME_ZONE = "Europe/Lisbon";
+
 function InsightCard({
   insight,
   canAsk,
@@ -109,17 +112,19 @@ function InsightCard({
   if (insight.type === "spending_vs_normal") {
     const facts = insight.facts;
     const percent = Math.round(Math.abs(Number(facts.deviationPercent)));
+    // No direction: the figure is net of refunds, so the list must hold them.
     const href = transactionReportScopeHref({
       accountKeys: [],
       categoryKeys: facts.categoryKeys.map(String),
-      direction: "out",
       excludeNonSpending: true,
       excludeTransfers: true,
       fromDate: facts.fromDate,
       merchantKeys: [],
-      statuses: ["BOOKED", "PENDING"],
+      statuses: [],
       tagKeys: [],
-      toDate: facts.toDate,
+      timezone: INSIGHT_TIME_ZONE,
+      // The insight counts up to this instant, not at it: a past month's is the next one's first.
+      toDate: new Date(Date.parse(facts.toDate) - 1).toISOString(),
     });
 
     return (

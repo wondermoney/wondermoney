@@ -25,7 +25,11 @@ import {
   writableAccounts,
 } from "@/lib/account/account-access";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
-import type { TransactionReportScope } from "@/lib/account/transaction-report-scope";
+import {
+  reportScopeDays,
+  reportScopeRange,
+  type TransactionReportScope,
+} from "@/lib/account/transaction-report-scope";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -120,13 +124,15 @@ export default function AccountsTransactionsClient({
     DateRange | undefined
   >(
     reportScope
-      ? {
-          from: new Date(reportScope.fromDate),
-          to: new Date(reportScope.toDate),
-        }
+      ? reportScopeDays(reportScope)
       : { from: defaultDateRange.from, to: defaultDateRange.to },
   );
+  // The figure's own range, until the person picks another: whole days would add rows it left out.
+  const [exactRange, setExactRange] = useState(
+    reportScope ? reportScopeRange(reportScope) : undefined,
+  );
   const handleDateRangeChange = (dateRange?: DateRange) => {
+    setExactRange(undefined);
     setTransactionDateRange(dateRange);
     setHasUsedDateFilter(true);
   };
@@ -204,6 +210,7 @@ export default function AccountsTransactionsClient({
   const listFilter: TransactionListFilter = {
     fromDate: transactionDateRange?.from,
     toDate: transactionDateRange?.to,
+    ...(exactRange ? { exactRange } : {}),
     includeHidden: showHiddenTransactions,
     // The table's own filters narrow a report's; where the table has none, the report's apply.
     accountKeys:
@@ -461,6 +468,7 @@ export default function AccountsTransactionsClient({
       <TransactionsLead
         fromDate={transactionDateRange?.from}
         toDate={transactionDateRange?.to}
+        exactRange={exactRange}
         viewTotal={transactionsData?.total}
       />
 

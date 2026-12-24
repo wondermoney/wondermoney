@@ -9,7 +9,9 @@ import { Link } from "@/components/ui/Link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
-import useTransactions from "@/lib/api/account/useTransactions";
+import useTransactions, {
+  type GetTransactionRequest,
+} from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,10 +33,13 @@ import { cn } from "@/lib/utils";
 export function TransactionsLead({
   fromDate,
   toDate,
+  exactRange,
   viewTotal,
 }: {
   fromDate?: Date;
   toDate?: Date;
+  /** A report link's own range, which the list is on too. */
+  exactRange?: GetTransactionRequest["exactRange"];
   /** The server's count for the rows the table holds, filters included. */
   viewTotal?: number | null;
 }) {
@@ -44,6 +49,7 @@ export function TransactionsLead({
   const flows = useTransactions({
     fromDate,
     toDate,
+    ...(exactRange ? { exactRange } : {}),
     limit: 1,
     excludeTransfers: true,
     excludeNonSpending: true,
