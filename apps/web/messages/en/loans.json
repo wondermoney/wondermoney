@@ -158,6 +158,7 @@
         "medium": "medium",
         "manualAmount": "Enter the amounts from your loan statement in {currency}.",
         "abovePaymentAmount": "Total payment exceeds the amount recorded by the bank.",
+        "splitRefused": "This split doesn't fit the loan. The principal must be above zero and can't be more than the loan owes on the payment's date or any later date.",
         "totalPayment": "Total payment",
         "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",

@@ -933,6 +933,7 @@
     "repayment": "Loan repayment context",
     "repaymentUnnamed": "Loan repayment",
     "repaymentValue": "{{name}} · {{amount}} interest and fees",
+    "repaymentPausedValue": "{{name}} · needs review, all {{amount}} counts as spending",
     "unavailable": "Not available",
     "markReviewed": "Mark as reviewed",
     "markingReviewed": "Marking as reviewed",

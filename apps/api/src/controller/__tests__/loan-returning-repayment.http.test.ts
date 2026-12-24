@@ -6,7 +6,7 @@ vi.mock('@service/transaction/transaction-deterministic-categorization.service',
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { addAccount, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -14,7 +14,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
-import { Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
@@ -82,7 +82,7 @@ describe('a repayment the bank brings back', () => {
     const save = (key: number, body: object) => loanApi.patch(`${url}/repayments/${key}`).send(body).then((answer) => [answer.status, answer.body.message] as const);
     const listed = async () => {
       const page = await listTransactions({ filters: { excludeNonSpending: true }, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
-      return page as unknown as { totalAmount: number; transactions: { loanRepayment?: { principalAmount: number; spendingAmount: number }; transactionKey: number }[] };
+      return page as unknown as { totalAmount: number; transactions: { appuserSettlementAmount: null | number; fxStatus: null | string; loanRepayment?: { paused: boolean; principalAmount: number; spendingAmount: number }; transactionKey: number }[] };
     };
     return { accountApi, household, inReview, link, linked, listed, loan, loanApi, outstanding, repayments, save, stored, sync, url };
   }
@@ -123,11 +123,46 @@ describe('a repayment the bank brings back', () => {
     const row = async () => (await listed()).transactions.find((transaction) => transaction.transactionKey === transactionKey)?.loanRepayment;
 
     expect((await listed()).totalAmount).toBe(-700);
-    expect(await row()).toMatchObject({ principalAmount: 650, spendingAmount: 700 });
+    expect(await row()).toMatchObject({ paused: true, principalAmount: 650, spendingAmount: 700 });
 
     expect(await save(may, { feeAmount: 0, interestAmount: 400, principalAmount: 300, totalPaymentAmount: 700 })).toEqual([200, undefined]);
     expect((await listed()).totalAmount).toBe(-400);
-    expect(await row()).toMatchObject({ principalAmount: 300, spendingAmount: 400 });
+    expect(await row()).toMatchObject({ paused: false, principalAmount: 300, spendingAmount: 400 });
+  });
+
+  it('claims no converted spending for a paused payment no exchange rate converts', async () => {
+    const { household, listed, loan } = await setup();
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const payment = await addTransaction(em, household, { amount: -700, currency: usd, date: new Date(MAY.date), status: 'BOOKED' });
+    Object.assign(payment, { appuserCurrencyKey: household.currency, appuserSettlementAmount: null, fxStatus: FxStatus.MISSING });
+    em.create(LoanRepaymentLink, {
+      allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 50, linkedByAppuserKey: household.appuser, loanKey: loan, needsReview: true,
+      paymentDate: new Date(MAY.date), principalAmount: 650, tenantKey: household.tenant, totalPaymentAmount: 700, transactionKey: payment,
+    }, { partial: true });
+    await em.flush();
+
+    const row = (await listed()).transactions.find((transaction) => transaction.transactionKey === payment.transactionKey);
+    expect(row).toMatchObject({ appuserSettlementAmount: null, fxStatus: 'missing', loanRepayment: { paused: true, spendingAmount: 0 } });
+  });
+
+  it.each([['the returning one first', false], ['the lowered one first', true]])('counts again when the same sync lowers the repayment in its place, %s', async (_order, loweredFirst) => {
+    const { inReview, linked, outstanding, sync } = await setup();
+    await sync(MAY);
+    await linked('may', 700);
+    await sync({ ...MAY, amount: 100 }, JUNE);
+    const june = await linked('june', 700);
+
+    const rows = [MAY, { ...JUNE, amount: 100 }];
+    await sync(...(loweredFirst ? rows.reverse() : rows));
+
+    expect([await outstanding(), await inReview()]).toEqual([300, [june]]);
+  });
+
+  it('stays in review when a later sync makes room for it', async () => {
+    const { inReview, june, may, outstanding, sync } = await returned();
+    await sync({ ...MAY, date: '2026-05-02' }, { ...JUNE, amount: 100 });
+    expect([await outstanding(), (await inReview()).sort((a, b) => a - b)]).toEqual([1000, [may, june]]);
   });
 
   it('is corrected by an allocation that fits', async () => {

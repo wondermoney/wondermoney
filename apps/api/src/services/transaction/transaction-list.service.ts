@@ -26,7 +26,7 @@ import { toMerchantDto } from '@service/transaction/merchant-logo';
 import { canEditTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { loadReimbursementLinks } from '@service/transaction/transaction-reimbursement.service';
-import { effectiveSettlementAmount, SPLIT_LINE_POPULATE, type SplitLineDto, toSplitLineDtos } from '@service/transaction/transaction-split.service';
+import { SPLIT_LINE_POPULATE, type SplitLineDto, toSplitLineDtos } from '@service/transaction/transaction-split.service';
 import { buildTransactionWhere, getTransactionTotal, hasReportScope, type TransactionFilterInput, type TransactionViewer } from '@service/transaction/transaction-total.service';
 import { TRANSFER_DESTINATION_POPULATE, type TransferDestinationDto, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
 import { type AccountLocale, accountLocale } from '@utils/account-language';
@@ -344,7 +344,8 @@ const UNNAMED_LOAN_REPAYMENT: Readonly<Record<AccountLocale, string>> = { en: 'L
  * a loan is its owner's alone: `loanName` names only the viewer's own loans. With none of theirs it
  * is a neutral label and `loanNameHidden` is true. The label and the keys are always sent, since
  * released apps refuse the whole page without a name and at least one key. A payment whose repayments
- * all need review spends its whole amount.
+ * all need review is `paused` and spends its whole amount: 0 when no rate converts it, as in the
+ * totals, since the row's `fxStatus` tells a client to show the original amount.
  */
 function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentLink[], viewer: Appuser) {
   if (links.length === 0) return null;
@@ -352,9 +353,10 @@ function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentL
   const loanKeys = repayments.map((repayment) => repayment.loanKey.loanKey);
   const ownNames = repayments.filter((repayment) => repayment.loanKey.ownerAppuserKey.appuserKey === viewer.appuserKey).map((repayment) => repayment.loanKey.name);
   const applied = repayments.filter((repayment) => repaymentApplies(repayment, transaction, repayment.loanKey));
-  const spendingAmount = applied.length > 0
-    ? applied.reduce((sum, repayment) => sum + repayment.interestAmount + repayment.feeAmount, 0)
-    : Math.max(0, -(transaction.appuserSettlementAmount ?? effectiveSettlementAmount(transaction) ?? 0));
+  const paused = applied.length === 0;
+  const spendingAmount = paused
+    ? Math.max(0, -(transaction.appuserSettlementAmount ?? 0))
+    : applied.reduce((sum, repayment) => sum + repayment.interestAmount + repayment.feeAmount, 0);
   const totals = repayments.reduce(
     (sum, repayment) => ({
       feeAmount: sum.feeAmount + repayment.feeAmount,
@@ -370,6 +372,7 @@ function summarizeLoanRepayments(transaction: Transaction, links: LoanRepaymentL
     loanKeys,
     loanName: ownNames.length > 0 ? ownNames.join(' | ') : UNNAMED_LOAN_REPAYMENT[accountLocale(viewer.language)],
     loanNameHidden: ownNames.length === 0,
+    paused,
     principalAmount: totals.principalAmount,
     spendingAmount,
   };

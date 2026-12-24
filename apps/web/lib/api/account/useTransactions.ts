@@ -87,6 +87,8 @@ export interface Transaction extends FxFields {
     loanName: string;
     /** The loan is another member's, so `loanName` is a neutral label. Absent on an older API. */
     loanNameHidden?: boolean;
+    /** Every repayment needs review, so the whole payment counts as spending. Absent on an older API. */
+    paused?: boolean;
     principalAmount: number;
     interestAmount: number;
     feeAmount: number;

@@ -421,8 +421,9 @@ export const transactionSchema = open('Transaction', {
     loanKeys: z.array(id),
     loanName: z.string().openapi({ description: 'The names of the loans that are yours. A loan is visible only to its owner, so for another member\'s loan this is a neutral label.' }),
     loanNameHidden: z.boolean().openapi({ description: 'True when none of the loans is yours, so `loanName` is a neutral label.' }),
+    paused: z.boolean().openapi({ description: 'True while every repayment of the payment needs review: none reduces a loan, and the whole payment counts as spending.' }),
     principalAmount: money,
-    spendingAmount: money.openapi({ description: 'The part that counts as spending: interest plus fees, or the whole payment while its repayment needs review.' }),
+    spendingAmount: money.openapi({ description: 'The part that counts as spending: interest plus fees, or the whole payment while `paused` (0 when no exchange rate converts it; see `fxStatus`).' }),
   }).optional().openapi({ description: 'How the payment splits between the loans it repays; absent when it repays none.' }),
   notes: nullableString.optional().openapi({ description: 'The transaction note, as set by a member. Absent on an opening-balance row.' }),
   recurringSeries: z.object({

@@ -67,30 +67,54 @@ export async function keepLoanBalancesCovered<T>(em: EntityManager, loans: reado
  * The bank's transaction always stands, so where {@link keepLoanBalancesCovered} would refuse the
  * change, the transaction's repayment is marked for review instead: its split is kept as it was
  * saved, and counts for nothing until a person saves one that fits. The caller holds the lock on
- * every loan, then the transaction's.
+ * every loan, then the transaction's. Returns the keys of the links it marked, without those that
+ * were already in review.
  */
-export async function reviewRepaymentPastBalance(em: EntityManager, loans: readonly Loan[], transactionKey: number, change: () => Promise<unknown>): Promise<void> {
+export async function reviewRepaymentPastBalance(em: EntityManager, loans: readonly Loan[], transactionKey: number, change: () => Promise<unknown>): Promise<number[]> {
   const { overpaid } = await changeBalances(em, loans, change);
-  if (overpaid.length === 0) return;
-  const links = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanKey: { $in: overpaid }, transactionKey: { transactionKey } }, { filters: false, refresh: true });
+  if (overpaid.length === 0) return [];
+  const links = await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanKey: { $in: overpaid }, needsReview: false, transactionKey: { transactionKey } }, { filters: false, refresh: true });
   for (const link of links) link.needsReview = true;
   await em.flush();
+  return links.map((link) => link.loanRepaymentLinkKey);
+}
+
+/** {@link reviewRepaymentPastBalance} in a transaction of its own, with the locks it needs. */
+export function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<number[]> {
+  return withRepaidLoansLocked(em, tenantKey, transactionKey, (tx, loans) => reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx)));
 }
 
 /**
- * {@link reviewRepaymentPastBalance} in a transaction of its own, with the locks it needs. Locking
- * comes before `change`, so a write that starts over has done nothing yet.
+ * Take the links `linkKeys` of the transaction `transactionKey` out of review where they fit after
+ * all. For marks one sync set itself: its later rows can lower or move the repayment that had taken
+ * the place, and the order of the bank's rows must not decide what counts.
  */
-export async function writeBankTransaction(em: EntityManager, tenantKey: number, transactionKey: number, change: (tx: EntityManager) => Promise<unknown>): Promise<void> {
+export async function clearReviewsThatFit(em: EntityManager, tenantKey: number, transactionKey: number, linkKeys: readonly number[]): Promise<void> {
+  await withRepaidLoansLocked(em, tenantKey, transactionKey, async (tx, loans) => {
+    for (const loanRepaymentLinkKey of linkKeys) {
+      const link = await tx.findOne(LoanRepaymentLink, { ...liveLoanLinkWhere(), loanRepaymentLinkKey, needsReview: true, tenantKey: { tenantKey }, transactionKey: { transactionKey } }, { filters: false, refresh: true });
+      if (!link) continue;
+      const { overpaid } = await changeBalances(tx, loans, () => {
+        link.needsReview = false;
+        return tx.flush();
+      });
+      if (overpaid.length === 0) continue;
+      link.needsReview = true;
+      await tx.flush();
+    }
+  });
+}
+
+/** Run `work` in a transaction that locks the loans `transactionKey` repays, then its row. One that starts over has done no work yet. */
+async function withRepaidLoansLocked<T>(em: EntityManager, tenantKey: number, transactionKey: number, work: (tx: EntityManager, loans: Loan[]) => Promise<T>): Promise<T> {
   for (let restarts = 0; restarts <= MAX_RESTARTS; restarts += 1) {
-    const written = await em.transactional(async (tx) => {
+    const done = await em.transactional(async (tx) => {
       const loans = await lockLoansRepaidBy(tx, tenantKey, transactionKey);
       await lockTransactionRows(tx, tenantKey, [transactionKey]);
-      if (await repaysUnlockedLoan(tx, tenantKey, transactionKey, loans)) return false;
-      await reviewRepaymentPastBalance(tx, loans, transactionKey, () => change(tx));
-      return true;
+      if (await repaysUnlockedLoan(tx, tenantKey, transactionKey, loans)) return null;
+      return { result: await work(tx, loans) };
     });
-    if (written) return;
+    if (done) return done.result;
   }
   throw new ConflictError('The transaction was linked to a loan during the write. Try again');
 }

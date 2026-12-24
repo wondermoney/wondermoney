@@ -1593,7 +1593,13 @@ const TransactionRow = memo(function TransactionRow({
               <TagChips max={50} tags={item.tags} />
             </View>
           ) : null}
-          {item.repayment ? <Detail label={t('transactions.repayment')} value={t('transactions.repaymentValue', { name: item.repayment.loanNameHidden ? t('transactions.repaymentUnnamed') : item.repayment.loanName, amount: formatAvailableMoney(item.repayment.spendingAmount, item.currency, locale, t, amountsHidden) })} /> : null}
+          {item.repayment ? <Detail label={t('transactions.repayment')} value={t(item.repayment.paused ? 'transactions.repaymentPausedValue' : 'transactions.repaymentValue', {
+            name: item.repayment.loanNameHidden ? t('transactions.repaymentUnnamed') : item.repayment.loanName,
+            // With no exchange rate the whole payment is only known in its own currency, as on the row.
+            amount: item.repayment.paused && item.fx.status === 'missing'
+              ? formatAvailableMoney(shownValue === null ? null : Math.abs(shownValue), shownCurrency, locale, t, amountsHidden)
+              : formatAvailableMoney(item.repayment.spendingAmount, item.currency, locale, t, amountsHidden),
+          })} /> : null}
           {stored ? <TransactionAttachmentsSection readOnly={readOnly} transactionId={item.id} /> : null}
           {editable && canEditAmount && editing ? (
             <View style={styles.amountEdit}>

@@ -933,6 +933,7 @@
     "repayment": "Contexto del pago de préstamo",
     "repaymentUnnamed": "Pago de préstamo",
     "repaymentValue": "{{name}} · {{amount}} en intereses y comisiones",
+    "repaymentPausedValue": "{{name}} · necesita revisión, el pago entero de {{amount}} cuenta como gasto",
     "unavailable": "No disponible",
     "markReviewed": "Marcar como revisada",
     "markingReviewed": "Marcando como revisada",

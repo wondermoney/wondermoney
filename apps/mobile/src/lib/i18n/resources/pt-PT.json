@@ -933,6 +933,7 @@
     "repayment": "Contexto do reembolso de empréstimo",
     "repaymentUnnamed": "Reembolso de empréstimo",
     "repaymentValue": "{{name}} · {{amount}} em juros e comissões",
+    "repaymentPausedValue": "{{name}} · precisa de revisão, o pagamento inteiro de {{amount}} conta como despesa",
     "unavailable": "Indisponível",
     "markReviewed": "Marcar como revista",
     "markingReviewed": "A marcar como revista",

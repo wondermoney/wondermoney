@@ -13,10 +13,13 @@ afterEach(cleanup);
 
 async function openDetails(
   repayment: Partial<NonNullable<Transaction["loanRepayment"]>>,
+  row: Partial<Transaction> = {},
 ) {
   const transaction = {
     appuserCurrencyKey: { code: "EUR" },
     appuserSettlementAmount: -100,
+    settlementAmount: -100,
+    settlementCurrencyKey: { code: "EUR" },
     loanRepayment: {
       feeAmount: 1,
       interestAmount: 5,
@@ -26,6 +29,7 @@ async function openDetails(
       spendingAmount: 6,
       ...repayment,
     },
+    ...row,
   } as Transaction;
   render(
     <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
@@ -47,4 +51,18 @@ it("shows the split without a name when the loan is another member's", async () 
   });
   expect(text).not.toContain("server label");
   expect(text).toMatch(/6\.00.*100\.00/);
+});
+
+it("shows a paused payment no rate converts in its own currency", async () => {
+  const text = await openDetails(
+    { paused: true, spendingAmount: 0 },
+    {
+      appuserSettlementAmount: null,
+      fxStatus: "missing",
+      settlementAmount: -700,
+      settlementCurrencyKey: { code: "USD" },
+    },
+  );
+  expect(text).toMatch(/\$700\.00.*\$700\.00/);
+  expect(text).not.toContain("€");
 });

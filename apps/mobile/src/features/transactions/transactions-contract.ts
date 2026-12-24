@@ -143,6 +143,8 @@ export const aggregateTransactionSchema = z.object({
     loanName: z.string().min(1).max(1000),
     // The loan is another member's, so `loanName` is a neutral label. Optional: an older API omits it.
     loanNameHidden: z.boolean().optional(),
+    // Every repayment needs review, so the whole payment counts as spending. Optional: an older API omits it.
+    paused: z.boolean().optional(),
     principalAmount: money,
     interestAmount: money,
     feeAmount: money,

@@ -19,7 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { API_ERROR_CODE, getApiErrorCode, isDemoReadOnlyError } from "@/lib/api/errors";
 import type {
   LoanDetail,
   LoanRepayment,
@@ -157,7 +157,11 @@ export default function RepaymentAllocationForm({
         return;
       }
 
-      toast.error(tCommon("server-error"));
+      toast.error(
+        getApiErrorCode(error) === API_ERROR_CODE.BAD_REQUEST
+          ? t("detail.repayments.splitRefused")
+          : tCommon("server-error"),
+      );
     }
   };
   return (

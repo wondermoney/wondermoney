@@ -933,6 +933,7 @@
     "repayment": "Contesto del rimborso del prestito",
     "repaymentUnnamed": "Rimborso del prestito",
     "repaymentValue": "{{name}} · {{amount}} di interessi e commissioni",
+    "repaymentPausedValue": "{{name}} · da rivedere, l’intero pagamento di {{amount}} conta come spesa",
     "unavailable": "Non disponibile",
     "markReviewed": "Segna come rivista",
     "markingReviewed": "Contrassegno come rivista in corso",
