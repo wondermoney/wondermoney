@@ -37,6 +37,28 @@ O extrato da conta de ações da Revolut (um CSV com as colunas Date, Ticker, Ty
 - Um montante escrito com a moeda, como `EUR 12.5`, é lido nessa moeda. Se for diferente da coluna Currency da linha, a linha aparece como inválida. A coluna FX Rate não é usada: os montantes já estão na moeda da coluna Currency.
 - Se mudares as colunas preenchidas e a importação não tiver linhas inválidas, é a tua versão que vem preenchida no próximo extrato da Revolut.
 
+### Certificados de Aforro
+
+Um ficheiro pode trazer os teus Certificados de Aforro, com uma linha por subscrição ou resgate. Isto inclui o CSV de transações do portefólio de uma exportação do WonderMoney.
+
+| Campo | Subscrição | Resgate |
+| --- | --- | --- |
+| Tipo | buy | sell |
+| Símbolo | `CA-SERIE-F`, com a letra da tua série em vez do F | O mesmo |
+| Quantidade | O montante subscrito | O capital resgatado, sem juros |
+| Preço unitário | 1, ou deixa o campo por associar | 1, ou deixa o campo por associar |
+| Montante total | Vazio, ou o montante subscrito | O montante recebido |
+| Moeda | `EUR` | `EUR` |
+
+Por exemplo, um resgate de 10 000 € de capital que pagou 10 500,50 €:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Se o ficheiro não tiver coluna de preço unitário, todas as linhas precisam de um montante total. Um resgate com o total vazio ou igual ao capital fica registado sem ganho. Qualquer outra linha de certificados cujo total seja diferente da quantidade é recusada, tal como um preço unitário diferente de 1. Um resgate que já importaste fica como está quando voltas a importar o ficheiro: edita-o para juntar o montante recebido.
+
 ## Importar posições atuais
 
 Usa este modo quando partes do que deténs hoje e não de anos de histórico. Cada linha é uma posição:

@@ -37,6 +37,28 @@ Revolut's stocks account statement (a CSV with the columns Date, Ticker, Type, Q
 - An amount written with its currency, such as `EUR 12.5`, is read in that currency. If it differs from the row's Currency column, the row is listed as invalid. FX Rate is not used: the amounts are already in the Currency column.
 - If you change the filled-in columns and the import has no invalid rows, your version is the one filled in for your next Revolut statement.
 
+### Savings Certificates
+
+A file can hold your Certificados de Aforro, one row per subscription or redemption. This includes the portfolio transactions CSV in a WonderMoney export.
+
+| Field | Subscription | Redemption |
+| --- | --- | --- |
+| Type | buy | sell |
+| Symbol | `CA-SERIE-F`, with your série's letter in place of F | The same |
+| Quantity | The amount subscribed | The principal redeemed, without interest |
+| Unit price | 1, or leave the field unmatched | 1, or leave the field unmatched |
+| Total amount | Empty, or the amount subscribed | The amount received |
+| Currency | `EUR` | `EUR` |
+
+For example, a redemption of €10,000 of principal that paid €10,500.50:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+If the file has no unit price column, every row needs a total amount. A redemption whose total is empty or equal to its principal is recorded without a gain. Any other certificate row whose total differs from its quantity is refused, and so is a unit price other than 1. A redemption you already imported stays as it is when you import the file again: edit it to add the amount received.
+
 ## Import current positions
 
 Use this when you start from what you hold today rather than years of history. Each row is one holding:
