@@ -30,9 +30,6 @@ const create = (state: State, date: number, amount: number) => transactionCreati
 function setup(db: ReturnType<typeof useTestDatabase>) {
   const state = {} as State;
   beforeEach(async () => {
-    // The root EM, as in the API: only that one gives each `RequestContext` its own fork. The
-    // harness's default is a plain fork, which two "requests" would share, transaction and all.
-    DI.em = db.orm.em;
     const em = db.em();
     state.household = await seedHousehold(em);
     const type = em.create(TransactionType, { displayName: 'Card payment', name: 'CARD_PAYMENT' }, { partial: true });
