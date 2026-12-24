@@ -300,7 +300,7 @@ describe('transaction enrichment in a household', () => {
   });
 });
 
-describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside other sessions', () => {
+describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside other sessions', { timeout: 60_000 }, () => {
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'], schema: 'migrations' });
   const http = tenantHttp('/v1/category', categoryRoutes);
 
@@ -320,11 +320,12 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside 
   const storedEnrichment = ({ transactionEnrichmentKey }: TransactionEnrichment) => db.em().findOneOrFail(TransactionEnrichment, { transactionEnrichmentKey }, { filters: false });
   const assignments = (payment: Transaction) => db.em().find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { transactionKey: payment.transactionKey } }, { filters: false });
 
-  /** Resolves once another session of this database waits for a lock. */
-  const someoneWaits = () => vi.waitFor(async () => {
+  /** Resolves once `count` other sessions of this database wait for a lock, or `settled` says no more will. */
+  const waiting = (count: number, settled = () => false) => vi.waitFor(async () => {
+    if (settled()) return;
     const [row] = await db.em().getConnection().execute<{ waiting: number }[]>("select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
-    expect(row?.waiting).toBeGreaterThan(0);
-  }, { interval: 20, timeout: 5000 });
+    expect(row?.waiting).toBeGreaterThanOrEqual(count);
+  }, { interval: 20, timeout: 30_000 });
 
   beforeEach(() => {
     DI.em = db.orm.em;
@@ -345,7 +346,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside 
     await Promise.race([written.promise, session]);
     const run = job();
     try {
-      await someoneWaits();
+      await waiting(1);
     } finally {
       commit.resolve(undefined);
       await Promise.all([session, run]);
@@ -403,64 +404,103 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transaction enrichment beside 
     expect(await assignments(payment)).toMatchObject([{ categoryKey: { categoryKey: dining.categoryKey } }]);
   });
 
-  it('never deadlocks with a category deletion, the rules, transfer matching and a person categorizing the same rows', async () => {
+  /**
+   * Starts the sessions named in `order` while `hold` keeps a row they run into, each once the one
+   * before waits or is done. Then the row is let go, and they finish or, holding what another needs,
+   * deadlock. Returns which of them finished without waiting.
+   */
+  async function pileUp<Name extends string>(hold: (holder: EntityManager) => Promise<unknown>, sessions: Record<Name, () => Promise<unknown>>, order: Name[]): Promise<Name[]> {
+    const holder = db.em();
+    await holder.begin();
+    const running: Promise<unknown>[] = [];
+    const finished: Name[] = [];
+    let unwaited: Name[];
+    try {
+      await hold(holder);
+      for (const name of order) {
+        const run = sessions[name]().finally(() => finished.push(name));
+        run.catch(() => undefined);
+        running.push(run);
+        await waiting(running.length - finished.length, () => finished.includes(name));
+      }
+    } finally {
+      unwaited = [...finished];
+      await holder.commit();
+      await Promise.allSettled(running);
+    }
+    await Promise.all(running);
+    return unwaited;
+  }
+
+  /** Two payments that each pair with a deposit, a rule for them, and everyone who writes them: the AI on the second. */
+  async function seedWriters() {
     const em = db.em();
     const household = await seedHousehold(em);
     const savings = await addAccount(em, household, { name: 'Savings' });
-    const keep = await addCategory(em, household, 'Keep');
+    const [doomed, keep] = [await addCategory(em, household, 'Doomed'), await addCategory(em, household, 'Keep')];
     const merchant = await addMerchant(em, household, 'Hotel Sol');
-    const types = ['DEPOSIT', 'PAYMENT', 'TRANSFER_IN', 'TRANSFER_OUT'].map((name) => em.create(TransactionType, { displayName: name, name }, { partial: true }));
-    const [deposit, paid] = types;
+    const typeOf = async (name: string) => (await em.findOne(TransactionType, { name })) ?? em.create(TransactionType, { displayName: name, name }, { partial: true });
+    const [deposit, paid] = [await typeOf('DEPOSIT'), await typeOf('PAYMENT'), await typeOf('TRANSFER_IN'), await typeOf('TRANSFER_OUT')];
     em.create(Rule, { actions: [{ categoryId: keep.categoryKey, type: 'set_category' }], active: true, conditions: [{ field: 'merchant', operator: 'equals', value: 'Hotel Sol' }], match: RuleMatchMode.ALL, name: 'Rule', ownerAppuserKey: household.appuser, position: 0, stopProcessing: false, tenantKey: household.tenant, version: 1 }, { partial: true });
     await em.flush();
     const { tenantKey } = household.tenant;
-    const deadlocks = async () => {
-      // The counters are reported when a session goes idle: give them a moment.
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-      return (await db.em().getConnection().execute<{ deadlocks: number }[]>('select deadlocks::int as deadlocks from pg_stat_database where datname = current_database()'))[0]?.deadlocks;
-    };
-
-    for (let round = 0; round < 15; round += 1) {
-      const doomed = await addCategory(em, household, `Doomed ${round}`);
-      const date = new Date(Date.UTC(2026, 0, 1 + round * 7));
-      const rows: Transaction[] = [];
-      for (let index = 0; index < 4; index += 1) {
-        const row = await addTransaction(em, household, { amount: -(20 + index), date, enableBankingTransactionId: `out-${round}-${index}`, merchant, status: 'BOOKED', type: paid });
-        row.categorizationConfidence = CategorizationConfidence.NONE;
-        rows.push(row);
-        await addTransaction(em, household, { account: savings, amount: 20 + index, date, enableBankingTransactionId: `in-${round}-${index}`, status: 'BOOKED', type: deposit });
-      }
-      await em.flush();
-      const jobs: TransactionEnrichment[] = [];
-      for (const row of rows) jobs.push(await seedJob(household, row));
-      const keys = rows.map((row) => row.transactionKey);
-
-      // Each starts a little after the others, another one first each round.
-      const sessions: (() => Promise<unknown>)[] = [
-        ...jobs.map((job) => () => runJob(job, doomed)),
-        () => applyRulesToTransactions(db.em(), tenantKey, keys),
-        () => reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges: [{ from: date, to: date }], source: 'transfer-matching', tenantKey }),
-        () => db.em().transactional(async (choice) => {
-          const transactions = await choice.find(Transaction, { transactionKey: { $in: keys } }, { populate: ['appuserTransactionCategories.categoryKey', 'transactionMerchantKey'] });
-          await applyUserCategorization(choice, { actor: household.appuser, category: await choice.findOneOrFail(Category, { categoryKey: keep.categoryKey }), transactions });
-        }),
-        async () => {
-          const response = await http.as(household.appuser).delete(`/v1/category/${doomed.categoryKey}`);
-          expect(response.status).toBe(200);
-        },
-      ];
-      await Promise.all(sessions.map(async (session, index) => {
-        await new Promise((resolve) => setTimeout(resolve, ((index + round) % sessions.length) * 4));
-        await session();
-      }));
-      expect(logger.warn.mock.calls).toEqual([]);
+    const date = new Date('2026-01-01T00:00:00Z');
+    const payments: Transaction[] = [];
+    for (const amount of [20, 21]) {
+      const payment = await addTransaction(em, household, { amount: -amount, date, enableBankingTransactionId: `out-${amount}`, merchant, status: 'BOOKED', type: paid });
+      payment.categorizationConfidence = CategorizationConfidence.NONE;
+      payments.push(payment);
+      await addTransaction(em, household, { account: savings, amount, date, enableBankingTransactionId: `in-${amount}`, status: 'BOOKED', type: deposit });
     }
+    await em.flush();
+    const keys = payments.map((payment) => payment.transactionKey);
+    const [, contested] = payments as [Transaction, Transaction];
+    const enrichment = await seedJob(household, contested);
 
-    // They did meet: the AI wrote some rows and was beaten to others, and transfers paired.
-    const ends = new Set((await db.em().find(TransactionEnrichment, {})).map((row) => row.status));
-    expect(ends).toContain(TransactionEnrichmentStatus.COMPLETED);
-    expect(ends).toContain(TransactionEnrichmentStatus.SHADOW);
-    expect(await db.em().count(Transaction, { transferCounterpartKey: { $ne: null } })).toBeGreaterThan(0);
-    expect(await deadlocks()).toBe(0);
-  }, 60_000);
+    const sessions = {
+      ai: () => runJob(enrichment, doomed),
+      deletion: async () => {
+        const response = await http.as(household.appuser).delete(`/v1/category/${doomed.categoryKey}`);
+        expect(response.status).toBe(200);
+      },
+      matching: () => reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges: [{ from: date, to: date }], source: 'transfer-matching', tenantKey }),
+      person: () => db.em().transactional(async (choice) => {
+        const transactions = await choice.find(Transaction, { transactionKey: { $in: keys } }, { populate: ['appuserTransactionCategories.categoryKey', 'transactionMerchantKey'] });
+        await applyUserCategorization(choice, { actor: household.appuser, category: await choice.findOneOrFail(Category, { categoryKey: keep.categoryKey }), transactions });
+      }),
+      rules: () => applyRulesToTransactions(db.em(), tenantKey, keys),
+    };
+    /** Every session got to do its work: the person's category on both payments, and both paired. */
+    const expectAllWritten = async () => {
+      for (const payment of payments) expect(await assignments(payment)).toMatchObject([{ categoryKey: { categoryKey: keep.categoryKey } }]);
+      expect(await db.em().count(Transaction, { transferCounterpartKey: { $ne: null } })).toBe(4);
+      expect(await db.em().findOneOrFail(Category, { categoryKey: doomed.categoryKey }, { filters: false })).toMatchObject({ deletedAt: expect.any(Date) });
+      expect(logger.warn.mock.calls).toEqual([]);
+    };
+    return { contested, doomed, enrichment, expectAllWritten, sessions };
+  }
+
+  it('has its payment in hand while a category deletion, the rules, transfer matching and a person wait behind it, without a deadlock', async () => {
+    const { doomed, enrichment, expectAllWritten, sessions } = await seedWriters();
+
+    // The AI stops at the category; the rules hold the account and the first payment, and need the AI's.
+    // An update of the category, as its deletion is: `for update` would stop the AI before it has its payment.
+    const unwaited = await pileUp((holder) => holder.nativeUpdate(Category, { categoryKey: doomed.categoryKey }, { updatedAt: new Date() }), sessions, ['ai', 'deletion', 'rules', 'matching', 'person']);
+
+    expect(unwaited).toEqual([]);
+    expect(await storedEnrichment(enrichment)).toMatchObject({ status: TransactionEnrichmentStatus.COMPLETED });
+    await expectAllWritten();
+  });
+
+  it('waits behind a person, holding nothing the deletion, the rules or transfer matching need, and leaves their choice', async () => {
+    const { contested, enrichment, expectAllWritten, sessions } = await seedWriters();
+
+    // The person stops at the second payment, with the account and the first in hand, and the AI behind them.
+    const unwaited = await pileUp((holder) => holder.findOneOrFail(Transaction, { transactionKey: contested.transactionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE }), sessions, ['person', 'ai', 'deletion', 'rules', 'matching']);
+
+    // Neither the AI nor the person has the category yet, and the deletion needs no transaction.
+    expect(unwaited).toEqual(['deletion']);
+    expect(await storedEnrichment(enrichment)).toMatchObject({ status: TransactionEnrichmentStatus.SHADOW });
+    await expectAllWritten();
+  });
 });

@@ -6,6 +6,7 @@ import { TENANT_FILTER, type TenantContext, withTenantContext } from '@app/datab
 import { BUDGET_EMAIL_MAX_AGE_SECONDS, MONTHLY_STORY_EMAIL_MAX_AGE_SECONDS, WEEKLY_EMAIL_MAX_AGE_SECONDS } from '@app/jobs/financial-emails.queue';
 import { Account } from '@entity/Account';
 import { Appuser, type SupportedLanguages } from '@entity/Appuser';
+import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { isAiHidden } from '@service/ai/ai-availability';
 import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
@@ -20,7 +21,10 @@ import { EmailNotificationPreferenceService } from '@service/email/email-notific
 import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
-import { NetWorthService } from '@service/net-worth/net-worth.service';
+import { loadLoanBalances } from '@service/loan/loan-balance';
+import { valueOn } from '@service/manual-asset/manual-asset-valuation';
+import { loadVisibleManualAssets, toValuedAsset } from '@service/manual-asset/manual-asset.service';
+import { loanCountsOn, NetWorthService } from '@service/net-worth/net-worth.service';
 import { portfolioCountedInAccount } from '@service/portfolio/portfolio-account-link';
 import type { BudgetPushNotifier } from '@service/push/budget-push';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
@@ -265,7 +269,7 @@ function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
  * Net worth at the close of the story's month and of the month before it, for the story's net-worth
  * line, as `viewer` sees it: both by date, so a late send or a retry tells the same, and none when
  * either close is only partly known. The baseline is null, and no change told, when the two closes do
- * not count the same accounts and portfolios. `NetWorthService` leaves account privacy to the tenant filter
+ * not count the same things ({@link countedDiffers}). `NetWorthService` leaves account privacy to the tenant filter
  * on `DI.em`, so it must run inside `withTenantContext` for that viewer; anywhere else it would
  * count every member's private accounts, and this refuses rather than do that.
  */
@@ -282,16 +286,45 @@ async function monthlyNetWorth(appuser: Appuser, viewer: TenantContext, month: {
     return point?.isComplete ? point.totalNetWorth : null;
   });
   if (baseline == null || subject == null) return null;
-  return { baseline: await countsMoreThanAt(viewer.tenantKey, closeBefore, close) ? null : String(baseline), subject: String(subject) };
+  return { baseline: await countedDiffers(appuser, viewer, closeBefore, close) ? null : String(baseline), subject: String(subject) };
+}
+
+/**
+ * Whether something is worth something at one of the closes and not counted at the other, so that its
+ * whole worth would read as a gain or a loss. It goes by the days the history counts each thing on,
+ * not by when a row was typed: a home counted at both closes and valued again in between did change.
+ * Something bought or borrowed in the month counts as new too, since nothing recorded tells it from
+ * something the person already had. Read as `monthlyNetWorth` reads, under its viewer's tenant filter.
+ */
+async function countedDiffers(appuser: Appuser, viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
+  return await addedAccountOrPortfolio(viewer.tenantKey, closeBefore, close)
+    || await manualAssetCountedOnce(viewer, closeBefore, close)
+    || await loanCountedOnce(appuser, viewer.tenantKey, closeBefore, close);
+}
+
+/** Whether an asset has a value at one close (none before its first valuation, nor once archived) and none at the other. */
+async function manualAssetCountedOnce(viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
+  return (await loadVisibleManualAssets(DI.em, viewer)).some((loaded) => {
+    const asset = toValuedAsset(loaded);
+    const [before, after] = [valueOn(asset, closeBefore), valueOn(asset, close)];
+    return (before == null) !== (after == null) && (before ?? after) !== 0;
+  });
+}
+
+/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
+async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
+  const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
+  const balances = await loadLoanBalances(DI.em, loans);
+  return loans.some((loan) => loanCountsOn(loan, closeBefore, balances) !== loanCountsOn(loan, close, balances)
+    && balances.outstandingPrincipal(loan, close) !== 0);
 }
 
 /**
  * Whether an account or portfolio that counts at `close` was added after `closeBefore`. The history
  * counts one only from the day it was added, so what it already held would read as a gain. Removing
- * one needs no such care: it then counts at neither close. Read as `monthlyNetWorth` reads, under
- * its viewer's tenant filter.
+ * one needs no such care: it then counts at neither close.
  */
-async function countsMoreThanAt(tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
+async function addedAccountOrPortfolio(tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
   const [accounts, portfolios] = await Promise.all([
     DI.em.find(Account, { deletedAt: undefined, tenantKey: { tenantKey } }),
     DI.em.find(Portfolio, { deletedAt: undefined, tenantKey: { tenantKey } }),
