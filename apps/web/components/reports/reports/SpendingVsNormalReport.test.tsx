@@ -191,8 +191,9 @@ test("each row links to the transactions behind its amount", () => {
   assert.equal(url.searchParams.get("categoryKeys"), "10");
   // The figure is net of refunds, so the list keeps the money that came back.
   assert.equal(url.searchParams.get("direction"), null);
-  // The report counts a pending row as committed and never counts a transfer.
-  assert.equal(url.searchParams.get("statuses"), "BOOKED,PENDING");
+  assert.equal(url.searchParams.get("timezone"), "Europe/Lisbon");
+  // The report counts every row but an expired one, and never a transfer.
+  assert.equal(url.searchParams.get("statuses"), null);
   assert.equal(url.searchParams.get("excludeTransfers"), "true");
   assert.equal(url.searchParams.get("excludeNonSpending"), "true");
 });

@@ -235,6 +235,23 @@ describe('report and dashboard totals equal the transaction list total', () => {
     expect(listed.moneyOut).toBe(135);
   });
 
+  it('spending vs normal is the list with no status filter, a row with no status included and an expired one not', async () => {
+    const report = await getSpendingVsNormalReport(reportInput(), '2026-07');
+    const { statuses: _statuses, ...applied } = listFiltersForReport(reportFilters());
+    const listed = async (name: string) => {
+      const key = Number(report.data.rows.find((row) => row.name === name)?.categoryKey);
+      return (await list({ ...applied, categoryKeys: { includeUncategorized: false, keys: [key] } })).amount;
+    };
+    const total = (name: string) => report.data.rows.find((row) => row.name === name)?.total;
+
+    // 12 (no status) + 18 (no type) + 5 (own private account) + 18 (20 USD).
+    expect(total('Dining')).toBe(53);
+    expect(await listed('Dining')).toBe(-53);
+    // An expired 999 is in neither.
+    expect(total('Groceries')).toBe(105);
+    expect(await listed('Groceries')).toBe(-105);
+  });
+
   describe('cash flow report', () => {
     it('has the month\'s income and expenses of the list for the report\'s filters', async () => {
       const report = await getCashflowReport(reportInput());
