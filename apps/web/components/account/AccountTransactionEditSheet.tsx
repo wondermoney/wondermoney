@@ -146,10 +146,10 @@ export function AccountTransactionEditSheet({
     : undefined;
   const formSchema = z.object({
     updatedAmount: zLocaleNumber(locale, t("invalid-amount"), {
-      expressions: true,
+      expressions: { currency: rowCurrency },
     }),
     chargedAmount: zOptionalLocaleNumber(locale, t("invalid-amount"), {
-      expressions: true,
+      expressions: { currency: accountCurrency },
     }),
     notes: z.string().max(1000, t("invalid-notes")).optional(),
     transactionDate: z.iso.date(t("invalid-date")).optional(),
@@ -185,14 +185,14 @@ export function AccountTransactionEditSheet({
   const splitTotalUnits = useMemo(() => {
     const typed =
       typeof watchedAmount === "string"
-        ? parseAmountInput(watchedAmount, locale)
+        ? parseAmountInput(watchedAmount, locale, rowCurrency)
         : Number(watchedAmount ?? rowAmount);
     return amountToUnits(
       typed !== null && Number.isFinite(typed) && typed !== 0
         ? editedAmount(transaction, typed)
         : rowAmount,
     );
-  }, [locale, rowAmount, transaction, watchedAmount]);
+  }, [locale, rowAmount, rowCurrency, transaction, watchedAmount]);
   const split = useSplitDraft(transaction, splitTotalUnits);
   const amountFieldChanged = splitTotalUnits !== amountToUnits(rowAmount);
 
@@ -417,6 +417,7 @@ export function AccountTransactionEditSheet({
                         />
                       </FormControl>
                       <AmountExpressionHint
+                        currency={accountCurrency}
                         locale={locale}
                         value={String(field.value ?? "")}
                       />
@@ -440,6 +441,7 @@ export function AccountTransactionEditSheet({
                       const result = amountExpressionResult(
                         String(field.value ?? ""),
                         locale,
+                        rowCurrency,
                       );
                       if (result === null) return false;
                       field.onChange(formatLocaleNumberInput(result, locale));
@@ -467,6 +469,7 @@ export function AccountTransactionEditSheet({
                           />
                         </FormControl>
                         <AmountExpressionHint
+                          currency={rowCurrency}
                           locale={locale}
                           value={String(field.value ?? "")}
                         />

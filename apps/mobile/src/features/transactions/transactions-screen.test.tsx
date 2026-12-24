@@ -530,6 +530,16 @@ describe('TransactionsScreen', () => {
       expect(editAmount).toHaveBeenCalledWith(41, '15.55', undefined)
     })
 
+    it.each([['JPY', '33'], ['KWD', '33.333']])('evaluates it in the decimals of %s', async (code, expected) => {
+      const { view, editAmount } = await renderLoaded([{ ...transactionFixture, accountKey: { ...transactionFixture.accountKey, currencyKey: { code } }, settlementCurrencyKey: { code } }])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '100/3')
+      expect(view.getByText(`= ${expected}`)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, expected, undefined)
+    })
+
     it('shows an error and does not submit an amount it cannot read', async () => {
       const { view, editAmount } = await renderLoaded()
       await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
@@ -552,6 +562,16 @@ describe('TransactionsScreen', () => {
       await fireEvent.changeText(input, '39.10')
       await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
       expect(editAmount).toHaveBeenCalledWith(41, '-39.10', undefined, undefined, 'EUR')
+    })
+
+    it('reads a sum as the account was charged in the account\'s decimals', async () => {
+      const { view, editAmount } = await renderLoaded([{ ...waiting, accountKey: { ...waiting.accountKey, currencyKey: { code: 'JPY' } } }])
+      await fireEvent.press(view.getAllByRole('button', { name: /Corner shop/ })[0])
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Amount charged in JPY'), '100/3')
+      expect(view.getByText('= 33')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+      expect(editAmount).toHaveBeenCalledWith(41, '-33', undefined, undefined, 'JPY')
     })
 
     it.each([

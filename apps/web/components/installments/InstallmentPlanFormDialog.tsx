@@ -156,7 +156,7 @@ export default function InstallmentPlanFormDialog({
         .max(255),
       purchaseDate: z.iso.date(t("installments.purchase-date-required")),
       totalAmount: zLocaleNumber(locale, t("installments.amount-positive"), {
-        expressions: true,
+        expressions: { currency },
       }).pipe(z.number()
         .gt(0, { message: t("installments.amount-positive") })
         .max(MAX_INSTALLMENT_TOTAL, {
@@ -224,7 +224,7 @@ export default function InstallmentPlanFormDialog({
     name: ["totalAmount", "installmentCount"],
   });
   const preview = installmentPreview(
-    parseAmountInput(String(watchedTotal ?? ""), locale) ?? Number.NaN,
+    parseAmountInput(String(watchedTotal ?? ""), locale, currency) ?? Number.NaN,
     /^\d+$/.test(String(watchedCount ?? "").trim())
       ? Number(watchedCount)
       : Number.NaN,
