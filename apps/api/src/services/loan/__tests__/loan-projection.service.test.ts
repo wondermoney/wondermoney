@@ -73,6 +73,7 @@ describe('buildLoanProjection', () => {
     const summary = buildGoalSummary({
       assignedThisMonth: 0,
       availableAmount: 0,
+      contributedThisMonth: 0,
       debt: {
         annualInterestRateBps: input.annualInterestRateBps,
         currentBalance: input.outstandingPrincipal,
@@ -83,6 +84,7 @@ describe('buildLoanProjection', () => {
       now: input.now,
       paused: false,
       spentAmount: 0,
+      spentThisMonth: 0,
       targetAmount: input.outstandingPrincipal,
     });
     expect(projection.months).toBe(summary.debtProjection?.months);

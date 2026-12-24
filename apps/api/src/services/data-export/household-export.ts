@@ -5,6 +5,7 @@ import { type Kysely, type RawBuilder, sql } from 'kysely';
 
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
+import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
@@ -142,6 +143,8 @@ function dec(value: unknown): null | string {
 
 const str = (value: unknown): null | string => (value === null || value === undefined ? null : String(value));
 const bool = (value: unknown): boolean => value === true || value === 't' || value === 'true';
+/** {@link bool} for a column where null means not known. */
+const boolOrNull = (value: unknown): boolean | null => (value === null || value === undefined ? null : bool(value));
 const int = (value: unknown): null | number => (value === null || value === undefined ? null : Number(value));
 const dayOf = (iso: null | string): null | string => (iso ? iso.slice(0, 10) : null);
 
@@ -197,7 +200,7 @@ class HouseholdExport {
   private readonly transactions = new IdMap();
   private readonly walletAddresses = new IdMap();
 
-  constructor(em: EntityManager, private readonly scope: ExportScope, private readonly deps: HouseholdExportDeps = {}) {
+  constructor(private readonly em: EntityManager, private readonly scope: ExportScope, private readonly deps: HouseholdExportDeps = {}) {
     this.db = sqlQuery(em);
   }
 
@@ -995,25 +998,36 @@ class HouseholdExport {
   }
 
   private async* goalActivities() {
+    const debts = await rowsOf(this.db, sql`
+      select goal_key, ${sql.raw(tsx('current_balance_entered_at'))} as entered_at, current_balance_includes_until as includes_until from goal
+      where tenant_key = ${this.scope.tenantKey} and type = 'debt_paydown' and goal_key = any(${this.goals.keys()})`);
+    const withoutPayment = await spendingWithoutPayments(this.em, this.scope.tenantKey, new Map(debts.map((row) => {
+      const enteredAt = str(row['entered_at']);
+      return [Number(row['goal_key']), { currentBalanceEnteredAt: enteredAt === null ? null : new Date(enteredAt), currentBalanceIncludesUntil: str(row['includes_until']) }];
+    })));
     const rows = paged(this.db, (after) => sql`
-      select ga.goal_activity_key as k, ga.goal_key, ga.type, ga.amount::text as amount, c.code as currency, ${sql.raw(tsx('ga.occurred_at'))} as occurred_at, ga.note,
+      select ga.goal_activity_key as k, ga.goal_key, ga.type, ga.amount::text as amount, c.code as currency, ${sql.raw(tsx('ga.occurred_at'))} as occurred_at, ga.note, ga.counted_amount::text as counted_amount, ga.in_balance_when_spent,
         ga.category_key, ga.transaction_key, ga.appuser_key, ga.created_by_appuser_key, ga.source_type, ga.destination_type
       from goal_activity ga left join currency c on c.currency_key = ga.currency_key
       where ga.tenant_key = ${this.scope.tenantKey} and ga.deleted_at is null and ga.goal_key = any(${this.goals.keys()}) ${limit(after, 'ga.goal_activity_key')}`);
     for await (const row of rows) {
+      const transactionId = this.transactions.get(row['transaction_key']);
+      const kept = transactionId === null ? withoutPayment.get(Number(row['k'])) : undefined;
       yield {
         amount: dec(row['amount']),
         categoryId: this.categories.get(row['category_key']),
+        countedAmount: kept ? String(kept.countedAmount) : dec(row['counted_amount']),
         createdByMemberId: this.members.get(row['created_by_appuser_key']),
         currency: str(row['currency']),
         destinationType: str(row['destination_type']),
         goalId: this.goals.get(row['goal_key']),
+        inBalanceWhenSpent: kept ? kept.inBalanceWhenSpent : boolOrNull(row['in_balance_when_spent']),
         memberId: this.members.get(row['appuser_key']),
         note: str(row['note']),
         occurredAt: str(row['occurred_at']),
         sourceType: str(row['source_type']),
         // The amount is household-wide goal money; the transaction behind it only when visible.
-        transactionId: this.transactions.get(row['transaction_key']),
+        transactionId,
         type: str(row['type']),
       };
     }
@@ -1021,18 +1035,18 @@ class HouseholdExport {
 
   private async* goalFundings() {
     const rows = paged(this.db, (after) => sql`
-      select f.goal_transaction_funding_key as k, f.goal_key, f.transaction_key, f.amount::text as amount, c.code as currency, f.funding_type, ${sql.raw(tsx('f.reversed_at'))} as reversed_at
+      select f.goal_transaction_funding_key as k, f.goal_key, f.transaction_key, f.amount::text as amount, c.code as currency, f.funding_type, f.in_balance_when_spent, ${sql.raw(tsx('f.created_at'))} as created_at, ${sql.raw(tsx('f.reversed_at'))} as reversed_at
       from goal_transaction_funding f join "transaction" t on t.transaction_key = f.transaction_key left join currency c on c.currency_key = f.currency_key
       where f.tenant_key = ${this.scope.tenantKey} and f.deleted_at is null and f.goal_key = any(${this.goals.keys()}) and ${this.visibleTransaction('t')} ${limit(after, 'f.goal_transaction_funding_key')}`);
     for await (const row of rows) {
-      yield { amount: dec(row['amount']), currency: str(row['currency']), fundingType: str(row['funding_type']), goalId: this.goals.get(row['goal_key']), reversedAt: str(row['reversed_at']), transactionId: this.transactions.get(row['transaction_key']) };
+      yield { amount: dec(row['amount']), createdAt: str(row['created_at']), currency: str(row['currency']), fundingType: str(row['funding_type']), goalId: this.goals.get(row['goal_key']), inBalanceWhenSpent: boolOrNull(row['in_balance_when_spent']), reversedAt: str(row['reversed_at']), transactionId: this.transactions.get(row['transaction_key']) };
     }
   }
 
   private async* goalJson() {
     const rows = await rowsOf(this.db, sql`
       select g.goal_key, g.name, g.description, g.icon, g.type, g.status, g.priority, g.target_amount::text as target_amount, ${sql.raw(tsx('g.target_date'))} as target_date,
-        g.current_balance::text as current_balance, g.monthly_contribution_target::text as monthly_contribution_target, g.minimum_payment::text as minimum_payment,
+        g.current_balance::text as current_balance, g.current_balance_includes_until, ${sql.raw(tsx('g.current_balance_entered_at'))} as current_balance_entered_at, g.monthly_contribution_target::text as monthly_contribution_target, g.minimum_payment::text as minimum_payment,
         g.extra_payment::text as extra_payment, g.annual_interest_rate_bps, ${sql.raw(tsx('g.completed_at'))} as completed_at, ${sql.raw(tsx('g.archived_at'))} as archived_at,
         g.loan_key, g.appuser_key, c.code as currency, ${sql.raw(tsx('g.created_at'))} as created_at
       from goal g left join currency c on c.currency_key = g.currency_key
@@ -1045,6 +1059,8 @@ class HouseholdExport {
         createdAt: str(row['created_at']),
         currency: str(row['currency']),
         currentBalance: dec(row['current_balance']),
+        currentBalanceEnteredAt: str(row['current_balance_entered_at']),
+        currentBalanceIncludesUntil: str(row['current_balance_includes_until']),
         description: str(row['description']),
         extraPayment: dec(row['extra_payment']),
         icon: str(row['icon']),

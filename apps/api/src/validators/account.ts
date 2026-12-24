@@ -5,18 +5,11 @@ import { z } from 'zod';
 import { CategorizationConfidence } from '@entity/Transaction';
 import { statementMappingSchema } from '@service/account/account-statement-mapping.schema';
 import { MEMBER_FILTER_VALUE, parseMemberFilter, SHARED_MEMBER } from '@service/household/member-attribution';
-import { isSupportedTimeZone } from '@service/reports/report-months';
 import { TRANSFER_DESTINATION_TYPES, USER_SETTABLE_TYPES } from '@service/transaction/transaction-transfer.service';
 import { bytesMatchContentType } from '@utils/file-signature';
 import { memberQuery } from '@validators/net-worth';
-import { boundedLimit, finiteAmount, importFileNameInput, positiveIntId, validDate } from '@validators/shared';
+import { boundedLimit, finiteAmount, importFileNameInput, positiveIntId, validDate, viewerTimeZone } from '@validators/shared';
 import { tagIdList } from '@validators/tag';
-
-/**
- * The viewer's IANA time zone, sent with a date range so the API can match a bank booking (a date
- * with no time) by the viewer's calendar day (`services/transaction/transaction-date-range.ts`).
- */
-const viewerTimeZone = z.string().refine(isSupportedTimeZone, { message: 'timezone must be a valid IANA time zone name, e.g. Europe/Lisbon' }).optional();
 
 function magicByteMatches(buffer: unknown, mimetype: string): boolean {
   if (!Buffer.isBuffer(buffer)) return false;

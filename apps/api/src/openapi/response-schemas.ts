@@ -770,7 +770,7 @@ export const goalSummarySchema = open('GoalSummary', {
   monthlyShortfall: nullableNumber,
   progressPercentage: z.number(),
   remainingToTarget: money,
-  requiredMonthlyContribution: nullableNumber.openapi({ description: 'The monthly target, else what reaching the target by its date takes; null with neither.' }),
+  requiredMonthlyContribution: nullableNumber.openapi({ description: 'The monthly target, else what was missing when this month began, over the months left to the target date; null with neither.' }),
   spentAmount: money,
   status: z.enum(['behind', 'funded', 'on_track', 'paused']),
 });

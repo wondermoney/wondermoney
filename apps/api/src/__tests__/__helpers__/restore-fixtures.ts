@@ -183,10 +183,10 @@ export async function richHousehold(em: EntityManager) {
   em.create(LoanAdjustment, { amount: 100, createdByAppuserKey: owner.appuser, effectiveDate: new Date('2026-01-15'), loanKey: loan, reason: 'fee', tenantKey: owner.tenant, type: LoanAdjustmentType.FEE }, { partial: true });
   em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 2.5, linkedByAppuserKey: owner.appuser, loanKey: loan, paymentDate: new Date('2026-02-03'), principalAmount: 40, tenantKey: owner.tenant, totalPaymentAmount: 42.5, transactionKey: groceryRun }, { partial: true });
 
-  const goal = em.create(Goal, { appuserKey: owner.appuser, currencyKey: eur, loanKey: loan, name: 'Holiday', targetAmount: 1500, targetDate: new Date('2026-08-01T00:00:00Z'), tenantKey: owner.tenant }, { partial: true });
+  const goal = em.create(Goal, { appuserKey: owner.appuser, currencyKey: eur, currentBalance: 1200, currentBalanceEnteredAt: new Date('2026-02-01T21:15:00.123Z'), currentBalanceIncludesUntil: '2026-02-01T23:59:59.999-03:00', loanKey: loan, name: 'Holiday', targetAmount: 1500, targetDate: new Date('2026-08-01T00:00:00Z'), tenantKey: owner.tenant }, { partial: true });
   em.create(GoalAccountLink, { accountKey: savings, goalKey: goal, tenantKey: owner.tenant }, { partial: true });
   em.create(GoalActivity, { amount: 50, appuserKey: owner.appuser, currencyKey: eur, goalKey: goal, note: 'first', occurredAt: new Date('2026-02-02T00:00:00Z'), tenantKey: owner.tenant, transactionKey: salary, type: GoalActivityType.ASSIGNED }, { partial: true });
-  em.create(GoalTransactionFunding, { amount: 42.5, currencyKey: eur, goalKey: goal, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
+  em.create(GoalTransactionFunding, { amount: 42.5, createdAt: new Date('2026-01-28T09:30:00.456Z'), currencyKey: eur, goalKey: goal, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
   globalRun.transferDestinationGoalKey = goal;
 
   // A home bought in dollars with a growth rule and two valuations, and a private car since sold.
