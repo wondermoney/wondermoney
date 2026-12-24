@@ -51,16 +51,16 @@ Transactions your bank sent cannot be deleted, because the next sync would send 
 
 ## Merchant logos
 
-A transaction with a merchant shows a small circle beside it in the list, the review inbox and the transaction's details. With no logo, the circle holds the merchant's first letter, and its color comes from the name, so the same merchant always has the same color.
+A transaction with a merchant shows a small circle for it in the transaction's details and, on the web, in the review inbox and, on a wide screen, the list. With no logo, the circle holds the merchant's first letter, and its color comes from the name, so the same merchant always has the same color.
 
-On the web transaction list viewed on a phone, a day-and-weekday column leads each day's group instead of merchant circles. Month headings separate the groups.
+On a phone, in the web list and in the mobile app, each row shows its category's icon instead, and the day and month appear once, in front of that day's transactions.
 
 To give a merchant a logo on the web, open one of its transactions, and under **Merchant** choose **Edit merchant details**:
 
 - **Website**: the merchant's own site, such as `https://example.com`. If your instance has merchant logos turned on, WonderMoney fetches the logo for that site itself and shows it to you; the logo service never learns who you are. On an instance without them, the website is only stored.
 - **Logo URL**: the address of an image to use instead. It must start with `https://`. Everyone in your household who sees the merchant loads that image from its own address, so only use one from a site you trust.
 
-Leave a field empty to remove it. The merchant's details are shared with your household, and anyone in it but a viewer can change them. The mobile app shows the same logos and initials in its lists. When an image cannot be loaded, the first letter is shown instead.
+Leave a field empty to remove it. The merchant's details are shared with your household, and anyone in it but a viewer can change them. The mobile app shows the same logos and initials. When an image cannot be loaded, the first letter is shown instead.
 
 ## Before you start
 
@@ -76,7 +76,7 @@ Make sure the account has finished its first sync or has manual entries availabl
 <DocsImage
   src="/images/docs/accounts-transactions/understand-transactions-list.png"
   alt="Transactions list with totals for money in and out, and date, merchant and account, category, amount, and balance columns."
-  caption="Each row shows the merchant, amount, and running balance for a transaction."
+  caption="Each row shows the merchant, category and amount of a transaction. The running balance is in its details and in the list on an account's own page."
   width={1440}
   height={900}
 />
@@ -93,7 +93,7 @@ For a linked loan repayment on the web, hover over, focus or tap the info icon b
 
 Every total WonderMoney shows for a period adds up transactions you can list, and each one says which:
 
-- **Money in** and **Money out** above the transactions list add up every transaction the list holds for the date range, on every account and whatever the table's filters, in your currency: other members' transactions are converted at the exchange rate of their date.
+- **Money in** and **Money out** above the transactions list add up the transactions in the date range, on every account and whatever the table's filters, in your currency. Transfers between your own accounts and categories that don't count as spending are left out, and other members' transactions are converted at the exchange rate of their date.
 - **Reports** count posted transactions only, unless you turn on **Include pending transactions**, and leave out transfers between your own accounts, unless you turn on **Include transfers**.
 - **The home page's** cash flow and spending by category count pending transactions too, and never transfers between your own accounts.
 
@@ -127,6 +127,7 @@ Amount fields read numbers the way your app language writes them. In Portuguese,
 - A number with both separators, such as `1.234,56` or `1,234.56`, is read the same way in every language.
 - Spaces and apostrophes can group thousands (`1 234,56`, `1'234.56`).
 - A leading minus sign, parentheses, and a currency symbol or code (`-12,30 €`, `(12.30)`, `EUR 12,30`) are accepted.
+- Most amount fields also take a sum, such as `12.40+3.15` or `100/3`. The result is rounded once, to the smallest amount the field's currency has: `100/3` is 33.33 in euros and 33 in yen.
 - A value WonderMoney cannot read with certainty, such as `1.2.3` or `12,`, shows an error under the field instead of being saved as a different amount.
 
 ## Review
