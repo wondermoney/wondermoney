@@ -34,3 +34,23 @@ it('warns about a matching real payment when entering a transaction by hand', as
   expect((await addManual()).body).toMatchObject({ possibleDuplicate: false });
   expect((await addManual()).body).toMatchObject({ possibleDuplicate: true });
 });
+
+it.each([
+  ['typed now, whose id has the sign of its type', undefined],
+  ['typed before ids had one', 42.5],
+])('warns about an entry %s when the amount is sent without a sign', async (_when, storedIdAmount) => {
+  const em = db.em();
+  const household = await seedHousehold(em);
+  const date = new Date('2026-09-02');
+  const addManual = () => http.as(household.appuser).post(`/v1/account/${household.account.accountKey}/transaction`).send({
+    settlementAmount: 42.5,
+    settlementCurrencyId: household.currency.currencyKey,
+    transactionDate: date.toISOString(),
+    transactionMerchantName: 'Continente',
+    transactionTypeId: household.types.cardPayment.transactionTypeKey,
+  }).expect(201);
+
+  expect((await addManual()).body).toMatchObject({ possibleDuplicate: false });
+  if (storedIdAmount !== undefined) await em.nativeUpdate(Transaction, { accountKey: household.account }, { internalTransactionId: generateInternalTransactionId(date, storedIdAmount) });
+  expect((await addManual()).body).toMatchObject({ possibleDuplicate: true });
+});

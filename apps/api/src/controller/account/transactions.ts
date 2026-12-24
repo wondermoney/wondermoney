@@ -122,6 +122,7 @@ export async function createTransaction(req: Request, res: Response, next: NextF
       accountKey: accountId,
       amount: originalAmount ?? settlementAmount,
       transactionDate,
+      transactionTypeId,
     });
     const created = await transactionCreationService.createTransaction({
       accountId,

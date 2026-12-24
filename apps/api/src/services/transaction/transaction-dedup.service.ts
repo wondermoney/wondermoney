@@ -4,7 +4,9 @@ import { csv, generateInternalTransactionId } from '@wondermoney/shared';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 
+import { signTransactionAmount } from './transaction-direction';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 
 /**
@@ -118,6 +120,8 @@ interface ManualDedupInput {
   amount: number;
   nordigenInternalTransactionId?: null | string;
   transactionDate: Date;
+  /** Gives a typed amount its sign, which the clients leave to the type. */
+  transactionTypeId?: number;
 }
 
 function isDedupEnabled(): boolean {
@@ -130,17 +134,24 @@ function isDedupEnabled(): boolean {
  * identity branch matched. Manual entries carry no provider id, so the only identity is
  * the date+amount fingerprint — which legitimately collides (two identical coffees the same day).
  * The caller still creates the transaction and only *hints* at a possible duplicate; we never block.
+ * Looks for the amount signed by its type first, the id entries are stored with, then as it was
+ * sent, the id of entries typed before that.
  * Returns null (without querying) when the dedup flag is disabled.
  */
 export async function findManualDuplicate(em: FindOneCapableEm, input: ManualDedupInput): Promise<ExistingTransactionMatch | null> {
   if (!isDedupEnabled()) return null;
 
-  const internalTransactionId = generateInternalTransactionId(input.transactionDate, input.amount);
-  return findExistingTransactionWithProvenance(em, {
-    accountKey: input.accountKey,
-    internalTransactionId,
-    nordigenInternalTransactionId: input.nordigenInternalTransactionId,
-  }, { excludeExpired: true });
+  const type = input.transactionTypeId === undefined ? null : await em.findOne(TransactionType, { transactionTypeKey: input.transactionTypeId });
+  const amounts = new Set([input.amount, type ? signTransactionAmount(input.amount, type.name) : input.amount]);
+  for (const amount of amounts) {
+    const match = await findExistingTransactionWithProvenance(em, {
+      accountKey: input.accountKey,
+      internalTransactionId: generateInternalTransactionId(input.transactionDate, amount),
+      nordigenInternalTransactionId: input.nordigenInternalTransactionId,
+    }, { excludeExpired: true });
+    if (match) return match;
+  }
+  return null;
 }
 
 /**

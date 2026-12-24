@@ -14,6 +14,7 @@ import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution
 import { Transaction } from '@entity/Transaction';
 import { TransactionImportRow } from '@entity/TransactionImportRow';
 import { TransactionType } from '@entity/TransactionType';
+import { transactionCreationService } from '@service/transaction/transaction-creation.service';
 import { deleteTransactions } from '@service/transaction/transaction-deletion.service';
 
 import { TransactionImportService } from '../transaction-import.service';
@@ -179,6 +180,22 @@ describe('rows of a bank statement with the same date and amount', () => {
     await db.em().nativeUpdate(Transaction, { accountKey: household.account }, { description: 'Mine', editedSettlementAmount: -7, settlementAmount: -7, transactionMerchantKey: null, uneditedSettlementAmount: -1.2 });
 
     expect(await ctx.statuses([BAKERY, KIOSK, CAFE])).toEqual(['duplicate', 'new', 'duplicate']);
+  });
+
+  // The apps send an entry's amount without a sign (its type says which way it goes) and its day as a
+  // date with no time, the date and amount a file's own row has.
+  it.each([
+    ['a payment', 'PAYMENT', ['duplicate', 'new']],
+    ['a deposit', 'DEPOSIT', ['new', 'duplicate']],
+  ] as const)('takes %s typed by hand for the row going the same way, not for a refund of that day', async (_kind, typeName, expected) => {
+    const ctx = setup();
+    const type = await db.em().findOneOrFail(TransactionType, { name: typeName });
+    await transactionCreationService.createTransaction({
+      accountId: household.account.accountKey, appuserKey: household.appuser.appuserKey, enteredByHand: true, settlementAmount: 20, settlementCurrencyId: household.currency.currencyKey,
+      transactionDate: date(1), transactionMerchantName: 'Loja', transactionTypeId: type.transactionTypeKey,
+    });
+
+    expect(await ctx.statuses([['LOJA', -20], ['LOJA', 20]])).toEqual(expected);
   });
 
   it('counts an entry typed by hand, its date changed since, for one row', async () => {

@@ -24,13 +24,13 @@ export type TransactionsLeadData = Readonly<{
  * out are labelled with the currency the metrics response names, never an
  * account's: the first account may be a member's who keeps another currency.
  */
-export function useTransactionsLead(range: Pick<TransactionFilters, 'fromDate' | 'toDate'>, enabled: boolean): TransactionsLeadData {
+export function useTransactionsLead(range: Pick<TransactionFilters, 'fromDate' | 'timeZone' | 'toDate'>, enabled: boolean): TransactionsLeadData {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('The transactions lead requires an authenticated runtime')
   const scoped = Boolean(range.fromDate && range.toDate)
-  const scope = { fromDate: range.fromDate ?? '', toDate: range.toDate ?? '' }
+  const scope = { fromDate: range.fromDate ?? '', toDate: range.toDate ?? '', timeZone: range.timeZone }
   const metrics = useInsightQuery(createAggregateMetricsEndpoint(scope), aggregateMetricsKey(runtime.epochId, scope), enabled && scoped)
-  const reviewFilters: TransactionFilters = { fromDate: range.fromDate, toDate: range.toDate, needsReview: true }
+  const reviewFilters: TransactionFilters = { fromDate: range.fromDate, toDate: range.toDate, timeZone: range.timeZone, needsReview: true }
   const review = useQuery({
     queryKey: transactionsKey(runtime.epochId, reviewFilters),
     queryFn: () => runtime.apiClient.read(createAggregateTransactionsEndpoint(reviewFilters)),

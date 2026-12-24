@@ -1,6 +1,5 @@
 "use client";
 
-import { endOfMonth, startOfMonth } from "date-fns";
 import { useLocale } from "next-intl";
 
 import { Label } from "@/components/ui/Label";
@@ -36,16 +35,56 @@ export function shiftMonthKey(monthKey: string, delta: number): string {
   return monthKeyOf(shifted);
 }
 
-/** The whole days a `YYYY-MM` month covers, as the transaction list wants them. */
-export function monthKeyDateRange(monthKey: string): {
+/** The instant `date`'s UTC wall-clock time happens at in `timezone`. */
+function instantIn(timezone: string, date: Date): number {
+  const wallClock = new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    hour: "numeric",
+    hourCycle: "h23",
+    minute: "numeric",
+    month: "numeric",
+    second: "numeric",
+    timeZone: timezone,
+    year: "numeric",
+  });
+  const offsetAt = (instant: number) => {
+    const parts = wallClock.formatToParts(instant);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      Number(parts.find((candidate) => candidate.type === type)?.value);
+    return (
+      Date.UTC(
+        part("year"),
+        part("month") - 1,
+        part("day"),
+        part("hour"),
+        part("minute"),
+        part("second"),
+      ) - instant
+    );
+  };
+  // The offset is the one in force at the answer, which a clock change can make another than the
+  // first guess's.
+  const guess = date.getTime() - offsetAt(date.getTime());
+  return date.getTime() - offsetAt(guess);
+}
+
+/**
+ * The whole days a `YYYY-MM` month covers on `timezone`'s calendar, as the transaction list wants
+ * them: the calendar the report's month was read in, which is not always the browser's.
+ */
+export function monthKeyDateRange(
+  monthKey: string,
+  timezone: string,
+): {
   fromDate: string;
   toDate: string;
 } {
   const [year, month] = monthKey.split("-").map(Number) as [number, number];
-  const first = new Date(year, month - 1, 1);
+  const start = (monthIndex: number) =>
+    instantIn(timezone, new Date(Date.UTC(year, monthIndex, 1)));
   return {
-    fromDate: startOfMonth(first).toISOString(),
-    toDate: endOfMonth(first).toISOString(),
+    fromDate: new Date(start(month - 1)).toISOString(),
+    toDate: new Date(start(month) - 1).toISOString(),
   };
 }
 

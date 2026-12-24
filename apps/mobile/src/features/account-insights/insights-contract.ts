@@ -92,12 +92,12 @@ export type CashflowDto = z.infer<typeof cashflowResponseSchema>['cashflow'][num
 export type CategorySpendingDto = z.infer<typeof categorySpendingSchema>
 
 /** `fromDate` is absent for web's "All Time": the API then reads from the first transaction. */
-export type DateScope = Readonly<{ fromDate?: string; toDate: string }>
+export type DateScope = Readonly<{ fromDate?: string; toDate: string; /** The calendar the period was counted in; absent, the device's. */ timeZone?: string }>
 /**
  * The period's query. A dated period goes with the device's time zone, so the API counts a bank
  * booking (a date with no time) on the calendar day it falls on for this viewer.
  */
-const dateQuery = (scope: DateScope, includeTo = true, timeZone = deviceTimeZone()) => {
+const dateQuery = (scope: DateScope, includeTo = true, timeZone = scope.timeZone ?? deviceTimeZone()) => {
   const values: string[] = []
   if (scope.fromDate) values.push(`fromDate=${Date.parse(scope.fromDate)}`)
   if (includeTo) values.push(`toDate=${Date.parse(scope.toDate)}`)

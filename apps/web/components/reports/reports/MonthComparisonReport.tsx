@@ -41,6 +41,7 @@ import useMonthComparison, {
   getMonthComparison,
 } from "@/lib/api/reports/monthComparison";
 import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -90,7 +91,10 @@ export function MonthComparisonReport() {
       const scope = reportTransactionScope(
         {
           ...filters,
-          ...monthKeyDateRange(monthKey),
+          ...monthKeyDateRange(
+            monthKey,
+            filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
+          ),
           categoryKeys: [categoryKey],
         },
         "out",

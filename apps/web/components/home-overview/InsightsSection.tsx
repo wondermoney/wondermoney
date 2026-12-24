@@ -19,6 +19,7 @@ import useCategories, {
 import useInsights, { type Insight } from "@/lib/api/insights/useInsights";
 import { useFeature } from "@/lib/api/instance/useInstance";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
+import { REPORT_DEFAULT_TIME_ZONE } from "@/lib/reports/viewer-timezone";
 import { cn } from "@/lib/utils";
 import { getCategoryDisplayName } from "@/lib/utils/categories";
 
@@ -111,9 +112,6 @@ function tileFor(
   return all.find((row) => row.categoryKey === categoryKey) ?? { name };
 }
 
-/** The calendar the API reads every insight's month on (`insights.service.ts`). */
-const INSIGHT_TIME_ZONE = "Europe/Lisbon";
-
 function InsightCard({
   insight,
   index,
@@ -146,7 +144,7 @@ function InsightCard({
       merchantKeys: [],
       statuses: [],
       tagKeys: [],
-      timezone: INSIGHT_TIME_ZONE,
+      timezone: REPORT_DEFAULT_TIME_ZONE,
       // The insight counts up to this instant, not at it: a past month's is the next one's first.
       toDate: new Date(Date.parse(facts.toDate) - 1).toISOString(),
     });

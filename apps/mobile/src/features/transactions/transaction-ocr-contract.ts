@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { writeEndpoint } from '@/lib/api/runtime-schema'
+import { dateOnlyTransactionDate } from '@/lib/dates/transaction-date'
 
 import { type ChargedAmount, freezeAmounts } from './manual-transaction-contract'
 
@@ -83,10 +84,7 @@ const todayDateOnly = (now: Date): string => {
 
 export function parseTransactionOcrDate(day: string, now = new Date()): string | null {
   if (!dateOnly.safeParse(day).success || day > todayDateOnly(now)) return null
-  const instant = new Date(`${day}T12:00:00.000Z`)
-  if (!Number.isFinite(instant.getTime())) return null
-  const iso = instant.toISOString()
-  return iso.slice(0, 10) === day ? iso : null
+  return dateOnlyTransactionDate(day)
 }
 
 /** Resolves an edited, OCR-prefilled draft into the exact confirm-endpoint body

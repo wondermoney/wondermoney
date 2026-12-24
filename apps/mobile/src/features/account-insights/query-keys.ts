@@ -1,6 +1,6 @@
 import type { DateScope } from './insights-contract'
 
-const scopeKey = (scope: DateScope) => [scope.fromDate ?? 'all', scope.toDate] as const
+const scopeKey = (scope: DateScope) => [scope.fromDate ?? 'all', scope.toDate, ...(scope.timeZone ? [scope.timeZone] : [])] as const
 export const aggregateMetricsKey = (epoch: number, scope: DateScope) => ['account-insights', epoch, 'metrics', ...scopeKey(scope)] as const
 export const accountMetricsKey = (epoch: number, accountId: number, fromDate?: string) => ['account-insights', epoch, 'account', accountId, 'metrics', fromDate ?? 'default'] as const
 /** A member-filtered query (`memberKeys`) adds the member at the end; the household's keys are unchanged. */

@@ -885,6 +885,24 @@ describe('TransactionsScreen', () => {
       })
     })
 
+    describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('on a link’s range, counted in Lisbon, in %s', (zone) => {
+      inTimeZone(zone)
+      const july = { fromDate: '2026-06-30T23:00:00.000Z', toDate: '2026-07-31T22:59:59.999Z', timeZone: 'Europe/Lisbon' }
+      const filters = { ...july, needsReview: true }
+
+      it('shows the days it was counted on, and leaves its calendar for a picked range', async () => {
+        const { view, changeFilters } = await renderLoaded([transactionFixture], filters)
+        await openDateRange(view)
+        expect(view.getByLabelText('Custom range from date').props.value).toBe('2026-07-01')
+        expect(view.getByLabelText('Custom range to date').props.value).toBe('2026-07-31')
+        await fireEvent.press(view.getByRole('button', { name: 'Apply date range' }))
+        expect(changeFilters).toHaveBeenLastCalledWith({ needsReview: true, fromDate: new Date(2026, 6, 1).toISOString(), toDate: new Date(2026, 6, 31, 23, 59, 59, 999).toISOString() })
+        await openDateRange(view)
+        await fireEvent.press(view.getByRole('radio', { name: 'Last 30 days' }))
+        expect(changeFilters).toHaveBeenLastCalledWith({ needsReview: true, ...presetRange(30) })
+      })
+    })
+
     it('shows a validation error and does not change filters for an invalid range', async () => {
       const { view, changeFilters } = await renderLoaded([transactionFixture])
       await openDateRange(view)

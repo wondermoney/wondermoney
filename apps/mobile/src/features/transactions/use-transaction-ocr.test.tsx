@@ -87,7 +87,7 @@ describe('useTransactionOcr', () => {
     await act(async () => { await hook.result.current.confirm(confirmDraft) })
 
     expect(mockWrite.mock.calls[1]?.[0].path).toBe('/v1/account/transaction/ocr/5/confirm')
-    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, transactionTypeId: 3, transactionDate: '2026-07-18T12:00:00.000Z', settlementAmount: '12.50', settlementCurrencyId: 2, transactionMerchantId: 9 })
+    expect(mockWrite.mock.calls[1]?.[1].body).toEqual({ accountId: 7, transactionTypeId: 3, transactionDate: '2026-07-18T00:00:00.000Z', settlementAmount: '12.50', settlementCurrencyId: 2, transactionMerchantId: 9 })
     expect(hook.result.current.state).toEqual({ phase: 'succeeded' })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
     await hook.unmount(); client.clear()

@@ -3,7 +3,10 @@ import { z } from "zod";
 import type { TransactionDateRangeParams } from "@/lib/api/date-range";
 import type { ReportFilters } from "@/lib/api/reports/types";
 import { MEMBER_FILTER_PARAM } from "@/lib/household/member-attribution";
-import { toReportTimeZone } from "@/lib/reports/viewer-timezone";
+import {
+  REPORT_DEFAULT_TIME_ZONE,
+  toReportTimeZone,
+} from "@/lib/reports/viewer-timezone";
 
 /**
  * The rows behind a report total, as the transaction list asks the API for them.
@@ -56,7 +59,8 @@ export function reportTransactionScope(
   return {
     fromDate: filters.fromDate,
     toDate: filters.toDate,
-    ...(filters.timezone ? { timezone: filters.timezone } : {}),
+    // A report sent without a time zone was counted in the API's default one.
+    timezone: filters.timezone ?? REPORT_DEFAULT_TIME_ZONE,
     statuses: filters.includePending ? ["BOOKED", "PENDING"] : ["BOOKED"],
     excludeTransfers: !filters.includeTransfers,
     excludeNonSpending: true,

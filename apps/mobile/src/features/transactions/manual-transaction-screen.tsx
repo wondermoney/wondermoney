@@ -19,6 +19,7 @@ import type { TagDto } from '@/features/tags/tags-contract'
 import { templateUpdateOf, type TransactionTemplateDto, type TransactionTemplateInput, type TransactionTemplateUpdate } from '@/features/transaction-templates/templates-contract'
 import { TemplateChips } from '@/features/transaction-templates/template-chips'
 import { TemplateEditorSheet } from '@/features/transaction-templates/template-editor-sheet'
+import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -323,7 +324,7 @@ export function ManualTransactionScreen({
                 {frozen.payload.tagIds && frozen.payload.tagIds.length > 0 ? <ReviewRow label={t('tags.title')} value={tagNames(frozen.payload.tagIds)} /> : null}
                 {frozen.payload.description ? <ReviewRow label={t('transactionCreate.description')} value={frozen.payload.description} /> : null}
                 {frozen.payload.notes ? <ReviewRow label={t('transactionCreate.note')} value={frozen.payload.notes} /> : null}
-                <ReviewRow label={t('transactionCreate.date')} value={new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date(frozen.payload.transactionDate))} />
+                <ReviewRow label={t('transactionCreate.date')} value={formatTransactionDate(frozen.payload.transactionDate, locale, { dateStyle: 'long' })} />
               </View>
               <Text tone={direction === 'credit' ? 'success' : 'destructive'} variant="bodyStrong">{t(`transactionCreate.effect.${direction}`, { amount: formattedAmount })}</Text>
               {outcome && outcome !== 'unknown' ? <FormNotice>{t(`transactionCreate.result.${outcome}`)}</FormNotice> : null}
