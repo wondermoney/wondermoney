@@ -165,7 +165,8 @@ dated rows scans by day. `DateBlock({ date, tone?: default | overdue, testID? })
 ```tsx
 <ListRow leading={<View style={styles.lead}><DateBlock date={date} /><EntityMark … /></View>} … />
 ```
-Use it on short lists that mix days (Home, upcoming payments); the ledger groups by day instead.
+Use it on short lists that mix days (Home, the accounts overview, upcoming payments; both draw
+`features/transactions/latest-transaction-row`); the ledger groups by day instead.
 
 ### `MerchantAvatar` (`features/merchants/merchant-avatar`)
 Web's `MerchantAvatar`: the lead mark of a transaction row that has a merchant, in the same
@@ -263,10 +264,8 @@ Props: `title`, `helpText?` (opens "(?) Help"), `helpLabel?` (default true; `fal
 icon-only hint), `description?` (only where web has one), `badge?`, `provenance?`,
 `actions?` (stacked full width, gap 8), `action?` (inline), `instruction?` (flows only).
 ```tsx
-<PageHeader title={t('accounts.overviewTitle')} helpText={t('accounts.help')}
-  actions={<><SelectTrigger accessibilityLabel={t('x.period')} value={periodLabel} onPress={openPicker} />
-    <Button label={t('x.addTransaction')} icon="plus" block onPress={add} />
-    <Button label={t('x.addAccount')} icon="plus" variant="outline" block onPress={addAccount} /></>} />
+<PageHeader title={t('navigation.accounts')}
+  action={<IconButton icon="calendar" accessibilityLabel={`${t('x.period')}, ${periodLabel}`} onPress={openPicker} />} />
 ```
 
 #### `ObjectHeader` (`page-header`): detail title (name, descriptor, badge, figure)
@@ -291,6 +290,15 @@ its own), `footer?`.
 ```tsx
 <HeadlineFigure label={t('home.netWorth')} labelAside={updatedLabel} value={total} currency="EUR" locale={locale}
   deltas={[{ value: -539.02, label: t('home.sinceEndOf', { month }) }]} />
+```
+
+#### `LeadStats`, `LeadStat` (`lead-stats`): web `LeadStat`
+Up to three supporting figures under a page's main one: label 14 muted over an 18pt mono figure,
+wrapping. `LeadStat` takes `label`, `locale` and `value` + `currency`, or `text` for a count or a
+percentage. `LeadStatsSkeleton({ label })` holds the place. An overview uses these; `Stat` is for
+a figure with its own comparison.
+```tsx
+<LeadStats><LeadStat label={t('x.inflow')} value={in_} currency="EUR" locale={locale} /></LeadStats>
 ```
 
 #### `Stat`, `StatList`, `StatValue` (`stat`): web StatCard / StatCardGrid

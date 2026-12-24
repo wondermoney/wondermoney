@@ -5376,8 +5376,6 @@
     }
   },
   "accountsOverview": {
-    "title": "Accounts overview",
-    "help": "This is a summary of your accounts, including balance growth, latest transactions and insights.",
     "period": "Period",
     "timeframes": {
       "1M": "1 Month",
@@ -5405,16 +5403,13 @@
     "balanceGrowth": "Balance growth",
     "emptyTransactions": "Your cashflow will appear here once transactions are available. Connect a bank account, add transactions manually, or import a bank statement to start tracking money in and out.",
     "emptyChart": "This fills in once there are transactions.",
-    "accounts": "Accounts",
     "reorder": "Reorder",
     "done": "Done",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "reorderError": "The new order could not be saved.",
-    "total": "Total",
     "lastTransactions": "Last transactions",
     "viewAll": "View all",
-    "cashflow": "Cashflow",
     "accountBalance": "Account balance",
     "balanceAsOf": "Balance as of {{date}}",
     "available": "Available",
@@ -5435,7 +5430,16 @@
     "deleteAccount": "Delete account",
     "accountDetails": "Account details",
     "sectionUnavailable": "Could not load this section. Pull down to try again.",
-    "linkedAccount": "Link a bank account"
+    "linkedAccount": "Link a bank account",
+    "count_one": "in {{count}} account",
+    "count_other": "in {{count}} accounts",
+    "change1m": "in the last month",
+    "change3m": "in the last 3 months",
+    "change6m": "in the last 6 months",
+    "changeYtd": "this year",
+    "change1y": "in the last year",
+    "saved": "Saved",
+    "balances": "Balances"
   },
   "settings": {
     "title": "Settings",

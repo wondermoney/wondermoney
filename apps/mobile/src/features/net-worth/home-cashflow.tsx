@@ -6,20 +6,16 @@ import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
-import { FxStatusLabel } from '@/components/ui/fx-status-label'
 import type { IconName } from '@/components/ui/icon'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
-import { InstallmentBadge } from '@/features/installments/installment-badge'
+import { LatestTransactionRow } from '@/features/transactions/latest-transaction-row'
 import { hasRealTransaction } from '@/features/transactions/real-transactions'
-import { transactionMark } from '@/features/transactions/transaction-mark'
 import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
+import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { resolveFxState } from '@/lib/api/fx-status'
-import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -29,12 +25,12 @@ import {
   formatMonthName,
   formatPercentagePoints,
   formatSavingsRate,
-  isCurrentCashflowMonth,
   type CashflowView,
   type SavingsSummary,
 } from './home-model'
 import { RowsSkeleton, SectionEmpty, SectionError, type SectionState } from './home-sections'
 import { peakDay, timelineScale, type TimelineDay, type UpcomingPayment } from './home-timeline'
+import { MonthBars } from './month-bars'
 
 type Navigate = (href: string) => void
 
@@ -271,50 +267,6 @@ function ReviewStatusRow({ review, locale, onNavigate }: { review: TransactionRe
 }
 
 /** The day, the category's mark, who it was with and the amount; money in is green with its plus. */
-function LatestRow({ transaction, locale }: { transaction: TransactionDto; locale: string }) {
-  const { t } = useTranslation()
-  const category = transaction.appuserTransactionCategories[0]
-  const fx = resolveFxState({
-    fxStatus: transaction.fxStatus,
-    fxRateDate: transaction.fxRateDate,
-    converted: transaction.appuserSettlementAmount,
-    original: transaction.editedSettlementAmount ?? transaction.settlementAmount,
-    fromCurrency: transaction.settlementCurrencyKey?.code,
-    isTransaction: true,
-    toCurrency: transaction.appuserCurrencyKey?.code,
-  })
-  // With no exchange rate the row shows its original amount, marked "Not converted".
-  const amount = fx.status === 'missing' ? fx.amount : transaction.appuserSettlementAmount ?? null
-  const currency = fx.status === 'missing' ? fx.currency : transaction.appuserCurrencyKey?.code
-  return (
-    <ListRow
-      badge={transaction.installment ? <InstallmentBadge installment={transaction.installment} /> : undefined}
-      density="comfortable"
-      figure={<Amount currency={currency} delta={amount !== null && amount !== undefined && amount > 0} locale={locale} size="amountBase" value={amount} />}
-      leading={(
-        <View style={styles.lead}>
-          <DateBlock date={transactionDisplayDate(transaction.transactionDate)} />
-          <EntityMark
-            {...transactionMark({
-              synthetic: transaction.transactionKey < 0,
-              type: transaction.transactionTypeKey?.name,
-              category: category ? { name: category.icon, bgColor: category.bgColor, textColor: category.textColor } : null,
-              institutionLogoUrl: transaction.accountKey.accountFinancialInstitutionKey?.logoUrl,
-            })}
-            testID="home-transaction-mark"
-          />
-        </View>
-      )}
-      title={transaction.transactionMerchantKey?.name.trim() || transaction.description || '—'}
-    >
-      <View style={styles.category}>
-        <Text numberOfLines={1} tone="muted" variant="meta">{category ? translateCategoryName(category.name, t) : t('home.latest.uncategorised')}</Text>
-        <FxStatusLabel locale={locale} state={fx} testID="home-transaction-fx-status" />
-      </View>
-    </ListRow>
-  )
-}
-
 // ── Cash flow (web LatestTransactionsSection) ─────────────────────────────
 
 export type LatestView = Readonly<{ review: TransactionReviewSummaryDto | null; transactions: readonly TransactionDto[] }>
@@ -381,7 +333,7 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
           {review && hasRealTransaction(transactions) ? <ReviewStatusRow locale={locale} onNavigate={onNavigate} review={review} /> : null}
           {transactions.length > 0 ? (
             <List divided>
-              {transactions.map((transaction) => <LatestRow key={transaction.transactionKey} locale={locale} transaction={transaction} />)}
+              {mapTransactions({ transactions }).map((row) => <LatestTransactionRow key={row.id} locale={locale} row={row} />)}
             </List>
           ) : <Text tone="muted" variant="meta">{t('home.latest.emptyBody')}</Text>}
           <View style={styles.links}>
@@ -395,52 +347,6 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
 }
 
 // ── What was left (web CashflowSection, MonthBars) ────────────────────────
-
-const MONTHS_HEIGHT = 120
-/** Room over the tallest bar for its figure. */
-const MONTHS_TOP = 24
-
-/**
- * What was left each month, money in less money out, as bars on one zero line: this month solid,
- * the months before it pale. Every bar carries its figure, so nothing rests on colour.
- */
-function MonthBars({ view, currency, today, locale }: { view: CashflowView; currency: string; today: Date; locale: string }) {
-  const palette = usePalette()
-  const formatMoney = useFormatMoney()
-  const moneyLabel = useMoneyLabel()
-  const whole = { locale, currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }
-  // `zero` is the share of the scale that months that ran short take, under the line.
-  const zeroAt = MONTHS_HEIGHT * (1 - view.zero / 100)
-  return (
-    <View style={styles.months}>
-      {view.bars.map((bar) => {
-        const current = isCurrentCashflowMonth(bar.date, today)
-        const month = formatMonthName(new Date(bar.date), locale, { short: true, utc: true })
-        const size = (bar.width / 100) * MONTHS_HEIGHT
-        const short = bar.amount < 0
-        return (
-          <View key={bar.date} accessibilityLabel={`${month}, ${moneyLabel(bar.amount, whole)}`} accessible style={styles.monthColumn}>
-            <View style={styles.monthPlot}>
-              <View
-                style={[
-                  short ? styles.monthBarDown : styles.monthBarUp,
-                  { backgroundColor: palette.primary, height: size, opacity: current ? 1 : 0.25 },
-                  short ? { top: MONTHS_TOP + zeroAt } : { bottom: MONTHS_HEIGHT - zeroAt },
-                ]}
-              />
-              <View style={[styles.monthFigure, { bottom: MONTHS_HEIGHT - zeroAt + (short ? 0 : size) + 4 }]}>
-                <Text adjustsFontSizeToFit maxFontSizeMultiplier={1.2} minimumFontScale={0.7} numberOfLines={1} style={current ? styles.current : null} tone={current ? 'default' : 'muted'} variant="amountSmall">
-                  {formatMoney(bar.amount, whole)}
-                </Text>
-              </View>
-            </View>
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={current ? styles.current : null} tone={current ? 'default' : 'muted'} variant="label">{month}</Text>
-          </View>
-        )
-      })}
-    </View>
-  )
-}
 
 /** This month's income, spending and savings rate, each with its change from the comparison period. */
 function MonthSummary({ summary, currency, locale }: { summary: SavingsSummary; currency: string; locale: string }) {
@@ -515,7 +421,7 @@ export function CashflowSection({ state, currency, today, locale, onRetry }: {
   return (
     <View style={styles.stack} testID="home-cashflow">
       <Section aside={bars.length > 1 ? t('home.cashflow.lastMonths', { count: bars.length }) : undefined} title={title} variant="open">
-        <MonthBars currency={currency} locale={locale} today={today} view={state.data} />
+        <MonthBars currency={currency} locale={locale} scale={state.data} today={today} />
         {completenessNote}
       </Section>
       {summary ? (
@@ -558,15 +464,7 @@ const styles = StyleSheet.create({
   swatch: { width: 12, height: 12, borderRadius: 3 },
 
   review: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3], paddingBottom: spacing[4], marginBottom: spacing[2], borderBottomWidth: 1 },
-  category: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing[3], rowGap: spacing[1] },
 
-  months: { flexDirection: 'row', gap: spacing[2] },
-  monthColumn: { flex: 1, minWidth: 0, alignItems: 'center', gap: spacing[2] },
-  monthPlot: { height: MONTHS_TOP + MONTHS_HEIGHT, alignSelf: 'stretch' },
-  monthBarUp: { position: 'absolute', left: 0, right: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  monthBarDown: { position: 'absolute', left: 0, right: 0, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
-  monthFigure: { position: 'absolute', left: -4, right: -4, alignItems: 'center' },
-  current: { fontWeight: '600' },
 
   summaryRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[4], paddingVertical: spacing[3] },
   summaryFigure: { alignItems: 'flex-end', gap: spacing[1], flexShrink: 1 },

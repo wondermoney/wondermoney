@@ -185,7 +185,7 @@ describe('NetWorthScreen (Home)', () => {
 
   it('shows a latest transaction with no exchange rate in its own currency, marked, and an estimated one with its rate date', async () => {
     const { view } = await renderScreen({}, { latest: { status: 'loaded', data: { review: null, transactions: [unconvertedTransactionFixture, estimatedTransactionFixture, transactionFixture] } } })
-    const labels = view.getAllByTestId('home-transaction-fx-status')
+    const labels = view.getAllByTestId('latest-transaction-fx-status')
     expect(labels).toHaveLength(2)
     expect(labels[0]).toHaveTextContent('Not converted')
     expect(labels[0]!.props.accessibilityLabel).toMatch(/No exchange rate for JPY yet/)
