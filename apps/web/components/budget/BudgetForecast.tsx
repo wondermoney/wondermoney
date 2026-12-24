@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { REPORT_TABLE_CLASS } from "@/components/reports/primitives/ReportCard";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import type { ChartConfig } from "@/components/ui/chart";
@@ -104,7 +105,11 @@ export function BudgetForecastView({
   const yTicks = niceTicks(0, Math.max(0, ...values), 5);
   const chartConfig = {
     income: { label: t("planned-income"), color: "var(--chart-1)" },
-    expectedSpend: { label: t("expected-spending"), color: "var(--chart-2)" },
+    // Spending is the lighter of the two everywhere, as in the reports.
+    expectedSpend: {
+      label: t("expected-spending"),
+      color: "color-mix(in oklab, var(--chart-1) 45%, var(--background))",
+    },
   } satisfies ChartConfig;
   const money = (value: unknown) =>
     formatCurrency(Number(value), currency, {
@@ -148,7 +153,11 @@ export function BudgetForecastView({
       </figure>
 
       <div className="overflow-x-auto">
-        <SimpleTable>
+        {/* Eight columns: narrower gutters, or the last is cut off on a laptop. */}
+        <SimpleTable
+          mobileCards
+          className={cn(REPORT_TABLE_CLASS, "lg:[&_td]:px-3 lg:[&_th]:px-3")}
+        >
           <TableHeader>
             <TableRow>
               <TableHead>{t("month")}</TableHead>
@@ -183,35 +192,58 @@ export function BudgetForecastView({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell variant="numeric" className="text-right">
+                <TableCell
+                  variant="numeric"
+                  className="text-right"
+                  mobileLabel={t("planned")}
+                >
                   <Amount value={month.budgeted} currency={currency} />
                 </TableCell>
-                <TableCell variant="numeric" className="text-right">
+                <TableCell
+                  variant="numeric"
+                  className="text-right"
+                  mobileLabel={t("carried")}
+                >
                   <Amount
                     value={month.carriedIn === 0 ? null : month.carriedIn}
                     currency={currency}
                     tone="threshold"
                   />
                 </TableCell>
-                <TableCell variant="numeric" className="text-right">
+                <TableCell
+                  variant="numeric"
+                  className="text-right"
+                  mobileLabel={t("spent-so-far")}
+                >
                   {/* Only the current month has spending; a future one shows a dash, never a 0. */}
                   <Amount value={month.spent} currency={currency} />
                 </TableCell>
                 <TableCell
                   variant="numeric"
+                  mobileLabel={t("recurring-projected")}
                   className="text-muted-foreground text-right"
                 >
                   <Amount value={month.projectedSpend} currency={currency} />
                 </TableCell>
-                <TableCell variant="numeric" className="text-right">
+                <TableCell
+                  variant="numeric"
+                  className="text-right"
+                  mobileLabel={t("expected-spending")}
+                >
                   <Amount value={month.expectedSpend} currency={currency} />
                 </TableCell>
-                <TableCell variant="numeric" className="text-right">
+                <TableCell
+                  variant="numeric"
+                  className="text-right"
+                  mobileLabel={t("planned-income")}
+                >
                   <Amount value={month.income} currency={currency} />
                 </TableCell>
                 <TableCell
                   variant="numeric"
-                  className={cn("text-right font-medium")}
+                  mobileLabel={t("net")}
+                  mobilePriority
+                  className="text-right font-medium"
                 >
                   <Amount value={month.net} currency={currency} tone="threshold" />
                 </TableCell>
