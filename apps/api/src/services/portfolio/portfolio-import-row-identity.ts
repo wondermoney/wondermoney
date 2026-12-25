@@ -16,7 +16,7 @@
  * Order ids that are all small plain numbers (`isSmallNumber`) may only count this file's rows and
  * start again in the next, so it is weak evidence. A row it does not match is also looked up by what
  * the row says: under the id a row without an order id gets, and, when the file's numbers started
- * again (`areNumbersRestarted`), among the trades stored under any
+ * again (`restartEvidence`), among the trades stored under any
  * such number. A row without an order id is looked up among those too. The import runs this for the preview
  * and again when it writes, in case another import wrote in between.
  */
@@ -27,7 +27,7 @@ import type { EntityManager } from '@mikro-orm/core';
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from '@app/constants/savings-certificate';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
-import { areNumbersRestarted } from '@utils/restarted-numbers';
+import { restartEvidence } from '@utils/restarted-numbers';
 import { isSmallNumber } from '@utils/small-number';
 
 import { certificateImportAmounts } from './certificate-import-amounts';
@@ -112,11 +112,12 @@ export async function identifyImportRows(em: EntityManager, rows: ImportedTradeR
   const isCount = [...orders.values()].every(([row]) => row !== undefined && isSmallNumber(orderIdOf(row.normalized)));
   const numberedOrders = isCount ? [...orders] : [];
   const underNumbers = plainIds.length > 0 || numberedOrders.length > 0 ? await findTradesUnderNumbers(em, context) : [];
-  const isRestarted = areNumbersRestarted(
+  // A trade is stored or not, never possibly, so thin evidence counts too: a new trade is not left out.
+  const isRestarted = restartEvidence(
     numberedOrders.flatMap(([, order]) => order.map((row) => ({ ...numberedFacts(row.facts, orderIdOf(row.normalized)), row }))),
     underNumbers.map((stored) => ({ ...numberedFacts(stored.facts, stored.trade.externalTransactionId ?? ''), stored })),
     ({ row }, { stored }) => row.facts.side === stored.facts.side && sameAsset(stored, row),
-  );
+  ) !== 'none';
   const matchesByOrder = new Map([...orders].map(([sharedId, order]) => [sharedId, matchStoredTrades(order, storedByOrder.get(sharedId) ?? [], { sameAssetOnly: isRestarted })]));
   await matchByContent(em, context, {
     identities,
