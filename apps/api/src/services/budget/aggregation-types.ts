@@ -225,6 +225,11 @@ export interface TransactionAggregationRow {
   categoryName: null | string;
   /** False for a line in a category that is not spending (its flag or its parent's is off). */
   countsAsSpending?: boolean | null;
+  /**
+   * Whether the reports count the transaction (`hasSpendingLineSql`): false when its category is not
+   * spending, deleted since or not, and when it is split only among people outside the household.
+   */
+  hasSpendingLine?: boolean;
   /** The signed amount (money out is negative), net of reimbursements, in the member's currency; null when it cannot be converted. */
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */

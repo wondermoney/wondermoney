@@ -426,7 +426,8 @@ function storyMonthFacts(totals: ReturnType<typeof storyMonthTotals>): MonthlySt
 
 /**
  * One month as the monthly story tells it. Income and spending count every transaction the cash
- * flow report counts, uncategorized ones included; only the category rows need a category.
+ * flow report counts, uncategorized ones included, and pending ones, which the report leaves out
+ * unless asked; only the category rows need a category.
  */
 function storyMonthTotals({ amounts, categorized }: ClassifiedTransactions) {
   const total = (values: Big[]) => floorMoney(values.reduce((sum, value) => sum.plus(value), new Big(0)));

@@ -377,9 +377,11 @@ describe('TenantFinancialAggregationService', () => {
       });
     });
 
-    it('gives no figures for a month that holds only transfers', async () => {
+    it('gives no figures for a month that holds only transfers and what other people owe', async () => {
       loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
-        range.start.getTime() === subjectRange.start.getTime() ? [transaction({ transactionType: 'TRANSFER_OUT' })] : [],
+        range.start.getTime() === subjectRange.start.getTime()
+          ? [transaction({ transactionType: 'TRANSFER_OUT' }), transaction({ assignmentKey: null, categoryKey: null, effectiveAmount: '0', hasSpendingLine: false, transactionKey: 51 })]
+          : [],
       );
       const story = await service.aggregateMonthlyStory(input);
       expect(story).toMatchObject({ reason: 'insufficient_history' });

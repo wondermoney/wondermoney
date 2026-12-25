@@ -189,7 +189,7 @@ describe('the aggregation reads the household as the reports do', () => {
   });
 
   it('tells the income and spending the cash flow report shows, uncategorized transactions included', async () => {
-    const { home, me } = await setup();
+    const { groceries, home, me, partner } = await setup();
     const em = db.em();
     const investments = await addCategory(em, home, 'Investments');
     investments.countsAsSpending = false;
@@ -200,6 +200,14 @@ describe('the aggregation reads the household as the reports do', () => {
       await addTransaction(em, home, { amount: -300, date: at(day), status: 'BOOKED' });
     }
     await addTransaction(em, home, { amount: -400, category: investments, date: at('2026-07-12'), status: 'BOOKED' });
+    // Not spending either, though its category was deleted since, or another member categorized it too.
+    const stocks = await addCategory(em, home, 'Stocks');
+    stocks.countsAsSpending = false;
+    await addTransaction(em, home, { amount: -250, category: stocks, date: at('2026-07-12'), status: 'BOOKED' });
+    stocks.deletedAt = new Date();
+    const both = await addTransaction(em, home, { amount: -90, category: investments, date: at('2026-07-12'), status: 'BOOKED' });
+    em.create(AppuserTransactionCategory, { appuserKey: partner, categoryKey: groceries, source: Source.USER, transactionKey: both }, { partial: true });
+    await em.flush();
     await addTransaction(em, home, { amount: -77, date: at('2026-07-12'), hidden: true, status: 'BOOKED' });
 
     const story = await service().aggregateMonthlyStory(input(home, me, '2026-08-01T09:00:00Z'));

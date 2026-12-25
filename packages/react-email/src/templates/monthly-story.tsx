@@ -107,7 +107,7 @@ export const COPY = {
     insufficientHeading: "Stiamo preparando la tua storia finanziaria",
     insufficientBody: (monthsNeeded: number) => `Ci servono ancora ${monthsNeeded} ${monthsNeeded === 1 ? "mese" : "mesi"} di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.`,
     monthHeading: "Il tuo mese in numeri",
-    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `A ${monthLabel} sono entrati ${formattedIncome} e usciti ${formattedSpending}.`,
+    monthLine: ({ formattedIncome, formattedSpending, monthLabel }: { formattedIncome: string; formattedSpending: string; monthLabel: string }) => `Nel mese di ${monthLabel} sono entrati ${formattedIncome} e usciti ${formattedSpending}.`,
     monthComparedLater: "Quando ci saranno tre mesi precedenti con cui fare il confronto, questa email mostrerà anche cosa è cambiato rispetto al solito.",
     monthIncome: "Entrate",
     monthSpending: "Spese",

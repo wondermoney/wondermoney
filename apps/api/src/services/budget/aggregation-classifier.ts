@@ -153,12 +153,12 @@ export function classifyWithTotals(
     );
     if (assignments.length === 0) {
       diagnostics.uncategorizedTransactions += 1;
-      amounts.push(amount);
+      if (first.hasSpendingLine !== false) amounts.push(amount);
       continue;
     }
     if (assignments.length > 1) {
       diagnostics.ambiguousCategoryAssignments += 1;
-      amounts.push(amount);
+      if (first.hasSpendingLine !== false) amounts.push(amount);
       continue;
     }
     const assignment = assignments[0];
