@@ -1,6 +1,8 @@
 import { isBankConnectionReturnUrl, parseBankConnectionReturnUrl } from '@/features/banking/bank-connection-return'
 import { parsePairingUrl } from '@/lib/auth/pairing'
 import { parseInviteDeepLink } from '@/lib/auth/parse-invite-deep-link'
+import { parseRecoveryDeepLink } from '@/lib/auth/parse-recovery-deep-link'
+import { isNavigatorMounted, setEarlyLink, setStartLink } from '@/lib/navigation/early-link'
 
 /**
  * Rewrites links the OS hands the app before Expo Router routes them. Every link
@@ -21,8 +23,27 @@ import { parseInviteDeepLink } from '@/lib/auth/parse-invite-deep-link'
  * reads the link and opens sign-up or the join screen. Routing it here as well showed "Unmatched
  * Route", which stands outside the app's layout, so on a cold start that hook never ran. The app
  * starts on sign-in instead, the signed-out screen that never redirects by itself.
+ *
+ * A link tapped while the app is still loading has no navigator to open it. It is kept, routed as
+ * one that starts the app, and followed once the app is ready (`lib/navigation/early-link.ts`).
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
+  if (!initial && !isNavigatorMounted()) {
+    setEarlyLink(earlyPath(path))
+    return null
+  }
+  if (initial) setStartLink(path)
+  return route(path, initial)
+}
+
+/** The app path of a link that came before the navigator; null when its own hook follows it. */
+export function earlyPath(path: string): string | null {
+  if (parseInviteDeepLink(path).type !== 'none' || parseRecoveryDeepLink(path).type !== 'none') return null
+  // One leading slash, so no link can turn into another site's address (`//example.com`).
+  return (route(path, true) ?? '').replace(/^[a-z][a-z0-9+.-]*:/i, '').replace(/^\/*/, '/')
+}
+
+function route(path: string, initial: boolean): string | null {
   if (isPairingUrl(path)) {
     const pairing = parsePairingUrl(path)
     if (!pairing) return '/sign-in'

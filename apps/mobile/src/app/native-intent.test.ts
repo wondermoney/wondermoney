@@ -1,6 +1,13 @@
+import { setNavigatorMounted, takeEarlyLink } from '@/lib/navigation/early-link'
+
 import { redirectSystemPath } from './+native-intent'
 
 describe('redirectSystemPath', () => {
+  beforeEach(() => {
+    setNavigatorMounted(true)
+    takeEarlyLink()
+  })
+
   it('opens the connections list with the outcome when the bank return link starts the app', () => {
     expect(redirectSystemPath({ path: 'wondermoney://more/banking?enableBankingConnection=success', initial: true }))
       .toBe('/more/banking?justStarted=1&connection=success')
@@ -31,6 +38,18 @@ describe('redirectSystemPath', () => {
     const link = 'wondermoney://join?token=invite-token'
     expect(redirectSystemPath({ path: link, initial: true })).toBe('/sign-in')
     expect(redirectSystemPath({ path: link, initial: false })).toBeNull()
+  })
+
+  it.each([
+    ['a page', 'wondermoney://goals?from=mail', '/goals?from=mail'],
+    ['a bank return', 'wondermoney://more/banking?enableBankingConnection=success', '/more/banking?justStarted=1&connection=success'],
+    ['an address dressed as a page', 'wondermoney:////example.com/x', '/example.com/x'],
+    ['an invite, which its own hook reads', 'wondermoney://join?token=invite-token', null],
+    ['a password reset, which its own hook reads', 'wondermoney://reset-password?token=abc', null],
+  ])('keeps %s that comes before the navigator', (_case, path, kept) => {
+    setNavigatorMounted(false)
+    expect(redirectSystemPath({ path, initial: false })).toBeNull()
+    expect(takeEarlyLink()).toBe(kept)
   })
 
   it('still lands on sign-in for a malformed pairing link', () => {

@@ -1,5 +1,5 @@
 import type { OnboardingGoal } from '@wondermoney/shared/onboarding-goals'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 
@@ -13,12 +13,13 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 import { GoalOptions, IconTile, toneColor, type Tone, useGoalsDraft } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
+import type { OnboardingProgress, OnboardingStep } from './onboarding-progress'
 import type { OnboardingJourneyView } from './onboarding-view-model'
 import type { CompleteOnboardingFailure } from './use-complete-onboarding'
 
 export type OnboardingCompletionFailure = Exclude<CompleteOnboardingFailure, 'access' | 'cancelled'>
 
-type Step = 'welcome' | 'goals' | 'privacy' | 'account'
+type Step = OnboardingStep
 const ALL_STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
 // After the signed-out intro (#799) covered welcome, goals and privacy, only the account is left.
 const AFTER_INTRO: readonly Step[] = ['account']
@@ -48,9 +49,12 @@ export type OnboardingScreenProps = Readonly<{
   accountGoals?: readonly string[]
   /** The intro's answer this person may see, which the goals step falls back on without account goals. */
   introGoals?: readonly OnboardingGoal[]
+  /** Where this person was when the app lock covered the journey; it wins over the start. */
+  progress?: OnboardingProgress
+  onProgress?: (progress: OnboardingProgress) => void
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen, accountGoals, introGoals }: OnboardingScreenProps) {
+export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: OnboardingScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -80,7 +84,7 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} accountGoals={accountGoals} introGoals={introGoals} />
+  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} onGoalsChosen={onGoalsChosen} accountGoals={accountGoals} introGoals={introGoals} progress={progress} onProgress={onProgress} />
 }
 
 /**
@@ -110,14 +114,15 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen, accountGoals, introGoals }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void; accountGoals?: readonly string[]; introGoals?: readonly OnboardingGoal[] }) {
+function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro, onGoalsChosen, accountGoals, introGoals, progress, onProgress }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean; onGoalsChosen?: (goals: readonly OnboardingGoal[]) => void; accountGoals?: readonly string[]; introGoals?: readonly OnboardingGoal[]; progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void }) {
   const { t } = useTranslation()
   const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
-  const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : 'welcome')
+  const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : progress?.step ?? 'welcome')
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
-  const [noBank, setNoBank] = useState(resumeAt === 'no-bank')
-  const [goals, toggleGoal] = useGoalsDraft(accountGoals, introGoals)
+  const [noBank, setNoBank] = useState(progress?.noBank ?? resumeAt === 'no-bank')
+  const [goals, toggleGoal, ticks] = useGoalsDraft(accountGoals, introGoals, progress?.goals)
+  useEffect(() => { onProgress?.({ step, noBank, goals: ticks }) }, [noBank, onProgress, step, ticks])
   const index = STEPS.indexOf(step)
 
   const next = () => {

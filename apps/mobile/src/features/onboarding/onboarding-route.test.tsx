@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native'
 
+import type { OnboardingProgress } from './onboarding-progress'
 import { OnboardingRoute } from './onboarding-route'
 
 const mockPush = jest.fn()
@@ -11,6 +12,7 @@ const mockAddListener = jest.fn(() => jest.fn())
 let mockSearchParams: { resume?: string } = {}
 let mockFileStorage = true
 let mockFocused = true
+let mockPrincipalId = 'person'
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockSearchParams,
@@ -19,7 +21,7 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 5 } }),
+  useProductRuntime: () => ({ runtime: { epochId: 5, principalId: mockPrincipalId } }),
 }))
 
 const makeBootstrap = (onboarding: Record<string, unknown>) => ({
@@ -67,9 +69,11 @@ jest.mock('./use-has-writable-account', () => ({
 let capturedOnCreateAccount: ((from: 'account' | 'no-bank') => void) | undefined
 let capturedOnImportStatement: ((from?: 'account' | 'no-bank') => void | Promise<void>) | undefined
 let capturedOnConnectBank: (() => void | Promise<void>) | undefined
+let capturedProgress: { progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void } = {}
 let capturedScreen: { resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[] } = {}
 jest.mock('./onboarding-screen', () => ({
-  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[] }) => {
+  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean; accountGoals?: readonly string[]; progress?: OnboardingProgress; onProgress?: (progress: OnboardingProgress) => void }) => {
+    capturedProgress = { progress: props.progress, onProgress: props.onProgress }
     capturedOnCreateAccount = props.onCreateAccount
     capturedOnImportStatement = props.onImportStatement
     capturedOnConnectBank = props.onConnectBank
@@ -151,6 +155,26 @@ describe('OnboardingRoute — leaving a journey the user no longer needs', () =>
     expect(mockBack).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
     expect(capturedOnCreateAccount).toBeDefined()
+  })
+})
+
+describe('OnboardingRoute — covered by the app lock and shown again', () => {
+  it('goes on where the same person was, and starts afresh for anyone else', async () => {
+    mockLoadedBootstrap = makeBootstrap({})
+    const view = await render(<OnboardingRoute />)
+    expect(capturedProgress.progress).toBeUndefined()
+    const reached = { step: 'privacy', noBank: false, goals: ['budget'] } as const
+    capturedProgress.onProgress?.(reached)
+    await view.unmount()
+
+    const again = await render(<OnboardingRoute />)
+    expect(capturedProgress.progress).toEqual(reached)
+    await again.unmount()
+
+    mockPrincipalId = 'someone-else'
+    await render(<OnboardingRoute />)
+    expect(capturedProgress.progress).toBeUndefined()
+    mockPrincipalId = 'person'
   })
 })
 

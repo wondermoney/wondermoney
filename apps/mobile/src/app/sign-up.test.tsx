@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -174,6 +174,26 @@ describe('SignUpRoute', () => {
 
     await waitFor(() => expect(capturedInvalidProps).not.toBeNull())
     expect(capturedSignUpProps).toBeNull()
+  })
+
+  it('says an unanswered invite check can be tried again, and keeps the invite for it', async () => {
+    setPendingInviteToken('tok-1')
+    mockValidateHouseholdInvite.mockResolvedValueOnce({ status: 'unavailable' })
+    mockValidateHouseholdInvite.mockResolvedValue({
+      status: 'valid',
+      invite: { email: 'partner@example.com', expiresAt: '2024-01-08T00:00:00.000Z', inviterName: 'Alex' },
+    })
+
+    const view = await renderRoute()
+    expect(await view.findByText(/server can't be reached/)).toBeOnTheScreen()
+    expect(capturedInvalidProps).toBeNull()
+    expect(capturedSignUpProps).toBeNull()
+
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+
+    await waitFor(() => expect(capturedSignUpProps?.initialEmail).toBe('partner@example.com'))
+    expect(mockValidateHouseholdInvite).toHaveBeenCalledTimes(2)
+    expect(mockValidateHouseholdInvite).toHaveBeenLastCalledWith('tok-1')
   })
 
   it('re-arms the invite token store right before calling signUp so activation can consume it', async () => {

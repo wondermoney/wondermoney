@@ -2,6 +2,14 @@
   "loading": "A carregar",
   "error": "Não foi possível carregar a aplicação",
   "retry": "Tentar novamente",
+  "startup": {
+    "unreachable": "Não é possível ligar ao servidor {{host}}. Verifica a tua ligação e tenta novamente."
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "body": "Esta ligação não abre nada na aplicação.",
+    "home": "Ir para o início"
+  },
   "common": {
     "back": "Voltar",
     "selectDate": "Selecionar data",
@@ -163,6 +171,8 @@
       "emailLockedHint": "A criar conta com {{email}}",
       "invalidTitle": "Este convite não é válido",
       "invalidBody": "Este link de convite é inválido, já foi utilizado ou expirou.",
+      "unavailableTitle": "Não foi possível verificar este convite",
+      "unavailableBody": "Não é possível ligar ao servidor. Verifica a tua ligação e tenta novamente.",
       "continueWithoutInvite": "Criar conta mesmo assim",
       "backToSignIn": "Voltar a iniciar sessão"
     },

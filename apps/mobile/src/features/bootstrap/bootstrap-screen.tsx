@@ -1,22 +1,29 @@
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { Button } from '@/components/ui/button'
 import { themeTokens } from '@/theme/tokens'
 
 export type BootstrapScreenProps = {
   status: 'loading' | 'recoverable-error'
   loadingLabel: string
   errorLabel: string
+  /** Under the error: what went wrong and what to do. */
+  errorDetail?: string
   retryLabel: string
   onRetry?: () => void
+  /** The second way out of the error, under Retry. */
+  otherAction?: { label: string; onPress: () => void }
 }
 
 export function BootstrapScreen({
   status,
   loadingLabel,
   errorLabel,
+  errorDetail,
   retryLabel,
   onRetry,
+  otherAction,
 }: BootstrapScreenProps) {
   const colorScheme = useColorScheme()
   const palette = themeTokens.colors[colorScheme === 'dark' ? 'dark' : 'light']
@@ -52,21 +59,11 @@ export function BootstrapScreen({
             >
               {errorLabel}
             </Text>
-            {onRetry ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={onRetry}
-                style={({ pressed }) => [
-                  styles.retry,
-                  { borderColor: palette.primary },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text allowFontScaling style={[styles.retryLabel, { color: palette.primary }]}>
-                  {retryLabel}
-                </Text>
-              </Pressable>
+            {errorDetail ? (
+              <Text allowFontScaling style={[styles.message, { color: palette.mutedForeground }]}>{errorDetail}</Text>
             ) : null}
+            {onRetry ? <Button block label={retryLabel} onPress={onRetry} /> : null}
+            {otherAction ? <Button block label={otherAction.label} onPress={otherAction.onPress} variant="ghost" /> : null}
           </View>
         )}
       </ScrollView>
@@ -116,22 +113,5 @@ const styles = StyleSheet.create({
     fontFamily: themeTokens.typography.roles.interface.fontFamily,
     fontSize: themeTokens.typography.roles.interface.fontSize,
     lineHeight: themeTokens.typography.roles.interface.lineHeight,
-  },
-  retry: {
-    minWidth: themeTokens.touchTarget.minimum,
-    minHeight: themeTokens.touchTarget.minimum,
-    justifyContent: 'center',
-    paddingHorizontal: themeTokens.spacing[4],
-    borderWidth: 1,
-    borderRadius: themeTokens.radius.md,
-  },
-  retryLabel: {
-    fontFamily: themeTokens.typography.roles.interface.fontFamily,
-    fontSize: themeTokens.typography.roles.interface.fontSize,
-    lineHeight: themeTokens.typography.roles.interface.lineHeight,
-    fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.72,
   },
 })

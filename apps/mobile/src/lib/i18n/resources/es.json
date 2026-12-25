@@ -2,6 +2,14 @@
   "loading": "Cargando",
   "error": "No se pudo cargar la aplicación",
   "retry": "Reintentar",
+  "startup": {
+    "unreachable": "No se puede conectar con el servidor {{host}}. Comprueba tu conexión e inténtalo de nuevo."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "body": "Este enlace no abre nada en la aplicación.",
+    "home": "Ir al inicio"
+  },
   "common": {
     "back": "Atrás",
     "selectDate": "Seleccionar fecha",
@@ -163,6 +171,8 @@
       "emailLockedHint": "Registrándote con {{email}}",
       "invalidTitle": "Esta invitación no es válida",
       "invalidBody": "Este enlace de invitación no es válido, ya se ha usado o ha caducado.",
+      "unavailableTitle": "No se pudo comprobar esta invitación",
+      "unavailableBody": "No se puede conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
       "continueWithoutInvite": "Crear una cuenta de todos modos",
       "backToSignIn": "Volver a iniciar sesión"
     },

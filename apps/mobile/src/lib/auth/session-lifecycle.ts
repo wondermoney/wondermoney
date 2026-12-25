@@ -1,3 +1,5 @@
+import { withDeadline } from '@/lib/async/with-deadline'
+
 export type AuthSessionPort<Session> = {
   getSession: () => Promise<{
     data: { session: Session | null }
@@ -114,7 +116,7 @@ export function createSessionLifecycle<Session>({
       appStateSubscription = appState.addEventListener('change', handleAppState)
       await scheduleRefresh(appState.currentState)
 
-      const result = await auth.getSession()
+      const result = await withDeadline(auth.getSession())
       if (disposed || authVersion !== bootstrapVersion) return
 
       setState(

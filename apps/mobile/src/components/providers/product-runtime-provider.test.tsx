@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { readEndpoint } from '@/lib/api/runtime-schema'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 
@@ -638,10 +639,47 @@ describe('ProductRuntimeProvider integration', () => {
       </QueryClientProvider>,
     )
 
-    await waitFor(() => expect(latest.activationError).toBe('provision-failed'))
+    // Starting with a stored session: the start can be tried again.
+    await waitFor(() => expect(latest.routeState.status).toBe('unreachable'))
     expect(latest.runtime).toBeNull()
     expect(auth.signOutLocal).not.toHaveBeenCalled()
+
+    ;(provisionAppUser as jest.Mock).mockResolvedValue('provisioned')
+    await act(async () => { latest.retryActivation() })
+    await waitFor(() => expect(latest.routeState.status).toBe('authenticated'))
     await view.unmount()
+    queryClient.clear()
+  })
+
+  it.each([
+    ['answers that it is down', () => Promise.resolve('unavailable')],
+    ['never answers', () => new Promise(() => undefined)],
+  ])('goes back to sign-in with a notice when the server %s right after someone signed in', async (_case, answer) => {
+    ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(answer)
+    const auth = createAuth()
+    let latest!: ProductRuntimeContextValue
+    const queryClient = new QueryClient()
+    const tree = (value: ReturnType<typeof session> | null) => (
+      <QueryClientProvider client={queryClient}>
+        <AppSessionProvider session={value}>
+          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+            <Probe capture={(captured) => { latest = captured }} />
+          </ProductRuntimeProvider>
+        </AppSessionProvider>
+      </QueryClientProvider>
+    )
+    jest.useFakeTimers()
+    try {
+      const view = await render(tree(null))
+      await view.rerender(tree(session('a')))
+      await act(async () => { await jest.advanceTimersByTimeAsync(SERVER_ANSWER_DEADLINE_MS) })
+      expect(latest.routeState.status).toBe('signed-out')
+      expect(latest.activationError).toBe('provision-failed')
+      expect(auth.signOutLocal).not.toHaveBeenCalled()
+      await view.unmount()
+    } finally {
+      jest.useRealTimers()
+    }
     queryClient.clear()
   })
 

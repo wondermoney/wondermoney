@@ -2,6 +2,14 @@
   "loading": "Caricamento",
   "error": "Impossibile caricare l'app",
   "retry": "Riprova",
+  "startup": {
+    "unreachable": "Impossibile raggiungere il server {{host}}. Controlla la connessione e riprova."
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "body": "Questo link non apre nulla nell'app.",
+    "home": "Vai alla home"
+  },
   "common": {
     "back": "Indietro",
     "selectDate": "Seleziona una data",
@@ -163,6 +171,8 @@
       "emailLockedHint": "Registrazione con {{email}}",
       "invalidTitle": "Questo invito non è valido",
       "invalidBody": "Questo link di invito non è valido, è già stato usato o è scaduto.",
+      "unavailableTitle": "Impossibile verificare questo invito",
+      "unavailableBody": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
       "continueWithoutInvite": "Crea comunque un account",
       "backToSignIn": "Torna all'accesso"
     },

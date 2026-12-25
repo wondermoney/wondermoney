@@ -3,20 +3,25 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 // After the testing library, which installs its own stand-in for this module.
 import * as Linking from 'expo-linking'
 import { type ReactNode, useEffect, useState } from 'react'
-import { Linking as ReactNativeLinking, Text } from 'react-native'
+import { Linking as ReactNativeLinking, Pressable, Text } from 'react-native'
 
+import { resetEarlyLinks } from '@/lib/navigation/early-link'
 import { redirectSystemPath } from '@/app/+native-intent'
+import NotFoundRoute from '@/app/+not-found'
 import OnboardingLayout from '@/app/onboarding/_layout'
 import { AppLockProvider } from '@/components/providers/app-lock-provider'
 import { AppProviders, type SessionLifecycle } from '@/components/providers/app-providers'
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
+import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
 import { ProductRuntimeProvider, useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { AppLockGate } from '@/features/security/app-lock-gate'
+import { forgetServerLinks } from '@/features/auth/forget-server-links'
 import { takePendingRecoveryTokens } from '@/features/auth/recovery-token-store'
 import type { AuthSession } from '@/lib/auth/app-auth'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import type { SessionLifecycleState } from '@/lib/auth/session-lifecycle'
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
+import { takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
 import { getAppLockPreference } from '@/lib/security/app-lock-preference'
 
 import { RootRouter } from './root-router'
@@ -52,11 +57,42 @@ function createLifecycle() {
 }
 
 function SignIn() {
-  const { activationError } = useProductRuntime()
-  return <Text>{activationError ? 'sign-in with a notice' : 'sign-in screen'}</Text>
+  const { activationError, blockAccess } = useProductRuntime()
+  return (
+    <>
+      <Text>{activationError ? 'sign-in with a notice' : 'sign-in screen'}</Text>
+      <Pressable accessibilityLabel="ask for a code" onPress={() => blockAccess('mfa-required')} />
+    </>
+  )
 }
 
+function Access() {
+  const { completeMfaVerification } = useProductRuntime()
+  return (
+    <>
+      <Text>access screen</Text>
+      <Pressable accessibilityLabel="accept the code" onPress={() => { void completeMfaVerification() }} />
+    </>
+  )
+}
+
+/** Reads its invite once, when it opens, as the sign-up and join screens do. */
+function InviteScreen({ name, take }: { name: string; take: () => string | null }) {
+  const [token] = useState(take)
+  if (token) invitesRead.push(token)
+  return <Text>{name}</Text>
+}
+let invitesRead: string[] = []
+
+const serverSwitch = { apiBaseUrl: 'https://api.example.test', usesDefaultServer: true, switchServer: jest.fn() }
 const appState = { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) }
+
+// Expo Router copies this module on first use, apart from the copy imported here, so both get one
+// listener, set once, for whichever phone runs.
+let listenToPhone: (listener: (event: { url: string }) => void) => { remove: () => void } = () => ({ remove: () => undefined })
+for (const linking of [Linking, jest.requireMock('expo-linking')] as { addEventListener: unknown }[]) {
+  linking.addEventListener = (_event: string, listener: (event: { url: string }) => void) => listenToPhone(listener)
+}
 
 /**
  * The phone's side of links: it keeps the last one until the app clears it, and tells whoever
@@ -77,20 +113,30 @@ function createPhone(startLink: string | null) {
     }, [])
     return url
   })
+  jest.spyOn(Linking, 'getLinkingURL').mockImplementation(() => last)
   jest.spyOn(Linking, 'clearInitialURL').mockImplementation(() => { last = null })
-  jest.spyOn(Linking, 'addEventListener').mockImplementation(((_event: string, listener: never) => listen(listener)) as never)
+  listenToPhone = listen
   jest.spyOn(ReactNativeLinking, 'getInitialURL').mockResolvedValue(startLink)
   jest.spyOn(ReactNativeLinking, 'addEventListener').mockImplementation(((_event: string, listener: never) => listen(listener)) as never)
-  return { open: (url: string) => { last = url; listeners.forEach((listener) => listener({ url })) } }
+  return {
+    /** A tap after Expo Router read the start link and before anything listens for more. */
+    openUnheard: (url: string) => { last = url },
+    open: (url: string) => { last = url; listeners.forEach((listener) => listener({ url })) },
+  }
 }
 
 /** Starts the app from a link the phone hands it, with the real providers and guards; only the screens are stand-ins. */
-async function startApp(link: string, options: { signedInBefore?: boolean } = {}) {
+async function startApp(link: string, options: { signedInBefore?: boolean; tappedUnheard?: string } = {}) {
+  resetEarlyLinks()
   const phone = createPhone(link)
   const route = redirectSystemPath({ path: link, initial: true }) ?? '/'
+  if (options.tappedUnheard) phone.openUnheard(options.tappedUnheard)
   const lifecycle = createLifecycle()
   const createSessionLifecycle = () => lifecycle.value
-  const auth = { signOutLocal: jest.fn(async () => ({ error: null })) }
+  const auth = {
+    signOutLocal: jest.fn(async () => ({ error: null })),
+    getSession: jest.fn(async () => ({ data: { session: person }, error: null })),
+  }
   const rebuilds = new Set<() => void>()
   const Providers = ({ children }: { children: ReactNode }) => {
     const [server, setServer] = useState(0)
@@ -100,11 +146,13 @@ async function startApp(link: string, options: { signedInBefore?: boolean } = {}
       return () => { rebuilds.delete(rebuild) }
     }, [])
     return (
-      <AppProviders key={server} createSessionLifecycle={createSessionLifecycle} locale="en">
-        <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
-          <AppLockProvider appState={appState}>{children}</AppLockProvider>
-        </ProductRuntimeProvider>
-      </AppProviders>
+      <ServerSwitchProvider value={serverSwitch}>
+        <AppProviders key={server} createSessionLifecycle={createSessionLifecycle} locale="en">
+          <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+            <AppLockProvider appState={appState}>{children}</AppLockProvider>
+          </ProductRuntimeProvider>
+        </AppProviders>
+      </ServerSwitchProvider>
     )
   }
   const app = await renderRouter({
@@ -113,10 +161,11 @@ async function startApp(link: string, options: { signedInBefore?: boolean } = {}
     welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
     'sign-in': SignIn,
     'connect-server': () => null,
-    'sign-up': () => <Text>sign-up screen</Text>,
+    'sign-up': () => <InviteScreen name="sign-up screen" take={takePendingInviteToken} />,
     'forgot-password': () => null,
     'reset-password': () => <Text>reset-password screen</Text>,
-    access: () => <Text>access screen</Text>,
+    access: Access,
+    '+not-found': NotFoundRoute,
     'onboarding/_layout': OnboardingLayout,
     'onboarding/create-account': () => <Text>create-account screen</Text>,
     'onboarding/index': () => <Text>onboarding screen</Text>,
@@ -125,7 +174,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean } = {}
     '(app)/(tabs)/index': () => <Text>home screen</Text>,
     '(app)/goals/index': () => <Text>goals screen</Text>,
     '(app)/more/banking/index': () => <Text>banking screen</Text>,
-    '(app)/settings/household/join': () => <Text>join screen</Text>,
+    '(app)/settings/household/join': () => <InviteScreen name="join screen" take={takeJoinInviteToken} />,
   }, { initialUrl: route.replace('wondermoney://', '/') })
   return {
     /** A link tapped while the app runs, loading included. */
@@ -133,6 +182,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean } = {}
     /** The root layout rebuilds every provider on a server switch, and the session is read again. */
     switchServer: () => act(async () => {
       lifecycle.emit({ status: 'loading' })
+      forgetServerLinks()
       rebuilds.forEach((rebuild) => rebuild())
     }),
     path: () => app.getPathnameWithParams(),
@@ -198,12 +248,70 @@ describe('a link that starts the app', () => {
     expect(screen.queryByText('goals screen')).not.toBeOnTheScreen()
   })
 
-  it('opens the signed-out screens when the account check fails', async () => {
+  it.each([
+    ['its page', 'wondermoney://goals', 'goals screen'],
+    ['the household invite', 'wondermoney://join?token=invite-token-0123456789abcdef', 'join screen'],
+  ])('says the server cannot be reached during the account check, and opens %s after a retry', async (_case, link, expected) => {
     jest.mocked(provisionAppUser).mockResolvedValue('unavailable')
+    const app = await startApp(link)
+    await app.sessionRead(person)
+    expect(await screen.findByText(/server at api\.example\.test can't be reached/)).toBeOnTheScreen()
+    expect(screen.queryByText(/screen$/)).not.toBeOnTheScreen()
+
+    jest.mocked(provisionAppUser).mockResolvedValue('provisioned')
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+  })
+
+  it('ends an account check that is never answered with a retry', async () => {
+    jest.mocked(provisionAppUser).mockReturnValue(new Promise(() => undefined))
     const app = await startApp('wondermoney://goals')
     await app.sessionRead(person)
+    await act(async () => { await jest.advanceTimersByTimeAsync(60_000) })
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen()
+
+    jest.mocked(provisionAppUser).mockResolvedValue('provisioned')
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['signed in', person, 'home screen'],
+    ['signed out', null, 'welcome screen'],
+  ])('that nothing answers shows a page with a way home: %s', async (_case, session, home) => {
+    const app = await startApp('wondermoney://no/such/page')
+    await app.sessionRead(session)
+    expect(await screen.findByRole('header', { name: 'Page not found' })).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Go home' }))
+
+    expect(await screen.findByText(home)).toBeOnTheScreen()
+  })
+
+  it('never shows the unknown-page screen while someone signs in', async () => {
+    const app = await startApp('wondermoney://')
+    await app.sessionRead(null)
     expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
-    expect(screen.queryByText('goals screen')).not.toBeOnTheScreen()
+    jest.mocked(provisionAppUser).mockReturnValue(new Promise(() => undefined))
+    await app.sessionRead(person)
+    expect(screen.queryByText('Page not found')).not.toBeOnTheScreen()
+    expect(screen.queryByText(/sitemap/i)).not.toBeOnTheScreen()
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['Home', 'wondermoney://', 'home screen'],
+    ['a page', 'wondermoney://goals', 'goals screen'],
+  ])('opens Home for someone who signs out and in again after starting on %s', async (_case, link, first) => {
+    const app = await startApp(link)
+    await app.sessionRead(person)
+    expect(await screen.findByText(first)).toBeOnTheScreen()
+    await app.sessionRead(null)
+    expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
+    await app.sessionRead(person)
+    await settle()
+    expect(screen.getByText('home screen')).toBeOnTheScreen()
   })
 
   it('still opens after the session could not be read at first', async () => {
@@ -212,6 +320,26 @@ describe('a link that starts the app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }))
     await app.sessionRead(person)
     expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+  })
+
+  it.each([
+    ['a page', 'wondermoney://goals', person, 'goals screen'],
+    ['a page, which stays closed to someone signed out', 'wondermoney://goals', null, 'welcome screen'],
+    ['an invite', 'wondermoney://join?token=invite-token-0123456789abcdef', person, 'join screen'],
+  ])('follows one tapped before the app listened for links: %s', async (_case, tapped, session, expected) => {
+    const app = await startApp('wondermoney://', { tappedUnheard: tapped })
+    await app.sessionRead(session)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+  })
+
+  it('follows a page tapped before the app listened once, not again on the next server', async () => {
+    const app = await startApp('wondermoney://', { tappedUnheard: 'wondermoney://goals' })
+    await app.sessionRead(person)
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+    await app.switchServer()
+    await app.sessionRead(null)
+    await app.sessionRead(person)
+    expect(await screen.findByText('home screen')).toBeOnTheScreen()
   })
 
   it('opens Home for a plain start', async () => {
@@ -297,16 +425,120 @@ describe('a link tapped while the app is still loading', () => {
   })
 })
 
+describe('a page link tapped while the app is still loading', () => {
+  beforeEach(() => {
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
+  })
+
+  it('opens its page once the app is ready', async () => {
+    const app = await startApp('wondermoney://')
+    await app.tap('wondermoney://goals')
+    await app.sessionRead(person)
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+  })
+
+  it('waits behind the app lock', async () => {
+    jest.mocked(getAppLockPreference).mockResolvedValue(true)
+    const app = await startApp('wondermoney://')
+    await app.tap('wondermoney://goals')
+    await app.sessionRead(person)
+    const unlock = await screen.findByRole('button', { name: 'Unlock' })
+    expect(screen.queryByText('goals screen')).not.toBeOnTheScreen()
+    await fireEvent.press(unlock)
+    expect(await screen.findByText('goals screen')).toBeOnTheScreen()
+  })
+
+  it('opens the signed-out screens for someone signed out', async () => {
+    const app = await startApp('wondermoney://')
+    await app.tap('wondermoney://goals')
+    await app.sessionRead(null)
+    await settle()
+    expect(await screen.findByText('welcome screen')).toBeOnTheScreen()
+    expect(app.path()).toBe('/welcome')
+  })
+
+  it('keeps a pairing code for sign-in', async () => {
+    const app = await startApp('wondermoney://')
+    await app.tap('wondermoney://pair?server=https%3A%2F%2Fapi.example.test&code=abcdefghijklmnop')
+    await app.sessionRead(null)
+    expect(await screen.findByText('sign-in screen')).toBeOnTheScreen()
+    expect(app.path()).toContain('pairCode=abcdefghijklmnop')
+  })
+
+  it('does not open again on the next server', async () => {
+    const app = await startApp('wondermoney://')
+    await app.tap('wondermoney://goals')
+    await app.switchServer()
+    await app.sessionRead(person)
+    await settle()
+    expect(screen.getByText('home screen')).toBeOnTheScreen()
+  })
+})
+
+describe('an invite tapped at an awkward moment', () => {
+  beforeEach(() => {
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
+    invitesRead = []
+  })
+
+  it('is kept on the two-factor screen until the code is accepted', async () => {
+    const app = await startApp('wondermoney://', { signedInBefore: true })
+    await app.sessionRead(null)
+    expect(await screen.findByText('sign-in screen')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByLabelText('ask for a code'))
+    expect(await screen.findByText('access screen')).toBeOnTheScreen()
+
+    await app.tap(INVITE)
+    await settle()
+    expect(screen.getByText('access screen')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByLabelText('accept the code'))
+    await settle()
+
+    expect(await screen.findByText('join screen')).toBeOnTheScreen()
+    expect(invitesRead).toEqual(['invite-token-0123456789abcdef'])
+  })
+
+  it.each([
+    ['signed in', person, 'join screen'],
+    ['signed out', null, 'sign-up screen'],
+  ])('opens again when the same invite is tapped a second time: %s', async (_case, session, expected) => {
+    const app = await startApp('wondermoney://')
+    await app.sessionRead(session)
+    await app.tap(INVITE)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+    expect(invitesRead).toHaveLength(1)
+
+    await app.tap(INVITE)
+    await settle()
+
+    expect(invitesRead).toEqual(['invite-token-0123456789abcdef', 'invite-token-0123456789abcdef'])
+    expect(screen.getByText(expected)).toBeOnTheScreen()
+  })
+
+  it('is not handed to another server chosen when the first one could not be reached', async () => {
+    jest.mocked(provisionAppUser).mockResolvedValue('unavailable')
+    const app = await startApp(INVITE)
+    await app.sessionRead(person)
+    await app.switchServer()
+    await app.sessionRead(null)
+    await settle()
+    expect(invitesRead).toEqual([])
+  })
+})
+
 describe('a link already followed', () => {
   beforeEach(() => {
     jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
-    takePendingInviteToken()
+    invitesRead = []
     takePendingRecoveryTokens()
   })
 
   it.each([
-    ['an invite', INVITE, 'sign-up screen', takePendingInviteToken],
+    ['an invite', INVITE, 'sign-up screen', () => invitesRead.pop() ?? null],
     ['a password reset', RESET, 'reset-password screen', takePendingRecoveryTokens],
   ])('is not handed to the next server: %s', async (_case, link, expected, takeToken) => {
     const app = await startApp(link)
@@ -325,14 +557,13 @@ describe('a link already followed', () => {
     const app = await startApp(INVITE)
     await app.sessionRead(null)
     expect(await screen.findByText('sign-up screen')).toBeOnTheScreen()
-    takePendingInviteToken()
     await app.switchServer()
     await app.sessionRead(null)
     await settle()
 
     await app.tap(INVITE)
 
-    expect(takePendingInviteToken()).toBe('invite-token-0123456789abcdef')
+    expect(invitesRead).toHaveLength(2)
     expect(await screen.findByText('sign-up screen')).toBeOnTheScreen()
   })
 })

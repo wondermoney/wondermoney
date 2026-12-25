@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { HttpTransport } from '@/lib/api/client'
 import { tolerantEnum } from '@/lib/api/runtime-schema'
+import { withDeadline } from '@/lib/async/with-deadline'
 
 /**
  * `GET /v1/household/invites/validate` is the one endpoint a signed-out device calls —
@@ -30,14 +31,14 @@ export async function validateHouseholdInviteToken(
   token: string,
 ): Promise<ValidateInviteOutcome> {
   try {
-    const response = await transport.request({
+    const response = await withDeadline(transport.request({
       method: 'GET',
       path: `/v1/household/invites/validate?token=${encodeURIComponent(token)}`,
       headers: {},
       signal: new AbortController().signal,
       tokenGeneration: 0,
       authAttempt: 0,
-    })
+    }))
     if (response.status === 200) {
       const parsed = inviteValidationSchema.safeParse(response.body)
       return parsed.success ? { status: 'valid', invite: parsed.data } : { status: 'unavailable' }

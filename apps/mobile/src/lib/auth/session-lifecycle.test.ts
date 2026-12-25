@@ -1,3 +1,5 @@
+import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
+
 import {
   createSessionLifecycle,
   type AppStatePort,
@@ -103,6 +105,28 @@ describe('session lifecycle', () => {
 
     expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
     expect(error).not.toHaveBeenCalled()
+  })
+
+  it('ends a bootstrap the server never answers as recoverable, and ignores a late answer', async () => {
+    jest.useFakeTimers()
+    try {
+      const harness = createHarness()
+      let answer!: (value: never) => void
+      jest.mocked(harness.auth.getSession).mockReturnValue(new Promise((resolve) => { answer = resolve }) as never)
+      const lifecycle = createSessionLifecycle(harness)
+      void lifecycle.start()
+      await jest.advanceTimersByTimeAsync(SERVER_ANSWER_DEADLINE_MS - 1)
+      expect(lifecycle.state).toEqual({ status: 'loading' })
+
+      await jest.advanceTimersByTimeAsync(1)
+      expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
+
+      answer({ data: { session: null }, error: null } as never)
+      await jest.advanceTimersByTimeAsync(0)
+      expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('updates from auth events and follows current and changed AppState', async () => {
