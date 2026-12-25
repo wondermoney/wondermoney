@@ -205,3 +205,14 @@ test("what is left of a sample budget is its plan less what was spent", () => {
   for (const amount of ["$36,000", "$27,600", "$8,400"])
     assert.ok(year.includes(amount), `${amount} in ${year}`);
 });
+
+test("the sample year has as many months of spending as the year so far", () => {
+  vi.setSystemTime(new Date(2027, 0, 5, 12));
+  const january = textsOf("budgets-monthly", "en").join(" ");
+  assert.doesNotMatch(january, /\$15,075/);
+  assert.match(january, /\$24,725/);
+  vi.setSystemTime(new Date(2027, 11, 20, 12));
+  const december = textsOf("budgets-monthly", "en").join(" ");
+  assert.match(december, /\$20,100/);
+  assert.match(december, /\$6,300/);
+});

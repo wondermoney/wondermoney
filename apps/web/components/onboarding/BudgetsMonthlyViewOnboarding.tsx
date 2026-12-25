@@ -78,6 +78,7 @@ function MonthlyMetricsPreview() {
 function MonthlyRemainingPreview() {
   const t = useTranslations("budgetPage");
   const month = useMonthLabel();
+  const today = new Date();
 
   return (
     <div className="space-y-3">
@@ -85,9 +86,10 @@ function MonthlyRemainingPreview() {
         <PlanStats planned={2200} spent={1675} />
       </TourPanel>
       <TourPanel
-        title={t("year-heading", { year: String(new Date().getFullYear()) })}
+        title={t("year-heading", { year: String(today.getFullYear()) })}
       >
-        <PlanStats planned={26400} spent={15075} />
+        {/* Twelve months planned, and every month so far spent like this one. */}
+        <PlanStats planned={2200 * 12} spent={1675 * (today.getMonth() + 1)} />
       </TourPanel>
     </div>
   );
