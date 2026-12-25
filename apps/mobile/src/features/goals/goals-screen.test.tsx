@@ -9,6 +9,8 @@ import { GoalsScreen, type GoalsData } from './goals-screen'
 import { mapGoalListItem, mapGoals } from './goals-view-model'
 import { goalFixture } from './test-fixtures'
 
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' }, isPending: false }) }))
+
 const data: GoalsData = {
   goals: [
     mapGoalListItem(goalFixture),

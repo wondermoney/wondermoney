@@ -550,7 +550,7 @@ export type InsightsState =
 
 export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }: {
   state: InsightsState
-  fallbackCurrency: string
+  fallbackCurrency: string | null
   locale: string
   onNavigate: Navigate
 }) {

@@ -538,6 +538,27 @@ describe('NetWorthScreen (Home)', () => {
     expect(done.view.queryByText('Finish setting up your dashboard')).toBeNull()
   })
 
+  it.each([
+    ['JPY', '¥250,000', 'Nov, ¥410,000'],
+    ['KWD', 'KWD 250,000.000', 'Nov, KWD 410,000'],
+    ['EUR', '€250,000.00', 'Nov, €410,000'],
+  ])('shows the cash flow in its own currency, %s, before the net worth has loaded', async (currencyCode, spending, bar) => {
+    const cashflow = (completeness?: { currencyCode: string }): Partial<HomeSections> => ({ cashflow: { status: 'loaded', data: {
+      zero: 0,
+      bars: [{ date: '2026-11-01T00:00:00.000Z', amount: 410_000, width: 100 }],
+      completeness,
+      summary: { income: 660_000, spending: 250_000, savingsRate: 0.62, comparison: null, incomeDelta: null, spendingDelta: null, savingsRateDelta: null },
+    } } })
+    const { view } = await renderScreen({ state: { status: 'loading' } }, cashflow({ currencyCode }))
+    expect(view.getByLabelText(bar)).toBeOnTheScreen()
+    expect(view.getByLabelText(spending)).toBeOnTheScreen()
+    await view.unmount()
+    // An older server names no currency there: the figures stand alone until the net worth names it.
+    const older = await renderScreen({ state: { status: 'loading' } }, cashflow())
+    expect(older.view.getByLabelText('Nov, 410,000')).toBeOnTheScreen()
+    expect(renderedText(older.view.toJSON())).not.toMatch(/€/)
+  })
+
   it('fails one section at a time', async () => {
     const { view, props } = await renderScreen({}, { cashflow: { status: 'error' }, month: { status: 'loading' } })
     expect(view.getByText('Error loading data')).toBeOnTheScreen()

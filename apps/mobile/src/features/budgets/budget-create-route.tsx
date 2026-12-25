@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { useColorScheme } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useAccounts } from '@/features/accounts/use-accounts'
+import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
@@ -18,6 +20,8 @@ import { useBudgetInventory } from './use-budget-inventory'
 export function BudgetCreateRoute() {
   const mutation = useCreateBudget()
   const inventory = useBudgetInventory()
+  // The API gives a new budget its creator's own currency, which the accounts answer names.
+  const currency = viewerCurrencyCode(useAccounts().data)
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('BudgetCreateRoute requires an authenticated runtime')
   const queryClient = useQueryClient()
@@ -67,5 +71,5 @@ export function BudgetCreateRoute() {
   }
   if (inventory.isLoading) return <BudgetLoading label={t('budgetCreate.inventoryLoading')} palette={palette} />
   if (!inventory.data && inventory.isError) return <BudgetFailure title={t('budgetCreate.inventoryErrorTitle')} message={t('budgetCreate.inventoryErrorMessage')} onRetry={async () => { await inventory.refetch() }} onBack={() => router.replace('/budgets')} palette={palette} />
-  return <BudgetCreateScreen key={generation} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onBack={() => router.replace('/budgets')} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />
+  return <BudgetCreateScreen key={generation} currency={currency} pending={mutation.isPending} failure={failure} candidates={candidates} reconciliationFailed={reconciliationFailed} onBack={() => router.replace('/budgets')} onSubmit={submit} onCreateAnother={() => { submissionGate.current = false; setFailure(null); setCandidates(null); setReconciliationFailed(false); setGeneration((value) => value + 1) }} />
 }
