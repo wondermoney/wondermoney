@@ -18,6 +18,7 @@
  * (`account-initial-sync-transaction.service.ts`) — and all of them take membership, order and
  * accumulation from here. A writer with its own model (a different tie-break, or a batch that
  * back-derives its own opening as though it were a contiguous suffix of history) breaks links.
+ * Sample data (demo, store review, screenshots) is written through it in `demo-data/sample-balances.ts`.
  *
  * ORDER. `(transactionDate ASC, transactionKey ASC)` — the exact reverse of the order the
  * transactions list endpoint renders (`transactions.ts`), so the number in the row above a row in

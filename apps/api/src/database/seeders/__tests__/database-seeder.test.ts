@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { balanceChainBreaks } from '@app/__tests__/__helpers__/balance-chain-breaks';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
@@ -11,6 +12,8 @@ import { Goal } from '@entity/Goal';
 import { ManualAsset } from '@entity/ManualAsset';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { Tenant } from '@entity/Tenant';
+import { Transaction } from '@entity/Transaction';
 import { Watchlist } from '@entity/Watchlist';
 
 import { DatabaseSeeder } from '../DatabaseSeeder';
@@ -104,5 +107,19 @@ describe('seeding the development data set', () => {
         expect(syncedAt?.getTime()).toBeGreaterThan(before - 24 * 60 * 60 * 1000);
       }
     }
+  }, 60_000);
+
+  // An edit starts from the stored balance of the row before it, so one that doesn't fit moves the
+  // account by thousands. A fraction of a cent makes two reports of the same rows differ by a few.
+  it('stores balances that follow from one another, over amounts in whole cents', async () => {
+    await new DatabaseSeeder().run(db.em());
+
+    const em = db.em();
+    for (const tenant of await em.find(Tenant, {})) {
+      expect(await balanceChainBreaks(em, tenant.tenantKey)).toEqual([]);
+    }
+    const amounts = (await em.find(Transaction, {})).map((row) => row.settlementAmount ?? 0);
+    expect(amounts).not.toHaveLength(0);
+    expect(amounts.filter((amount) => Number(amount.toFixed(2)) !== amount)).toEqual([]);
   }, 60_000);
 });

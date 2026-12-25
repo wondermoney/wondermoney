@@ -5,7 +5,6 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { addMonths } from 'date-fns';
 
 import { DI } from '@app/database/di';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { demoBudget } from '@app/database/seeders/demo/demo-budget';
 import { demoAccounts } from '@app/database/seeders/demo/demo-fixtures';
 import { upsertDemoRow as upsert } from '@app/database/seeders/demo/demo-upsert';
@@ -44,6 +43,7 @@ import type { DemoRefreshIdentityResolution } from '@service/demo-data/demo-data
 import { DemoDataRefreshService } from '@service/demo-data/demo-data-refresh.service';
 import { upsertDemoHouseholdCore } from '@service/demo-data/demo-household-core';
 import { ensureDemoStockPrices } from '@service/demo-data/demo-household-seed.service';
+import { rebuildSampleBalances } from '@service/demo-data/sample-balances';
 import { normalizeRecurringMerchant } from '@service/recurring/recurring-detection.utils';
 import { RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import type { ReviewAuthUserPort } from '@service/review-account/review-auth-user';
@@ -340,8 +340,8 @@ async function addLivedInExtras(em: EntityManager, context: ExtrasContext): Prom
   const anaCurrentBalance = demoAccounts.current.balance;
 
   const transactions = await upsertExtraTransactions(em, context, { owner: anaCurrent, partner: ruiAccount });
-  await recomputeRunningBalances(em, anaCurrent, anaCurrentBalance);
-  await recomputeRunningBalances(em, ruiAccount, partnerAccount.balance);
+  await rebuildSampleBalances(em, anaCurrent, { appuserCurrencyBalance: anaCurrentBalance, balance: anaCurrentBalance });
+  await rebuildSampleBalances(em, ruiAccount, { appuserCurrencyBalance: partnerAccount.balance, balance: partnerAccount.balance });
 
   await upsertExtraRecurring(em, context, transactions);
   await upsertHolidayGoal(em, context);
@@ -404,99 +404,6 @@ async function ensureMerchant(em: EntityManager, tenant: Tenant, name: string): 
 function patternDate(asOfDate: Date, monthOffset: number, day: number): Date | null {
   const date = new Date(Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth() - monthOffset, day, 12));
   return date.getTime() > asOfDate.getTime() ? null : date;
-}
-
-async function upsertExtraTransactions(
-  em: EntityManager,
-  { asOfDate, tenant }: ExtrasContext,
-  accounts: { owner: Account; partner: Account },
-): Promise<ExtraTransaction[]> {
-  const [booked, deposit, payment] = await Promise.all([
-    em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }),
-    em.findOneOrFail(TransactionType, { name: 'DEPOSIT' }),
-    em.findOneOrFail(TransactionType, { name: 'PAYMENT' }),
-  ]);
-  const results: ExtraTransaction[] = [];
-  for (const pattern of extraTransactionPatterns) {
-    const account = accounts[pattern.owner];
-    const appuser = account.accountOwnerAppuserKey;
-    if (!appuser) throw new Error(`Account ${account.accountId ?? ''} has no owner`);
-    const merchant = await ensureMerchant(em, tenant, pattern.merchant);
-    const category = await em.findOneOrFail(Category, { isSystemCategory: true, name: pattern.category, tenantKey: null });
-    for (let monthOffset = 0; monthOffset <= EXTRA_MONTHS; monthOffset += 1) {
-      if (pattern.months && !pattern.months.includes(monthOffset)) continue;
-      const transactionDate = patternDate(asOfDate, monthOffset, pattern.day);
-      if (!transactionDate) continue;
-      const amount = pattern.amounts[monthOffset % pattern.amounts.length] ?? 0;
-      const signed = pattern.category === 'SALARY' ? amount : -amount;
-      const externalTransactionId = `STORE-SHOTS-${pattern.key}-M${monthOffset}`;
-      const transaction = await upsert(
-        em,
-        Transaction,
-        { accountKey: account, externalTransactionId, tenantKey: tenant },
-        {
-          accountKey: account,
-          appuserCurrencyExchangeRate: 1,
-          appuserCurrencyKey: appuser.currencyKey,
-          appuserKey: appuser,
-          appuserSettlementAmount: signed,
-          // Groceries at Mercadona are for the whole household.
-          attributedToShared: pattern.key === 'MERCADONA',
-          deletedAt: null,
-          description: pattern.description,
-          descriptionDirty: pattern.descriptionDirty,
-          externalTransactionId,
-          internalTransactionId: `${externalTransactionId}-${tenant.tenantKey}-INTERNAL`,
-          originalAmount: signed,
-          originalCurrencyKey: account.currencyKey,
-          processed: true,
-          reviewed: true,
-          settlementAmount: signed,
-          settlementCurrencyKey: account.currencyKey,
-          tenantKey: tenant,
-          transactionDate,
-          transactionMerchantKey: merchant,
-          transactionStatusKey: booked,
-          transactionTypeKey: signed > 0 ? deposit : payment,
-        },
-      );
-      await em.flush();
-      if (!pattern.pendingProposal) {
-        await upsert(
-          em,
-          AppuserTransactionCategory,
-          { appuserKey: appuser, transactionKey: transaction },
-          { appuserKey: appuser, categoryKey: category, deletedAt: null, source: Source.USER, transactionKey: transaction },
-        );
-        await upsert(
-          em,
-          AppuserMerchantCategory,
-          { appuserKey: appuser, transactionMerchantKey: merchant },
-          { appuserKey: appuser, categoryKey: category, source: MerchantCategorySource.USER, transactionMerchantKey: merchant },
-        );
-      }
-      results.push({ pattern, transaction });
-    }
-  }
-  await em.flush();
-  return results;
-}
-
-/** The running balance of every row on `account`, ending at `balance` (as the demo's refresh does). */
-async function recomputeRunningBalances(em: EntityManager, account: Account, balance: number): Promise<void> {
-  const transactions = await em.find(
-    Transaction,
-    { accountKey: account, deletedAt: null, tenantKey: account.tenantKey },
-    { filters: { [HIDDEN_FILTER]: false }, orderBy: { externalTransactionId: 'asc', transactionDate: 'asc' } },
-  );
-  let running = balance - transactions.reduce((sum, transaction) => sum + (transaction.settlementAmount ?? 0), 0);
-  for (const transaction of transactions) {
-    running += transaction.settlementAmount ?? 0;
-    transaction.balance = running;
-    transaction.appuserCurrencyBalance = running;
-  }
-  account.balance = balance;
-  account.appuserCurrencyBalance = balance;
 }
 
 async function upsertBankConnections(em: EntityManager, { ana, asOfDate, tenant }: ExtrasContext, accounts: Account[]): Promise<void> {
@@ -576,6 +483,82 @@ async function upsertExtraRecurring(em: EntityManager, { asOfDate, tenant }: Ext
       );
     }
   }
+}
+
+async function upsertExtraTransactions(
+  em: EntityManager,
+  { asOfDate, tenant }: ExtrasContext,
+  accounts: { owner: Account; partner: Account },
+): Promise<ExtraTransaction[]> {
+  const [booked, deposit, payment] = await Promise.all([
+    em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }),
+    em.findOneOrFail(TransactionType, { name: 'DEPOSIT' }),
+    em.findOneOrFail(TransactionType, { name: 'PAYMENT' }),
+  ]);
+  const results: ExtraTransaction[] = [];
+  for (const pattern of extraTransactionPatterns) {
+    const account = accounts[pattern.owner];
+    const appuser = account.accountOwnerAppuserKey;
+    if (!appuser) throw new Error(`Account ${account.accountId ?? ''} has no owner`);
+    const merchant = await ensureMerchant(em, tenant, pattern.merchant);
+    const category = await em.findOneOrFail(Category, { isSystemCategory: true, name: pattern.category, tenantKey: null });
+    for (let monthOffset = 0; monthOffset <= EXTRA_MONTHS; monthOffset += 1) {
+      if (pattern.months && !pattern.months.includes(monthOffset)) continue;
+      const transactionDate = patternDate(asOfDate, monthOffset, pattern.day);
+      if (!transactionDate) continue;
+      const amount = pattern.amounts[monthOffset % pattern.amounts.length] ?? 0;
+      const signed = pattern.category === 'SALARY' ? amount : -amount;
+      const externalTransactionId = `STORE-SHOTS-${pattern.key}-M${monthOffset}`;
+      const transaction = await upsert(
+        em,
+        Transaction,
+        { accountKey: account, externalTransactionId, tenantKey: tenant },
+        {
+          accountKey: account,
+          appuserCurrencyExchangeRate: 1,
+          appuserCurrencyKey: appuser.currencyKey,
+          appuserKey: appuser,
+          appuserSettlementAmount: signed,
+          // Groceries at Mercadona are for the whole household.
+          attributedToShared: pattern.key === 'MERCADONA',
+          deletedAt: null,
+          description: pattern.description,
+          descriptionDirty: pattern.descriptionDirty,
+          externalTransactionId,
+          internalTransactionId: `${externalTransactionId}-${tenant.tenantKey}-INTERNAL`,
+          originalAmount: signed,
+          originalCurrencyKey: account.currencyKey,
+          processed: true,
+          reviewed: true,
+          settlementAmount: signed,
+          settlementCurrencyKey: account.currencyKey,
+          tenantKey: tenant,
+          transactionDate,
+          transactionMerchantKey: merchant,
+          transactionStatusKey: booked,
+          transactionTypeKey: signed > 0 ? deposit : payment,
+        },
+      );
+      await em.flush();
+      if (!pattern.pendingProposal) {
+        await upsert(
+          em,
+          AppuserTransactionCategory,
+          { appuserKey: appuser, transactionKey: transaction },
+          { appuserKey: appuser, categoryKey: category, deletedAt: null, source: Source.USER, transactionKey: transaction },
+        );
+        await upsert(
+          em,
+          AppuserMerchantCategory,
+          { appuserKey: appuser, transactionMerchantKey: merchant },
+          { appuserKey: appuser, categoryKey: category, source: MerchantCategorySource.USER, transactionMerchantKey: merchant },
+        );
+      }
+      results.push({ pattern, transaction });
+    }
+  }
+  await em.flush();
+  return results;
 }
 
 async function upsertHolidayGoal(em: EntityManager, { ana, asOfDate, tenant }: ExtrasContext): Promise<void> {

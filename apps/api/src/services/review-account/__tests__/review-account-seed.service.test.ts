@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { twoFactor } from 'better-auth/plugins';
 import type { Request } from 'express';
+import type { Job } from 'pg-boss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -12,6 +13,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { demoPersona } from '@app/database/seeders/demo/demo-fixtures';
 import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
+import { handleDemoDataRefreshJob } from '@app/jobs/demo-data-refresh.worker';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -24,6 +26,7 @@ import { AI_TOOL_DEFINITIONS } from '@service/ai-tools/ai-tools.service';
 import { isDemoAccountEmail, isExpiredDemoSession } from '@service/auth/demo-session';
 import { demoPortfolioTransactionFixtures } from '@service/demo-data/demo-data-fixtures';
 import { resolveDemoRefreshIdentity } from '@service/demo-data/demo-data-refresh-identity';
+import { DemoDataRefreshService } from '@service/demo-data/demo-data-refresh.service';
 import { type DemoAuthUserPort, seedDemoHousehold } from '@service/demo-data/demo-household-seed.service';
 import {
   reviewPersona,
@@ -249,7 +252,7 @@ describe('seeding the store-review account', () => {
       await new ReferenceDataSeeder().run(db.em(), {});
       await db.em().flush();
       const regular = await seedHousehold(db.em());
-      await seedDemoHousehold({ asOfDate: FIRST_DAY, auth: demoAuth(), em: db.em() });
+      const demo = await seedDemoHousehold({ asOfDate: FIRST_DAY, auth: demoAuth(), em: db.em() });
       const revoked: string[] = [];
       let failRevocation = false;
       const auth = createReviewAuthUserPort(pgliteAuthStore(), {
@@ -301,6 +304,17 @@ describe('seeding the store-review account', () => {
       expect(isDemoRequest({ tenant, user: appuser } as unknown as Request)).toBe(false);
       const demoIdentity = await resolveDemoRefreshIdentity(db.em());
       expect(demoIdentity.status === 'found' && demoIdentity.appuser.emailAddress).toBe(demoPersona.email);
+
+      // The demo's daily job (the refresh with no identity given) moves the demo to a later day and
+      // rebuilds its balances, and writes no row of the review household or of anyone else.
+      const demoLogin = 'demo-auth-1';
+      const besideDemo = await everythingElse(demo.tenantKey, demo.appuserKey, demoLogin);
+      const besideReview = await everythingElse(first.tenantKey, first.appuserKey, appuser.externalUserId);
+      await handleDemoDataRefreshJob({ data: { asOfDate: '2026-11-14' } } as Job<{ asOfDate?: string }>, {
+        demoDataRefreshService: new DemoDataRefreshService({ em: db.em() }),
+      });
+      expect(await everythingElse(demo.tenantKey, demo.appuserKey, demoLogin)).toEqual(besideDemo);
+      expect(await everythingElse(first.tenantKey, first.appuserKey, appuser.externalUserId)).not.toEqual(besideReview);
 
       // A reviewer turned two-factor on.
       await enableTwoFactor(appuser.externalUserId);

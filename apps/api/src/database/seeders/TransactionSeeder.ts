@@ -5,7 +5,9 @@ import { TransactionType } from '@entity/TransactionType';
 import { type Dictionary, EntityManager } from '@mikro-orm/core';
 import { Seeder } from '@mikro-orm/seeder';
 import { subDays } from 'date-fns';
+import { rebuildSampleBalances } from '@service/demo-data/sample-balances';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
+import { roundDisplay, sumMoney } from '@utils/money';
 
 import { Account } from '../entity/Account';
 import { Currency } from '../entity/Currency';
@@ -81,7 +83,8 @@ export class TransactionSeeder extends Seeder {
 
       transactionTemplates.forEach((template) => {
         for (let i = 0; i < template.count; i++) {
-          const transactionAmount = randomFloat(random, template.minValue, template.maxValue);
+          // Whole cents, like a bank's: totals rounded per month and per category then agree.
+          const transactionAmount = roundDisplay(randomFloat(random, template.minValue, template.maxValue));
           const transactionDate = subDays(currentDate, daysInterval * i);
           const seedTransactionKey = `${user.appUser}-${template.description}-${i}-${transactionDate.toISOString()}`;
 
@@ -126,27 +129,16 @@ export class TransactionSeeder extends Seeder {
         currentDate = subDays(currentDate, daysInterval * template.count);
       });
 
-      // Sort transactions by date in descending order (newest first)
+      // Newest first, as the seeders that read `ctx.transactions` expect.
       const sortedTransactions = unsortedTransactions.toSorted(
         (a, b) => b.transactionDate!.getTime() - a.transactionDate!.getTime(),
       );
 
-      // Calculate running balance for each transaction
-      let runningBalance = initialBalance;
-      for (let i = sortedTransactions.length - 1; i >= 0; i--) {
-        const transaction = sortedTransactions[i];
-        if (!transaction) {
-          continue;
-        }
-        runningBalance += transaction.originalAmount!;
-        transaction.balance = runningBalance;
-        transaction.appuserCurrencyBalance = runningBalance;
-      }
-
-      seedAccount.balance = runningBalance;
-      seedAccount.appuserCurrencyBalance = runningBalance;
-
+      const balance = sumMoney([initialBalance, ...sortedTransactions.map((row) => row.settlementAmount)]);
+      seedAccount.balance = balance;
+      seedAccount.appuserCurrencyBalance = balance;
       await em.persist([...sortedTransactions, seedAccount]).flush();
+      await rebuildSampleBalances(em, seedAccount);
       ctxTransactions.push(...sortedTransactions);
     }
 
