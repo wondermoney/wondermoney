@@ -146,7 +146,7 @@ const PortfolioHoldingsEmptyState: React.FC<
       <div>
         <Button className="gap-2" onClick={onCreatePortfolio}>
           <Plus className="size-4" />
-          {t("portfolio-holdings-empty-create-first")}
+          {t("add-transaction")}
         </Button>
       </div>
     </div>
