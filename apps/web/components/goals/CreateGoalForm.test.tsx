@@ -131,10 +131,7 @@ test("linking a loan suggests a neutral goal name, since the household sees goal
   renderWithLoans();
   await switchToDebt();
   await selectLoan(/Mortgage/);
-  assert.equal(
-    input("name").value,
-    commonMessages.goals["debt-default-name"],
-  );
+  assert.equal(input("name").value, commonMessages.goals["debt-default-name"]);
   await userEvent.click(
     screen.getByRole("button", { name: commonMessages.goals.create }),
   );
@@ -162,10 +159,7 @@ test("changing loans keeps the typed name and clears unavailable loan terms", as
   assert.equal(input("currentBalance").value, "800");
   assert.equal(input("interestRate").value, "");
   assert.equal(input("minimumPayment").value, "");
-  assert.equal(
-    input("name").value,
-    commonMessages.goals["debt-default-name"],
-  );
+  assert.equal(input("name").value, commonMessages.goals["debt-default-name"]);
   fireEvent.change(input("name"), { target: { value: "My debt" } });
   await selectLoan(/Mortgage/);
   assert.equal(input("name").value, "My debt");
