@@ -9840,7 +9840,14 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "budgets": {
       "title": "Budget",
-      "total": "Totale"
+      "spent": "Speso",
+      "planned": "Previsto",
+      "leftLine": "da spendere a gennaio, mancano {{days}} giorni",
+      "left": "Da spendere",
+      "today": "Oggi, {{day}}",
+      "planSpent": "{{share}} del piano speso",
+      "monthPassed": "{{share}} del mese trascorso",
+      "spentOf": "{{spent}} su {{planned}}"
     },
     "envelope": {
       "title": "Budget di marzo",
@@ -9856,12 +9863,14 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "portfolio": {
       "title": "Portafoglio",
-      "totalValue": "Valore totale",
-      "totalReturn": "Rendimento totale",
-      "gainLoss": "Guadagno/Perdita",
-      "yield": "Rendimento",
+      "sinceInvested": "da quando hai investito",
+      "unrealized": "Non realizzato",
+      "realized": "Realizzato",
       "holdings": "Posizioni",
-      "allocation": "Allocazione"
+      "asset": "Titolo",
+      "gainLoss": "Utile/perdita",
+      "value": "Valore",
+      "example": "Cifre di esempio, non una previsione."
     },
     "financialMarkets": {
       "title": "Mercati finanziari",
@@ -9901,25 +9910,20 @@ self.__WM_TRANSLATIONS__.it = {
     "goals": {
       "title": "Obiettivi",
       "available": "Disponibile",
-      "statusActive": "Attivo",
-      "statusFunded": "Raggiunto",
-      "statusBehind": "In ritardo",
-      "statusOnTrack": "In linea",
+      "assignedThisMonth": "Assegnato questo mese",
+      "neededThisMonth": "Necessario questo mese",
+      "target": "Traguardo",
+      "ofTarget": "di {{amount}}",
+      "remaining": "Rimanente",
+      "payoffBy": "Estinto entro",
       "statusPaused": "In pausa",
+      "typeDebtPaydown": "Estingui un debito",
+      "typeSaveUp": "Risparmia",
       "goal1": "Fondo vacanze",
       "goal2": "Anticipo casa",
       "goal3": "Estinguere la carta",
       "goal4": "Auto nuova",
-      "goal5": "Fondo di emergenza",
-      "remaining": "Residuo",
-      "payoffBy": "Estinzione entro",
-      "targetTotal": "Obiettivo totale",
-      "active": "Attivi",
-      "funded": "Totale finanziato",
-      "statusArchived": "Archiviato",
-      "statusCompleted": "Completato",
-      "typeDebtPaydown": "Estinzione debito",
-      "typeSaveUp": "Risparmio"
+      "goal5": "Fondo di emergenza"
     },
     "credits": {
       "title": "Prestiti",

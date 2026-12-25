@@ -9840,7 +9840,14 @@
     },
     "budgets": {
       "title": "Orçamentos",
-      "total": "Total"
+      "spent": "Gasto",
+      "planned": "Planeado",
+      "leftLine": "por gastar em janeiro, faltam {{days}} dias",
+      "left": "Por gastar",
+      "today": "Hoje, {{day}}",
+      "planSpent": "{{share}} do plano gasto",
+      "monthPassed": "{{share}} do mês passou",
+      "spentOf": "{{spent}} de {{planned}}"
     },
     "envelope": {
       "title": "Orçamento de março",
@@ -9856,12 +9863,14 @@
     },
     "portfolio": {
       "title": "Portefólio",
-      "totalValue": "Valor total",
-      "totalReturn": "Retorno total",
-      "gainLoss": "Ganho/perda",
-      "yield": "Rendimento",
+      "sinceInvested": "desde que investiste",
+      "unrealized": "Por realizar",
+      "realized": "Realizado",
       "holdings": "Posições",
-      "allocation": "Alocação"
+      "asset": "Ativo",
+      "gainLoss": "Ganho/Perda",
+      "value": "Valor",
+      "example": "Valores de exemplo, não são uma previsão."
     },
     "financialMarkets": {
       "title": "Mercados financeiros",
@@ -9899,27 +9908,22 @@
       }
     },
     "goals": {
-      "title": "Metas",
+      "title": "Objetivos",
       "available": "Disponível",
-      "statusActive": "Ativa",
-      "statusFunded": "Financiada",
-      "statusBehind": "Atrasada",
-      "statusOnTrack": "No prazo",
-      "statusPaused": "Em pausa",
+      "assignedThisMonth": "Atribuído este mês",
+      "neededThisMonth": "Necessário este mês",
+      "target": "Alvo",
+      "ofTarget": "de {{amount}}",
+      "remaining": "Em dívida",
+      "payoffBy": "Quitação até",
+      "statusPaused": "Pausado",
+      "typeDebtPaydown": "Pagar dívida",
+      "typeSaveUp": "Poupar",
       "goal1": "Fundo de férias",
       "goal2": "Entrada da casa",
       "goal3": "Pagar cartão de crédito",
       "goal4": "Carro novo",
-      "goal5": "Fundo de emergência",
-      "remaining": "Em dívida",
-      "payoffBy": "Quitar até",
-      "targetTotal": "Meta total",
-      "active": "Ativas",
-      "funded": "Total financiado",
-      "statusArchived": "Arquivada",
-      "statusCompleted": "Concluída",
-      "typeDebtPaydown": "Pagamento de dívida",
-      "typeSaveUp": "Poupança"
+      "goal5": "Fundo de emergência"
     },
     "credits": {
       "title": "Empréstimos",
