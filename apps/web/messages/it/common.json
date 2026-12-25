@@ -1169,6 +1169,7 @@
   "transaction-notes-placeholder": "Altro da annotare",
   "exchange-rate-placeholder": "es. 1,0850",
   "account-name-placeholder": "es. Conto corrente",
+  "portfolio-transaction-notes-placeholder": "es. comprato prima dei risultati",
   "portfolio-placeholder": "Scegli un portafoglio",
   "broker-placeholder": "Scegli un broker (facoltativo)",
   "notes": "Note",

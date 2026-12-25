@@ -1287,6 +1287,7 @@
   "transaction-notes-placeholder": "Algo más que convenga anotar",
   "exchange-rate-placeholder": "Ej.: 1,0850",
   "account-name-placeholder": "Ej.: Cuenta corriente",
+  "portfolio-transaction-notes-placeholder": "Ej.: comprado antes de los resultados",
   "portfolio-placeholder": "Elige una cartera",
   "broker-placeholder": "Elige un bróker (opcional)",
   "notes": "Notas",

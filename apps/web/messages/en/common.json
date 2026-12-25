@@ -1169,6 +1169,7 @@
   "transaction-notes-placeholder": "Anything else worth noting",
   "exchange-rate-placeholder": "e.g. 1.0850",
   "account-name-placeholder": "e.g. Everyday account",
+  "portfolio-transaction-notes-placeholder": "e.g. bought right before earnings",
   "portfolio-placeholder": "Choose a portfolio",
   "broker-placeholder": "Choose a broker (optional)",
   "notes": "Notes",

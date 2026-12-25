@@ -7,6 +7,7 @@ import { afterEach, test } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
+import categoryMessages from "../../messages/en/categories.json";
 import commonMessages from "../../messages/en/common.json";
 import TransactionsList from "./TransactionsList";
 
@@ -91,4 +92,30 @@ test("money in carries its plus, money out its minus", () => {
   const rows = screen.getAllByRole("listitem");
   assert.match(rows[0].textContent ?? "", /\+€2,000\.00/);
   assert.match(rows[1].textContent ?? "", /−€35\.00/);
+});
+
+test("a row names a main category, and a person's own category as they wrote it", () => {
+  const category = (name: string, isSystemCategory: boolean) =>
+    [
+      { name, isSystemCategory, bgColor: "#99f6e4" },
+    ] as Transaction["appuserTransactionCategories"];
+  render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...commonMessages, ...categoryMessages }}
+    >
+      <TransactionsList
+        transactions={[
+          transaction({ appuserTransactionCategories: category("FOOD", true) }),
+          transaction({
+            transactionKey: 2,
+            appuserTransactionCategories: category("Dog walks", false),
+          }),
+        ]}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.ok(screen.getByText("Food"));
+  assert.ok(screen.getByText("Dog walks"));
 });

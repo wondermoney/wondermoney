@@ -12,8 +12,9 @@ import { useRouter } from "@/i18n/navigation";
 import type { Category } from "@/lib/api/category/useCategories";
 import { cn } from "@/lib/utils";
 import {
-  getCategoryTranslationKey,
-  getSelectableCategories,
+  findCategory,
+  getCategoryLabel,
+  getCategorySearchKeywords,
   getSelectableCategoriesForGroup,
 } from "@/lib/utils/categories";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
@@ -51,11 +52,14 @@ const CategoryOptionsList = ({
   const t = useTranslations();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const renderCategoryItem = (category: Category) => (
+  const renderCategoryItem = (category: Category) => {
+    const label = getCategoryLabel(t, category);
+
+    return (
     <CommandItem
       key={category.categoryKey}
       value={category.categoryKey.toString()}
-      keywords={[category.name]}
+      keywords={getCategorySearchKeywords(category.name, label)}
       onSelect={() => onSelect(category.categoryKey.toString())}
       className="flex items-center gap-2"
     >
@@ -63,13 +67,10 @@ const CategoryOptionsList = ({
         icon={category.icon}
         style={categoryIconStyle(category.bgColor)}
       />
-      <Text variant="smallText">
-        {category.isSystemCategory
-          ? t(getCategoryTranslationKey(category.name))
-          : category.name}
-      </Text>
+      <Text variant="smallText">{label}</Text>
     </CommandItem>
-  );
+    );
+  };
 
   const renderCategoryOptions = (category: Category) => {
     const selectableCategories = getSelectableCategoriesForGroup(category);
@@ -77,7 +78,10 @@ const CategoryOptionsList = ({
     if (selectableCategories.length === 0) return null;
 
     return (
-      <CommandGroup key={category.categoryKey} heading={category.name}>
+      <CommandGroup
+        key={category.categoryKey}
+        heading={getCategoryLabel(t, category)}
+      >
         {selectableCategories.map(renderCategoryItem)}
       </CommandGroup>
     );
@@ -121,10 +125,7 @@ export const CategoryComboBoxForm = forwardRef<
   const isLoadingCategories = !categories || categories.length === 0;
   const t = useTranslations();
 
-  // Find the selected category from all child categories
-  const selectedCategory = getSelectableCategories(categories).find(
-    (category) => category.categoryKey.toString() === field.value,
-  );
+  const selectedCategory = findCategory(categories ?? [], field.value);
 
   const _onSelect = (categoryKey: string) => {
     onSelect?.(categoryKey);
@@ -156,9 +157,7 @@ export const CategoryComboBoxForm = forwardRef<
                     icon={selectedCategory?.icon}
                     style={categoryIconStyle(selectedCategory?.bgColor)}
                   />
-                  {selectedCategory?.isSystemCategory
-                    ? t(getCategoryTranslationKey(selectedCategory?.name))
-                    : selectedCategory?.name}
+                  {getCategoryLabel(t, selectedCategory)}
                 </div>
               ) : (
                 <>{placeholder ?? t("search-category")}</>
@@ -207,9 +206,7 @@ export const CategoryComboBoxForm = forwardRef<
                 icon={selectedCategory?.icon}
                 style={categoryIconStyle(selectedCategory?.bgColor)}
               />
-              {selectedCategory?.isSystemCategory
-                ? t(getCategoryTranslationKey(selectedCategory?.name))
-                : selectedCategory?.name}
+              {getCategoryLabel(t, selectedCategory)}
             </div>
           ) : (
             <>{placeholder ?? t("search-category")}</>

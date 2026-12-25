@@ -1269,6 +1269,7 @@
   "transaction-notes-placeholder": "Algo mais que valha a pena registar",
   "exchange-rate-placeholder": "Ex.: 1,0850",
   "account-name-placeholder": "Ex.: Conta à ordem",
+  "portfolio-transaction-notes-placeholder": "Ex.: comprado antes dos resultados",
   "portfolio-placeholder": "Escolhe um portefólio",
   "broker-placeholder": "Escolhe uma corretora (opcional)",
   "notes": "Notas",

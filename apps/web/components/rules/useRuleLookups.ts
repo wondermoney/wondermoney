@@ -29,11 +29,15 @@ export function useRuleLookups() {
   return useMemo(() => {
     const categories = categoriesData?.categories ?? [];
     const selectableCategories = getSelectableCategories(categories);
+    // Every category, the built-in main ones too: a rule can name one the
+    // editor does not offer.
     const categoryName = new Map(
-      selectableCategories.map((category) => [
-        category.categoryKey,
-        getCategoryDisplayName(t, category.name),
-      ]),
+      categories
+        .flatMap((category) => [category, ...(category.childCategory ?? [])])
+        .map((category) => [
+          category.categoryKey,
+          getCategoryDisplayName(t, category.name),
+        ]),
     );
     const accounts = accountsData?.accounts ?? [];
     const accountName = new Map(

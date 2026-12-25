@@ -210,3 +210,10 @@ test("amounts are in the currency the response names, not a default", () => {
   assert.match(container.textContent ?? "", /\$120\.00/);
   assert.doesNotMatch(container.textContent ?? "", /€/);
 });
+
+test("a person's own category keeps the name they gave it", () => {
+  state.data = { categorySpending: [category(8, "Dog walks", -40)] };
+  renderSection();
+
+  assert.ok(screen.getByText("Dog walks"));
+});
