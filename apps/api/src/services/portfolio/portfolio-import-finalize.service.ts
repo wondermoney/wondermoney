@@ -15,6 +15,7 @@ import { type ImportFailureSummary, importRowFailureClass, logImportNotCommitted
 import { importCommittedEventId, recordServiceEvent } from '@service/analytics/service-events.service';
 import { ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
+import { isSmallNumber } from '@utils/small-number';
 
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service';
 import { certificateImportAmounts } from './certificate-import-amounts';
@@ -436,7 +437,11 @@ async function settleOrderRowIds(em: EntityManager, session: PortfolioImportSess
     byOrder.set(sharedId, order);
     order.push({ normalized, raw: row.rawJson, row, sharedId });
   }
-  const trades = [...byOrder.values()].filter((order) => order.some(({ row }) => row.status === PortfolioImportRowStatus.READY)).flat();
+  const isReady = ({ row }: { row: PortfolioImportRow }) => row.status === PortfolioImportRowStatus.READY;
+  // Orders whose ids are small numbers are settled against one another, so all of the file takes part.
+  const orders = [...byOrder.values()];
+  const hasNumbers = orders.some((order) => order.some(isReady) && isSmallNumber(String(order[0]?.normalized['externalTransactionId'])));
+  const trades = (hasNumbers ? orders : orders.filter((order) => order.some(isReady))).flat();
   if (trades.length === 0) return;
   // Held until the import commits, so two imports of one order cannot both find it missing.
   await em.getConnection().execute('SELECT pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.PORTFOLIO_TRADES, session.portfolioKey.portfolioKey], 'run', em.getTransactionContext());
