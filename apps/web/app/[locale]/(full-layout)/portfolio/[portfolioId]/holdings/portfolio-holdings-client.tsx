@@ -6,7 +6,9 @@ import { useState } from "react";
 import PortfolioHoldingsEmptyState from "@/components/portfolio/PortfolioHoldingsEmptyState";
 import PortfolioHoldingsTable from "@/components/portfolio/PortfolioHoldingsTable";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
+import { ObjectHeader } from "@/components/ui/ObjectHeader";
 import { Spinner } from "@/components/ui/Spinner";
+import usePortfolio from "@/lib/api/portfolio/usePortfolio";
 import type { GetPortfolioHoldingsResponse } from "@/lib/api/portfolio/usePortfolioHoldings";
 import usePortfolioHoldings from "@/lib/api/portfolio/usePortfolioHoldings";
 import { serverSeed } from "@/lib/query/server-seed";
@@ -24,6 +26,9 @@ export default function PortfolioHoldingsClient({
 }: PortfolioHoldingsClientProps) {
   const t = useTranslations();
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
+
+  // Only names the way back; the page does not wait for it.
+  const { data: portfolioData } = usePortfolio(Number(portfolioId));
 
   const {
     data: portfoliosHoldingsData,
@@ -62,9 +67,11 @@ export default function PortfolioHoldingsClient({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-foreground text-base font-medium">
-        {t("holdings")}
-      </h1>
+      <ObjectHeader
+        backHref={`/portfolio/${portfolioId}`}
+        backLabel={portfolioData?.portfolio.name ?? t("portfolio")}
+        title={t("holdings")}
+      />
       <section className="border-border bg-card rounded-lg border">
         <PortfolioHoldingsTable
           transactions={portfoliosHoldingsData?.holdings ?? []}

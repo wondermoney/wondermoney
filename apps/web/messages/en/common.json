@@ -2103,6 +2103,7 @@
     "spent": "Spent"
   },
   "portfolio-overview": {
+    "full-table": "Full table",
     "count": "{count, plural, one {in # portfolio} other {in # portfolios}}",
     "since-invested": "since you invested",
     "gain-unknown": "The gain can't be worked out yet",

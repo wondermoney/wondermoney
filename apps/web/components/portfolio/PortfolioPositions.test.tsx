@@ -62,7 +62,14 @@ const holding = (
     unrealizedGainsPercentage: 25,
   }) as unknown as PortfolioHolding;
 
-function renderPositions(props: { error?: unknown; onRetry?: () => void } = {}) {
+function renderPositions(
+  props: {
+    error?: unknown;
+    holdings?: PortfolioHolding[];
+    onRetry?: () => void;
+    portfolioId?: number;
+  } = {},
+) {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <PortfolioPositions
@@ -114,4 +121,25 @@ test("holdings that failed to load are an error to retry, not an empty portfolio
     .setup()
     .click(screen.getByRole("button", { name: messages.retry }));
   assert.equal(onRetry.mock.calls.length, 1);
+});
+
+test("a portfolio's holdings link to the full table, which has the columns this one leaves out", () => {
+  renderPositions({ portfolioId: 7 });
+
+  assert.equal(
+    screen
+      .getByRole("link", { name: messages["portfolio-overview"]["full-table"] })
+      .getAttribute("href"),
+    "/en/portfolio/7/holdings",
+  );
+});
+
+test("the full table is one portfolio's, so the overview of all of them has no link to it", () => {
+  renderPositions();
+  assert.equal(screen.queryByRole("link"), null);
+});
+
+test("with nothing held there is no full table to open", () => {
+  renderPositions({ holdings: [], portfolioId: 7 });
+  assert.equal(screen.queryByRole("link"), null);
 });

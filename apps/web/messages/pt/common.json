@@ -2103,6 +2103,7 @@
     "spent": "Gasto"
   },
   "portfolio-overview": {
+    "full-table": "Tabela completa",
     "count": "{count, plural, one {em # portefólio} other {em # portefólios}}",
     "since-invested": "desde que investiste",
     "gain-unknown": "Ainda não é possível calcular o ganho",

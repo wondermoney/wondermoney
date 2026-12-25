@@ -64,7 +64,8 @@ interface PortfolioHoldingsTableProps {
   /**
    * The table of a portfolio's own page: what each position weighs, how it
    * moved over the period, what it has made and what it is worth. Prices and
-   * the rest are one row click away, and on the full holdings page.
+   * the rest are one row click away, and side by side on
+   * the full holdings page, which `PortfolioPositions` links to.
    */
   overview?: {
     /** Each asset's colour in the allocation bar above, by symbol. */
