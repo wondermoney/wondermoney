@@ -4,7 +4,7 @@ import { Area, CartesianChart, Line, Scatter } from 'victory-native'
 import { Text } from '@/components/ui/text'
 import { usePalette } from '@/theme/use-palette'
 
-import { ChartFrame, NO_GRID } from './chart-frame'
+import { ChartFrame, NO_GRID, plotScale } from './chart-frame'
 import { chartScale, formatAxisMonth, type ResolvedHistoryPoint } from './home-model'
 
 /**
@@ -24,7 +24,11 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
 }) {
   const palette = usePalette()
   const scale = chartScale(points.map((point) => point.value))
-  const data = points.map((point, index) => ({ x: timeAxis ? Date.parse(point.date) : index, value: point.value, ...(markedDates ? { marked: markedDates.has(point.date) ? point.value : null } : {}) }))
+  const plot = plotScale(scale)
+  const data = points.map((point, index) => {
+    const value = plot.at(point.value)
+    return { x: timeAxis ? Date.parse(point.date) : index, value, ...(markedDates ? { marked: markedDates.has(point.date) ? value : null } : {}) }
+  })
   const lastIndex = points.length - 1
   const middleIndex = Math.round(lastIndex / 2)
   const xLabels = !timeAxis && lastIndex >= 2 ? [0, middleIndex, lastIndex] : [0, lastIndex]
@@ -50,21 +54,21 @@ export function NetWorthChart({ points, currency, locale, accessibilityLabel, ti
     >
       <CartesianChart
         data={data}
-        domain={{ y: [scale.min, scale.max] }}
+        domain={{ y: plot.domain }}
         domainPadding={0}
         padding={0}
         xKey="x"
         yKeys={markedDates ? ['value', 'marked'] : ['value']}
         yAxis={NO_GRID}
       >
-        {({ points: plotted, chartBounds }) => (
+        {({ points: plotted, yScale }) => (
           <>
             <Area
               color={palette.chart1}
               curveType={timeAxis?.curve ?? 'monotoneX'}
               opacity={0.14}
               points={plotted.value}
-              y0={chartBounds.bottom}
+              y0={yScale(0)}
             />
             <Line color={palette.chart1} curveType={timeAxis?.curve ?? 'monotoneX'} points={plotted.value} strokeWidth={2} />
             {markedDates ? <Scatter color={palette.foreground} points={plotted.marked} radius={3} /> : null}

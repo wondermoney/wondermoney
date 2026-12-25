@@ -6,8 +6,8 @@ import { useAppLock } from '@/components/providers/app-lock-provider'
 import { AppLockScreen } from './app-lock-screen'
 
 /**
- * Runs inside the (app) authenticated layout, alongside OnboardingGate. Unlike that gate (which
- * redirects), this one blocks in place — a route change must not be able to bypass the lock.
+ * Runs inside the (app) authenticated layout, alongside OnboardingGate, and around the onboarding
+ * screens, which stand outside (app). Unlike OnboardingGate (which redirects), this one blocks in place — a route change must not be able to bypass the lock.
  * Renders nothing while the persisted preference is still loading, to avoid a flash of
  * unprotected content before the app even knows whether it should be locked.
  */

@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { plotScale } from '@/features/net-worth/chart-frame'
+import { chartScale } from '@/features/net-worth/home-model'
 import { initMobileI18n } from '@/lib/i18n'
 import { themeTokens } from '@/theme/tokens'
 
@@ -15,9 +17,9 @@ const palette = themeTokens.colors.light
 // own responsibility, not this feature's.
 let capturedChartData: unknown = null
 jest.mock('victory-native', () => ({
-  CartesianChart: (props: { data: unknown; children: (args: { points: { value: unknown; marked: unknown }; chartBounds: { bottom: number } }) => React.ReactNode }) => {
+  CartesianChart: (props: { data: unknown; children: (args: { points: { value: unknown; marked: unknown }; yScale: (value: number) => number }) => React.ReactNode }) => {
     capturedChartData = props.data
-    return props.children({ points: { value: [], marked: [] }, chartBounds: { bottom: 0 } })
+    return props.children({ points: { value: [], marked: [] }, yScale: () => 0 })
   },
   Area: () => null,
   Line: () => null,
@@ -78,7 +80,8 @@ describe('PortfolioPerformanceChart', () => {
       data: { points, totalReturnPercent: 10, returnEndDate: '2026-08-01', startDate: '2026-07-01', endDate: '2026-08-01', historyStatus: 'ready', flows: [] },
     })
     expect(view.getByTestId('net-worth-chart')).toBeOnTheScreen()
-    expect(capturedChartData).toEqual([{ x: Date.parse('2026-07-01'), value: 1000, marked: null }, { x: Date.parse('2026-08-01'), value: 1100, marked: null }])
+    const plot = plotScale(chartScale([1000, 1100]))
+    expect(capturedChartData).toEqual([{ x: Date.parse('2026-07-01'), value: plot.at(1000), marked: null }, { x: Date.parse('2026-08-01'), value: plot.at(1100), marked: null }])
     // The canvas says nothing to a screen reader: its container says where the value starts and ends.
     expect(view.getByTestId('net-worth-chart').props.accessibilityLabel).toBe(`Performance, ${formatDay('2026-07-01', 'en')}: €1,000.00, ${formatDay('2026-08-01', 'en')}: €1,100.00`)
     expect(view.getByText(formatDay('2026-07-01', 'en'))).toBeOnTheScreen()
@@ -102,7 +105,8 @@ describe('PortfolioPerformanceChart', () => {
     const { view, t } = await renderChart({ status: 'loaded', data: { ...ready, flows: [{ date: '2026-07-02', kind: 'deposit' as const, amount: 500 }] } })
     expect(view.getByText(t('portfolioDetail.performance.flowMarkers'))).toBeOnTheScreen()
     // The day of the deposit is marked on the line; the others are not.
-    expect((capturedChartData as { marked: number | null }[]).map((point) => point.marked)).toEqual([null, 1500])
+    const plotted = capturedChartData as { value: number; marked: number | null }[]
+    expect(plotted.map((point) => point.marked)).toEqual([null, plotted[1]!.value])
     view.unmount()
 
     const still = await renderChart({ status: 'loaded', data: { ...ready, flows: [] } })
