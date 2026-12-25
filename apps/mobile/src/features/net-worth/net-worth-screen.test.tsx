@@ -277,7 +277,8 @@ describe('NetWorthScreen (Home)', () => {
       { id: 7, name: 'Household', href: '/budgets/7/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'loaded', data: { currency: 'EUR', summary: { planned: 1000, spent: 400, left: 600, isOverspent: false, overPlanCount: 2 } } } },
       { id: 8, name: 'Holidays', href: '/budgets/8/2026/11', year: 2026, month: 11, period: { firstDay: '2026-11-01', lastDay: '2026-11-30' }, onRetry: jest.fn(), state: { status: 'error' } },
     ]
-    const { view, props } = await renderScreen({}, { month: { status: 'loaded', data: rows } })
+    // Budget months turn on UTC days, as the API's do, whatever the phone's zone.
+    const { view, props } = await renderScreen({ today: new Date('2026-11-05T12:00:00.000Z') }, { month: { status: 'loaded', data: rows } })
     expect(view.getByText('25 days of November to go')).toBeOnTheScreen()
     expect(view.getByText('left to spend')).toBeOnTheScreen()
     expect(view.getByLabelText('Household: €400.00 spent of €1,000.00 planned')).toBeOnTheScreen()

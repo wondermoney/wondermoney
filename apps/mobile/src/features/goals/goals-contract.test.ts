@@ -159,7 +159,7 @@ describe('goals contract', () => {
     const targetDate = parseGoalTargetDate('2099-02-28', new Date('2026-07-20T00:00:00.000Z'))
     expect(targetDate).toBe('2099-02-28T00:00:00.000Z')
     expect(parseGoalTargetDate('2099-02-30', new Date('2026-07-20T00:00:00.000Z'))).toBeNull()
-    expect(parseGoalTargetDate('2026-07-20', new Date('2026-07-20T00:00:00.000Z'))).toBeNull()
+    expect(parseGoalTargetDate('2026-07-20', new Date(2026, 6, 20))).toBeNull()
     const body = goalCreateWriteSchema.parse({ name: '  Home  ', targetAmount: 1.2345, targetDate })
     expect(body).toEqual({ name: 'Home', targetAmount: 1.2345, targetDate: '2099-02-28T00:00:00.000Z' })
     expect(body).not.toHaveProperty('currencyId')

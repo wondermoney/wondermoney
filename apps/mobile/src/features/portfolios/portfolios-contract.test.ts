@@ -363,7 +363,7 @@ describe('portfolio endpoint contracts', () => {
   })
 
   describe('freezePortfolioTransactionEdit', () => {
-    const now = new Date('2026-08-11T12:00:00.000Z')
+    const now = new Date(2026, 7, 11, 12)
 
     it('includes only the fields that were actually touched', () => {
       expect(freezePortfolioTransactionEdit({ quantity: ' 3.5 ' }, now)).toEqual({ quantity: '3.5' })
@@ -436,7 +436,7 @@ describe('portfolio endpoint contracts', () => {
   })
 
   describe('freezePortfolioTransactionCreate', () => {
-    const now = new Date('2026-08-11T12:00:00.000Z')
+    const now = new Date(2026, 7, 11, 12)
     const draft = {
       assetSymbol: 'AAPL', financialTransactionTypeId: 3, notes: '', quantity: '10', settlementCurrencyId: 2, transactionDate: '2026-08-01', unitPrice: '150.25',
     }
