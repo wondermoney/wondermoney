@@ -71,6 +71,17 @@ test.each([
   if (currency === "JPY") assert.ok(!/\d\.\d/u.test(text), text);
 });
 
+test("a currency of small units gets believable examples", () => {
+  for (const [currency, rent] of [
+    ["KRW", "₩1,200,000"],
+    ["ISK", "120,000"],
+    ["IDR", "12,000,000.00"],
+  ]) {
+    keeps(currency);
+    assert.ok(textOf(budgets).includes(rent), currency);
+  }
+});
+
 test("the locale still places the symbol", () => {
   keeps("USD");
   assert.ok(textOf(budgets, "pt").includes("85,00 US$"));

@@ -10,14 +10,17 @@ import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
  * multiplied by to look like money in another currency: 1,200 is a month's rent
  * in euros or dollars and a sandwich in yen. A power of ten near the exchange
  * rate, never a conversion, so the examples stay round and need no rate.
- * Currencies worth between a tenth of a euro and a few euros need none.
+ * A currency that isn't listed shows the examples at their size in euros.
  */
 const SAMPLE_SCALE: Readonly<Record<string, number>> = {
   AOA: 1000,
   DKK: 10,
   HNL: 10,
   HUF: 100,
+  IDR: 10000,
+  ISK: 100,
   JPY: 100,
+  KRW: 1000,
   MNT: 1000,
   NOK: 10,
   SEK: 10,

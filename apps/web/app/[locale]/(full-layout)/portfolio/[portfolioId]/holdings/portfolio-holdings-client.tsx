@@ -45,13 +45,22 @@ export default function PortfolioHoldingsClient({
     );
   }
 
+  const header = (
+    <ObjectHeader
+      backHref={`/portfolio/${portfolioId}`}
+      backLabel={portfolioData?.portfolio.name ?? t("portfolio")}
+      title={t("holdings")}
+    />
+  );
+
   const noHoldings =
     !portfoliosHoldingsData?.holdings ||
     portfoliosHoldingsData.holdings.length === 0;
 
   if (noHoldings) {
     return (
-      <>
+      <div className="flex flex-col gap-6">
+        {header}
         <PortfolioHoldingsEmptyState
           onCreatePortfolio={() => setIsAddTransactionOpen(true)}
         />
@@ -61,17 +70,13 @@ export default function PortfolioHoldingsClient({
           defaultPortfolioId={portfolioId}
           trigger={<span />}
         />
-      </>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <ObjectHeader
-        backHref={`/portfolio/${portfolioId}`}
-        backLabel={portfolioData?.portfolio.name ?? t("portfolio")}
-        title={t("holdings")}
-      />
+      {header}
       <PortfolioHoldingsTable
         transactions={portfoliosHoldingsData?.holdings ?? []}
         portfolioId={portfolioId}

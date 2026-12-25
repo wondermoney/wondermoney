@@ -69,15 +69,10 @@ const PortfolioHoldingsEmptyState: React.FC<
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-foreground text-xl font-semibold tracking-tight">
-          {t("holdings")}
-        </h1>
-        <p className="text-muted-foreground mt-0.5 text-sm">
-          {t("portfolio-holdings-empty-description")}
-        </p>
-      </div>
+      {/* The page above it carries the title. */}
+      <p className="text-muted-foreground text-sm">
+        {t("portfolio-holdings-empty-description")}
+      </p>
 
       {/* Preview */}
       <div className="border-border bg-card rounded-lg border">
@@ -92,10 +87,10 @@ const PortfolioHoldingsEmptyState: React.FC<
           <div className="border-border bg-muted/40 grid grid-cols-5 gap-1 border-b px-4 py-2.5">
             {[
               t("type"),
-              t("ticker"),
-              t("allocation"),
+              t("portfolio-overview.asset"),
+              t("weight"),
               t("quantity"),
-              t("current-value"),
+              t("value"),
             ].map((h, i) => (
               <Text
                 key={i}

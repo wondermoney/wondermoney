@@ -9,6 +9,7 @@ import { afterEach, test, vi } from "vitest";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
 import messages from "../../messages/en/common.json";
+import PortfolioHoldingsTable from "./PortfolioHoldingsTable";
 import PortfolioPositions from "./PortfolioPositions";
 
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -142,4 +143,21 @@ test("the full table is one portfolio's, so the overview of all of them has no l
 test("with nothing held there is no full table to open", () => {
   renderPositions({ holdings: [], portfolioId: 7 });
   assert.equal(screen.queryByRole("link"), null);
+});
+
+test("the section and the full table name the same figures alike, and sign a gain", () => {
+  const headings = () =>
+    screen.getAllByRole("columnheader").map((head) => head.textContent);
+  renderPositions({ portfolioId: 7 });
+  const section = headings().filter((name) => !name?.startsWith("Price, "));
+  cleanup();
+
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <PortfolioHoldingsTable transactions={[holding("BIG", 2, 800)]} />
+    </NextIntlClientProvider>,
+  );
+  const full = headings();
+  for (const name of section) assert.ok(full.includes(name), `${name} in ${full.join()}`);
+  assert.ok(screen.getAllByRole("row")[1].textContent?.includes("+€50.00"));
 });

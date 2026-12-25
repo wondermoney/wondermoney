@@ -10,11 +10,12 @@ import enCommon from "../../../../../../messages/en/common.json";
 import PortfolioHoldingsClient from "./portfolio-holdings-client";
 
 const h = vi.hoisted(() => ({
+  holdings: [{}] as unknown[],
   portfolio: undefined as { portfolio: { name: string } } | undefined,
 }));
 
 vi.mock("@/lib/api/portfolio/usePortfolioHoldings", () => ({
-  default: () => ({ data: { holdings: [{}] }, isLoading: false }),
+  default: () => ({ data: { holdings: h.holdings }, isLoading: false }),
 }));
 vi.mock("@/lib/api/portfolio/usePortfolio", () => ({
   default: () => ({ data: h.portfolio }),
@@ -22,11 +23,17 @@ vi.mock("@/lib/api/portfolio/usePortfolio", () => ({
 vi.mock("@/components/portfolio/PortfolioHoldingsTable", () => ({
   default: () => null,
 }));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: undefined, isPending: true }),
+}));
 vi.mock("@/components/portfolio/PortfolioTransactionAddModal", () => ({
   default: () => null,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  h.holdings = [{}];
+});
 
 function renderPage() {
   render(
@@ -58,4 +65,16 @@ test("until the portfolio's name is known the link still leads back", () => {
     screen.getByRole("link", { name: enCommon.portfolio }).getAttribute("href"),
     "/en/portfolio/7",
   );
+});
+
+test("with nothing held the way back is there too, under one page title", () => {
+  h.holdings = [];
+  h.portfolio = { portfolio: { name: "Retirement" } };
+  renderPage();
+
+  assert.equal(
+    screen.getByRole("link", { name: "Retirement" }).getAttribute("href"),
+    "/en/portfolio/7",
+  );
+  assert.equal(screen.getAllByRole("heading", { level: 1 }).length, 1);
 });

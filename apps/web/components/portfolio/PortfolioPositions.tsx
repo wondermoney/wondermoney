@@ -28,7 +28,7 @@ const MOVERS_LIMIT = 100;
  * made and what they are worth. By asset, each row carries its colour in the
  * bar; by sector or type, the bar names its own parts. One portfolio's section
  * links to its full table, which adds each position's type, average and current
- * price and realized gain, side by side and sortable.
+ * price and realized gain, side by side.
  */
 export default function PortfolioPositions({
   portfolioId,
