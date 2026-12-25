@@ -9,7 +9,7 @@ import { resolveStorageConfig } from '@service/storage/s3';
 import logger from '@utils/logger';
 
 /**
- * The daily activation nudge run (`sendActivationNudges`). It sends nothing with no email provider
+ * One activation nudge run (`sendActivationNudges`). It sends nothing with no email provider
  * configured: a reminder written to the API log is not one, and the accounts are left for a run
  * that can send. A run that stopped at a provider or setup problem fails the job, so pg-boss
  * retries it.

@@ -433,6 +433,19 @@ describe('manual setup escape', () => {
     expect(viewer.view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
   })
 
+  it('offers a statement import only when the server takes files, and never to a viewer', async () => {
+    const onChooseImport = jest.fn()
+    const { view } = await setup({ initialStep: 'create_application', onChooseManual: jest.fn(), onChooseImport })
+    await press(view, 'Import a statement instead')
+    expect(onChooseImport).toHaveBeenCalledTimes(1)
+    await view.unmount()
+    const noFiles = await setup({ onChooseManual: jest.fn() })
+    expect(noFiles.view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
+    await noFiles.view.unmount()
+    const viewer = await setup({ gate: 'read-only', onChooseManual: jest.fn(), onChooseImport })
+    expect(viewer.view.queryByRole('button', { name: 'Import a statement instead' })).not.toBeOnTheScreen()
+  })
+
   it('waits for a credential mutation before allowing navigation away', async () => {
     const { view } = await setup({ activating: true, onChooseManual: jest.fn() })
     expect(view.getByRole('button', { name: 'Add an account manually instead' })).toBeDisabled()

@@ -5,13 +5,13 @@ import type { EmailDate, TransactionalEmailLanguage } from "../types";
 
 /**
  * The activation nudge for someone whose Enable Banking key waits for activation: the one
- * reminder, two days after sign-up, to an account that has not added a financial account yet and
+ * reminder, about an hour after sign-up, to an account that has not added a financial account yet and
  * generated a bank key it has not activated.
  */
 export interface BankKeyWaitingNudgeEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
-  /** Absolute link for the button: the web app's bank key setup, at its activate step. */
+  /** Absolute link for the button: the web app's bank key setup, where they left off. */
   ctaUrl: string;
   firstName?: string;
   /** When the waiting key lapses unless it is activated (a `Date` or an ISO string). */
@@ -55,7 +55,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "One step at Enable Banking, then your bank connects.",
     heading: "Finish connecting your bank",
     intro: "You created an Enable Banking key to connect your bank, and it's waiting for activation. Two steps are left:",
-    activate: { label: "Activate the application", detail: "In Enable Banking's Control Panel, choose \"Activate by linking accounts\" and link one of your own bank accounts." },
+    activate: { label: "Activate the application", detail: "If you haven't created it yet, the setup has every value to copy. Then, in Enable Banking's Control Panel, choose \"Activate by linking accounts\" and link one of your own bank accounts." },
     paste: (brand) => ({ label: "Paste the application ID", detail: `Back in ${brand}; then you choose your bank.` }),
     lapses: (date) => `The key waits until ${date}. After that, you start again with a new certificate.`,
     computer: "It's easiest on a computer, with Enable Banking and the setup side by side.",
@@ -70,7 +70,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Um passo na Enable Banking e o teu banco fica ligado.",
     heading: "Termina a ligação ao teu banco",
     intro: "Criaste uma chave da Enable Banking para ligar o teu banco, e ela está à espera de ativação. Faltam dois passos:",
-    activate: { label: "Ativa a aplicação", detail: "No Painel de Controlo da Enable Banking, escolhe \"Activate by linking accounts\" e liga uma das tuas contas bancárias." },
+    activate: { label: "Ativa a aplicação", detail: "Se ainda não a criaste, a configuração tem todos os valores para copiar. Depois, no Painel de Controlo da Enable Banking, escolhe \"Activate by linking accounts\" e liga uma das tuas contas bancárias." },
     paste: (brand) => ({ label: "Cola o ID da aplicação", detail: `De volta ao ${brand}; depois escolhes o teu banco.` }),
     lapses: (date) => `A chave espera até ${date}. Depois disso, recomeças com um novo certificado.`,
     computer: "É mais fácil num computador, com a Enable Banking e a configuração lado a lado.",
@@ -85,7 +85,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Un paso en Enable Banking y tu banco queda conectado.",
     heading: "Termina de conectar tu banco",
     intro: "Creaste una clave de Enable Banking para conectar tu banco, y está esperando la activación. Faltan dos pasos:",
-    activate: { label: "Activa la aplicación", detail: "En el Panel de Control de Enable Banking, elige \"Activate by linking accounts\" y vincula una de tus cuentas bancarias." },
+    activate: { label: "Activa la aplicación", detail: "Si todavía no la has creado, la configuración tiene todos los valores para copiar. Después, en el Panel de Control de Enable Banking, elige \"Activate by linking accounts\" y vincula una de tus cuentas bancarias." },
     paste: (brand) => ({ label: "Pega el ID de la aplicación", detail: `De vuelta en ${brand}; después eliges tu banco.` }),
     lapses: (date) => `La clave espera hasta el ${date}. Después, empiezas de nuevo con un certificado nuevo.`,
     computer: "Es más fácil en un ordenador, con Enable Banking y la configuración una al lado de la otra.",
@@ -100,7 +100,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     preheader: "Un passaggio su Enable Banking e la tua banca è collegata.",
     heading: "Completa il collegamento della tua banca",
     intro: "Hai creato una chiave Enable Banking per collegare la tua banca, ed è in attesa di attivazione. Mancano due passaggi:",
-    activate: { label: "Attiva l'applicazione", detail: "Nel pannello di controllo di Enable Banking, scegli \"Activate by linking accounts\" e collega uno dei tuoi conti bancari." },
+    activate: { label: "Attiva l'applicazione", detail: "Se non l'hai ancora creata, la configurazione ha tutti i valori da copiare. Poi, nel pannello di controllo di Enable Banking, scegli \"Activate by linking accounts\" e collega uno dei tuoi conti bancari." },
     paste: (brand) => ({ label: "Incolla l'ID dell'applicazione", detail: `Di nuovo su ${brand}; poi scegli la tua banca.` }),
     lapses: (date) => `La chiave resta in attesa fino al ${date}. Dopo, ricominci con un nuovo certificato.`,
     computer: "È più semplice da un computer, con Enable Banking e la configurazione affiancati.",
@@ -118,7 +118,7 @@ export const getBankKeyWaitingNudgePreheader = (props: Pick<BankKeyWaitingNudgeE
 /**
  * The activation nudge's variant for a waiting Enable Banking key, sent instead of the
  * first-account one: what is left to do (activate the application at Enable Banking, paste its ID),
- * the day the key lapses, and one button to the web setup's activate step. Notification mail (tips
+ * the day the key lapses, and one button to the web setup, where they left off. Notification mail (tips
  * to get started): its unsubscribe turns off that kind only. The sentence inviting a reply appears
  * only when the server has an inbox that reads replies (`replyEnabled`).
  */

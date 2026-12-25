@@ -138,6 +138,26 @@ test("a link with ?bankKeyStep=activate opens the setup at that step, once, and 
   assert.equal(h.wizard?.requestedStep, null);
 });
 
+test("the nudge's ?bankKeyStep=resume opens the setup where the person left off", () => {
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  h.search = "bankKeyStep=resume";
+  renderCard();
+
+  screen.getByTestId("setup-wizard");
+  assert.equal(h.wizard?.requestedStep, null);
+});
+
+test("the setup stays mounted after closing without a waiting key, so it can hand over to another way in", () => {
+  h.credential = { data: null as never, isSuccess: true };
+  h.search = "bankKeyStep=resume";
+  renderCard();
+  const opened = h.wizard;
+  h.wizard = null;
+  act(() => opened!.onOpenChange(false));
+
+  assert.ok(h.wizard);
+});
+
 test("the link waits for the key to be known, and does nothing once the key is active", () => {
   h.search = "bankKeyStep=activate";
   h.credential = { data: undefined, isSuccess: false };

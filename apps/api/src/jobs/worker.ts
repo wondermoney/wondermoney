@@ -25,7 +25,6 @@ import { ACCOUNT_SHARE_NOTICE_QUEUE, ensureAccountShareNoticeQueue } from '@app/
 import {
   ACTIVATION_NUDGE_CRON,
   ACTIVATION_NUDGE_QUEUE,
-  ACTIVATION_NUDGE_TIME_ZONE,
   ensureActivationNudgeQueue,
   scheduleActivationNudgeJob,
   unscheduleActivationNudgeJob,
@@ -894,7 +893,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     if (schedulerEnabled()) {
       await boss.work(ACTIVATION_NUDGE_QUEUE, workCronJobs<Job<unknown>>(
         ACTIVATION_NUDGE_QUEUE,
-        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: ACTIVATION_NUDGE_QUEUE, schedule: ACTIVATION_NUDGE_CRON, timezone: ACTIVATION_NUDGE_TIME_ZONE },
+        { checkinMarginMinutes: 30, maxRuntimeMinutes: 30, monitorSlug: ACTIVATION_NUDGE_QUEUE, schedule: ACTIVATION_NUDGE_CRON },
         async () => {
           const { handleActivationNudgeJob } = await import('@app/jobs/activation-nudge.worker');
           await runInRequestContext(() => handleActivationNudgeJob({ logger: log }));

@@ -22,8 +22,8 @@ import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 /**
  * The query parameter that opens the Enable Banking setup at a step: the activation nudge's link
- * (`?bankKeyStep=activate`) and the mobile app's "Finish on a computer" use it. Its values are the
- * setup's step ids.
+ * (`?bankKeyStep=resume`: no step of its own, so where they left off) and the mobile app's
+ * "Finish on a computer" use it. Its other values are the setup's step ids.
  */
 export const BANK_KEY_STEP_PARAM = "bankKeyStep";
 
@@ -67,6 +67,8 @@ export function BankKeyWaitingCard() {
   const waiting =
     isSuccess && isBankKeyWaiting(credential) && credentialRequired && !viewer;
   const [wizardOpen, setWizardOpen] = useState(false);
+  // Once opened, the setup stays mounted: closing it can hand over to the manual form or the import.
+  const [wizardUsed, setWizardUsed] = useState(false);
   const [bankListOpen, setBankListOpen] = useState(false);
   const [requestedStep, setRequestedStep] =
     useState<EnableBankingSetupStep | null>(null);
@@ -78,6 +80,7 @@ export function BankKeyWaitingCard() {
     if (credential?.status !== "active") {
       setRequestedStep(parseSetupStep(linkStep));
       setWizardOpen(true);
+      setWizardUsed(true);
     }
   }
   useEffect(() => {
@@ -87,7 +90,7 @@ export function BankKeyWaitingCard() {
     window.history.replaceState(window.history.state, "", url);
   }, [linkHandled]);
 
-  if (!waiting && !wizardOpen && !bankListOpen) return null;
+  if (!waiting && !wizardUsed) return null;
 
   const expiresAt = credential?.pending?.expiresAt;
 
@@ -114,7 +117,10 @@ export function BankKeyWaitingCard() {
               size="sm"
               variant="outline"
               className="self-start sm:self-center"
-              onClick={() => setWizardOpen(true)}
+              onClick={() => {
+                setWizardOpen(true);
+                setWizardUsed(true);
+              }}
             >
               {t("continue")}
             </Button>

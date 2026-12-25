@@ -163,6 +163,7 @@ export function NoAccountsCard() {
           setWizardOpen(false);
           setManualOpen(true);
         }}
+        onChooseImport={() => setImportOpen(true)}
       />
       <AccountAddOfflineModal
         isOpen={manualOpen}

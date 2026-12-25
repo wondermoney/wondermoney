@@ -4261,7 +4261,7 @@
     },
     "growth": {
       "title": "Tips to get started",
-      "description": "Get one email a couple of days after you sign up, if you haven't added an account yet, with the ways to add your first one.",
+      "description": "Get one email about an hour after you sign up, if you haven't added an account yet, with the ways to add your first one.",
       "detail": "Sent once, never again."
     },
     "marketingOptOut": {
@@ -4750,6 +4750,10 @@
         "createReturn": "Create the application in Enable Banking, then return here and continue to activation. Keep this setup open to copy the values and certificate.",
         "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
         "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
+      },
+      "import": {
+        "action": "Import a statement instead",
+        "hint": "No bank key needed: upload a file exported from your bank. You can connect a bank later."
       },
       "manual": {
         "action": "Add an account manually instead",

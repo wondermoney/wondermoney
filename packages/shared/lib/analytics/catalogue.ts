@@ -438,7 +438,7 @@ export const ANALYTICS_EVENTS = {
   },
   activation_email_sent: {
     description:
-      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
+      'The one activation nudge was sent: an email, about an hour after sign-up (two days, before the release that moved it), to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
     surfaces: ['server'],
     tier: 'service',
     question: 'activation',
@@ -452,7 +452,7 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ['first_account', 'bank_key_waiting', 'first_transactions'],
         description:
-          'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup\'s activate step; `first_transactions`, the ways to add the first transactions to an account added by hand, when every account of the household was added by hand and none holds a transaction.',
+          'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup; `first_transactions`, the ways to add the first transactions to an account added by hand, when every account of the household was added by hand and none holds a transaction.',
       },
     },
   },

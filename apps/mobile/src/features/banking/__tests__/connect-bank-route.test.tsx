@@ -27,6 +27,8 @@ let mockStartPending = false
 let mockStartVariables: { bankId: string; reconnectConnectionId: null | number } | undefined
 let mockSearchParams: { onboarding?: string; entry?: string } = {}
 const mockCompleteOnboarding = jest.fn()
+let mockFileStorage = true
+let mockHasWritableAccount = false
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
@@ -47,11 +49,13 @@ jest.mock('../use-start-bank-connection', () => ({
   useStartBankConnection: () => ({ isPending: mockStartPending, variables: mockStartVariables, mutate: mockMutate }),
   classifyStartBankConnectionFailure: (error: unknown) => (error as { code?: string } | null)?.code ?? 'general',
 }))
+jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => mockFileStorage }))
+jest.mock('@/features/onboarding/use-has-writable-account', () => ({ useHasWritableAccount: () => mockHasWritableAccount }))
 jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
 }))
 jest.mock('../enable-banking-setup-route', () => ({
-  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; returnHref: string; onChooseManual: () => void; onStepShown: (step: string | null) => void; onActivated: () => void }) => {
+  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; returnHref: string; onChooseManual: () => void; onChooseImport?: () => void; onStepShown: (step: string | null) => void; onActivated: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
@@ -63,6 +67,7 @@ jest.mock('../enable-banking-setup-route', () => ({
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Step activate shown" onPress={() => props.onStepShown('activate')}><Native.Text>-</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Activated" onPress={props.onActivated}><Native.Text>Activated</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Add manually" onPress={props.onChooseManual}><Native.Text>Add manually</Native.Text></Native.Pressable>
+        {props.onChooseImport ? <Native.Pressable accessibilityRole="button" accessibilityLabel="Import instead" onPress={props.onChooseImport}><Native.Text>Import instead</Native.Text></Native.Pressable> : null}
       </>
     )
   },
@@ -107,6 +112,7 @@ describe('ConnectBankRoute', () => {
     mockStartPending = false; mockStartVariables = undefined
     mockCredential = { status: 'ready' }; mockInstitutionsOptions.length = 0
     mockSearchParams = {}; mockCompleteOnboarding.mockReset()
+    mockFileStorage = true; mockHasWritableAccount = false; mockReplace.mockClear()
     captured.mockClear()
   })
 
@@ -171,6 +177,28 @@ describe('ConnectBankRoute', () => {
     expect(mockCompleteOnboarding).not.toHaveBeenCalled()
     expect(mockMutate).not.toHaveBeenCalled()
     expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{}, false, '/accounts/create?then=import', false],
+    [{}, true, '/accounts/transactions/import', false],
+    [{ onboarding: '3' }, false, '/onboarding/create-account?version=3&then=import&from=account', false],
+    [{ onboarding: '3' }, true, '/accounts/transactions/import', true],
+  ])('opens a statement import from setup with entry %j and a writable account: %s', async (params, hasAccount, destination, completes) => {
+    mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+    mockSearchParams = params
+    mockHasWritableAccount = hasAccount
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Import instead' })) })
+    expect(mockReplace).toHaveBeenCalledWith(destination)
+    expect(mockCompleteOnboarding).toHaveBeenCalledTimes(completes ? 1 : 0)
+  })
+
+  it('offers no import when the server takes no files', async () => {
+    mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+    mockFileStorage = false
+    const view = await render(<ConnectBankRoute />)
+    expect(view.queryByRole('button', { name: 'Import instead' })).not.toBeOnTheScreen()
   })
 
   it('hands the setup the picker as it was opened, to come back to after signing in again', async () => {
