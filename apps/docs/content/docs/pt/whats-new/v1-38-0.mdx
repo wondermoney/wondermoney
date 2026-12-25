@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.38.0
+description: Um novo aspeto na web e na aplicação móvel, empréstimos que podes reabrir e saldos certos nas compras noutra moeda.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.38.0)
+
+## Atualizar
+
+**Faz primeiro uma cópia de segurança da base de dados.** Há quatro migrações, aplicadas quando a API arranca. Três acrescentam uma coluna vazia e uma passa os rendimentos dos orçamentos para quatro casas decimais, sem alterar nenhum valor. Não há definições novas.
+
+Alguns valores podem mudar depois da atualização:
+
+- **As compras noutra moeda** mantêm o efeito que tinham no saldo até as editares ou recalculares a conta. A partir daí contam pelo valor convertido, ou aparecem como "Não convertido" quando não há taxa de câmbio para esse dia.
+- **O histórico do património líquido** mostra meses incompletos que antes faltavam.
+- **Os pagamentos recorrentes** pagos por uma cobrança oculta passam de em atraso a pagos.
+
+O formato da exportação de dados é agora o 1.23. Os ficheiros de versões anteriores continuam a poder ser restaurados.
+
+## Novo
+
+- **Um novo aspeto.** O início, as contas, a carteira, os orçamentos, os empréstimos, os bens, os objetivos, os pagamentos recorrentes, os grupos, as transações e os relatórios abrem no seu valor principal, com o que o explica ao lado ou por baixo.
+- **O fluxo de caixa numa só linha.** O início mostra a última semana, as próximas quatro e o que ainda falta pagar.
+- **Reabre um empréstimo** que foi fechado ou liquidado.
+- **Certificados de Aforro:** ao resgatar um certificado fica registado o valor que recebeste, para que o ganho esteja certo.
+
+## Melhorias
+
+- **Património líquido:** os gráficos e relatórios mostram os meses em que algo não tinha valor, assinalados como incompletos, em vez de os deixarem de fora.
+- **As casas decimais** seguem a moeda: nenhuma para o iene, três para os dinares. Os preços das posições mantêm as casas decimais da cotação do mercado.
+- **Empréstimos privados:** os outros membros do agregado veem "Reembolso de empréstimo" em vez do nome do empréstimo.
+
+## Correções
+
+- **Compras noutra moeda:** alteram o saldo da conta pelo valor convertido. Sem taxa de câmbio, a aplicação pergunta quanto foi cobrado na conta.
+- **Transações:** editar o valor de uma despesa já não a transforma em rendimento, e as transações contam no dia que escolheste em fusos horários longe de UTC.
+- **Importações e sincronização bancária:** pagamentos pendentes iguais, linhas mais antigas e mais ficheiros OFX mantêm o saldo certo, e uma sincronização já não deixa um empréstimo abaixo de zero.
+- **Pagamentos recorrentes e objetivos:** uma cobrança oculta salda o pagamento recorrente a que pertence, um pagamento retomado fica com a próxima data certa, e apagar um pagamento devolve o dinheiro que um objetivo gastou nele.
+- **Carteira:** as importações recusam operações com data futura, e o gráfico de comparação conta o teu retorno desde a compra.
+- **Email mensal:** uma casa ou um empréstimo acrescentado nesse mês já não conta como variação do património líquido.
+- **Assistente:** já não falha quando lê dados enquanto prepara uma alteração.
+
+## Aplicação móvel
+
+Estas alterações chegam com a versão 1.0.23 para iOS e Android. As ligações que abrem a aplicação vão dar à página certa, os gráficos correspondem à escala ao lado, e no Android o teclado já não tapa o campo que estás a editar.
+
+## Agradecimentos
+
+- @nip10

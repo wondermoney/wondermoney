@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.38.0
+description: Un nuevo diseño en la web y en el móvil, préstamos que puedes reabrir y saldos correctos en las compras en otra moneda.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.38.0)
+
+## Actualizar
+
+**Haz primero una copia de seguridad de la base de datos.** Hay cuatro migraciones, que se aplican cuando arranca la API. Tres añaden una columna vacía y una pasa los ingresos de los presupuestos a cuatro decimales, sin cambiar ningún valor. No hay ajustes nuevos.
+
+Algunas cifras pueden cambiar después de actualizar:
+
+- **Las compras en otra moneda** mantienen su efecto en el saldo hasta que las edites o recalcules la cuenta. A partir de ahí cuentan por el importe convertido, o aparecen como "Sin convertir" cuando no hay tipo de cambio para ese día.
+- **El historial del patrimonio neto** muestra meses incompletos que antes faltaban.
+- **Los pagos recurrentes** pagados por un cargo oculto pasan de vencidos a pagados.
+
+El formato de la exportación de datos es ahora el 1.23. Los archivos de versiones anteriores se pueden seguir restaurando.
+
+## Nuevo
+
+- **Un nuevo diseño.** El inicio, las cuentas, la cartera, los presupuestos, los préstamos, los bienes, los objetivos, los pagos recurrentes, los grupos, las transacciones y los informes se abren con su cifra principal, y lo que la explica al lado o debajo.
+- **El flujo de caja en una sola línea.** El inicio muestra la última semana, las cuatro siguientes y lo que queda por pagar.
+- **Reabre un préstamo** que se cerró o se liquidó.
+- **Certificados de ahorro:** al rescatar un certificado se registra el importe que recibiste, para que la ganancia sea correcta.
+
+## Mejoras
+
+- **Patrimonio neto:** los gráficos e informes muestran los meses en los que algo no tenía valor, señalados como incompletos, en lugar de omitirlos.
+- **Los decimales** siguen la moneda: ninguno para el yen, tres para los dinares. Los precios de las posiciones mantienen los decimales de la cotización del mercado.
+- **Préstamos privados:** los demás miembros del hogar ven "Pago de préstamo" en lugar del nombre del préstamo.
+
+## Correcciones
+
+- **Compras en otra moneda:** cambian el saldo de la cuenta por el importe convertido. Sin tipo de cambio, la aplicación pregunta cuánto se cobró en la cuenta.
+- **Transacciones:** editar el importe de un gasto ya no lo convierte en ingreso, y las transacciones cuentan en el día que elegiste en zonas horarias alejadas de UTC.
+- **Importaciones y sincronización bancaria:** los pagos pendientes idénticos, las filas más antiguas y más archivos OFX mantienen el saldo correcto, y una sincronización ya no deja un préstamo por debajo de cero.
+- **Pagos recurrentes y objetivos:** un cargo oculto salda el pago recurrente al que pertenece, un pago reanudado recibe la próxima fecha correcta, y borrar un pago devuelve el dinero que un objetivo gastó en él.
+- **Cartera:** las importaciones rechazan operaciones con fecha futura, y el gráfico de comparación cuenta tu rentabilidad desde la compra.
+- **Correo mensual:** una casa o un préstamo añadido ese mes ya no cuenta como cambio del patrimonio neto.
+- **Asistente:** ya no falla cuando lee datos mientras prepara un cambio.
+
+## Aplicación móvil
+
+Estos cambios llegan con la versión 1.0.23 para iOS y Android. Los enlaces que abren la aplicación llevan a su página, los gráficos coinciden con la escala de al lado, y en Android el teclado ya no tapa el campo que estás editando.
+
+## Agradecimientos
+
+- @nip10
