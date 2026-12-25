@@ -67,8 +67,9 @@ const SHARE_SCALE = 4;
 
 /**
  * Split `total` in proportion to `weights`. Every part but one is rounded half away from zero to
- * `scale` decimals; the part with the largest absolute weight (the first, on a tie) takes the
- * remainder, so the parts sum to `total` exactly.
+ * the money columns' 4 decimals; the part with the largest absolute weight (the first, on a tie) takes the
+ * remainder, so the parts sum to `total` exactly. For converted amounts, as {@link categoryLinesSql}
+ * does it; amounts that are stored are shared by `shareInSmallestAmounts`.
  */
 export interface CategoryLine {
   /** In the currency of the amount handed in; null when that amount is null (not converted). */
@@ -80,14 +81,14 @@ export interface CategoryLine {
   transactionSplitKey: null | number;
 }
 
-export function allocateProRata(total: Big | number | string, weights: (Big | number | string)[], scale: number = SHARE_SCALE): number[] {
+export function allocateProRata(total: Big | number | string, weights: (Big | number | string)[]): number[] {
   const amounts = weights.map((weight) => big(weight));
   const weightTotal = amounts.reduce((sum, weight) => sum.plus(weight), new Big(0));
   const target = big(total);
   if (amounts.length === 0) return [];
   if (weightTotal.eq(0)) throw new RangeError('Cannot share an amount out by weights that sum to zero');
 
-  const shares = amounts.map((weight) => target.times(weight).div(weightTotal).round(scale, Big.roundHalfUp));
+  const shares = amounts.map((weight) => target.times(weight).div(weightTotal).round(SHARE_SCALE, Big.roundHalfUp));
   let largest = 0;
   amounts.forEach((weight, index) => {
     if (weight.abs().gt(amounts[largest]!.abs())) largest = index;

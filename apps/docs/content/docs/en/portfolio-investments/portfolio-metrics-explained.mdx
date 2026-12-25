@@ -117,7 +117,7 @@ The profit or loss locked in when you sell or otherwise close a position. For ea
 
 ### Where it appears
 - The portfolio summary, as a total for the portfolio or for all portfolios.
-- The **Realized** column of the holdings table: everything that holding has realized so far.
+- **Realized gain** in a holding's details, in the mobile app: everything that holding has realized so far.
 - The **Realized gains** section, which lists every sale with its date, quantity, proceeds, cost basis, realized gain and the date of the oldest purchase it sold from (held since). Filter it by year and download the list shown as a CSV file.
 - **Closed positions**: assets you have sold in full, with their lifetime result, so they stay visible after they leave the holdings.
 
@@ -131,7 +131,7 @@ Buy 10 units at 100 with a fee of 10, then sell 4 at 150 with a fee of 2. Under 
 Sells, partial sells, fees, splits, transaction corrections and a change of cost basis method.
 
 ### Currency
-Amounts are shown in your currency. A sale's proceeds are converted at the exchange rate of the day of the sale, and the cost it relieved at the rate of each purchase's day, so the gain includes the exchange-rate move while you held. The realized gains section, the holdings table and the portfolio summary all use this. A sale with no rate for its day, or that sold from a purchase with none, is listed in its own currency and left out of the totals, with a note saying so.
+Amounts are shown in your currency. A sale's proceeds are converted at the exchange rate of the day of the sale, and the cost it relieved at the rate of each purchase's day, so the gain includes the exchange-rate move while you held. The realized gains section, a holding's details and the portfolio summary all use this. A sale with no rate for its day, or that sold from a purchase with none, is listed in its own currency and left out of the totals, with a note saying so.
 
 ### Common misunderstanding
 Realized gain or loss is separate from unrealized gain or loss. WonderMoney reports what each sale made under your portfolio's cost basis method; it does not apply country-specific tax rules such as wash-sale rules, and it is not a tax form.
@@ -162,7 +162,7 @@ Two returns for the selected period answer two different questions.
 - **Money-weighted return** says how your money did. It is the rate at which the value at the start of the period, every buy, sale and dividend in it, and the value at the end balance out: the same calculation as a spreadsheet's `XIRR`. Money that stayed invested longer weighs more.
 
 ### Where it appears
-The portfolio summary, for one portfolio or for all of them together, for every period you can pick; the portfolio performance report and its CSV download; and, for the time-weighted return, the Benchmark Comparison chart, day by day.
+**Return and risk** on the Portfolios page and **Return** on each portfolio's page, for every period you can pick: **Your money returned** is the money-weighted return and **Your investments returned** the time-weighted one. Also the portfolio performance report and its CSV download; and, for the time-weighted return, the Benchmark Comparison chart, day by day.
 
 ### How to read it
 - When the two are close, the timing of your deposits and withdrawals made little difference.
@@ -187,26 +187,25 @@ Price moves, dividends, fees, currency effects and the selected period. A buy or
 ### Common misunderstanding
 Neither figure is the gain over cost basis. Compare a benchmark with the time-weighted return, because a benchmark has no deposits or withdrawals either.
 
-## Advanced metrics
+## Return and risk
 
 ### What it means
-Five figures that describe the return and the risk of your portfolios taken together: **Annual yield**, **Volatility**, **Sharpe Ratio**, **Max Drawdown** and **Risk level**. Each has its own section below.
+Five figures that describe the return and the risk of your portfolios taken together: **Annual yield**, **Volatility**, **Sharpe Ratio**, **Largest fall** (max drawdown) and **Risk level**. Each has its own section below.
 
 ### Where it appears
-The **Advanced metrics** section of the Portfolios page, on the web and in the mobile app. It covers all your portfolios together, or the portfolios of the members chosen in the member filter. A single portfolio's page does not have it.
+The **Return and risk** section of the Portfolios page, on the web and in the mobile app, under the period's two [returns](#time-weighted-and-money-weighted-return). It covers all your portfolios together, or the portfolios of the members chosen in the member filter. A single portfolio's page has the returns only.
 
 ### Which history it reads
 - **Annual yield** reads every buy, sale and dividend you have recorded, whatever period is selected.
-- On the web, **Volatility**, **Max Drawdown** and **Risk level** read the portfolio's daily history from the first day of the selected period. In the mobile app they read the whole history, and the period selector does not change them.
+- **Volatility**, **Largest fall** and **Risk level** read the portfolio's daily history from the first day of the selected period.
 - **Sharpe Ratio** combines the all-time annual yield with volatility over all available daily history, on both web and mobile. Selecting a period does not change it.
 
 ### When a figure is missing
-A figure that cannot be calculated shows a short reason in place of a number. It is never shown as zero.
+A figure that cannot be calculated is left out or shows a short reason in place of a number. It is never shown as zero.
 
-- **Needs a year of history**. Annual yield and the Sharpe ratio need at least 365 days between the first and last nonzero net cash flows. Transactions at the same time that cancel each other add no history.
-- **Needs 3 months of price history** and **Needs 3 months of history to score risk**: volatility and the risk level need at least 90 daily values. On the web, a period shorter than that, such as 1 Month, shows this message however old the portfolio is.
+- **The annual return and the Sharpe ratio appear after a year of history.** They need at least 365 days between the first and last nonzero net cash flows, and are left out until then. Transactions at the same time that cancel each other add no history.
+- **Needs 3 months of price history** and **Needs 3 months of history to score risk**: volatility and the risk level need at least 90 daily values. A period shorter than that, such as 1 Month, shows this message however old the portfolio is.
 - **Needs a longer drawdown window**. Max drawdown needs at least 30 daily values and at least one pair of consecutive days with a positive opening value.
-- With between 1 and 29 days of history in what it reads, the section adds the note **Performance history needs about a month of daily snapshots.** With no history at all, the web adds no note and the mobile app says **Risk metrics need more price history.**
 
 The figures are also left out, with the same messages, when they cannot be measured in your currency: a transaction with no exchange rate for its date leaves out the figures that read it, and a day of history that cannot be converted leaves out volatility, risk level and max drawdown. A holding with no current value leaves out annual yield and the Sharpe ratio until it has a price. A holding with more units sold than bought leaves all five out until its transactions are corrected.
 
@@ -256,7 +255,7 @@ Volatility says how much the value of your portfolios moved from day to day, as 
 A higher figure means larger daily swings, up or down. Compare it only with a volatility measured the same way: a figure built on trading days alone is not directly comparable.
 
 ### What can make it change
-Price moves, exchange rates, the mix of holdings and, on the web, the selected period.
+Price moves, exchange rates, the mix of holdings and the selected period.
 
 ### What it does not account for
 - Days with a missing value on either side are skipped, so a gap in the history removes those days from the measure.
@@ -291,7 +290,7 @@ A Sharpe ratio is only comparable with another one that uses the same risk-free 
 ## Max drawdown
 
 ### What it means
-The largest fall from a peak to a later low in the history measured, as a percentage.
+Shown as **Largest fall**: the largest fall from a peak to a later low in the history measured, as a percentage.
 
 ### How it is calculated
 An index starts at 100 and moves each day by the same daily return used for [volatility](#volatility-and-risk-level), so deposits and withdrawals do not move it. The drawdown on a day is `(highest index so far - index that day) / highest index so far`, and the max drawdown is the largest of them.
@@ -300,7 +299,7 @@ An index starts at 100 and moves each day by the same daily return used for [vol
 A max drawdown of 20% means that, at the worst point, the investments stood 20% below their earlier high. It says nothing about how long the fall lasted or whether it has been recovered. A figure of 0% means the index never closed below an earlier high.
 
 ### What can make it change
-Price moves, exchange rates and, on the web, the selected period: a shorter period can miss an older, deeper fall.
+Price moves, exchange rates and the selected period: a shorter period can miss an older, deeper fall.
 
 ### Common misunderstanding
 It is not the loss on your cost basis, and it is not the most the portfolio could fall. It only reports the worst fall that happened in the history measured, from daily values, so moves within a day are not seen.
@@ -311,7 +310,7 @@ It is not the loss on your cost basis, and it is not the most the portfolio coul
 Cash income paid by investments, usually from dividends or similar distributions.
 
 ### Where it appears
-Transaction lists, income summaries, and performance views. The **Dividend Income** section adds up the dividend transactions in your portfolios, and the **Calendar** lists upcoming dividend dates; both are described below.
+Transaction lists, income summaries, and performance views. The **Dividends** section adds up the dividend transactions in your portfolios, and **Coming up** lists upcoming dividend dates; both are described below.
 
 ### How to read it
 Treat it as part of total return when you want the full picture.
@@ -319,17 +318,17 @@ Treat it as part of total return when you want the full picture.
 ### What can make it change
 New dividend payments, reinvestments, withholding taxes, and corrections.
 
-### Dividend Income
-The **Dividend Income** section is on the Portfolios page, for all your portfolios together, and on each portfolio's page, on the web and in the mobile app. It appears only when the portfolios hold at least one dividend transaction. You can record dividends on the web and mobile apps and import dividend rows from a broker CSV. See [Add portfolio transactions](/en/docs/portfolio-investments/add-portfolio-transactions#supported-transaction-types).
+### Dividends received
+The **Dividends** section is on the Portfolios page, for all your portfolios together, and on each portfolio's page, on the web and in the mobile app. It appears only when the portfolios hold at least one dividend transaction. You can record dividends on the web and mobile apps and import dividend rows from a broker CSV. See [Add portfolio transactions](/en/docs/portfolio-investments/add-portfolio-transactions#supported-transaction-types).
 
-- **Total Dividends** is the sum of every dividend transaction in the portfolios, since the first one. It does not follow the selected period.
-- **Dividends by Asset** splits that total by security, largest first.
+- The amount beside the heading is the sum of every dividend transaction in the portfolios, since the first one. It does not follow the selected period.
+- The list splits that total by security, largest first.
 - Amounts are in your currency. A dividend recorded in another currency is converted at the exchange rate of its date. One with no rate for that date is left out of the totals, and a note says how many were left out.
 
 The section counts dividend transactions only, at their recorded amounts. It does not fetch the dividends a security paid, and it does not estimate future income.
 
-### Upcoming dividends in the Calendar
-The **Calendar** section is on the Portfolios page on the web. Under **Upcoming Dividends**, it lists the ticker and the ex-dividend date of dividends announced for the securities you hold, for the next 120 days, soonest first, up to ten entries. It follows the member filter.
+### Upcoming dividends
+The **Coming up** section is on the Portfolios page on the web. It lists the ticker and the ex-dividend date of dividends announced for the securities you hold, for the next 120 days, soonest first, up to ten entries. It follows the member filter.
 
 The dates come from the server's market data provider. A dividend that has not been announced yet is not listed, no amount is shown, and nothing is added to your transactions when the date arrives.
 

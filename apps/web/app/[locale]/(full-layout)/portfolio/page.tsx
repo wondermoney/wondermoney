@@ -8,30 +8,25 @@ import { useMemo, useState } from "react";
 
 import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
-import PortfolioAllocationChart from "@/components/portfolio/PortfolioAllocationChart";
 import PortfolioBenchmarkChart from "@/components/portfolio/PortfolioBenchmarkChart";
 import PortfolioBreakdown from "@/components/portfolio/PortfolioBreakdown";
 import PortfolioCalendar from "@/components/portfolio/PortfolioCalendar";
 import PortfolioClosedPositions from "@/components/portfolio/PortfolioClosedPositions";
 import PortfolioCreateDialog from "@/components/portfolio/PortfolioCreateDialog";
-import PortfolioDashboardSummary, {
-  PortfolioFreshness,
-} from "@/components/portfolio/PortfolioDashboardSummary";
+import PortfolioDashboardSummary from "@/components/portfolio/PortfolioDashboardSummary";
 import PortfolioDividendIncome from "@/components/portfolio/PortfolioDividendIncome";
 import PortfolioEmptyState from "@/components/portfolio/PortfolioEmptyState";
-import PortfolioHoldingsTable from "@/components/portfolio/PortfolioHoldingsTable";
-import PortfolioMetrics from "@/components/portfolio/PortfolioMetrics";
 import PortfolioPerformanceChart from "@/components/portfolio/PortfolioPerformanceChart";
+import PortfolioPositions from "@/components/portfolio/PortfolioPositions";
 import PortfolioRealizedGains from "@/components/portfolio/PortfolioRealizedGains";
-import PortfolioTopMovers from "@/components/portfolio/PortfolioTopMovers";
+import PortfolioReturns from "@/components/portfolio/PortfolioReturns";
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
 import PortfolioTransactionImportModal from "@/components/portfolio/PortfolioTransactionImportModal";
-import { Button } from "@/components/ui/button";
 import { HelpHint } from "@/components/ui/help-hint";
+import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import { useRouter } from "@/i18n/navigation";
-import useDividendIncome from "@/lib/api/portfolio/useDividendIncome";
 import {
   type Period,
   useAggregateDashboard,
@@ -93,14 +88,17 @@ const Portfolio = () => {
     { placeholderData: keepPreviousData },
     memberKeys,
   );
-  const { data: holdingsData, isLoading: isLoadingHoldings } =
-    usePortfoliosHoldings(undefined, memberKeys);
+  const {
+    data: holdingsData,
+    error: holdingsError,
+    isLoading: isLoadingHoldings,
+    refetch: refetchHoldings,
+  } = usePortfoliosHoldings(undefined, memberKeys);
   const { data: metricsData } = usePortfolioMetrics(
     fromDate,
     undefined,
     memberKeys,
   );
-  const { data: dividendData } = useDividendIncome(null, undefined, memberKeys);
 
   const [isCreatePortfolioModalOpen, setIsCreatePortfolioModalOpen] = useState(
     !!searchParams.get("create"),
@@ -160,14 +158,24 @@ const Portfolio = () => {
     );
   }
 
+  const summary = dashboardData?.summary;
+  const periodLabel =
+    TIMEFRAME_OPTIONS.find((option) => option.value === period)?.label ?? "";
+  const metrics = metricsData?.metrics
+    ? {
+        ...metricsData.metrics,
+        readiness:
+          metricsData.metrics.readiness ?? metricsData.readiness?.metrics,
+      }
+    : undefined;
+
   return (
-    <div className="flex flex-col gap-6 sm:gap-10 lg:gap-12">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 max-sm:order-first sm:items-start">
-        <div>
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex min-h-11 items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
-              {t("portfolios")}
+            <h1 className="text-foreground text-base font-medium">
+              {t("navigation.portfolio")}
             </h1>
             <HelpHint
               href={portfolioMetricsHref}
@@ -176,31 +184,12 @@ const Portfolio = () => {
               {t("help-hint-portfolios")}
             </HelpHint>
           </div>
-          <p className="text-muted-foreground mt-0.5 hidden text-sm sm:block">
-            {t("portfolios-overview-description")}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:justify-end sm:gap-2">
-          <MemberFilterControl className="w-40 sm:w-44" />
-          <TimeframeSelect
-            timeframes={TIMEFRAME_OPTIONS}
-            timeframe={period}
-            setTimeframe={(value) => setPeriod(value as Period)}
-          />
-          <div className="flex items-center gap-1 sm:gap-2">
-            <PortfolioTransactionAddModal
-              isOpen={isAddTransactionModalOpen}
-              setOpen={setIsAddTransactionModalOpen}
-              onImportTransactions={createPortfolioImportHandoff(
-                setIsAddTransactionModalOpen,
-                setIsImportTransactionModalOpen,
-              )}
-              trigger={
-                <ToolbarAction
-                  label={t("add-transaction")}
-                  icon={<Plus className="size-4" />}
-                />
-              }
+          <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:justify-end sm:gap-2">
+            <MemberFilterControl className="w-40 sm:w-44" />
+            <TimeframeSelect
+              timeframes={TIMEFRAME_OPTIONS}
+              timeframe={period}
+              setTimeframe={(value) => setPeriod(value as Period)}
             />
             <ToolbarAction
               variant="outline"
@@ -217,176 +206,104 @@ const Portfolio = () => {
               }}
               onPortfolioCreated={handleFirstRunPortfolioCreated}
             />
+            <PortfolioTransactionAddModal
+              isOpen={isAddTransactionModalOpen}
+              setOpen={setIsAddTransactionModalOpen}
+              onImportTransactions={createPortfolioImportHandoff(
+                setIsAddTransactionModalOpen,
+                setIsImportTransactionModalOpen,
+              )}
+              trigger={
+                <ToolbarAction
+                  label={t("add-transaction")}
+                  icon={<Plus className="size-4" />}
+                />
+              }
+            />
           </div>
         </div>
+
+        <PortfolioTransactionImportModal
+          isOpen={isImportTransactionModalOpen}
+          setOpen={setIsImportTransactionModalOpen}
+          trigger={null}
+        />
+
+        {summary ? (
+          <PortfolioDashboardSummary
+            summary={summary}
+            isAggregate
+            chart={
+              <section aria-label={t("performance")}>
+                <PortfolioPerformanceChart
+                  portfolioId={null}
+                  period={period}
+                  currency={summary.currency}
+                  memberKeys={memberKeys}
+                />
+              </section>
+            }
+          />
+        ) : null}
       </div>
 
-      <PortfolioTransactionImportModal
-        isOpen={isImportTransactionModalOpen}
-        setOpen={setIsImportTransactionModalOpen}
-        trigger={null}
+      <PortfolioPositions
+        portfolioId={null}
+        holdings={holdingsData?.holdings}
+        isLoading={isLoadingHoldings}
+        error={holdingsError}
+        onRetry={() => void refetchHoldings()}
+        period={period}
+        periodLabel={periodLabel}
+        memberKeys={memberKeys}
       />
 
-      {/* Summary */}
-      {dashboardData?.summary && (
-        <div className="max-sm:order-first">
-          <PortfolioDashboardSummary
-            summary={dashboardData.summary}
-            isAggregate
-          />
-        </div>
-      )}
-
-      {/* Metrics */}
-      {metricsData?.metrics ? (
-        <PortfolioMetrics
-          metrics={{
-            ...metricsData.metrics,
-            readiness:
-              metricsData.metrics.readiness ?? metricsData.readiness?.metrics,
-          }}
-        />
-      ) : (
-        <div className="py-4">
-          <p className="text-muted-foreground text-sm">
-            {t("no-data-available")}
-          </p>
-        </div>
-      )}
-
-      {/* Performance */}
-      <section className="border-foreground min-w-0 border-t-2 pt-4">
-        <div className="mb-4">
-          <h2 className="text-foreground text-lg font-semibold tracking-tight">
-            {t("performance")}
-          </h2>
-        </div>
-        <PortfolioPerformanceChart
-          portfolioId={null}
-          period={period}
-          currency={dashboardData?.summary?.currency}
-          memberKeys={memberKeys}
-        />
-      </section>
-
-      {/* Allocation + Benchmark */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
-          <div className="mb-4">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">
-              {t("allocation")}
-            </h2>
-          </div>
-          <PortfolioAllocationChart
+      <SectionRow>
+        <Section
+          id="portfolio-breakdown-heading"
+          title={t("portfolio-overview.portfolios")}
+        >
+          <PortfolioBreakdown portfolios={dashboardData?.portfolios ?? []} />
+        </Section>
+        <div className="flex flex-col gap-12">
+          <PortfolioDividendIncome
             portfolioId={null}
-            currency={dashboardData?.summary?.currency ?? "USD"}
-            showSectorToggle
+            currency={summary?.currency}
+            holdings={holdingsData?.holdings}
             memberKeys={memberKeys}
           />
-        </section>
+          <Section
+            id="portfolio-calendar-heading"
+            title={t("portfolio-overview.upcoming")}
+          >
+            <PortfolioCalendar
+              holdings={holdingsData?.holdings}
+              memberKeys={memberKeys}
+            />
+          </Section>
+        </div>
+      </SectionRow>
 
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
-          <div className="mb-4">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">
-              {t("benchmark-comparison")}
-            </h2>
-          </div>
+      <SectionRow>
+        <Section id="benchmark-heading" title={t("benchmark-comparison")}>
           <PortfolioBenchmarkChart
             portfolioId={null}
             period={period}
             memberKeys={memberKeys}
           />
-        </section>
-      </div>
-
-      {/* Portfolios Breakdown */}
-      {dashboardData?.portfolios && (
-        <section className="border-foreground min-w-0 border-t-2 pt-4 max-sm:order-first">
-          <div className="mb-4">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">
-              {t("portfolio-breakdown")}
-            </h2>
-          </div>
-          <PortfolioBreakdown portfolios={dashboardData.portfolios} />
-        </section>
-      )}
-
-      {/* Top Movers + Calendar */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12">
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
-          <div className="mb-4">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">
-              {t("top-movers")}
-            </h2>
-          </div>
-          <PortfolioTopMovers
-            portfolioId={null}
-            period={period}
-            currency={dashboardData?.summary?.currency}
-            memberKeys={memberKeys}
+        </Section>
+        {summary ? (
+          <PortfolioReturns
+            summary={summary}
+            metrics={metrics}
+            periodLabel={periodLabel}
           />
-        </section>
-
-        <section className="border-foreground min-w-0 border-t-2 pt-4">
-          <div className="mb-4">
-            <h2 className="text-foreground text-lg font-semibold tracking-tight">
-              {t("portfolio-calendar")}
-            </h2>
-          </div>
-          <PortfolioCalendar
-            holdings={holdingsData?.holdings}
-            memberKeys={memberKeys}
-          />
-        </section>
-      </div>
-
-      {/* Dividend Income — only shown when at least one portfolio has dividends */}
-      {dividendData &&
-        (dividendData.totalDividends > 0 ||
-          dividendData.completeness?.isComplete === false) && (
-          <section className="border-foreground min-w-0 border-t-2 pt-4">
-            <div className="mb-4">
-              <h2 className="text-foreground text-lg font-semibold tracking-tight">
-                {t("dividend-income")}
-              </h2>
-            </div>
-            <PortfolioDividendIncome
-              portfolioId={null}
-              currency={dashboardData?.summary?.currency}
-              memberKeys={memberKeys}
-            />
-          </section>
-        )}
-
-      {/* Holdings */}
-      <section className="border-foreground min-w-0 border-t-2 pt-4">
-        <div className="mb-4">
-          <h2 className="text-foreground text-lg font-semibold tracking-tight">
-            {t("all-holdings")}
-          </h2>
-        </div>
-        {isLoadingHoldings ? (
-          <div className="flex h-25 items-center justify-center">
-            <Spinner />
-          </div>
-        ) : holdingsData?.holdings && holdingsData.holdings.length > 0 ? (
-          <PortfolioHoldingsTable
-            transactions={holdingsData.holdings}
-            memberKeys={memberKeys}
-          />
-        ) : (
-          <div className="flex h-25 items-center justify-center">
-            <p className="text-muted-foreground text-sm">{t("no-holdings")}</p>
-          </div>
-        )}
-      </section>
+        ) : null}
+      </SectionRow>
 
       {/* Each renders nothing until a portfolio has a sale. */}
       <PortfolioRealizedGains portfolioId={null} memberKeys={memberKeys} />
       <PortfolioClosedPositions portfolioId={null} memberKeys={memberKeys} />
-      <footer className="order-last">
-        <PortfolioFreshness summary={dashboardData?.summary} />
-      </footer>
     </div>
   );
 };

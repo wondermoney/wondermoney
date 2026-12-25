@@ -1,6 +1,6 @@
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
-import { accountAppuserTail, accumulateChain, chainAppuserAmount, openingFromTail, storedAppuserBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, chainAccountAmount, chainAppuserAmount, isManualAccount, openingFromTail, opensInUserCurrency, storedAppuserBalance } from '@service/transaction/balance-chain.service';
 import { isBankSyncedTransaction } from '@service/transaction/transaction-deletion.service';
 import { addMoney, subtractMoney, sumMoney } from '@utils/money';
 
@@ -54,6 +54,8 @@ class AccountCsvBalanceRecalculationService {
     const earliestExisting = existing[0]?.transactionDate?.getTime() ?? Number.POSITIVE_INFINITY;
     const latestExisting = existing.at(-1)?.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
 
+    if (account.openingBalance != null && account.openingBalanceStatedAt != null && isManualAccount(account)) return this.planOnStatedOpening(account, existing, imported, { balance: account.openingBalance, statedAt: account.openingBalanceStatedAt });
+
     if (existing.length === 0) return this.planEmptyAccount(account, imported);
 
     if (bankRefreshed && account.balance != null) return this.planLinkedImports(account, existing, imported);
@@ -72,12 +74,12 @@ class AccountCsvBalanceRecalculationService {
   private planEmptyAccount(account: Account, imported: Transaction[]): AccountCsvBalancePlan {
     const currentBalance = account.balance ?? 0;
     const currentAppuserBalance = accountAppuserTail(account);
-    let forward = subtractMoney(currentBalance, sumMoney(imported.map((tx) => tx.settlementAmount)));
+    let forward = subtractMoney(currentBalance, sumMoney(imported.map((tx) => chainAccountAmount(tx))));
     const importedAppuser = imported.map((tx) => chainAppuserAmount(tx));
     let forwardAppuser: MaybeAmount = importedAppuser.some((amount) => amount == null) ? null : minus(currentAppuserBalance, sumMoney(importedAppuser));
     const items: AccountCsvBalancePlanItem[] = [];
     for (const tx of imported) {
-      forward += tx.settlementAmount ?? 0;
+      forward += chainAccountAmount(tx) ?? 0;
       forwardAppuser = plus(forwardAppuser, chainAppuserAmount(tx));
       tx.balance = forward;
       tx.appuserCurrencyBalance = forwardAppuser;
@@ -87,10 +89,30 @@ class AccountCsvBalanceRecalculationService {
   }
 
   /**
+   * An account whose opening balance a person stated (`openingBalanceStatedAt`): the imported rows
+   * count on top of it and move the balance. It is what the account held before the rows it had
+   * then, so with some of those still there, imported rows older than all there is come before it and
+   * open the account further back. The chain is built from the stated balance, not from the stored
+   * ones: the recalculation that brings those onto it may not have run yet.
+   */
+  private planOnStatedOpening(account: Account, existing: Transaction[], imported: Transaction[], stated: { balance: number; statedAt: Date }): AccountCsvBalancePlan {
+    const rows = [...existing, ...imported].sort(sortByDateThenKey);
+    const firstExisting = existing[0]?.transactionDate?.getTime() ?? 0;
+    const heldRows = existing.some((tx) => tx.createdAt <= stated.statedAt);
+    const older = heldRows ? imported.filter((tx) => (tx.transactionDate?.getTime() ?? 0) < firstExisting) : [];
+    const appuserCurrencyBalance = opensInUserCurrency(account, rows) ? stated.balance : openingFromTail(existing, { appuserCurrencyBalance: accountAppuserTail(account), balance: stated.balance }).appuserCurrencyBalance;
+    const tail = accumulateChain(rows, openingFromTail(older, { appuserCurrencyBalance, balance: stated.balance }));
+    const added = new Set(imported);
+    const items = rows.map((tx) => ({ appuserBalance: tx.appuserCurrencyBalance ?? null, balance: tx.balance ?? 0, imported: added.has(tx), transaction: tx }));
+    return { accountAppuserBalance: tail.appuserCurrencyBalance, accountBalance: tail.balance, items };
+  }
+
+  /**
    * An account a bank still syncs: the balance the bank gave already counts every row up to the last one it
-   * sent, so an imported row no newer than that (by day) leaves `account.balance` alone, and the chain
-   * is rebuilt backwards from it, as after a sync. A newer row is one the bank had not counted yet,
-   * and adds its amount. With no synced row at all, the bank's balance stands.
+   * sent, and every row of a day before the one it was read on (`balanceCountsThrough`), so an
+   * imported row no newer than that leaves `account.balance` alone, and the chain is rebuilt
+   * backwards from it, as after a sync. A newer row is one the bank had not counted yet, and adds its
+   * amount. With no synced row at all, the bank's balance stands.
    *
    * On an account moved from GoCardless, the rows up to `legacyBankHistoryThrough` keep the balances
    * recorded then: the days between them and the first new row may be missing some, and a sync leaves
@@ -98,12 +120,13 @@ class AccountCsvBalanceRecalculationService {
    */
   private planLinkedImports(account: Account, existing: Transaction[], imported: Transaction[]): Omit<AccountCsvBalancePlan, 'openingBalance'> {
     const lastSynced = existing.findLast((tx) => isBankSyncedTransaction(tx));
-    const newer = lastSynced ? imported.filter((tx) => dayOf(tx) > dayOf(lastSynced)) : [];
+    const countedThrough = lastSynced && balanceCountsThrough(account, dayOf(lastSynced));
+    const newer = countedThrough ? imported.filter((tx) => dayOf(tx) > countedThrough) : [];
     if (newer.length === imported.length && imported.every((tx) => sortByDateThenKey(existing.at(-1) ?? tx, tx) < 0)) return this.planNewerImports(account, existing, imported);
 
     const added = new Set(imported);
     const rows = [...existing, ...imported].sort(sortByDateThenKey);
-    const accountBalance = sumMoney([account.balance, ...newer.map((tx) => tx.settlementAmount)]);
+    const accountBalance = sumMoney([account.balance, ...newer.map((tx) => chainAccountAmount(tx))]);
     const accountAppuserBalance = newer.reduce<MaybeAmount>((total, tx) => plus(total, chainAppuserAmount(tx)), accountAppuserTail(account));
     const bankTail = { appuserCurrencyBalance: accountAppuserBalance, balance: accountBalance };
     const historyThrough = account.legacyBankHistoryThrough;
@@ -130,7 +153,7 @@ class AccountCsvBalanceRecalculationService {
     const firstExisting = existing[0];
     if (!firstExisting) return this.planEmptyAccount(account, imported);
     const firstExistingTime = firstExisting.transactionDate?.getTime() ?? 0;
-    const preAnchor = (firstExisting.balance ?? account.balance ?? 0) - (firstExisting.settlementAmount ?? 0);
+    const preAnchor = (firstExisting.balance ?? account.balance ?? 0) - (chainAccountAmount(firstExisting) ?? 0);
     const preAnchorAppuser = minus(storedAppuserBalance(firstExisting, accountAppuserTail(account)), chainAppuserAmount(firstExisting));
     let running = preAnchor;
     let runningAppuser = preAnchorAppuser;
@@ -140,7 +163,7 @@ class AccountCsvBalanceRecalculationService {
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
       items.unshift({ appuserBalance: runningAppuser, balance: running, imported: true, transaction: tx });
-      running -= tx.settlementAmount ?? 0;
+      running -= chainAccountAmount(tx) ?? 0;
       runningAppuser = minus(runningAppuser, chainAppuserAmount(tx));
     }
 
@@ -150,7 +173,7 @@ class AccountCsvBalanceRecalculationService {
     running = preAnchor;
     runningAppuser = preAnchorAppuser;
     for (const entry of forwardEntries) {
-      running += entry.tx.settlementAmount ?? 0;
+      running += chainAccountAmount(entry.tx) ?? 0;
       runningAppuser = plus(runningAppuser, chainAppuserAmount(entry.tx));
       entry.tx.balance = running;
       entry.tx.appuserCurrencyBalance = runningAppuser;
@@ -166,7 +189,7 @@ class AccountCsvBalanceRecalculationService {
     let running = anchor.balance ?? account.balance ?? 0;
     let runningAppuser = storedAppuserBalance(anchor, storedAppuserBalance(account, running));
     for (const tx of imported) {
-      running += tx.settlementAmount ?? 0;
+      running += chainAccountAmount(tx) ?? 0;
       runningAppuser = plus(runningAppuser, chainAppuserAmount(tx));
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
@@ -179,14 +202,14 @@ class AccountCsvBalanceRecalculationService {
     const anchor = existing[0];
     if (!anchor) return this.planEmptyAccount(account, imported);
     const items: AccountCsvBalancePlanItem[] = [];
-    let running = (anchor.balance ?? account.balance ?? 0) - (anchor.settlementAmount ?? 0);
+    let running = (anchor.balance ?? account.balance ?? 0) - (chainAccountAmount(anchor) ?? 0);
     let runningAppuser = minus(storedAppuserBalance(anchor, accountAppuserTail(account)), chainAppuserAmount(anchor));
     const reversedImported = [...imported].sort((a, b) => sortByDateThenKey(b, a));
     for (const tx of reversedImported) {
       tx.balance = running;
       tx.appuserCurrencyBalance = runningAppuser;
       items.unshift({ appuserBalance: runningAppuser, balance: running, imported: true, transaction: tx });
-      running -= tx.settlementAmount ?? 0;
+      running -= chainAccountAmount(tx) ?? 0;
       runningAppuser = minus(runningAppuser, chainAppuserAmount(tx));
     }
     return { accountAppuserBalance: accountAppuserTail(account), accountBalance: account.balance ?? 0, items };
@@ -206,7 +229,18 @@ class AccountCsvBalanceRecalculationService {
 function openingBalanceOf(transactions: Transaction[]): number | undefined {
   const oldest = [...transactions].sort(sortByDateThenKey)[0];
   if (oldest?.balance == null) return undefined;
-  return subtractMoney(oldest.balance, oldest.settlementAmount ?? 0);
+  return subtractMoney(oldest.balance, chainAccountAmount(oldest) ?? 0);
+}
+
+/**
+ * The last day whose rows the bank's balance counts: the last synced row's, or the day before the
+ * balance was read when that is later. Rows of the day it was read may have come after it. A balance
+ * derived because the bank gave none (`balanceDerivedAt`) counts the stored rows only.
+ */
+function balanceCountsThrough(account: Account, lastSyncedDay: string): string {
+  if (account.balanceDerivedAt != null || account.refreshedAt == null) return lastSyncedDay;
+  const dayBefore = new Date(account.refreshedAt.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return dayBefore > lastSyncedDay ? dayBefore : lastSyncedDay;
 }
 
 /** The row's UTC day, `YYYY-MM-DD`. */

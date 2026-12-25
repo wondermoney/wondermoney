@@ -70,6 +70,18 @@ describe('evaluateAmountExpression', () => {
     expect(evaluateAmountExpression('1/1000', 'en')).toBe(0);
   });
 
+  it('rounds the result once, to the decimals of the currency', () => {
+    expect(evaluateAmountExpression('100/3', 'en', 'EUR')).toBe(33.33);
+    expect(evaluateAmountExpression('100/3', 'en', 'JPY')).toBe(33);
+    expect(evaluateAmountExpression('100/3', 'en', 'KWD')).toBe(33.333);
+    expect(evaluateAmountExpression('-1001/2', 'en', 'JPY')).toBe(-501);
+    // 10/3 is not rounded on the way: 3 * 3 would be 9.
+    expect(evaluateAmountExpression('10/3*3', 'en', 'JPY')).toBe(10);
+    for (const unknown of [undefined, null, '', 'NOTACODE']) {
+      expect(evaluateAmountExpression('100/3', 'en', unknown)).toBe(33.33);
+    }
+  });
+
   it('rejects division by zero', () => {
     expect(evaluateAmountExpression('1/0', 'en')).toBeNull();
     expect(evaluateAmountExpression('1/(2-2)', 'en')).toBeNull();

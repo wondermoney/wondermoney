@@ -89,7 +89,7 @@ describe('RecurringRoute', () => {
   describe('in New York', () => {
     inTimeZone('America/New_York')
 
-    it('includes a March payment booked on April 1 UTC but excludes an April date-only payment', async () => {
+    it('puts each payment on its own day, on either side of the month end', async () => {
       mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
       mockItems.mockReturnValue({ ...base, data: { items: [] } })
       mockSummary.mockReturnValue({ ...base, data: recurringSummaryFixture })
@@ -108,8 +108,8 @@ describe('RecurringRoute', () => {
       const changeMonth = mockScreenProps.onAgendaMonthChange as (month: string) => void
       await act(() => changeMonth('2026-03'))
 
-      expect(mockOccurrences).toHaveBeenLastCalledWith('2026-02-28', '2026-04-01')
-      expect(mockScreenProps.state).toMatchObject({ agenda: [{ day: '2026-03-31', entries: [{ name: 'March payment' }] }] })
+      expect(mockOccurrences).toHaveBeenLastCalledWith('2026-02-22', '2026-04-06')
+      expect(mockScreenProps.state).toMatchObject({ agenda: [{ day: '2026-02-28' }, { day: '2026-03-31', entries: [{ name: 'March payment' }] }, { day: '2026-04-01', entries: [{ name: 'Rent' }] }] })
     })
   })
   it('retries categories when refreshing an agenda whose category picker is unavailable', async () => {

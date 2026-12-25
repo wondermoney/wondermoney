@@ -22,7 +22,11 @@ import {
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
-import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  isDemoReadOnlyError,
+  isLoanClosedError,
+} from "@/lib/api/errors";
 import type { LoanDetail, LoanRatePeriod } from "@/lib/api/loan/types";
 import {
   useLoanRateMutations,
@@ -71,11 +75,15 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
     defaultValues: empty,
   });
 
+  // The API refuses a new or edited rate on a closed or paid-off loan, and takes a removal.
+  const editable = loan.status === "ACTIVE";
   const reportError = (error: unknown) =>
     toast.error(
       isDemoReadOnlyError(error)
         ? tCommon("demo-read-only-title")
-        : (getApiErrorMessage(error) ?? t("saveError")),
+        : isLoanClosedError(error)
+          ? tCommon("loans.detail.loanClosed")
+          : (getApiErrorMessage(error) ?? t("saveError")),
     );
   const stopEditing = () => {
     setEditing(null);
@@ -158,14 +166,16 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
                   })}
                 </span>
                 <span className="flex shrink-0 gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("edit")}
-                    onClick={() => startEditing(period)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
+                  {editable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("edit")}
+                      onClick={() => startEditing(period)}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -181,64 +191,66 @@ export default function LoanRateHistory({ loan }: { loan: LoanDetail }) {
           })}
         </ul>
       )}
-      <Form {...form}>
-        <FormContent
-          className="mt-4"
-          aria-label={editing ? t("save") : t("add")}
-          onSubmit={form.handleSubmit(submit)}
-        >
-          <FormField
-            control={form.control}
-            name="effectiveDate"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel required>{t("effectiveDate")}</FormLabel>
-                <DatePicker
-                  form
-                  value={parseDateInputValue(field.value)}
-                  onSelect={(date) =>
-                    field.onChange(formatDateInputValue(date))
-                  }
-                />
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="ratePercent"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>{t("apr")}</FormLabel>
-                <FormControl>
-                  <Input
-                    inputMode="decimal"
-                    className="text-right font-mono"
-                    endAdornment={<span className="font-mono">%</span>}
-                    {...field}
-                    value={formatLocaleNumberInput(field.value, locale)}
+      {editable ? (
+        <Form {...form}>
+          <FormContent
+            className="mt-4"
+            aria-label={editing ? t("save") : t("add")}
+            onSubmit={form.handleSubmit(submit)}
+          >
+            <FormField
+              control={form.control}
+              name="effectiveDate"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel required>{t("effectiveDate")}</FormLabel>
+                  <DatePicker
+                    form
+                    value={parseDateInputValue(field.value)}
+                    onSelect={(date) =>
+                      field.onChange(formatDateInputValue(date))
+                    }
                   />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              variant="secondary"
-              loading={mutations.create.isPending || mutations.update.isPending}
-            >
-              {editing ? t("save") : t("add")}
-            </Button>
-            {editing ? (
-              <Button type="button" variant="ghost" onClick={stopEditing}>
-                {t("cancel")}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="ratePercent"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>{t("apr")}</FormLabel>
+                  <FormControl>
+                    <Input
+                      inputMode="decimal"
+                      className="text-right font-mono"
+                      endAdornment={<span className="font-mono">%</span>}
+                      {...field}
+                      value={formatLocaleNumberInput(field.value, locale)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex gap-2">
+              <Button
+                type="submit"
+                variant="secondary"
+                loading={mutations.create.isPending || mutations.update.isPending}
+              >
+                {editing ? t("save") : t("add")}
               </Button>
-            ) : null}
-          </div>
-        </FormContent>
-      </Form>
+              {editing ? (
+                <Button type="button" variant="ghost" onClick={stopEditing}>
+                  {t("cancel")}
+                </Button>
+              ) : null}
+            </div>
+          </FormContent>
+        </Form>
+      ) : null}
     </Section>
   );
 }

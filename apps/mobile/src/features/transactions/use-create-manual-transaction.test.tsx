@@ -112,4 +112,9 @@ describe('useCreateManualTransaction', () => {
     expect(classifyManualTransactionFailure(new ApiError('http', 422))).toBe('validation')
     expect(classifyManualTransactionFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
   })
+
+  it('tells an amount no exchange rate converts apart from other rejected details', () => {
+    expect(classifyManualTransactionFailure(new ApiError('http', 422, { serverCode: 'account_amount_required' }))).toBe('charged-amount')
+    expect(classifyManualTransactionFailure(new ApiError('http', 422))).toBe('validation')
+  })
 })

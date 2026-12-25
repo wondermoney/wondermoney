@@ -1,6 +1,6 @@
 import { evaluateAmountExpression } from "@wondermoney/shared/amount-expression";
 import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
-import { parseDecimal } from "@wondermoney/shared/decimal";
+import { numberToPlainDecimal, parseDecimal } from "@wondermoney/shared/decimal";
 
 import { formatWireDecimalInput } from "@/lib/utils/number";
 
@@ -25,7 +25,7 @@ const UNIT = 10n ** BigInt(SPLIT_AMOUNT_DECIMALS);
  * The currency's smallest amount in units (a cent, a whole yen, a fils): even splits and
  * percentages round to it, so the figures shown are the figures saved.
  */
-const smallestAmount = (currency: string) =>
+export const smallestAmount = (currency: string) =>
   10n ** BigInt(SPLIT_AMOUNT_DECIMALS - currencyDecimals(currency));
 
 export interface SplitDraftLine {
@@ -117,12 +117,12 @@ function roundToStep(units: bigint, step: bigint): bigint {
 }
 
 /**
- * An arithmetic expression ("12.40+3.15") as a canonical decimal string, or null. The shared
- * evaluator rounds to cents, which is what a split line is counted in.
+ * An arithmetic expression ("12.40+3.15") as a canonical decimal string in `currency`'s decimals,
+ * or null.
  */
-function expressionAsDecimal(input: string, locale: string): string | null {
-  const value = evaluateAmountExpression(input, locale);
-  return value === null ? null : value.toFixed(2);
+function expressionAsDecimal(input: string, locale: string, currency: string): string | null {
+  const value = evaluateAmountExpression(input, locale, currency);
+  return value === null ? null : numberToPlainDecimal(value);
 }
 
 /**
@@ -141,7 +141,7 @@ export function parseSplitLineAmount(
   const percent = /^(.*?)\s*%$/.exec(text);
   const parsed =
     parseDecimal(percent ? percent[1] : text, { locale }) ??
-    (percent ? null : expressionAsDecimal(text, locale));
+    (percent ? null : expressionAsDecimal(text, locale, currency));
   if (parsed === null) return { units: null, error: "invalid" };
 
   let magnitude: bigint | null;
@@ -294,6 +294,30 @@ export function toSplitRequest(
       categoryId: line.categoryKey === null ? null : Number(line.categoryKey),
       notes: notes === "" ? null : notes,
     };
+  });
+}
+
+/**
+ * The lines of a split drafted for one amount, shared over another in the same proportions: an old
+ * purchase in another currency is saved in its account's. The last line takes the rounding.
+ */
+export function rescaleSplitRequest<T extends { amount: string }>(
+  lines: T[],
+  total: number,
+): T[] {
+  const units = lines.map((line) => decimalToUnits(line.amount) ?? 0n);
+  const from = units.reduce((sum, line) => sum + line, 0n);
+  const to = amountToUnits(total);
+  if (from === 0n) return lines;
+  let left = to;
+  return lines.map((line, index) => {
+    const share =
+      index === lines.length - 1
+        ? left
+        : (sign(to) * (abs(units[index]!) * abs(to) + abs(from) / 2n)) /
+          abs(from);
+    left -= share;
+    return { ...line, amount: unitsToDecimal(share) };
   });
 }
 

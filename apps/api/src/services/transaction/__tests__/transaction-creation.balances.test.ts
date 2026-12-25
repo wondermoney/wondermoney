@@ -77,6 +77,11 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('two entries typed at once', ()
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   const { enter, stored } = setup(db);
 
+  it('runs each entry on its own unit of work, as two requests do', async () => {
+    const [first, second] = await Promise.all([1, 2].map(() => RequestContext.create(DI.em, () => Promise.resolve(DI.em.getUnitOfWork()))));
+    expect(first).not.toBe(second);
+  });
+
   it('counts both in the running balances and in the account', async () => {
     await enter(1, -40);
     const opening = (await stored()).account ?? 0;

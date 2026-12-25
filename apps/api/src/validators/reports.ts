@@ -83,6 +83,15 @@ export const reportsQuerySchema = z.object({
 
 export type ReportFilters = z.infer<typeof reportFiltersSchema>;
 
+/**
+ * The net worth history envelope: the shared report filters, and whether to send the months known
+ * only in part (`isComplete: false` on the row). They are left out unless asked for: a client that
+ * doesn't read `isComplete`, as mobile 1.37 and earlier, would show them as whole.
+ */
+export const netWorthHistoryReportQuerySchema = z.object({
+  query: reportFiltersSchema.extend({ includeIncomplete: querySwitch }),
+});
+
 /** A calendar month key, `YYYY-MM`, as the month-comparison report's pickers send it. */
 const monthKeySchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, { message: 'Month must be YYYY-MM' });
 

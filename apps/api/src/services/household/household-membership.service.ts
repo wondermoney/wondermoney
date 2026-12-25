@@ -1,5 +1,6 @@
-import { type EntityManager, LockMode } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/core';
 
+import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection } from '@entity/BankConnection';
@@ -12,6 +13,7 @@ import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
 import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
+import { lockAccounts } from '@service/transaction/transaction-lock';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -59,9 +61,26 @@ export function toMemberView(membership: AppuserTenant): HouseholdMemberView {
  * The tenant row, locked until the transaction ends: every membership change of one household queues
  * here. Households are locked before any person's row, and several of them in ascending key order,
  * so two changes never wait on each other.
+ *
+ * The lock is `for no key update`: it holds off every other one, but not a row being written that
+ * points at the household. Whoever writes an account's transactions holds the account and then
+ * writes such rows, while a member leaving holds the household and then moves accounts. With
+ * `againstInserts` it waits for those rows, and holds off new ones, to find out whether the
+ * household holds any data: only for someone who then takes none of its accounts.
  */
-export async function lockTenant(tx: EntityManager, tenantKey: number): Promise<Tenant> {
-  return tx.findOneOrFail(Tenant, { tenantKey }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+export async function lockTenant(tx: EntityManager, tenantKey: number, { againstInserts = false }: { againstInserts?: boolean } = {}): Promise<Tenant> {
+  await tx.getConnection().execute(`select 1 from tenant where tenant_key = ? for ${againstInserts ? 'update' : 'no key update'}`, [tenantKey], 'all', tx.getTransactionContext());
+  return tx.findOneOrFail(Tenant, { tenantKey }, { refresh: true });
+}
+
+/**
+ * The household locked by one of its members who is about to give it a bank link, or an account on
+ * one, or null when they are no longer a member. Leaving ends the links it finds under the same
+ * lock, so one is either there to be ended or never saved. Taken before accounts and connections.
+ */
+export async function lockTenantAsMember(tx: EntityManager, tenantKey: number, appuserKey: number): Promise<null | Tenant> {
+  const tenant = await lockTenant(tx, tenantKey);
+  return (await findActiveMembership(tx, tenant, appuserKey, { refresh: true })) ? tenant : null;
 }
 
 /**
@@ -69,12 +88,33 @@ export async function lockTenant(tx: EntityManager, tenantKey: number): Promise<
  * their account does first, before it locks their own row. Inviting, joining and removing someone
  * lock the household and then touch a person's row (an invite or membership points at it), so a
  * deletion that took the person's row first could wait on them while they wait on it.
+ *
+ * Then the accounts the deletion may move off a bank connection it ends: the person's in every
+ * household, everyone's in one they own. Whoever holds an account goes on to write rows that point
+ * at the person, so these come before the person's row too.
  */
 export async function lockHouseholdsOf(tx: EntityManager, appuserKey: number): Promise<void> {
   const owned = await tx.find(Tenant, { ownerAppuserKey: { appuserKey } }, { filters: false });
   const memberships = await tx.find(AppuserTenant, { appuserKey: { appuserKey } }, { filters: false });
   const keys = new Set([...owned.map((tenant) => tenant.tenantKey), ...memberships.map((membership) => membership.tenantKey.tenantKey)]);
-  for (const tenantKey of [...keys].sort((a, b) => a - b)) await lockTenant(tx, tenantKey);
+  const ordered = [...keys].sort((a, b) => a - b);
+  for (const tenantKey of ordered) await lockTenant(tx, tenantKey);
+  const ownedKeys = new Set(owned.map((tenant) => tenant.tenantKey));
+  for (const tenantKey of ordered) await lockServedAccounts(tx, tenantKey, ownedKeys.has(tenantKey) ? undefined : appuserKey);
+}
+
+/**
+ * Lock the household's accounts that a bank connection of `appuserKey` serves (anyone's, when not
+ * given), all at once and in key order (`transaction-lock.ts`). Ending connections moves accounts
+ * off them one by one ({@link revokeBankConnectionsOf}), in whatever order the connections come.
+ */
+async function lockServedAccounts(tx: EntityManager, tenantKey: number, appuserKey?: number): Promise<void> {
+  const served = await tx.find(
+    AccountStandbyConnection,
+    { ...(appuserKey === undefined ? {} : { appuserKey: { appuserKey } }), tenantKey: { tenantKey } },
+    { disableIdentityMap: true, fields: ['accountKey'], filters: false },
+  );
+  await lockAccounts(tx, tenantKey, [...new Set(served.map((row) => row.accountKey.accountKey))]);
 }
 
 /**
@@ -148,6 +188,7 @@ export async function leaveOrRemoveMember(
       throw new ForbiddenError('You can only remove people whose role is below yours.', ERROR_CODE.HOUSEHOLD_ROLE_REQUIRED);
     }
     if (!membership) throw new NotFoundError('Household member not found');
+    await lockServedAccounts(tx, locked.tenantKey, targetAppuserKey);
 
     const now = new Date();
     membership.recordActive = false;

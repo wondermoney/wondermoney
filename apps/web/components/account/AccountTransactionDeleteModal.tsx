@@ -6,10 +6,7 @@ import React from "react";
 import { toast } from "sonner";
 
 import { Text } from "@/components/ui/Typography";
-import {
-  invalidateAfterTransactionDelete,
-  useDeleteTransaction,
-} from "@/lib/api/account/useDeleteTransactions";
+import { useDeleteTransaction } from "@/lib/api/account/useDeleteTransactions";
 import useEditTransactions from "@/lib/api/account/useEditTransactions";
 import { Transaction } from "@/lib/api/account/useTransactions";
 import {
@@ -17,6 +14,7 @@ import {
   getApiErrorCode,
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
+import { invalidateHiddenTransactions } from "@/lib/utils/queryInvalidation";
 
 import {
   AlertDialog,
@@ -82,7 +80,7 @@ const AccountTransactionDeleteModal: React.FC<
         transactionIds: [transaction.transactionKey],
         hidden: true,
       });
-      await invalidateAfterTransactionDelete(qc);
+      await invalidateHiddenTransactions(qc);
       toast.success(t("transaction-hidden-toast"));
       closeModal();
     } catch (error) {

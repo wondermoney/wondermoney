@@ -22,10 +22,18 @@ jest.mock('expo-router', () => {
   return { Stack }
 })
 
+const mockAppLock = jest.fn()
+jest.mock('@/components/providers/app-lock-provider', () => ({ useAppLock: () => mockAppLock() }))
+jest.mock('@/features/security/app-lock-screen', () => {
+  const Native = jest.requireActual<typeof import('react-native')>('react-native')
+  return { AppLockScreen: () => <Native.Text>locked</Native.Text> }
+})
+
 describe('OnboardingLayout', () => {
   beforeEach(() => {
     mockStackProps.mockClear()
     mockScreenNames.length = 0
+    mockAppLock.mockReturnValue({ isLoaded: true, enabled: false, locked: false })
   })
 
   // Without an explicit layout, Expo Router has no declared initial route
@@ -43,5 +51,12 @@ describe('OnboardingLayout', () => {
     expect(mockStackProps).toHaveBeenCalledWith({
       screenOptions: { headerShown: false, animation: 'none' },
     })
+  })
+
+  it('stays behind the app lock until it is unlocked', async () => {
+    mockAppLock.mockReturnValue({ isLoaded: true, enabled: true, locked: true })
+    const view = await render(<OnboardingLayout />)
+    expect(view.getByText('locked')).toBeOnTheScreen()
+    expect(mockScreenNames).toEqual([])
   })
 })

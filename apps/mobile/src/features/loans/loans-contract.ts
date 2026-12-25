@@ -75,7 +75,7 @@ export const MAX_LOAN_TERM_MONTHS = 1200
 // Fields the API's PATCH /v1/loan/:id also accepts (baseLoanSchema.partial()) but that
 // mobile deliberately does not expose for editing an existing loan: currencyKey (changing
 // the currency of a loan with recorded history is not a safe relabel), maturityDate,
-// paymentDayOfMonth, originalPrincipal, status, rateType, paymentFrequency — web's own edit
+// paymentDayOfMonth, originalPrincipal, rateType, paymentFrequency — web's own edit
 // form doesn't render inputs for these either, so this isn't a mobile-specific gap.
 const loanEditableFieldsSchema = z.object({
   // Basis points, matching `loanSchema` above — the previous 0..100 bound
@@ -96,6 +96,8 @@ const loanEditableFieldsSchema = z.object({
 })
 
 export const loanWriteSchema = loanEditableFieldsSchema
+  // Reopening a closed or paid-off loan is the one status change either app offers.
+  .extend({ status: z.literal('ACTIVE').optional() })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one writable loan field is required.' })
 

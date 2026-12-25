@@ -14,12 +14,12 @@ import {
   createAggregatePortfolioHoldingsEndpoint,
   createPortfolioAllocationAggregateEndpoint,
   createPortfolioMetricsEndpoint,
+  portfolioFromDate,
   createPortfolioPerformanceEndpoint,
-  createPortfolioTopMoversEndpoint,
   type PortfolioPerformancePeriod,
 } from './portfolios-contract'
 import { mapHoldings, mapPortfolioOverview } from './portfolios-view-model'
-import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioPerformanceKey, portfolioTopMoversKey } from './query-keys'
+import { aggregatePortfolioHoldingsKey, portfolioAnalyticsKey, portfolioMetricsKey, portfolioPerformanceKey } from './query-keys'
 import { type PortfolioResourceState, usePortfolioResource } from './use-portfolio-resource'
 import { usePortfolios } from './use-portfolios'
 
@@ -42,10 +42,9 @@ export function PortfoliosRoute() {
   const hasPortfolios = (query.data?.portfolios.portfolios.length ?? 0) > 0
 
   // The sections web loads alongside the summary. Each loads, fails and retries on its own.
-  const metrics = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'metrics', member), () => createPortfolioMetricsEndpoint(member), hasPortfolios)
+  const metrics = usePortfolioResource((epoch) => portfolioMetricsKey(epoch, period, member), () => createPortfolioMetricsEndpoint(member, portfolioFromDate(period)), hasPortfolios)
   const performance = usePortfolioResource((epoch) => portfolioPerformanceKey(epoch, 'aggregate', period, member), () => createPortfolioPerformanceEndpoint(null, period, member), hasPortfolios)
   const allocation = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'allocation', member), () => createPortfolioAllocationAggregateEndpoint(member), hasPortfolios)
-  const topMovers = usePortfolioResource((epoch) => portfolioTopMoversKey(epoch, 'aggregate', period, member), () => createPortfolioTopMoversEndpoint(null, period, member), hasPortfolios)
   const dividends = usePortfolioResource((epoch) => portfolioAnalyticsKey(epoch, 'dividends', member), () => createAggregateDividendIncomeEndpoint(member), hasPortfolios)
   const holdings = usePortfolioResource((epoch) => aggregatePortfolioHoldingsKey(epoch, member), () => createAggregatePortfolioHoldingsEndpoint(member), hasPortfolios)
 
@@ -66,13 +65,12 @@ export function PortfoliosRoute() {
     metrics: metrics.state,
     performance: performanceState,
     allocation: allocation.state,
-    topMovers: topMovers.state,
     dividends: mapState(dividends.state, (data) => mapPortfolioDividendIncome(data, currency)),
     holdings: mapState(holdings.state, mapHoldings),
   }
 
   const refresh = async () => {
-    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), topMovers.refetch(), dividends.refetch(), holdings.refetch()])
+    await Promise.all([query.refetch(), metrics.refetch(), performance.refetch(), allocation.refetch(), dividends.refetch(), holdings.refetch()])
   }
 
   return (

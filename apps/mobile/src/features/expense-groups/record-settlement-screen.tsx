@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { paddedPageColumn } from '@/components/ui/content-column'
 import { DateField, formatIsoDate } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -69,7 +70,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
   const linkable = canLinkSettlement(members, fromId, toId)
   const suggestions = useSettlementSuggestions(group.expenseGroupKey, { fromMemberId: fromId, toMemberId: toId, currencyCode, search: settledSearch }, linkable)
   const capUnits = linked ? amountToUnits(linked.remainingAmount) : null
-  const read = useMemo(() => readSettlementAmount(amount, locale, capUnits), [amount, capUnits, locale])
+  const read = useMemo(() => readSettlementAmount(amount, locale, currencyCode, capUnits), [amount, capUnits, currencyCode, locale])
   const samePerson = fromId !== null && fromId === toId
   const hasPayer = members.some((member) => member.expenseGroupMemberKey === fromId)
   const hasRecipient = members.some((member) => member.expenseGroupMemberKey === toId)
@@ -134,7 +135,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
           testID="record-settlement"
           title={t('expenseGroups.settlement.title')}
         />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <FormScrollView contentContainerStyle={styles.content}>
           <Text tone="muted" variant="meta">{group.name}</Text>
           <FormGroup>
             <FormSelectRow
@@ -256,7 +257,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
           ) : null}
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
-        </ScrollView>
+        </FormScrollView>
       </SafeAreaView>
     </Modal>
   )

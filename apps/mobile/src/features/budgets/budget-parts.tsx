@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { BackControl } from '@/components/ui/back-control'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -21,17 +22,17 @@ import { measureGeometry, type BudgetCategoryViewModel } from './budgets-view-mo
 export type BudgetView = 'month' | 'year'
 
 /**
- * The budget detail head in the calm structure: back, then the budget's mark and name with its
- * icon-only help hint and one title-row glyph for the secondary actions (the linked accounts,
+ * The budget detail head in the calm structure: back, then the budget's mark and name with
+ * one title-row glyph for the secondary actions (the linked accounts,
  * editing the details). With two of them the glyph is ⋮ and opens a menu; with one it is that
- * action's own glyph, so a single action never costs an extra tap. Under the title the `figure`
- * (what is left this month, the year's totals), then one control row: `lead` (the month
- * navigator or the year) on the left and the Month | Year segmented control on the right. The
+ * action's own glyph, so a single action never costs an extra tap. Under the title one
+ * control row: `lead` (the month navigator or the year) on the left and the Month | Year
+ * segmented control on the right, then the `figure` they decide (what is left to spend). The
  * app keeps its month and year routes (deep links) and the segmented control moves between them.
  */
 export function BudgetDetailHeader({
   name,
-  helpText,
+  description,
   accountCount,
   view,
   lead,
@@ -44,12 +45,13 @@ export function BudgetDetailHeader({
   disabled = false,
 }: {
   name: string
-  helpText: string
+  /** The person's own note on the budget, as web shows it. */
+  description?: string | null
   accountCount: number
   view: BudgetView
   /** The left of the control row: the month navigator, or the year. */
   lead?: React.ReactNode
-  /** The headline figure block, between the title and the control row. */
+  /** The headline figure block, under the control row. */
   figure?: React.ReactNode
   onBack: () => void
   onManageAccounts?: () => void
@@ -85,13 +87,13 @@ export function BudgetDetailHeader({
       <View style={styles.titleBlock}>
         <BackControl disabled={disabled} fallback="/budgets" onPress={onBack} />
         <View style={styles.titleRow}>
-          <EntityMark glyph="wallet-cards" />
+          <EntityMark glyph="pie-chart" />
           <View style={styles.titleMain}>
-            <PageHeader action={titleAction} badge={personal ? <Badge label={t('budgets.personal')} tone="outline" /> : undefined} helpLabel={false} helpText={helpText} title={name} />
+            <PageHeader action={titleAction} badge={personal ? <Badge label={t('budgets.personal')} tone="outline" /> : undefined} title={name} />
           </View>
         </View>
       </View>
-      {figure}
+      {description ? <Text tone="muted" variant="meta">{description}</Text> : null}
       {lead || onChangeView ? (
         <View style={styles.controlRow}>
           <View style={styles.controlLead}>{lead}</View>
@@ -106,6 +108,7 @@ export function BudgetDetailHeader({
           ) : null}
         </View>
       ) : null}
+      {figure}
       {actions.length > 1 ? (
         <OptionSheet
           mode="menu"
@@ -167,20 +170,19 @@ export function MonthNavigator({ period, range, onPrevious, onNext, previousDisa
 }
 
 /**
- * Web's `Measure`: one amount against its plan on a scale shared with its neighbours. The track
- * is the plan, the fill is spending within it, a foreground tick marks where the plan ends, and
- * spending past it is drawn in the destructive ink (web hatches it; the tick and the printed
+ * Web's `Measure` on its own scale: the track is the plan, the fill is spending within it. Past
+ * the plan, a foreground tick marks where it ends and the rest is drawn in the destructive ink (web hatches it; the tick and the printed
  * percentage are the non-colour cues here).
  */
-export function Measure({ spent, planned, scaleMax, label, testID }: { spent: number; planned: number; scaleMax: number; label: string; testID?: string }) {
+export function Measure({ spent, planned, label, testID }: { spent: number; planned: number; label: string; testID?: string }) {
   const palette = usePalette()
-  const { plan, fill, over } = measureGeometry(spent, planned, scaleMax)
+  const { plan, fill, over } = measureGeometry(spent, planned, Math.max(spent, planned))
   return (
     <View accessibilityLabel={label} accessibilityRole="image" accessible style={styles.measure} testID={testID}>
       <View style={[styles.measurePart, { width: `${plan}%`, backgroundColor: palette.border }]} />
       <View style={[styles.measurePart, { width: `${fill}%`, backgroundColor: palette.chart1 }]} />
       {over > 0 ? <View style={[styles.measurePart, { left: `${plan}%`, width: `${over}%`, backgroundColor: palette.destructiveText }]} testID={testID ? `${testID}-over` : undefined} /> : null}
-      {plan > 0 ? <View style={[styles.tick, { left: `${plan}%`, backgroundColor: palette.foreground }]} /> : null}
+      {plan > 0 && over > 0 ? <View style={[styles.tick, { left: `${plan}%`, backgroundColor: palette.foreground }]} /> : null}
     </View>
   )
 }
@@ -216,21 +218,59 @@ export const formatPercent = (value: number, locale: string) => {
   }
 }
 
+/** Stands for the figure in a translated phrase while it is cut around it. */
+const SLOT = '\u0001'
+
 /**
- * One budget line as a flat row: the category's icon and name with what remains on the right
- * (mono), a thin measure, then a muted "€0.00 of €150.00 spent" line with the share of the plan
- * at its end. Over-plan lines print the remaining and the share in the destructive ink.
- * Subcategory rows are indented under their parent; `trailing` is a row's "…" menu.
+ * A phrase in muted words with its figure in mono foreground ink ("€38.89 left", "91% of the plan
+ * spent"), wherever the language puts it. Over a limit the whole phrase takes the destructive ink.
  */
-export function BudgetLine({ category, view, currency, locale, scaleMax, separated = false, indented = false, extraMeta, trailing, measureTestID, children }: {
+export function FigurePhrase({ phrase, figure, over = false, size = 'meta' }: { phrase: (slot: string) => string; figure: string; over?: boolean; size?: 'meta' | 'label' }) {
+  const [before = '', after = ''] = phrase(SLOT).split(SLOT)
+  return (
+    <Text tone={over ? 'destructive' : 'muted'} variant={size}>
+      {before}
+      <Text tone={over ? 'destructive' : 'default'} variant={size === 'meta' ? 'amount' : 'amountSmall'}>{figure}</Text>
+      {after}
+    </Text>
+  )
+}
+
+/** A line's bar, on its own scale, with the share spent at its end. */
+export function SpentBar({ line, currency, locale, testID }: { line: BudgetCategoryViewModel; currency: string; locale: string; testID?: string }) {
+  const formatMoney = useFormatMoney()
+  const { t } = useTranslation()
+  const money = (value: number) => formatMoney(value, { locale, currency })
+  const share = shareOf(line.spent, line.planned)
+  return (
+    <View style={styles.bar}>
+      <View style={styles.barTrack}>
+        <Measure
+          label={t('budgetMonth.measureLabel', { name: line.name, spent: money(line.spent), planned: money(line.planned) })}
+          planned={line.planned}
+          spent={line.spent}
+          testID={testID}
+        />
+      </View>
+      <Text align="right" style={styles.barShare} tone="muted" variant="amount">{share === null ? '—' : formatPercent(share, locale)}</Text>
+    </View>
+  )
+}
+
+/**
+ * Web's `MobileLine`: the category's icon and name with what is left on the right, its bar with
+ * the share spent, then "€0.00 of €150.00" with what last month carried and how often it comes
+ * when that is not monthly. An overspend carries a warning glyph beside its red ink and sign.
+ * Subcategories are indented under their parent; `trailing` is a row's "…" menu.
+ */
+export function BudgetLine({ category, view, currency, locale, separated = false, indented = false, extraMeta, trailing, measureTestID, children }: {
   category: BudgetCategoryViewModel
   view: BudgetView
   currency: string
   locale: string
-  scaleMax: number
   separated?: boolean
   indented?: boolean
-  /** Appended to the meta line, e.g. "12x per year". */
+  /** Appended to the meta line, e.g. "4x per year". */
   extraMeta?: string
   trailing?: React.ReactNode
   measureTestID?: string
@@ -240,39 +280,59 @@ export function BudgetLine({ category, view, currency, locale, scaleMax, separat
   const { t } = useTranslation()
   const palette = usePalette()
   const money = (value: number) => formatMoney(value, { locale, currency })
-  const progress = shareOf(category.spent, category.planned)
   const remainingLabel = t(view === 'month' ? 'budgetMonth.monthlyRemaining' : 'budgetMonth.annualRemaining')
-  const tone = category.overspent ? 'destructive' : 'default'
-  const meta = [t('budgetMonth.spentOfPlanned', { spent: money(category.spent), planned: money(category.planned) }), extraMeta].filter(Boolean).join(' · ')
   return (
     <View style={[styles.line, separated && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }, indented && styles.indented]}>
       <View style={styles.lineRow}>
+        <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} size={indented ? 'sm' : 'md'} />
         <View style={styles.lineMain}>
           <View style={styles.lineHead}>
-            <View style={styles.lineName}>
-              <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} size={indented ? 'sm' : 'md'} />
-              <Text numberOfLines={1} style={styles.shrink} variant={indented ? 'metaStrong' : 'bodyStrong'}>{category.name}</Text>
+            <Text numberOfLines={1} style={styles.lineName} variant={indented ? 'body' : 'bodyStrong'}>{category.name}</Text>
+            <View accessibilityLabel={[remainingLabel, money(category.remaining), category.overspent ? t('budgets.overspent') : null].filter(Boolean).join(', ')} accessible style={styles.left}>
+              {category.overspent ? <Icon color={palette.destructiveText} name="alert-triangle" size={14} /> : null}
+              <Text numberOfLines={1} tone={category.overspent ? 'destructive' : 'default'} variant="amountBase">{money(category.remaining)}</Text>
             </View>
-            <Text accessibilityLabel={`${remainingLabel}, ${money(category.remaining)}`} numberOfLines={1} tone={tone} variant="amount">{money(category.remaining)}</Text>
           </View>
-          <Measure
-            label={t('budgetMonth.measureLabel', { name: category.name, spent: money(category.spent), planned: money(category.planned) })}
-            planned={category.planned}
-            // Each row is scaled to itself, so the bar fills the row and only an overspend
-            // pushes the plan tick in from the end. A shared scale left small lines as stubs.
-            scaleMax={Math.max(category.planned, category.spent) || scaleMax}
-            spent={category.spent}
-            testID={measureTestID}
-          />
+          <SpentBar currency={currency} line={category} locale={locale} testID={measureTestID} />
           <View style={styles.lineMeta}>
-            <Text style={styles.shrink} tone="muted" variant="label">{meta}</Text>
-            <Text tone={category.overspent ? 'destructive' : 'muted'} variant="amountSmall">{progress === null ? '—' : formatPercent(progress, locale)}</Text>
+            <Text tone="muted" variant="label">{t('budgetPage.spentOf', { spent: money(category.spent), planned: money(category.budgeted) })}</Text>
+            {view === 'month' ? <RolledOverLine category={category} money={money} testID={`budget-rollover-${category.id}`} /> : null}
+            {extraMeta ? <Text tone="muted" variant="label">{extraMeta}</Text> : null}
           </View>
-          {view === 'month' ? <RolledOverLine category={category} money={money} testID={`budget-rollover-${category.id}`} /> : null}
         </View>
         {trailing}
       </View>
       {children}
+    </View>
+  )
+}
+
+/**
+ * Web's `UnplannedCategories`: those with nothing planned, carried or spent, out of the list's
+ * way. Showing them puts them back in it, where a plan can be set.
+ */
+export function UnplannedCategories({ categories, shown, onToggle }: { categories: readonly BudgetCategoryViewModel[]; shown: boolean; onToggle: () => void }) {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  return (
+    <View style={styles.unplanned} testID="budget-unplanned">
+      <View style={styles.unplannedHead}>
+        <Text accessibilityRole="header" variant="metaStrong">{t('budgetPage.noPlan')}</Text>
+        <Text tone="muted" variant="meta">{t('budgetPage.noPlanCount', { count: categories.length })}</Text>
+      </View>
+      {shown ? null : (
+        <View style={styles.chips}>
+          {categories.map((category) => (
+            <View key={category.id} style={[styles.chip, { borderColor: palette.border }]}>
+              <EntityMark icon={{ name: category.icon, bgColor: category.bgColor, textColor: category.textColor }} size="sm" />
+              <Text numberOfLines={1} style={styles.shrink} variant="meta">{category.name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={styles.unplannedToggle}>
+        <Button label={t(shown ? 'budgetPage.noPlanHide' : 'budgetPage.noPlanShow')} onPress={onToggle} size="sm" variant="link" />
+      </View>
     </View>
   )
 }
@@ -367,7 +427,7 @@ const styles = StyleSheet.create({
   period: { flexShrink: 1, paddingHorizontal: themeTokens.spacing[1] },
   range: { paddingHorizontal: themeTokens.spacing[1] },
   disabled: { opacity: 0.5 },
-  measure: { height: 6, minWidth: 64, justifyContent: 'center' },
+  measure: { height: 10, minWidth: 64, justifyContent: 'center' },
   measurePart: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: themeTokens.radius.sm },
   tick: { position: 'absolute', top: -3, bottom: -3, width: 2, marginLeft: -1 },
   key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[6], rowGap: themeTokens.spacing[2] },
@@ -376,11 +436,20 @@ const styles = StyleSheet.create({
   keySwatch: { width: 16, height: 10, borderRadius: themeTokens.radius.sm },
   line: { paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   indented: { paddingLeft: themeTokens.spacing[6] },
-  lineRow: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  lineMain: { flex: 1, minWidth: 0, gap: 6 },
+  lineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[3] },
+  lineMain: { flex: 1, minWidth: 0, gap: themeTokens.spacing[2] },
   lineHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
-  lineName: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  lineMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  lineName: { flex: 1, minWidth: 0 },
+  left: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  lineMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2] },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
+  barTrack: { flex: 1 },
+  barShare: { minWidth: 48 },
+  unplanned: { gap: themeTokens.spacing[3], paddingTop: themeTokens.spacing[6] },
+  unplannedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[3] },
+  unplannedToggle: { flexDirection: 'row' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], maxWidth: '100%', borderWidth: 1, borderRadius: themeTokens.radius.lg, paddingVertical: 6, paddingLeft: 6, paddingRight: themeTokens.spacing[3] },
   shrink: { flexShrink: 1 },
   rollover: { gap: 2 },
   semibold: { fontWeight: '600' },

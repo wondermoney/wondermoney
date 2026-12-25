@@ -1,4 +1,5 @@
 import { big, roundDisplay } from '@utils/money';
+
 interface HoldingCurrentMetricsInput {
   assetType: string;
   averageBuyPrice: number;
@@ -53,7 +54,8 @@ export function resolveHoldingCurrentMetrics({
   const unrealizedGains = roundDisplay(big(currentValue).minus(initialInvestment));
 
   return {
-    currentPrice: roundDisplay(convertedPrice),
+    // Not rounded: each client rounds it once, to what it shows (`unitPriceDigits`).
+    currentPrice: Number(convertedPrice),
     currentPriceInAssetCurrency: effectiveRawPrice,
     currentValue,
     unrealizedGains,

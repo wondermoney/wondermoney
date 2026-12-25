@@ -79,6 +79,7 @@ export default function AccountsList({
   totalBalance: serverTotalBalance,
   currencyCode: serverCurrencyCode,
   completeness: serverCompleteness,
+  showTotal = true,
 }: {
   accounts: Account[];
   /** Shows drag handles and up/down buttons instead of the row menu. */
@@ -89,6 +90,8 @@ export default function AccountsList({
   currencyCode?: string;
   /** Completeness of `totalBalance`, naming any accounts left out. */
   completeness?: AccountsBalanceCompleteness;
+  /** Off where the page already leads with the total. */
+  showTotal?: boolean;
 }) {
   const t = useTranslations();
   const formatAmount = useFormatReportAmount();
@@ -302,7 +305,7 @@ export default function AccountsList({
         key={account.accountKey}
         onClick={reordering ? undefined : () => setInspectedAccount(account)}
         className={cn(
-          "-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-3.5 transition-colors",
+          "-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-3 transition-colors",
           reordering ? "bg-muted/40" : "hover:bg-muted/50 cursor-pointer",
         )}
       >
@@ -360,8 +363,11 @@ export default function AccountsList({
                   {account.accountFinancialInstitutionKey.displayName}
                 </span>
               )}
+              {/* A connection up to date says nothing here: the page's lead dates
+                  the total, and the drawer dates each account. */}
               {account.source === "open_banking" &&
-                (account.syncStatus || account.refreshedAt) && (
+                (Boolean(account.bankUnavailableSince) ||
+                  (account.syncStatus?.staleness ?? "fresh") !== "fresh") && (
                   <>
                     {account.accountFinancialInstitutionKey?.displayName && (
                       <span
@@ -531,11 +537,13 @@ export default function AccountsList({
             </SortableContext>
           </DndContext>
         ) : (
-          orderedAccounts.map((account, index) => renderRow(account, index))
+          orderedAccounts.map((account, index) => (
+            <div key={account.accountKey}>{renderRow(account, index)}</div>
+          ))
         )}
       </div>
-      {/* Total footer */}
-      <div className="border-foreground flex items-center justify-between border-t py-3">
+      {showTotal ? (
+      <div className="border-border flex items-center justify-between border-t py-3">
         <span className="text-muted-foreground text-sm font-medium">
           {t("total")}
         </span>
@@ -554,6 +562,7 @@ export default function AccountsList({
           ) : null}
         </span>
       </div>
+      ) : null}
 
       <InspectorDrawer
         open={inspectedAccount !== null}

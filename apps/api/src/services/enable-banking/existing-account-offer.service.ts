@@ -9,6 +9,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { Tenant } from '@entity/Tenant';
 import type { AccountActor } from '@service/account/account-access';
+import { lockTenantAsMember } from '@service/household/household-membership.service';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
@@ -113,6 +114,8 @@ export async function listExistingAccountOffers(em: EntityManager, actor: Accoun
  */
 export async function decideExistingAccountOffer(em: EntityManager, offerId: number, actor: AccountActor, choice: ExistingAccountChoice): Promise<DecideExistingAccountOfferResult> {
   return em.transactional(async (tx) => {
+    // First, so an account never lands on a connection that ends with their membership meanwhile.
+    if (!(await lockTenantAsMember(tx, actor.tenantKey, actor.appuserKey))) throw new NotFoundError(`Offer ${offerId} not found`);
     const offer = await tx.findOne(
       ExistingAccountOffer,
       { appuserKey: getRef(tx, Appuser, actor.appuserKey), existingAccountOfferKey: offerId, tenantKey: getRef(tx, Tenant, actor.tenantKey) },

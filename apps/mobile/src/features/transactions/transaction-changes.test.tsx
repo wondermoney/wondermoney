@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { Text } from 'react-native'
 
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
+import { useAccount } from '@/features/accounts/use-account'
 import { useAccountDeleteMutation } from '@/features/accounts/use-account-delete-mutation'
 import { useAccountForecast } from '@/features/accounts/use-account-forecast'
 import { useAccountMetadataMutation } from '@/features/accounts/use-account-metadata-mutation'
@@ -12,12 +13,19 @@ import { useAccounts } from '@/features/accounts/use-accounts'
 import { useCreditCardStatementDetail } from '@/features/accounts/use-credit-card-statement-detail'
 import { useCreditCardSummaries } from '@/features/accounts/use-credit-card-summaries'
 import { useDecideProposal } from '@/features/assistant-proposals/use-assistant-proposals'
+import { useAddBudgetCategory } from '@/features/budgets/use-add-budget-category'
+import { useBudgetAccountsMutation } from '@/features/budgets/use-budget-accounts-mutation'
+import { useBudgetCategoryDeleteMutation } from '@/features/budgets/use-budget-category-delete-mutation'
+import { useBudgetCategoryMutation } from '@/features/budgets/use-budget-category-mutation'
+import { useBudgetDeleteMutation } from '@/features/budgets/use-budget-delete-mutation'
 import { useBudgetInventory } from '@/features/budgets/use-budget-inventory'
 import { useBudgetMonth } from '@/features/budgets/use-budget-month'
+import { useBudgetMetadataMutation } from '@/features/budgets/use-budget-metadata-mutation'
 import { useBudgets } from '@/features/budgets/use-budgets'
 import { useCreateExpenseGroup, useExpenseGroups, useRecordSettlement, useSettlementSuggestions, useShareExpense } from '@/features/expense-groups/use-expense-groups'
 import { useGoals } from '@/features/goals/use-goals'
 import { useInsights } from '@/features/insights/use-insights'
+import { useCreateInstallmentPlan, useDeleteInstallmentPlan, useLinkInstallment, useUnlinkInstallment } from '@/features/installments/use-installment-plan-mutations'
 import { useInstallmentPlans } from '@/features/installments/use-installment-plans'
 import { useLoanRepaymentCandidates } from '@/features/loans/use-loan-repayment-candidates'
 import { useLoanRepaymentMutation } from '@/features/loans/use-loan-repayment-mutation'
@@ -27,6 +35,7 @@ import { useNetWorth } from '@/features/net-worth/use-net-worth'
 import { useRecurringSummary } from '@/features/recurring/use-recurring-summary'
 import { SpendingByCategoryReportRoute } from '@/features/reports/spending-by-category-report-route'
 import { useBudgetVsActualReport } from '@/features/reports/use-budget-vs-actual'
+import { useHomeDailyCashflow } from '@/features/net-worth/use-home-data'
 import { useCashflowReport } from '@/features/reports/use-cashflow-report'
 import { useNetWorthHistoryReport } from '@/features/reports/use-net-worth-history-report'
 import { usePortfolioPerformanceReport } from '@/features/reports/use-portfolio-performance-report'
@@ -75,14 +84,17 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }))
 jest.mock('@/features/reports/use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
 jest.mock('@/features/reports/use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 
+/** One Date for every render, as `useToday` gives Home. */
+const TODAY = new Date(2026, 11, 24)
 const month = { fromDate: '2026-12-01T00:00:00.000Z', toDate: '2026-12-31T00:00:00.000Z' }
 
-/** Every figure of the app a transaction can move, and some it never does, each as its own hook reads it. */
+/** Every figure of the app a transaction can move, and some it never can, each as its own hook reads it. */
 function useFigures() {
   const home = useAccountInsights(month)
   return {
     toReview: useTransactionReviewSummary(),
     homeCashflow: home.cashflow,
+    homeDailyCashflow: useHomeDailyCashflow(TODAY, 7),
     homeCategories: home.categories,
     homeInsights: useInsights(),
     budgets: useBudgets(),
@@ -96,6 +108,7 @@ function useFigures() {
     recurring: useRecurringSummary(),
     forecast: useAccountForecast(3),
     accounts: useAccounts(),
+    account: useAccount(3),
     netWorth: useNetWorth(),
     goals: useGoals(),
     installments: useInstallmentPlans(3),
@@ -104,8 +117,9 @@ function useFigures() {
     settlementChoices: useSettlementSuggestions(1, { fromMemberId: 1, toMemberId: 2, currencyCode: 'EUR', search: '' }, true),
     assets: useManualAssets(),
     groups: useExpenseGroups(),
-    // Never moved by a transaction.
+    // Moved only by a budget's own edit.
     budgetNames: useBudgetInventory(),
+    // Never moved by any of these.
     portfolioReport: usePortfolioPerformanceReport(month),
   }
 }
@@ -118,10 +132,10 @@ function Figures() {
   ))
 }
 
-const spending: Figure[] = ['homeCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
+const spending: Figure[] = ['homeCashflow', 'homeDailyCashflow', 'homeCategories', 'homeInsights', 'budgets', 'budgetMonth', 'cashflowReport', 'budgetReport']
 const retyped: Figure[] = ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices', 'groups']
 const everything: Figure[] = [
-  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'netWorth', 'goals',
+  'toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'recurring', 'forecast', 'accounts', 'account', 'netWorth', 'goals',
   'installments', 'loans', 'loanCandidates', 'settlementChoices', 'assets', 'groups',
 ]
 
@@ -145,11 +159,26 @@ const useChanges = () => ({
   repayment: useLoanRepaymentMutation(),
   account: useAccountMetadataMutation(),
   removeAccount: useAccountDeleteMutation(),
+  budgetAmount: useBudgetCategoryMutation(),
+  addBudgetCategory: useAddBudgetCategory(),
+  budgetAccounts: useBudgetAccountsMutation(),
+  budgetName: useBudgetMetadataMutation(),
+  removeBudgetCategory: useBudgetCategoryDeleteMutation(),
+  removeBudget: useBudgetDeleteMutation(),
+  addPlan: useCreateInstallmentPlan(),
+  removePlan: useDeleteInstallmentPlan(),
+  linkInstallment: useLinkInstallment(),
+  unlinkInstallment: useUnlinkInstallment(),
 })
 type Changes = ReturnType<typeof useChanges>
 
 const lines = [{ amount: '-6', categoryId: 1, notes: null }, { amount: '-4', categoryId: 2, notes: null }]
 const allocation = { principalAmount: 645, interestAmount: 300, feeAmount: 5, totalPaymentAmount: 950 }
+/** What a budget's own edit moves: the budget screens, its report and the pace Home warns about. */
+const budgeted: Figure[] = ['budgets', 'budgetMonth', 'budgetNames', 'budgetReport', 'homeInsights']
+/** A plan decides the month a budget counts an installment in, and what the card still owes. */
+const planned: Figure[] = ['toReview', ...budgeted, 'installments', 'cards', 'forecast']
+const amount = { amount: 120, recurrency: 'MONTHLY' as const, applyToFollowingMonths: false }
 const applied = (kind: string) => ({ proposal: { id: 1, kind, status: 'applied' } })
 
 const cases: { name: string; change: (changes: Changes) => Promise<unknown>; moves: Figure[]; answer?: unknown }[] = [
@@ -159,12 +188,12 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'tagging one', change: ({ tags }) => tags.mutateAsync({ transactionId: 9, tagIds: [5] }), moves: ['toReview'] },
   { name: 'recategorising', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, transactionIds: [9] }), moves: retyped },
   { name: 'recategorising every matching row', change: ({ bulk }) => bulk.mutateAsync({ type: 'category', categoryId: 4, filter: { needsReview: true } }), moves: retyped },
-  { name: 'hiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'hidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
-  { name: 'unhiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'unhidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
+  { name: 'hiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'hidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'accounts', 'account', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
+  { name: 'unhiding', change: ({ bulk }) => bulk.mutateAsync({ type: 'unhidden', transactionIds: [9] }), moves: ['toReview', ...spending, 'moneyInOut', 'cards', 'statement', 'accounts', 'account', 'netWorthReport', 'installments', 'loanCandidates', 'settlementChoices'] },
   { name: 'marking as a transfer', change: ({ transfer }) => transfer.mutateAsync({ transactionId: 9, direction: 'debit', transfer: true }), moves: retyped },
   { name: 'setting who spent it', change: ({ attribution }) => attribution.mutateAsync({ transactionId: 9, attributedAppuserKey: 'shared' }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights')] },
-  { name: 'splitting', change: ({ setSplits }) => setSplits.mutateAsync({ transactionId: 9, lines }), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
-  { name: 'removing a split', change: ({ removeSplits }) => removeSplits.mutateAsync(9), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
+  { name: 'splitting', change: ({ setSplits }) => setSplits.mutateAsync({ transactionId: 9, lines }), moves: ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices'] },
+  { name: 'removing a split', change: ({ removeSplits }) => removeSplits.mutateAsync(9), moves: ['toReview', ...spending, 'recurring', 'forecast', 'loanCandidates', 'settlementChoices'] },
   { name: 'linking a refund', change: ({ link }) => link.mutateAsync({ transactionId: 9, counterpartTransactionId: 10, amount: '4' } as never), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
   { name: 'unlinking a refund', change: ({ unlink }) => unlink.mutateAsync({ transactionId: 9, transactionReimbursementKey: 3 }), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices'] },
   { name: 'sharing in a group', change: ({ share }) => share.mutateAsync({ groupId: 1, share: {} } as never), moves: ['toReview', ...spending, 'loanCandidates', 'settlementChoices', 'groups'] },
@@ -177,11 +206,21 @@ const cases: { name: string; change: (changes: Changes) => Promise<unknown>; mov
   { name: 'deleting one', change: ({ remove }) => remove.single.mutateAsync(9), moves: everything },
   { name: 'deleting many', change: ({ remove }) => remove.bulk.mutateAsync({ transactionIds: [9] }), moves: everything },
   { name: 'adding one', change: ({ add }) => add.mutateAsync({ accountId: 3, payload: {} } as never), moves: everything.filter((figure) => !['loans', 'assets', 'groups'].includes(figure)) },
-  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'netWorth', 'netWorthReport'] },
+  { name: 'making its account joint', change: ({ account }) => account.mutateAsync({ accountId: 3, value: { isJoint: true } }), moves: ['toReview', ...spending.filter((figure) => figure !== 'homeInsights'), 'moneyInOut', 'cards', 'statement', 'forecast', 'accounts', 'account', 'netWorth', 'netWorthReport'] },
   { name: 'deleting another account', change: ({ removeAccount }) => removeAccount.mutateAsync(4), moves: everything },
   { name: 'applying a categorisation proposal', answer: applied('categorize_transactions'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: retyped },
   { name: 'applying a review proposal', answer: applied('mark_transactions_reviewed'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: ['toReview'] },
   { name: 'applying a note proposal', answer: applied('update_transaction_note'), change: ({ proposal }) => proposal.mutateAsync({ proposalId: 1, decision: 'apply' }), moves: ['toReview'] },
+  { name: 'changing a budget amount', change: ({ budgetAmount }) => budgetAmount.mutateAsync({ budgetId: 1, year: 2026, month: 12, categoryId: 4, value: amount }), moves: budgeted },
+  { name: 'adding a category to a budget', change: ({ addBudgetCategory }) => addBudgetCategory.mutateAsync({ budgetId: 1, value: { amountBudgeted: 50, categoryKey: 4, recurrency: 'MONTHLY' } }), moves: budgeted.filter((figure) => figure !== 'budgetNames') },
+  { name: 'removing a category from a budget', change: ({ removeBudgetCategory }) => removeBudgetCategory.mutateAsync({ budgetId: 1, categoryId: 4, scope: 'month', year: 2026, month: 12 }), moves: budgeted },
+  { name: 'changing the accounts of a budget', change: ({ budgetAccounts }) => budgetAccounts.mutateAsync({ budgetId: 1, value: { accountKeys: [3] } }), moves: budgeted },
+  { name: 'changing the start day of a budget', change: ({ budgetName }) => budgetName.mutateAsync({ budgetId: 1, value: { periodStartDay: 5 } }), moves: budgeted },
+  { name: 'deleting a budget', change: ({ removeBudget }) => removeBudget.mutateAsync(1), moves: budgeted },
+  { name: 'adding an installment plan', change: ({ addPlan }) => addPlan.mutateAsync({ accountKey: 3, description: 'Laptop', purchaseDate: '2026-12-01', totalAmount: 300, installmentCount: 3 }), moves: planned },
+  { name: 'deleting an installment plan', change: ({ removePlan }) => removePlan.mutateAsync({ planId: 2, accountId: 3 }), moves: planned },
+  { name: 'linking a payment to an installment', answer: {}, change: ({ linkInstallment }) => linkInstallment.mutateAsync({ planId: 2, installmentNumber: 1, accountId: 3, transactionKey: 9 }), moves: planned },
+  { name: 'unlinking a payment from an installment', answer: {}, change: ({ unlinkInstallment }) => unlinkInstallment.mutateAsync({ planId: 2, installmentNumber: 1, accountId: 3 }), moves: planned },
 ]
 
 jest.mock('@/features/expense-groups/expense-groups-contract', () => ({
@@ -203,7 +242,7 @@ const shown = () => Object.fromEntries(screen.getAllByText(/./).map((node) => [n
 const movedFigures = () => Object.entries(shown()).filter(([, total]) => total === '60').map(([name]) => name).sort()
 const staleOrLoading = () => Object.values(shown()).filter((total) => total !== '60' && total !== '100')
 
-describe('what a person sees after a transaction changed', () => {
+describe('what a person sees after a transaction, a budget or an installment plan changed', () => {
   beforeEach(() => {
     mockTotal = 100
     mockWriteFails = false

@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -22,11 +22,14 @@ const renderScreen = async (state: BudgetYearViewState) => {
 }
 
 describe('BudgetYearScreen', () => {
-  it('shows income, expenses, and yearly result stats derived from the full-year totals', async () => {
+  it('leads with what is left of the year, with the planned income and result beside it', async () => {
     const { view } = await renderScreen({ status: 'loaded', year: full, toDate })
-    expect(view.getByLabelText(/Total income planned, .*24,000\.00/)).toBeOnTheScreen()
-    expect(view.getByLabelText(/Total expenses planned, .*1,200\.00/)).toBeOnTheScreen()
-    expect(view.getByLabelText(/Yearly result planned, .*22,800\.00/)).toBeOnTheScreen()
+    expect(view.getByLabelText(/^€0\.00 left to spend in 2026$/)).toBeOnTheScreen()
+    const lead = within(view.getByTestId('budget-lead'))
+    expect(lead.getByText('Total income planned')).toBeOnTheScreen()
+    expect(lead.getByText('€24,000.00')).toBeOnTheScreen()
+    expect(lead.getByText('Yearly result planned')).toBeOnTheScreen()
+    expect(lead.getByText('€22,800.00')).toBeOnTheScreen()
   })
 
   it('shows a distinct year-to-date row alongside the full-year row', async () => {

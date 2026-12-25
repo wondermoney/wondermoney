@@ -1,0 +1,44 @@
+---
+title: WonderMoney 1.37.1
+description: Importações que já não saltam pagamentos e operações reais, e saldos, orçamentos, objetivos e relatórios com os valores certos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.37.1)
+
+## Atualizar
+
+Faz primeiro uma [cópia de segurança da base de dados](/pt/docs/self-hosting/upgrade-and-backup). Há três migrações, aplicadas quando a API arranca, que mantêm todas as linhas existentes. Não há definições novas.
+
+- Não atualizes enquanto uma cópia de segurança está a ser restaurada. Até a API e o worker antigos serem substituídos, adicionar um símbolo à lista de interesse falha neles.
+- Trinta dias depois de alguém apagar a conta, a limpeza diária passa a eliminar mais dados pessoais dessa pessoa, de forma definitiva. Inclui contas apagadas antes desta versão.
+- Os clientes da API já não podem criar nem editar uma operação com data futura.
+
+## Vale a pena verificar
+
+- **Pagamentos e operações em falta:** importa o ficheiro antigo outra vez para adicionar os que ficaram de fora. Se já escreveste à mão uma operação em falta, remove-a primeiro, ou ficará repetida.
+- **Valores do YNAB 1000 vezes mais pequenos:** apaga essas transações antes de importares o ficheiro outra vez.
+- **Contas restauradas de uma cópia de segurança por uma versão anterior:** não são reparadas. Corrige o saldo inicial da conta ou restaura a cópia outra vez.
+- **Valores que podem mudar:** a despesa sobe onde um empréstimo apagado tinha deixado uma ligação, e os objetivos de dívida que já gastaram dinheiro ou têm prazo são calculados de novo.
+
+## Correções
+
+- **Importação de extratos:** os pagamentos iguais no mesmo dia são todos importados, uma coluna única de débito/crédito com sinal já não transforma receitas em despesas, e as linhas com um valor ilegível são listadas em vez de desaparecerem. Mais ficheiros YNAB, OFX e QIF são lidos corretamente.
+- **Sincronização bancária:** os saldos continuam certos depois de importares linhas mais antigas, as tuas alterações mantêm-se quando um pagamento pendente é confirmado, e uma conta apagada continua apagada até voltares a ligar o banco.
+- **Portefólio:** os ficheiros das corretoras trazem todas as partes de uma ordem. O histórico conta certificados de aforro e dinheiro, as operações ficam no dia que escolheste, e as posições vendidas em excesso podem ser corrigidas.
+- **Orçamentos:** as sugestões ajustam-se às categorias que não são mensais, os dias restantes seguem o mês de cada orçamento, e um email que falha já não impede os outros.
+- **Faturas e cartões:** a previsão de saldo inclui faturas em moeda estrangeira e pendentes. Mudar o dia de fecho ou de pagamento de um cartão atualiza as datas das prestações em aberto.
+- **Objetivos:** um objetivo de dívida mantém o progresso depois de pagares a dívida com ele, e as contribuições deste mês contam uma só vez.
+- **Tiques:** um tique digitalizado mantém a moeda e as notas, e o formulário para adicionar uma transação abre sempre vazio.
+- **Transações ocultas:** mantêm as ligações a empréstimos, reembolsos, etiquetas e faturas.
+- **Grupos e agregados:** um grupo com uma despesa apagada já pode ser apagado, e cada agregado tem a sua lista de interesse.
+- **Categorização por IA:** usa apenas categorias que ainda tens, e já não fica presa atrás de transferências e levantamentos.
+- **Relatórios:** os meses, as tendências e as ligações correspondem aos valores, e as datas aparecem na tua língua.
+- **Cópias de segurança:** restaurar uma cópia traz de volta os saldos, os ativos e as regras certos.
+
+## Aplicação móvel
+
+As correções chegam à aplicação 1.0.22 para iOS e Android como atualização automática. Os relatórios, os orçamentos e as estatísticas do Início atualizam-se logo que alteras uma transação, e o modo de privacidade também esconde os valores das regras, as partes dos grupos e as sugestões de acerto de contas.
+
+## Agradecimentos
+
+- @nip10

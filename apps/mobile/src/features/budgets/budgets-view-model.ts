@@ -14,6 +14,9 @@ export type BudgetTotals = Readonly<{
   overspent: boolean
 }>
 
+/** A budget's totals: `planned` is what it may spend (rollover included), `budgeted` the plan alone. */
+export type BudgetPlanTotals = BudgetTotals & Readonly<{ budgeted: number }>
+
 export type BudgetCategoryViewModel = Readonly<{
   id: number
   name: string
@@ -57,7 +60,7 @@ export type BudgetViewModel = Readonly<{
   currencyCode: string
   year: number
   month: number
-  totals: BudgetTotals
+  totals: BudgetPlanTotals
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   incomes: readonly Readonly<{ name: string; amount: number }>[]
@@ -69,6 +72,8 @@ export type BudgetViewModel = Readonly<{
   rolloverCarriesOverspend: boolean
   /** Personal: only the member who created it sees it. */
   visibility: BudgetVisibility
+  /** A carried amount rests on spending that could not be converted, so it may be too high. */
+  rolloverIncomplete: boolean
 }>
 
 export type BudgetYearViewModel = Readonly<{
@@ -78,7 +83,7 @@ export type BudgetYearViewModel = Readonly<{
   currencyCode: string
   year: number
   totalIncome: number
-  totals: BudgetTotals
+  totals: BudgetPlanTotals
   categories: readonly BudgetCategoryGroupViewModel[]
   accounts: readonly Readonly<{ id: number; name: string | null }>[]
   visibility: BudgetVisibility
@@ -145,7 +150,7 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string, currency: string):
  * months) category rows using the exact same field shape, so the same recurrence-normalized
  * planned/spent math applies unchanged. A system category arrives as its key and shows in the
  * person's language. */
-function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: string, t: TFunction): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetTotals }> {
+function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: string, t: TFunction): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetPlanTotals }> {
   const parentRows = rows.filter((row) => row.child_category_name === null)
   const childRows = rows.filter((row) => row.child_category_name !== null)
   const categories = parentRows.map((parent): BudgetCategoryGroupViewModel => {
@@ -172,7 +177,8 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
   const planned = categories.reduce((sum, category) => sum + category.planned, 0)
   // Parent spent values already aggregate their children. Never sum both levels.
   const spent = parentRows.reduce((sum, parent) => sum + parent.category_amount, 0)
-  return { categories, totals: metrics(planned, spent, currency) }
+  const budgeted = categories.reduce((sum, category) => sum + category.budgeted, 0)
+  return { categories, totals: { ...metrics(planned, spent, currency), budgeted } }
 }
 
 const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName: string | null | undefined }[]) => Array.from(
@@ -182,7 +188,7 @@ const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName:
   }])).values(),
 )
 
-export function mapBudget(dto: BudgetDto, t: TFunction, authoritativePeriod?: { year: number; month: number }): BudgetViewModel {
+export function mapBudget(dto: BudgetDto & { rolloverComplete?: boolean }, t: TFunction, authoritativePeriod?: { year: number; month: number }): BudgetViewModel {
   const { categories, totals } = mapBudgetCategories(dto.categories, dto.currencyCode, t)
   return {
     id: dto.budgetKey,
@@ -199,10 +205,11 @@ export function mapBudget(dto: BudgetDto, t: TFunction, authoritativePeriod?: { 
     period: dto.period ?? null,
     rolloverCarriesOverspend: dto.rolloverCarriesOverspend,
     visibility: dto.visibility,
+    rolloverIncomplete: dto.rolloverComplete === false,
   }
 }
 
-export const mapBudgets = (response: { budgets: BudgetDto[] }, t: TFunction): BudgetViewModel[] => (
+export const mapBudgets = (response: { budgets: (BudgetDto & { rolloverComplete?: boolean })[] }, t: TFunction): BudgetViewModel[] => (
   response.budgets.map((budget) => mapBudget(budget, t))
 )
 
@@ -321,23 +328,11 @@ export const monthlyIncome = (incomes: readonly { amount: number }[]): number =>
   incomes.reduce((total, income) => total + income.amount, 0)
 )
 
-/**
- * Web's `measureScale` (`components/budget/BudgetTable.tsx`): the largest plan or spend among the
- * categories and their subcategories, so every bar on the page reads on one scale.
- */
-export function budgetMeasureScale(categories: readonly BudgetCategoryGroupViewModel[]): number {
-  return Math.max(0, ...categories.flatMap((category) => [
-    category.planned,
-    category.spent,
-    ...category.children.flatMap((child) => [child.planned, child.spent]),
-  ]))
-}
-
 export type MeasureGeometry = Readonly<{ plan: number; fill: number; over: number }>
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value))
 
-/** Web's `measureGeometry` (`lib/home/month-overview.ts`), in percentages of the shared scale. */
+/** Web's `measureGeometry` (`lib/home/month-overview.ts`), in percentages of `scaleMax`. */
 export function measureGeometry(spent: number, planned: number, scaleMax: number): MeasureGeometry {
   if (!(scaleMax > 0)) return { plan: 0, fill: 0, over: 0 }
   const safeSpent = Math.max(0, spent)
@@ -372,3 +367,70 @@ export function budgetPeriodLabel(budget: Pick<BudgetViewModel, 'period' | 'peri
 export function budgetMonthTitle(year: number, month: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 15)))
 }
+
+export type BudgetLeadTotals = Readonly<{
+  /** The plan alone. */
+  planned: number
+  /** Plan plus what rollover carried in: what is left is measured against it. */
+  available: number
+  spent: number
+}>
+
+/**
+ * Web's `budgetsTotals`: the month of every budget as one, or null when adding them up would be
+ * wrong: in different currencies, over different days, or watching the same account, whose
+ * spending would then count twice.
+ */
+export function budgetsLead(budgets: readonly BudgetViewModel[]): BudgetLeadTotals | null {
+  const [first] = budgets
+  if (!first) return null
+  const days = (budget: BudgetViewModel) => (budget.period ? `${budget.period.firstDay}/${budget.period.lastDay}` : `${budget.year}-${budget.month}`)
+  const accounts = budgets.flatMap((budget) => budget.accounts.map((account) => account.id))
+  if (
+    new Set(accounts).size !== accounts.length
+    || budgets.some((budget) => budget.currencyCode !== first.currencyCode || days(budget) !== days(first))
+  ) return null
+  return budgets.reduce<BudgetLeadTotals>((sum, { totals }) => ({
+    planned: sum.planned + totals.budgeted,
+    available: sum.available + totals.planned,
+    spent: sum.spent + totals.spent,
+  }), { planned: 0, available: 0, spent: 0 })
+}
+
+/** Where today falls in a budget period: `passed` is 0 to 1, today included. */
+export type BudgetPace = Readonly<{ daysLeft: number; passed: number; today: Date }>
+
+const DAY = 86_400_000
+
+/** Web's `budgetPace`: null when today is not in the period. Days are UTC days, as the API counts them. */
+export function budgetPace(period: BudgetPeriodDto | null | undefined, today: Date = new Date()): BudgetPace | null {
+  if (!period) return null
+  const first = Date.parse(`${period.firstDay}T00:00:00Z`)
+  const last = Date.parse(`${period.lastDay}T00:00:00Z`)
+  const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  if (!(first <= now && now <= last)) return null
+  const days = Math.round((last - first) / DAY) + 1
+  const gone = Math.round((now - first) / DAY) + 1
+  return { daysLeft: days - gone, passed: gone / days, today: new Date(now) }
+}
+
+export type LimitLine = Readonly<{ budget: BudgetViewModel; line: BudgetCategoryViewModel; progress: number | null }>
+
+/**
+ * Web's `closestToLimit`: the lines with the least room left, those over their plan first. A
+ * category with subcategories is judged by them: one can be over while the parent still has room.
+ */
+export function closestToLimit(budgets: readonly BudgetViewModel[], count: number): LimitLine[] {
+  return budgets
+    .flatMap((budget) => budget.categories
+      .flatMap((category): readonly BudgetCategoryViewModel[] => (category.children.length > 0 ? category.children : [category]))
+      .map((line) => ({ budget, line, progress: line.progressPercentage === null ? null : line.progressPercentage / 100 })))
+    .filter(({ line, progress }) => line.overspent || (progress ?? 0) > 0)
+    .sort((a, b) => Number(b.line.overspent) - Number(a.line.overspent) || (b.progress ?? Infinity) - (a.progress ?? Infinity))
+    .slice(0, count)
+}
+
+/** Web's `isUnplanned`: nothing planned, carried or spent, in the category or anything under it. */
+export const isUnplanned = (category: BudgetCategoryGroupViewModel): boolean => (
+  [category, ...category.children].every((line) => !line.budgeted && !line.rolledOver && !line.spent)
+)

@@ -1,6 +1,8 @@
-import { fireEvent, render, within } from '@testing-library/react-native'
+import { act, fireEvent, render, within } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
+import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { LoanDetailScreen } from './loan-detail-screen'
@@ -15,26 +17,32 @@ const renderScreen = async (node: React.ReactElement) => {
 }
 
 describe('loan screens', () => {
-  it('leads the list with web\'s four totals from the overview, and shows none without it', async () => {
+  it('leads with what is owed, the month and how much is repaid, and shows no totals without the overview', async () => {
     const loans = mapLoans({ loans: [loanFixture] })
-    const overview = { currency: 'EUR', interestFeesThisMonth: 0, monthlyRepaymentTotal: 742.18, netWorthImpact: -168_382.33, repaymentsNeedingReviewCount: 0, totalOutstandingDebt: 168_382.33 }
+    const overview = { currency: 'EUR', interestFeesThisMonth: 0, monthlyRepaymentTotal: 742.18, netWorthImpact: -180_000, repaymentsNeedingReviewCount: 0, totalOutstandingDebt: 180_000 }
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} overview={overview} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(view.getByRole('header', { name: 'Loans' })).toBeOnTheScreen()
-    expect(view.getByText('Track loans, repayment plans, and balances in one place.')).toBeOnTheScreen()
-    const summary = view.getByTestId('loans-summary')
-    // Outstanding debt is the one headline; the month's figures follow as columns.
-    expect(within(summary).getAllByText(/^(Outstanding debt|Monthly repayments|Interest & fees|Net worth impact)$/).map((node) => node.props.children)).toEqual(['Outstanding debt', 'Monthly repayments', 'Interest & fees', 'Net worth impact'])
-    expect(within(summary).queryByText('Need review')).not.toBeOnTheScreen()
-    view.unmount()
+    const summary = within(view.getByTestId('loans-summary'))
+    expect(summary.getAllByText(/^(Outstanding debt|Monthly repayments|Interest and fees this month)$/).map((node) => node.props.children)).toEqual(['Outstanding debt', 'Monthly repayments', 'Interest and fees this month'])
+    expect(summary.queryByText('Need review')).not.toBeOnTheScreen()
+    expect(summary.queryByText(/left out of the total/)).not.toBeOnTheScreen()
+    expect(summary.getByText('18% repaid')).toBeOnTheScreen()
+    expect(summary.getByText('€40,000.00 of €220,000.00')).toBeOnTheScreen()
+    await view.unmount()
+    const partial = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} overview={{ ...overview, repaymentsNeedingReviewCount: 2, unconvertedLoanCount: 1 }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
+    expect(partial.getByText('Need review')).toBeOnTheScreen()
+    expect(partial.getByText(/^1 loan is left out of the total/)).toBeOnTheScreen()
+    await partial.unmount()
     const without = await renderScreen(<LoansScreen state={{ status: 'loaded', loans }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
     expect(without.queryByTestId('loans-summary')).not.toBeOnTheScreen()
   })
 
-  it('shows each loan\'s type and provider, progress, next payment and rate', async () => {
+  it('shows each loan\'s type, progress and next payment', async () => {
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans({ loans: [loanFixture] }) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onCreateLoan={jest.fn()} />)
-    expect(view.getByText('Mortgage, Example lender')).toBeOnTheScreen()
+    expect(view.getByText('Mortgage')).toBeOnTheScreen()
     expect(view.getByText('18% repaid')).toBeOnTheScreen()
-    expect(view.getByText(/Next payment Aug 5, 2026 · Rate 4\.25%/)).toBeOnTheScreen()
+    expect(view.getByText('Next payment Aug 5, 2026')).toBeOnTheScreen()
+    expect(view.getByText('€950.00')).toBeOnTheScreen()
   })
 
   it('shows mixed currencies only on their own loans without a combined total', async () => {
@@ -76,7 +84,8 @@ describe('loan screens', () => {
     expect(view.getByLabelText('Fees, €5.00')).toBeOnTheScreen()
     expect(view.getAllByText('€950.00').length).toBeGreaterThanOrEqual(2)
     expect(view.getByText(/Only principal reduces the loan balance/)).toBeOnTheScreen()
-    expect(view.getByText(/transaction currency is not supplied/)).toBeOnTheScreen()
+    // The history sends the payment's amount without its currency, so the row states the allocated total only.
+    expect(view.queryByText(/transaction amount|endpoint/i)).toBeNull()
     expect(view.getByTestId('loan-progress').props.style[1].width).toBe('100%')
   })
 
@@ -164,8 +173,54 @@ describe('loan screens with values this build does not know', () => {
   it('renders a loan whose type, status and frequency are new to this build', async () => {
     const response = loansResponseSchema.parse({ loans: [{ ...loanFixture, type: 'CREDIT_LINE', status: 'IN_ARREARS', paymentFrequency: 'WEEKLY', regularPaymentAmount: 100, extra: true }] })
     const view = await renderScreen(<LoansScreen state={{ status: 'loaded', loans: mapLoans(response) }} onOpenLoan={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} onCreateLoan={jest.fn()} />)
-    expect(view.getByText('Other, Example lender')).toBeOnTheScreen()
+    expect(view.getByText('Other')).toBeOnTheScreen()
     expect(view.getByText('Status unavailable')).toBeOnTheScreen()
-    expect(view.getByText(/on an unknown schedule/)).toBeOnTheScreen()
+  })
+})
+
+describe('reopening a loan', () => {
+  const detail = (status: 'ACTIVE' | 'CLOSED' | 'PAID_OFF', onReopen: () => Promise<void>, onRefresh = jest.fn()) => renderScreen(
+    <LoanDetailScreen state={{ status: 'loaded', loan: mapLoan({ ...loanFixture, status }), history: { status: 'loaded', repayments: [] } }} onBack={jest.fn()} onRefresh={onRefresh} onReopen={onReopen} />,
+  )
+  const answer = async (alert: jest.SpyInstance, choice: 'Cancel' | 'Reopen loan') => {
+    const buttons = alert.mock.lastCall?.[2] as { text: string; onPress: () => void }[]
+    await act(async () => { buttons.find((button) => button.text === choice)!.onPress() })
+  }
+  let alert: jest.SpyInstance
+  beforeEach(() => { alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined) })
+  afterEach(() => { alert.mockRestore() })
+
+  it('is offered on a closed or paid-off loan only, and asks first', async () => {
+    const onReopen = jest.fn().mockResolvedValue(undefined)
+    const active = await detail('ACTIVE', onReopen)
+    expect(active.queryByRole('button', { name: 'Reopen loan' })).not.toBeOnTheScreen()
+    await active.unmount()
+    for (const status of ['CLOSED', 'PAID_OFF'] as const) {
+      onReopen.mockClear()
+      const view = await detail(status, onReopen)
+      await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' }))
+      await answer(alert, 'Cancel')
+      expect(onReopen).not.toHaveBeenCalled()
+      await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' }))
+      await answer(alert, 'Reopen loan')
+      expect(onReopen).toHaveBeenCalledTimes(1)
+      await view.unmount()
+    }
+  })
+
+  it('says why it failed, and offers a refresh when the result is unknown', async () => {
+    const onRefresh = jest.fn()
+    const onReopen = jest.fn().mockRejectedValueOnce(new ApiError('household-read-only', 403)).mockRejectedValueOnce(new ApiError('network'))
+    const view = await detail('CLOSED', onReopen, onRefresh)
+    const attempt = async () => { await fireEvent.press(view.getByRole('button', { name: 'Reopen loan' })); await answer(alert, 'Reopen loan') }
+
+    await attempt()
+    expect(view.getByRole('alert', { name: 'You have view-only access to this household, so nothing was changed. Ask an owner or admin if you need to make changes.' })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Refresh loan data' })).not.toBeOnTheScreen()
+    await attempt()
+    expect(view.getByRole('alert', { name: /could not confirm/ })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Refresh loan data' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    expect(view.queryByRole('alert', { name: /could not confirm/ })).not.toBeOnTheScreen()
   })
 })

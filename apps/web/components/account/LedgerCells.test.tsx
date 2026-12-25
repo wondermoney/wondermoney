@@ -37,7 +37,7 @@ for (const zone of ["America/New_York", "Asia/Tokyo"]) {
     test("dates a date-only bank booking on its own day and month", () => {
       const view = renderCells("2026-08-01T00:00:00.000Z");
       const text = view.container.textContent ?? "";
-      assert.match(text, /^Aug( 2026)?1Sat/);
+      assert.match(text, /^1 Aug/);
       assert.equal(view.getByTestId("month").textContent, "August 2026");
     });
   });
@@ -48,7 +48,7 @@ describe("the ledger, in New York", () => {
 
   test("dates a transaction with a real time on its local day", () => {
     const view = renderCells("2026-08-01T02:30:00.000Z");
-    assert.match(view.container.textContent ?? "", /^Jul( 2026)?31Fri/);
+    assert.match(view.container.textContent ?? "", /^31 Jul/);
     assert.equal(view.getByTestId("month").textContent, "July 2026");
   });
 });

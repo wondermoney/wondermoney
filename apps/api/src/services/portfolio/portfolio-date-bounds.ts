@@ -32,3 +32,13 @@ export function isTodayOrEarlierSomewhere(value: Date, now = new Date()): boolea
   const latestDay = new Date(now.getTime() + EARLIEST_ZONE_OFFSET_MS).toISOString().slice(0, 10);
   return value.getTime() < Date.parse(`${latestDay}T00:00:00.000Z`) + 86_400_000;
 }
+
+/**
+ * Why a trade can't be on this date, or undefined when it can. The trade service refuses a write by
+ * it, and the import's previews list a row by it, so a file is previewed as it will be written.
+ */
+export function portfolioTradeDateProblem(value: Date): string | undefined {
+  if (!isOnOrAfterMinPortfolioDay(value)) return BEFORE_MIN_PORTFOLIO_DAY_MESSAGE;
+  if (!isTodayOrEarlierSomewhere(value)) return FUTURE_PORTFOLIO_DAY_MESSAGE;
+  return undefined;
+}

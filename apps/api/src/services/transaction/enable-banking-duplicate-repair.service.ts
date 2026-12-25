@@ -1,4 +1,5 @@
 import { type EntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
+import { orderBy } from 'lodash-es';
 
 import { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -19,9 +20,11 @@ import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
+import { clearReviewThatFits, lockLoansRepaidBy, repaysUnlockedLoan, reviewRepaymentPastBalance } from '@service/loan/loan-balance-guard';
+import { liveLoanLinkWhere } from '@service/loan/loan-link';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
-import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
+import { chainAccountAmount, chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { lockTransactionRows } from './transaction-lock';
@@ -220,7 +223,7 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
       changes['appuserCurrencyExchangeRate'] = { from: numOrNull(keep.appuserCurrencyExchangeRate), to: numOrNull(identity.appuserCurrencyExchangeRate) };
       changes['appuserCurrencyKey'] = { from: currencyKeyOf(keep.appuserCurrencyKey), to: currencyKeyOf(identity.appuserCurrencyKey) };
       changes['fxStatus'] = { from: keep.fxStatus ?? null, to: identity.fxStatus ?? null };
-      Object.assign(keep, { appuserCurrencyExchangeRate: identity.appuserCurrencyExchangeRate, appuserCurrencyKey: identity.appuserCurrencyKey, appuserSettlementAmount: identity.appuserSettlementAmount, fxStatus: identity.fxStatus, settlementAmount: identity.settlementAmount });
+      Object.assign(keep, { appuserCurrencyExchangeRate: identity.appuserCurrencyExchangeRate, appuserCurrencyKey: identity.appuserCurrencyKey, appuserSettlementAmount: identity.appuserSettlementAmount, fxStatus: identity.fxStatus, settlementAmount: identity.settlementAmount, settlementBasis: identity.settlementBasis });
     } else {
       const nextUnedited = identity.uneditedSettlementAmount ?? identity.settlementAmount;
       changes['uneditedSettlementAmount'] = { from: numOrNull(keep.uneditedSettlementAmount), to: numOrNull(nextUnedited) };
@@ -300,6 +303,9 @@ function errorText(error: unknown): string {
 
 async function repairAccount(em: EntityManager, accountKey: number, tenantKey: number, apply: boolean): Promise<AccountResult> {
   const result: AccountResult = { groups: [], review: [] };
+  // A kept row that repays a loan takes its booked copy's date and amount: lock the loans first (`transaction-lock.ts`).
+  const repaying = apply ? await em.find(LoanRepaymentLink, { ...liveLoanLinkWhere(), transactionKey: { accountKey, tenantKey } } as FilterQuery<LoanRepaymentLink>, { disableIdentityMap: true, fields: ['transactionKey'], filters: false }) : [];
+  const loans = await lockLoansRepaidBy(em, tenantKey, ...repaying.map((link) => link.transactionKey.transactionKey));
   const account = await em.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey } }, { filters: false, ...(apply ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) });
   const statuses = await em.find(TransactionStatus, { name: { $in: [...SETTLED_OR_PENDING] } });
   if (statuses.length === 0) return result;
@@ -357,14 +363,19 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   const now = new Date();
   // Before the merges read and move categories, so one the AI or a split is writing is seen.
   await lockTransactionRows(em, tenantKey, merges.flatMap((merge) => [merge.keep, ...merge.remove]));
+  const reviews: { date?: Date | null; link: LoanRepaymentLink }[] = [];
   for (const merge of merges) {
     const keep = byKey.get(merge.keep); const identity = byKey.get(merge.identityFrom);
     const removed = merge.remove.map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);
     if (!keep || !identity || removed.length !== merge.remove.length) continue;
     const reviewedByHand = merge.remove.some((key) => candidateByKey.get(key)?.touches.includes('reviewed'));
-    await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
+    if (await repaysUnlockedLoan(em, tenantKey, merge.keep, loans)) throw new Error(`Transaction ${merge.keep} was linked to a loan during the repair: run it again`);
+    const marked = await reviewRepaymentPastBalance(em, loans, merge.keep, async () => {
+      await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
+      await em.flush();
+    });
+    reviews.push(...marked.map((link) => ({ date: keep.transactionDate, link })));
   }
-  await em.flush();
   const removedKeys = new Set(merges.flatMap((merge) => merge.remove));
   if (account.balanceDerivedAt) {
     // A balance derived from the chain counted the booked copies: it loses them, and gains a kept
@@ -376,13 +387,15 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
       const amounts = [...entered.map(amount), ...left.map((row) => { const value = amount(row); return value == null ? value : -toNumber(value); })];
       return amounts.some((value) => value == null) ? null : sumMoney(amounts.map((value) => toNumber(value ?? 0)));
     };
-    const balanceDelta = delta((row) => row.settlementAmount);
+    const balanceDelta = delta(chainAccountAmount);
     if (account.balance != null && balanceDelta != null) account.balance = addMoney(account.balance, balanceDelta);
-    const appuserDelta = delta((row) => chainAppuserAmount({ appuserSettlementAmount: row.appuserSettlementAmount, fxStatus: row.fxStatus, settlementAmount: row.settlementAmount }));
+    const appuserDelta = delta(chainAppuserAmount);
     if (account.appuserCurrencyBalance != null && appuserDelta != null) account.appuserCurrencyBalance = addMoney(account.appuserCurrencyBalance, appuserDelta);
   }
   markRemoved(merges, byKey, now);
   await em.flush();
+  // As a sync does: a later merge can make room for a repayment an earlier one marked.
+  for (const { link } of orderBy(reviews, [({ date }) => date?.getTime(), ({ link }) => link.transactionKey.transactionKey])) await clearReviewThatFits(em, loans, link);
   // Tail anchor (no `anchor`): the account's stored balance (the bank's, or the derived one just
   // corrected) stays, the rows' running balances follow.
   await recalculateChainFromAccountBalance(em, account);

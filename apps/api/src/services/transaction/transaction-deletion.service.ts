@@ -1,15 +1,17 @@
-import { type EntityManager, LockMode, wrap } from '@mikro-orm/core';
+import { type EntityManager, wrap } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { lockGoalsPayingFor, returnMoneyToGoals } from '@service/goal/goal-funding-reversal';
 import { SIMPLEFIN_ID_PREFIX } from '@service/simplefin/simplefin-mapping';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
 
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { TransactionAuditService } from './transaction-audit.service';
+import { lockTransactionRows } from './transaction-lock';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
 import { dropGroupShares } from './transaction-split.service';
 import { rematchTransfersAfterEdit } from './transfer-matching.service';
@@ -33,8 +35,8 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  *
  * ## What deleting does
  *
- * In one database transaction, account by account under the account's row lock (the lock bank
- * sync, amount edits and recalculation take):
+ * In one database transaction that holds every account and row first (`transaction-lock.ts`; bank
+ * sync, amount edits and recalculation take the account too), account by account:
  *
  * - the account's running balances are rebuilt without the rows (`removeFromChain`), so each later
  *   row's balance, and a manual account's own balance, is what it would have been had the rows
@@ -45,6 +47,8 @@ import { rematchTransfersAfterEdit } from './transfer-matching.service';
  * - a loan repayment link on the row is removed, so the loan stops counting a payment that is gone;
  * - a reimbursement link on either side is removed, so the other side counts in full again
  *   (`transaction-reimbursement.service.ts`);
+ * - the money a goal spent on the row returns to the goal, as when a person unlinks the payment
+ *   (`goal-funding-reversal.ts`). An archived goal gets it when it is restored;
  * - a share of the row in an expense group is removed. The group's balances and its deletion leave a
  *   deleted transaction out anyway (`expense-group.service.ts`); this keeps the stored rows true too.
  *
@@ -122,17 +126,19 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   const deleted: number[] = [];
   const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
+    const payingGoals = await lockGoalsPayingFor(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
+    await lockTransactionRows(tx, actor.tenantKey, deletable.map((row) => row.transactionKey));
+    // After the locks: a goal archived while this waited was archived before the deletion.
     const now = new Date();
-    // Accounts in key order, then the rows without one (`transaction-lock.ts`).
     const accountKeys = [...byAccount.keys()].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
     for (const accountKey of accountKeys) {
       const keys = byAccount.get(accountKey) ?? [];
-      const account = accountKey === null ? null : await tx.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey: actor.tenantKey } }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      const account = accountKey === null ? null : await tx.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey: actor.tenantKey } }, { refresh: true });
       // Read again under the lock: a row deleted meanwhile is left out, never deleted twice.
       const rows = await tx.find(
         Transaction,
         { deletedAt: null, tenantKey: { tenantKey: actor.tenantKey }, transactionKey: { $in: keys } },
-        { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
+        { filters: { [HIDDEN_FILTER]: false }, refresh: true },
       );
       if (rows.length === 0) continue;
       // A person-typed pair may span distant dates. Its live half must be in the matching window
@@ -175,6 +181,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
       const links = await tx.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { $in: rows } }, { filters: false });
       for (const link of links) link.deletedAt = now;
       await removeReimbursementLinksOf(tx, actor, rows, now);
+      await returnMoneyToGoals(tx, actor, rows, payingGoals, now);
       await dropGroupShares(tx, rows, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-delete' });
       await tx.flush();
 

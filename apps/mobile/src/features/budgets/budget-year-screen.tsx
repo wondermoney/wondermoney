@@ -2,19 +2,20 @@ import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
+import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
-import { HeadlineFigure } from '@/components/ui/headline-figure'
+import { LeadStat } from '@/components/ui/lead-stats'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, type BudgetView } from './budget-parts'
-import { budgetMeasureScale, type BudgetYearViewModel } from './budgets-view-model'
+import { BudgetLead } from './budget-lead'
+import { type BudgetYearViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 
 export type BudgetYearViewState =
@@ -31,16 +32,16 @@ export type BudgetYearScreenProps = Readonly<{
   onManageAccounts?: () => void
   /** The "Month" segment of web's "View by" control. */
   onViewMonth?: () => void
+  /** The budget's months are calendar months, so its year is the calendar's and today has a place in it. */
+  startsWithTheYear?: boolean
 }>
 
 /**
- * The year view: the budget header, the planned yearly result as the headline figure with the
- * planned income and expenses beside it, then the year and the Month | Year control; the annual
- * budget lines as flat rows in an open section (no row actions, as web's `noActions`), then
+ * The year view: the budget header with the year and the Month | Year control, what is left to
+ * spend in the year with the planned income and result beside it; the annual budget lines as flat rows in an open section (no row actions, as web's `noActions`), then
  * Year to Date against Full year.
  */
-export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, onManageAccounts, onViewMonth }: BudgetYearScreenProps) {
-  const moneyLabel = useMoneyLabel()
+export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRetry, onManageAccounts, onViewMonth, startsWithTheYear = false }: BudgetYearScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -51,8 +52,7 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
   }
   const { year: full, toDate } = state
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const result = full.totalIncome - full.totals.planned
-  const scaleMax = budgetMeasureScale(full.categories)
+  const result = full.totalIncome - full.totals.budgeted
   const onChangeView = onViewMonth ? (view: BudgetView) => { if (view === 'month') onViewMonth() } : undefined
 
   return (
@@ -61,25 +61,28 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
         <View style={styles.page}>
           <BudgetDetailHeader
             accountCount={full.accounts.length}
+            description={full.description}
             figure={(
-              <View style={styles.lead}>
+              <>
                 {state.status === 'refresh-error' ? <StaleBanner label={t('budgetYear.stale')} palette={palette} /> : null}
-                <HeadlineFigure
-                  accessibilityLabel={`${t('budgetYear.yearlyResult')}, ${moneyLabel(result, { locale, currency: full.currencyCode })}`}
+                <BudgetLead
                   currency={full.currencyCode}
-                  label={t('budgetYear.yearlyResult')}
-                  labelIsHeader
                   locale={locale}
-                  size="md"
-                  value={result}
+                  name={String(full.year)}
+                  // A budget whose months start later in the calendar has no such year.
+                  period={startsWithTheYear ? { firstDay: `${full.year}-01-01`, lastDay: `${full.year}-12-31` } : null}
+                  planned={full.totals.budgeted}
+                  span="year"
+                  spent={full.totals.spent}
+                  stats={(
+                    <>
+                      <LeadStat currency={full.currencyCode} label={t('budgetYear.incomePlanned')} locale={locale} value={full.totalIncome} />
+                      <LeadStat label={t('budgetYear.yearlyResult')}><Amount currency={full.currencyCode} locale={locale} size="amountLarge" tone={result < 0 ? 'destructive' : undefined} value={result} /></LeadStat>
+                    </>
+                  )}
                 />
-                <View style={styles.stats}>
-                  <YearStat label={t('budgetYear.incomePlanned')} value={full.totalIncome} currency={full.currencyCode} locale={locale} />
-                  <YearStat label={t('budgetYear.expensesPlanned')} value={full.totals.planned} currency={full.currencyCode} locale={locale} />
-                </View>
-              </View>
+              </>
             )}
-            helpText={t('budgetYear.help')}
             lead={<Text accessibilityRole="header" variant="bodyStrong">{String(full.year)}</Text>}
             name={full.name}
             onBack={onBack}
@@ -95,9 +98,9 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
                 <Text style={styles.empty} tone="muted" variant="meta">{t('budgetYear.noCategories')}</Text>
               ) : full.categories.map((category, index) => (
                 <Fragment key={category.id}>
-                  <BudgetLine category={category} currency={full.currencyCode} locale={locale} scaleMax={scaleMax} separated={index > 0} view="year" />
+                  <BudgetLine category={category} currency={full.currencyCode} locale={locale} separated={index > 0} view="year" />
                   {category.children.map((child) => (
-                    <BudgetLine key={child.id} category={child} currency={full.currencyCode} indented locale={locale} scaleMax={scaleMax} separated view="year" />
+                    <BudgetLine key={child.id} category={child} currency={full.currencyCode} indented locale={locale} view="year" />
                   ))}
                 </Fragment>
               ))}
@@ -116,8 +119,8 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
             currency={full.currencyCode}
             locale={locale}
             rows={[
-              ...(toDate ? [{ name: t('budgetYear.yearToDate'), spent: toDate.totals.spent, budgeted: toDate.totals.planned }] : []),
-              { name: t('budgetYear.fullYear'), spent: full.totals.spent, budgeted: full.totals.planned },
+              ...(toDate ? [{ name: t('budgetYear.yearToDate'), spent: toDate.totals.spent, budgeted: toDate.totals.budgeted }] : []),
+              { name: t('budgetYear.fullYear'), spent: full.totals.spent, budgeted: full.totals.budgeted },
             ]}
           />
         </View>
@@ -126,24 +129,9 @@ export function BudgetYearScreen({ state, onBack, onRetry, onRetryToDate = onRet
   )
 }
 
-/** One of the three planned totals: a muted label over a mono figure, a third of the row. */
-function YearStat({ label, value, currency, locale }: { label: string; value: number; currency: string; locale: string }) {
-  const formatMoney = useFormatMoney()
-  const money = formatMoney(value, { locale, currency })
-  return (
-    <View accessible accessibilityLabel={`${label}, ${money}`} style={styles.stat}>
-      <Text numberOfLines={2} tone="muted" variant="meta">{label}</Text>
-      <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} tone={value < 0 ? 'destructive' : 'default'} variant="amountBase">{money}</Text>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[8] },
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  lead: { gap: themeTokens.spacing[4] },
-  stats: { flexDirection: 'row', gap: themeTokens.spacing[4] },
-  stat: { flex: 1, minWidth: 0, justifyContent: 'space-between' },
   empty: { paddingVertical: themeTokens.spacing[6] },
 })

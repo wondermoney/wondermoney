@@ -70,6 +70,8 @@ export type IncomeData = z.infer<ReturnType<typeof createIncomeSchema>> & {
 };
 
 type Props = {
+  /** The budget's currency code. */
+  currency: string;
   open: boolean;
   setOpen: (open: boolean) => void;
   income?: IncomeData;
@@ -78,6 +80,7 @@ type Props = {
 };
 
 const IncomeNewEditDialog: React.FC<Props> = ({
+  currency,
   open,
   setOpen,
   income,
@@ -225,7 +228,7 @@ const IncomeNewEditDialog: React.FC<Props> = ({
                 <FormControl>
                   <MoneyInput
                     type="tel"
-                    currency="EUR"
+                    currency={currency}
                     {...field}
                   />
                 </FormControl>

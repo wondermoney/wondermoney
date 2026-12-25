@@ -1,5 +1,8 @@
+import { useLocale } from "next-intl";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getCurrencySymbol } from "@/lib/utils/currencySymbol";
 
 type IncomeAmountEditButtonProps = {
   /** Ties the row's visible `<label>` to a real, labelable control. */
@@ -17,6 +20,8 @@ type IncomeAmountEditButtonProps = {
    * locale-formatted amount lives in `label`, where a screen reader can use it.
    */
   amount: number | string;
+  /** The budget's currency code, whose sign stands before the figure. */
+  currency: string;
   className?: string;
   onClick: () => void;
 };
@@ -41,9 +46,11 @@ export function IncomeAmountEditButton({
   id,
   label,
   amount,
+  currency,
   className,
   onClick,
 }: IncomeAmountEditButtonProps) {
+  const locale = useLocale();
   return (
     <Button
       id={id}
@@ -68,7 +75,7 @@ export function IncomeAmountEditButton({
         aria-hidden="true"
         className="text-muted-foreground pr-4 pl-8 font-normal"
       >
-        €
+        {getCurrencySymbol(currency, locale)}
       </span>
       <span className="truncate text-left tabular-nums">{amount}</span>
     </Button>

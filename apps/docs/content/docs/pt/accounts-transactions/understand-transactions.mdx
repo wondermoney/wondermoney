@@ -51,16 +51,16 @@ As transações que o teu banco enviou não podem ser eliminadas, porque a sincr
 
 ## Logótipos de comerciantes
 
-Uma transação com comerciante mostra um pequeno círculo ao lado na lista, na caixa de revisão e nos detalhes da transação. Sem logótipo, o círculo tem a primeira letra do comerciante, e a cor vem do nome, por isso o mesmo comerciante tem sempre a mesma cor.
+Uma transação com comerciante mostra um pequeno círculo para ele nos detalhes da transação e, na web, na caixa de revisão e, num ecrã largo, na lista. Sem logótipo, o círculo tem a primeira letra do comerciante, e a cor vem do nome, por isso o mesmo comerciante tem sempre a mesma cor.
 
-Na lista de transações da web vista num telemóvel, uma coluna com o dia e o dia da semana inicia o grupo de cada dia em vez dos círculos dos comerciantes. Os títulos dos meses separam os grupos.
+Num telemóvel, na lista da web e na aplicação móvel, cada linha mostra antes o ícone da sua categoria, e o dia e o mês aparecem uma só vez, à frente das transações desse dia.
 
 Para dar um logótipo a um comerciante na web, abre uma das transações dele e, em **Comerciante**, escolhe **Editar detalhes do comerciante**:
 
 - **Website**: o site do próprio comerciante, como `https://example.com`. Se a tua instância tiver os logótipos de comerciantes ligados, o WonderMoney obtém ele próprio o logótipo desse site e mostra-to; o serviço de logótipos nunca fica a saber quem és. Numa instância sem eles, o website fica apenas guardado.
 - **URL do logótipo**: o endereço de uma imagem a usar em vez disso. Tem de começar por `https://`. Todas as pessoas do teu agregado que vejam o comerciante carregam essa imagem a partir do endereço dela, por isso usa apenas uma de um site em que confies.
 
-Deixa um campo vazio para o retirar. Os detalhes do comerciante são partilhados com o teu agregado, e todas as pessoas do agregado, exceto os observadores, os podem alterar. A aplicação móvel mostra os mesmos logótipos e iniciais nas listas. Quando uma imagem não carrega, aparece a primeira letra.
+Deixa um campo vazio para o retirar. Os detalhes do comerciante são partilhados com o teu agregado, e todas as pessoas do agregado, exceto os observadores, os podem alterar. A aplicação móvel mostra os mesmos logótipos e iniciais. Quando uma imagem não carrega, aparece a primeira letra.
 
 ## Antes de começar
 
@@ -76,7 +76,7 @@ Confirma que a conta terminou a primeira sincronização ou que já tens transa�
 <DocsImage
   src="/images/docs/pt/accounts-transactions/understand-transactions-list.png"
   alt="Lista de transações com os totais de entradas e saídas e as colunas de data, comerciante e conta, categoria, montante e saldo."
-  caption="Cada linha mostra o comerciante, o montante e o saldo corrente de uma transação."
+  caption="Cada linha mostra o comerciante, a categoria e o montante de uma transação. O saldo corrente está nos detalhes e na lista da página de cada conta."
   width={1440}
   height={900}
 />
@@ -93,7 +93,7 @@ Num pagamento de empréstimo associado na web, passa o cursor, coloca o foco ou 
 
 Cada total que o WonderMoney mostra para um período soma transações que podes listar, e cada um diz quais:
 
-- **Entradas** e **Saídas**, por cima da lista de transações, somam todas as transações que a lista tem para o intervalo de datas, em todas as contas e sejam quais forem os filtros da tabela, na tua moeda: as transações dos outros membros são convertidas à taxa de câmbio da sua data.
+- **Entradas** e **Saídas**, por cima da lista de transações, somam as transações do intervalo de datas, em todas as contas e sejam quais forem os filtros da tabela, na tua moeda. Ficam de fora as transferências entre as tuas próprias contas e as categorias que não contam como gastos, e as transações dos outros membros são convertidas à taxa de câmbio da sua data.
 - **Os relatórios** contam só as transações confirmadas, a menos que ligues **Incluir transações pendentes**, e deixam de fora as transferências entre as tuas contas, a menos que ligues **Incluir transferências**.
 - **O fluxo de caixa e os gastos por categoria da página inicial** contam também as transações pendentes, e nunca as transferências entre as tuas contas.
 
@@ -127,6 +127,7 @@ Os campos de montante leem os números como o idioma da aplicação os escreve. 
 - Um número com os dois separadores, como `1.234,56` ou `1,234.56`, é lido da mesma forma em qualquer idioma.
 - Espaços e apóstrofos podem agrupar os milhares (`1 234,56`, `1'234.56`).
 - São aceites um sinal de menos, parênteses e um símbolo ou código de moeda (`-12,30 €`, `(12,30)`, `EUR 12,30`).
+- A maioria dos campos de montante também aceita um cálculo, como `12,40+3,15` ou `100/3`. O resultado é arredondado uma só vez, ao valor mais pequeno que a moeda do campo tem: `100/3` dá 33,33 em euros e 33 em ienes.
 - Um valor que o WonderMoney não consegue ler com certeza, como `1.2.3` ou `12,`, mostra um erro por baixo do campo em vez de ser guardado como outro montante.
 
 ## Rever

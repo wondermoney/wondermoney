@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
+import { useRef, useState } from 'react'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { Amount } from '@/components/ui/amount'
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { FormScrollView, type FormScrollViewRef } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
 import { ListRow } from '@/components/ui/list-row'
@@ -15,6 +16,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Stat, StatList, StatValue } from '@/components/ui/stat'
 import { Text } from '@/components/ui/text'
+import { confirmAction } from '@/features/manual-assets/asset-archive'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -24,6 +26,7 @@ import type { LoanProjectionViewModel, LoanRepaymentViewModel, LoanViewModel } f
 import { Alert, Failure, formatDate, Header, Loading, LoanProgress } from './loans-screen'
 import { LoanRepaymentWorkflow, type CandidateState } from './loan-repayment-workflow'
 import type { FrozenRepaymentWrite } from './loan-repayment-allocation'
+import { classifyLoanWriteFailure, type LoanWriteFailure } from './use-loan-metadata-mutation'
 import type { RepaymentWriteFailure } from './use-loan-repayment-mutation'
 
 type HistoryState =
@@ -50,21 +53,28 @@ export type LoanDetailViewState =
 
 type RepaymentWorkflowProps = { candidates: CandidateState; pending: boolean; refreshing: boolean; refreshRequired: boolean; onWrite: (write: FrozenRepaymentWrite) => Promise<RepaymentWriteFailure | 'success'>; onRefreshCandidates: () => void | Promise<void>; onResolveUnknown: () => Promise<boolean> }
 
+/** The line for a loan that could not be reopened; the edit form's lines speak of a form. */
+const reopenFailureKey = (failure: LoanWriteFailure) => {
+  if (failure === 'demo' || failure === 'read-only' || failure === 'access' || failure === 'mfa') return `loanEdit.failures.${failure}`
+  return failure === 'network-ambiguous' || failure === 'invalid-response' ? 'loanDetail.reopen.unknown' : 'loanDetail.reopen.failed'
+}
+
 /**
  * Web's loan detail (`loans/[loanId]/loan-detail-client.tsx`) at phone width, in the calm
  * structure: "← Loans"; the loan's mark, name and provider with Edit loan as the title row's one
  * glyph; Outstanding principal as the headline figure with the next payment as its status line;
- * Link repayment as the one control; Regular payment, Annual rate, Remaining term and Repayment
+ * Link repayment as the one control, or Reopen loan on a closed or paid-off one, which takes none; Regular payment, Annual rate, Remaining term and Repayment
  * progress as a stat list; then Repayments and Loan assumptions as open sections. Linking (web's
  * drawer) sits under Repayments here.
  */
-export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, repaymentWorkflow }: { state: LoanDetailViewState; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
+export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, onRetryProjection = onRefresh, reopening = false, onReopen, repaymentWorkflow }: { state: LoanDetailViewState; onBack: () => void; onEdit?: () => void; onRefresh: () => void | Promise<void>; onRetryProjection?: () => void | Promise<void>; reopening?: boolean; onReopen?: () => Promise<void>; repaymentWorkflow?: RepaymentWorkflowProps }) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const scroll = useRef<ScrollViewInstance>(null)
+  const scroll = useRef<FormScrollViewRef>(null)
   const workflowY = useRef(0)
+  const [reopenFailure, setReopenFailure] = useState<LoanWriteFailure | null>(null)
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <Loading label={t('loanDetail.loading')} />
   if (state.status === 'error' || state.status === 'invalid-response' || state.status === 'not-found' || state.status === 'invalid-id') {
@@ -75,9 +85,24 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
   const money = (value: number) => formatMoney(value, { locale, currency: loan.currencyCode })
   const percent = (value: number, digits = 0) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value / 100)
   const remaining = loan.remainingTerm
+  const closed = loan.status === 'CLOSED' || loan.status === 'PAID_OFF'
+  const reopen = async () => {
+    // Asked first: no screen can close the loan again, and its debt counts in net worth from now on.
+    if (!onReopen || !(await confirmAction(t('loanDetail.reopen.title'), t('loanDetail.reopen.message'), t('common.cancel'), t('loanDetail.reopen.action'), false))) return
+    setReopenFailure(null)
+    try {
+      await onReopen()
+    } catch (error) {
+      setReopenFailure(classifyLoanWriteFailure(error))
+    }
+  }
+  const refresh = async () => {
+    setReopenFailure(null)
+    await onRefresh()
+  }
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView ref={scroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void refresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.header}>
             <Header
@@ -104,7 +129,18 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
               )}
             />
             {state.status === 'refresh-error' ? <Alert label={t('loanDetail.stale')} /> : null}
-            {repaymentWorkflow ? (
+            {closed && reopenFailure ? (
+              <Notice
+                tone="destructive"
+                message={t(reopenFailureKey(reopenFailure))}
+                action={reopenFailure === 'network-ambiguous' || reopenFailure === 'invalid-response' ? <Button label={t('loanEdit.refreshAuthoritative')} loading={state.refreshing} onPress={refresh} size="sm" variant="outline" /> : undefined}
+              />
+            ) : null}
+            {closed && onReopen ? (
+              <View style={styles.actions}>
+                <Button icon="rotate-ccw" label={t('loanDetail.reopen.action')} loading={reopening} onPress={reopen} />
+              </View>
+            ) : repaymentWorkflow ? (
               <View style={styles.actions}>
                 <Button icon="link" label={t('loanDetail.linkRepayment')} onPress={() => scroll.current?.scrollTo({ y: workflowY.current, animated: true })} />
               </View>
@@ -161,7 +197,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
             </View>
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -248,7 +284,6 @@ function RepaymentRow({ repayment, currency, locale, separated }: { repayment: L
         <Allocation label={t('loanDetail.interest')} value={money(repayment.interest)} />
         <Allocation label={t('loanDetail.fee')} value={money(repayment.fee)} />
       </View>
-      {repayment.transaction.settlementAmount !== null ? <Text tone="muted" variant="label">{t('loanDetail.transactionAmountNoCurrency', { value: formatMoney(repayment.transaction.settlementAmount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 2 }) })}</Text> : null}
       {transactionDate ? <Text tone="muted" variant="label">{t('loanDetail.transactionDate', { date: transactionDate })}</Text> : null}
     </ListRow>
   )

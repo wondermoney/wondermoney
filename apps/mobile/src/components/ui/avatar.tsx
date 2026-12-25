@@ -48,6 +48,9 @@ export function Avatar({
     >
       <Text
         allowFontScaling
+        // The circle keeps its size, so its two letters grow only as far as they fit in it.
+        maxFontSizeMultiplier={1.3}
+        numberOfLines={1}
         style={[
           styles.initials,
           neutral

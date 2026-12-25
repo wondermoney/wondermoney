@@ -13,6 +13,8 @@ export interface NetWorthHistoryRow {
     liabilities: number;
   };
   date: string;
+  /** False when something counted by the end of the month could not be valued: its amounts then leave that out. */
+  isComplete: boolean;
   netWorth: number;
 }
 
@@ -28,15 +30,19 @@ export interface NetWorthHistoryReport {
 /** A report request whose `timezone` is absent when the caller named none. */
 export type NetWorthHistoryReportInput = Omit<ReportServiceInput, 'filters'> & { filters: Omit<ReportFilters, 'timezone'> & { timezone?: string } };
 
-/** One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's `currencyCode` does. */
+/**
+ * One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's
+ * `currencyCode` does, and `isComplete` is `false` on a month whose amounts leave something out.
+ */
 export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryReport): string {
-  const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency'];
+  const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency', 'isComplete'];
   const body = data.map((row) => [
     row.date,
     row.netWorth.toFixed(2),
     row.breakdown.assets.toFixed(2),
     row.breakdown.liabilities.toFixed(2),
     currencyCode,
+    String(row.isComplete),
   ]);
   return toCsv(header, body);
 }
@@ -66,9 +72,8 @@ export async function getNetWorthHistoryReport(input: NetWorthHistoryReportInput
     toDate,
   });
 
+  // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
   const periodPoints = summary.points
-    .filter((point) => point.totalNetWorth != null)
-    // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
   return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map(summarizeClosingPoint) };
@@ -104,6 +109,7 @@ function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow 
       liabilities: round2(point.loansTotal ?? 0),
     },
     date: monthStartOf(point.date).toISOString(),
+    isComplete: point.isComplete,
     netWorth: round2(point.totalNetWorth ?? 0),
   };
 }
@@ -111,16 +117,16 @@ function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow 
 /**
  * The history service adds a point on every transaction day as well as each
  * month end, so a busy month carries many points. The report is month by month:
- * keep each month's latest complete point, its closing net worth. Visit dates in
- * order so a later complete point replaces an earlier one in the same month.
+ * keep each month's latest complete point, its closing net worth, or its latest
+ * known total when no point of the month is complete. The month is complete only
+ * when its last point is: something added after the latest complete one, and not
+ * valued yet, is missing from the total, and its first price is no gain. A month
+ * in which nothing is known is left out.
  */
 function closingPointPerMonth(points: NetWorthHistoryPoint[]): NetWorthHistoryPoint[] {
-  const byMonth = new Map<string, NetWorthHistoryPoint>();
-  for (const point of points.toSorted((a, b) => a.date.localeCompare(b.date))) {
-    // The live point can carry a numeric subtotal when some positions or balances are unknown.
-    if (!point.isComplete) continue;
-    const monthKey = point.date.slice(0, 7);
-    byMonth.set(monthKey, point);
-  }
-  return [...byMonth.values()];
+  const byMonth = Map.groupBy(points.toSorted((a, b) => a.date.localeCompare(b.date)), (point) => point.date.slice(0, 7));
+  return [...byMonth.values()].flatMap((month) => {
+    const close = month.findLast((point) => point.isComplete) ?? month.findLast((point) => point.totalNetWorth != null);
+    return close ? [{ ...close, isComplete: close === month.at(-1) && close.isComplete }] : [];
+  });
 }

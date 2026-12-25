@@ -10,6 +10,7 @@ import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
+import { big, DISPLAY_SCALE, toNumber } from '@utils/money';
 import { userPreferencesSchema } from '@validators/preferences';
 
 import { type ExportFileSource, writeExportArchive } from './export-archive';
@@ -76,6 +77,8 @@ export interface HoldingRow {
   completeness?: { isComplete: boolean };
   currency: string;
   currentPrice: null | number;
+  /** The price as the market quotes it. */
+  currentPriceInAssetCurrency?: null | number;
   currentValue: null | number;
   financialAssetName: string;
   financialAssetSymbol: string;
@@ -140,6 +143,26 @@ function dec(value: unknown): null | string {
   if (value === null || value === undefined) return null;
   const text = String(value);
   return text.includes('.') ? text.replace(/0+$/u, '').replace(/\.$/u, '') : text;
+}
+
+/** A number in full, never `1.2e-7`, which a spreadsheet may read as text. */
+const plain = (value: null | number): null | string => (value === null ? null : big(value).toFixed());
+
+/** The significant digits a price under 0.1 keeps at least in `csv/holdings.csv`, or a coin's would round to nothing. */
+const SMALL_PRICE_DIGITS = 4;
+
+/**
+ * A price per unit for a spreadsheet: with the decimals of the quote, two at least, and under 0.1
+ * at least four significant digits. Past those, a converted price only holds the exchange rate's
+ * decimals.
+ */
+function priceForCsv(price: null | number, quote: null | number | undefined): null | number {
+  if (price === null) return null;
+  const quoted = big(quote ?? 0);
+  const quotedDecimals = quoted.c.length - 1 - quoted.e;
+  const exponent = big(price).e;
+  const smallPriceDecimals = exponent < -1 ? SMALL_PRICE_DIGITS - 1 - exponent : 0;
+  return toNumber(price, Math.max(DISPLAY_SCALE, quotedDecimals, smallPriceDecimals));
 }
 
 const str = (value: unknown): null | string => (value === null || value === undefined ? null : String(value));
@@ -237,7 +260,7 @@ class HouseholdExport {
     this.accountRows = await rowsOf(db, sql`
       select a.account_key, a.account_name, a.account_number, a.holder_name, a.account_owner_appuser_key, a.is_private, a.is_joint, a.closed,
         a.balance::text as balance, a.opening_balance::text as opening_balance, ${sql.raw(tsx('a.opening_balance_date'))} as opening_balance_date,
-        ${sql.raw(tsx('a.created_at'))} as created_at,
+        ${sql.raw(tsx('a.opening_balance_stated_at'))} as opening_balance_stated_at, ${sql.raw(tsx('a.created_at'))} as created_at,
         c.code as currency, at.description as account_type, fi.name as institution,
         (a.bank_connection_key is not null or a.enable_banking_connection_key is not null or a.nordigen_requisition_key is not null) as bank_linked
       from account a
@@ -417,6 +440,8 @@ class HouseholdExport {
         name: str(row['account_name']),
         openingBalance: dec(row['opening_balance']),
         openingBalanceDate: str(row['opening_balance_date']),
+        // When a person last set the opening balance (1.21); null when nobody is known to have.
+        openingBalanceStatedAt: str(row['opening_balance_stated_at']),
         ownerMemberId: this.members.get(row['account_owner_appuser_key']),
         // The exporting member's place for the account in their list; null when unordered.
         position: this.accountPositions.get(Number(row['account_key'])) ?? null,
@@ -583,6 +608,8 @@ class HouseholdExport {
         descriptionEditedByUser: bool(row['description_edited_by_user']),
         descriptionRaw: str(row['description_dirty']),
         editedSettlementAmount: dec(row['edited_settlement_amount']),
+        // How the amounts were converted (1.21): `provisional` at an estimated rate.
+        fxStatus: str(row['fx_status']),
         hidden: bool(row['hidden']),
         id: this.transactions.get(row['k']),
         // The plan installment this posted row pays, set together; both null on every other row.
@@ -598,6 +625,8 @@ class HouseholdExport {
         originalCurrency: str(row['original_currency']),
         reviewed: bool(row['reviewed']),
         settlementAmount: dec(row['settlement_amount']),
+        // Where that amount came from (1.22).
+        settlementBasis: str(row['settlement_basis']),
         settlementCurrency: str(row['settlement_currency']),
         settlementExchangeRate: dec(row['settlement_exchange_rate']),
         statementDateOverride: str(row['statement_date_override']),
@@ -625,7 +654,7 @@ class HouseholdExport {
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,
         t.appuser_settlement_amount::text as appuser_settlement_amount, ac.code as appuser_currency, t.appuser_currency_exchange_rate::text as appuser_currency_exchange_rate,
-        t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
+        t.fx_status, t.settlement_basis, t.balance::text as balance, t.hidden, t.reviewed, t.description_edited_by_user, t.merchant_edited_by_user, t.attributed_appuser_key, t.attributed_to_shared,
         t.transfer_counterpart_key, t.transfer_destination_account_key, t.transfer_destination_goal_key, t.transfer_destination_portfolio_key,
         t.transfer_exchange_rate::text as transfer_exchange_rate, t.installment_plan_key, t.installment_number, t.installment_unlinked_plan_key, ${sql.raw(dx('t.statement_date_override'))} as statement_date_override,
         ${sql.raw(bankSyncedTransactionSql('t', 'a'))} as bank_synced,
@@ -1407,7 +1436,7 @@ class HouseholdExport {
       for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
         // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
         const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
-        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, holding.quantity, averageBuyPrice, holding.currentPrice, holding.currentValue, holding.currency];
+        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, plain(holding.quantity), plain(averageBuyPrice), plain(priceForCsv(holding.currentPrice, holding.currentPriceInAssetCurrency)), holding.currentValue, holding.currency];
       }
     }
   }

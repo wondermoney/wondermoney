@@ -65,6 +65,26 @@ describe('transaction list and how each row was converted', () => {
     expect(page.transactions[0]).toMatchObject({ fxRateDate: '2026-07-01', fxStatus: 'provisional' });
   });
 
+  it("marks an amount put in the account's currency at an old rate, by the purchase's currency", async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const { jpy, row } = await aForeignRow(household, { amount: -60, date: new Date(Date.UTC(2026, 6, 20)), fxStatus: FxStatus.PROVISIONAL });
+    await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { originalAmount: -10_000, originalCurrencyKey: jpy, settlementAmount: -60, settlementCurrencyKey: household.currency, settlementExchangeRate: 0.006 });
+    em.create(ExchangeRate, { date: new Date(Date.UTC(2026, 6, 1)), fromCurrency: jpy, rate: 0.006, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+
+    expect((await list(household)).transactions[0]).toMatchObject({ fxRateDate: '2026-07-01', fxStatus: 'provisional' });
+  });
+
+  it("marks a purchase in the user's currency that waits for an amount in its account's", async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const { jpy, row } = await aForeignRow(household, { amount: -10_000, date: new Date(Date.UTC(2026, 6, 20)), fxStatus: FxStatus.MISSING });
+    await em.nativeUpdate(Transaction, { transactionKey: row.transactionKey }, { appuserCurrencyKey: jpy });
+
+    expect((await list(household)).transactions[0]).toMatchObject({ appuserSettlementAmount: -10_000, fxStatus: 'missing' });
+  });
+
   it("dates a provisional row by the household's own override, never another household's", async () => {
     const em = db.em();
     const household = await seedHousehold(em);

@@ -2,7 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import enCommon from "../../messages/en/common.json";
 import enExpenseGroups from "../../messages/en/expense-groups.json";
@@ -120,4 +122,16 @@ test("keeps loaded transactions selectable and retries the failed page", async (
   );
   expect(queries.fetchNextPage).toHaveBeenCalledOnce();
   expect(queries.refetchTransactions).not.toHaveBeenCalled();
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("a date with no time shows on its own day", () => {
+    queries.accountError = false;
+    renderPicker();
+    expect(
+      screen.getByRole("button", { name: /Groceries/ }).textContent,
+    ).toContain("Mar 5");
+  });
 });

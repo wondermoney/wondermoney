@@ -505,6 +505,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "opening_balance_stated_at": {
+          "name": "opening_balance_stated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "refreshed_at": {
           "name": "refreshed_at",
           "type": "timestamptz(6)",
@@ -8343,7 +8360,7 @@
       "columns": {
         "amount": {
           "name": "amount",
-          "type": "numeric(18,2)",
+          "type": "numeric(18,4)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -8351,7 +8368,7 @@
           "unique": false,
           "length": null,
           "precision": 18,
-          "scale": 2,
+          "scale": 4,
           "default": "0",
           "comment": null,
           "collation": null,
@@ -20094,6 +20111,23 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "review_unchecked_since": {
+          "name": "review_unchecked_since",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "tenant_key": {
           "name": "tenant_key",
           "type": "int",
@@ -28796,6 +28830,27 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "settlement_basis": {
+          "name": "settlement_basis",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "estimated",
+            "exact",
+            "stated"
+          ],
+          "mappedType": "enum"
+        },
         "settlement_currency_key": {
           "name": "settlement_currency_key",
           "type": "int",
@@ -29261,6 +29316,12 @@
           "expression": "\"fx_status\" in ('exact', 'missing', 'provisional')",
           "definition": "check (\"fx_status\" in ('exact', 'missing', 'provisional'))",
           "columnName": "fx_status"
+        },
+        {
+          "name": "transaction_settlement_basis_check",
+          "expression": "\"settlement_basis\" in ('estimated', 'exact', 'stated')",
+          "definition": "check (\"settlement_basis\" in ('estimated', 'exact', 'stated'))",
+          "columnName": "settlement_basis"
         },
         {
           "name": "transaction_transfer_destination_single_check",

@@ -36,12 +36,10 @@ export type ReportsHubScreenProps = {
 }
 
 /**
- * Web's `/reports` at phone width: the "Reports" title, one filter row (period
- * select, Filters, reset), then every report as an open section in web's order
- * — Sankey, cash flow, spending by category, month comparison, net worth,
- * budget vs actual, portfolio performance. Each section keeps its own query, export and
- * load/error state, so one failing report doesn't block the rest. Reports is
- * a destination (the bottom bar's More), so there is no back link, as on web.
+ * Web's `/reports` at phone width: the title and one filter row (period select, Filters, reset),
+ * then what the period left, where the money went, and the comparisons, in web's order. Each
+ * report keeps its own query, export and load/error state, so one failing report doesn't block
+ * the rest. Reports is a destination (the bottom bar's More), so there is no back link, as on web.
  */
 export function ReportsHubScreen({
   preset,
@@ -60,6 +58,7 @@ export function ReportsHubScreen({
 }: ReportsHubScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const { categoryMarks } = filterOptions
 
   return (
     <SafeAreaView style={[sharedStyles.safeArea, { backgroundColor: palette.background }]}>
@@ -74,12 +73,12 @@ export function ReportsHubScreen({
             <ReportFiltersBar filterOptions={filterOptions} filterState={filterState} onSelectPreset={onSelectPreset} preset={preset} />
           </View>
           <View style={sharedStyles.reports}>
-            <SankeyReportBody {...sankey} />
             <CashflowReportBody {...cashflow} />
-            <SpendingByCategoryReportBody {...spendingByCategory} />
-            <MonthComparisonReportBody {...monthComparison} />
+            <SpendingByCategoryReportBody {...spendingByCategory} categoryMarks={categoryMarks} />
+            <SankeyReportBody {...sankey} />
+            <MonthComparisonReportBody {...monthComparison} categoryMarks={categoryMarks} />
             <NetWorthHistoryReportBody {...netWorthHistory} />
-            <BudgetVsActualBody {...budgetVsActual} />
+            <BudgetVsActualBody {...budgetVsActual} categoryMarks={categoryMarks} />
             <PortfolioPerformanceReportBody {...portfolioPerformance} />
           </View>
         </View>

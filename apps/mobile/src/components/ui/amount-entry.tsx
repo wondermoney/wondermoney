@@ -1,12 +1,18 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
+import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
 import { amountExpressionResult, formatNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
+
+/** A typed sum and the figure it settled to. */
+export type SettledSum = Readonly<{ sum: string; figure: string }>
+/** What `useState<SettledSum | null>(null)` returns. */
+export type SettledSumState = readonly [SettledSum | null, (next: SettledSum | null) => void]
 
 /**
  * The amount a flow is about, entered big and centred: Geist Mono at the
@@ -19,7 +25,10 @@ import { usePalette } from '@/theme/use-palette'
  *
  * With `allowExpressions` the field also takes a small arithmetic expression
  * ("12,40+3,15"), the keyboard offers the operators, and leaving the field
- * settles it to its result. A plain number behaves exactly as before.
+ * settles it to its result, in the decimals of `currency`. When the currency
+ * changes while the field still holds that result, the sum is worked out again.
+ * A plain number behaves exactly as before. A screen that takes the field away
+ * and brings it back keeps that sum for it, in state of its own.
  */
 export function AmountEntry({
   value,
@@ -32,6 +41,7 @@ export function AmountEntry({
   editable = true,
   autoFocus = false,
   allowExpressions = false,
+  settledSumState,
   testID,
 }: {
   value: string
@@ -48,6 +58,8 @@ export function AmountEntry({
   autoFocus?: boolean
   /** Accept a small arithmetic expression and settle it on blur. */
   allowExpressions?: boolean
+  /** Where the settled sum is kept, when the value outlives this field (a review step). */
+  settledSumState?: SettledSumState
   testID?: string
 }) {
   const palette = usePalette()
@@ -55,12 +67,25 @@ export function AmountEntry({
   const ref = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
   const symbol = currency ? currencySymbol(currency, locale) : null
-  const expressionResult = allowExpressions ? amountExpressionResult(value, locale) : null
+  const expressionResult = allowExpressions ? amountExpressionResult(value, locale, currency) : null
   const hint = expressionResult === null ? null : formatNumberInput(expressionResult, locale)
+  // The sum behind the figure in the field, until something else is typed.
+  const ownState = useState<SettledSum | null>(null)
+  const [settledSum, setSettledSum] = settledSumState ?? ownState
   const settle = () => {
-    if (expressionResult === null) return
-    onChangeText(formatNumberInput(expressionResult, locale))
+    if (hint === null) return
+    setSettledSum({ sum: value, figure: hint })
+    onChangeText(hint)
   }
+  useEffect(() => {
+    if (!settledSum || value !== settledSum.figure) return
+    const again = amountExpressionResult(settledSum.sum, locale, currency)
+    if (again === null) return
+    const figure = formatNumberInput(again, locale)
+    if (figure === settledSum.figure) return
+    setSettledSum({ sum: settledSum.sum, figure })
+    onChangeText(figure)
+  }, [currency, locale, onChangeText, setSettledSum, settledSum, value])
   const symbolText = symbol ? (
     <Text accessible={false} style={styles.symbol} tone="muted" variant="display">
       {symbol.text}
@@ -82,19 +107,20 @@ export function AmountEntry({
           accessibilityState={{ disabled: !editable }}
           autoFocus={autoFocus}
           editable={editable}
-          keyboardType={allowExpressions ? 'numbers-and-punctuation' : 'decimal-pad'}
+          {...(allowExpressions ? expressionKeyboard : DECIMAL_KEYBOARD)}
           maxLength={allowExpressions ? 64 : 16}
           onBlur={() => {
             setFocused(false)
             settle()
           }}
-          onChangeText={(text) =>
+          onChangeText={(text) => {
+            setSettledSum(null)
             onChangeText(
               allowExpressions
                 ? text.replace(/[^\d.,+\-*/() ]/g, '')
                 : text.replace(/[^\d.,]/g, ''),
             )
-          }
+          }}
           onFocus={() => setFocused(true)}
           placeholder="0"
           placeholderTextColor={palette.mutedForeground}
@@ -143,6 +169,7 @@ function currencySymbol(currency: string, locale: string): { text: string; befor
   }
 }
 
+const DECIMAL_KEYBOARD = { keyboardType: 'decimal-pad' } as const
 const ENTRY_SIZE = 56
 const ENTRY_LINE = 64
 

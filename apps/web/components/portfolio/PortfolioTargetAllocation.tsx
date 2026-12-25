@@ -22,7 +22,7 @@ const PortfolioTargetAllocation: React.FC<PortfolioTargetAllocationProps> = ({
   }
 
   return (
-    <section className="border-foreground border-t-2 pt-4">
+    <section className="border-border border-t pt-6 sm:pt-8">
       <div className="flex flex-col gap-3">
         {/* Header row */}
         <div className="text-muted-foreground grid grid-cols-4 gap-2 text-sm font-medium">

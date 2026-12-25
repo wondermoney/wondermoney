@@ -18,7 +18,7 @@ const PortfolioAllocationEmptyState: React.FC<
   const t = useTranslations();
 
   return (
-    <section className="border-foreground flex flex-col items-start gap-3 border-t-2 pt-4">
+    <section className="border-border flex flex-col items-start gap-3 border-t pt-6 sm:pt-8">
       <Text className="text-sm font-medium">
         {t("portfolio-allocation-set-target-title")}
       </Text>

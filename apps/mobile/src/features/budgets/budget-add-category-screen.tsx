@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
@@ -81,7 +82,7 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
       saving={review && props.pending}
       title={t('budgetAddCategory.title')}
     />
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}><View style={styles.page}>
+    <FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>
       {props.failure && !locked ? <FormNotice tone="destructive">{t(`budgetAddCategory.failures.${props.failure}`)}</FormNotice> : null}
       {locked ? <View style={styles.section}>
         <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.notice, { borderColor: palette.border }]} variant="body">{t(`budgetAddCategory.reconciliation.${props.reconciliation}`)}</Text>
@@ -130,7 +131,7 @@ export function BudgetAddCategoryScreen(props: BudgetAddCategoryScreenProps) {
         <Text tone="muted" variant="meta">{t('budgetAddCategory.safety')}</Text>
         <View style={styles.actions}><Button disabled={props.pending || resolving} label={t('budgetAddCategory.edit')} onPress={() => setReview(false)} variant="secondary" /></View>
       </View>}
-    </View></ScrollView>
+    </View></FormScrollView>
   </SafeAreaView>
 }
 

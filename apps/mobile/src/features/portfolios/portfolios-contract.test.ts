@@ -44,7 +44,7 @@ import {
   createAggregatePortfolioHoldingsEndpoint,
   createPortfolioAllocationAggregateEndpoint,
   createPortfolioMetricsEndpoint,
-  createPortfolioTopMoversEndpoint,
+  portfolioFromDate,
   portfolioAllocationEndpoint,
   portfolioDividendIncomeEndpoint,
   portfolioMetricsEndpoint,
@@ -71,6 +71,7 @@ const invalidHolding = {
 describe('portfolio endpoint contracts', () => {
   it('uses the five exact read paths and fixed YTD query', () => {
     expect(createPortfolioEndpoint(7).path).toBe('/v1/portfolio/7')
+    expect(createPortfolioDashboardEndpoint(7, '1M').path).toContain('period=1M&')
     expect(createPortfolioDashboardEndpoint(7).path).toBe('/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns,completeness')
     expect(createPortfolioHoldingsEndpoint(7).path).toBe('/v1/portfolio/7/holdings')
     expect(createPortfolioDividendIncomeEndpoint(7).path).toBe('/v1/portfolio/7/dividend-income')
@@ -147,11 +148,19 @@ describe('portfolio endpoint contracts', () => {
     expect(createPortfolioAllocationAggregateEndpoint('shared').path).toBe('/v1/portfolio/allocation?memberKeys=shared')
     expect(createAggregatePortfolioHoldingsEndpoint('12').path).toBe('/v1/portfolio/holdings?memberKeys=12')
     expect(createAggregateDividendIncomeEndpoint('12').path).toBe('/v1/portfolio/dividend-income?memberKeys=12')
+    expect(createPortfolioMetricsEndpoint('12', '2026-01-01').path).toBe('/v1/portfolio/metrics?fromDate=2026-01-01&memberKeys=12')
     expect(createPortfolioMetricsEndpoint('12').path).toBe('/v1/portfolio/metrics?memberKeys=12')
-    expect(createPortfolioTopMoversEndpoint(null, 'YTD', '12').path).toBe('/v1/portfolio/top-movers?period=YTD&limit=5&memberKeys=12')
-    expect(createPortfolioTopMoversEndpoint(7, 'YTD', '12').path).toBe('/v1/portfolio/7/top-movers?period=YTD&limit=5')
     expect([portfolioAllocationEndpoint, aggregatePortfolioHoldingsEndpoint, portfolioDividendIncomeEndpoint, portfolioMetricsEndpoint].map((endpoint) => endpoint.path))
       .toEqual(['/v1/portfolio/allocation', '/v1/portfolio/holdings', '/v1/portfolio/dividend-income', '/v1/portfolio/metrics'])
+  })
+
+  it('starts a period on the reader\'s own calendar day, and never past the end of a month', () => {
+    const now = new Date(2027, 2, 31, 23, 30)
+    expect(portfolioFromDate('1M', now)).toBe('2027-02-28')
+    expect(portfolioFromDate('6M', now)).toBe('2026-09-30')
+    expect(portfolioFromDate('1Y', now)).toBe('2026-03-31')
+    expect(portfolioFromDate('YTD', now)).toBe('2027-01-01')
+    expect(portfolioFromDate('ALL', now)).toBeUndefined()
   })
 
   it('parses a full performance response and strips fields the API adds', () => {
@@ -219,6 +228,13 @@ describe('portfolio endpoint contracts', () => {
     const parsed = portfolioHoldingsResponseSchema.parse({ holdings: [{ ...invalidHolding, invalidReason: 'MISSING_PRICE', sector: 'Tech' }] }).holdings[0]
     expect(parsed).toMatchObject({ isInvalid: true, invalidReason: 'MISSING_PRICE' })
     expect(parsed).not.toHaveProperty('sector')
+  })
+
+  it('reads a savings certificate that names its trades, as servers up to v1.37.0 send it', () => {
+    const certificate = { allocation: 100, averageBuyPrice: 1, currency: 'EUR', currentPrice: null, currentValue: 1050, financialAssetKey: 9, financialAssetName: 'Certificado', financialAssetSymbol: 'CA-SERIE-F', financialAssetType: 'Savings Certificate', quantity: 1000, relatedTransactionKeys: [4], unrealizedGains: 50, unrealizedGainsPercentage: 5 }
+    const [parsed] = portfolioHoldingsResponseSchema.parse({ holdings: [certificate] }).holdings
+    expect(parsed).toMatchObject({ currentValue: 1050 })
+    expect(parsed).not.toHaveProperty('relatedTransactionKeys')
   })
 
   it('reads an activity item type this build does not know as a transaction row', () => {
@@ -429,6 +445,13 @@ describe('portfolio endpoint contracts', () => {
       expect(freezePortfolioTransactionCreate(draft, now)).toEqual({
         assetSymbol: 'AAPL', financialTransactionTypeId: 3, quantity: '10', settlementCurrencyId: 2, transactionDate: '2026-08-01T12:00:00.000Z', unitPrice: '150.25',
       })
+    })
+
+    it('carries what a certificate redemption paid', () => {
+      expect(freezePortfolioTransactionCreate({ ...draft, amountReceived: '10500.50' }, now)).toMatchObject({ amountReceived: '10500.50' })
+      expect(() => freezePortfolioTransactionCreate({ ...draft, amountReceived: '0' }, now)).toThrow()
+      expect(freezePortfolioTransactionEdit({ amountReceived: '10500.50', settlementCurrencyId: 1 }, now)).toEqual({ amountReceived: '10500.50', settlementCurrencyId: 1 })
+      expect(freezePortfolioTransactionEdit({ amountReceived: null }, now)).toEqual({ amountReceived: null })
     })
 
     it('keeps a trimmed, non-blank note', () => {

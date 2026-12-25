@@ -35,6 +35,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => h.params,
 }));
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children }: { children: unknown }) => children,
   usePathname: () => "/budgets/4/2026/1",
   useRouter: () => ({ push: h.push, refresh: vi.fn(), replace: vi.fn() }),
 }));

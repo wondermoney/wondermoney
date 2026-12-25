@@ -13,8 +13,8 @@ import { splitInstallmentAmounts } from './installment-split';
  *   in its own month (clamped to a short month's end) and moved inside its statement when that day
  *   falls outside it.
  * - Without a cycle, the installments simply fall monthly on the purchase's day of the month.
- * - When the card's cycle changes, `rescheduleInstallments` dates the installments still open by the
- *   same walk over the new cycle's statements, around the ones that keep their dates.
+ * - When the card's cycle or the plan's purchase date changes, `rescheduleInstallments` dates the
+ *   installments still open by the same walk, around the ones that keep their dates.
  *
  * Every date is a UTC calendar day.
  */
@@ -58,30 +58,46 @@ export function addMonthsClamped(date: Date, months: number): Date {
 export function buildInstallmentSchedule(input: InstallmentScheduleInput): ScheduledInstallment[] {
   const purchase = startOfUtcDay(input.purchaseDate);
   const amounts = splitInstallmentAmounts(input.totalAmount, input.installmentCount);
-  const dates = input.cycle ? datesOnCycle(input.cycle, purchase, amounts.map(() => null)) : null;
-  return amounts.map((amount, index) => ({
-    amount,
+  return datesFor(input.cycle, purchase, amounts.map(() => null)).map((dates, index) => ({
+    amount: amounts[index] ?? 0,
     installmentNumber: index + 1,
-    ...(dates?.[index] ?? { dueDate: null, scheduledDate: addMonthsClamped(purchase, index), statementDate: null }),
+    ...dates,
   }));
 }
 
 /**
- * A plan's dates after its card's cycle became `cycle`, for its installments in order. One that is
- * `kept` (paid, or on a statement that has closed) keeps its dates. Every other one gets the dates
- * the same purchase would get on the new cycle, or the following statements where those would put it
- * on, or before, the statement of an installment ahead of it. An open installment with no statement
- * of its own left before a kept one behind it stays where it was, so the order never changes.
+ * A plan's dates after its card's cycle became `cycle` or its purchase moved to `purchaseDate`, for
+ * its installments in order; one that is null is new. One that is `kept` (paid, or on a statement
+ * that has closed) keeps its dates. Every other one gets the dates the same purchase would get
+ * today, or the following statements where those would put it on, or before, the statement of an
+ * installment ahead of it. An open installment with no statement of its own left before a kept one
+ * behind it stays where it was, so the order never changes.
  */
-export function rescheduleInstallments(input: { cycle: CreditCardCycle; installments: readonly (InstallmentDates & { kept: boolean })[]; purchaseDate: Date }): InstallmentDates[] {
-  const isKept = input.installments.map((row) => row.kept);
-  const current = input.installments.map(({ dueDate, scheduledDate, statementDate }): InstallmentDates => ({ dueDate, scheduledDate, statementDate }));
-  const dates = datesOnCycle(input.cycle, startOfUtcDay(input.purchaseDate), current.map((row, index) => (isKept[index] ? row : null)));
+export function rescheduleInstallments(input: { cycle: CreditCardCycle | null; installments: readonly ((InstallmentDates & { kept: boolean }) | null)[]; purchaseDate: Date }): InstallmentDates[] {
+  const isKept = input.installments.map((row) => row?.kept === true);
+  const current = input.installments.map((row): InstallmentDates | null => row && { dueDate: row.dueDate, scheduledDate: row.scheduledDate, statementDate: row.statementDate });
+  const dates = datesFor(input.cycle, startOfUtcDay(input.purchaseDate), current.map((row, index) => (isKept[index] ? row : null)));
   return dates.reduceRight<InstallmentDates[]>((later, own, index) => {
     const [next] = later;
-    const crowded = !isKept[index] && next && own.statementDate && utcDayNumber(own.statementDate) >= utcDayNumber(next.scheduledDate);
+    const crowded = !isKept[index] && next && utcDayNumber(own.statementDate ?? own.scheduledDate) >= utcDayNumber(next.scheduledDate);
     return [(crowded ? current[index] : undefined) ?? own, ...later];
   }, []);
+}
+
+function datesFor(cycle: CreditCardCycle | null, purchase: Date, kept: readonly (InstallmentDates | null)[]): InstallmentDates[] {
+  return cycle ? datesOnCycle(cycle, purchase, kept) : datesMonthly(purchase, kept);
+}
+
+/** The dates of a purchase's installments with no cycle: monthly, later than any kept one ahead. */
+function datesMonthly(purchase: Date, kept: readonly (InstallmentDates | null)[]): InstallmentDates[] {
+  const dates: InstallmentDates[] = [];
+  for (const [index, keptDates] of kept.entries()) {
+    const previous = dates.at(-1);
+    let months = index;
+    while (!keptDates && previous && addMonthsClamped(purchase, months) <= previous.scheduledDate) months += 1;
+    dates.push(keptDates ?? { dueDate: null, scheduledDate: addMonthsClamped(purchase, months), statementDate: null });
+  }
+  return dates;
 }
 
 /**

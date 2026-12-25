@@ -47,14 +47,38 @@ export type NetWorthChanges = Readonly<{
   overHistory: NetWorthChange | null
 }>
 
-export type ResolvedHistoryPoint = Readonly<{ date: string; value: number }>
+export type ResolvedHistoryPoint = Readonly<{
+  date: string
+  value: number
+  /** False when the month's value leaves out something that could not be valued. */
+  isComplete?: boolean
+}>
 
 const monthKey = (iso: string) => iso.slice(0, 7)
+
+/** Months since year 0 of an ISO date, to tell neighbours apart. */
+export function monthOrdinal(date: string): number {
+  return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7))
+}
+
+/**
+ * Web's `comparableMonths`: those after the last one known only in part, or missing because nothing
+ * in it is known. Something counted since then may have had no value before, and its first price is
+ * no gain.
+ */
+function comparableMonths(points: readonly ResolvedHistoryPoint[]): readonly ResolvedHistoryPoint[] {
+  let start = 0
+  points.forEach((point, index) => {
+    if (point.isComplete === false) start = index + 1
+    else if (index > 0 && monthOrdinal(point.date) - monthOrdinal(points[index - 1]!.date) > 1) start = index
+  })
+  return points.slice(start)
+}
 
 /**
  * How far net worth has moved since the close of last month and since the
  * close of the oldest month in the history. `current` is today's figure, so
- * the change ends on the number the screen headlines.
+ * the change ends on the number the screen headlines, over the months it can be compared with.
  */
 export function netWorthChanges(points: readonly ResolvedHistoryPoint[] | null | undefined, current: number, today: Date): NetWorthChanges {
   if (!isFiniteNumber(current)) return { lastMonth: null, overHistory: null }
@@ -64,8 +88,9 @@ export function netWorthChanges(points: readonly ResolvedHistoryPoint[] | null |
     .filter((point) => typeof point?.date === 'string' && isFiniteNumber(point.value))
     .sort((a, b) => a.date.localeCompare(b.date))
   const change = (point: ResolvedHistoryPoint): NetWorthChange => ({ delta: current - point.value, since: point.date })
-  const lastMonth = [...sorted].reverse().find((point) => monthKey(point.date) === lastMonthKey)
-  const oldest = sorted[0]
+  const comparable = comparableMonths(sorted)
+  const lastMonth = [...comparable].reverse().find((point) => monthKey(point.date) === lastMonthKey)
+  const oldest = comparable[0]
   return {
     lastMonth: lastMonth ? change(lastMonth) : null,
     overHistory: oldest && monthKey(oldest.date) < lastMonthKey ? change(oldest) : null,

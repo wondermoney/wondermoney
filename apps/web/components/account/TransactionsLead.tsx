@@ -1,18 +1,18 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Link } from "@/components/ui/Link";
+import { LeadStat } from "@/components/ui/PageLead";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useTransactions, {
   type GetTransactionRequest,
 } from "@/lib/api/account/useTransactions";
-import { cn } from "@/lib/utils";
+import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 
 /**
  * The figures above the ledger: how many transactions the current view holds,
@@ -44,8 +44,7 @@ export function TransactionsLead({
   viewTotal?: number | null;
 }) {
   const t = useTranslations("transactionsPage");
-  const common = useTranslations();
-  const [expanded, setExpanded] = useState(false);
+  const formatNumber = useFormatNumber();
   const flows = useTransactions({
     fromDate,
     toDate,
@@ -60,114 +59,59 @@ export function TransactionsLead({
   const moneyOut = flows.data?.moneyOut ?? 0;
   const reviewCount = unreviewed.data?.count;
 
-  const figure = (loading: boolean, value: React.ReactNode) =>
-    loading ? <Skeleton className="h-8 w-28" aria-hidden="true" /> : value;
-  const cell =
-    "border-border min-w-0 px-0 sm:border-l sm:px-6 sm:first:border-l-0 sm:first:pl-0";
+  const figure = (loading: boolean, value: ReactNode) =>
+    loading ? <Skeleton className="h-7 w-28" aria-hidden="true" /> : value;
 
   return (
-    <div className="relative">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground min-w-0 text-xs sm:text-sm">
-          {t.rich("view-count", {
-            count: viewTotal ?? 0,
-            value: () => (
-              <span className="text-foreground font-mono font-medium">
-                {viewTotal ?? "—"}
-              </span>
-            ),
-          })}
-        </p>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          {unreviewed.isPending ? (
-            <Skeleton className="h-4 w-32" aria-hidden="true" />
-          ) : unreviewed.isError ? (
-            <span className="text-muted-foreground text-xs">
-              {t("needs-review")}: —
-            </span>
-          ) : reviewCount ? (
-            <Link
-              href="/accounts/transactions/review"
-              className="text-warning-text flex min-h-11 max-w-36 items-center text-xs underline underline-offset-4"
-            >
-              {t("review-count", { count: reviewCount })}
-            </Link>
-          ) : null}
-          <button
-            type="button"
-            className="text-muted-foreground focus-visible:ring-ring flex size-11 items-center justify-center rounded-md focus-visible:ring-2 sm:hidden"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            <ChevronDown
-              className={cn("size-4", expanded && "rotate-180")}
-              aria-hidden="true"
-            />
-            <span className="sr-only">
-              {common(
-                expanded ? "summary-less-details" : "summary-more-details",
-              )}
-            </span>
-          </button>
-        </div>
-      </div>
-      <dl
-        className={cn(
-          "grid grid-cols-2 gap-x-6 gap-y-4 sm:gap-x-0",
-          !expanded && "hidden sm:grid",
+    <div className="flex flex-col gap-3">
+      <dl className="flex flex-wrap gap-x-8 gap-y-4 sm:gap-x-12">
+        <LeadStat label={t("money-in")}>
+          {figure(
+            flows.isPending,
+            <Amount
+              value={flows.isError ? null : moneyIn}
+              currency={currency}
+              signed
+              className={moneyIn > 0 ? "text-success-text" : undefined}
+            />,
+          )}
+        </LeadStat>
+        <LeadStat label={t("money-out")}>
+          {figure(
+            flows.isPending,
+            <Amount
+              value={flows.isError ? null : -moneyOut}
+              currency={currency}
+            />,
+          )}
+        </LeadStat>
+        <LeadStat label={t("in-view")}>
+          {viewTotal == null ? "—" : formatNumber(viewTotal)}
+        </LeadStat>
+        {unreviewed.isPending || reviewCount === 0 ? null : (
+          <LeadStat label={t("needs-review")}>
+            {reviewCount ? (
+              <Link
+                href="/accounts/transactions/review"
+                className="text-warning-text relative underline underline-offset-4 after:absolute after:-inset-3 after:content-['']"
+              >
+                <span aria-hidden="true">{formatNumber(reviewCount)}</span>
+                <span className="sr-only">
+                  {t("review-count", { count: reviewCount })}
+                </span>
+              </Link>
+            ) : (
+              "—"
+            )}
+          </LeadStat>
         )}
-      >
-        <div
-          className={cn(
-            cell,
-            "order-2 sm:order-none",
-            !expanded && "hidden sm:block",
-          )}
-        >
-          <dt className="text-muted-foreground text-sm">{t("money-in")}</dt>
-          <dd className="mt-1 text-2xl font-medium tracking-tight">
-            {figure(
-              flows.isPending,
-              <Amount
-                value={flows.isError ? null : moneyIn}
-                currency={currency}
-                signed
-                className="font-mono"
-              />,
-            )}
-          </dd>
-        </div>
-        <div
-          className={cn(
-            cell,
-            "order-2 sm:order-none",
-            !expanded && "hidden sm:block",
-          )}
-        >
-          <dt className="text-muted-foreground text-sm">{t("money-out")}</dt>
-          <dd className="mt-1 text-2xl font-medium tracking-tight">
-            {figure(
-              flows.isPending,
-              <Amount
-                value={flows.isError ? null : -moneyOut}
-                currency={currency}
-                className="font-mono"
-              />,
-            )}
-          </dd>
-        </div>
       </dl>
-      <p
-        className={cn(
-          "text-muted-foreground mt-3 text-xs",
-          !expanded && "hidden sm:block",
-        )}
-      >
+      <p className="text-muted-foreground max-w-prose text-xs">
         {t("flows-caption")}
       </p>
       <UnconvertedAmountsNotice
         completeness={flows.data?.completeness ?? undefined}
-        className="mt-1 text-xs"
+        className="text-xs"
       />
     </div>
   );

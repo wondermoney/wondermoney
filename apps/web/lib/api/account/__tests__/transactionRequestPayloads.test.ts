@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
-import { afterEach, test } from "vitest";
+import { afterEach, describe, test } from "vitest";
 
 import {
   createTransactionFormSchema,
   toTransactionRequest,
 } from "@/lib/account/transaction-form-schema";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
+import { isDateOnlyTransactionDate } from "@/lib/utils/transaction-date";
 
 import api from "../../api";
 import { buildConfirmTransactionOcrPayload } from "../useConfirmTransactionOcr";
@@ -121,6 +123,40 @@ test("evaluates an arithmetic expression typed into the amount", () => {
     ).originalAmount,
     "127",
   );
+});
+
+test("a typed sum has the decimals of the currency its amount is in", () => {
+  const codes: Record<string, string> = { "1": "EUR", "2": "JPY", "3": "KWD" };
+  const parse = (input: Record<string, unknown>) =>
+    createTransactionFormSchema(t, "en", {
+      ofAccount: () => "KWD",
+      ofCurrency: (currencyId) => codes[currencyId ?? ""],
+    }).parse({ ...formInput, ...input });
+
+  for (const [settlementCurrencyId, expected] of [
+    ["1", 33.33],
+    ["2", 33],
+    ["3", 33.333],
+    ["unknown", 33.33],
+  ]) {
+    const { settlementAmount } = parse({
+      settlementAmount: "100/3",
+      settlementCurrencyId,
+    });
+    assert.equal(settlementAmount, expected);
+  }
+
+  const values = parse({
+    settlementAmount: "12.345",
+    settlementCurrencyId: "2",
+    hasOriginalAmount: true,
+    originalAmount: "200/3",
+    originalCurrencyId: "2",
+    chargedAmount: "100/3",
+  });
+  assert.equal(values.settlementAmount, 12.345);
+  assert.equal(values.originalAmount, 67);
+  assert.equal(values.chargedAmount, 33.333);
 });
 
 test("an unreadable or blank amount is a form error, not another number", () => {
@@ -251,4 +287,50 @@ test("switching off the original currency discards unfinished FX inputs before v
   assert.equal(body.originalAmount, undefined);
   assert.equal(body.originalCurrencyId, undefined);
   assert.equal(body.exchangeRate, undefined);
+});
+
+/* ---------- the day an entry counts on ---------- */
+
+/** The day the API counts a stored date on in `timeZone`: its own date when it has no time. */
+const countedDay = (date: Date, timeZone: string) =>
+  isDateOnlyTransactionDate(date)
+    ? date.toISOString().slice(0, 10)
+    : date.toLocaleDateString("sv-SE", { timeZone });
+
+/** Local times: a day picked in the calendar is its midnight, today is the time the form opened. */
+const ENTRIES: [string, () => Date, string][] = [
+  ["a day picked in summer", () => new Date(2026, 6, 1), "2026-07-01"],
+  ["a day picked in winter", () => new Date(2026, 11, 1), "2026-12-01"],
+  ["a morning entry", () => new Date(2026, 11, 1, 8, 15), "2026-12-01"],
+  ["an evening entry", () => new Date(2026, 11, 31, 20, 40), "2026-12-31"],
+  ["a late summer entry", () => new Date(2026, 6, 31, 23, 40), "2026-07-31"],
+];
+
+describe.each([...FAR_ZONES, "Europe/Madrid", "America/New_York"])(
+  "with the browser in %s",
+  (zone) => {
+    inTimeZone(zone);
+
+    test.each(ENTRIES)(
+      "%s counts on its own day in budgets, lists and reports",
+      (_label, typed, day) => {
+        const sent = submit({ ...formInput, transactionDate: typed() })
+          .transactionDate;
+
+        assert.equal(countedDay(sent, "Europe/Lisbon"), day);
+        assert.equal(countedDay(sent, zone), day);
+        assert.equal(countedDay(sent, "UTC"), day);
+      },
+    );
+  },
+);
+
+describe("with the browser in Lisbon", () => {
+  inTimeZone("Europe/Lisbon");
+
+  test.each(ENTRIES)("%s keeps its time", (_label, typed) => {
+    const sent = submit({ ...formInput, transactionDate: typed() });
+
+    assert.equal(sent.transactionDate.getTime(), typed().getTime());
+  });
 });

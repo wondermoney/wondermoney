@@ -226,6 +226,10 @@ describe('split lines in the currency\'s own decimals', () => {
     expect(splitEvenly(units('10'), 3, 'KWD').map(unitsToDecimal)).toEqual(['3.334', '3.333', '3.333'])
   })
 
+  it.each([['EUR', '33.33'], ['JPY', '33'], ['KWD', '33.333']])('reads a line typed as a sum in the decimals of %s', (currency, expected) => {
+    expect(summarizeSplit([line('100/3'), line('1')], units('100'), 'en', currency).lines[0]!.units).toBe(units(expected))
+  })
+
   it('never rounds an amount typed or saved earlier', () => {
     const summary = summarizeSplit([line('333.3'), line('676.7')], units('-1010'), 'en', 'JPY')
     expect(summary.lines.map((entry) => unitsToDecimal(entry.units!))).toEqual(['-333.3', '-676.7'])

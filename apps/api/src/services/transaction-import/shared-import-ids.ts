@@ -22,7 +22,8 @@ import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-dupl
  *   2. a transaction no file import described (typed by hand, or from the bank sync), under a
  *      date-and-amount id. While these are at least as many as the rows left, every row is one of
  *      them; else the row naming the same merchant is. A `duplicate`, or a `possible_duplicate`
- *      when nothing says which row it is.
+ *      when nothing says which row it is. A payment typed by hand has the id of money in (the apps
+ *      leave the sign to its type): it is not the refund of its amount.
  *   3. a bank row with another description, or an entry of which only the date or only the amount
  *      agrees: a `possible_duplicate`, which the person decides.
  *
@@ -145,14 +146,21 @@ function settleGroup(group: IdentifiedRow[], holders: SharedIdHolder[], sameOnly
 function agreement({ identity, normalized }: IdentifiedRow, { transaction }: SharedIdHolder): 'no' | 'partly' | 'same' | 'undescribed' {
   if (identity.basis === 'date-amount') {
     const imported = importedText(transaction);
-    if (imported === null) return 'undescribed';
+    if (imported === null) return isPaymentOf(transaction, normalized.amount) ? 'no' : 'undescribed';
     return imported === csv.bankRowText(normalized.description) ? 'same' : 'partly';
   }
   const sameDate = transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
-  const amount = transaction.uneditedSettlementAmount ?? transaction.settlementAmount;
-  const sameAmount = typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2);
+  const { originalAmount, originalCurrencyKey, settlementCurrencyKey } = transaction;
+  // A row in another currency is stored in the account's, with what the file stated as its original amount.
+  const stated = originalCurrencyKey && settlementCurrencyKey && originalCurrencyKey.currencyKey !== settlementCurrencyKey.currencyKey ? originalAmount : undefined;
+  const sameAmount = [transaction.uneditedSettlementAmount ?? transaction.settlementAmount, stated].some((amount) => typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
   if (sameDate && sameAmount) return 'same';
   return sameDate || sameAmount ? 'partly' : 'no';
+}
+
+/** Whether a row is money in and the transaction under its id money out. */
+function isPaymentOf({ settlementAmount, uneditedSettlementAmount }: Transaction, amount: number): boolean {
+  return amount > 0 && (uneditedSettlementAmount ?? settlementAmount ?? 0) < 0;
 }
 
 /** The rows, the one whose merchant is most like the transaction's first; the file's order breaks ties. */

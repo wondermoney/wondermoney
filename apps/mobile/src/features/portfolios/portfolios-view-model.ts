@@ -72,8 +72,8 @@ type SummaryFigures = {
   unrealizedCompleteness?: AmountsCompleteness
   /** A holding has no current price: the gains and returns are unknown. */
   missingPrice?: boolean
-  /** 'YTD', '1M' … — names the period return ("YTD Return"). */
-  periodLabel?: string
+  /** When the values were last refreshed. */
+  lastUpdated?: string
   /** Absent when the API does not send them; the summary then leaves them out. */
   periodReturns?: PeriodReturnsViewModel
   realizedGains?: number
@@ -145,7 +145,7 @@ export function mapPortfolioOverview(
       value: portfolio.value,
       weight: portfolio.weight,
     })),
-    periodLabel: dashboard.summary.periodLabel,
+    lastUpdated: dashboard.summary.lastUpdated,
     periodReturns: mapPeriodReturns(dashboard.summary),
     realizedGains: dashboard.summary.realizedGains,
     unrealizedGains: dashboard.summary.unrealizedGains,
@@ -190,15 +190,11 @@ export type HoldingViewModel = Readonly<{
 }>
 
 export type PortfolioDetailViewModel = Readonly<SummaryFigures & {
-  worstPerformer?: { change: number; ticker: string } | null
   assetCount: number
-  bestPerformer: { change: number; ticker: string } | null
-  biggestPosition: { ticker: string; weight: number } | null
   currency: string
   description: string | null
   feesLeftOut?: boolean
   holdings: readonly HoldingViewModel[]
-  holdingsCount: number
   id: number
   name: string
   nativeCurrency: string
@@ -216,17 +212,14 @@ export function mapPortfolioDetail(
   return {
     assetCount: dashboard.summary.assetCount,
     ...completenessFigures(dashboard.summary),
-    bestPerformer: dashboard.quickStats.bestPerformer,
-    biggestPosition: dashboard.quickStats.biggestPosition,
     currency: dashboard.summary.currency,
     description: metadata.portfolio.description ?? null,
     feesLeftOut: Boolean(dashboard.summary.feeConversionIncompleteAssetKeys?.length),
     holdings: mapHoldings(holdings),
-    holdingsCount: dashboard.quickStats.holdingsCount,
     id: metadata.portfolio.portfolioKey,
     name: metadata.portfolio.name,
     nativeCurrency: metadata.portfolio.currencyKey.code,
-    periodLabel: dashboard.summary.periodLabel,
+    lastUpdated: dashboard.summary.lastUpdated,
     periodReturn: dashboard.summary.periodReturn,
     periodReturns: mapPeriodReturns(dashboard.summary),
     realizedGains: dashboard.summary.realizedGains,
@@ -234,7 +227,6 @@ export function mapPortfolioDetail(
     totalGainLossPercent: dashboard.summary.totalGainLossPercent,
     totalValue: dashboard.summary.totalValue,
     unrealizedGains: dashboard.summary.unrealizedGains,
-    worstPerformer: dashboard.quickStats.worstPerformer,
   }
 }
 

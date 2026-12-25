@@ -42,6 +42,12 @@
  */
 const IANA_ZONE_NAME = /^[A-Za-z][A-Za-z0-9_-]*(?:\/[A-Za-z0-9_+-]+)*$/;
 
+/**
+ * The calendar the API reads a report in when no `timezone` is sent, and every home insight in.
+ * A link to a figure's transactions names it, so the list counts the days the figure did.
+ */
+export const REPORT_DEFAULT_TIME_ZONE = "Europe/Lisbon";
+
 /** True when `value` is an IANA name this runtime's `Intl` can resolve. */
 export function isSupportedTimeZone(value: string): boolean {
   try {

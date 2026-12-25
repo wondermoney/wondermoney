@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -63,7 +64,7 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
             <Text accessibilityRole="header" variant="section">{title}</Text>
             <ReportIconButton icon="x" label={t('reports.filters.close')} onPress={() => setOpen(false)} />
           </View>
-          <ScrollView contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+          <FormScrollView contentContainerStyle={styles.sheetBody}>
             <View style={styles.fields}>
               <MemberFilterField model={members} onChange={setMember} value={fields.member ?? null} />
               <ReportMultiSelectPicker label={t('reports.filters.accounts')} options={filterOptions.accounts} selected={fields.accountKeys} onChange={setAccountKeys} palette={palette} loadStatus={filterOptions.accountsLoad} />
@@ -77,7 +78,7 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
                 <ReportFilterToggle label={t('reports.filters.includeTransfers')} value={fields.includeTransfers} onToggle={setIncludeTransfers} />
               </View>
             ) : null}
-          </ScrollView>
+          </FormScrollView>
         </SafeAreaView>
       </Modal>
     </>

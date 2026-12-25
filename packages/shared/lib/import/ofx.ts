@@ -8,9 +8,15 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  *
  * It reads both OFX 1.x (SGML, where aggregate tags may never close) and OFX 2.x (XML), and
  * decodes the file by the header's `ENCODING`/`CHARSET` (or the XML declaration): UTF-8, the
- * Windows and ISO-8859 code pages and code page 850. A byte-order mark wins over the header. A
+ * Windows and ISO-8859 code pages and code pages 437 and 850. A byte-order mark wins over the header. A
  * file that declares no charset, or one with no decoder, is read as UTF-8 when it is valid UTF-8,
  * else as Windows-1252. Every `STMTTRN` becomes a row: `DTPOSTED` is the date, `TRNAMT` the signed amount, `NAME`/`PAYEE` the merchant, `MEMO` the description and `FITID` the id.
+ *
+ * An amount is in the statement's currency (`CURDEF`), unless its `STMTTRN` has a `CURRENCY`: then it
+ * was not converted and is in that aggregate's `CURSYM`. An `ORIGCURRENCY` says the opposite, that
+ * the amount was already converted to `CURDEF`, so it changes nothing. A `CURRATE` is not read: which
+ * way round a bank states it, and its decimals, can't be told from the file, so the import converts
+ * such an amount at WonderMoney's own rate for the day.
  *
  * A `FITID` is trusted only when it is non-empty and unique inside its statement. Empty or
  * repeated ids fall back to a date+amount fingerprint, marked `externalIdTrusted: false` so the
@@ -65,7 +71,8 @@ function decodeOfx(input: Uint8Array): string {
   const bytes = stripBom(input);
   if (bytes !== input) return new TextDecoder('utf-8').decode(bytes);
   const label = headerCharset(new TextDecoder('latin1').decode(bytes.subarray(0, 4096)));
-  if (label === 'cp850') return decodeCp850(bytes);
+  const dosUpper = DOS_CODE_PAGES.get(label ?? '');
+  if (dosUpper) return decodeDos(bytes, dosUpper);
   const declared = label === undefined ? undefined : decoderOf(label);
   if (declared) return declared.decode(bytes);
   try {
@@ -85,13 +92,17 @@ function decoderOf(label: string): TextDecoder | undefined {
   }
 }
 
-/** Code page 850 (DOS Western European) from 0x80 up, which `TextDecoder` does not have; below it is ASCII. */
-const CP850_UPPER =
-  'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0';
+/** The DOS code pages banks still write, which `TextDecoder` does not have, from 0x80 up; below it they are ASCII. */
+const DOS_CODE_PAGES: ReadonlyMap<string, string> = new Map([
+  // United States.
+  ['cp437', 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0'],
+  // Western European.
+  ['cp850', 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0'],
+]);
 
-function decodeCp850(bytes: Uint8Array): string {
+function decodeDos(bytes: Uint8Array, upper: string): string {
   let text = '';
-  for (const byte of bytes) text += byte < 0x80 ? String.fromCharCode(byte) : CP850_UPPER[byte - 0x80];
+  for (const byte of bytes) text += byte < 0x80 ? String.fromCharCode(byte) : upper[byte - 0x80];
   return text;
 }
 
@@ -343,6 +354,8 @@ function countNewlines(value: string): number {
 
 interface OfxTransaction {
   amount?: string;
+  /** The `CURSYM` of a `CURRENCY` aggregate: what the amount is in when it is not the statement's currency. */
+  currency?: string;
   datePosted?: string;
   fitId?: string;
   line: number;
@@ -365,8 +378,11 @@ function scan(tokens: OfxToken[]): { statements: OfxStatement[]; warnings: Impor
   const warnings: ImportWarning[] = [];
   let current: OfxStatement | undefined;
   let transaction: OfxTransaction | undefined;
+  /** Which currency aggregate a `CURSYM` belongs to; SGML may never close it. */
+  let currencyOf: 'amount' | 'original' | undefined;
 
   const finishTransaction = () => {
+    currencyOf = undefined;
     if (!transaction) return;
     if (current && !current.investment) current.transactions.push(transaction);
     transaction = undefined;
@@ -395,6 +411,7 @@ function scan(tokens: OfxToken[]): { statements: OfxStatement[]; warnings: Impor
       if (name === 'STMTRS' || name === 'CCSTMTRS' || name === 'INVSTMTRS') finishStatement();
       else if (name === 'STMTTRN') finishTransaction();
       else if (name === 'STMTTRNRS' || name === 'CCSTMTTRNRS' || name === 'INVSTMTTRNRS') finishStatement();
+      else if (name === 'CURRENCY' || name === 'ORIGCURRENCY') currencyOf = undefined;
       continue;
     }
     switch (name) {
@@ -421,6 +438,15 @@ function scan(tokens: OfxToken[]): { statements: OfxStatement[]; warnings: Impor
         break;
       case 'CURDEF':
         if (current) current.currency = token.value;
+        break;
+      case 'CURRENCY':
+        currencyOf = 'amount';
+        break;
+      case 'ORIGCURRENCY':
+        currencyOf = 'original';
+        break;
+      case 'CURSYM':
+        if (transaction && currencyOf === 'amount') transaction.currency = token.value;
         break;
       case 'LEDGERBAL':
       case 'AVAILBAL':
@@ -530,6 +556,7 @@ function rowFor(transaction: OfxTransaction, context: RowContext): ParsedImportR
   if (!date) return { error: 'Unreadable date', raw, sourceRow: transaction.line };
   if (amount === undefined) return { error: 'Unreadable amount', raw, sourceRow: transaction.line };
 
+  const currency = normalizeCurrency(transaction.currency) ?? context.currency;
   const merchant = clean(transaction.name, 255);
   const description = clean(transaction.memo, 500) ?? merchant ?? clean(transaction.type, 50) ?? (amount < 0 ? 'Payment' : 'Deposit');
   const fitId = transaction.fitId?.trim();
@@ -549,7 +576,7 @@ function rowFor(transaction: OfxTransaction, context: RowContext): ParsedImportR
     description,
     externalId,
     externalIdTrusted: trusted,
-    ...(context.currency ? { currency: context.currency } : {}),
+    ...(currency ? { currency } : {}),
     ...(merchant ? { merchant } : {}),
     ...(context.label ? { sourceAccountLabel: context.label } : {}),
   };

@@ -18,14 +18,18 @@ export function parseLocaleNumber(value: string, locale: string): number | null 
 }
 
 /**
- * An amount the user typed: a plain locale number, or an arithmetic expression evaluated to
- * cents ("12.40+3.15" is 15.55). A plain number is returned exactly as `parseLocaleNumber`
+ * An amount the user typed: a plain locale number, or an arithmetic expression ("12.40+3.15" is
+ * 15.55) rounded to the decimals of `currency`, two when it is not known. A plain number is returned exactly as `parseLocaleNumber`
  * reads it, so nothing that worked before changes.
  */
-export function parseAmountInput(value: string, locale: string): number | null {
+export function parseAmountInput(
+  value: string,
+  locale: string,
+  currency: string | null | undefined,
+): number | null {
   const plain = parseLocaleNumber(value, locale);
   if (plain !== null) return plain;
-  return evaluateAmountExpression(value, locale);
+  return evaluateAmountExpression(value, locale, currency);
 }
 
 /**
@@ -36,11 +40,12 @@ export function parseAmountInput(value: string, locale: string): number | null {
 export function amountExpressionResult(
   value: string,
   locale: string,
+  currency: string | null | undefined,
 ): number | null {
   if (value.trim() === "" || parseLocaleNumber(value, locale) !== null) {
     return null;
   }
-  return evaluateAmountExpression(value, locale);
+  return evaluateAmountExpression(value, locale, currency);
 }
 
 /**
@@ -88,7 +93,7 @@ function toNumber(
   locale: string,
   message: string,
   ctx: z.RefinementCtx,
-  expressions = false,
+  expressions?: LocaleNumberOptions["expressions"],
 ): number {
   const parsed =
     typeof value === "number"
@@ -96,7 +101,7 @@ function toNumber(
         ? value
         : null
       : expressions
-        ? parseAmountInput(value, locale)
+        ? parseAmountInput(value, locale, expressions.currency)
         : parseLocaleNumber(value, locale);
   if (parsed === null) {
     ctx.addIssue({ code: "custom", message });
@@ -107,10 +112,10 @@ function toNumber(
 
 export interface LocaleNumberOptions {
   /**
-   * Also accept an arithmetic expression, evaluated to cents ("12.40+3.15"). Use it for money
-   * amounts, not for rates or quantities that need more than two decimals.
+   * Also accept an arithmetic expression ("12.40+3.15"), rounded to the decimals of the field's
+   * currency, two when it is not known. Use it for money amounts, not for rates or quantities.
    */
-  expressions?: boolean;
+  expressions?: { currency: string | null | undefined };
 }
 
 /**

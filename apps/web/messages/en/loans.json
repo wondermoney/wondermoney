@@ -1,13 +1,13 @@
 {
   "loans": {
     "page": {
-      "title": "Loans",
-      "description": "Track loans, repayment plans, and balances in one place."
+      "title": "Loans"
     },
     "actions": {
       "add": "Add loan",
       "edit": "Edit loan",
       "delete": "Delete loan",
+      "reopen": "Reopen loan",
       "linkRepayment": "Link repayment",
       "unlinkRepayment": "Unlink repayment",
       "save": "Save changes"
@@ -87,15 +87,16 @@
     "summary": {
       "totalOutstanding": "Outstanding debt",
       "monthlyRepayment": "Monthly repayments",
-      "interestAndFees": "Interest & fees",
-      "netWorthImpact": "Net worth impact",
       "repaymentsNeedingReview": "Need review",
       "outstandingPrincipal": "Outstanding principal",
       "regularPayment": "Regular payment",
       "annualRate": "Annual rate",
       "remainingTerm": "Remaining term",
       "progress": "Repayment progress",
-      "progressLabel": "{value}% repaid"
+      "progressLabel": "{value}% repaid",
+      "interestAndFeesThisMonth": "Interest and fees this month",
+      "repaidOf": "<repaid></repaid> of <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# loan is left out of the total: there is no exchange rate for its currency yet.} other {# loans are left out of the total: there is no exchange rate for their currencies yet.}}"
     },
     "detail": {
       "actions": {
@@ -115,8 +116,15 @@
         "loadFailedBody": "We couldn't load the selected loan. Please try again."
       },
       "loadFailedBody": "We couldn't load the selected loan. Please try again.",
+      "loanClosed": "This loan is closed or paid off. Reopen it to make changes.",
+      "reopen": {
+        "title": "Reopen this loan?",
+        "description": "It counts again in your loan totals and, if it is included there, in your net worth, past months too. Its balance and repayments stay as they are.",
+        "failed": "Unable to reopen the loan. Try again.",
+        "unknown": "We could not confirm that the loan was reopened. Check its status before trying again."
+      },
       "assumptions": {
-        "title": "Loan assumptions"
+        "title": "Loan details"
       },
       "repayments": {
         "title": "Repayments",
@@ -158,6 +166,8 @@
         "medium": "medium",
         "manualAmount": "Enter the amounts from your loan statement in {currency}.",
         "abovePaymentAmount": "Total payment exceeds the amount recorded by the bank.",
+        "splitRefused": "This split doesn't fit the loan. The principal must be above zero and can't be more than the loan owes on the payment's date or any later date.",
+        "notOutflow": "The bank no longer shows this transaction as a payment. Remove the association to take it off the loan.",
         "totalPayment": "Total payment",
         "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",
@@ -192,7 +202,9 @@
           "interest": "Interest",
           "balance": "Balance",
           "status": "Status"
-        }
+        },
+        "showAll": "Show all {count} payments",
+        "showLess": "Show fewer"
       },
       "payoff": {
         "title": "Payoff projection",

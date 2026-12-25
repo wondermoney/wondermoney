@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -68,7 +69,7 @@ export function TransactionOcrScreen({
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <BackControl fallback="/accounts/transactions" onPress={onBack} disabled={state.phase === 'scanning' || state.phase === 'confirming'} />
           <PageHeader title={t('transactionOcr.title')} instruction={t('transactionOcr.helper')} />
@@ -102,7 +103,7 @@ export function TransactionOcrScreen({
 
           {state.phase === 'succeeded' ? (
             <View style={styles.form}>
-              <Text accessibilityRole="alert" variant="bodyStrong">{t('transactionOcr.succeeded')}</Text>
+              <Text accessibilityRole="alert" variant="bodyStrong">{t(state.alreadySaved ? 'transactionOcr.alreadySaved' : 'transactionOcr.succeeded')}</Text>
               <View style={styles.actions}>
                 <Button block label={t('transactionOcr.done')} onPress={onBack} />
                 <Button block label={t('transactionOcr.scanAnother')} onPress={onReset} variant="outline" />
@@ -128,7 +129,7 @@ export function TransactionOcrScreen({
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -181,6 +182,10 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const [amount, setAmount] = useState(() => formatNumberInput(scan.transactionInfo.settlementAmount, locale))
   const [merchantName, setMerchantName] = useState(scan.transactionInfo.transactionMerchantName)
   const [description, setDescription] = useState('')
+  // The two currencies the server found no rate for: the form then asks what was charged.
+  const [unconverted, setUnconverted] = useState<{ accountCurrencyId: number; currencyId: number } | null>(null)
+  const [charged, setCharged] = useState('')
+  const [shownError, setShownError] = useState<string>()
 
   const name = merchantName.trim()
   const existingMerchantId = name === scan.transactionInfo.transactionMerchantName.trim() ? scan.transactionInfo.transactionMerchantId : undefined
@@ -193,7 +198,17 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
   const account = accounts.find((option) => option.accountId === accountId)
   const type = types.find((option) => option.transactionTypeKey === typeId)
   const currency = currencies.find((option) => option.currencyKey === currencyId)
-  const canConfirm = Boolean(account && type && currency && settlementAmount && dateValid && merchantValid && !busy)
+  const accountCurrency = currencies.find((option) => option.code === account?.originalCurrencyCode)
+  const matches = unconverted !== null && unconverted.accountCurrencyId === accountCurrency?.currencyKey && unconverted.currencyId === currencyId
+  // Refused just now: the fields still hold what was sent, and are asked about from here on.
+  if (confirmError !== shownError) {
+    setShownError(confirmError)
+    if (confirmError === 'charged-amount' && accountCurrency && currencyId !== null) setUnconverted({ accountCurrencyId: accountCurrency.currencyKey, currencyId })
+  }
+  const parsedCharged = parseDecimalInput(charged, locale)
+  const chargedAmount = parsedCharged !== null && Number(parsedCharged) > 0 ? parsedCharged : null
+  const chargedError = charged.trim() !== '' && chargedAmount === null ? t('transactionCreate.errors.amount') : null
+  const canConfirm = Boolean(account && type && currency && settlementAmount && dateValid && merchantValid && !busy && (!matches || chargedAmount))
 
   const submit = () => {
     if (!canConfirm || !account || !type || !currency || settlementAmount === null) return
@@ -203,6 +218,7 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
       transactionDate: date,
       settlementAmount,
       settlementCurrencyId: currency.currencyKey,
+      ...(matches && chargedAmount && accountCurrency ? { charged: { amount: chargedAmount, currencyId: accountCurrency.currencyKey } } : {}),
       ...(existingMerchantId === undefined ? { newMerchantName: name } : { existingMerchantId }),
       ...(description.trim() ? { description } : {}),
     })
@@ -222,10 +238,12 @@ function ReviewForm({ scan, busy, confirmError, accounts, types, currencies, met
       <TextField label={t('transactionOcr.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!busy} invalid={amountError !== null} />
       {amountError ? <FormNotice tone="destructive">{amountError}</FormNotice> : null}
       <SelectField label={t('transactionOcr.currency')} placeholder={t('transactionCreate.choose')} options={currencies.map((currency) => ({ value: currency.currencyKey, label: currency.code }))} value={currencyId} onChange={setCurrencyId} disabled={busy} />
+      {matches ? <TextField label={t('transactionCreate.chargedAmount', { currency: accountCurrency?.code })} value={charged} onChangeText={setCharged} keyboardType="decimal-pad" editable={!busy} invalid={chargedError !== null} /> : null}
+      {chargedError ? <FormNotice tone="destructive">{chargedError}</FormNotice> : null}
       <TextField label={t('transactionOcr.merchant')} value={merchantName} onChangeText={setMerchantName} maxLength={200} editable={!busy} />
       <TextField label={t('transactionOcr.descriptionOptional')} value={description} onChangeText={setDescription} maxLength={500} editable={!busy} multiline />
-      {confirmError ? (
-        <FormNotice tone="destructive">{t(`transactionOcr.failures.${confirmError}`)}</FormNotice>
+      {confirmError && (confirmError !== 'charged-amount' || matches) ? (
+        <FormNotice tone={confirmError === 'charged-amount' ? undefined : 'destructive'}>{t(`transactionOcr.failures.${confirmError}`)}</FormNotice>
       ) : null}
       <View style={styles.actions}>
         <Button block label={busy ? t('transactionOcr.confirming') : t('transactionOcr.confirm')} onPress={submit} disabled={!canConfirm} loading={busy} />

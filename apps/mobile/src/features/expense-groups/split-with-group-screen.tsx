@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Modal, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
@@ -78,7 +79,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
   const lines = draft
     ? ordered.filter((member) => draft.memberIds.includes(member.expenseGroupMemberKey)).map((member) => ({ memberId: member.expenseGroupMemberKey, value: draft.values[member.expenseGroupMemberKey] ?? '' }))
     : []
-  const preview = draft ? previewShares(draft.method, total, lines, locale) : null
+  const preview = draft ? previewShares(draft.method, total, lines, locale, currency) : null
   const payers = payerOptions(ordered)
   const payerId = payers.find((member) => member.expenseGroupMemberKey === draft?.paidByMemberId)?.expenseGroupMemberKey ?? null
   const pending = share.isPending || unshare.isPending
@@ -175,7 +176,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
           testID="split-with-group"
           title={t('expenseGroups.split.title')}
         />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.summary}>
             <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
             <Amount currency={currency} locale={locale} size="amountLarge" value={total === null ? null : unitsToNumber(total)} />
@@ -308,7 +309,7 @@ export function SplitWithGroupScreen({ transaction, locale, canWrite, onClose }:
           ) : null}
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
-        </ScrollView>
+        </FormScrollView>
       </SafeAreaView>
     </Modal>
   )

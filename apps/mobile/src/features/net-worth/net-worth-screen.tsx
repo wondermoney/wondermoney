@@ -21,6 +21,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { formatCurrencyList } from '@/components/ui/unconverted-amounts-note'
+import { useLargeText } from '@/components/ui/use-large-text'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
@@ -37,11 +38,9 @@ import { BankKeyWaitingCard } from './bank-key-waiting-card'
 import {
   BalanceSheetSection,
   type BudgetMonthRow,
-  CashflowSection,
   CreditCardsSection,
   InsightsSection,
   type InsightsState,
-  LatestTransactionsSection,
   LoansSection,
   SectionEmpty,
   SectionError,
@@ -50,15 +49,16 @@ import {
   type SectionState,
   type SetupSteps,
 } from './home-sections'
+import { CashflowSection, TimelineSection, type LatestView, type TimelineView, type UpcomingState } from './home-cashflow'
 import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
+import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
 import { NoAccountsCard } from './no-accounts-card'
 import { PortfolioLinkSuggestion, type PortfolioLinkSaveResult, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import type { PortfolioAccountLinkInput } from '@/features/portfolios/portfolio-account-link'
 import type { LoanDto } from '@/features/loans/loans-contract'
 import type { CreditCardSummaryDto } from '@/features/accounts/accounts-contract'
-import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
 
 export type NetWorthData = {
   primaryCurrency: string
@@ -105,7 +105,11 @@ export type HomeSections = {
   loans: SectionState<{ upcoming: readonly LoanDto[]; hasLoans: boolean }>
   /** Each visible card's open statement; null or absent while the viewer sees no card, so nothing renders. */
   creditCards?: SectionState<readonly CreditCardSummaryDto[]> | null
-  latest: SectionState<{ review: TransactionReviewSummaryDto | null; transactions: readonly TransactionDto[] }>
+  latest: SectionState<LatestView>
+  /** Each day's money in, out and still to pay, for the drawing. */
+  timeline: SectionState<TimelineView>
+  /** The next payments; null under a member's filter, since bills and loans are the household's. */
+  upcoming: UpcomingState | null
   /** Deterministic insights, with "Spent most on" as the fallback when none fires. */
   insights: InsightsState
   /** The "Spent most on" fallback's own query. */
@@ -133,6 +137,7 @@ export type NetWorthScreenProps = {
   onRetryLoans: () => void
   onRetryCreditCards?: () => void
   onRetryLatest: () => void
+  onRetryTimeline?: () => void
   onDismissSetup: () => void
   onDismissBankAlert?: () => void
   onDismissPortfolioLink?: () => void
@@ -203,7 +208,17 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
     ) : null,
     cashflow: <CashflowSection currency={currency} locale={locale} onRetry={props.onRetryCashflow} state={sections.cashflow} today={today} />,
     loans: <LoansSection locale={locale} onNavigate={props.onNavigate} onRetry={props.onRetryLoans} state={sections.loans} />,
-    'latest-transactions': <LatestTransactionsSection locale={locale} onNavigate={props.onNavigate} onRetry={props.onRetryLatest} state={sections.latest} />,
+    'latest-transactions': (
+      <TimelineSection
+        latest={sections.latest}
+        locale={locale}
+        onNavigate={props.onNavigate}
+        onRetryLatest={props.onRetryLatest}
+        onRetryTimeline={() => props.onRetryTimeline?.()}
+        timeline={sections.timeline}
+        upcoming={sections.upcoming}
+      />
+    ),
   }
 
   return (
@@ -266,6 +281,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
   const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
   const palette = usePalette()
+  const largeText = useLargeText()
   const title = t('home.netWorth.title')
   const [range, setRange] = useState<ChartRange>('1y')
   const freshness = formatRelativeTime(sections.freshness, t)
@@ -383,12 +399,12 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
         {data.unconvertedCurrencies && data.unconvertedCurrencies.length > 0 ? (
           <Text tone="muted" variant="meta" testID="net-worth-unconverted-currencies">{t('netWorth.unconvertedCurrencies', { currencies: formatCurrencyList(data.unconvertedCurrencies, locale) })}</Text>
         ) : null}
-        <View style={styles.ownOwe}>
-          <View accessible accessibilityLabel={`${t('home.sheet.own')}, ${moneyLabel(sheet.ownTotal, { locale, currency: data.primaryCurrency })}`} style={styles.ownOweItem}>
+        <View style={[styles.ownOwe, largeText && styles.ownOweStacked]}>
+          <View accessible accessibilityLabel={`${t('home.sheet.own')}, ${moneyLabel(sheet.ownTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.own')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.ownTotal} />
           </View>
-          <View accessible accessibilityLabel={`${t('home.sheet.owe')}, ${moneyLabel(sheet.oweTotal, { locale, currency: data.primaryCurrency })}`} style={styles.ownOweItem}>
+          <View accessible accessibilityLabel={`${t('home.sheet.owe')}, ${moneyLabel(sheet.oweTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.owe')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.oweTotal} />
           </View>
@@ -413,6 +429,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
             locale={locale}
             points={ranged}
           />
+          <IncompleteMonthsNote points={ranged} />
           {/* Only the ranges the history endpoint covers: monthly closes, at most twelve months. */}
           {points.length > CHART_RANGES[0].months + 1 ? (
             <SegmentedControl
@@ -469,6 +486,8 @@ const styles = StyleSheet.create({
   figureBlock: { gap: themeTokens.spacing[2], marginBottom: themeTokens.spacing[4] },
   // You own / You owe as two equal columns.
   ownOwe: { flexDirection: 'row', gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[4] },
+  ownOweStacked: { flexDirection: 'column' },
+  ownOweLine: { gap: themeTokens.spacing[1] },
   ownOweItem: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   historyError: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[2] },
   trendLink: { alignItems: 'flex-start' },

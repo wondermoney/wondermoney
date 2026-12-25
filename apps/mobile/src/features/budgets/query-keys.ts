@@ -1,3 +1,4 @@
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { isBudgetVsActualReportQueryForEpoch } from '@/features/reports/query-keys'
 
 /** The list, and under it one entry per member filter, so invalidating the list refreshes them all. */
@@ -45,6 +46,9 @@ export const isBudgetContentQueryForEpoch = (queryKey: readonly unknown[], epoch
   && queryKey[2] === epochId
 )
 
+/** What a budget's own write changes: its screens, budget versus actual, and the pace Home's insights warn about. */
 export const isBudgetWriteAffectedQueryForEpoch = (queryKey: readonly unknown[], epochId: number) => (
-  isBudgetQueryForEpoch(queryKey, epochId) || isBudgetVsActualReportQueryForEpoch(queryKey, epochId)
+  isBudgetQueryForEpoch(queryKey, epochId)
+  || isBudgetVsActualReportQueryForEpoch(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
 )

@@ -389,9 +389,9 @@
         "this-month": "This month",
         "credit-cards": "Credit cards",
         "balance-sheet": "Balance sheet",
-        "cashflow": "Net cash flow",
+        "cashflow": "What was left",
         "loans": "Loans",
-        "latest-transactions": "Latest transactions"
+        "latest-transactions": "Cash flow"
       },
       "moveUp": "Move {{section}} up",
       "moveDown": "Move {{section}} down",
@@ -470,20 +470,44 @@
       "countedIn": "Counted in {{account}}",
       "shareOfAccount": "{{percent}} of this account"
     },
+    "timeline": {
+      "title": "Cash flow",
+      "in": "Money in",
+      "out": "Money out",
+      "due": "To pay",
+      "today": "Today, {{day}}",
+      "untilToday": "Up to today",
+      "next": "Coming up",
+      "nextEmpty": "Nothing due in the next few weeks.",
+      "nextPartial": "Some upcoming payments didn’t load.",
+      "allBills": "Bills and subscriptions",
+      "listLabel": "Money in and out by day",
+      "dayIn": "{{amount}} in",
+      "dayOut": "{{amount}} out",
+      "dayDue": "{{amount}} to pay",
+      "kind": {
+        "bill": "Bill or subscription",
+        "loan": "Loan payment",
+        "card": "Card statement",
+        "installment": "Installment"
+      },
+      "amountUnknown": "Amount not known",
+      "overdue": "overdue",
+      "showMore": "{{count}} more",
+      "showLess": "Show fewer"
+    },
     "cashflow": {
-      "title": "Net cash flow by month",
-      "listLabel": "Net cash flow, {{from}} to {{to}}",
-      "caption": "Money in less money out across your accounts.",
+      "title": "What was left",
       "emptyTitle": "No cash flow yet",
       "emptyBody": "It appears once your accounts have transactions.",
-      "thisMonth": "This month",
       "income": "Income",
       "spending": "Spending",
       "savingsRate": "Savings rate",
       "vs": "vs {{month}}",
       "vsSamePoint": "vs same point last month",
       "points": "{{points}} pts",
-      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero."
+      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero.",
+      "lastMonths": "Last {{count}} months"
     },
     "loans": {
       "title": "Next loan payments",
@@ -506,14 +530,11 @@
       "overdue": "Overdue: {{amount}} from closed statements, due {{due}}"
     },
     "latest": {
-      "title": "Latest transactions",
       "reviewSummary_one": "{{count}} transaction to review · {{amount}} in total",
       "reviewSummary_other": "{{count}} transactions to review · {{amount}} in total",
       "reviewNow": "Review now",
-      "allCaughtUp": "All caught up",
       "all": "All transactions",
-      "uncategorised": "Uncategorised",
-      "needsReview": "Needs review",
+      "uncategorised": "Uncategorized",
       "emptyTitle": "No transactions yet",
       "emptyBody": "Connect a bank or add a transaction to see it here.",
       "action": "Go to accounts"
@@ -567,6 +588,7 @@
     "stale": "Could not refresh. Showing the previously loaded trend.",
     "unavailable": "Not available",
     "incomplete": "Partial month",
+    "incompleteMonths": "Incomplete: {{months}}. These totals leave out what had no known value.",
     "empty": {
       "title": "No trend yet",
       "message": "We need at least two months of data to show a trend."
@@ -910,7 +932,9 @@
     "convertedBalanceAfter": "Primary-currency balance after transaction",
     "recurring": "Recurring context",
     "repayment": "Loan repayment context",
+    "repaymentUnnamed": "Loan repayment",
     "repaymentValue": "{{name}} · {{amount}} interest and fees",
+    "repaymentPausedValue": "{{name}} · needs review, all {{amount}} counts as spending",
     "unavailable": "Not available",
     "markReviewed": "Mark as reviewed",
     "markingReviewed": "Marking as reviewed",
@@ -988,7 +1012,6 @@
     "moreFilters_zero": "Filters",
     "moreFilters_one": "{{count}} filter",
     "moreFilters_other": "{{count}} filters",
-    "help": "Track every financial movement across all your connected accounts in one organized view.",
     "inView": "Transactions in view",
     "moneyIn": "Money in",
     "moneyOut": "Money out",
@@ -1183,7 +1206,8 @@
       "allMatchingSelected_other": "All {{count}} matching transactions are selected",
       "matchingScope": "Every transaction the date range and filters match, loaded or not.",
       "tooManyMatching": "Narrow the filters to change more than {{max}} transactions at once."
-    }
+    },
+    "flowsCaption": "All accounts over these dates. Transfers between your own accounts and categories that don't count as spending are left out."
   },
   "tags": {
     "title": "Tags",
@@ -1246,6 +1270,9 @@
     "type": "Transaction type",
     "amount": "Settlement amount",
     "currency": "Settlement currency",
+    "chargedAmount": "Amount charged in {{currency}}",
+    "chargedAmountHint": "There is no exchange rate for this date.",
+    "originalAmount": "Original amount",
     "merchantSearch": "Merchant name or search",
     "merchantPlaceholder": "Search existing merchants or enter a new name",
     "existingMerchant": "Existing merchant",
@@ -1282,6 +1309,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "You do not have access to record this transaction. Nothing was recorded.",
       "mfa": "Additional verification is required. Nothing was recorded.",
+      "charged-amount": "There is no exchange rate for this date. Edit the details to enter what your account was charged. Nothing was recorded.",
       "validation": "These details were rejected. Edit them before submitting again.",
       "cancelled": "The request was cancelled before it was sent. You can confirm this reviewed transaction again."
     },
@@ -1486,6 +1514,7 @@
     "confirm": "Confirm and record",
     "confirming": "Recording…",
     "succeeded": "Transaction recorded.",
+    "alreadySaved": "This receipt was already saved. If you changed anything since, edit the transaction.",
     "scanAnother": "Scan another receipt",
     "done": "Done",
     "tryAgain": "Try again",
@@ -1511,6 +1540,7 @@
       "mfa": "Additional verification is required.",
       "cancelled": "The request was cancelled before it was sent.",
       "network": "Check your connection and try again.",
+      "charged-amount": "There is no exchange rate for this date. Enter what your account was charged, or change the date.",
       "validation": "Choose an account, type, currency, and merchant before confirming.",
       "general": "Could not complete this action. Check your connection and try again."
     }
@@ -1620,7 +1650,6 @@
     "bills": "Bills",
     "includedCount": "Included series",
     "reviewCount": "Needs review",
-    "currencyTotal": "{{currency}} · {{count}} included",
     "currencyRange": "{{currency}} range",
     "amountUnavailable": "Amount unavailable",
     "currencyUnavailable": "Currency unavailable",
@@ -1671,7 +1700,6 @@
       "title": "No recurring activity identified",
       "message": "WonderMoney has not identified recurring bills or subscriptions from the available transactions"
     },
-    "subtitle": "Review subscriptions, bills, and repeating charges detected in your transactions.",
     "monthlyEstimate": "Estimated monthly total",
     "estimateHint": "Includes confirmed and high-confidence detected payments",
     "reviewActionLabel": "Review detected recurring payments",
@@ -1684,27 +1712,19 @@
     "restoreMerchant": "Restore {{merchant}}",
     "usuallyPerCharge": "Usually {{amount}} per charge",
     "cadenceBasedEstimate": "Estimated from the payment schedule",
-    "paymentsSeen_one": "{{{count}}} payment seen",
-    "paymentsSeen_other": "{{{count}}} payments seen",
-    "paymentCount_one": "{{{count}}} payment",
-    "paymentCount_other": "{{{count}}} payments",
+    "paymentsSeen_one": "{{count}} payment seen",
+    "paymentsSeen_other": "{{count}} payments seen",
+    "paymentCount_one": "{{count}} payment",
+    "paymentCount_other": "{{count}} payments",
     "shareOfTotal": "{{percentage}}% of total",
     "upcoming": "Upcoming",
-    "timelineDescription": "Upcoming expected payments.",
     "categoryImpact": "Category impact",
-    "categoryImpactDescription": "Monthly impact by category.",
-    "paymentHistory": "Payment history",
-    "tableDescription": "Confirmed, detected, and dismissed recurring patterns.",
-    "reviewQueueDescription": "Review the detected subscriptions and bills before they are added to your recurring list.",
     "upcomingEmpty": "No recurring payments found yet.",
-    "categoryImpactEmpty": "No category impact to show yet.",
-    "expectedAround": "Expected around",
     "merchant": "Merchant",
     "frequency": "Frequency",
     "nextExpected": "Next expected",
     "lastPaid": "Last paid",
     "uncategorized": "Uncategorized",
-    "mixedCurrencyNote": "Multiple currencies detected. Amounts are shown per currency.",
     "emptyTitle": "No recurring payments detected yet",
     "emptyDescription": "Scan your recent transactions now. Future account syncs will check automatically.",
     "emptyScannedDescription": "We checked your recent transactions and didn't find any recurring payments. New matches will appear here automatically.",
@@ -1718,10 +1738,8 @@
       "dismissed": "Dismissed"
     },
     "calendar": "Calendar",
-    "calendarDescription": "Which bills fall on which day this month",
     "calendarPreviousMonth": "Previous month",
     "calendarNextMonth": "Next month",
-    "calendarEmpty": "No recurring payments this month",
     "calendarLoading": "Loading this month's payments…",
     "calendarUnavailable": "This month's payments are unavailable",
     "occurrenceStatus": {
@@ -1729,7 +1747,12 @@
       "due": "Due",
       "overdue": "Overdue",
       "projected": "Projected"
-    }
+    },
+    "allRecurringPayments": "All recurring payments",
+    "calendarToday": "Today",
+    "calendarEmptyDay": "No recurring payments on this day.",
+    "showMore": "{{count}} more",
+    "showLess": "Show fewer"
   },
   "externalLink": {
     "failedTitle": "Could not open the page",
@@ -1990,10 +2013,7 @@
     "previewTermValue": "28y 4m",
     "remainingTerm": "Remaining term",
     "outstanding": "Outstanding principal",
-    "paymentUnavailable": "Regular payment unavailable",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Next payment {{date}}",
-    "paymentDayValue": "Usually paid on day {{day}}",
     "frequency": {
       "MONTHLY": "monthly",
       "UNKNOWN": "on an unknown schedule"
@@ -2011,17 +2031,17 @@
       "PAID_OFF": "Paid off",
       "UNKNOWN": "Status unavailable"
     },
-    "description": "Track loans, repayment plans, and balances in one place.",
     "summary": {
       "outstandingDebt": "Outstanding debt",
       "monthlyRepayments": "Monthly repayments",
-      "interestFees": "Interest & fees",
-      "netWorthImpact": "Net worth impact",
-      "needReview": "Need review"
+      "interestFees": "Interest and fees this month",
+      "needReview": "Need review",
+      "repaidOf": "{{repaid}} of {{borrowed}}",
+      "unconverted_one": "{{count}} loan is left out of the total: there is no exchange rate for its currency yet.",
+      "unconverted_other": "{{count}} loans are left out of the total: there is no exchange rate for their currencies yet."
     },
     "progressRepaid": "{{value}}% repaid",
-    "nextPayment": "Next payment",
-    "rate": "Rate"
+    "nextPayment": "Next payment"
   },
   "loanDetail": {
     "back": "Back to loans",
@@ -2077,10 +2097,16 @@
     "interest": "Interest",
     "fee": "Fees",
     "totalNote": "Total payment includes principal, interest, and fees. Only principal reduces the loan balance",
-    "transactionAmountNoCurrency": "Recorded transaction amount {{value}}; transaction currency is not supplied by this endpoint",
     "transactionDate": "Transaction date {{date}}",
     "needsReview": "Allocation needs review",
     "edit": "Edit loan details",
+    "reopen": {
+      "action": "Reopen loan",
+      "title": "Reopen this loan?",
+      "message": "It counts again in your loan totals and, if it is included there, in your net worth, past months too. Its balance and repayments stay as they are.",
+      "failed": "The loan could not be reopened. Try again.",
+      "unknown": "We could not confirm that the loan was reopened. Refresh it before trying again."
+    },
     "linkRepayment": "Link repayment",
     "editLoan": "Edit loan",
     "providerUnavailable": "Provider unavailable",
@@ -2155,6 +2181,7 @@
       "cancelled": "The request was cancelled before dispatch. Nothing changed and you may confirm again.",
       "not-found": "This linked repayment is no longer available. Refresh repayment history.",
       "staleCandidate": "This candidate is no longer available. Refresh candidates before selecting another transaction.",
+      "closed": "This loan is closed or paid off. Reopen it to link or edit repayments.",
       "conflict": "This transaction is already linked to this loan. Refresh history and candidates.",
       "invalid": "The server rejected this allocation. Review current outstanding principal and transaction amount.",
       "unknown": "The result is unknown. Refresh history and candidates before making another repayment change.",
@@ -2279,7 +2306,6 @@
   },
   "expenseGroups": {
     "title": "Groups",
-    "description": "Share costs with friends and family, see who owes whom, and settle up.",
     "loading": "Loading groups",
     "errorTitle": "Groups could not be loaded",
     "errorMessage": "Check your connection and try again.",
@@ -2341,9 +2367,6 @@
       "archivedNotice": "This group is archived. It is not offered for new expenses.",
       "balances": "Balances",
       "noBalances": "Nothing shared yet.",
-      "isOwed": "Is owed {{amount}}",
-      "owes": "Owes {{amount}}",
-      "settled": "Settled up",
       "suggestedPayments": "Suggested payments",
       "allSettled": "Everyone is settled up.",
       "payment": {
@@ -2375,7 +2398,9 @@
       "deleteTitle": "Delete {{name}}?",
       "deleteMessage": "This cannot be undone.",
       "notEmptyTitle": "This group has history",
-      "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses."
+      "notEmptyMessage": "A group with shared expenses or settlements cannot be deleted. Archive it instead to hide it from new expenses.",
+      "isOwedLabel": "Is owed",
+      "owesLabel": "Owes"
     },
     "settlement": {
       "title": "Record settlement",
@@ -2476,11 +2501,14 @@
       "network": "The request had an uncertain network result. Check the group before trying again.",
       "error": "The change could not be saved. Try again.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "Your balance",
+    "owedLabel": "You are owed",
+    "owesLabel": "You owe",
+    "moreActions": "More actions"
   },
   "manualAssets": {
     "title": "Assets",
-    "description": "Homes, vehicles and other things you own that no bank or market prices. You set what they are worth.",
     "loading": "Loading assets",
     "errorTitle": "Assets could not be loaded",
     "errorMessage": "Check your connection and try again.",
@@ -2515,7 +2543,8 @@
       "invalid-response": "It may have been saved, but the server's answer could not be read. Refresh before trying again.",
       "network-ambiguous": "The connection dropped, so it is not known whether it was saved. Refresh before trying again.",
       "general": "It could not be saved. Try again."
-    }
+    },
+    "count": "Assets counted"
   },
   "manualAssetDetail": {
     "back": "Assets",
@@ -2759,7 +2788,6 @@
     "previewHousing": "Housing",
     "previewFood": "Food",
     "previewTransport": "Transportation",
-    "overviewTitle": "Budgets overview",
     "name": "Name",
     "progress": "Progress",
     "rowIncomeSummary": "{{amount}} a month from {{sources}}",
@@ -2772,9 +2800,7 @@
     "createFirst": "Create your first budget",
     "total": "Total",
     "actionsFor": "Actions for {{name}}",
-    "personal": "Personal",
-    "groupHousehold": "Household",
-    "groupPersonal": "Personal"
+    "personal": "Personal"
   },
   "budgetMonth": {
     "back": "Back to Budgets",
@@ -2801,11 +2827,7 @@
     "categoryCount_one": "{{count}} subcategory",
     "categoryCount_other": "{{count}} subcategories",
     "noSubcategories": "No subcategories",
-    "accounts": "Account context",
     "unnamedAccount": "Unnamed account",
-    "noAccounts": "No account context available",
-    "accountsNote": "Read-only context from this budget month. It may not be exhaustive and cannot be changed here.",
-    "accountsEditableNote": "A change to these accounts applies from the current month on.",
     "manageAccounts": "Manage linked accounts",
     "edit": "Edit budget details",
     "addCategory": "Add existing category",
@@ -2836,15 +2858,12 @@
         "general": "This category could not be removed."
       }
     },
-    "help": "Stay on track with your spending goals and easily monitor your progress throughout the month.",
     "viewBy": "View by:",
     "viewByLabel": "View by",
     "month": "Month",
     "year": "Year",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "leftIn": "Left in {{month}}",
-    "overspentIn": "Over plan in {{month}} by",
     "spent": "Spent",
     "planned": "Planned",
     "overPlan": "Over plan",
@@ -2863,7 +2882,6 @@
     "accountsLinked_one": "Account linked",
     "accountsLinked_other": "Accounts linked",
     "measureLabel": "{{name}}: {{spent}} spent of {{planned}} planned",
-    "spentOfPlanned": "{{spent}} of {{planned}} spent",
     "rolledOverSurplus": "+{{amount}} from last month",
     "rolledOverOverspent": "−{{amount}} overspent last month",
     "rolledOverIncomplete": "May be too high: some of last month’s spending could not be converted to this budget’s currency.",
@@ -3084,7 +3102,6 @@
     "invalidRouteTitle": "Budget year not available",
     "invalidRouteMessage": "Return to Budgets and choose an available year",
     "incomePlanned": "Total income planned",
-    "expensesPlanned": "Total expenses planned",
     "yearlyResult": "Yearly result planned",
     "comparison": "Year-to-date vs. full year",
     "toDateLoading": "Loading year-to-date figures…",
@@ -3092,8 +3109,7 @@
     "yearToDate": "Year to date",
     "fullYear": "Full year",
     "categories": "Categories",
-    "noCategories": "No categories are available for this year",
-    "help": "Take control of your annual financial plan and manage less frequent expenses with confidence."
+    "noCategories": "No categories are available for this year"
   },
   "budgetEdit": {
     "title": "Edit budget",
@@ -3164,7 +3180,6 @@
     "createUnknownTitle": "Goal creation outcome unknown",
     "createUnknownMessage": "Another goal cannot be created during this session. Refresh Goals to review the authoritative list; matching details do not confirm the earlier outcome",
     "helper": "Internal reserves allocated by purpose",
-    "tabActive": "Active",
     "tabArchived": "Archived",
     "loading": "Loading goals",
     "empty": "Create a goal to set aside budgeted money for something specific, like an emergency fund, vacation, taxes, or a house deposit.",
@@ -3243,13 +3258,17 @@
       "ineligibleTitle": "Not enough debts to compare",
       "ineligibleMessage": "A payoff strategy comparison needs at least two debt goals."
     },
-    "subtitle": "Set aside budgeted money for future plans.",
     "typeDebt": "Pay off debt",
     "debtRemaining": "Remaining",
     "payoffBy": "Payoff by {{date}}",
     "payoffTooLow": "Payment too low",
     "payoffTimeline": "Payoff timeline",
-    "ofAmount": "of {{amount}}"
+    "ofAmount": "of {{amount}}",
+    "neededThisMonth": "Needed this month",
+    "showAchieved": "Show achieved",
+    "showArchived": "Show archived",
+    "noActive": "No active goals. Show achieved goals or create a new one.",
+    "typeSaveUp": "Save up"
   },
   "goalCreate": {
     "title": "Create goal",
@@ -3526,24 +3545,7 @@
       "empty": "No performance history is available yet",
       "insufficientHistory": "Not enough history yet to chart performance",
       "currencyIncomplete": "Some days leave out a portfolio in a currency with no exchange rate for that day, so those totals are partial.",
-      "totalReturn": "{{value}}%",
-      "returnLabel": "Return (time-weighted)",
-      "returnAsOf": "as of {{date}}",
-      "flowMarkers": "Dots on the line mark days with a deposit or withdrawal.",
-      "deposit": "Deposit {{amount}}",
-      "withdrawal": "Withdrawal {{amount}}",
-      "flowUnknown": "Deposit or withdrawal, amount unknown",
-      "flowsMore_one": "and {{count}} more day",
-      "flowsMore_other": "and {{count}} more days",
-      "range": "{{start}} – {{end}}",
-      "periods": {
-        "1M": "1M",
-        "3M": "3M",
-        "6M": "6M",
-        "YTD": "YTD",
-        "1Y": "1Y",
-        "ALL": "All"
-      }
+      "flowMarkers": "Dots on the line mark days with a deposit or withdrawal."
     },
     "quickStats": "Quick stats",
     "holdingsCount": "Holdings",
@@ -5078,6 +5080,18 @@
     "searching": "Searching…",
     "noResults": "No matching tickers found"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "This is more than the {{amount}} of principal the portfolio holds.",
+    "holdingsUnavailable": "Your savings certificates could not be loaded, so they are not listed here. Go back and try again.",
+    "principal": "Principal redeemed",
+    "amountReceived": "Amount received",
+    "amountError": "Enter an amount greater than 0.",
+    "estimating": "Estimating the amount…",
+    "estimate": "Estimate: {{amount}}. Enter what you were paid; the gain is that amount less the principal.",
+    "noEstimate": "No estimate available. Enter what you were paid. If you leave it empty, no gain is recorded.",
+    "useEstimate": "Use the estimate",
+    "unsupported": "Your server can't keep the amount received yet. Update your server to record it."
+  },
   "portfolioTransactionCreate": {
     "back": "Back",
     "title": "Add transaction",
@@ -5253,8 +5267,7 @@
       "percentUsed": "% used",
       "overBudget": "Over budget",
       "emptyTitle": "No budgeted categories in range",
-      "emptyMessage": "Set up a budget or widen the date range to see this report",
-      "category": "Category"
+      "emptyMessage": "Set up a budget or widen the date range to see this report"
     },
     "portfolioPerformance": {
       "title": "Portfolio performance",
@@ -5270,7 +5283,6 @@
       "noExchangeRate": "No exchange rate yet",
       "emptyTitle": "No portfolios to show",
       "emptyMessage": "Add a portfolio to see its performance here",
-      "portfolio": "Portfolio",
       "total": "Total",
       "notCombined": "Measured per portfolio",
       "noCurrentPrice": "A holding has no current price",
@@ -5279,7 +5291,6 @@
     },
     "netWorthHistory": {
       "title": "Net worth over time",
-      "subtitle": "Your total assets minus liabilities, month by month.",
       "loading": "Loading net worth history",
       "trend": "{{delta}} ({{percent}}) since last month",
       "assets": "Assets",
@@ -5291,7 +5302,6 @@
     },
     "spendingByCategory": {
       "title": "Spending by category",
-      "subtitle": "Where your money went over the period.",
       "loading": "Loading spending by category",
       "total": "Total spent",
       "trend": "{{delta}} ({{percent}}) vs. prior period",
@@ -5302,19 +5312,19 @@
     "cashflow": {
       "stale": "Could not refresh. Showing previously loaded figures.",
       "title": "Cash flow",
-      "subtitle": "Income vs expenses over time.",
       "loading": "Loading cash flow",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
-      "trailingNetAverage": "{{value}} trailing 3-month net average",
+      "trailingNetAverage": "Average, last 3 months",
       "emptyTitle": "No cash flow yet",
       "emptyMessage": "Once transactions are booked, your monthly cash flow will appear here",
-      "trailingNetAverageLabel": "Trailing 3-month net average"
+      "lead": "Money in less money out in this period",
+      "partialCurrent": "{{month}} is still in progress — its figures are month to date.",
+      "partialRange": "{{month}} falls only partly inside the selected period, so its figures cover part of the month."
     },
     "sankey": {
       "title": "Cash flow Sankey",
-      "subtitle": "From income, through categories, into accounts.",
       "loading": "Loading cash flow flows",
       "total": "{{value}} total inflow",
       "source": "Source",
@@ -5332,24 +5342,20 @@
     },
     "monthComparison": {
       "title": "Compare months",
-      "subtitle": "What changed between two months, category by category.",
       "baseMonth": "Month",
       "compareMonth": "Compared with",
-      "metric": "Metric",
       "income": "Income",
       "expenses": "Expenses",
       "net": "Net",
       "savingsRate": "Savings rate",
       "change": "Change",
-      "category": "Category",
       "loading": "Loading month comparison",
       "emptyTitle": "No spending in either month",
-      "emptyMessage": "Try two other months, or check that accounts are connected."
+      "emptyMessage": "Try two other months, or check that accounts are connected.",
+      "percentagePoints": "{{value}} pp"
     }
   },
   "accountsOverview": {
-    "title": "Accounts overview",
-    "help": "This is a summary of your accounts, including balance growth, latest transactions and insights.",
     "period": "Period",
     "timeframes": {
       "1M": "1 Month",
@@ -5377,16 +5383,13 @@
     "balanceGrowth": "Balance growth",
     "emptyTransactions": "Your cashflow will appear here once transactions are available. Connect a bank account, add transactions manually, or import a bank statement to start tracking money in and out.",
     "emptyChart": "This fills in once there are transactions.",
-    "accounts": "Accounts",
     "reorder": "Reorder",
     "done": "Done",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
     "reorderError": "The new order could not be saved.",
-    "total": "Total",
     "lastTransactions": "Last transactions",
     "viewAll": "View all",
-    "cashflow": "Cashflow",
     "accountBalance": "Account balance",
     "balanceAsOf": "Balance as of {{date}}",
     "available": "Available",
@@ -5407,7 +5410,16 @@
     "deleteAccount": "Delete account",
     "accountDetails": "Account details",
     "sectionUnavailable": "Could not load this section. Pull down to try again.",
-    "linkedAccount": "Link a bank account"
+    "linkedAccount": "Link a bank account",
+    "count_one": "in {{count}} account",
+    "count_other": "in {{count}} accounts",
+    "change1m": "in the last month",
+    "change3m": "in the last 3 months",
+    "change6m": "in the last 6 months",
+    "changeYtd": "this year",
+    "change1y": "in the last year",
+    "saved": "Saved",
+    "balances": "Balances"
   },
   "settings": {
     "title": "Settings",
@@ -5486,41 +5498,35 @@
       "passwordDescription": "Update the password associated with your account."
     }
   },
+  "assetTypes": {
+    "stock": "Stock",
+    "etf": "ETF",
+    "mutualFund": "Mutual fund",
+    "bond": "Bond",
+    "loan": "Loan",
+    "derivative": "Derivative",
+    "cash": "Cash",
+    "savingsCertificate": "Savings certificate",
+    "crypto": "Crypto",
+    "other": "Other"
+  },
   "portfolioSections": {
-    "totalValue": "Total Value",
-    "portfolioCount_one": "{{count}} Portfolio",
-    "portfolioCount_other": "{{count}} Portfolios",
-    "totalGainLoss": "Total Gain/Loss",
-    "periodReturn": "{{period}} Return",
-    "unrealizedGains": "Unrealized Gains",
-    "realizedGains": "Realized Gains",
+    "totalValue": "Total value",
+    "unrealizedGains": "Not sold yet",
+    "realizedGains": "From sales",
     "needsHistory": "Needs more history",
     "noCurrentPrice": "A holding has no current price",
-    "periodReturnUnavailable": "We need a period baseline before this can be shown.",
-    "timeWeighted": "Time-weighted",
     "timeWeightedHelp": "How the investments did, whatever you put in or took out.",
-    "moneyWeighted": "Money-weighted",
     "moneyWeightedHelp": "How your money did, counting when you added or withdrew it.",
-    "perYear": "per year",
     "missingSnapshots_one": "{{count}} day without a snapshot; its value was carried over.",
     "missingSnapshots_other": "{{count}} days without a snapshot; their value was carried over.",
     "noHoldings": "No holdings",
     "emptyTitle": "No transactions yet",
     "emptyDescription": "Add your first transaction to start tracking performance, allocation, and gains.",
-    "performance": "Performance",
-    "allocation": "Allocation",
-    "breakdown": "Portfolio Breakdown",
-    "topMovers": "Top Movers",
-    "dividendIncome": "Dividend Income",
-    "allHoldings": "All Holdings",
     "holdings": "Holdings",
-    "quickStats": "Quick Stats",
-    "advancedMetrics": "Advanced metrics",
-    "advancedMetricsDescription": "Risk and return indicators appear once the history is long enough.",
     "annualYield": "Annual yield",
     "volatility": "Volatility",
-    "sharpeRatio": "Sharpe Ratio",
-    "maxDrawdown": "Max Drawdown",
+    "sharpeRatio": "Sharpe ratio",
     "riskLevel": "Risk level",
     "riskLevels": {
       "Low": "Low",
@@ -5528,45 +5534,41 @@
       "High": "High"
     },
     "unavailable": {
-      "annualYield": "Needs a year of history",
       "volatility": "Needs 3 months of price history",
-      "sharpeRatio": "Needs a year of history",
       "maxDrawdown": "Needs a longer drawdown window",
       "riskLevel": "Needs 3 months of history to score risk"
     },
-    "readiness": {
-      "performance": "Performance history needs about a month of daily snapshots.",
-      "risk": "Risk metrics need more price history."
-    },
-    "byType": "By Type",
-    "bySector": "By Sector",
-    "byAsset": "By Asset",
+    "byType": "By type",
+    "bySector": "By sector",
+    "byAsset": "By asset",
     "allocationView": "Allocation view",
-    "allocationEmpty": "Allocation appears after your holdings have prices.",
-    "allocationEmptyNote": "We need priced holdings before we can split the portfolio.",
-    "gainers": "Gainers",
-    "losers": "Losers",
-    "noGainers": "No gainers",
-    "noLosers": "No losers",
-    "topMoversEmpty": "Top movers appear once we have more than one priced holding or enough price history.",
-    "totalDividends": "Total Dividends",
-    "dividendsByAsset": "Dividends by Asset",
-    "noDividends": "No dividend income yet",
-    "assets": "assets",
-    "biggestPosition": "Biggest Position",
-    "bestPerformer": "Best Performer",
-    "worstPerformer": "Worst Performer",
-    "dataUnavailable": "Data unavailable",
-    "weight": "Weight",
     "excludedFromTotals": "Excluded from totals",
     "gain": "Gain",
-    "performanceInsufficient": "We need at least two snapshots to show a trend.",
-    "performanceWaiting": "Performance appears once snapshots are created.",
     "loading": "Loading",
     "sectionError": "Could not load this section. Pull down to try again.",
     "more": "More for this portfolio",
     "allocationShare": "{{label}}, {{percent}}",
-    "sharpeBasis": "All-time yield and volatility; fixed 4.5% reference rate for every currency."
+    "sharpeBasis": "All-time yield and volatility; fixed 4.5% reference rate for every currency.",
+    "inPortfolios_one": "in {{count}} portfolio",
+    "inPortfolios_other": "in {{count}} portfolios",
+    "sinceInvested": "since you invested",
+    "gainUnknown": "The gain can't be worked out yet",
+    "valuationsUpdated": "Valuations updated {{time}}",
+    "other": "Other",
+    "shareOfTotal": "{{share}} of the total",
+    "portfolios": "Portfolios",
+    "dividends": "Dividends",
+    "returns": "Return",
+    "returnsAndRisk": "Return and risk",
+    "moneyReturned": "Your money returned",
+    "moneyReturnedYearly": "Your money returned, per year",
+    "investmentsReturned": "Your investments returned",
+    "largestFall": "Largest fall",
+    "needsAYear": "The annual return and the Sharpe ratio appear after a year of history.",
+    "riskLevelHelp": "Based on annualized volatility: Low (<15%), Medium (15–25%), High (>25%).",
+    "timeWeighted": "Time-weighted",
+    "moneyWeighted": "Money-weighted",
+    "perYear": "per year"
   },
   "privacy": {
     "hiddenAmount": "Hidden amount",
@@ -6099,5 +6101,43 @@
     "accountDefaultUnnamed": "Account default",
     "jointTitle": "Joint account",
     "jointHelper": "Its spending counts as Shared. It doesn't change who can see it."
+  },
+  "budgetPage": {
+    "leftLine": "left to spend in {{month}}",
+    "leftLineDays_one": "left to spend in {{month}}, {{count}} day to go",
+    "leftLineDays_other": "left to spend in {{month}}, {{count}} days to go",
+    "overLine": "over plan in {{month}}",
+    "overLineDays_one": "over plan in {{month}}, {{count}} day to go",
+    "overLineDays_other": "over plan in {{month}}, {{count}} days to go",
+    "leftLineYear": "left to spend in {{year}}",
+    "overLineYear": "over plan in {{year}}",
+    "planSpent": "{{share}} of the plan spent",
+    "nothingPlanned": "Nothing planned",
+    "monthPassed": "{{share}} of the month gone",
+    "yearPassed": "{{share}} of the year gone",
+    "today": "Today, {{day}}",
+    "overPlanNone": "Nothing",
+    "yourBudgets": "Your budgets",
+    "left": "Left",
+    "nearLimit": "Closest to the limit",
+    "nearLimitEmpty": "Nothing spent yet this month.",
+    "seeMonth": "See {{month}}",
+    "noPlan": "No plan",
+    "noPlanShow": "Show in the table",
+    "noPlanHide": "Hide from the table",
+    "yearHeading": "All of {{year}}",
+    "shareLeft": "{{share}} left",
+    "allGoals": "All goals",
+    "goalShort": "{{status}}, {{amount}} short this month",
+    "ofAmount": "of {{amount}}",
+    "rolloverIncomplete": "Some earlier spending couldn't be converted, so a carried amount may be too high.",
+    "amountLeft": "{{money}} left",
+    "amountOver": "{{money}} over",
+    "spentOf": "{{spent}} of {{planned}}",
+    "noPlanCount_one": "{{count}} category, nothing spent",
+    "noPlanCount_other": "{{count}} categories, nothing spent",
+    "goalsReserves": "Goals & Reserves",
+    "householdBudgets": "Household budgets",
+    "personalBudgets": "Personal budgets"
   }
 }

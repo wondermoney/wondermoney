@@ -175,6 +175,8 @@ export interface SankeyLink {
 /** Point shape for `GET /v1/reports/net-worth-history`. */
 export interface NetWorthPoint {
   date: string;
+  /** False when the amounts leave out something that could not be valued; absent from older APIs, which send whole months only. */
+  isComplete?: boolean;
   netWorth: number;
   breakdown: {
     assets: number;

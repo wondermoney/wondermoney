@@ -37,6 +37,28 @@ O extrato da conta de ações da Revolut (um CSV com as colunas Date, Ticker, Ty
 - Um montante escrito com a moeda, como `EUR 12.5`, é lido nessa moeda. Se for diferente da coluna Currency da linha, a linha aparece como inválida. A coluna FX Rate não é usada: os montantes já estão na moeda da coluna Currency.
 - Se mudares as colunas preenchidas e a importação não tiver linhas inválidas, é a tua versão que vem preenchida no próximo extrato da Revolut.
 
+### Certificados de Aforro
+
+Um ficheiro pode trazer os teus Certificados de Aforro, com uma linha por subscrição ou resgate. Isto inclui o CSV de transações do portefólio de uma exportação do WonderMoney.
+
+| Campo | Subscrição | Resgate |
+| --- | --- | --- |
+| Tipo | buy | sell |
+| Símbolo | `CA-SERIE-F`, com a letra da tua série em vez do F | O mesmo |
+| Quantidade | O montante subscrito | O capital resgatado, sem juros |
+| Preço unitário | 1, ou deixa o campo por associar | 1, ou deixa o campo por associar |
+| Montante total | Vazio, ou o montante subscrito | O montante recebido |
+| Moeda | `EUR` | `EUR` |
+
+Por exemplo, um resgate de 10 000 € de capital que pagou 10 500,50 €:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Se o ficheiro não tiver coluna de preço unitário, todas as linhas precisam de um montante total. Um resgate com o total vazio ou igual ao capital fica registado sem ganho. Qualquer outra linha de certificados cujo total seja diferente da quantidade é recusada, tal como um preço unitário diferente de 1. Um resgate que já importaste fica como está quando voltas a importar o ficheiro: edita-o para juntar o montante recebido.
+
 ## Importar posições atuais
 
 Usa este modo quando partes do que deténs hoje e não de anos de histórico. Cada linha é uma posição:
@@ -96,7 +118,7 @@ Nada é adicionado a um portefólio até escolheres **Confirmar importação**. 
 
 - **Associação de colunas.** O WonderMoney sugere uma associação a partir dos cabeçalhos do ficheiro; confere-a e completa o que faltar. Quando os cabeçalhos não chegam e a IA precisa de um email verificado, a importação avisa-te: verifica o teu email e escolhe **Voltar a identificar colunas**, sem carregar o ficheiro outra vez.
 - **Revisão de ativos.** Uma linha cujo ativo não foi associado com confiança vai para a revisão de ativos. Escolhe o título certo entre as sugestões, procura outro símbolo ou ignora o grupo.
-- **Resumo.** As linhas inválidas (sem quantidade, com uma data ilegível) ou duplicadas de linhas já importadas são contadas e deixadas de fora.
+- **Resumo.** As linhas inválidas (sem quantidade, com uma data ilegível, no futuro ou anterior a 1900) ou duplicadas de linhas já importadas são contadas e deixadas de fora.
 - **Ordens executadas em partes.** As linhas com o mesmo ID da transação no corretor mas com data, quantidade, preço ou sentido diferentes são transações separadas, tal como as linhas idênticas sem ID. Uma linha repetida por inteiro com o mesmo ID conta como duplicada. Se importares mais tarde outro ficheiro, com mais linhas ou só com as mais recentes, entram apenas as transações que ainda não existem, seja qual for a ordem do ficheiro.
 - **Transações do mesmo dia.** Mantêm a ordem do ficheiro, lida ao contrário quando o ficheiro começa pelas mais recentes, ou seguem a hora quando a coluna da data a traz. Sem horas, uma venda que ultrapasse o que tinhas nesse momento usa ações compradas no mesmo dia mais à frente na lista.
 - **Linhas que não são transações.** Dinheiro que entra ou sai, comissões, juros, impostos retidos, desdobramentos de ações, transferências sem ações, conversões de moeda e despesas com cartão, como os depósitos e os juros sobre o saldo da Trading 212, ficam de fora sem impedir a importação. O resumo mostra quantas há de cada tipo.

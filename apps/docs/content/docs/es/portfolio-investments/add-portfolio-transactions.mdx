@@ -24,7 +24,7 @@ Elige **Añadir transacción** en la página Carteras o en la página de una car
 - Retirada
 - Oferta
 
-Las posiciones, el coste base y las ganancias realizadas se calculan a partir de las compras y las ventas. Un depósito, una retirada o una oferta se guarda en la lista de transacciones de la cartera y en ningún otro sitio: no cambia tus posiciones, el valor ni el historial de la cartera, ni los flujos de caja a partir de los cuales se miden las rentabilidades. Una cartera no guarda saldo en efectivo. Los marcadores **Depósito** y **Retirada** del gráfico de rendimiento de la web señalan días de compras netas y de ventas netas, no estas transacciones.
+Las posiciones, el coste base y las ganancias realizadas se calculan a partir de las compras y las ventas. Un depósito, una retirada o una oferta se guarda en la lista de transacciones de la cartera y en ningún otro sitio: no cambia tus posiciones, el valor ni el historial de la cartera, ni los flujos de caja a partir de los cuales se miden las rentabilidades. Una cartera no guarda saldo en efectivo. Los marcadores **Depósito** y **Retirada** del gráfico del valor en la web, y los puntos en el de la aplicación móvil, señalan días de compras netas y de ventas netas, no estas transacciones.
 
 Para un dividendo, introduce la cantidad de unidades y el **Dividendo por unidad** en la moneda del pago. Por ejemplo, 10 unidades a 0,25 registran 2,50 de dividendos sin cambiar tu posición. Si solo conoces el total recibido, usa cantidad 1 y ese total como dividendo por unidad. Una comisión se registra en la transacción a la que pertenece.
 
@@ -54,9 +54,25 @@ Los certificados de ahorro portugueses (Certificados de Aforro) no tienen ticker
 
 En las series D a F, WonderMoney estima el valor actual con su propio modelo del producto. Cada tres meses desde la fecha de suscripción, abona intereses a la tasa base que tiene registrada para la serie en ese trimestre más una prima de permanencia por los años transcurridos, deduce una retención del 28 % salvo que hayas marcado la exención, y suma el resultado al saldo. Antes de sumar la prima, la aplicación limita la tasa base al 3,5 % en las series D y E y al 2,5 % en la serie F. Deja de abonar intereses 10 años después de la fecha de suscripción en las series D y E, y 15 años después en la serie F.
 
-Estas tasas, límites y plazos son los que aplica la aplicación. No son una declaración de las condiciones oficiales vigentes, así que compruébalos en la información del propio IGCP. Las series A y B no tienen fórmula publicada, así que su valor es el que indican tus transacciones. WonderMoney no puede valorar la serie C, cuyos últimos certificados vencieron en 2025: el IGCP ya no publica las condiciones que necesitaría, así que una posición en la serie C queda fuera del valor de la cartera.
+Estas tasas, límites y plazos son los que aplica la aplicación. No son una declaración de las condiciones oficiales vigentes, así que compruébalos en la información del propio IGCP. Las series A y B no tienen fórmula publicada, así que su valor es el que indican tus transacciones. WonderMoney no puede valorar la serie C, cuyos últimos certificados vencieron en 2025: el IGCP ya no publica las condiciones que necesitaría, así que una posición en la serie C aparece sin valor. Los totales la dejan fuera y las ganancias de la cartera aparecen como desconocidas mientras la tengas. Cuando registres el reembolso como venta, las cifras vuelven a aparecer.
 
 Los detalles de la posición muestran **Detalles de capitalización**: la tasa actual, los años transcurridos, el tramo de la prima, la próxima capitalización y el valor actual de cada suscripción. Las cifras son una estimación, no una garantía del valor de reembolso.
+
+### Registrar un reembolso
+
+En la web, añade una transacción de tipo **Venta**, elige **Certificado de ahorro** y la **Serie**, e introduce:
+
+1. La **Fecha** del reembolso.
+2. El **Capital reembolsado**: la parte del importe suscrito que retiraste, sin intereses.
+3. El **Importe recibido**: lo que te pagaron. WonderMoney rellena su propia estimación para ese capital y esa fecha, así que sustitúyela por el importe exacto. Las series A, B y C no tienen estimación, así que escribe el importe.
+
+La ganancia realizada es el importe recibido menos el capital reembolsado. Por ejemplo, reembolsar 10.000 € de capital y recibir 10.500,50 € registra una ganancia de 500,50 €. Si reembolsas solo una parte, se usa primero la suscripción más antigua y el resto sigue en tus posiciones.
+
+Si dejas **Importe recibido** vacío, el reembolso se registra por su capital, sin ganancia. Los reembolsos guardados antes de que existiera este campo también están así: edítalos para añadir el importe.
+
+La app móvil tiene los mismos campos: elige **Venta** y después el certificado, entre los que tiene la cartera, que aparecen en **Activo**. Si cambias el capital de un reembolso guardado, el importe se vuelve a rellenar, así que compruébalo antes de guardar. Si tu app no muestra el campo **Importe recibido**, actualízala: cambiar allí la cantidad de un reembolso borra el importe.
+
+También puedes [importar reembolsos desde un archivo](/es/docs/portfolio-investments/import-portfolio-csv#certificados-de-ahorro).
 
 ## Por qué es importante
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -10,9 +10,9 @@ import { mapRecurringItems, mapRecurringOccurrences, mapRecurringSummary } from 
 import { recurringItemFixture, recurringSummaryFixture } from './test-fixtures'
 
 describe('RecurringScreen', () => {
-  it('renders the web summary, review queue and payment history with their controls', async () => {
+  it('renders the web summary, review queue and every payment with their controls', async () => {
     const i18n = await initMobileI18n('en')
-    const rows = mapRecurringItems({ items: [recurringItemFixture, { ...recurringItemFixture, recurringSeriesKey: 8, displayName: 'Power bill', type: 'bill', amountType: 'variable', expectedAmount: null, expectedAmountMin: 40, expectedAmountMax: 60, confidenceScore: 80, status: 'candidate' }] }, new Map([[2, 'Daily account']]))
+    const rows = mapRecurringItems({ items: [recurringItemFixture, { ...recurringItemFixture, recurringSeriesKey: 8, displayName: 'Power bill', type: 'bill', amountType: 'variable', expectedAmount: null, expectedAmountMin: 40, expectedAmountMax: 60, confidenceScore: 80, status: 'candidate' }] })
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
     expect(view.getByRole('header', { name: 'Bills & subscriptions' })).toBeOnTheScreen()
     expect(view.getByText('Estimated monthly total')).toBeOnTheScreen()
@@ -20,11 +20,11 @@ describe('RecurringScreen', () => {
     expect(view.getByText('€1,250.99–€1,270.99')).toBeOnTheScreen()
     expect(view.getByText('€1,240.00–€1,260.00')).toBeOnTheScreen()
     expect(view.queryByText(/across currencies/)).not.toBeOnTheScreen()
-    // The low-confidence candidate sits in Needs review; the confirmed series in Payment history.
+    // The low-confidence candidate sits in Needs review; the confirmed series in the full list.
     expect(view.getByRole('header', { name: 'Needs review' })).toBeOnTheScreen()
-    expect(view.getByRole('header', { name: 'Payment history' })).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'All recurring payments' })).toBeOnTheScreen()
     expect(view.getAllByText('Music service').length).toBeGreaterThan(0)
-    expect(view.getByText('Entertainment · Daily account')).toBeOnTheScreen()
+    expect(view.getByText('Subscription, Entertainment')).toBeOnTheScreen()
     expect(view.getAllByText(/€40\.00–€60\.00/).length).toBeGreaterThan(0)
     expect(view.getByRole('button', { name: 'Confirm Power bill' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Not recurring: Power bill' })).toBeOnTheScreen()
@@ -37,8 +37,8 @@ describe('RecurringScreen', () => {
     const totals = recurringSummaryFixture.currencyTotals.EUR
     const mixed = { ...recurringSummaryFixture, currencyTotals: { EUR: totals, USD: { ...totals, count: 1, monthlyTotal: 20, monthlyMinTotal: 20, monthlyMaxTotal: 20 } } }
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems({ items: [recurringItemFixture] }), summary: mapRecurringSummary(mixed), refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
-    expect(view.getByText('Multiple currencies detected. Amounts are shown per currency.')).toBeOnTheScreen()
-    expect(view.getByText('USD · 1 included')).toBeOnTheScreen()
+    expect(view.getByText('EUR')).toBeOnTheScreen()
+    expect(view.getByText('USD')).toBeOnTheScreen()
     expect(view.getByText('$20.00')).toBeOnTheScreen()
   })
   it('labels the unknown-currency total without borrowing a currency from the list', async () => {
@@ -47,7 +47,7 @@ describe('RecurringScreen', () => {
     const summary = mapRecurringSummary({ ...recurringSummaryFixture, monthlyMinTotal: 50, monthlyMaxTotal: 50, monthlyTotal: 50, currencyTotals: { unknown } })
     const rows = mapRecurringItems({ items: [recurringItemFixture] })
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary, refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
-    expect(view.getByText('Currency unavailable · 1 included')).toBeOnTheScreen()
+    expect(view.getByText('Currency unavailable')).toBeOnTheScreen()
     expect(view.queryByText('€50.00')).not.toBeOnTheScreen()
   })
 
@@ -222,9 +222,9 @@ describe('RecurringScreen with values this build does not know', () => {
   it('renders a row whose type, cadence and status are new to this build', async () => {
     const i18n = await initMobileI18n('en')
     const response = recurringItemsResponseSchema.parse({ items: [{ ...recurringItemFixture, type: 'membership', cadence: 'daily', status: 'snoozed', extra: true }] })
-    const rows = mapRecurringItems(response, new Map([[2, 'Daily account']]))
+    const rows = mapRecurringItems(response)
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows, summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
-    expect(view.getByText('Other recurring payment · Schedule unavailable · Status unavailable')).toBeOnTheScreen()
+    expect(view.getByText('Status unavailable')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: /^Confirm/ })).not.toBeOnTheScreen()
   })
 
@@ -253,12 +253,13 @@ describe('RecurringScreen month agenda', () => {
     const agenda = groupAgenda(mapRecurringOccurrences(response))
     const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: [], summary: null, refreshing: false, agenda, agendaMonth: '2026-03' }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
 
+    await fireEvent.press(view.getByTestId('recurring-day-2026-03-05'))
     expect(view.getByText('Laptop plan')).toBeOnTheScreen()
-    expect(view.getByText('Installment 2 of 6')).toBeOnTheScreen()
+    expect(view.getByLabelText('Installment 2 of 6')).toBeOnTheScreen()
     expect(view.getByText('€40.00')).toBeOnTheScreen()
   })
 
-  it('lists the month grouped by day with each payment state', async () => {
+  it('marks the days with payments and lists the payments of the chosen day, each with its state', async () => {
     const i18n = await initMobileI18n('en')
     const agenda = groupAgenda(mapRecurringOccurrences({ items: [
       { seriesKey: 1, name: 'Rent', date: '2026-03-05T00:00:00.000Z', expectedAmount: 850, status: 'overdue', currency: 'EUR' },
@@ -269,11 +270,39 @@ describe('RecurringScreen month agenda', () => {
 
     expect(view.getByRole('header', { name: 'Calendar' })).toBeOnTheScreen()
     expect(view.getByText('March 2026')).toBeOnTheScreen()
-    expect(view.getByText('Thu, Mar 5')).toBeOnTheScreen()
+    expect(view.queryByText('Rent')).not.toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'March 12, 2026, 1 payment, €30.00' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'March 5, 2026, 2 payments, €889.90' }))
+    expect(view.getByRole('header', { name: 'Thursday, March 5' })).toBeOnTheScreen()
+    expect(view.queryByText('Gym')).not.toBeOnTheScreen()
     expect(view.getByText('Rent')).toBeOnTheScreen()
     expect(view.getByText('Overdue')).toBeOnTheScreen()
     expect(view.getByText('Paid')).toBeOnTheScreen()
     expect(view.getByText('€850.00')).toBeOnTheScreen()
+  })
+
+  it('goes back to today and its month', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 6, 20, 12).getTime())
+    const i18n = await initMobileI18n('en')
+    const onAgendaMonthChange = jest.fn()
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems({ items: [recurringItemFixture] }), summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false, agenda: [], agendaMonth: '2026-03' }} onBack={jest.fn()} onRefresh={jest.fn()} onAgendaMonthChange={onAgendaMonthChange} /></I18nextProvider>)
+    await fireEvent.press(view.getByTestId('recurring-day-2026-03-05'))
+    await fireEvent.press(view.getByRole('button', { name: 'Today' }))
+    expect(onAgendaMonthChange).toHaveBeenCalledWith('2026-07')
+    expect(view.getByRole('header', { name: 'Monday, July 20' })).toBeOnTheScreen()
+    jest.restoreAllMocks()
+  })
+
+  it('shows six upcoming payments, and the rest on request', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-07-20T12:00:00.000Z'))
+    const i18n = await initMobileI18n('en')
+    const items = Array.from({ length: 8 }, (_, index) => ({ ...recurringItemFixture, recurringSeriesKey: 10 + index, displayName: `Bill ${index + 1}`, nextExpectedAt: `2026-08-0${index + 1}T00:00:00.000Z` }))
+    const view = await render(<I18nextProvider i18n={i18n}><RecurringScreen state={{ status: 'loaded', rows: mapRecurringItems({ items }), summary: mapRecurringSummary(recurringSummaryFixture), refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} /></I18nextProvider>)
+    const upcoming = () => within(view.getByTestId('recurring-upcoming'))
+    expect(upcoming().queryByText('Bill 7')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: '2 more' }))
+    expect(upcoming().getByText('Bill 8')).toBeOnTheScreen()
+    jest.restoreAllMocks()
   })
 
   it('moves to the next and previous month', async () => {

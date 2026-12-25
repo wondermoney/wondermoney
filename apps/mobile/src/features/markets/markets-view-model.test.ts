@@ -185,6 +185,10 @@ describe('formatScreenerPrice', () => {
     expect(formatScreenerPrice(232.5, 'en', 'Unavailable')).toBe('232.50')
   })
 
+  it('keeps the digits of a very low price', () => {
+    expect(formatScreenerPrice(0.0042, 'en', 'Unavailable')).toBe('0.0042')
+  })
+
   it('falls back to the unavailable label for null', () => {
     expect(formatScreenerPrice(null, 'en', 'Unavailable')).toBe('Unavailable')
   })

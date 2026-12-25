@@ -70,6 +70,7 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   return <PortfolioActivityScreen
     state={state}
     aggregate={aggregate}
+    portfolioId={typeof portfolioId === 'number' ? portfolioId : null}
     filters={filters ?? {}}
     onApplyFilters={applyFilters}
     onBack={goBack}

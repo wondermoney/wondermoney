@@ -18,6 +18,7 @@ import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { IncompleteMonthsNote } from './incomplete-months-note'
 import { NetWorthChart } from './net-worth-chart'
 
 import type { NetWorthTrendPoint, NetWorthTrendViewModel } from './net-worth-history-view-model'
@@ -75,7 +76,7 @@ export function NetWorthHistoryScreen({ state, onBack, onRetry, onLogout }: NetW
   }
   const resolved = data.points
     .filter((point) => point.value !== null)
-    .map((point) => ({ date: point.date, value: point.value as number }))
+    .map((point) => ({ date: point.date, isComplete: point.isComplete, value: point.value as number }))
   // Newest month first, as a ledger reads.
   const rows = [...data.points].reverse()
   // The status line: the months the trend covers ("January 2026 – November 2026").
@@ -99,8 +100,8 @@ export function NetWorthHistoryScreen({ state, onBack, onRetry, onLogout }: NetW
             <>
               <HeadlineFigure
                 currency={data.currencyCode}
-                deltas={data.stats.netChange !== null && resolved.length >= 2
-                  ? [{ value: data.stats.netChange, label: t('home.netWorth.since', { month: monthLabel(resolved[0].date) }) }]
+                deltas={data.stats.netChange !== null && data.stats.earliestDate !== null
+                  ? [{ value: data.stats.netChange, label: t('home.netWorth.since', { month: monthLabel(data.stats.earliestDate) }) }]
                   : undefined}
                 deltaSize="amountBase"
                 label={t('home.netWorth.title')}
@@ -114,14 +115,17 @@ export function NetWorthHistoryScreen({ state, onBack, onRetry, onLogout }: NetW
                 <Text accessibilityRole="alert" tone="muted" variant="meta">{t('netWorthHistory.insufficient')}</Text>
               ) : null}
 
-              {resolved.length >= 2 ? (
-                <NetWorthChart
-                  accessibilityLabel={t('home.netWorth.chartLabel', { from: monthLabel(resolved[0].date), to: monthLabel(resolved[resolved.length - 1].date) })}
-                  currency={data.currencyCode}
-                  locale={locale}
-                  points={resolved}
-                />
-              ) : null}
+              <View style={styles.chart}>
+                {resolved.length >= 2 ? (
+                  <NetWorthChart
+                    accessibilityLabel={t('home.netWorth.chartLabel', { from: monthLabel(resolved[0].date), to: monthLabel(resolved[resolved.length - 1].date) })}
+                    currency={data.currencyCode}
+                    locale={locale}
+                    points={resolved}
+                  />
+                ) : null}
+                <IncompleteMonthsNote points={resolved} />
+              </View>
 
               <StatList columns={2}>
                 <StatCell label={t('netWorthHistory.stats.earliest')} text={money(data.stats.earliest)} value={data.stats.earliest} currency={data.currencyCode} locale={locale} />
@@ -205,5 +209,6 @@ const styles = StyleSheet.create({
   // Space, not rules, between the figure, the chart, the stats and the months.
   page: { ...pageColumn, gap: themeTokens.spacing[8] },
   head: { gap: themeTokens.spacing[2] },
+  chart: { gap: themeTokens.spacing[3] },
   netChange: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
 })

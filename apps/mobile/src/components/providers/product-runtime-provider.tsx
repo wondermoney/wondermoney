@@ -221,7 +221,9 @@ export function ProductRuntimeProvider({
   const { session } = useAppSession<AuthSession>()
   const queryClient = useQueryClient()
   const [scope] = useState(() => injectedScope ?? createSessionOperationScope())
-  const [routeState, setRouteState] = useState<ProductRouteState>({ status: 'signed-out' })
+  // Starting on `signed-out` with a stored session would let the router send a link that started
+  // the app to the signed-out screens before the account check ends (RootRouter).
+  const [routeState, setRouteState] = useState<ProductRouteState>(() => ({ status: session ? 'activating' : 'signed-out' }))
   const [runtime, setRuntime] = useState<ProductRuntime | null>(null)
   const [activationError, setActivationError] = useState<'provision-failed' | null>(null)
   const runtimeRef = useRef<ProductRuntime | null>(null)

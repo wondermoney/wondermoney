@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Platform, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Banner } from '@/components/ui/banner'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -323,255 +324,253 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? step : props.gate}`}>
-            <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
-            <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
-            {props.sharedUnavailable ? (
-              <Text tone="muted" variant="meta">{t('banking.connect.credentialRequired.sharedUnavailable')}</Text>
-            ) : null}
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page} testID={`enable-banking-setup-${props.gate === 'steps' ? step : props.gate}`}>
+          <BackControl disabled={busy} fallback="/more/banking" label={t('banking.connect.back')} onPress={props.onBack} />
+          <PageHeader title={t('banking.keySetup.heading')} instruction={t('banking.keySetup.helper')} />
+          {props.sharedUnavailable ? (
+            <Text tone="muted" variant="meta">{t('banking.connect.credentialRequired.sharedUnavailable')}</Text>
+          ) : null}
 
-            {props.gate === 'read-only' ? (
-              <SettingsNotice message={t('banking.keySetup.viewerNotice')} title={t('banking.keySetup.viewerTitle')} />
-            ) : null}
+          {props.gate === 'read-only' ? (
+            <SettingsNotice message={t('banking.keySetup.viewerNotice')} title={t('banking.keySetup.viewerTitle')} />
+          ) : null}
 
-            {props.gate === 'sign-in-again' ? (
-              <SettingsNotice
-                action={<Button label={t('banking.keySetup.signInAgain')} onPress={props.onSignInAgain} />}
-                message={t('banking.keySetup.staleSessionMessage')}
-                title={t('banking.keySetup.staleSessionTitle')}
+          {props.gate === 'sign-in-again' ? (
+            <SettingsNotice
+              action={<Button label={t('banking.keySetup.signInAgain')} onPress={props.onSignInAgain} />}
+              message={t('banking.keySetup.staleSessionMessage')}
+              title={t('banking.keySetup.staleSessionTitle')}
+            />
+          ) : null}
+
+          {props.gate === 'steps' ? (
+            <View style={styles.stepHead}>
+              <Text tone="muted" variant="label">{t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(step), total })}</Text>
+              <Text accessibilityRole="header" variant="section">{stepTitle(step)}</Text>
+            </View>
+          ) : null}
+
+          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.signIn ? (
+            <>
+              <Text variant="body">{t('banking.keySetup.signIn.why')}</Text>
+              <Text variant="body">{t('banking.keySetup.signIn.body')}</Text>
+              <Text tone="muted" variant="meta">{t('banking.keySetup.signIn.mailHint')}</Text>
+              <Button
+                accessibilityHint={t(`banking.keySetup.openHint.${browser}`)}
+                icon="external-link"
+                label={t('banking.keySetup.signIn.open')}
+                onPress={() => open(ENABLE_BANKING_SIGN_IN_URL)}
+                variant="outline"
               />
-            ) : null}
+              {openFailedNotice}
+              <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.signInReturn')}</Text>
+              {navigation(continueButton())}
+            </>
+          ) : null}
 
-            {props.gate === 'steps' ? (
-              <View style={styles.stepHead}>
-                <Text tone="muted" variant="label">{t('banking.keySetup.stepOf', { number: enableBankingSetupStepNumber(step), total })}</Text>
-                <Text accessibilityRole="header" variant="section">{stepTitle(step)}</Text>
-              </View>
-            ) : null}
+          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.createApplication ? (
+            <>
+              <Text variant="body">{t('banking.keySetup.create.certificateIntro')}</Text>
+              {props.certificatePem ? (
+                <View style={styles.group}>
+                  {certificateActions(props.certificatePem)}
+                  {copiedLine('certificate')}
+                  {notice ? <Text accessibilityRole="alert" tone="destructive" variant="label">{notice}</Text> : null}
+                  <Text tone="muted" variant="meta">{t('banking.keySetup.create.certificateHint')}</Text>
+                  {!props.certificateMadeHere && props.pendingExpiresAt ? (
+                    <Text tone="muted" variant="meta">{t('banking.keySetup.create.waitingSame', { date: formatDate(props.pendingExpiresAt) })}</Text>
+                  ) : null}
+                </View>
+              ) : props.pendingExpiresAt ? (
+                <Text tone="muted" variant="meta">{t('banking.keySetup.create.pendingNotice', { date: formatDate(props.pendingExpiresAt) })}</Text>
+              ) : (
+                <View style={styles.group}>
+                  {codeField}
+                  <Button
+                    label={t('banking.keySetup.create.createCertificate')}
+                    loading={props.creatingCertificate}
+                    onPress={() => {
+                      const totp = code()
+                      setTotpCode('')
+                      props.onCreateCertificate(totp)
+                    }}
+                  />
+                </View>
+              )}
+              {props.certificatePem || props.pendingExpiresAt ? (
+                <View style={styles.group}>
+                  {codeField}
+                  <Button
+                    label={t('banking.keySetup.create.recreate')}
+                    loading={props.creatingCertificate}
+                    onPress={confirmReplace}
+                    size="sm"
+                    variant="ghost"
+                  />
+                </View>
+              ) : null}
+              {failureNotice}
 
-            {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.signIn ? (
-              <>
-                <Text variant="body">{t('banking.keySetup.signIn.why')}</Text>
-                <Text variant="body">{t('banking.keySetup.signIn.body')}</Text>
-                <Text tone="muted" variant="meta">{t('banking.keySetup.signIn.mailHint')}</Text>
-                <Button
-                  accessibilityHint={t(`banking.keySetup.openHint.${browser}`)}
-                  icon="external-link"
-                  label={t('banking.keySetup.signIn.open')}
-                  onPress={() => open(ENABLE_BANKING_SIGN_IN_URL)}
-                  variant="outline"
+              <Banner
+                message={t('banking.keySetup.create.productionMessage')}
+                title={t('banking.keySetup.create.productionTitle')}
+                tone="warning"
+              />
+              <Text variant="body">{t('banking.keySetup.create.formIntro')}</Text>
+              {props.valuesStatus !== 'ready' ? (
+                <SettingsNotice
+                  action={props.valuesStatus === 'loading' ? undefined : (
+                    <Button label={t('common.retry')} onPress={props.onRetryValues} size="sm" variant="outline" />
+                  )}
+                  message={t(`banking.keySetup.values.${props.valuesStatus}`)}
+                  tone={props.valuesStatus === 'loading' ? 'default' : 'destructive'}
                 />
-                {openFailedNotice}
-                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.signInReturn')}</Text>
-                {navigation(continueButton())}
-              </>
-            ) : null}
+              ) : null}
+              <View style={[styles.values, { borderColor: palette.border }]}>
+                <ValueRow first label={t('banking.keySetup.fields.environment')} value={t('banking.keySetup.fields.production')} />
+                {props.values.map(({ field, value }) => {
+                  const label = t(`banking.keySetup.fields.${field}`)
+                  return (
+                    <ValueRow
+                      key={field}
+                      label={label}
+                      value={value}
+                      copied={copyState.copied.has(field) && copyState.failed !== field}
+                      copiedText={t('banking.keySetup.copied')}
+                      copyLabel={t('banking.keySetup.copyValue', { field: label })}
+                      hint={field === 'gdprEmail' ? t('banking.keySetup.fields.gdprEmailHint') : null}
+                      onCopy={() => copy(field, value)}
+                      status={copyState.failed === field ? t('banking.keySetup.copyFailed') : null}
+                    />
+                  )
+                })}
+              </View>
+              <Text variant="body">{t('banking.keySetup.create.keyChoice')}</Text>
+              {openControlPanel}
+              <Text tone="muted" variant="meta">{t(`banking.keySetup.create.switchHint.${browser}`)}</Text>
+              <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.createReturn')}</Text>
+              {finishOnComputer(ENABLE_BANKING_SETUP_STEP.createApplication)}
+              {navigation(props.certificatePem || props.pendingExpiresAt ? continueButton() : null)}
+            </>
+          ) : null}
 
-            {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.createApplication ? (
-              <>
-                <Text variant="body">{t('banking.keySetup.create.certificateIntro')}</Text>
-                {props.certificatePem ? (
+          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.activate ? (
+            <>
+              <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
+              <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
+              {failure?.reason === 'refused' ? explainedFailure(
+                t('banking.keySetup.activate.refused.title'),
+                [t('banking.keySetup.activate.refused.unfinished'), t('banking.keySetup.activate.refused.requested'), t('banking.keySetup.activate.refused.linking')],
+                <Text variant="meta">{t('banking.keySetup.activate.refused.then')}</Text>,
+              ) : null}
+              {failureNotice}
+              {openControlPanel}
+              <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
+              {finishOnComputer(ENABLE_BANKING_SETUP_STEP.activate)}
+              {navigation(continueButton())}
+            </>
+          ) : null}
+
+          {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.applicationId ? (
+            <>
+              <Text variant="body">{t('banking.keySetup.applicationId.body')}</Text>
+              {openControlPanel}
+              {props.pendingExpiresAt ? (
+                <Text tone="muted" variant="meta">{t('banking.keySetup.applicationId.waiting', { date: formatDate(props.pendingExpiresAt) })}</Text>
+              ) : null}
+              <SettingsField label={t('banking.keySetup.applicationId.label')}>
+                <View style={styles.inputRow}>
+                  <View style={styles.inputGrow}>
+                    <SettingsInput
+                      accessibilityLabel={t('banking.keySetup.applicationId.label')}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      autoCorrect={false}
+                      editable={!props.activating && !props.retrying}
+                      importantForAutofill="no"
+                      onChangeText={setApplicationId}
+                      placeholder={t('banking.keySetup.applicationId.placeholder')}
+                      spellCheck={false}
+                      testID="enable-banking-application-id"
+                      value={applicationId}
+                    />
+                  </View>
+                  <Button
+                    icon="clipboard-paste"
+                    label={t('banking.keySetup.applicationId.paste')}
+                    onPress={async () => {
+                      const pasted = await props.onReadClipboard()
+                      const extracted = pasted ? extractApplicationId(pasted) : null
+                      if (extracted) {
+                        setNotice(null)
+                        setApplicationId(extracted)
+                      } else {
+                        setNotice(t(pasted ? 'banking.keySetup.applicationId.invalid' : 'banking.keySetup.applicationId.pasteEmpty'))
+                      }
+                    }}
+                    variant="outline"
+                  />
+                </View>
+                {notice ? <Text accessibilityRole="alert" tone="destructive" variant="label">{notice}</Text> : null}
+              </SettingsField>
+              {codeField}
+              {props.retrying ? (
+                <SettingsNotice
+                  action={<Button label={t('banking.keySetup.applicationId.stopRetrying')} onPress={props.onStopRetrying ?? (() => undefined)} size="sm" variant="outline" />}
+                  message={t('banking.keySetup.applicationId.retrying')}
+                />
+              ) : null}
+              {failure?.reason === 'application-not-found' ? explainedFailure(
+                t('banking.keySetup.applicationId.notFound.title'),
+                [
+                  t('banking.keySetup.applicationId.notFound.id'),
+                  // "Copy or share it again below" only when there is a certificate to copy.
+                  props.certificatePem
+                    ? `${t('banking.keySetup.applicationId.notFound.certificate')} ${t('banking.keySetup.applicationId.notFound.certificateAgain')}`
+                    : t('banking.keySetup.applicationId.notFound.certificate'),
+                  t('banking.keySetup.applicationId.notFound.production'),
+                ],
+                props.certificatePem ? (
                   <View style={styles.group}>
                     {certificateActions(props.certificatePem)}
                     {copiedLine('certificate')}
-                    {notice ? <Text accessibilityRole="alert" tone="destructive" variant="label">{notice}</Text> : null}
-                    <Text tone="muted" variant="meta">{t('banking.keySetup.create.certificateHint')}</Text>
-                    {!props.certificateMadeHere && props.pendingExpiresAt ? (
-                      <Text tone="muted" variant="meta">{t('banking.keySetup.create.waitingSame', { date: formatDate(props.pendingExpiresAt) })}</Text>
-                    ) : null}
                   </View>
-                ) : props.pendingExpiresAt ? (
-                  <Text tone="muted" variant="meta">{t('banking.keySetup.create.pendingNotice', { date: formatDate(props.pendingExpiresAt) })}</Text>
-                ) : (
-                  <View style={styles.group}>
-                    {codeField}
-                    <Button
-                      label={t('banking.keySetup.create.createCertificate')}
-                      loading={props.creatingCertificate}
-                      onPress={() => {
-                        const totp = code()
-                        setTotpCode('')
-                        props.onCreateCertificate(totp)
-                      }}
-                    />
-                  </View>
-                )}
-                {props.certificatePem || props.pendingExpiresAt ? (
-                  <View style={styles.group}>
-                    {codeField}
-                    <Button
-                      label={t('banking.keySetup.create.recreate')}
-                      loading={props.creatingCertificate}
-                      onPress={confirmReplace}
-                      size="sm"
-                      variant="ghost"
-                    />
-                  </View>
-                ) : null}
-                {failureNotice}
-
-                <Banner
-                  message={t('banking.keySetup.create.productionMessage')}
-                  title={t('banking.keySetup.create.productionTitle')}
-                  tone="warning"
-                />
-                <Text variant="body">{t('banking.keySetup.create.formIntro')}</Text>
-                {props.valuesStatus !== 'ready' ? (
-                  <SettingsNotice
-                    action={props.valuesStatus === 'loading' ? undefined : (
-                      <Button label={t('common.retry')} onPress={props.onRetryValues} size="sm" variant="outline" />
-                    )}
-                    message={t(`banking.keySetup.values.${props.valuesStatus}`)}
-                    tone={props.valuesStatus === 'loading' ? 'default' : 'destructive'}
-                  />
-                ) : null}
-                <View style={[styles.values, { borderColor: palette.border }]}>
-                  <ValueRow first label={t('banking.keySetup.fields.environment')} value={t('banking.keySetup.fields.production')} />
-                  {props.values.map(({ field, value }) => {
-                    const label = t(`banking.keySetup.fields.${field}`)
-                    return (
-                      <ValueRow
-                        key={field}
-                        label={label}
-                        value={value}
-                        copied={copyState.copied.has(field) && copyState.failed !== field}
-                        copiedText={t('banking.keySetup.copied')}
-                        copyLabel={t('banking.keySetup.copyValue', { field: label })}
-                        hint={field === 'gdprEmail' ? t('banking.keySetup.fields.gdprEmailHint') : null}
-                        onCopy={() => copy(field, value)}
-                        status={copyState.failed === field ? t('banking.keySetup.copyFailed') : null}
-                      />
-                    )
-                  })}
-                </View>
-                <Text variant="body">{t('banking.keySetup.create.keyChoice')}</Text>
-                {openControlPanel}
-                <Text tone="muted" variant="meta">{t(`banking.keySetup.create.switchHint.${browser}`)}</Text>
-                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.createReturn')}</Text>
-                {finishOnComputer(ENABLE_BANKING_SETUP_STEP.createApplication)}
-                {navigation(props.certificatePem || props.pendingExpiresAt ? continueButton() : null)}
-              </>
-            ) : null}
-
-            {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.activate ? (
-              <>
-                <Text variant="body">{t('banking.keySetup.activate.body')}</Text>
-                <Banner message={t('banking.keySetup.activate.warning')} tone="warning" />
-                {failure?.reason === 'refused' ? explainedFailure(
-                  t('banking.keySetup.activate.refused.title'),
-                  [t('banking.keySetup.activate.refused.unfinished'), t('banking.keySetup.activate.refused.requested'), t('banking.keySetup.activate.refused.linking')],
-                  <Text variant="meta">{t('banking.keySetup.activate.refused.then')}</Text>,
-                ) : null}
-                {failureNotice}
-                {openControlPanel}
-                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
-                {finishOnComputer(ENABLE_BANKING_SETUP_STEP.activate)}
-                {navigation(continueButton())}
-              </>
-            ) : null}
-
-            {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.applicationId ? (
-              <>
-                <Text variant="body">{t('banking.keySetup.applicationId.body')}</Text>
-                {openControlPanel}
-                {props.pendingExpiresAt ? (
-                  <Text tone="muted" variant="meta">{t('banking.keySetup.applicationId.waiting', { date: formatDate(props.pendingExpiresAt) })}</Text>
-                ) : null}
-                <SettingsField label={t('banking.keySetup.applicationId.label')}>
-                  <View style={styles.inputRow}>
-                    <View style={styles.inputGrow}>
-                      <SettingsInput
-                        accessibilityLabel={t('banking.keySetup.applicationId.label')}
-                        autoCapitalize="none"
-                        autoComplete="off"
-                        autoCorrect={false}
-                        editable={!props.activating && !props.retrying}
-                        importantForAutofill="no"
-                        onChangeText={setApplicationId}
-                        placeholder={t('banking.keySetup.applicationId.placeholder')}
-                        spellCheck={false}
-                        testID="enable-banking-application-id"
-                        value={applicationId}
-                      />
-                    </View>
-                    <Button
-                      icon="clipboard-paste"
-                      label={t('banking.keySetup.applicationId.paste')}
-                      onPress={async () => {
-                        const pasted = await props.onReadClipboard()
-                        const extracted = pasted ? extractApplicationId(pasted) : null
-                        if (extracted) {
-                          setNotice(null)
-                          setApplicationId(extracted)
-                        } else {
-                          setNotice(t(pasted ? 'banking.keySetup.applicationId.invalid' : 'banking.keySetup.applicationId.pasteEmpty'))
-                        }
-                      }}
-                      variant="outline"
-                    />
-                  </View>
-                  {notice ? <Text accessibilityRole="alert" tone="destructive" variant="label">{notice}</Text> : null}
-                </SettingsField>
-                {codeField}
-                {props.retrying ? (
-                  <SettingsNotice
-                    action={<Button label={t('banking.keySetup.applicationId.stopRetrying')} onPress={props.onStopRetrying ?? (() => undefined)} size="sm" variant="outline" />}
-                    message={t('banking.keySetup.applicationId.retrying')}
-                  />
-                ) : null}
-                {failure?.reason === 'application-not-found' ? explainedFailure(
-                  t('banking.keySetup.applicationId.notFound.title'),
-                  [
-                    t('banking.keySetup.applicationId.notFound.id'),
-                    // "Copy or share it again below" only when there is a certificate to copy.
-                    props.certificatePem
-                      ? `${t('banking.keySetup.applicationId.notFound.certificate')} ${t('banking.keySetup.applicationId.notFound.certificateAgain')}`
-                      : t('banking.keySetup.applicationId.notFound.certificate'),
-                    t('banking.keySetup.applicationId.notFound.production'),
-                  ],
-                  props.certificatePem ? (
-                    <View style={styles.group}>
-                      {certificateActions(props.certificatePem)}
-                      {copiedLine('certificate')}
-                    </View>
-                  ) : undefined,
-                ) : null}
-                {failureNotice}
-                {navigation(
-                  <Button
-                    block
-                    disabled={applicationId.trim().length === 0 || props.retrying}
-                    label={t(props.activating ? 'banking.keySetup.applicationId.submitting' : 'banking.keySetup.applicationId.submit')}
-                    loading={props.activating}
-                    onPress={() => {
-                      // The first UUID in the field is the ID; without one, nothing is sent.
-                      const extracted = extractApplicationId(applicationId)
-                      if (!extracted) {
-                        setNotice(t('banking.keySetup.applicationId.invalid'))
-                        return
-                      }
-                      setNotice(null)
-                      setApplicationId(extracted)
-                      const totp = code()
-                      setTotpCode('')
-                      props.onActivate(extracted, totp)
-                    }}
-                  />,
-                )}
-              </>
-            ) : null}
-            {props.gate !== 'read-only' && props.onChooseManual ? (
-              <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
-                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
-                <Button disabled={busy} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
-                <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
-              </View>
-            ) : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+                ) : undefined,
+              ) : null}
+              {failureNotice}
+              {navigation(
+                <Button
+                  block
+                  disabled={applicationId.trim().length === 0 || props.retrying}
+                  label={t(props.activating ? 'banking.keySetup.applicationId.submitting' : 'banking.keySetup.applicationId.submit')}
+                  loading={props.activating}
+                  onPress={() => {
+                    // The first UUID in the field is the ID; without one, nothing is sent.
+                    const extracted = extractApplicationId(applicationId)
+                    if (!extracted) {
+                      setNotice(t('banking.keySetup.applicationId.invalid'))
+                      return
+                    }
+                    setNotice(null)
+                    setApplicationId(extracted)
+                    const totp = code()
+                    setTotpCode('')
+                    props.onActivate(extracted, totp)
+                  }}
+                />,
+              )}
+            </>
+          ) : null}
+          {props.gate !== 'read-only' && props.onChooseManual ? (
+            <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
+              <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
+              <Button disabled={busy} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
+              <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
+            </View>
+          ) : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

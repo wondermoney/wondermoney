@@ -156,3 +156,21 @@ test("compares January with the December before it", () => {
 
   expect(screen.getByLabelText(`${reportsMessages.reports.trend.up} +60%`)).toBeTruthy();
 });
+
+test("names a month known only in part, and withholds the change into and out of it", () => {
+  const august: NetWorthPoint = { ...july, date: "2026-08-01T00:00:00.000Z", netWorth: 20100 };
+  const whole = { isComplete: true };
+  const partial = { isComplete: false };
+
+  for (const data of [
+    [{ ...june, ...whole }, { ...july, ...partial }],
+    [{ ...july, ...partial }, { ...august, ...whole }],
+  ]) {
+    state.response = respondWith(data);
+    renderReport();
+    expect(screen.getByRole("note").textContent).toMatch(/^Incomplete: Jul 2026\./);
+    expect(screen.queryByLabelText(reportsMessages.reports.trend.up)).toBeNull();
+    expect(screen.queryByLabelText(/%/)).toBeNull();
+    cleanup();
+  }
+});

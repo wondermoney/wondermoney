@@ -4810,6 +4810,26 @@
         }
       }
     },
+    "/v1/portfolio/{portfolioId}/redemption-estimate": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "portfolioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/portfolio/{portfolioId}/dividend-income": {
       "get": {
         "description": "",

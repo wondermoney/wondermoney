@@ -1,13 +1,13 @@
 {
   "loans": {
     "page": {
-      "title": "Empréstimos",
-      "description": "Acompanha empréstimos, planos de pagamento e saldos num só lugar."
+      "title": "Empréstimos"
     },
     "actions": {
       "add": "Adicionar empréstimo",
       "edit": "Editar empréstimo",
       "delete": "Eliminar empréstimo",
+      "reopen": "Reabrir empréstimo",
       "linkRepayment": "Associar pagamento",
       "unlinkRepayment": "Desassociar pagamento",
       "save": "Guardar alterações"
@@ -87,15 +87,16 @@
     "summary": {
       "totalOutstanding": "Dívida em aberto",
       "monthlyRepayment": "Pagamentos mensais",
-      "interestAndFees": "Juros e taxas",
-      "netWorthImpact": "Impacto no património líquido",
       "repaymentsNeedingReview": "A rever",
       "outstandingPrincipal": "Capital em aberto",
       "regularPayment": "Prestação regular",
       "annualRate": "Taxa anual",
       "remainingTerm": "Prazo restante",
       "progress": "Progresso do pagamento",
-      "progressLabel": "{value}% pago"
+      "progressLabel": "{value}% pago",
+      "interestAndFeesThisMonth": "Juros e taxas este mês",
+      "repaidOf": "<repaid></repaid> de <borrowed></borrowed>",
+      "unconverted": "{count, plural, one {# empréstimo fica fora do total} other {# empréstimos ficam fora do total}}: ainda não há taxa de câmbio para a moeda."
     },
     "detail": {
       "actions": {
@@ -115,8 +116,15 @@
         "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente."
       },
       "loadFailedBody": "Não foi possível carregar o empréstimo selecionado. Tenta novamente.",
+      "loanClosed": "Este empréstimo está encerrado ou pago. Reabre-o para fazeres alterações.",
+      "reopen": {
+        "title": "Reabrir este empréstimo?",
+        "description": "Volta a contar nos totais dos teus empréstimos e, se estiver incluído, no teu património líquido, também nos meses passados. O saldo e os pagamentos ficam como estão.",
+        "failed": "Não foi possível reabrir o empréstimo. Tenta novamente.",
+        "unknown": "Não foi possível confirmar se o empréstimo foi reaberto. Verifica o estado antes de tentares novamente."
+      },
       "assumptions": {
-        "title": "Premissas do empréstimo"
+        "title": "Detalhes do empréstimo"
       },
       "repayments": {
         "title": "Pagamentos",
@@ -158,6 +166,8 @@
         "medium": "média",
         "manualAmount": "Introduz os montantes do extrato do empréstimo em {currency}.",
         "abovePaymentAmount": "O pagamento total excede o montante registado pelo banco.",
+        "splitRefused": "Esta repartição não cabe no empréstimo. O capital tem de ser superior a zero e não pode exceder o que está em dívida na data do pagamento nem em qualquer data posterior.",
+        "notOutflow": "O banco já não mostra esta transação como um pagamento. Remove a associação para a tirares do empréstimo.",
         "totalPayment": "Pagamento total",
         "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",
@@ -192,7 +202,9 @@
           "interest": "Juros",
           "balance": "Saldo",
           "status": "Estado"
-        }
+        },
+        "showAll": "Mostrar os {count} pagamentos",
+        "showLess": "Mostrar menos"
       },
       "payoff": {
         "title": "Projeção de quitação",

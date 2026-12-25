@@ -107,8 +107,14 @@ vi.mock("./LoansSection", () => ({
   LoansSection: () => <div data-testid="section-loans">loans</div>,
 }));
 vi.mock("./LatestTransactionsSection", () => ({
-  LatestTransactionsSection: () => (
-    <div data-testid="section-latest-transactions">latest-transactions</div>
+  LatestTransactionsSection: ({
+    aside,
+  }: {
+    aside?: import("react").ReactNode;
+  }) => (
+    <div data-testid="section-latest-transactions">
+      latest-transactions{aside}
+    </div>
   ),
 }));
 
@@ -145,12 +151,12 @@ test("renders the default order when nothing is saved", () => {
   assert.deepEqual(renderedSections(), [
     "net-worth",
     "insights",
-    "this-month",
-    "credit-cards",
-    "balance-sheet",
-    "cashflow",
-    "loans",
     "latest-transactions",
+    "this-month",
+    "cashflow",
+    "balance-sheet",
+    "credit-cards",
+    "loans",
   ]);
 });
 
@@ -169,8 +175,8 @@ test("renders the saved order and skips hidden sections", () => {
     "loans",
     "latest-transactions",
     "insights",
-    "credit-cards",
     "cashflow",
+    "credit-cards",
   ]);
 });
 

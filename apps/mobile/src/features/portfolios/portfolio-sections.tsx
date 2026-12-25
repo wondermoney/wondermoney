@@ -4,23 +4,24 @@ import { StyleSheet, View } from 'react-native'
 
 import { Amount, MISSING } from '@/components/ui/amount'
 import { Badge } from '@/components/ui/badge'
+import { DataProvenance } from '@/components/ui/data-provenance'
 import { assetMark, EntityMark, portfolioMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
-import { Icon } from '@/components/ui/icon'
+import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
 import { List, ListRow } from '@/components/ui/list-row'
-import { ProgressBar } from '@/components/ui/progress-bar'
 import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Stat, StatList, StatValue } from '@/components/ui/stat'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { useFormatMoney } from '@/lib/formatters/money-display'
+import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { allocationSegments } from './allocation-segments'
+import { translateAssetType } from './asset-type'
 import { FeeConversionNotice } from './fee-conversion-notice'
-import type { PortfolioAllocationDto, PortfolioMetricsDto, PortfolioTopMoversDto } from './portfolios-contract'
+import type { PortfolioAllocationDto, PortfolioMetricsDto } from './portfolios-contract'
 import type { HoldingViewModel, PeriodReturnsViewModel, PortfolioRowViewModel } from './portfolios-view-model'
 import type { PortfolioResourceState } from './use-portfolio-resource'
 
@@ -51,7 +52,7 @@ export function signedPoints(value: number, locale: string, digits = 1): string 
   }
 }
 
-const trendOf = (value: number | null | undefined): 'up' | 'down' | null => (value === null || value === undefined || value === 0 ? null : value > 0 ? 'up' : 'down')
+const toneOf = (value: number | null): 'muted' | 'success' | 'destructive' => (value === null || value === 0 ? 'muted' : value > 0 ? 'success' : 'destructive')
 
 // ─── Summary ────────────────────────────────────────────────────────────────
 
@@ -60,11 +61,12 @@ export type SummaryFigures = Readonly<{
   totalValue: number
   totalGainLoss: number
   totalGainLossPercent: number
-  periodLabel?: string
   periodReturn: number | null
   /** Time- and money-weighted returns for the same period; absent from older APIs. */
   periodReturns?: PeriodReturnsViewModel
   assetCount: number
+  /** When the values were last refreshed. */
+  lastUpdated?: string
   unrealizedGains?: number
   realizedGains?: number
   feesLeftOut?: boolean
@@ -79,18 +81,14 @@ export type SummaryFigures = Readonly<{
 }>
 
 /**
- * Web's `PortfolioDashboardSummary` figures, packed for a phone: the total value leads as
- * the headline figure (small cents; `status` adds the status line, e.g. "2 Portfolios"),
- * then a two-column grid of compact cells, each with its label and direction (a trend icon,
- * plus the total gain's percentage) on one line and the figure at `amountBase` beneath.
- * Gains are signed money (`+€2,668.01`) in foreground ink. `showRealized={false}` keeps the
- * overview to its four figures. When the API sends them, the period's time- and money-weighted
- * returns follow the period return as a pair, each with a one-line explanation.
+ * Web's `PortfolioDashboardSummary`: what the investments are worth and what they have made since
+ * they were bought, one portfolio's or, with `count`, every portfolio's together. The value over
+ * the period (`chart`) closes it.
  */
-export function PortfolioSummaryStats({ figures, status, locale, showRealized = true }: { figures: SummaryFigures; status?: string; locale: string; showRealized?: boolean }) {
+export function PortfolioLead({ figures, count, locale, chart }: { figures: SummaryFigures; count?: number; locale: string; chart?: React.ReactNode }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const periodUnavailable = figures.periodReturn === null
+  const moneyLabel = useMoneyLabel()
   // A holding with no current price leaves today's value short, and a trade no rate converts
   // leaves the cost short: a gain measured from either would be made up, so it reads as unknown.
   const missingRate = figures.costCompleteness?.isComplete === false
@@ -99,92 +97,59 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
   // gain, an open position's only the unrealized one.
   const realizedUnknown = figures.realizedCompleteness ? figures.realizedCompleteness.isComplete === false : missingRate
   const unrealizedUnknown = figures.missingPrice === true || (figures.unrealizedCompleteness ? figures.unrealizedCompleteness.isComplete === false : missingRate)
-  const gainShare = gainsUnknown || figures.totalGainLoss === 0 ? null : Math.sign(figures.totalGainLoss) * Math.abs(figures.totalGainLossPercent)
-  const realizedShown = showRealized && figures.realizedGains !== undefined
-  const returns = figures.periodReturns
-  // A figure the API could not measure says why, as the period return does.
-  const unavailable = <Text numberOfLines={1} tone="muted" variant="meta">{figures.missingPrice ? t('portfolioSections.noCurrentPrice') : figures.assetCount > 0 ? t('portfolioSections.needsHistory') : t('portfolioSections.noHoldings')}</Text>
-  const unknownGain = figures.missingPrice ? unavailable : <Text tone="muted" variant="amountBase">{MISSING}</Text>
-  const returnFigure = (value: number | null, perYear = false) => value === null ? unavailable : (
-    <View style={styles.inlineValue}>
-      <Text variant="amountBase">{signedPoints(value, locale, 2)}</Text>
-      {perYear ? <Text tone="muted" variant="label">{t('portfolioSections.perYear')}</Text> : null}
-    </View>
-  )
+  const missingDays = figures.periodReturns?.missingSnapshotDays ?? 0
   return (
     <View style={styles.summary} testID="portfolio-summary">
-      <HeadlineFigure
-        currency={figures.currency}
-        label={t('portfolioSections.totalValue')}
-        labelIsHeader
-        locale={locale}
-        status={status ? { label: status } : undefined}
-        value={figures.totalValue}
-      />
-      <View style={styles.summaryGrid}>
-        <SummaryCell delta={gainShare === null ? null : signedPoints(gainShare, locale, 0).replace(/^[+-]/, '')} label={t('portfolioSections.totalGainLoss')} testID="portfolio-total-gain" trend={trendOf(gainShare)}>
-          {gainsUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.totalGainLoss} />}
-        </SummaryCell>
-        <SummaryCell label={t('portfolioSections.periodReturn', { period: figures.periodLabel ?? 'YTD' })} trend={trendOf(figures.periodReturn)}>
-          {periodUnavailable ? unavailable : <Text variant="amountBase">{signedPoints(figures.periodReturn as number, locale, 2)}</Text>}
-        </SummaryCell>
-        {returns ? (
-          <>
-            <SummaryCell helper={t('portfolioSections.timeWeightedHelp')} label={t('portfolioSections.timeWeighted')} testID="portfolio-time-weighted" trend={trendOf(returns.timeWeighted)}>
-              {returnFigure(returns.timeWeighted)}
-            </SummaryCell>
-            <SummaryCell helper={t('portfolioSections.moneyWeightedHelp')} label={t('portfolioSections.moneyWeighted')} testID="portfolio-money-weighted" trend={trendOf(returns.moneyWeighted)}>
-              {returnFigure(returns.moneyWeighted, returns.moneyWeightedAnnualized)}
-            </SummaryCell>
-          </>
-        ) : null}
-        {figures.unrealizedGains !== undefined ? (
-          <SummaryCell label={t('portfolioSections.unrealizedGains')} testID="portfolio-unrealized-gains" trend={unrealizedUnknown ? null : trendOf(figures.unrealizedGains)}>
-            {unrealizedUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.unrealizedGains} />}
-          </SummaryCell>
-        ) : null}
-        {realizedShown ? (
-          <SummaryCell label={t('portfolioSections.realizedGains')} testID="portfolio-realized-gains" trend={realizedUnknown ? null : trendOf(figures.realizedGains)}>
-            {realizedUnknown ? <Text tone="muted" variant="amountBase">{MISSING}</Text> : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.realizedGains as number} />}
-          </SummaryCell>
-        ) : null}
+      <View style={styles.leadFigure}>
+        <HeadlineFigure
+          accessibilityLabel={`${t('portfolioSections.totalValue')}, ${moneyLabel(figures.totalValue, { locale, currency: figures.currency })}`}
+          currency={figures.currency}
+          locale={locale}
+          value={figures.totalValue}
+        />
+        {count !== undefined ? <Text tone="muted" variant="meta">{t('portfolioSections.inPortfolios', { count })}</Text> : null}
+        <DataProvenance label={(time) => t('portfolioSections.valuationsUpdated', { time })} updatedAt={figures.lastUpdated} variant="meta" />
+        <View style={styles.inlineValue} testID="portfolio-total-gain">
+          {gainsUnknown ? <Text tone="muted" variant="meta">{t('portfolioSections.gainUnknown')}</Text> : (
+            <>
+              <Amount currency={figures.currency} delta locale={locale} size="amountBase" value={figures.totalGainLoss} />
+              <Text tone={toneOf(figures.totalGainLossPercent)} variant="amountBase">{signedPoints(figures.totalGainLossPercent, locale)}</Text>
+              <Text tone="muted" variant="meta">{t('portfolioSections.sinceInvested')}</Text>
+            </>
+          )}
+        </View>
+        {figures.feesLeftOut ? <FeeConversionNotice scope="gains" palette={palette} /> : null}
+        <UnconvertedAmountsNote completeness={figures.costCompleteness} testID="portfolio-cost-unconverted" />
+        {missingDays > 0 ? <Text testID="portfolio-missing-snapshots" tone="muted" variant="label">{t('portfolioSections.missingSnapshots', { count: missingDays })}</Text> : null}
       </View>
-      {returns && returns.missingSnapshotDays > 0 ? (
-        <Text testID="portfolio-missing-snapshots" tone="muted" variant="label">{t('portfolioSections.missingSnapshots', { count: returns.missingSnapshotDays })}</Text>
+      {figures.unrealizedGains !== undefined || figures.realizedGains !== undefined ? (
+        <LeadStats>
+          {figures.unrealizedGains !== undefined ? (
+            <LeadStat label={t('portfolioSections.unrealizedGains')} testID="portfolio-unrealized-gains">
+              <Gain currency={figures.currency} locale={locale} reason={figures.missingPrice ? t('portfolioSections.noCurrentPrice') : undefined} unknown={unrealizedUnknown} value={figures.unrealizedGains} />
+            </LeadStat>
+          ) : null}
+          {figures.realizedGains !== undefined ? (
+            <LeadStat label={t('portfolioSections.realizedGains')} testID="portfolio-realized-gains">
+              <Gain currency={figures.currency} locale={locale} unknown={realizedUnknown} value={figures.realizedGains} />
+            </LeadStat>
+          ) : null}
+        </LeadStats>
       ) : null}
-      {figures.feesLeftOut ? <FeeConversionNotice scope="gains" palette={palette} /> : null}
-      <UnconvertedAmountsNote completeness={figures.costCompleteness} testID="portfolio-cost-unconverted" />
+      {chart}
     </View>
   )
 }
 
-/**
- * One summary figure: label and direction on one line, the figure beneath, and an optional
- * muted line explaining it. Half the row wide.
- */
-function SummaryCell({ label, trend = null, delta = null, helper, testID, children }: { label: string; trend?: 'up' | 'down' | null; delta?: string | null; helper?: string; testID?: string; children: React.ReactNode }) {
-  const palette = usePalette()
-  const color = trend === 'down' ? palette.destructiveText : palette.successText
-  return (
-    <View style={styles.summaryCell} testID={testID}>
-      <View style={styles.summaryLabelRow}>
-        <Text numberOfLines={1} style={styles.shrink} tone="muted" variant="meta">{label}</Text>
-        {trend ? (
-          <View style={styles.trend}>
-            <Icon color={color} name={trend === 'up' ? 'trending-up' : 'trending-down'} size={14} />
-            {delta ? <Text tone={trend === 'down' ? 'destructive' : 'success'} variant="label">{delta}</Text> : null}
-          </View>
-        ) : null}
-      </View>
-      {children}
-      {helper ? <Text tone="muted" variant="label">{helper}</Text> : null}
-    </View>
-  )
+/** A gain in its own part of the lead: its amount, or a dash and why there is none. */
+function Gain({ value, currency, locale, unknown, reason }: { value: number; currency: string; locale: string; unknown: boolean; reason?: string }) {
+  if (!unknown) return <SignedMoney currency={currency} locale={locale} signed size="amountLarge" value={value} />
+  return reason ? <Text tone="muted" variant="meta">{reason}</Text> : <Text tone="muted" variant="amountLarge">{MISSING}</Text>
 }
 
 /** A money figure at stat size; `signed` adds web's `signDisplay: "always"` plus sign. */
-export function SignedMoney({ value, currency, locale, signed = false, size = 'stat' }: { value: number | null; currency: string; locale: string; signed?: boolean; size?: 'stat' | 'amountBase' | 'amount' | 'amountSmall' }) {
-  if (signed && value !== null && value >= 0) {
+export function SignedMoney({ value, currency, locale, signed = false, size = 'stat' }: { value: number | null; currency: string; locale: string; signed?: boolean; size?: 'stat' | 'amountLarge' | 'amountBase' | 'amount' | 'amountSmall' }) {
+  if (signed && value !== null && value > 0) {
     return (
       <View style={styles.signed}>
         <Text variant={size}>+</Text>
@@ -207,118 +172,160 @@ export function SectionStatus({ state, children }: { state: PortfolioResourceSta
   return <>{children()}</>
 }
 
-// ─── Advanced metrics ───────────────────────────────────────────────────────
+// ─── Return and risk ────────────────────────────────────────────────────────
+
+/** One figure: what it says in plain words, its definition under it, and the value. */
+function ReturnRow({ label, hint, testID, children }: { label: string; hint?: string; testID?: string; children: React.ReactNode }) {
+  return (
+    <View accessible style={styles.returnRow} testID={testID}>
+      <View style={styles.returnLabel}>
+        <Text variant="body">{label}</Text>
+        {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
+      </View>
+      <View style={styles.returnValue}>{children}</View>
+    </View>
+  )
+}
 
 /**
- * Web's `PortfolioMetrics`: a ruled section with a muted explanation, then five figures under
- * hairlines. A figure the API withholds says why, in the body face, never as a zero.
+ * Web's `PortfolioReturns`: how the investments did over the period and, with `metrics` (which the
+ * API works out for the portfolios together), how bumpy the way was, one line per figure. A figure
+ * the API withholds says why, never a zero.
  */
-export function PortfolioMetricsSection({ state, locale }: { state: PortfolioResourceState<PortfolioMetricsDto>; locale: string }) {
+export function PortfolioReturnsSection({ figures, metrics, periodLabel, locale }: { figures: SummaryFigures; metrics?: PortfolioResourceState<PortfolioMetricsDto>; periodLabel: string; locale: string }) {
   const { t } = useTranslation()
+  const palette = usePalette()
+  const returns = figures.periodReturns
+  const missing = (reason: string) => <Text align="right" tone="muted" variant="meta">{reason}</Text>
+  const unavailable = figures.missingPrice ? t('portfolioSections.noCurrentPrice') : figures.assetCount > 0 ? t('portfolioSections.needsHistory') : t('portfolioSections.noHoldings')
+  const returnValue = (value: number | null) => (value === null ? missing(unavailable) : <Text tone={toneOf(value)} variant="amountBase">{signedPoints(value, locale, 2)}</Text>)
+  const figure = (text: string) => <Text variant="amountBase">{text}</Text>
+  const risk = metrics?.status === 'loaded' ? metrics.data.metrics : null
   return (
-    <Section title={t('portfolioSections.advancedMetrics')} variant="open" testID="portfolio-metrics">
-      <Text tone="muted" variant="meta">{t('portfolioSections.advancedMetricsDescription')}</Text>
-      <SectionStatus state={state}>
+    <Section aside={periodLabel} title={t(metrics ? 'portfolioSections.returnsAndRisk' : 'portfolioSections.returns')} variant="open" testID="portfolio-returns">
+      <List divided>
+        {returns ? (
+          <ReturnRow hint={t('portfolioSections.moneyWeightedHelp')} label={t(returns.moneyWeightedAnnualized ? 'portfolioSections.moneyReturnedYearly' : 'portfolioSections.moneyReturned')} testID="portfolio-money-weighted">
+            {returnValue(returns.moneyWeighted)}
+          </ReturnRow>
+        ) : null}
+        {/* An API older than the two period returns has only the simple one. */}
+        <ReturnRow hint={returns ? t('portfolioSections.timeWeightedHelp') : undefined} label={t('portfolioSections.investmentsReturned')} testID="portfolio-time-weighted">
+          {returnValue(returns ? returns.timeWeighted : figures.periodReturn)}
+        </ReturnRow>
+        {risk && risk.annualYield !== null ? <ReturnRow label={t('portfolioSections.annualYield')}>{returnValue(risk.annualYield)}</ReturnRow> : null}
+        {risk ? (
+          <ReturnRow label={t('portfolioSections.largestFall')}>
+            {risk.maxDrawdown === null ? missing(t('portfolioSections.unavailable.maxDrawdown')) : figure(signedPoints(-Math.abs(risk.maxDrawdown), locale))}
+          </ReturnRow>
+        ) : null}
+        {risk ? (
+          <ReturnRow label={t('portfolioSections.volatility')}>
+            {risk.volatility === null ? missing(t('portfolioSections.unavailable.volatility')) : figure(points(risk.volatility, locale))}
+          </ReturnRow>
+        ) : null}
+        {risk && risk.sharpeRatio !== null ? (
+          <ReturnRow hint={t('portfolioSections.sharpeBasis')} label={t('portfolioSections.sharpeRatio')}>
+            {figure(new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(risk.sharpeRatio))}
+          </ReturnRow>
+        ) : null}
+        {risk ? (
+          <ReturnRow hint={t('portfolioSections.riskLevelHelp')} label={t('portfolioSections.riskLevel')}>
+            {risk.riskLevel === null ? missing(t('portfolioSections.unavailable.riskLevel')) : <Text variant="bodyStrong">{t(`portfolioSections.riskLevels.${risk.riskLevel}`)}</Text>}
+          </ReturnRow>
+        ) : null}
+      </List>
+      {metrics?.status === 'loading' ? <View accessibilityLabel={t('portfolioSections.loading')} accessibilityRole="progressbar" accessible style={[styles.skeleton, { backgroundColor: palette.muted }]} /> : null}
+      {metrics?.status === 'error' ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('portfolioSections.sectionError')}</Text> : null}
+      {risk && (risk.annualYield === null || risk.sharpeRatio === null) ? <Text tone="muted" variant="label">{t('portfolioSections.needsAYear')}</Text> : null}
+    </Section>
+  )
+}
+
+// ─── Positions ──────────────────────────────────────────────────────────────
+
+type AllocationView = 'asset' | 'sector' | 'type'
+
+/**
+ * Web's `PortfolioPositions`: how what is held is split, drawn as one bar, over the positions
+ * with what each has made and is worth. By asset, each row carries its colour in the bar; by
+ * sector or type, the bar names its own parts.
+ */
+export function PortfolioPositionsSection({ allocation, holdings, locale, onOpen }: {
+  allocation?: PortfolioResourceState<PortfolioAllocationDto>
+  holdings: PortfolioResourceState<readonly HoldingViewModel[]>
+  locale: string
+  onOpen: (holding: HoldingViewModel) => void
+}) {
+  const { t } = useTranslation()
+  const palette = usePalette()
+  const [view, setView] = useState<AllocationView>('asset')
+  const data = allocation?.status === 'loaded' ? allocation.data : null
+  const items = (view === 'asset' ? data?.byAsset : view === 'sector' ? data?.bySector : data?.byType) ?? []
+  const segments = allocationSegments(items, palette)
+  const colors = view === 'asset' ? new Map(segments.flatMap((segment) => segment.names.map((name) => [name, segment.color] as const))) : undefined
+  const nameOf = (names: readonly string[]) => (names.length > 1 || (view === 'sector' && names[0] === 'Other') ? t('portfolioSections.other') : view === 'type' ? translateAssetType(names[0]!, t) : names[0]!.replace('CURRENCY_', ''))
+  const options: { value: AllocationView; label: string }[] = [
+    { value: 'asset', label: t('portfolioSections.byAsset') },
+    ...(data?.bySector?.length ? [{ value: 'sector' as const, label: t('portfolioSections.bySector') }] : []),
+    { value: 'type', label: t('portfolioSections.byType') },
+  ]
+  return (
+    <Section title={t('portfolioSections.holdings')} variant="open" testID="portfolio-holdings">
+      {data?.byAsset?.length ? <SegmentedControl accessibilityLabel={t('portfolioSections.allocationView')} fill onChange={setView} options={options} value={view} /> : null}
+      {segments.length > 0 ? (
+        <View style={styles.stack}>
+          <View
+            accessibilityLabel={segments.map((segment) => t('portfolioSections.allocationShare', { label: nameOf(segment.names), percent: points(segment.percentage, locale) })).join('; ')}
+            accessibilityRole="image"
+            accessible
+            style={styles.allocationBar}
+            testID="portfolio-allocation"
+          >
+            {segments.map((segment) => <View key={segment.names.join()} style={{ flexBasis: 0, flexGrow: segment.percentage, minWidth: 2, backgroundColor: segment.color }} />)}
+          </View>
+          {view === 'asset' ? null : (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.legend} testID="portfolio-allocation-legend">
+              {segments.map((segment) => (
+                <View key={segment.names.join()} style={styles.legendItem}>
+                  <View style={[styles.swatch, { backgroundColor: segment.color }]} />
+                  <Text style={styles.shrink} variant="meta">{nameOf(segment.names)}</Text>
+                  <Text tone="muted" variant="amount">{points(segment.percentage, locale)}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      ) : null}
+      <SectionStatus state={holdings}>
         {() => {
-          const metrics = (state as { data: PortfolioMetricsDto }).data.metrics
-          const readiness = metrics.readiness
-          const note = readiness.performance.status === 'insufficient_history'
-            ? t('portfolioSections.readiness.performance')
-            : readiness.riskMetrics.status === 'insufficient_history' ? t('portfolioSections.readiness.risk') : null
-          const missing = (key: string) => <Text tone="muted" variant="label">{t(`portfolioSections.unavailable.${key}`)}</Text>
-          const ratio = (value: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
-          return (
-            <>
-              {note ? <Text tone="muted" variant="meta">{note}</Text> : null}
-              <StatList>
-                <Stat label={t('portfolioSections.annualYield')} locale={locale} valueNode={metrics.annualYield === null ? missing('annualYield') : <StatValue size="amountLarge">{signedPoints(metrics.annualYield, locale)}</StatValue>} />
-                <Stat label={t('portfolioSections.volatility')} locale={locale} valueNode={metrics.volatility === null ? missing('volatility') : <StatValue size="amountLarge">{points(metrics.volatility, locale)}</StatValue>} />
-                <Stat label={t('portfolioSections.sharpeRatio')} helper={t('portfolioSections.sharpeBasis')} locale={locale} valueNode={metrics.sharpeRatio === null ? missing('sharpeRatio') : <StatValue size="amountLarge">{ratio(metrics.sharpeRatio)}</StatValue>} />
-                <Stat label={t('portfolioSections.maxDrawdown')} locale={locale} valueNode={metrics.maxDrawdown === null ? missing('maxDrawdown') : <StatValue size="amountLarge">{points(metrics.maxDrawdown, locale)}</StatValue>} />
-                <Stat label={t('portfolioSections.riskLevel')} locale={locale} valueNode={metrics.riskLevel === null ? missing('riskLevel') : <StatValue size="amountLarge" tone={metrics.riskLevel === 'Low' ? 'default' : 'warning'}>{t(`portfolioSections.riskLevels.${metrics.riskLevel}`)}</StatValue>} />
-              </StatList>
-            </>
-          )
+          // Largest first, in step with the bar above.
+          const rows = [...(holdings as { data: readonly HoldingViewModel[] }).data].sort((a, b) => (b.currentValue ?? -1) - (a.currentValue ?? -1))
+          return rows.length === 0
+            ? <Text tone="muted" variant="meta">{t('portfolioSections.noHoldings')}</Text>
+            : (
+              <List divided>
+                {rows.map((holding) => <HoldingRow color={colors?.get(holding.symbol)} holding={holding} key={`${holding.portfolioId ?? ''}-${holding.id}`} locale={locale} onPress={() => onOpen(holding)} />)}
+              </List>
+            )
         }}
       </SectionStatus>
     </Section>
   )
 }
 
-// ─── Allocation ─────────────────────────────────────────────────────────────
-
-type AllocationView = 'type' | 'sector' | 'asset'
-
-/**
- * Web's `PortfolioAllocationChart`: By Type / By Sector / By Asset, then each slice with its
- * chart-palette swatch and percentage. Web draws a donut; here the same slices fill one
- * proportional bar (no chart library slice for a pie), slots 1→5 then muted overflow.
- */
-export function PortfolioAllocationSection({ state, title, locale }: { state: PortfolioResourceState<PortfolioAllocationDto>; title?: string; locale: string }) {
-  const { t } = useTranslation()
-  const palette = usePalette()
-  const [view, setView] = useState<AllocationView>('type')
-  const body = (
-    <SectionStatus state={state}>
-      {() => {
-        const data = (state as { data: PortfolioAllocationDto }).data
-        const items = (view === 'type' ? data.byType : view === 'sector' ? data.bySector : data.byAsset) ?? []
-        const priced = items.some((item) => item.percentage > 0 || item.value > 0)
-        const options: { value: AllocationView; label: string }[] = [
-          { value: 'type', label: t('portfolioSections.byType') },
-          ...(data.bySector ? [{ value: 'sector' as const, label: t('portfolioSections.bySector') }] : []),
-          ...(data.byAsset ? [{ value: 'asset' as const, label: t('portfolioSections.byAsset') }] : []),
-        ]
-        const ramp = [palette.chart1, palette.chart2, palette.chart3, palette.chart4, palette.chart5]
-        const colorAt = (type: string, index: number) => (type === 'Unclassified' ? palette.muted : ramp[index] ?? palette.mutedForeground)
-        return (
-          <View style={styles.stack}>
-            {options.length > 1 ? <SegmentedControl accessibilityLabel={t('portfolioSections.allocationView')} onChange={setView} options={options} value={view} /> : null}
-            {!priced ? (
-              <View style={styles.emptyNote}>
-                <Text tone="muted" variant="meta">{t('portfolioSections.allocationEmpty')}</Text>
-                <Text tone="muted" variant="label">{t('portfolioSections.allocationEmptyNote')}</Text>
-              </View>
-            ) : (
-              <>
-                <View accessible={false} style={[styles.allocationBar, { backgroundColor: palette.muted }]}>
-                  {items.filter((item) => item.percentage > 0).map((item) => (
-                    <View key={item.type} style={{ flex: item.percentage, backgroundColor: colorAt(item.type, items.indexOf(item)) }} />
-                  ))}
-                </View>
-                <View style={styles.legend}>
-                  {items.map((item, index) => (
-                    <View accessible accessibilityLabel={t('portfolioSections.allocationShare', { label: item.type, percent: points(item.percentage, locale) })} key={item.type} style={styles.legendRow}>
-                      <View style={styles.legendLabel}>
-                        <View style={[styles.swatch, { backgroundColor: colorAt(item.type, index) }]} />
-                        <Text numberOfLines={1} style={styles.shrink} variant="meta">{item.type}</Text>
-                      </View>
-                      <Text variant="amount">{points(item.percentage, locale)}</Text>
-                    </View>
-                  ))}
-                </View>
-              </>
-            )}
-          </View>
-        )
-      }}
-    </SectionStatus>
-  )
-  if (title === undefined) return body
-  return <Section title={title} variant="open" testID="portfolio-allocation">{body}</Section>
-}
-
 // ─── Portfolio breakdown ────────────────────────────────────────────────────
 
 /**
- * Web's `PortfolioBreakdown` table as rows: name, value; weight and gain beneath. Rows open the
- * portfolio. A portfolio excluded from the aggregate dashboard says so in place of its weight.
+ * Web's `PortfolioBreakdown`: each portfolio, its share of the total, what it is worth and what it
+ * has made. Rows open the portfolio. One excluded from the aggregate dashboard says so in place of
+ * its share.
  */
 export function PortfolioBreakdownSection({ portfolios, locale, onSelect }: { portfolios: readonly PortfolioRowViewModel[]; locale: string; onSelect: (id: number) => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   return (
-    <Section title={t('portfolioSections.breakdown')} variant="open">
+    <Section title={t('portfolioSections.portfolios')} variant="open">
       <List divided>
         {portfolios.map((portfolio) => {
           const value = formatMoney(portfolio.value, { locale, currency: portfolio.currency })
@@ -328,125 +335,18 @@ export function PortfolioBreakdownSection({ portfolios, locale, onSelect }: { po
             <ListRow
               key={portfolio.id}
               testID="portfolio-row"
-              accessibilityLabel={[portfolio.name, value, portfolio.excluded ? t('portfolioSections.excludedFromTotals') : portfolio.weight !== undefined ? `${t('portfolioSections.weight')} ${points(portfolio.weight, locale)}` : null, `${t('portfolioSections.gain')} ${gain}`].filter(Boolean).join(', ')}
+              accessibilityLabel={[portfolio.name, value, portfolio.excluded ? t('portfolioSections.excludedFromTotals') : portfolio.weight !== undefined ? t('portfolioSections.shareOfTotal', { share: points(portfolio.weight, locale) }) : null, `${t('portfolioSections.gain')} ${gain}`].filter(Boolean).join(', ')}
               leading={<EntityMark {...portfolioMark({ name: portfolio.brokerName })} />}
               onPress={() => onSelect(portfolio.id)}
               title={portfolio.name}
-              meta={[portfolio.description]}
-              figure={<Amount align="right" currency={portfolio.currency} locale={locale} value={portfolio.value} />}
-              figureMeta={<Text align="right" tone={portfolio.gainPercent === null || portfolio.gainPercent === 0 ? 'muted' : portfolio.gainPercent > 0 ? 'success' : 'destructive'} variant="amountSmall">{gain}</Text>}
-            >
-              {portfolio.excluded
-                ? <Text tone="muted" variant="meta">{t('portfolioSections.excludedFromTotals')}</Text>
-                : portfolio.weight !== undefined ? <ShareBar label={points(portfolio.weight, locale)} value={portfolio.weight} /> : null}
-            </ListRow>
+              meta={[portfolio.excluded ? t('portfolioSections.excludedFromTotals') : portfolio.weight !== undefined ? t('portfolioSections.shareOfTotal', { share: points(portfolio.weight, locale) }) : null]}
+              density="comfortable"
+              figure={<Amount align="right" currency={portfolio.currency} locale={locale} size="amountBase" value={portfolio.value} />}
+              figureMeta={<Text align="right" tone={toneOf(portfolio.gainPercent)} variant="amount">{gain}</Text>}
+            />
           )
         })}
       </List>
-    </Section>
-  )
-}
-
-/** Web's `<Progress>` beside a mono percentage: a violet fill on a muted track. */
-export function ShareBar({ value, label }: { value: number; label: string }) {
-  const palette = usePalette()
-  const clamped = Math.max(0, Math.min(100, value))
-  return (
-    <View style={styles.share}>
-      <ProgressBar color={palette.primary} style={styles.track} value={clamped} />
-      <Text variant="amountSmall">{label}</Text>
-    </View>
-  )
-}
-
-// ─── Top movers ─────────────────────────────────────────────────────────────
-
-/** Web's `PortfolioTopMovers`: gainers then losers, each mover's change with its direction. */
-export function PortfolioTopMoversSection({ state, currency, locale }: { state: PortfolioResourceState<PortfolioTopMoversDto>; currency: string; locale: string }) {
-  const formatMoney = useFormatMoney()
-  const { t } = useTranslation()
-  const palette = usePalette()
-  return (
-    <Section title={t('portfolioSections.topMovers')} variant="open" testID="portfolio-top-movers">
-      <SectionStatus state={state}>
-        {() => {
-          const data = (state as { data: PortfolioTopMoversDto }).data
-          if (data.gainers.length === 0 && data.losers.length === 0) return <Text tone="muted" variant="meta">{t('portfolioSections.topMoversEmpty')}</Text>
-          const group = (gainer: boolean) => {
-            const movers = gainer ? data.gainers : data.losers
-            const color = gainer ? palette.successText : palette.destructiveText
-            return (
-              <View style={styles.moverGroup}>
-                <View style={styles.trend}>
-                  <Icon color={color} name={gainer ? 'trending-up' : 'trending-down'} size={16} />
-                  <Text tone={gainer ? 'success' : 'destructive'} variant="metaStrong">{t(gainer ? 'portfolioSections.gainers' : 'portfolioSections.losers')}</Text>
-                </View>
-                {movers.length === 0 ? <Text tone="muted" variant="meta">{t(gainer ? 'portfolioSections.noGainers' : 'portfolioSections.noLosers')}</Text> : (
-                  <List divided>
-                    {movers.map((mover) => (
-                      <ListRow
-                        key={mover.ticker}
-                        accessibilityLabel={[mover.ticker, signedPoints(mover.change, locale)].join(', ')}
-                        leading={<EntityMark {...assetMark(mover.ticker, mover.logoUrl)} />}
-                        title={mover.ticker}
-                        figure={<Text tone={gainer ? 'success' : 'destructive'} variant="amount">{signedPoints(mover.change, locale)}</Text>}
-                        figureMeta={mover.contribution !== 0 ? (
-                          <Text tone={gainer ? 'success' : 'destructive'} variant="amountSmall">{`${mover.contribution > 0 ? '+' : ''}${formatMoney(mover.contribution, { locale, currency })}`}</Text>
-                        ) : undefined}
-                      />
-                    ))}
-                  </List>
-                )}
-              </View>
-            )
-          }
-          return <View style={styles.stack}>{group(true)}{group(false)}</View>
-        }}
-      </SectionStatus>
-    </Section>
-  )
-}
-
-// ─── Quick stats ────────────────────────────────────────────────────────────
-
-type Performer = { change: number; ticker: string } | null | undefined
-
-/** Web's `PortfolioQuickStats`: a two-column grid of small labelled values. */
-export function PortfolioQuickStatsSection({ holdingsCount, biggestPosition, bestPerformer, worstPerformer, locale }: {
-  holdingsCount: number
-  biggestPosition: { ticker: string; weight: number } | null
-  bestPerformer: Performer
-  worstPerformer: Performer
-  locale: string
-}) {
-  const { t } = useTranslation()
-  const missing = t('portfolioSections.dataUnavailable')
-  const performer = (label: string, value: Performer) => ({
-    label,
-    value: value?.ticker ?? missing,
-    sub: value ? signedPoints(value.change, locale) : '',
-    tone: !value || value.change === 0 ? 'muted' as const : value.change > 0 ? 'success' as const : 'destructive' as const,
-    mono: true,
-  })
-  const cells = [
-    { label: t('portfolioSections.holdings'), value: String(holdingsCount), sub: t('portfolioSections.assets'), tone: 'muted' as const, mono: false },
-    { label: t('portfolioSections.biggestPosition'), value: biggestPosition?.ticker ?? missing, sub: biggestPosition ? points(biggestPosition.weight, locale) : '', tone: 'muted' as const, mono: true },
-    performer(t('portfolioSections.bestPerformer'), bestPerformer),
-    ...(worstPerformer !== undefined ? [performer(t('portfolioSections.worstPerformer'), worstPerformer)] : []),
-  ]
-  return (
-    <Section title={t('portfolioSections.quickStats')} variant="open" testID="portfolio-quick-stats">
-      <View style={styles.grid}>
-        {cells.map((cell) => (
-          <View accessible accessibilityLabel={[cell.label, cell.value, cell.sub].filter(Boolean).join(', ')} key={cell.label} style={styles.gridCell}>
-            <Text tone="muted" variant="meta">{cell.label}</Text>
-            <View style={styles.inlineValue}>
-              <Text variant="bodyStrong">{cell.value}</Text>
-              {cell.sub ? <Text tone={cell.tone} variant={cell.mono ? 'amountSmall' : 'label'}>{cell.sub}</Text> : null}
-            </View>
-          </View>
-        ))}
-      </View>
     </Section>
   )
 }
@@ -458,111 +358,104 @@ export type DividendIncomeData = Readonly<{ currency: string | null; dividends: 
 /** Whether there is anything to say about dividends: some were received, or some were left out of the total. */
 export const hasDividendIncome = (data: DividendIncomeData) => data.totalDividends > 0 || data.completeness?.isComplete === false
 
-/** Web's `PortfolioDividendIncome`: the total, then "Dividends by Asset", largest first. */
-export function DividendIncomeBody({ data, locale, emptyLabel }: { data: DividendIncomeData; locale: string; emptyLabel?: string }) {
+/**
+ * Web's `PortfolioDividendIncome`: the dividends received, by asset and largest first, with their
+ * total in the section's head. Nothing until there is one, or one was left out for want of a rate.
+ */
+export function DividendIncomeSection({ data, holdings = [], locale }: { data: DividendIncomeData; /** Names and logos for the assets still held. */ holdings?: readonly HoldingViewModel[]; locale: string }) {
   const formatMoney = useFormatMoney()
+  const moneyLabel = useMoneyLabel()
   const { t } = useTranslation()
-  if (data.totalDividends === 0 || data.dividends.length === 0) {
-    return (
-      <View style={styles.stack}>
-        <Text tone="muted" variant="meta">{emptyLabel ?? t('portfolioSections.noDividends')}</Text>
-        <UnconvertedAmountsNote completeness={data.completeness} testID="dividend-income-unconverted" />
-      </View>
-    )
-  }
-  const label = (value: number) => (data.currency ? formatMoney(value, { locale, currency: data.currency }) : t('portfolioAnalytics.valueCurrencyUnavailable', { value: formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 2 }) }))
-  const sorted = [...data.dividends].sort((a, b) => b.value - a.value)
+  if (!hasDividendIncome(data)) return null
+  const { currency } = data
+  // Without a currency the figure says so: it is never put in one it may not be in.
+  const unnamed = (value: number) => t('portfolioAnalytics.valueCurrencyUnavailable', { value: formatMoney(value, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 2 }) })
+  const label = (value: number) => (currency ? moneyLabel(value, { locale, currency }) : unnamed(value))
+  const rows = data.dividends.filter((item) => item.value !== 0).sort((a, b) => b.value - a.value)
   return (
-    <View style={styles.stack}>
-      <View accessible accessibilityLabel={`${t('portfolioDetail.dividendIncome.total')}, ${label(data.totalDividends)}`} style={styles.tight}>
-        <Text tone="muted" variant="meta">{t('portfolioSections.totalDividends')}</Text>
-        {data.currency ? <Amount currency={data.currency} locale={locale} size="stat" value={data.totalDividends} /> : <Text variant="stat">{label(data.totalDividends)}</Text>}
-      </View>
-      <View style={styles.tight}>
-        <Text tone="muted" variant="metaStrong">{t('portfolioSections.dividendsByAsset')}</Text>
-        {sorted.map((item) => (
-          <View accessible accessibilityLabel={`${item.symbol}, ${label(item.value)}`} key={item.symbol} style={styles.legendRow}>
-            <Text variant="metaStrong">{item.symbol}</Text>
-            {data.currency ? <Amount currency={data.currency} locale={locale} value={item.value} /> : <Text variant="amount">{label(item.value)}</Text>}
-          </View>
-        ))}
-      </View>
+    <Section
+      action={data.totalDividends > 0 ? (
+        <View accessibilityLabel={`${t('portfolioDetail.dividendIncome.total')}, ${label(data.totalDividends)}`} accessible>
+          {currency ? <Amount currency={currency} locale={locale} size="amountBase" value={data.totalDividends} /> : <Text variant="meta">{unnamed(data.totalDividends)}</Text>}
+        </View>
+      ) : undefined}
+      testID="portfolio-dividends"
+      title={t('portfolioSections.dividends')}
+      variant="open"
+    >
+      <List divided>
+        {rows.map((item) => {
+          const holding = holdings.find((candidate) => candidate.symbol === item.symbol)
+          return (
+            <ListRow
+              accessibilityLabel={`${item.symbol}, ${label(item.value)}`}
+              density="comfortable"
+              figure={currency ? <Amount currency={currency} delta locale={locale} size="amountBase" value={item.value} /> : <Text variant="meta">{unnamed(item.value)}</Text>}
+              key={item.symbol}
+              leading={<EntityMark {...assetMark(item.symbol, holding?.logoUrl)} />}
+              meta={[holding?.name]}
+              title={item.symbol}
+            />
+          )
+        })}
+      </List>
       <UnconvertedAmountsNote completeness={data.completeness} testID="dividend-income-unconverted" />
-    </View>
+    </Section>
   )
 }
 
 // ─── Holdings ───────────────────────────────────────────────────────────────
 
 /**
- * Web's `PortfolioHoldingsTable` (Type, Ticker, Allocation, … Gain/Loss) restructured as rows
- * for a phone: the asset tile and ticker lead with the type badge, the name beneath; the value
- * right with the gain or loss under it; the allocation bar under the row. Price, average cost
- * and quantity live on the holding screen the row opens.
+ * One position: its colour in the bar, its mark, symbol and name, then what it is worth with what
+ * it has made under it. Price, average cost and quantity live on the holding screen it opens.
  */
-export function HoldingsList({ holdings, locale, onOpen }: { holdings: readonly HoldingViewModel[]; locale: string; onOpen: (holding: HoldingViewModel) => void }) {
-  return (
-    <List divided>
-      {holdings.map((holding) => <HoldingRow holding={holding} key={`${holding.portfolioId ?? ''}-${holding.id}`} locale={locale} onPress={() => onOpen(holding)} />)}
-    </List>
-  )
-}
-
-function HoldingRow({ holding, locale, onPress }: { holding: HoldingViewModel; locale: string; onPress: () => void }) {
+function HoldingRow({ holding, color, locale, onPress }: { holding: HoldingViewModel; color?: string; locale: string; onPress: () => void }) {
   const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const unavailable = t('portfolioDetail.unavailable')
   const money = (value: number | null) => (value === null ? unavailable : formatMoney(value, { locale, currency: holding.currency }))
   const signedMoney = (value: number) => `${value > 0 ? '+' : ''}${formatMoney(value, { locale, currency: holding.currency })}`
   const percent = (value: number | null) => (value === null ? null : signedPoints(value, locale))
-  const gain = holding.gain === null ? null : [signedMoney(holding.gain), percent(holding.gainPercent)].filter(Boolean).join(' · ')
+  const gain = holding.gain === null ? null : [signedMoney(holding.gain), percent(holding.gainPercent)].filter(Boolean).join('  ')
   const accessibilityLabel = [holding.symbol, holding.name, holding.isInvalid ? t('portfolioDetail.needsAttention') : null, holding.isInvalid ? t('portfolioDetail.invalidHolding') : null, holding.feeConversionIncomplete ? t('portfolioFees.holding') : null, `${t('portfolioDetail.currentValue')} ${money(holding.currentValue)}`, `${t('portfolioDetail.gainLoss')} ${gain ?? unavailable}`].filter(Boolean).join(', ')
   return (
     <ListRow
       testID={holding.isInvalid ? 'invalid-holding' : 'holding-row'}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      leading={<EntityMark {...assetMark(holding.symbol, holding.logoUrl)} testID="holding-mark" />}
+      density="comfortable"
+      leading={(
+        <View style={styles.legendItem}>
+          {color ? <View style={[styles.swatch, { backgroundColor: color }]} testID="holding-color" /> : null}
+          <EntityMark {...assetMark(holding.symbol, holding.logoUrl)} testID="holding-mark" />
+        </View>
+      )}
       title={holding.symbol}
-      badge={holding.isInvalid ? <Badge label={t('portfolioDetail.needsAttention')} tone="destructive" /> : holding.feeConversionIncomplete ? <Badge label={t('portfolioFees.holdingLabel')} tone="warning" /> : <Badge label={holding.type} tone="outline" />}
+      badge={holding.isInvalid ? <Badge label={t('portfolioDetail.needsAttention')} tone="destructive" /> : holding.feeConversionIncomplete ? <Badge label={t('portfolioFees.holdingLabel')} tone="warning" /> : undefined}
       meta={[holding.name, holding.isInvalid ? t('portfolioDetail.invalidHolding') : null]}
-      figure={<Amount align="right" currency={holding.currency} locale={locale} value={holding.currentValue} />}
-      figureMeta={<Text align="right" tone="muted" variant="amountSmall">{gain ?? MISSING}</Text>}
-    >
-      {holding.allocation !== null ? <ShareBar label={points(holding.allocation, locale)} value={holding.allocation} /> : null}
-    </ListRow>
+      figure={<Amount align="right" currency={holding.currency} locale={locale} size="amountBase" value={holding.currentValue} />}
+      figureMeta={<Text align="right" tone={toneOf(holding.gain)} variant="amountSmall">{gain ?? MISSING}</Text>}
+    />
   )
 }
 
-// ─── Option sheet ───────────────────────────────────────────────────────────
+const { radius, spacing } = themeTokens
 
-/**
- * The picker a `SelectTrigger` opens (web's Select content, as a bottom sheet): the options as
- * rows with a check on the current one. Used for the period and for choosing a portfolio.
- */
 const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
-  summary: { gap: themeTokens.spacing[6] },
-  // Two equal columns; cells wrap into rows of two, with no rules between them.
-  summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: themeTokens.spacing[3] },
-  summaryCell: { width: '47%', gap: 2 },
-  summaryLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
-  trend: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1] },
+  summary: { gap: spacing[6] },
+  leadFigure: { gap: spacing[2] },
+  inlineValue: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing[2] },
   signed: { flexDirection: 'row', alignItems: 'baseline' },
-  placeholder: { paddingVertical: themeTokens.spacing[2] },
-  skeleton: { height: 96, borderRadius: themeTokens.radius.md },
-  stack: { gap: themeTokens.spacing[4] },
-  tight: { gap: themeTokens.spacing[2] },
-  emptyNote: { gap: themeTokens.spacing[2], paddingVertical: themeTokens.spacing[6] },
-  allocationBar: { height: 12, flexDirection: 'row', overflow: 'hidden', borderRadius: themeTokens.radius.sm, gap: 2 },
-  legend: { gap: themeTokens.spacing[2] },
-  legendRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3], minHeight: 24 },
-  legendLabel: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1 },
-  swatch: { width: 12, height: 12, borderRadius: 2 },
-  share: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], marginTop: themeTokens.spacing[1] },
-  track: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  moverGroup: { gap: themeTokens.spacing[2] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[4], columnGap: themeTokens.spacing[4] },
-  gridCell: { flexBasis: '45%', flexGrow: 1, gap: 2 },
-  inlineValue: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: themeTokens.spacing[1] },
+  placeholder: { paddingVertical: spacing[2] },
+  skeleton: { height: 96, borderRadius: radius.md },
+  stack: { gap: spacing[3] },
+  allocationBar: { height: 16, flexDirection: 'row', overflow: 'hidden', borderRadius: radius.sm, gap: 2 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[6], rowGap: spacing[2] },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  swatch: { width: 12, height: 12, borderRadius: 3 },
+  returnRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing[4], paddingVertical: spacing[3] },
+  returnLabel: { flex: 1, gap: 2 },
+  returnValue: { maxWidth: '45%', alignItems: 'flex-end' },
 })

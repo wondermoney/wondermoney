@@ -20,6 +20,7 @@ import { applyRulesToNewTransactions } from '@service/rules/rule-application.ser
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { settleInAccountCurrency } from '@service/transaction/foreign-settlement.service';
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { transactionTypeForSignedAmount } from '@service/transaction/transaction-direction';
@@ -96,6 +97,10 @@ export async function statementWriteContext(em: EM, account: Account): Promise<S
  * One statement line as an unsaved transaction. Throws, with the reason, on a line that does not
  * read (a missing merchant, an unknown currency).
  *
+ * An amount in another currency than the account's is settled in the account's at the line's day
+ * (`foreign-settlement.service.ts`); with no rate the row stays as the file states it, marked not
+ * converted, and counts in no balance until one arrives.
+ *
  * `trustedId: false` stores the line's id as its fingerprint only, not as its unique provider id:
  * for a line the person imports although the same id is already on the account (or earlier in the
  * file), which the account's unique `nordigenInternalTransactionId` would refuse.
@@ -147,6 +152,7 @@ export async function buildStatementTransaction(em: EM, context: StatementWriteC
   transaction.transactionMerchantKey = merchant;
   transaction.transactionStatusKey = context.bookedStatus;
   transaction.transactionTypeKey = transactionType;
+  await settleInAccountCurrency(em, transaction, account.currencyKey, rateScope(account.tenantKey));
   return transaction;
 }
 

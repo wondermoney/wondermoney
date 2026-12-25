@@ -4,7 +4,9 @@ import { csv, generateInternalTransactionId } from '@wondermoney/shared';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 
+import { signTransactionAmount } from './transaction-direction';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
 
 /**
@@ -39,6 +41,8 @@ export interface DedupLookupOptions {
   /** Exclude retracted payments when looking for a duplicate warning for the user. */
   excludeExpired?: boolean;
   includeHidden?: boolean;
+  /** Leave out rows whose stored amount goes the other way than this one: a refund is not the payment. */
+  sameDirectionAs?: number;
 }
 
 type IdentityTerm = { enableBankingTransactionId: string } | { externalTransactionId: string } | { internalTransactionId: string } | { nordigenInternalTransactionId: string };
@@ -64,7 +68,9 @@ export async function findExistingTransaction(em: FindOneCapableEm, criteria: De
   if (orTerms.length === 0) return null;
 
   const identity = { $or: orTerms, accountKey: criteria.accountKey, deletedAt: undefined } as FilterQuery<Transaction>;
-  const where = options.excludeExpired ? excludeExpired(identity) : identity;
+  const direction = options.sameDirectionAs ? { $or: [{ settlementAmount: null }, { settlementAmount: options.sameDirectionAs < 0 ? { $lte: 0 } : { $gte: 0 } }] } : null;
+  const matching = direction ? { $and: [identity, direction] } as FilterQuery<Transaction> : identity;
+  const where = options.excludeExpired ? excludeExpired(matching) : matching;
   return options.includeHidden ? em.findOne(Transaction, where, { filters: { [HIDDEN_FILTER]: false } }) : em.findOne(Transaction, where);
 }
 
@@ -118,6 +124,8 @@ interface ManualDedupInput {
   amount: number;
   nordigenInternalTransactionId?: null | string;
   transactionDate: Date;
+  /** Gives a typed amount its sign, which the clients leave to the type. */
+  transactionTypeId?: number;
 }
 
 function isDedupEnabled(): boolean {
@@ -130,17 +138,24 @@ function isDedupEnabled(): boolean {
  * identity branch matched. Manual entries carry no provider id, so the only identity is
  * the date+amount fingerprint — which legitimately collides (two identical coffees the same day).
  * The caller still creates the transaction and only *hints* at a possible duplicate; we never block.
+ * Looks for the amount signed by its type first, the id of a file's row, then as it was sent, the
+ * id of an entry typed by hand; never a row going the other way.
  * Returns null (without querying) when the dedup flag is disabled.
  */
 export async function findManualDuplicate(em: FindOneCapableEm, input: ManualDedupInput): Promise<ExistingTransactionMatch | null> {
   if (!isDedupEnabled()) return null;
 
-  const internalTransactionId = generateInternalTransactionId(input.transactionDate, input.amount);
-  return findExistingTransactionWithProvenance(em, {
-    accountKey: input.accountKey,
-    internalTransactionId,
-    nordigenInternalTransactionId: input.nordigenInternalTransactionId,
-  }, { excludeExpired: true });
+  const type = input.transactionTypeId === undefined ? null : await em.findOne(TransactionType, { transactionTypeKey: input.transactionTypeId });
+  const signed = type ? signTransactionAmount(input.amount, type.name) : input.amount;
+  for (const amount of signed === input.amount ? [signed] : [signed, input.amount]) {
+    const match = await findExistingTransactionWithProvenance(em, {
+      accountKey: input.accountKey,
+      internalTransactionId: generateInternalTransactionId(input.transactionDate, amount),
+      nordigenInternalTransactionId: input.nordigenInternalTransactionId,
+    }, { excludeExpired: true, sameDirectionAs: type ? signed : undefined });
+    if (match) return match;
+  }
+  return null;
 }
 
 /**

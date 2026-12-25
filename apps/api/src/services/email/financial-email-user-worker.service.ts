@@ -4,9 +4,12 @@ import Big from 'big.js';
 import { DI } from '@app/database/di';
 import { TENANT_FILTER, type TenantContext, withTenantContext } from '@app/database/filters/tenant-filter';
 import { BUDGET_EMAIL_MAX_AGE_SECONDS, MONTHLY_STORY_EMAIL_MAX_AGE_SECONDS, WEEKLY_EMAIL_MAX_AGE_SECONDS } from '@app/jobs/financial-emails.queue';
+import { Account } from '@entity/Account';
 import { Appuser, type SupportedLanguages } from '@entity/Appuser';
+import { Loan } from '@entity/Loan';
+import { Portfolio } from '@entity/Portfolio';
 import { isAiHidden } from '@service/ai/ai-availability';
-import { type InstantRange, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
+import { type InstantRange, LISBON_TIME_ZONE, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts } from '@service/budget/aggregation-types';
 import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
 import { NARRATIVE_LANGUAGES, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
@@ -18,8 +21,13 @@ import { EmailNotificationPreferenceService } from '@service/email/email-notific
 import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
-import { NetWorthService } from '@service/net-worth/net-worth.service';
+import { loadLoanBalances } from '@service/loan/loan-balance';
+import { valueOn } from '@service/manual-asset/manual-asset-valuation';
+import { loadVisibleManualAssets, toValuedAsset } from '@service/manual-asset/manual-asset.service';
+import { loanCountsOn, NetWorthService } from '@service/net-worth/net-worth.service';
+import { portfolioCountedInAccount } from '@service/portfolio/portfolio-account-link';
 import type { BudgetPushNotifier } from '@service/push/budget-push';
+import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { copyLocale, INTL_LOCALE } from '@utils/account-language';
 
 type FinancialEmailStream = 'budget' | 'monthlyStory' | 'weekly';
@@ -140,13 +148,13 @@ export class FinancialEmailUserWorkerService {
         const appuser = await em.findOneOrFail(Appuser, { appuserKey: input.appuserKey });
         // Every figure comes from the household the story is about. Net worth is read from the
         // person's membership, so it is shown only when that is the story's household too.
-        const netWorthInput = tenantKeys.length === 1 && tenantKeys[0] === combined.tenantKey ? await monthlyNetWorth(appuser, viewer) : null;
+        const netWorthInput = tenantKeys.length === 1 && tenantKeys[0] === combined.tenantKey ? await monthlyNetWorth(appuser, viewer, combined.period) : null;
         const recurringChanges = await computeMonthlyRecurringChanges(em, combined.tenantKey, input.appuserKey, combined.period.monthRange);
         const factsWithRecurring: MonthlyStoryFacts = { ...combined.facts, recurringChanges };
         const monthLabel = monthLabelFor(combined.period, fresh.language);
         const narrativeLanguage: NarrativeLanguage = copyLocale(fresh.language, NARRATIVE_LANGUAGES);
         const narrative = await this.narrative.generate(factsWithRecurring, netWorthInput, monthLabel, narrativeLanguage, fresh.currencyCode, { allowModel: !isAiHidden(appuser) });
-        return this.rendering.renderMonthlyStory({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, facts: factsWithRecurring, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel, narrativeSentences: narrative.sentences, netWorth: netWorthInput ? { subject: netWorthInput.subject, tone: Number(netWorthInput.subject) >= Number(netWorthInput.baseline) ? 'positive' : 'negative' } : null, recipient: fresh.emailAddress });
+        return this.rendering.renderMonthlyStory({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, facts: factsWithRecurring, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel, narrativeSentences: narrative.sentences, netWorth: netWorthInput ? { subject: netWorthInput.subject, tone: netWorthTone(netWorthInput) } : null, recipient: fresh.emailAddress });
       });
 
       const delivered = await this.orchestration.deliverMonthlyStory({
@@ -258,19 +266,81 @@ function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
 }
 
 /**
- * Net worth now and at the end of the month before, for the story's net-worth line, as `viewer`
- * sees it. `NetWorthService` leaves account privacy to the tenant filter on `DI.em`, so it must run
- * inside `withTenantContext` for that viewer; anywhere else it would count every member's private
- * accounts, and this refuses rather than do that.
+ * Net worth at the close of the story's month and of the month before it, for the story's net-worth
+ * line, as `viewer` sees it: both by date, so a late send or a retry tells the same, and none when
+ * either close is only partly known. The baseline is null, and no change told, when the two closes do
+ * not count the same things ({@link countedDiffers}). `NetWorthService` leaves account privacy to the tenant filter
+ * on `DI.em`, so it must run inside `withTenantContext` for that viewer; anywhere else it would
+ * count every member's private accounts, and this refuses rather than do that.
  */
-async function monthlyNetWorth(appuser: Appuser, viewer: TenantContext): Promise<NetWorthDriverInput | null> {
+async function monthlyNetWorth(appuser: Appuser, viewer: TenantContext, month: { month: number; year: number }): Promise<NetWorthDriverInput | null> {
   // Unset until `setTenantContext` runs, whatever MikroORM's return type says.
   const armed = DI.em.getFilterParams(TENANT_FILTER) as Partial<TenantContext> | undefined;
   if (armed?.appuserKey !== viewer.appuserKey || armed.tenantKey !== viewer.tenantKey) throw new Error('monthly_story_net_worth_unscoped');
-  const netWorthService = new NetWorthService();
-  const [netWorth, netWorthHistory] = await Promise.all([netWorthService.getNetWorth(appuser), netWorthService.getNetWorthHistory(appuser, { months: 2 })]);
-  const previousPoint = netWorthHistory.points.filter((point) => point.isComplete && point.totalNetWorth != null).at(-2);
-  return previousPoint?.totalNetWorth != null ? { baseline: String(previousPoint.totalNetWorth), subject: String(netWorth.totalNetWorth) } : null;
+  // Noon of each month's last day, the same day in Lisbon, whose calendar the story keeps.
+  const close = new Date(Date.UTC(month.year, month.month, 0, 12));
+  const closeBefore = new Date(Date.UTC(month.year, month.month - 1, 0, 12));
+  const { points } = await new NetWorthService().getNetWorthHistory(appuser, { months: 2, timeZone: LISBON_TIME_ZONE, toDate: close });
+  const [baseline, subject] = [closeBefore, close].map((day) => {
+    const point = points.find((candidate) => candidate.date === day.toISOString().slice(0, 10));
+    return point?.isComplete ? point.totalNetWorth : null;
+  });
+  if (baseline == null || subject == null) return null;
+  return { baseline: await countedDiffers(appuser, viewer, closeBefore, close) ? null : String(baseline), subject: String(subject) };
+}
+
+/**
+ * Whether something is worth something at one of the closes and not counted at the other, so that its
+ * whole worth would read as a gain or a loss. It goes by the days the history counts each thing on,
+ * not by when a row was typed: a home counted at both closes and valued again in between did change.
+ * Something bought or borrowed in the month counts as new too, since nothing recorded tells it from
+ * something the person already had. Read as `monthlyNetWorth` reads, under its viewer's tenant filter.
+ */
+async function countedDiffers(appuser: Appuser, viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
+  return await addedAccountOrPortfolio(viewer.tenantKey, closeBefore, close)
+    || await manualAssetCountedOnce(viewer, closeBefore, close)
+    || await loanCountedOnce(appuser, viewer.tenantKey, closeBefore, close);
+}
+
+/** Whether an asset has a value at one close (none before its first valuation, nor once archived) and none at the other. */
+async function manualAssetCountedOnce(viewer: TenantContext, closeBefore: Date, close: Date): Promise<boolean> {
+  return (await loadVisibleManualAssets(DI.em, viewer)).some((loaded) => {
+    const asset = toValuedAsset(loaded);
+    const [before, after] = [valueOn(asset, closeBefore), valueOn(asset, close)];
+    return (before == null) !== (after == null) && (before ?? after) !== 0;
+  });
+}
+
+/** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
+async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
+  const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
+  const balances = await loadLoanBalances(DI.em, loans);
+  return loans.some((loan) => loanCountsOn(loan, closeBefore, balances) !== loanCountsOn(loan, close, balances)
+    && balances.outstandingPrincipal(loan, close) !== 0);
+}
+
+/**
+ * Whether an account or portfolio that counts at `close` was added after `closeBefore`. The history
+ * counts one only from the day it was added, so what it already held would read as a gain. Removing
+ * one needs no such care: it then counts at neither close.
+ */
+async function addedAccountOrPortfolio(tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
+  const [accounts, portfolios] = await Promise.all([
+    DI.em.find(Account, { deletedAt: undefined, tenantKey: { tenantKey } }),
+    DI.em.find(Portfolio, { deletedAt: undefined, tenantKey: { tenantKey } }),
+  ]);
+  const [dayBefore, day] = [closeBefore, close].map((date) => date.toISOString().slice(0, 10)) as [string, string];
+  const addedBetween = (addedOn: string) => addedOn > dayBefore && addedOn <= day;
+  // Each by the day the history counts it from.
+  const accountDay = (account: Account) => transactionCalendarDay(account.createdAt, LISBON_TIME_ZONE);
+  if (accounts.some((account) => addedBetween(accountDay(account)))) return true;
+  const counted = new Set(accounts.filter((account) => accountDay(account) <= day).map((account) => account.accountKey));
+  return portfolios.some((portfolio) => addedBetween(portfolio.createdAt.toISOString().slice(0, 10)) && portfolioCountedInAccount(portfolio, counted) == null);
+}
+
+function netWorthTone({ baseline, subject }: NetWorthDriverInput): 'negative' | 'neutral' | 'positive' {
+  if (baseline == null) return 'neutral';
+  return Number(subject) >= Number(baseline) ? 'positive' : 'negative';
 }
 
 /**

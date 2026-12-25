@@ -401,6 +401,15 @@ describe('split transactions', () => {
       expect([account.balance, stored.balance]).toEqual([950, 950]);
     });
 
+    it('rescales the lines when the amount is sent without the expense\'s sign', async () => {
+      const { charge, groceries, homeware, owner } = await households();
+      await putSplits(owner.appuser, charge.transactionKey, [{ amount: -60, categoryId: groceries.categoryKey }, { amount: -40, categoryId: homeware.categoryKey }]);
+
+      await accounts.as(owner.appuser).patch(`/v1/account/transaction/${charge.transactionKey}`).send({ updatedAmount: '50' });
+
+      expect((await rowOf(owner.appuser, charge.transactionKey))?.splits.map((line) => line.amount)).toEqual([-30, -20]);
+    });
+
     it('rounds a rescaled line to cents, the largest line taking the remainder', async () => {
       const { charge, groceries, homeware, owner } = await households();
       await putSplits(owner.appuser, charge.transactionKey, [{ amount: -33.33, categoryId: groceries.categoryKey }, { amount: -66.67, categoryId: homeware.categoryKey }]);

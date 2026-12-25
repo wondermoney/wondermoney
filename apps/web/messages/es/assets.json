@@ -1,8 +1,7 @@
 {
   "assets": {
     "page": {
-      "title": "Bienes",
-      "description": "Viviendas, vehículos y otras cosas tuyas a las que ningún banco ni mercado pone precio. Tú dices cuánto valen."
+      "title": "Bienes"
     },
     "actions": {
       "add": "Añadir bien",

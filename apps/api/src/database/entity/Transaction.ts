@@ -44,6 +44,22 @@ export enum FxStatus {
   PROVISIONAL = 'provisional',
 }
 
+/**
+ * Where a row's amount in its account's currency came from. `fxStatus` can't say: it also covers the
+ * conversion into the owner's currency, which may be an estimate where this amount is not.
+ *
+ * - `stated`: the person, the file or the bank gave it. No rate changes it.
+ * - `exact`: worked out from the purchase's own currency, at a rate for its day.
+ * - `estimated`: worked out at a rate too old for its day; a better one works it out again.
+ *
+ * Null on rows written before the column existed, and on rows with no amount in that currency.
+ */
+export enum SettlementBasis {
+  ESTIMATED = 'estimated',
+  EXACT = 'exact',
+  STATED = 'stated',
+}
+
 @Check({ expression: `num_nonnulls("transfer_destination_account_key", "transfer_destination_portfolio_key", "transfer_destination_goal_key") <= 1`, name: 'transaction_transfer_destination_single_check' })
 @Check({ expression: `not ("attributed_to_shared" and "attributed_appuser_key" is not null)`, name: 'transaction_attribution_single_check' })
 @Entity()
@@ -190,6 +206,10 @@ export class Transaction extends Base {
    */
   @Property({ columnType: 'numeric(18,4)', nullable: true })
   settlementAmount?: number;
+
+  /** Where `settlementAmount` came from; see {@link SettlementBasis}. */
+  @Enum({ items: () => SettlementBasis, nullable: true })
+  settlementBasis?: null | SettlementBasis;
 
   @ManyToOne({ cascade: [], entity: () => Currency, fieldName: 'settlement_currency_key', nullable: true })
   settlementCurrencyKey?: Rel<Currency>;

@@ -163,6 +163,9 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
     next(new NotFoundError('Tenant not found')); return;
   }
 
+  // An income is kept with its currency's decimals; the request's user holds only the currency's key.
+  await DI.em.populate(user, ['currencyKey']);
+
   // Create Budget
   const budget = new Budget();
   budget.appuserKey = user;

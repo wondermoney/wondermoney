@@ -72,6 +72,8 @@ type Props = {
    * final. Always pair it with a written note; a marker alone is not a cue.
    */
   provisionalKey?: string;
+  /** Off for one series that the page already names. */
+  showLegend?: boolean;
 };
 
 type ProvisionalDotProps = {
@@ -137,6 +139,7 @@ export function ComposedAreaBarChartBase({
   isAnimationActive = true,
   connectNulls = false,
   provisionalKey,
+  showLegend = true,
 }: Props) {
   // A value axis with no formatter of its own is assumed to be money while
   // privacy mode is on: the chart keeps its shape, the ticks lose their figures.
@@ -200,7 +203,9 @@ export function ComposedAreaBarChartBase({
             />
           }
         />
-        <ChartLegend content={<ChartLegendContent />} />
+        {showLegend ? (
+          <ChartLegend content={<ChartLegendContent />} />
+        ) : null}
         {areaKeys.map((key) => (
           <Area
             key={key}

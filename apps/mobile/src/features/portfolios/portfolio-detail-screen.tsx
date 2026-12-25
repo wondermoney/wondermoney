@@ -12,25 +12,16 @@ import { IconButton } from '@/components/ui/icon-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { ObjectHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
-import { Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import type { PortfolioDividendIncomeViewModel } from './portfolio-activity-view-model'
-import { PortfolioBenchmarkChart, PortfolioPerformanceChart, type PortfolioPerformanceChartProps } from './portfolio-performance-chart'
+import { PortfolioBenchmarkChart, PortfolioPerformanceChart, type PortfolioPerformanceState } from './portfolio-performance-chart'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
-import {
-  DividendIncomeBody,
-  hasDividendIncome,
-  HoldingsList,
-  PortfolioAllocationSection,
-  PortfolioQuickStatsSection,
-  PortfolioSummaryStats,
-  PortfolioTopMoversSection,
-} from './portfolio-sections'
-import type { PortfolioAllocationDto, PortfolioTopMoversDto } from './portfolios-contract'
+import { DividendIncomeSection, hasDividendIncome, PortfolioLead, PortfolioPositionsSection, PortfolioReturnsSection } from './portfolio-sections'
+import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioPerformancePeriod } from './portfolios-contract'
 import type { PortfolioDetailViewModel } from './portfolios-view-model'
 import type { PortfolioResourceState } from './use-portfolio-resource'
 
@@ -50,10 +41,10 @@ export type PortfolioDetailViewState =
 
 export type PortfolioDetailScreenProps = {
   state: PortfolioDetailViewState
-  performance: Omit<PortfolioPerformanceChartProps, 'palette'>
+  /** The value over the period, and the period every figure of the page covers. */
+  performance: Readonly<{ state: PortfolioPerformanceState; period: PortfolioPerformancePeriod; onSelectPeriod: (period: PortfolioPerformancePeriod) => void }>
   dividendIncome?: PortfolioDividendIncomeSectionState
   allocation?: PortfolioResourceState<PortfolioAllocationDto>
-  topMovers?: PortfolioResourceState<PortfolioTopMoversDto>
   onBack: () => void
   onOpenActivity: () => void
   onOpenSettings?: () => void
@@ -65,18 +56,18 @@ export type PortfolioDetailScreenProps = {
 }
 
 /**
- * Web's portfolio page (`[portfolioId]/portfolio-client.tsx`), laid out for a phone: "←
- * Portfolio", then the portfolio's mark and name with a ⋮ (Portfolio settings, Import
- * transactions), the total value as the headline figure and the other summary figures in a
- * two-column grid. Holdings follow straight away, then Performance, Allocation, Top Movers,
- * Quick Stats and Dividend Income (when there is any), and the activity list as a row at the
- * end. Adding a transaction is the floating "+".
+ * Web's portfolio page (`[portfolioId]/portfolio-client.tsx`), laid out for a phone: the
+ * portfolio's mark and name with the period and a ⋮ (Portfolio settings, Import transactions),
+ * then the same lead, Holdings, benchmark, Return and Dividends as the overview, for this
+ * portfolio alone, and its activity as a row at the end. Adding a transaction is the floating "+".
  */
-export function PortfolioDetailScreen({ state, performance, dividendIncome = { status: 'idle' }, allocation, topMovers, onBack, onOpenActivity, onOpenSettings = () => undefined, onOpenImport = () => undefined, onOpenAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout }: PortfolioDetailScreenProps) {
+export function PortfolioDetailScreen({ state, performance, dividendIncome = { status: 'idle' }, allocation, onBack, onOpenActivity, onOpenSettings = () => undefined, onOpenImport = () => undefined, onOpenAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout }: PortfolioDetailScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [menuOpen, setMenuOpen] = useState(false)
+  const [periodOpen, setPeriodOpen] = useState(false)
+  const periodLabel = t(`portfolios.periods.${performance.period}`)
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <PortfolioLoading label={t('portfolioDetail.loading')} palette={palette} onBack={onBack} backLabel={t('portfolioDetail.back')} />
   if (state.status === 'error' || state.status === 'not-found' || state.status === 'invalid-id' || state.status === 'invalid-response') {
@@ -98,9 +89,14 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
               title={data.name}
               descriptor={data.description ?? undefined}
               leading={<EntityMark {...portfolioMark()} />}
-              action={<IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-vertical" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" />}
+              action={(
+                <View style={styles.headerActions}>
+                  {noHoldings ? null : <IconButton accessibilityLabel={`${t('portfolios.period')}, ${periodLabel}`} icon="calendar" onPress={() => setPeriodOpen(true)} testID="portfolio-period" />}
+                  <IconButton accessibilityLabel={t('portfolioSections.more')} icon="more-vertical" onPress={() => setMenuOpen(true)} testID="portfolio-detail-more" />
+                </View>
+              )}
             />
-            {noHoldings ? null : <PortfolioSummaryStats figures={data} locale={locale} />}
+            {noHoldings ? null : <PortfolioLead chart={<PortfolioPerformanceChart currency={data.currency} palette={palette} state={performance.state} />} figures={data} locale={locale} />}
           </View>
           {state.status === 'refresh-error' ? (
             <View style={[styles.banner, { borderColor: palette.border, backgroundColor: palette.muted }]}>
@@ -118,20 +114,10 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
             </View>
           ) : (
             <>
-              {/* The holdings come first, straight under the figures. */}
-              <Section title={t('portfolioSections.holdings')} variant="open">
-                <HoldingsList holdings={data.holdings} locale={locale} onOpen={(holding) => onOpenHolding(holding.id)} />
-              </Section>
-              <PortfolioPerformanceChart {...performance} currency={data.currency} palette={palette} />
+              <PortfolioPositionsSection allocation={allocation} holdings={{ status: 'loaded', data: data.holdings }} locale={locale} onOpen={(holding) => onOpenHolding(holding.id)} />
               <PortfolioBenchmarkChart state={performance.state} palette={palette} />
-              {allocation ? <PortfolioAllocationSection locale={locale} state={allocation} title={t('portfolioSections.allocation')} /> : null}
-              {topMovers ? <PortfolioTopMoversSection currency={data.currency} locale={locale} state={topMovers} /> : null}
-              <PortfolioQuickStatsSection bestPerformer={data.bestPerformer} biggestPosition={data.biggestPosition} holdingsCount={data.holdingsCount} locale={locale} worstPerformer={data.worstPerformer} />
-              {dividendIncome.status === 'loaded' && hasDividendIncome(dividendIncome.data) ? (
-                <Section title={t('portfolioSections.dividendIncome')} variant="open">
-                  <DividendIncomeBody data={dividendIncome.data} locale={locale} />
-                </Section>
-              ) : null}
+              <PortfolioReturnsSection figures={data} locale={locale} periodLabel={periodLabel} />
+              {dividendIncome.status === 'loaded' && hasDividendIncome(dividendIncome.data) ? <DividendIncomeSection data={dividendIncome.data} holdings={data.holdings} locale={locale} /> : null}
             </>
           )}
 
@@ -141,6 +127,14 @@ export function PortfolioDetailScreen({ state, performance, dividendIncome = { s
           </List>
         </View>
       </ScrollView>
+      <OptionSheet
+        onClose={() => setPeriodOpen(false)}
+        onSelect={performance.onSelectPeriod}
+        options={PORTFOLIO_PERFORMANCE_PERIODS.map((value) => ({ value, label: t(`portfolios.periods.${value}`) }))}
+        title={t('portfolios.period')}
+        value={performance.period}
+        visible={periodOpen}
+      />
       {/* Settings and import sit behind the title row's overflow; adding is the floating "+". */}
       <OptionSheet
         mode="menu"
@@ -166,6 +160,7 @@ const styles = StyleSheet.create({
   // Space, not rules, between the sections: 40pt and a 20/600 heading.
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
   header: { gap: themeTokens.spacing[6] },
+  headerActions: { flexDirection: 'row', alignItems: 'center', marginRight: -11 },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3], alignItems: 'flex-start' },
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: themeTokens.radius.lg, paddingVertical: themeTokens.spacing[12], paddingHorizontal: themeTokens.spacing[6], alignItems: 'center', gap: themeTokens.spacing[4] },
   centeredText: { textAlign: 'center' },

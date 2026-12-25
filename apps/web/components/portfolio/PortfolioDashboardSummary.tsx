@@ -2,25 +2,18 @@
 
 import { CalendarX2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import React from "react";
+import type { ReactNode } from "react";
 
+import { Amount } from "@/components/ui/Amount";
 import { DataProvenance } from "@/components/ui/DataProvenance";
-import Stats, { type StatsItem } from "@/components/ui/Stats";
+import { LeadFigure, LeadStat, PageLead } from "@/components/ui/PageLead";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import type { DashboardSummary } from "@/lib/api/portfolio/usePortfolioDashboard";
+import { cn } from "@/lib/utils";
+import { getDeltaClassName } from "@/lib/utils/formatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 import { FeeConversionNotice } from "./FeeConversionNotice";
-
-interface PortfolioDashboardSummaryProps {
-  summary: DashboardSummary;
-  isAggregate?: boolean;
-}
-
-function changeTypeOf(value: number | null | undefined) {
-  if (value == null || value === 0) return null;
-  return value > 0 ? "increase" : "decrease";
-}
 
 /**
  * Days in the period with no snapshot had the day before's value carried
@@ -40,16 +33,47 @@ function MissingSnapshotsNote({ count }: { count: number }) {
   );
 }
 
-const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
+/** A gain in its own part of the lead: its amount, or a dash and why there is none. */
+function Gain({
+  value,
+  currency,
+  unknown,
+  reason,
+}: {
+  value: number;
+  currency: string;
+  unknown: boolean;
+  reason?: string;
+}) {
+  if (!unknown) return <Amount value={value} currency={currency} signed />;
+  return reason ? (
+    <span className="text-muted-foreground font-sans text-sm">{reason}</span>
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  );
+}
+
+/**
+ * What the investments are worth and what they have made since they were
+ * bought, with the value over the period beside it. One portfolio's, or every
+ * portfolio's together.
+ */
+export default function PortfolioDashboardSummary({
   summary,
   isAggregate = false,
-}) => {
+  chart,
+}: {
+  summary: DashboardSummary;
+  isAggregate?: boolean;
+  chart?: ReactNode;
+}) {
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
+  const currency = summary.currency || "USD";
 
-  // A holding with no current price leaves today's value short, so a gain or
-  // a return measured from it would be made up: they read as unknown, saying
-  // why. A trade no rate converts leaves the gains short in the same way.
+  // A holding with no current price leaves today's value short, so a gain
+  // measured from it would be made up: it reads as unknown, saying why. A
+  // trade no rate converts leaves the gains short in the same way.
   const missingPrice = summary.isComplete === false;
   const missingRate = summary.completeness?.isComplete === false;
   const gainsUnknown = missingPrice || missingRate;
@@ -62,166 +86,83 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     missingPrice ||
     summary.unrealizedCompleteness?.isComplete === false ||
     (summary.unrealizedCompleteness === undefined && missingRate);
-  const noCurrentPrice = t("portfolio-no-current-price");
-  const unknownGain = missingPrice ? noCurrentPrice : undefined;
-
-  const gainLossChangeType = gainsUnknown
-    ? null
-    : changeTypeOf(summary.totalGainLoss);
-
-  const isPeriodReturnUnavailable = summary.periodReturn == null;
-  const hasHoldings = summary.assetCount > 0;
-
-  const periodReturnUnavailableValueLabel = isPeriodReturnUnavailable
-    ? missingPrice
-      ? noCurrentPrice
-      : hasHoldings
-        ? t("portfolio-metric-unavailable")
-        : t("no-holdings")
-    : undefined;
-
-  const periodReturnHelperText =
-    isPeriodReturnUnavailable && !missingPrice
-      ? hasHoldings
-        ? t("period-return-unavailable")
-        : t("portfolio-empty-state-description")
-      : undefined;
-
-  const periodReturnChangeType = isPeriodReturnUnavailable
-    ? null
-    : (summary.periodReturn as number) === 0
-      ? null
-      : (summary.periodReturn as number) > 0
-        ? "increase"
-        : "decrease";
-
-  const percentFormat = {
-    style: "percent",
-    maximumFractionDigits: 2,
-    signDisplay: "always",
-  } as const;
-
-  const periodReturns = summary.periodReturns;
-  const missingSnapshotCount = periodReturns?.missingSnapshotDates.length ?? 0;
-
-  // Null means the period has too little to measure; it reads like an
-  // unavailable period return, with the one-line definition kept underneath.
-  const returnStat = (
-    name: string,
-    value: number | null,
-    description: string,
-  ): StatsItem => ({
-    name,
-    value: value == null ? null : value / 100,
-    unavailableValueLabel:
-      value == null
-        ? missingPrice
-          ? noCurrentPrice
-          : hasHoldings
-            ? t("portfolio-metric-unavailable")
-            : t("no-holdings")
-        : undefined,
-    formatOptions: percentFormat,
-    changeType: changeTypeOf(value),
-    changePositiveDirection: "up",
-    helperText: description,
-  });
-
-  const unrealizedGainsChangeType = unrealizedUnknown
-    ? null
-    : changeTypeOf(summary.unrealizedGains);
-
-  const realizedGainsChangeType = realizedUnknown
-    ? null
-    : changeTypeOf(summary.realizedGains);
-
-  const stats: StatsItem[] = [
-    {
-      name: t("total-value"),
-      value: summary.totalValue,
-      formatOptions: {
-        style: "currency",
-        currency: summary.currency || "USD",
-      },
-      changeValue: isAggregate
-        ? t("portfolio-count", { count: summary.portfolioCount ?? 0 })
-        : summary.currency,
-    },
-    {
-      name: t("total-gain-loss"),
-      value: gainsUnknown ? null : summary.totalGainLoss,
-      unavailableValueLabel: unknownGain,
-      formatOptions: {
-        style: "currency",
-        currency: summary.currency || "USD",
-        signDisplay: "always",
-      },
-      changeType: gainLossChangeType,
-      changeValue: gainsUnknown
-        ? undefined
-        : formatPercentage(summary.totalGainLossPercent / 100),
-      changePositiveDirection: "up",
-    },
-    {
-      name: t("unrealized-gains"),
-      value: unrealizedUnknown ? null : summary.unrealizedGains,
-      unavailableValueLabel: unknownGain,
-      formatOptions: {
-        style: "currency",
-        currency: summary.currency || "USD",
-        signDisplay: "always",
-      },
-      changeType: unrealizedGainsChangeType,
-      changePositiveDirection: "up",
-    },
-    {
-      name: t("realized-gains"),
-      value: realizedUnknown ? null : summary.realizedGains,
-      formatOptions: {
-        style: "currency",
-        currency: summary.currency || "USD",
-        signDisplay: "always",
-      },
-      changeType: realizedGainsChangeType,
-      changePositiveDirection: "up",
-      notice: summary.feeConversionIncompleteAssetKeys?.length ? (
-        <FeeConversionNotice scope="gains" />
-      ) : undefined,
-    },
-    // The period's figures share the second row: the simple change net of
-    // contributions, then the two that weigh cash flows differently.
-    {
-      name: `${summary.periodLabel} ${t("return")}`,
-      value: isPeriodReturnUnavailable
-        ? null
-        : (summary.periodReturn as number) / 100,
-      unavailableValueLabel: periodReturnUnavailableValueLabel,
-      formatOptions: percentFormat,
-      changeType: periodReturnChangeType,
-      changePositiveDirection: "up",
-      helperText: periodReturnHelperText,
-    },
-    ...(periodReturns
-      ? [
-          returnStat(
-            t("time-weighted-return"),
-            periodReturns.timeWeighted,
-            t("time-weighted-return-description"),
-          ),
-          returnStat(
-            periodReturns.moneyWeightedAnnualized
-              ? t("money-weighted-return-annualized")
-              : t("money-weighted-return"),
-            periodReturns.moneyWeighted,
-            t("money-weighted-return-description"),
-          ),
-        ]
-      : []),
-  ];
+  const reason = missingPrice ? t("portfolio-no-current-price") : undefined;
+  const missingSnapshotCount =
+    summary.periodReturns?.missingSnapshotDates.length ?? 0;
 
   return (
-    <div className="flex flex-col gap-2">
-      <Stats stats={stats} columns={4} mobilePrimaryCount={2} />
+    <PageLead
+      figure={<LeadFigure value={summary.totalValue} currency={currency} />}
+      aside={chart}
+      stats={
+        <>
+          <LeadStat label={t("portfolio-overview.unrealized")}>
+            <Gain
+              value={summary.unrealizedGains}
+              currency={currency}
+              unknown={unrealizedUnknown}
+              reason={reason}
+            />
+          </LeadStat>
+          <LeadStat label={t("portfolio-overview.realized")}>
+            <Gain
+              value={summary.realizedGains}
+              currency={currency}
+              unknown={realizedUnknown}
+            />
+          </LeadStat>
+        </>
+      }
+    >
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {isAggregate ? (
+          <span>
+            {t("portfolio-overview.count", {
+              count: summary.portfolioCount ?? 0,
+            })}
+          </span>
+        ) : null}
+        <DataProvenance
+          className="text-sm"
+          updatedAt={summary.lastUpdated}
+          label={(time) => t("provenance-portfolio-updated", { time })}
+        />
+      </div>
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        {gainsUnknown ? (
+          <span className="text-muted-foreground text-sm">
+            {t("portfolio-overview.gain-unknown")}
+          </span>
+        ) : (
+          <>
+            <Amount
+              value={summary.totalGainLoss}
+              currency={currency}
+              tone="delta"
+              signed
+              className="font-mono text-base"
+            />
+            <span
+              className={cn(
+                "font-mono text-base",
+                getDeltaClassName(summary.totalGainLossPercent),
+              )}
+            >
+              {formatPercentage(summary.totalGainLossPercent / 100, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+                signDisplay: "exceptZero",
+              })}
+            </span>
+            <span className="text-muted-foreground text-sm">
+              {t("portfolio-overview.since-invested")}
+            </span>
+          </>
+        )}
+      </p>
+      {summary.feeConversionIncompleteAssetKeys?.length ? (
+        <FeeConversionNotice scope="gains" />
+      ) : null}
       <UnconvertedAmountsNotice
         completeness={summary.completeness}
         className="text-xs leading-5"
@@ -229,22 +170,6 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
       {missingSnapshotCount > 0 ? (
         <MissingSnapshotsNote count={missingSnapshotCount} />
       ) : null}
-    </div>
+    </PageLead>
   );
-};
-
-export default PortfolioDashboardSummary;
-
-export function PortfolioFreshness({
-  summary,
-}: {
-  summary?: DashboardSummary;
-}) {
-  const t = useTranslations();
-  return summary ? (
-    <DataProvenance
-      updatedAt={summary.lastUpdated}
-      label={(time) => t("provenance-portfolio-updated", { time })}
-    />
-  ) : null;
 }

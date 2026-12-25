@@ -66,6 +66,7 @@ describe('why a row was refused', () => {
     ['a sale of more than is held', new BadRequestError('Sell quantity exceeds available holdings for this portfolio'), 'exceeds_holdings'],
     ['an unknown currency', new Error('Currency not found: PRIVATE'), 'invalid_currency'],
     ['a stored sentence', 'Unreadable amount', 'invalid_amount'],
+    ['a trade on a day still to come', 'Date cannot be in the future', 'invalid_date'],
     ['a stored field error', 'settlementCurrency: Too small', 'invalid_currency'],
     ['a stored sentence of another field', 'privateField: secret', 'unknown'],
     ['a missing asset, before other missing values', 'Missing financial asset', 'missing_asset'],

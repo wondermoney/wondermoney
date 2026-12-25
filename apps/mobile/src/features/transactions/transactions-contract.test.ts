@@ -48,6 +48,16 @@ describe('transactions endpoint contracts', () => {
     expect(result.transactions[1]?.transactionKey).toBe(-42)
   })
 
+  it('reads the repayment of a loan that belongs to another member, and one from an older API', () => {
+    const loanRepayment = { loanKey: 2, loanKeys: [2], loanName: 'Loan repayment', principalAmount: 40, interestAmount: 2, feeAmount: 1, spendingAmount: 3 }
+    const [hidden, older] = aggregateTransactionsResponseSchema.parse({ transactions: [
+      { ...transactionFixture, loanRepayment: { ...loanRepayment, loanNameHidden: true } },
+      { ...transactionFixture, loanRepayment },
+    ] }).transactions
+    expect(hidden?.loanRepayment).toMatchObject({ interestAmount: 2, loanNameHidden: true })
+    expect(older?.loanRepayment?.loanNameHidden).toBeUndefined()
+  })
+
   it('reads the merchant with its logo fields, and an older server that sends only its name', () => {
     const merchant = { transactionMerchantKey: 12, name: 'Starbucks', website: 'https://starbucks.example', logoUrl: null, resolvedLogoUrl: 'https://api.example.test/v1/account/transaction-merchants/12/logo' }
     const [current, older, malformed, none] = aggregateTransactionsResponseSchema.parse({ transactions: [

@@ -2,28 +2,25 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
+import { EntityMark } from '@/components/ui/entity-mark'
+import { List, ListRow } from '@/components/ui/list-row'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
-import { themeTokens, type Palette } from '@/theme/tokens'
-import { usePalette } from '@/theme/use-palette'
+import { useMoneyLabel } from '@/lib/formatters/money-display'
+import { themeTokens } from '@/theme/tokens'
 
 import type { CategoryRow } from './insights-view-model'
 
-/** Chart slots 1–5 in order; a sixth series never cycles a colour (DESIGN.md), it goes muted. */
-export const chartSlot = (palette: Palette, index: number) =>
-  [palette.chart1, palette.chart2, palette.chart3, palette.chart4, palette.chart5][index] ?? palette.mutedForeground
-
 /**
- * Web's accounts "Spending by category": each category's name and amount, a
- * thin share bar under it and the percentage at its end, hairlines between.
- * A share is of `total`, the period's whole spending; without it (an older
- * server), of the rows shown.
+ * Spending by category (web's `AccountsCategorySpending`): each category's mark, name, share and
+ * amount. A share is of `total`, the period's whole spending; without it (an older server), of
+ * the rows shown.
  */
 export function CategorySpendingList({ rows, currency, locale, completeness, total: periodTotal }: { rows: readonly CategoryRow[]; currency: string | null; locale: string; completeness?: AmountsCompleteness; total?: number }) {
   const { t } = useTranslation()
-  const palette = usePalette()
+  const moneyLabel = useMoneyLabel()
   const note = <UnconvertedAmountsNote completeness={completeness} testID="category-spending-unconverted" />
   if (rows.length === 0) {
     return (
@@ -36,30 +33,29 @@ export function CategorySpendingList({ rows, currency, locale, completeness, tot
   const total = periodTotal ?? rows.reduce((sum, row) => sum + Math.abs(row.amount), 0)
   return (
     <View>
-      {rows.map((row, index) => {
-        const share = total > 0 ? Math.abs(row.amount) / total : 0
-        const name = translateCategoryName(row.name, t)
-        const percent = formatShare(share, locale)
-        return (
-          <View
-            accessible
-            accessibilityLabel={`${name}, ${percent}`}
-            key={`${row.id}-${index}`}
-            style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: palette.border }, index === 0 && styles.first]}
-          >
-            <View style={styles.line}>
-              <Text numberOfLines={1} style={styles.name} variant="meta">{name}</Text>
-              <Amount currency={row.currency ?? completeness?.currencyCode ?? currency} locale={locale} value={Math.abs(row.amount)} />
-            </View>
-            <View style={styles.line}>
-              <View style={[styles.track, { backgroundColor: palette.muted }]}>
-                <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: chartSlot(palette, index) }]} />
-              </View>
-              <Text align="right" style={styles.percent} tone="muted" variant="amountSmall">{percent}</Text>
-            </View>
-          </View>
-        )
-      })}
+      <List divided>
+        {rows.map((row, index) => {
+          const share = total > 0 ? Math.abs(row.amount) / total : 0
+          const name = translateCategoryName(row.name, t)
+          const percent = formatShare(share, locale)
+          const rowCurrency = row.currency ?? completeness?.currencyCode ?? currency
+          return (
+            <ListRow
+              accessibilityLabel={[name, percent, moneyLabel(Math.abs(row.amount), { locale, currency: rowCurrency })].join(', ')}
+              density="comfortable"
+              figure={(
+                <View style={styles.figures}>
+                  <Text tone="muted" variant="amountSmall">{percent}</Text>
+                  <View style={styles.amount}><Amount currency={rowCurrency} locale={locale} size="amountBase" value={Math.abs(row.amount)} /></View>
+                </View>
+              )}
+              key={`${row.id}-${index}`}
+              leading={<EntityMark {...(row.icon ? { icon: { name: row.icon, bgColor: row.bgColor, textColor: row.textColor } } : { glyph: 'tag' })} />}
+              title={name}
+            />
+          )
+        })}
+      </List>
       {note}
     </View>
   )
@@ -74,12 +70,8 @@ function formatShare(value: number, locale: string) {
 }
 
 const styles = StyleSheet.create({
-  empty: { paddingVertical: themeTokens.spacing[6], textAlign: 'center' },
-  row: { paddingVertical: themeTokens.spacing[3], gap: 6 },
-  first: { paddingTop: 0 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
-  name: { flex: 1 },
-  track: { flex: 1, height: 6, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: themeTokens.radius.pill },
-  percent: { width: 40 },
+  empty: { paddingVertical: themeTokens.spacing[2] },
+  // Wide enough for thousands, so the shares line up.
+  amount: { minWidth: 96, alignItems: 'flex-end' },
+  figures: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[4] },
 })

@@ -261,7 +261,7 @@ export default function AccountTransactionsClient({
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
+            <h1 className="text-foreground text-base font-medium">
               {t("transactions")}
             </h1>
             {accountName && (
@@ -298,7 +298,7 @@ export default function AccountTransactionsClient({
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
+          <h1 className="text-foreground text-base font-medium">
             {t("transactions")}
           </h1>
           {accountName && (

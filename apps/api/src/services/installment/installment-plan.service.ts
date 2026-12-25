@@ -1,4 +1,4 @@
-import { type EntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
+import { type EntityManager, type FilterQuery, LockMode, type RequiredEntityData } from '@mikro-orm/core';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
@@ -15,11 +15,11 @@ import { lockAccounts } from '@service/transaction/transaction-lock';
 import { isExpiredStatusName, isPendingStatusName, isPostedStatusName, onlyPosted } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { addMoney, DISPLAY_SCALE, roundDisplay, sumMoney, toNumber } from '@utils/money';
+import { addMoney, DISPLAY_SCALE, roundDisplay, subtractMoney, sumMoney, toNumber } from '@utils/money';
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
-import { buildInstallmentSchedule, installmentStatus, type InstallmentStatus, rescheduleInstallments, startOfUtcDay } from './installment-schedule';
-import { canSplitInstallments, totalInCents } from './installment-split';
+import { buildInstallmentSchedule, type InstallmentDates, installmentStatus, type InstallmentStatus, rescheduleInstallments, startOfUtcDay } from './installment-schedule';
+import { canSplitInstallments, splitInstallmentAmounts, totalInCents } from './installment-split';
 import { buildInstallmentSuggestions, type InstallmentSuggestion } from './installment-suggestions';
 
 /**
@@ -305,7 +305,7 @@ export async function createInstallmentPlan(em: EntityManager, input: CreateInst
   });
 }
 
-export async function updateInstallmentPlan(em: EntityManager, plan: InstallmentPlan, input: UpdateInstallmentPlanInput, context: InstallmentPlanContext): Promise<void> {
+export async function updateInstallmentPlan(em: EntityManager, plan: InstallmentPlan, input: UpdateInstallmentPlanInput, context: InstallmentPlanContext, today = new Date()): Promise<void> {
   const category = input.categoryKey == null ? null : await findCategoryOrFail(em, input.categoryKey, context.tenantKey);
   const reschedules = input.installmentCount !== undefined || input.purchaseDate !== undefined || input.totalAmount !== undefined;
 
@@ -322,17 +322,13 @@ export async function updateInstallmentPlan(em: EntityManager, plan: Installment
     if (count < plan.installmentCount) {
       await releaseUnfundedLinks(tx, plan, { installmentNumber: { $gt: count } });
     }
-    const posted = (await loadPostedRows(tx, [plan.installmentPlanKey])).get(plan.installmentPlanKey) ?? [];
-    const highestPaid = Math.max(0, ...posted.map((row) => row.installmentNumber));
-    if (count < highestPaid) throw new BadRequestError(`Installment ${highestPaid} is already paid; the plan cannot have fewer installments`);
-    assertSplittable(input.totalAmount ?? toNumber(plan.totalAmount), count);
-
-    plan.installmentCount = count;
-    if (input.purchaseDate !== undefined) plan.purchaseDate = startOfUtcDay(input.purchaseDate);
-    if (input.totalAmount !== undefined) plan.totalAmount = roundCents(input.totalAmount);
-    tx.persist(plan);
-    await tx.flush();
-    await writeSchedule(tx, plan);
+    const totalAmount = input.totalAmount ?? toNumber(plan.totalAmount);
+    assertSplittable(totalAmount, count);
+    await reviseSchedule(tx, plan, {
+      installmentCount: count,
+      purchaseDate: startOfUtcDay(input.purchaseDate ?? plan.purchaseDate),
+      totalAmount: roundCents(totalAmount),
+    }, today);
     await linkPostedInstallments(tx, { planKeys: [plan.installmentPlanKey], tenantKey: context.tenantKey });
   });
 }
@@ -353,19 +349,13 @@ export async function rescheduleOpenInstallments(em: EntityManager, input: { acc
   const planKeys = plans.map((plan) => plan.installmentPlanKey);
   const schedule = await em.find(Installment, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }, { orderBy: { installmentNumber: 'asc' }, refresh: true });
   const posted = await loadPostedRows(em, planKeys);
-  const todayDay = utcDayNumber(input.today);
 
   for (const plan of plans) {
     const paid = new Set((posted.get(plan.installmentPlanKey) ?? []).map((row) => row.installmentNumber));
     const rows = schedule.filter((row) => row.installmentPlanKey.installmentPlanKey === plan.installmentPlanKey);
     const dates = rescheduleInstallments({
       cycle: input.cycle,
-      installments: rows.map((row) => ({
-        dueDate: row.dueDate ?? null,
-        kept: paid.has(row.installmentNumber) || (row.statementDate != null && utcDayNumber(row.statementDate) < todayDay),
-        scheduledDate: row.scheduledDate,
-        statementDate: row.statementDate ?? null,
-      })),
+      installments: rows.map((row) => ({ ...datesOf(row), kept: isSettled(row, paid, input.today) })),
       purchaseDate: plan.purchaseDate,
     });
     for (const [index, row] of rows.entries()) {
@@ -374,6 +364,67 @@ export async function rescheduleOpenInstallments(em: EntityManager, input: { acc
     }
   }
   await em.flush();
+}
+
+function datesOf(row: Installment): InstallmentDates {
+  return { dueDate: row.dueDate ?? null, scheduledDate: row.scheduledDate, statementDate: row.statementDate ?? null };
+}
+
+/**
+ * Give a plan its new count, purchase date and total. An installment that is paid, or whose statement
+ * has closed, keeps its number, dates and amount: only what is left of the total is split among the
+ * others, and only they are dated by the new purchase date. An edit the kept ones leave no room for
+ * is refused, as is a new purchase date when no other installment is left to follow it.
+ */
+async function reviseSchedule(em: EntityManager, plan: InstallmentPlan, to: { installmentCount: number; purchaseDate: Date; totalAmount: number }, today: Date): Promise<void> {
+  const rows = await em.find(Installment, { deletedAt: null, installmentPlanKey: plan }, { orderBy: { installmentNumber: 'asc' }, refresh: true });
+  const paid = new Set((await loadPostedRows(em, [plan.installmentPlanKey])).get(plan.installmentPlanKey)?.map((row) => row.installmentNumber));
+  const kept = rows.filter((row) => isSettled(row, paid, today));
+  const lastKept = kept.at(-1)?.installmentNumber ?? 0;
+  if (to.installmentCount < lastKept) {
+    throw new BadRequestError(`Installment ${lastKept} is already paid or on a closed statement; the plan cannot have fewer installments`);
+  }
+
+  const isMoved = utcDayNumber(to.purchaseDate) !== utcDayNumber(plan.purchaseDate);
+  if (isMoved && kept.length === to.installmentCount) {
+    throw new BadRequestError('Every installment is already paid or on a closed statement; the purchase date cannot change');
+  }
+
+  const amounts = new Map(rows.map((row) => [row.installmentNumber, toNumber(row.amount)]));
+  if (to.installmentCount !== plan.installmentCount || to.totalAmount !== toNumber(plan.totalAmount)) {
+    const keptNumbers = new Set(kept.map((row) => row.installmentNumber));
+    const open = Array.from({ length: to.installmentCount }, (_, index) => index + 1).filter((number) => !keptNumbers.has(number));
+    const keptAmount = sumMoney(kept.map((row) => row.amount));
+    const left = subtractMoney(to.totalAmount, keptAmount);
+    if (open.length === 0 ? left !== 0 : !canSplitInstallments(left, open.length)) {
+      throw new BadRequestError(`The paid installments and those on closed statements already add up to ${keptAmount}, which leaves ${left} of the total for ${open.length} open installments`);
+    }
+    const shares = open.length === 0 ? [] : splitInstallmentAmounts(left, open.length);
+    for (const [index, number] of open.entries()) amounts.set(number, shares[index] ?? 0);
+  }
+
+  // With the purchase where it was, only an installment that is new needs a date.
+  const byNumber = new Map(rows.map((row) => [row.installmentNumber, row]));
+  const planned = Array.from({ length: to.installmentCount }, (_, index) => byNumber.get(index + 1) ?? null);
+  const dates = rescheduleInstallments({
+    cycle: await cycleFor(em, plan.accountKey.accountKey),
+    installments: planned.map((row) => row && { ...datesOf(row), kept: !isMoved || kept.includes(row) }),
+    purchaseDate: to.purchaseDate,
+  });
+
+  em.assign(plan, to);
+  await em.nativeDelete(Installment, { installmentNumber: { $gt: to.installmentCount }, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: false });
+  for (const [index, row] of planned.entries()) {
+    const values = { amount: amounts.get(index + 1) ?? 0, ...dates[index] };
+    if (row) em.assign(row, values);
+    else em.create(Installment, { ...values, installmentNumber: index + 1, installmentPlanKey: plan, tenantKey: plan.tenantKey } as RequiredEntityData<Installment>, { partial: true });
+  }
+  await em.flush();
+}
+
+/** Whether an installment is paid, or on a statement that has closed: nothing changes it again. */
+function isSettled(row: Installment, paid: ReadonlySet<number>, today: Date): boolean {
+  return paid.has(row.installmentNumber) || (row.statementDate != null && utcDayNumber(row.statementDate) < utcDayNumber(today));
 }
 
 /** Rewrite a plan's schedule from its amount, count, purchase date and its card's cycle. */

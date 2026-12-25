@@ -5884,25 +5884,45 @@
         ],
         "additionalProperties": {}
       },
-      "NetWorthHistoryList": {
+      "NetWorthHistory": {
         "type": "object",
         "properties": {
-          "history": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "monthly"
+            ]
+          },
+          "points": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NetWorthHistoryPoint"
             }
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "insufficient_history",
+              "ready"
+            ]
           }
         },
         "required": [
-          "history"
+          "currencyCode",
+          "granularity",
+          "points",
+          "readiness"
         ],
         "additionalProperties": {}
       },
       "NetWorthHistoryPoint": {
         "type": "object",
         "properties": {
-          "assets": {
+          "accountsTotal": {
             "type": [
               "number",
               "null"
@@ -5911,21 +5931,43 @@
           "date": {
             "type": "string"
           },
-          "liabilities": {
+          "isComplete": {
+            "type": "boolean",
+            "description": "False when something counted that day could not be valued; the totals then leave it out."
+          },
+          "loansTotal": {
             "type": [
               "number",
               "null"
             ]
           },
-          "netWorth": {
-            "type": "number"
+          "manualAssetsTotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "portfoliosTotal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalNetWorth": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
-          "assets",
+          "accountsTotal",
           "date",
-          "liabilities",
-          "netWorth"
+          "isComplete",
+          "loansTotal",
+          "manualAssetsTotal",
+          "portfoliosTotal",
+          "totalNetWorth"
         ],
         "additionalProperties": {}
       },
@@ -7988,14 +8030,23 @@
                 }
               },
               "loanName": {
-                "type": "string"
+                "type": "string",
+                "description": "The names of the loans that are yours. A loan is visible only to its owner, so for another member's loan this is a neutral label."
+              },
+              "loanNameHidden": {
+                "type": "boolean",
+                "description": "True when none of the loans is yours, so `loanName` is a neutral label."
+              },
+              "paused": {
+                "type": "boolean",
+                "description": "True while every repayment of the payment needs review: none reduces a loan, and the whole payment counts as spending."
               },
               "principalAmount": {
                 "type": "number"
               },
               "spendingAmount": {
                 "type": "number",
-                "description": "Interest plus fees: the part that counts as spending."
+                "description": "The part that counts as spending: interest plus fees, or the whole payment while `paused` (0 when no exchange rate converts it; see `fxStatus`)."
               }
             },
             "required": [
@@ -8004,6 +8055,8 @@
               "loanKey",
               "loanKeys",
               "loanName",
+              "loanNameHidden",
+              "paused",
               "principalAmount",
               "spendingAmount"
             ],
@@ -9237,6 +9290,19 @@
             },
             "required": false,
             "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "month"
+              ],
+              "default": "month"
+            },
+            "required": false,
+            "name": "groupBy",
             "in": "query"
           },
           {
@@ -11300,7 +11366,7 @@
     },
     "/v1/account/transaction/{transactionId}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null.",
+        "description": "**Required scope:** `write`.\n\nA category change that repeats a pattern of the token owner's own recategorizations (the same merchant or description prefix moved to the same category at least 3 times within 90 days) answers a `ruleSuggestion`; otherwise it is null. An amount edit keeps the transaction's direction: `updatedAmount` takes the sign of the amount before any edit, and its own sign counts only when that amount is 0 or missing. It cannot be larger than that amount, unless the server worked that amount out from another currency or you say what the account was charged. `updatedAmount` is in the currency the transaction is shown in; send the account's currency code as `settlementCurrency` to say what the account was charged for a purchase in another currency.",
         "security": [
           {
             "bearerAuth": []
@@ -11447,6 +11513,10 @@
                         "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
                       }
                     ]
+                  },
+                  "settlementCurrency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
                   }
                 }
               }
@@ -13635,7 +13705,7 @@
         }
       },
       "post": {
-        "description": "**Required scope:** `write`.",
+        "description": "**Required scope:** `write`.\n\nAn amount in another currency than the account's is stored in the account's, converted at the rate for the transaction's day, with the amount sent as the original one. With no rate for the day the answer is a 422 `account_amount_required`, with `details.accountCurrency` and `details.transactionCurrency`, and nothing is stored: send what the account was charged as `settlementAmount` in the account's currency, and the purchase's own amount as `originalAmount` and `originalCurrencyId`.",
         "security": [
           {
             "bearerAuth": []
@@ -14940,7 +15010,7 @@
     },
     "/v1/budget/{budgetKey}/incomes": {
       "post": {
-        "description": "**Required scope:** `write`.\n\nAdds incomes to an existing budget. Send each income's monthly equivalent as `amount`, in the budget's currency, positive and with at most 2 decimals, beside the frequency it is paid at, as when creating a budget. To replace one of the budget's incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget's incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget's incomes.",
+        "description": "**Required scope:** `write`.\n\nAdds incomes to an existing budget. Send each income's monthly equivalent as `amount`, in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer, beside the frequency it is paid at, as when creating a budget. To replace one of the budget's incomes instead of adding a second one, name it in `replaceIncomeKey` (its `budgetTemplateIncomeKey`, as `GET /v1/budget/full` and this route list it): its amount and frequency change, and it keeps its name. An income without `replaceIncomeKey` is added, even beside one of the same name. A key that is not one of this budget's incomes, or named by two incomes, answers 400 and changes nothing. Answers with all of the budget's incomes.",
         "security": [
           {
             "bearerAuth": []
@@ -14980,7 +15050,7 @@
                           "type": "number",
                           "exclusiveMinimum": 0,
                           "maximum": 999999999,
-                          "description": "The income's monthly equivalent in the budget's currency, positive and with at most 2 decimals: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
+                          "description": "The income's monthly equivalent in the budget's currency, positive and with at most the decimals the currency has, or 2 when it has fewer: 2200 paid once a year is sent as 183.33. The budget adds these up as its monthly income."
                         },
                         "isRecurrent": {
                           "type": "boolean"
@@ -21004,7 +21074,7 @@
     },
     "/v1/net-worth/history": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nEach point counts what could be valued on its day. `isComplete` is false when something counted could not be, and a total is null when nothing it counts is known.",
         "security": [
           {
             "bearerAuth": []
@@ -21066,7 +21136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NetWorthHistoryList"
+                  "$ref": "#/components/schemas/NetWorthHistory"
                 }
               }
             }
@@ -23885,6 +23955,181 @@
         }
       }
     },
+    "/v1/portfolio/{portfolioId}/redemption-estimate": {
+      "get": {
+        "description": "**Required scope:** `read`.\n\nThe value on the day, interest included, of the oldest subscriptions still held, in euros. It is an estimate from published rates. `estimatedAmount` is null when WonderMoney can’t value the série, or when less than `quantity` is held.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Estimate what redeeming a savings certificate pays",
+        "tags": [
+          "Portfolio"
+        ],
+        "x-required-scopes": [
+          "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "portfolioId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i",
+              "description": "The série, such as `CA-SERIE-F`."
+            },
+            "required": true,
+            "description": "The série, such as `CA-SERIE-F`.",
+            "name": "assetSymbol",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                }
+              ],
+              "description": "The principal to redeem, in euros."
+            },
+            "required": true,
+            "description": "The principal to redeem, in euros.",
+            "name": "quantity",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "The day of the redemption, as an ISO date or timestamp."
+            },
+            "required": true,
+            "description": "The day of the redemption, as an ISO date or timestamp.",
+            "name": "transactionDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ],
+              "description": "A recorded redemption to leave out, when estimating it again."
+            },
+            "required": false,
+            "description": "A recorded redemption to leave out, when estimating it again.",
+            "name": "transactionId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currencyCode": {
+                      "type": "string",
+                      "enum": [
+                        "EUR"
+                      ]
+                    },
+                    "estimatedAmount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "currencyCode",
+                    "estimatedAmount"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/portfolio/{portfolioId}/top-movers": {
       "get": {
         "description": "**Required scope:** `read`.",
@@ -26000,7 +26245,7 @@
     },
     "/v1/reports/net-worth-history": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nOne row per month: its last day known in full, else its last known in part. `isComplete` is false on a month that ends with something that could not be valued; such months are left out unless `includeIncomplete` is true. A month in which nothing is known has no row.",
         "security": [
           {
             "bearerAuth": []
@@ -26182,6 +26427,28 @@
             "required": false,
             "name": "toDate",
             "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "0",
+                    "1",
+                    "true",
+                    "false"
+                  ]
+                }
+              ],
+              "default": false
+            },
+            "required": false,
+            "name": "includeIncomplete",
+            "in": "query"
           }
         ],
         "responses": {
@@ -26240,7 +26507,7 @@
     },
     "/v1/reports/net-worth-history.csv": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nOne row per month. `isComplete` is `false` on a month that ends with something that could not be valued.",
         "security": [
           {
             "bearerAuth": []

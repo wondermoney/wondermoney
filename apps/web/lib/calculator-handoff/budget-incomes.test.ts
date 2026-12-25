@@ -88,7 +88,7 @@ test("of two salaries the oldest is proposed, and incomes without a key are neve
   );
 });
 
-test("the totals take a replaced income's amount out and add the saved ones, in cents", () => {
+test("the totals take a replaced income's amount out and add the saved ones, without binary noise", () => {
   const budget = [income(3, "Salary", 1750.1), income(4, "Rent", 0.2)];
   assert.deepEqual(
     budgetIncomeTotals(budget, [
@@ -101,6 +101,16 @@ test("the totals take a replaced income's amount out and add the saved ones, in 
     after: 1750.3,
     current: 1750.3,
   });
+});
+
+test("the totals keep the third decimal of a currency that has one", () => {
+  assert.deepEqual(
+    budgetIncomeTotals(
+      [income(3, "Salary", 1750.255), income(4, "Rent", 100.25)],
+      [{ amount: 0.1 }],
+    ),
+    { after: 1850.605, current: 1850.505 },
+  );
 });
 
 test("a word inside another word cannot nominate an unrelated income for replacement", () => {

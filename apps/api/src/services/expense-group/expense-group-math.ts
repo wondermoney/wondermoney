@@ -1,6 +1,6 @@
+import { currencyDecimals, shareInSmallestAmounts } from '@wondermoney/shared';
 import { Big } from 'big.js';
 
-import { allocateProRata } from '@service/transaction/category-lines';
 import { BadRequestError, ERROR_CODE } from '@utils/errors';
 import { big, toNumber } from '@utils/money';
 
@@ -14,10 +14,11 @@ import { big, toNumber } from '@utils/money';
  * A share is signed like the transaction it is part of (money out is negative), in its settlement
  * currency, and the shares always add up to the transaction's amount exactly:
  *
- * - **equal**: the amount over the people, each rounded half away from zero to cents, the
- *   remainder on the first person (`allocateProRata`);
+ * - **equal**: the amount over the people, each rounded half away from zero to the currency's
+ *   smallest amount (a cent, a whole yen, a fils), what that leaves over or takes too much
+ *   handed out one smallest amount at a time from the first person (`shareInSmallestAmounts`);
  * - **percentages**: each person's percentage (more than 0, at most 2 decimals, together exactly
- *   100) of the amount, rounded the same way, the remainder on the largest percentage;
+ *   100) of the amount, rounded the same way, the difference handed out from the largest percentage;
  * - **amounts**: each person's amount as entered (positive, at most 4 decimals, the money columns'
  *   scale), which must add up to the whole; it takes the transaction's sign.
  *
@@ -37,6 +38,8 @@ import { big, toNumber } from '@utils/money';
  * the member owed the most, as much as one of them needs, and again until everyone is square. It
  * takes at most one payment fewer than the people with a balance (the fewest payments in general
  * is a hard problem; this is the usual answer and never worse than everyone paying the payer).
+ * What is left below the currency's smallest amount can't be paid, so no payment is suggested for
+ * it: a yen group shared to the cent before shares were whole yen can leave ¥0.67.
  */
 
 export interface BalanceExpense {
@@ -96,22 +99,32 @@ export interface SuggestedPayment {
 }
 
 const AMOUNT_SCALE = 4;
-const SHARE_SCALE = 2;
 const PERCENT_SCALE = 2;
 
 const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.EXPENSE_GROUP_SHARES_INVALID);
 
-/** Share `total` (the transaction's signed amount) out between `shares` by `method`. See the module comment. */
-export function computeShares(total: number, method: SplitMethod, shares: ShareInput[]): ComputedShare[] {
+/**
+ * `total` shared out by `weights`, which have its sign or are all positive, in smallest amounts of
+ * `decimals` decimals: {@link shareInSmallestAmounts} on the money columns' units.
+ */
+export function shareSigned(total: Big, weights: Big[], decimals: number): number[] {
+  const units = (value: Big) => BigInt(value.abs().times(10 ** AMOUNT_SCALE).toFixed(0));
+  return shareInSmallestAmounts(units(total), weights.map(units), decimals)
+    .map((share) => toNumber(big(share.toString()).div(10 ** AMOUNT_SCALE).times(total.s), AMOUNT_SCALE));
+}
+
+/** Share `total` (the transaction's signed amount, in `currencyCode`) out between `shares` by `method`. See the module comment. */
+export function computeShares(total: number, method: SplitMethod, shares: ShareInput[], currencyCode: string): ComputedShare[] {
   const whole = big(total);
   if (whole.eq(0)) throw invalid('A transaction with no amount cannot be shared');
   if (shares.length === 0) throw invalid('Sharing needs at least one person');
   if (new Set(shares.map((share) => share.memberKey)).size !== shares.length) throw invalid('A person can only be in a share once, not twice');
   const sign = whole.s;
+  const scale = currencyDecimals(currencyCode);
 
   let amounts: number[];
   if (method === 'equal') {
-    amounts = allocateProRata(whole, shares.map(() => 1), SHARE_SCALE);
+    amounts = shareSigned(whole, shares.map(() => new Big(1)), scale);
   } else if (method === 'percentages') {
     const percentages = shares.map((share) => {
       if (share.percentage === undefined) throw invalid('Every person needs a percentage');
@@ -120,7 +133,7 @@ export function computeShares(total: number, method: SplitMethod, shares: ShareI
       return value;
     });
     if (!percentages.reduce((sum, value) => sum.plus(value), new Big(0)).eq(100)) throw invalid('The percentages must make 100');
-    amounts = allocateProRata(whole, percentages, SHARE_SCALE);
+    amounts = shareSigned(whole, percentages, scale);
   } else {
     amounts = shares.map((share) => {
       if (share.amount === undefined) throw invalid('Every person needs an amount');
@@ -185,12 +198,13 @@ export function computeBalances(memberKeys: number[], expenses: BalanceExpense[]
       settlementsReceived: toNumber(running.settlementsReceived, AMOUNT_SCALE),
       share: toNumber(running.share, AMOUNT_SCALE),
     }));
-    return { currencyCode, members, payments: simplifyDebts(members) };
+    return { currencyCode, members, payments: simplifyDebts(members, currencyCode) };
   });
 }
 
-/** The payments that clear `balances` (one currency's). See the module comment. */
-export function simplifyDebts(balances: Pick<MemberBalance, 'balance' | 'memberKey'>[]): SuggestedPayment[] {
+/** The payments that clear `balances`, all in `currencyCode`. See the module comment. */
+export function simplifyDebts(balances: Pick<MemberBalance, 'balance' | 'memberKey'>[], currencyCode: string): SuggestedPayment[] {
+  const smallest = new Big(10).pow(-currencyDecimals(currencyCode));
   const owed = balances.filter((member) => big(member.balance).gt(0)).map((member) => ({ left: big(member.balance), memberKey: member.memberKey }));
   const owing = balances.filter((member) => big(member.balance).lt(0)).map((member) => ({ left: big(member.balance).neg(), memberKey: member.memberKey }));
   const largestFirst = (a: { left: Big; memberKey: number }, b: { left: Big; memberKey: number }) => b.left.cmp(a.left) || a.memberKey - b.memberKey;
@@ -200,7 +214,7 @@ export function simplifyDebts(balances: Pick<MemberBalance, 'balance' | 'memberK
     owing.sort(largestFirst);
     const creditor = owed[0];
     const debtor = owing[0];
-    if (!creditor || !debtor || creditor.left.eq(0) || debtor.left.eq(0)) break;
+    if (!creditor || !debtor || creditor.left.lt(smallest) || debtor.left.lt(smallest)) break;
     const amount = creditor.left.lt(debtor.left) ? creditor.left : debtor.left;
     payments.push({ amount: toNumber(amount, AMOUNT_SCALE), fromMemberKey: debtor.memberKey, toMemberKey: creditor.memberKey });
     creditor.left = creditor.left.minus(amount);

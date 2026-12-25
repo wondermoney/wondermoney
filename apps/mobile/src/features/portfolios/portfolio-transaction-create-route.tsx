@@ -10,6 +10,7 @@ import { themeTokens } from '@/theme/tokens'
 import { PortfolioTransactionCreateScreen, type PortfolioTransactionCreateDraftState } from './portfolio-transaction-create-screen'
 import { isManuallyCreatableTransactionType, parsePortfolioId } from './portfolios-contract'
 import { classifyCreatePortfolioTransactionFailure, useCreatePortfolioTransaction, type CreatePortfolioTransactionFailure } from './use-create-portfolio-transaction'
+import { useHeldCertificates } from './use-held-certificates'
 import { usePortfolioCurrencies } from './use-portfolio-currencies'
 import { usePortfolioMetadata } from './use-portfolio-metadata'
 import { usePortfolioTransactionTypes } from './use-portfolio-transaction-types'
@@ -23,6 +24,7 @@ export function PortfolioTransactionCreateRoute() {
   const metadata = usePortfolioMetadata(portfolioId)
   const currencies = usePortfolioCurrencies()
   const transactionTypes = usePortfolioTransactionTypes()
+  const heldCertificates = useHeldCertificates(portfolioId)
   const create = useCreatePortfolioTransaction(portfolioId ?? 1)
   const [outcome, setOutcome] = useState<CreatePortfolioTransactionFailure | null>(null)
   const saving = useRef(false)
@@ -54,6 +56,8 @@ export function PortfolioTransactionCreateRoute() {
 
   return (
     <PortfolioTransactionCreateScreen
+      portfolioId={portfolioId}
+      heldCertificates={heldCertificates}
       transactionTypes={selectableTypes}
       currencies={currencies.data?.currencies ?? []}
       defaultCurrencyId={defaultCurrencyId}

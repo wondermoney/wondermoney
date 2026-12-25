@@ -19,6 +19,7 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('./use-portfolio-metadata', () => ({ usePortfolioMetadata: () => mockUsePortfolioMetadata() }))
 jest.mock('./use-portfolio-currencies', () => ({ usePortfolioCurrencies: () => mockUsePortfolioCurrencies() }))
+jest.mock('./use-held-certificates', () => ({ useHeldCertificates: () => ({ certificates: [], isUnavailable: false }) }))
 jest.mock('./use-portfolio-transaction-types', () => ({ usePortfolioTransactionTypes: () => mockUsePortfolioTransactionTypes() }))
 jest.mock('./use-create-portfolio-transaction', () => ({
   useCreatePortfolioTransaction: () => mockMutation,

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
@@ -209,7 +210,7 @@ const HEX_COLOR = /^#[0-9A-F]{6}$/
 
 function Shell({ bar, children }: { bar: ReactNode; children: ReactNode }) {
   const palette = usePalette()
-  return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>{bar}<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}><View style={styles.page}>{children}</View></ScrollView></SafeAreaView>
+  return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>{bar}<FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>{children}</View></FormScrollView></SafeAreaView>
 }
 
 function Review({ label, value, leading, data = false, first = false }: { label: string; value: string; leading?: ReactNode; data?: boolean; first?: boolean }) {

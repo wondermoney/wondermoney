@@ -419,6 +419,46 @@ function placeCombinedColumn(grid: StatementGrid, headerRowIndex: number, column
   columns.amount = index;
 }
 
+/**
+ * Makes a lone debit or credit column the signed amount when the balance beside it moves by the
+ * signs as written: "-10,00" out, then an unsigned "1.500,00" in. Those signs must explain the file
+ * better, in one row order for all of it, than reading every amount as what the column is named for,
+ * and than reading a minus as a reversal ("Débito -10,00" is money back). Most amounts must have a
+ * minus too: beside a balance that is what a card owes, an unsigned purchase moves it as money in
+ * would. Otherwise, or with no balance to say so, the column keeps its name.
+ */
+function placeSignedLoneColumn(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, language?: string) {
+  const index = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
+  const { balance, date } = columns;
+  if (index === undefined || balance === undefined || date === undefined) return;
+  const rows = dataRows(grid, headerRowIndex).filter((row) => isDateLike(row[date] ?? '') && isNumericCell(row[index] ?? ''));
+  const decimalSeparator = inferCellDecimalSeparator(rows.flatMap((row) => [row[index] ?? '', row[balance] ?? '']), language);
+  const amounts = rows.map((row) => readAmountCell(row[index] ?? '', decimalSeparator));
+  const [out, into] = [amounts.filter((reading) => reading && reading.amount < 0).length, amounts.filter((reading) => reading && reading.amount > 0).length];
+  if (into === 0 || out <= into) return;
+  const balances = rows.map((row) => parseAmountCell(row[balance] ?? '', decimalSeparator));
+  const named = columns.credit === undefined ? -1 : 1;
+  const signed = balanceSteps(amounts.map((reading) => reading?.amount), balances);
+  const asNamed = balanceSteps(amounts.map((reading) => reading && (reading.stated === 'word' ? reading.amount : named * Math.abs(reading.amount))), balances);
+  const reversed = balanceSteps(amounts.map((reading) => reading && (reading.stated === 'word' ? reading.amount : -reading.amount)), balances);
+  if (signed / Math.max(1, rows.length - 1) < 0.6 || signed <= Math.max(asNamed, reversed)) return;
+  delete columns.debit;
+  delete columns.credit;
+  columns.amount = index;
+}
+
+/** How many steps from row to row the balance moves by the amount, in the better of the two row orders. */
+function balanceSteps(amounts: (number | undefined)[], balances: (number | undefined)[]): number {
+  let [oldestFirst, newestFirst] = [0, 0];
+  for (let i = 1; i < amounts.length; i++) {
+    const [amount, previousAmount, balance, previous] = [amounts[i], amounts[i - 1], balances[i], balances[i - 1]];
+    if (balance === undefined || previous === undefined) continue;
+    if (amount !== undefined && Math.abs(balance - previous - amount) < 0.005) oldestFirst++;
+    if (previousAmount !== undefined && Math.abs(previous - balance - previousAmount) < 0.005) newestFirst++;
+  }
+  return Math.max(oldestFirst, newestFirst);
+}
+
 /** Whether a column holds only debit and credit markers ("D"/"C"). */
 const isMarkerColumn = (profile: StatementColumnProfile | undefined) => profile?.distinctValues?.every((value) => directionOf(value) !== undefined) ?? false;
 
@@ -494,6 +534,7 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
   fillColumnsByValues(grid, headerRowIndex, profiles, columns, taken, language);
   const direction = profiles.find((profile) => !taken.has(profile.index) && isMarkerColumn(profile));
   placeCombinedColumn(grid, headerRowIndex, columns, direction !== undefined);
+  placeSignedLoneColumn(grid, headerRowIndex, columns, language);
   if (direction && columns.amount !== undefined) columns.direction = direction.index;
   return columns;
 }

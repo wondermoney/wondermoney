@@ -63,6 +63,15 @@ describe('loan metadata write', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('reopens a loan', async () => {
+    const { client, wrapper } = setup()
+    mockWrite.mockResolvedValueOnce({ loan: loanFixture })
+    const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ loanId: 7, value: { status: 'ACTIVE' } }) })
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ status: 'ACTIVE' })
+    await hook.unmount(); client.clear()
+  })
+
   it('rejects no-op, null, unknown and material bodies before transport', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useLoanMetadataMutation(), { wrapper })

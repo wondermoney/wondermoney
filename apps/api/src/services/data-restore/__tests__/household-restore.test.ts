@@ -7,6 +7,7 @@ import { addAccount, addMerchant, addOwnership, addPartner, addTransaction, curr
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { allRowCounts, dataFiles, emptyHousehold, exportBytes, householdRowCounts, linkToBank, linkToSimplefin, RICH_APP_PREFERENCES, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { DI } from '@app/database/di';
+import { Account } from '@entity/Account';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
@@ -21,6 +22,7 @@ import { Goal } from '@entity/Goal';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tenant } from '@entity/Tenant';
+import { FxStatus } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { Watchlist } from '@entity/Watchlist';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
@@ -421,6 +423,16 @@ describe('household restore', () => {
       expect(budgets).toEqual([{ period_start_day: 25 }]);
     });
 
+    it('restores a budget income with the third decimal its currency has', async () => {
+      const { owner } = await richHousehold(db.em());
+      await db.em().getConnection().execute('update budget_template_income set amount = 1850.505 where budget_key in (select budget_key from budget where tenant_key = ?)', [owner.tenant.tenantKey]);
+      const target = await emptyHousehold(db.em());
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      const incomes = await db.em().getConnection().execute<{ amount: number }[]>('select amount from budget_template_income where budget_key in (select budget_key from budget where tenant_key = ?)', [target.tenant.tenantKey]);
+      expect(incomes).toEqual([{ amount: 1850.505 }]);
+    });
+
     it('restores a personal budget as the restoring member\'s own, a household one as the household\'s, and an older export\'s as household budgets', async () => {
       expect(DATA_FILES.budgets.parse({ currency: 'EUR', description: null, id: 1, memberId: 1, name: 'Old', numAdults: 1, numDependents: 0 })).toMatchObject({ ownerMemberId: null });
 
@@ -566,6 +578,28 @@ describe('household restore', () => {
       expect(summary.warnings).toEqual([]);
     });
 
+    it('keeps when a person stated it, unless it was worked out here, and no later than the restore', async () => {
+      const at = new Date('2026-03-01T10:20:30.456Z');
+      const statedAt = async (account: Partial<Account>, linked: boolean, change: (parsed: ParsedExport) => void = () => undefined) => {
+        const em = db.em();
+        const owner = await seedHousehold(em);
+        Object.assign(owner.account, { balance: 500, openingBalance: 500, openingBalanceStatedAt: at, ...account });
+        await em.flush();
+        if (linked) await linkToSimplefin(em, owner, owner.account.accountKey);
+        const parsed = await parsedExportOf(scopeOf(owner));
+        change(parsed);
+        const target = await emptyHousehold(db.em());
+        await restore(scopeOf(target), parsed);
+        return (await db.em().findOneOrFail(Account, { tenantKey: { tenantKey: target.tenant.tenantKey } }, { filters: false })).openingBalanceStatedAt ?? null;
+      };
+
+      expect(await statedAt({}, false)).toEqual(at);
+      expect(await statedAt({}, true)).toBeNull();
+      expect(await statedAt({ openingBalanceStatedAt: undefined }, false)).toBeNull();
+      const claimed = await statedAt({}, false, (parsed) => { parsed.rows.accounts[0]!.openingBalanceStatedAt = '2999-01-01T00:00:00.000Z'; });
+      expect(claimed!.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+
     it('keeps the balance of one with no transactions', async () => {
       const owner = await syncedAccount({ rows: false });
       const target = await emptyHousehold(db.em());
@@ -590,6 +624,29 @@ describe('household restore', () => {
       expect(accountsRebuilt).toBeGreaterThan(0);
       expect(await restored(target.tenant.tenantKey)).toMatchObject({ balance: '1234.5600', rows: ['1157.9000', '1234.5600'] });
     });
+  });
+
+  it('opens an account so a purchase in another currency counts what it cost, or nothing while not converted', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    // The bank said 961.75, after 42.50 USD that cost 38.25 EUR and 10 USD it gave no rate for.
+    Object.assign(owner.account, { balance: 961.75, openingBalance: 961.75, openingBalanceDate: new Date('2026-02-10T00:00:00Z') });
+    for (const [amount, converted, day] of [[-42.5, -38.25, '2026-02-01'], [-10, null, '2026-02-02']] as const) {
+      const row = await addTransaction(em, owner, { amount, currency: usd, date: new Date(`${day}T00:00:00Z`), status: 'BOOKED' });
+      Object.assign(row, { appuserCurrencyKey: owner.currency, appuserSettlementAmount: converted, balance: 961.75, fxStatus: converted === null ? FxStatus.MISSING : FxStatus.EXACT, nordigenInternalTransactionId: `simplefin:${day}` });
+    }
+    await em.flush();
+    await linkToSimplefin(em, owner, owner.account.accountKey);
+    const target = await emptyHousehold(db.em());
+
+    await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+    const account = await db.em().findOneOrFail(Account, { tenantKey: { tenantKey: target.tenant.tenantKey } }, { filters: false });
+    expect([account.balance, account.openingBalance]).toEqual([961.75, 1000]);
+    for (let run = 0; run < 2; run += 1) await recalculateAccount(db.em(), account.accountKey);
+    const after = await db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
+    expect([after.balance, after.openingBalance]).toEqual([961.75, 1000]);
   });
 
   it('restores a rate and a price to the last decimal the server stored', async () => {

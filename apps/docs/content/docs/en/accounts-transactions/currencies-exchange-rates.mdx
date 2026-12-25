@@ -54,11 +54,27 @@ Every amount in another currency is converted at the rate for its date. A transa
 
 On mobile, the labels appear on the same rows; the account and transaction screens read them out with the amount.
 
+## Purchases in another currency than the account
+
+An account's balance is in the account's currency. When you add, scan or import a transaction in another currency, WonderMoney works out what it costs in the account's currency at the rate for its date, moves the balance by that amount, and keeps the purchase's own amount beside it as the original. A 42.50 USD purchase at a rate of 0.90 takes 38.25 EUR from a euro account.
+
+That amount is worked out once, and later rates don't change it. The exception is an amount marked **Estimated**, worked out from a rate more than a week old: it is worked out again, and the balance with it, when a better rate for its day arrives. If your bank charged something else, edit the transaction and enter the real amount: it then stays as you entered it. When you change the date, an amount WonderMoney worked out is converted again at the new date's rate; one you entered stays. If the new date has no rate, the amount stays and is marked **Estimated**.
+
+When there is no rate for the date:
+
+- **Added by hand or from a receipt.** WonderMoney asks how much your account was charged, and saves nothing until you enter it.
+- **Imported from a file.** The transaction is saved in its own currency, marked **Not converted**, and does not count in the balance. When a rate arrives, it is converted and the balance moves. To settle it sooner, edit it and enter what your account was charged.
+
+A bank-connected account keeps the balance your bank reports.
+
+Transactions saved before this worked this way are corrected when you edit their amount or [recalculate the account](/en/docs/troubleshooting/wrong-balances). Until then they keep the effect they had on the balance. One with no exchange rate stops counting in the balance when you do either, until a rate arrives or you enter what was charged. One linked to a refund, a loan repayment or a shared expense group keeps its currency until you unlink it.
+
 ## Totals that leave amounts out
 
 When a total leaves out amounts it could not convert, it says so:
 
 - **Net worth.** A warning sign beside the figure on Home opens an explanation of how many accounts, loans or portfolios were left out and which currencies have no rate. The balance sheet below repeats it.
+- **Net worth history.** The chart on Home, the trend in the mobile app and the net worth report keep a month in which something could not be valued, for example a portfolio whose holdings never had a price. The month shows the total of everything else, or its last total from before something was added without a value, and a note under the chart names it as incomplete. No change is counted from, to or across such a month, so a first price does not read as a gain. A month in which nothing could be valued is left out of the chart, and no change is counted across it either. The CSV export has an `isComplete` column, which is `false` for an incomplete month.
 - **Accounts.** The total on the Accounts page shows as unavailable, with a warning that names the currencies without a rate.
 - **Reports, budgets and cash flow.** A note under the total says how many transactions were left out, and in which currencies.
 

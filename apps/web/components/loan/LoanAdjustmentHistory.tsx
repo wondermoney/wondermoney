@@ -67,12 +67,14 @@ export default function LoanAdjustmentHistory({
     }
   };
 
-  const addButton = (
+  // The API refuses both on a closed or paid-off loan, and takes a removal.
+  const editable = loan.status === "ACTIVE";
+  const addButton = editable ? (
     <Button variant="secondary" size="sm" onClick={onAdd}>
       <Plus className="mr-2 size-4" aria-hidden="true" />
       {t("add")}
     </Button>
-  );
+  ) : undefined;
 
   return (
     <Section
@@ -93,7 +95,7 @@ export default function LoanAdjustmentHistory({
       ) : adjustments.length === 0 ? (
         <SectionEmpty
           title={t("empty")}
-          body={t("emptyBody")}
+          body={editable ? t("emptyBody") : undefined}
           action={addButton}
         />
       ) : (
@@ -143,14 +145,16 @@ export default function LoanAdjustmentHistory({
                       </>
                     )}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("edit")}
-                    onClick={() => onEdit(adjustment)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
+                  {editable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("edit")}
+                      onClick={() => onEdit(adjustment)}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Amount } from '@/components/ui/amount'
@@ -8,6 +8,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { DateField, formatIsoDate } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { List, ListRow } from '@/components/ui/list-row'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -116,7 +117,7 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
         testID="installment-plan-create"
         title={draft ? t('installments.create.fromSuggestionTitle') : t('installments.create.title')}
       />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {suggestionUnavailable ? <Notice message={t('installments.suggestions.unavailable')} testID="installment-suggestion-unavailable" /> : null}
           <AmountEntry
@@ -155,7 +156,7 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
             </Section>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

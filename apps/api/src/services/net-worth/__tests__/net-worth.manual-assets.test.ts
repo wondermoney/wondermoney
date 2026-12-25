@@ -238,7 +238,7 @@ describe('net worth with manually valued assets', () => {
       expect(pointOn(history, endOfMonthAgo(1))).toMatchObject({ manualAssetsTotal: 90_000, totalNetWorth: 91_000 });
     });
 
-    it('leaves a point incomplete, with no total, when an asset has no rate on that date', async () => {
+    it('leaves an asset with no rate on that date out of the point, and the point incomplete', async () => {
       const seeded = await household();
       const em = db.em();
       const usd = await currencyFor(em, 'USD');
@@ -248,7 +248,7 @@ describe('net worth with manually valued assets', () => {
 
       const history = await new NetWorthService().getNetWorthHistory(seeded.appuser, { months: 4 });
 
-      expect(pointOn(history, endOfMonthAgo(2))).toMatchObject({ accountsTotal: 1000, isComplete: false, manualAssetsTotal: null, totalNetWorth: null });
+      expect(pointOn(history, endOfMonthAgo(2))).toMatchObject({ accountsTotal: 1000, isComplete: false, manualAssetsTotal: null, totalNetWorth: 1000 });
       expect(pointOn(history, endOfMonthAgo(1))).toMatchObject({ isComplete: true, manualAssetsTotal: 90_000, totalNetWorth: 91_000 });
     });
 

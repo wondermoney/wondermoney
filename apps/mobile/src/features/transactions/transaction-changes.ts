@@ -19,13 +19,13 @@ export type TransactionChange =
   | 'category'
   /** Marked as a transfer, or back. */
   | 'type'
-  /** Split over categories, or put together again. */
+  /** Split over categories, or put together again. The API pairs transfers again after it, as after a category. */
   | 'split'
   /** Linked to the refund or the expense it belongs to, or unlinked. */
   | 'reimbursement'
   /** "Spent by": the money moved between members. */
   | 'attribution'
-  /** Hidden or shown again. The money still moved, so no balance does. */
+  /** Hidden or shown again. The booked balance still counts the row; the available one leaves out a hidden pending row. */
   | 'visibility'
   /** Shared in an expense group, or the money behind a settlement, or no longer. */
   | 'group-share'
@@ -85,6 +85,9 @@ const netWorth: Affects = (key, epochId) => (key[0] === 'net-worth' && key[1] ==
 /** The accounts with their balances and charts. */
 const accounts: Affects = (key, epochId) => (key[0] === 'accounts' || key[0] === 'account' || key[0] === 'account-insights') && key[1] === epochId
 
+/** The accounts list and each account, with the available balance. */
+const availableBalances: Affects = (key, epochId) => (key[0] === 'accounts' || (key[0] === 'account' && key.length === 3)) && key[1] === epochId
+
 /** The goals the account balances fund. */
 const goals: Affects = isGoalProgressQueryForEpoch
 
@@ -116,10 +119,10 @@ const AFFECTED: Readonly<Record<TransactionChange, readonly Affects[]>> = {
   description: [rows, statementRows, bills, installments, loans, groups],
   category: retyped,
   type: retyped,
-  split: [rows, spending, insights, linkChoices],
+  split: [rows, spending, insights, bills, linkChoices],
   reimbursement: [rows, spending, insights, linkChoices],
   attribution: [rows, spending],
-  visibility: [rows, spending, insights, flows, netWorthHistory, installments, linkChoices],
+  visibility: [rows, spending, insights, flows, availableBalances, netWorthHistory, installments, linkChoices],
   'group-share': [rows, spending, insights, linkChoices, groups],
   'loan-repayment': [rows, spending, insights, netWorth, loans, securedAssets, linkChoices],
   added,

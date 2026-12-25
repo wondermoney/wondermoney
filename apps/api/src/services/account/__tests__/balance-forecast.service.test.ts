@@ -313,6 +313,21 @@ describe('forecastBalances', () => {
       expect(totals.map(({ currency, lowPoint }) => [currency, lowPoint?.balance])).toEqual([['EUR', 1000], ['USD', 900]]);
     });
 
+    it.each([
+      { amountType: RecurringAmountType.fixed, bank: true, expected: 50 },
+      { amountType: RecurringAmountType.variable, bank: true, expected: 75 },
+      // A person's own entry is what they say it is.
+      { amountType: RecurringAmountType.fixed, bank: false, expected: 20 },
+    ])('projects $expected for a $amountType bill whose latest charge of 50 was edited to 20 (sent by the bank: $bank)', async ({ amountType, bank, expected }) => {
+      const { em, forecast, household } = await seedDollarBill({ amounts: [100, 50], amountType });
+      const latest = await em.findOneOrFail(Transaction, { tenantKey: household.tenant, transactionDate: day('2026-02-06') });
+      await em.nativeUpdate(Transaction, { transactionKey: latest.transactionKey }, {
+        editedSettlementAmount: -20, enableBankingTransactionId: bank ? 'bill-charge' : undefined, settlementAmount: -20, uneditedSettlementAmount: -50,
+      });
+
+      expect((await forecast()).account.projected).toMatchObject([{ amount: expected, currency: 'USD' }]);
+    });
+
     it('averages the charges of a variable bill', async () => {
       const { forecast } = await seedDollarBill({ amounts: [100, 150], amountType: RecurringAmountType.variable });
       expect((await forecast()).account.projected).toMatchObject([{ amount: 125, currency: 'USD' }]);

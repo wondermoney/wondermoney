@@ -2,7 +2,7 @@ import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type TextStyle } from 'react-native'
 
-import { Text } from '@/components/ui/text'
+import { FIGURE_FIT, Text } from '@/components/ui/text'
 import { maskMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
@@ -16,6 +16,8 @@ export type AmountProps = {
   value: number | null | undefined
   currency?: string | null
   locale: string
+  /** More decimals than the currency has, for a price per unit (`unitPriceDigits`). */
+  maximumFractionDigits?: number
   /**
    * A mono role from the scale: `display` 48 (page lead), `figure` 36 (object
    * header), `stat` 24 (stat cell), `amount` 14 (row), `amountSmall` 12.
@@ -33,6 +35,8 @@ export type AmountProps = {
    * takes the success tone. Ignored in privacy mode, where the mask has no tone.
    */
   toneValue?: number
+  /** Red ink for an amount past its limit. The words or sign beside it must say so too. */
+  tone?: 'destructive'
   align?: TextStyle['textAlign']
   /**
    * Sets the fraction (".67") smaller on the same baseline, about 55% of the
@@ -40,11 +44,6 @@ export type AmountProps = {
    * for lead figures (`HeadlineFigure` turns it on); a row amount stays whole.
    */
   split?: boolean
-  /**
-   * Keeps the figure on one line, shrinking the font (to 60% at most) when its
-   * column is too narrow. For a figure in a fixed-width cell (`StatCell`).
-   */
-  fit?: boolean
   /**
    * Overrides the accessible reading. Defaults to the full formatted string.
    * Ignored while privacy mode is on: the reading is then "Hidden amount".
@@ -64,6 +63,10 @@ export type AmountProps = {
  * Position is not hardcoded — the symbol prefixes in `en` and suffixes in
  * `pt`/`es`, and this reads whichever the locale produced rather than assuming.
  *
+ * A figure stays on one line: where its column is too narrow (a large system
+ * font size), the font shrinks to fit (`FIGURE_FIT`) instead of the number
+ * breaking in the middle.
+ *
  * In privacy mode the figure is replaced by a fixed mask (`€•••••`): the value
  * is neither rendered nor in the accessibility label, and a delta loses its
  * colour, since the colour alone would say which way it moved.
@@ -72,19 +75,19 @@ export function Amount({
   value,
   currency,
   locale,
+  maximumFractionDigits,
   size = 'amount',
   delta = false,
   toneValue,
+  tone: ownTone,
   align,
   split = false,
-  fit = false,
   accessibilityLabel,
   testID,
 }: AmountProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden } = usePrivacyMode()
-  const fitting = fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: FIT_MIN_SCALE, style: styles.fit } : null
 
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return (
@@ -104,7 +107,7 @@ export function Amount({
     const mask = maskMoney(locale, currency)
     return (
       <View style={[styles.row, align === 'right' ? styles.right : null]} testID={testID}>
-        <Text variant={size} tone="default" accessibilityLabel={t('privacy.hiddenAmount')} {...fitting}>
+        <Text variant={size} tone="default" accessibilityLabel={t('privacy.hiddenAmount')} {...FIGURE_FIT} style={styles.fit}>
           {mask.split(/(•+)/).filter(Boolean).map((run, index) =>
             run.startsWith('•') ? run : (
               <Text key={index} variant={size} style={{ color: palette.mutedForeground }}>
@@ -117,7 +120,7 @@ export function Amount({
     )
   }
 
-  const parts = formatParts(value, locale, currency, delta)
+  const parts = formatParts(value, locale, currency, delta, maximumFractionDigits)
   const plain = parts.map((part) => part.value).join('')
   const scale = themeTokens.typography.scale[size]
   // The fraction keeps the figure's line height, so the smaller run sits on
@@ -129,7 +132,7 @@ export function Amount({
   // semantic ink — and it takes an explicit sign alongside it, because colour
   // never acts alone. `toneValue` lets spending read a fall as the good news.
   const direction = toneValue ?? value
-  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : 'default'
+  const tone = delta ? (direction > 0 ? 'success' : direction < 0 ? 'destructive' : 'muted') : ownTone ?? 'default'
 
   return (
     <View style={[styles.row, align === 'right' ? styles.right : null]} testID={testID}>
@@ -137,7 +140,8 @@ export function Amount({
         variant={size}
         tone={tone}
         accessibilityLabel={accessibilityLabel ?? plain}
-        {...fitting}
+        {...FIGURE_FIT}
+        style={styles.fit}
       >
         {rendered.map((part, index) =>
           part.kind === 'currency' ? (
@@ -156,9 +160,6 @@ export function Amount({
     </View>
   )
 }
-
-/** How far `fit` may shrink a figure before it would rather be clipped. */
-const FIT_MIN_SCALE = 0.6
 
 type Part = { kind: 'currency' | 'value'; value: string }
 type RenderedPart = { kind: 'currency' | 'value' | 'fraction'; value: string }
@@ -204,16 +205,16 @@ function decimalSeparator(locale: string): string {
  * marks what surrounds it as the currency. The sign is written in front, which
  * is where `Intl` puts it for every locale the app ships (en, pt-PT, es, it).
  */
-function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean): Part[] {
+function formatParts(value: number, locale: string, currency: string | null | undefined, signed: boolean, maximumFractionDigits?: number): Part[] {
   const sign = value < 0 ? '-' : signed && value > 0 ? '+' : ''
   const magnitude = Math.abs(value)
 
   if (!currency) {
-    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(magnitude)}` }]
+    return [{ kind: 'value', value: `${sign}${new Intl.NumberFormat(locale, currencyFractionDigits(null, { maximumFractionDigits })).format(magnitude)}` }]
   }
 
   try {
-    const digits = currencyFractionDigits(currency)
+    const digits = currencyFractionDigits(currency, { maximumFractionDigits })
     const full = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits }).format(magnitude)
     const number = new Intl.NumberFormat(locale, digits).format(magnitude)
     const at = full.indexOf(number)

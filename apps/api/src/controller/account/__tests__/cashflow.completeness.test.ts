@@ -20,7 +20,7 @@ async function cashflowFor(household: Household, viewer: Appuser = household.app
   const res = { json: (payload: unknown) => { body = payload; return res; } } as unknown as Response;
   const req = { body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: viewer } as unknown as Request;
   await (getAccountsCashflow as Handler)(req, res);
-  return body as { cashflow: { amount: number }[]; completeness: unknown };
+  return body as { cashflow: { amount: number }[]; completeness: unknown; groupBy: string };
 }
 
 /*
@@ -62,6 +62,13 @@ describe('dashboard cash flow and unconverted rows', () => {
 
     expect(body.cashflow).toEqual([expect.objectContaining({ amount: -50 })]);
     expect(body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['JPY', 'USD'], unconvertedTransactions: 2 });
+  });
+
+  it('names how its rows are grouped', async () => {
+    const household = await seedHousehold(db.em());
+
+    expect((await cashflowFor(household)).groupBy).toBe('month');
+    expect((await cashflowFor(household, household.appuser, { groupBy: 'day' })).groupBy).toBe('day');
   });
 
   it('is complete when every row was converted', async () => {

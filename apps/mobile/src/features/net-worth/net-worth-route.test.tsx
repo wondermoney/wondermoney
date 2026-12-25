@@ -4,6 +4,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
+import { inTimeZone } from '@/test/time-zone'
 
 import { NetWorthRoute } from './net-worth-route'
 
@@ -58,6 +59,7 @@ jest.mock('@/features/accounts/use-credit-card-summaries', () => ({
 }))
 jest.mock('@/lib/server/use-instance', () => ({ useConfirmedFeature: () => true }))
 jest.mock('@/features/budgets/use-budgets', () => ({ useBudgets: () => mocks.budgets }))
+jest.mock('@/features/recurring/use-recurring-occurrences', () => ({ useRecurringOccurrences: () => mocks.occurrences }))
 jest.mock('@/features/loans/use-loans', () => ({ useLoans: () => mocks.loans }))
 jest.mock('@/features/transactions/use-transactions', () => ({
   useTransactions: (filters: unknown) => { mockMemberArgs.latest = filters; return mocks.latest },
@@ -71,6 +73,7 @@ jest.mock('./use-home-data', () => ({
   useHomeBudgetMonths: () => mockMonths,
   useHomeCashflow: (today: Date, member?: string) => { mockTodayArgs.cashflow = today; mockMemberArgs.cashflow = member; return mocks.cashflow },
   useHomeCashflowComparison: (today: Date, member?: string) => { mockTodayArgs.cashflowComparison = today; mockMemberArgs.cashflowComparison = member; return mocks.cashflowComparison },
+  useHomeDailyCashflow: (today: Date, back: number, member?: string) => { mockTodayArgs.daily = today; mockMemberArgs.daily = member; mockMemberArgs.daysBack = back; return mocks.daily },
   useHomePortfolios: () => mocks.portfolios,
 }))
 let mockBankAlertBanner: unknown = null
@@ -150,6 +153,8 @@ describe('NetWorthRoute', () => {
       insights: loaded({ insights: [] }),
       cashflow: loaded({ cashflow: [] }),
       cashflowComparison: loaded({ cashflow: [] }),
+      daily: loaded({ cashflow: [], groupBy: 'day', completeness: { currencyCode: 'EUR', isComplete: true } }),
+      occurrences: loaded({ items: [] }),
       portfolios: loaded({ portfolios: [] }),
       creditCards: idle(),
     }
@@ -175,7 +180,7 @@ describe('NetWorthRoute', () => {
     const view = await renderRoute()
     const section = within(view.getByTestId('home-cashflow'))
     expect(section.getByTestId('home-cashflow-unconverted')).toBeOnTheScreen()
-    expect(section.getByText('This month')).toBeOnTheScreen()
+    expect(section.getByText('Savings rate')).toBeOnTheScreen()
     expect(section.queryAllByText(/^(vs|versus) /i)).toHaveLength(0)
   })
 
@@ -196,7 +201,9 @@ describe('NetWorthRoute', () => {
     expect(mockMemberArgs).toMatchObject({ netWorth: '12', history: '12', cashflow: '12', cashflowComparison: '12', insight: '12', latest: { memberKeys: [12] } })
     await fireEvent.press(view.getByTestId('member-filter'))
     await fireEvent.press(view.getByRole('radio', { name: 'Shared' }))
-    expect(mockMemberArgs).toMatchObject({ netWorth: 'shared', cashflow: 'shared', latest: { memberKeys: ['shared'] } })
+    expect(mockMemberArgs).toMatchObject({ netWorth: 'shared', cashflow: 'shared', latest: { memberKeys: ['shared'] }, daily: 'shared', daysBack: 34 })
+    // Bills, loans and cards are the household's, so under a filter nothing is coming up.
+    expect(view.queryByTestId('home-upcoming')).toBeNull()
     expect(mockCreditCardArgs.member).toBe('shared')
   })
 
@@ -215,7 +222,7 @@ describe('NetWorthRoute', () => {
     const view = await renderRoute()
     expect(mockCreditCardArgs.enabled).toBe(true)
     expect(view.getByTestId('home-credit-cards')).toBeOnTheScreen()
-    expect(view.getByText('Visa')).toBeOnTheScreen()
+    expect(within(view.getByTestId('home-credit-cards')).getByText('Visa')).toBeOnTheScreen()
     await pullToRefresh()
     expect(mocks.creditCards!.refetch).toHaveBeenCalled()
   })
@@ -290,6 +297,35 @@ describe('NetWorthRoute', () => {
     expect(view.queryByTestId('home-bank-alert')).toBeNull()
   })
 
+  it('draws the daily cash flow and lists what comes next, once per payment', async () => {
+    const day = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+    const key = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    mocks.daily = loaded({
+      cashflow: [{ date: `${key(day(-1))}T00:00:00.000Z`, amount: -40, income: 0, expenses: 40, savingsRate: null }],
+      completeness: { currencyCode: 'EUR', isComplete: true },
+      groupBy: 'day',
+    })
+    mocks.occurrences = loaded({ items: [
+      { seriesKey: 1, name: 'Internet', date: `${key(day(5))}T00:00:00.000Z`, expectedAmount: 35, currency: 'EUR', status: 'projected' },
+      { seriesKey: 2, name: 'Paid already', date: `${key(day(-2))}T00:00:00.000Z`, expectedAmount: 9, currency: 'EUR', status: 'paid' },
+    ] })
+    const view = await renderRoute()
+    expect(view.getByTestId('home-timeline-plot').props.accessibilityLabel).toMatch(/€40 out.*€35 to pay/)
+    expect(view.getByText('Internet')).toBeOnTheScreen()
+    expect(view.queryByText('Paid already')).toBeNull()
+  })
+
+  it('draws nothing from a server that answers by month whatever was asked', async () => {
+    mocks.daily = loaded({
+      cashflow: [{ date: new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString(), amount: 900, income: 900, expenses: 0, savingsRate: 1 }],
+      completeness: { currencyCode: 'EUR', isComplete: true },
+    })
+    mocks.occurrences = { ...loaded(undefined), error: new Error('offline') }
+    const view = await renderRoute()
+    expect(view.queryByTestId('home-timeline-plot')).toBeNull()
+    expect(view.getByText('Some upcoming payments didn’t load.')).toBeOnTheScreen()
+  })
+
   it('shows the review status from the summary endpoint', async () => {
     mocks.latest = loaded({ transactions: [{
       transactionKey: 1, transactionDate: '2026-11-03T10:00:00.000Z', accountKey: { accountKey: 1, accountName: 'Checking', currencyKey: { code: 'EUR' } },
@@ -314,8 +350,10 @@ describe('NetWorthRoute', () => {
     expect(mockDismissBankAlert).toHaveBeenCalled()
   })
 
-  describe('the waiting bank key', () => {
-    const waiting = { applicationId: null, pending: { certificatePem: null, expiresAt: '2026-12-22T09:30:00.000Z' }, status: 'pending' }
+  describe.each(['Pacific/Honolulu', 'UTC', 'Pacific/Tongatapu'])('the waiting bank key with the phone in %s', (zone) => {
+    inTimeZone(zone)
+    // 22 December in all three.
+    const waiting = { applicationId: null, pending: { certificatePem: null, expiresAt: '2026-12-22T10:30:00.000Z' }, status: 'pending' }
 
     it('shows while a generated key waits for activation, and Continue opens the bank picker, which resumes the setup', async () => {
       mockBankKey = waiting

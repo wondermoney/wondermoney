@@ -2,8 +2,10 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/app';
+import { SAVINGS_CERTIFICATE_TYPE_NAME } from '@app/constants/savings-certificate';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
 import logger from '@utils/logger';
+import { big, roundDisplay } from '@utils/money';
 
 import {
   CERTIFICADO_AFORRO_SERIES_CONSTANTS,
@@ -18,7 +20,7 @@ import {
 import { roundCurrency } from './portfolio-currency.utils';
 import type { CertificadoAforroLotDetail, HoldingBatch, PortfolioHolding } from './portfolio-holdings.utils';
 
-export const SAVINGS_CERTIFICATE_TYPE_NAME = 'Savings Certificate';
+export { SAVINGS_CERTIFICATE_TYPE_NAME };
 
 /** What the accrual of a set of lots reads: the series' published rates and premiums, and each subscription's tax status. */
 export interface CertificateTerms {
@@ -124,6 +126,36 @@ function accrueCertificateLot(lot: HoldingBatch, terms: CertificateTerms, until:
   return { ...accrual, premiumBrackets, subscriptionDay, taxExempt };
 }
 
+/**
+ * What `principal` of `lots` (oldest first, as a sale takes them) is worth in euros on the day of
+ * `asOfDate`, to the cent, from the accrual the holdings show ({@link accrueCertificateLot}). A
+ * static series has no estimate: its interest isn't worked out, and its principal alone would pass
+ * for a redemption that earned nothing. Null too when the lots hold less than `principal`, or when
+ * one of them can't be valued.
+ */
+export async function estimateCertificateLotsValue(lots: HoldingBatch[], principal: number, asOfDate: Date, em: EntityManager): Promise<null | number> {
+  const taken: HoldingBatch[] = [];
+  let left = big(principal);
+  for (const lot of lots) {
+    if (left.lte(0)) break;
+    const held = big(lot.remaining_batch);
+    const consumed = held.lt(left) ? held : left;
+    if (consumed.lte(0)) continue;
+    taken.push({ ...lot, remaining_batch: Number(consumed) });
+    left = left.minus(consumed);
+  }
+  if (taken.length === 0 || left.gt(0) || taken.some((lot) => isStaticSeries(lot.financial_asset_symbol))) return null;
+
+  const terms = await loadCertificateTerms(taken, em);
+  try {
+    const value = taken.reduce((sum, lot) => sum.plus(big(accrueCertificateLot(lot, terms, asOfDate).accruedValue)), big(0));
+    return roundDisplay(value);
+  } catch (error) {
+    logger.warn({ error, symbol: taken[0]?.financial_asset_symbol }, 'Could not estimate what redeeming a Savings Certificate pays');
+    return null;
+  }
+}
+
 /** A certificate position's worth in euros: its value with interest, and the principal still held. */
 export interface CertificatePositionValue {
   principal: number;
@@ -213,6 +245,32 @@ export class CertificatePositionHistory {
 }
 
 /**
+ * The holding of `lots` when it can't be valued: the principal subscribed, in `currency` or in
+ * euros when there is no rate to it, and no value, never zero or its face value.
+ */
+function unvaluedHolding(lots: HoldingBatch[], currency: string, conversionRate: null | number): PortfolioHolding {
+  const first = lots[0]!;
+  const principal = lots.reduce((sum, lot) => sum + (lot.remaining_batch ?? 0), 0);
+  return {
+    allocation: null,
+    averageBuyPrice: 1,
+    currency,
+    currentPrice: null,
+    currentValue: null,
+    financialAssetCurrencyCode: first.financial_asset_currency_code,
+    financialAssetKey: first.financial_asset_key,
+    financialAssetLogoUrl: first.financial_asset_logo_url,
+    financialAssetName: first.financial_asset_name,
+    financialAssetSymbol: first.financial_asset_symbol,
+    financialAssetType: first.financial_asset_type_name,
+    portfolioKey: first.portfolio_key,
+    quantity: conversionRate === null ? principal : roundCurrency(principal * conversionRate),
+    unrealizedGains: null,
+    unrealizedGainsPercentage: null,
+  };
+}
+
+/**
  * Values Savings Certificate lots via per-lot accrual (not market price), one PortfolioHolding
  * per (portfolio, asset) pair, summing all open lots of that asset. Must run on batches BEFORE
  * aggregateBatchesIntoAssets collapses their per-lot transaction_date.
@@ -221,7 +279,8 @@ export class CertificatePositionHistory {
  * `resolvePremiumBrackets` throw on invalid/missing data (no applicable premium cohort, no rate
  * period at all for a needed month). A single bad or not-yet-seeded lot must not 500 the whole
  * portfolio holdings response — it's skipped (with a warn log) and the rest of the portfolio
- * (including this asset's other lots) still values normally.
+ * (including this asset's other lots) still values normally. A holding with no lot left to value
+ * is listed without a value ({@link unvaluedHolding}).
  */
 export async function enrichSavingsCertificateHoldings(
   batches: HoldingBatch[],
@@ -263,29 +322,13 @@ export async function enrichSavingsCertificateHoldings(
     const first = lots[0]!;
     const seriesConstants = CERTIFICADO_AFORRO_SERIES_CONSTANTS[first.financial_asset_symbol];
     if (!seriesConstants) {
-      logger.warn({ symbol: first.financial_asset_symbol }, 'No series constants for Savings Certificate symbol, skipping accrual valuation');
+      logger.warn({ symbol: first.financial_asset_symbol }, 'No series constants for Savings Certificate symbol, listing it without a value');
+      holdings.push(unvaluedHolding(lots, currency, conversionRate));
       continue;
     }
 
     if (conversionRate === null) {
-      holdings.push({
-        allocation: null,
-        averageBuyPrice: 1,
-        currency,
-        currentPrice: null,
-        currentValue: null,
-        financialAssetCurrencyCode: first.financial_asset_currency_code,
-        financialAssetKey: first.financial_asset_key,
-        financialAssetLogoUrl: first.financial_asset_logo_url,
-        financialAssetName: first.financial_asset_name,
-        financialAssetSymbol: first.financial_asset_symbol,
-        financialAssetType: first.financial_asset_type_name,
-        portfolioKey: first.portfolio_key,
-        quantity: lots.reduce((sum, lot) => sum + (lot.remaining_batch ?? 0), 0),
-        relatedTransactionKeys: lots.map((lot) => lot.transaction_key),
-        unrealizedGains: null,
-        unrealizedGainsPercentage: null,
-      });
+      holdings.push(unvaluedHolding(lots, currency, conversionRate));
       continue;
     }
 
@@ -295,12 +338,10 @@ export async function enrichSavingsCertificateHoldings(
     // report). currentValue === principal by definition, so gains are always zero.
     if (seriesConstants.valuationMode === 'static') {
       let totalStaticPrincipal = 0;
-      const staticTransactionKeys: number[] = [];
       for (const lot of lots) {
         const principal = lot.remaining_batch ?? 0;
         if (principal <= 0) continue;
         totalStaticPrincipal += principal;
-        staticTransactionKeys.push(lot.transaction_key);
       }
 
       const staticValue = roundCurrency(totalStaticPrincipal * conversionRate);
@@ -318,7 +359,6 @@ export async function enrichSavingsCertificateHoldings(
         financialAssetType: first.financial_asset_type_name,
         portfolioKey: first.portfolio_key,
         quantity: staticValue,
-        relatedTransactionKeys: staticTransactionKeys,
         unrealizedGains: 0,
         unrealizedGainsPercentage: 0,
         // certificadoAforroDetail intentionally omitted — no accrual detail applies to a static series.
@@ -388,9 +428,9 @@ export async function enrichSavingsCertificateHoldings(
     }
 
     // Every lot for this asset failed to value (e.g. no seeded rate/premium data yet). The holding
-    // is skipped rather than surfaced as a bogus zero-value line — but silently dropping money a
-    // user told us they own is not an acceptable steady state, so alert. A single failed lot among
-    // several is already covered by the per-lot warn above; this is the total-loss case only.
+    // is listed without a value, as any holding with no price is, so the totals that leave it out
+    // say they are incomplete, and it alerts. A single failed lot among several is already covered
+    // by the per-lot warn above; this is the total-loss case only.
     //
     // The symbol is in both the message and the `series` tag on purpose. Série C is a KNOWN,
     // deliberate provisioning gap (nothing IGCP still publishes gives its rates or premiums; see
@@ -415,8 +455,9 @@ export async function enrichSavingsCertificateHoldings(
       });
       logger.warn(
         { lotCount: lots.length, portfolioKey: first.portfolio_key, symbol },
-        'Every Savings Certificate lot failed to value — dropping the holding from the portfolio',
+        'Every Savings Certificate lot failed to value — listing the holding without a value',
       );
+      holdings.push(unvaluedHolding(lots, currency, conversionRate));
       continue;
     }
 
@@ -444,7 +485,6 @@ export async function enrichSavingsCertificateHoldings(
       financialAssetType: first.financial_asset_type_name,
       portfolioKey: first.portfolio_key,
       quantity: roundCurrency(totalPrincipal * conversionRate),
-      relatedTransactionKeys: lotDetails.map((l) => l.transactionKey),
       unrealizedGains,
       unrealizedGainsPercentage: initialInvestment !== 0 ? (unrealizedGains / initialInvestment) * 100 : null,
     });

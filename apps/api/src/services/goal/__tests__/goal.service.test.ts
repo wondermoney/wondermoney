@@ -26,6 +26,7 @@ const em = {
   getConnection: vi.fn(() => ({ execute: vi.fn().mockResolvedValue([]) })),
   getReference: vi.fn((Entity, id) => ({ [Entity.name === 'Goal' ? 'goalKey' : Entity.name === 'Appuser' ? 'appuserKey' : Entity.name === 'Tenant' ? 'tenantKey' : Entity.name === 'Transaction' ? 'transactionKey' : 'currencyKey']: id })),
   getTransactionContext: vi.fn(),
+  isInTransaction: () => true,
   persist: vi.fn().mockReturnThis(),
   transactional: vi.fn((cb) => Promise.resolve(cb(emManager))),
 };
@@ -431,7 +432,7 @@ describe('GoalService', () => {
     await expect(service.archiveGoal({ appuserKey: 11, goalKey: 1, tenantKey: 22 })).resolves.toBeDefined();
     expect(new Big(0.1).plus(0.2).minus(0.3).abs().lt(1e-12)).toBe(true);
     expect(em.transactional).toHaveBeenCalled();
-    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
   });
 
   it('assigns money to a goal and increases available balance', async () => {
@@ -449,7 +450,7 @@ describe('GoalService', () => {
     expect(em.persist.mock.calls[0]?.[0][1].type).toBe(GoalActivityType.ASSIGNED);
     expect(em.persist.mock.calls[0]?.[0][1].amount).toBe(125.5);
     expect(em.transactional).toHaveBeenCalled();
-    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
   });
 
   it('computes available-to-assign as account balances minus already-assigned money across all goals', async () => {
@@ -566,7 +567,7 @@ describe('GoalService', () => {
     expect(em.persist.mock.calls[0]?.[0][1].type).toBe(GoalActivityType.MOVED_OUT);
     expect(em.persist.mock.calls[0]?.[0][1].amount).toBe(50);
     expect(em.transactional).toHaveBeenCalled();
-    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: expect.anything() }));
+    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
   });
 
   it('rejects non-positive move-out amounts', async () => {
@@ -973,7 +974,7 @@ describe('GoalService', () => {
     expect(em.persist).toHaveBeenCalledWith(goal);
     expect(em.flush).toHaveBeenCalled();
     expect(em.transactional).toHaveBeenCalled();
-    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+    expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
   });
 
   it('rejects restoring a goal that does not exist', async () => {
@@ -1056,7 +1057,7 @@ describe('GoalService', () => {
 
       expect(em.transactional).toHaveBeenCalled();
       expect(em.findOne.mock.calls[0]?.[0]).toBe(Goal);
-      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
       expect(em.persist).toHaveBeenCalled();
     });
 
@@ -1073,7 +1074,7 @@ describe('GoalService', () => {
       expect(result.deletedAt).toBeInstanceOf(Date);
       expect(em.transactional).toHaveBeenCalled();
       expect(em.findOne.mock.calls[0]?.[0]).toBe(Goal);
-      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
     });
 
     it('updates goal fields inside a locked transaction', async () => {
@@ -1086,7 +1087,7 @@ describe('GoalService', () => {
 
       expect(updated.name).toBe('Changed');
       expect(em.transactional).toHaveBeenCalled();
-      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
+      expect(em.findOne.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ refresh: true }));
       expect(em.persist.mock.calls[0]?.[0][1].type).toBe(GoalActivityType.GOAL_UPDATED);
     });
   });

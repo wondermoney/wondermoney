@@ -313,7 +313,7 @@ describe('reports: loan repayment costs and unconverted currencies', () => {
       await em.flush();
       await populateCurrency(household.appuser);
 
-      expect((await homeCashflow(household, household.appuser))).toEqual({ cashflow: [expect.objectContaining({ expenses: 35 })], completeness: expect.objectContaining({ isComplete: true }) });
+      expect((await homeCashflow(household, household.appuser))).toEqual({ cashflow: [expect.objectContaining({ expenses: 35 })], completeness: expect.objectContaining({ isComplete: true }), groupBy: 'month' });
       expect(await listTotal(household, household.appuser)).toMatchObject({ completeness: { isComplete: true }, count: 1, moneyOut: 35 });
     });
 
@@ -341,7 +341,7 @@ describe('reports: loan repayment costs and unconverted currencies', () => {
       const report = await cashflowReport(household, household.appuser);
       expect(report.data).toEqual([expect.objectContaining({ expenses: 10 })]);
       expect(report.completeness).toEqual(leftOut);
-      expect(await homeCashflow(household, household.appuser)).toEqual({ cashflow: [expect.objectContaining({ expenses: 10 })], completeness: leftOut });
+      expect(await homeCashflow(household, household.appuser)).toEqual({ cashflow: [expect.objectContaining({ expenses: 10 })], completeness: leftOut, groupBy: 'month' });
       expect(await listTotal(household, household.appuser)).toMatchObject({ completeness: leftOut, count: 2, moneyOut: 10 });
     });
 

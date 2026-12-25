@@ -1,4 +1,4 @@
-import type { AccountMetricDto, CashflowDto, CategorySpendingDto } from './insights-contract'
+import type { AccountMetricDto, CategorySpendingDto } from './insights-contract'
 
 export type MetricRow = Readonly<{
   accountId: number
@@ -9,8 +9,7 @@ export type MetricRow = Readonly<{
   transactionCount: number | null
 }>
 export type MetricGroup = Readonly<{ currency: string | null; rows: readonly MetricRow[] }>
-export type CategoryRow = Readonly<{ id: number; name: string; amount: number; currency: string | null; transactionCount: number }>
-export type CashflowRow = Readonly<{ date: string; amount: number; currency: string | null }>
+export type CategoryRow = Readonly<{ id: number; name: string; amount: number; currency: string | null; transactionCount: number; icon?: string | null; bgColor?: string | null; textColor?: string | null }>
 
 export function mapMetricGroups(metrics: readonly AccountMetricDto[]): MetricGroup[] {
   const groups = new Map<string, MetricRow[]>()
@@ -24,11 +23,7 @@ export function mapMetricGroups(metrics: readonly AccountMetricDto[]): MetricGro
 }
 
 export function mapCategorySpending(rows: readonly CategorySpendingDto[], topN = 5): CategoryRow[] {
-  return rows.slice(0, Math.max(0, topN)).map((row) => ({ id: row.categoryKey, name: row.name, amount: row.amount, currency: row.currency ?? null, transactionCount: row.numTransactions }))
-}
-
-export function mapCashflow(rows: readonly CashflowDto[], reportingCurrency: string | null): CashflowRow[] {
-  return rows.map((row) => ({ date: row.date, amount: row.amount, currency: reportingCurrency }))
+  return rows.slice(0, Math.max(0, topN)).map((row) => ({ id: row.categoryKey, name: row.name, amount: row.amount, currency: row.currency ?? null, transactionCount: row.numTransactions, icon: row.icon ?? null, bgColor: row.bgColor ?? null, textColor: row.textColor ?? null }))
 }
 
 export function safeReportingCurrency(currencies: readonly (string | null)[]): string | null {

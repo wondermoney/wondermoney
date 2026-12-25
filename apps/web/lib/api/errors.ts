@@ -14,6 +14,11 @@
 
 /** Mirrors `ERROR_CODE` in the API's `utils/errors.ts`. */
 export const API_ERROR_CODE = {
+  /**
+   * An amount in another currency than the account's, on a day with no exchange rate (422). Ask
+   * what the account was charged; see `accountAmountRequired`.
+   */
+  ACCOUNT_AMOUNT_REQUIRED: "account_amount_required",
   /** Confirming or rejecting a scanned receipt that already has its transaction (409). */
   RECEIPT_ALREADY_CONFIRMED: "receipt_already_confirmed",
   /** A write on an account, or its transactions, that the caller may only view (403). */
@@ -172,6 +177,12 @@ export const API_ERROR_CODE = {
   BULK_SELECTION_TOO_LARGE: "bulk_selection_too_large",
   /** A loan repayment already splits principal from interest, so it cannot be split (409). */
   TRANSACTION_HAS_LOAN_REPAYMENT: "transaction_has_loan_repayment",
+  /** Changing the repayments, adjustments or rates of a closed or paid-off loan (409); reopen it first. */
+  LOAN_CLOSED: "loan_closed",
+  /** A loan repayment's total is more than the bank recorded for its transaction (400). */
+  LOAN_REPAYMENT_EXCEEDS_TRANSACTION: "loan_repayment_exceeds_transaction",
+  /** Editing a loan repayment whose transaction no longer takes money out of its account (400). */
+  LOAN_REPAYMENT_NOT_OUTFLOW: "loan_repayment_not_outflow",
   /** The loan lacks the principal, rate or term a contract schedule needs (422). */
   LOAN_SCHEDULE_UNAVAILABLE: "loan_schedule_unavailable",
   /** The loan lacks the principal, rate or term a payoff projection needs (422). */
@@ -200,6 +211,13 @@ interface ApiErrorResponse {
   };
 }
 
+/** A write whose answer never arrived, or that failed on the server: it may have been saved. */
+export function isAnswerLost(error: unknown): boolean {
+  const status = (error as ApiErrorResponse | undefined)?.response?.status;
+
+  return typeof status !== "number" || status >= 500;
+}
+
 export function getApiErrorMessage(error: unknown): string | undefined {
   const message = (error as ApiErrorResponse | undefined)?.response?.data
     ?.message;
@@ -224,6 +242,21 @@ export function getApiErrorCode(error: unknown): string | undefined {
 
 function hasCode(error: unknown, code: ApiErrorCode): boolean {
   return getApiErrorCode(error) === code;
+}
+
+/** The two currencies of an `account_amount_required` error, or `undefined` for any other error. */
+export function accountAmountRequired(
+  error: unknown,
+): { accountCurrency: string; transactionCurrency: string } | undefined {
+  if (!hasCode(error, API_ERROR_CODE.ACCOUNT_AMOUNT_REQUIRED)) return undefined;
+  const details = (error as ApiErrorResponse).response?.data?.details as
+    | { accountCurrency?: unknown; transactionCurrency?: unknown }
+    | undefined;
+  const { accountCurrency, transactionCurrency } = details ?? {};
+  return typeof accountCurrency === "string" &&
+    typeof transactionCurrency === "string"
+    ? { accountCurrency, transactionCurrency }
+    : undefined;
 }
 
 export function isDemoReadOnlyError(error: unknown): boolean {
@@ -327,6 +360,11 @@ export function isPortfolioLinkRefusal(error: unknown): boolean {
     code === API_ERROR_CODE.PORTFOLIO_LINK_HELD_BY_MEMBER ||
     code === API_ERROR_CODE.FORBIDDEN
   );
+}
+
+/** A change to a closed or paid-off loan, from a page that read it while it was active. */
+export function isLoanClosedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.LOAN_CLOSED);
 }
 
 /** The scanned receipt was already saved, by a request whose answer never arrived. */

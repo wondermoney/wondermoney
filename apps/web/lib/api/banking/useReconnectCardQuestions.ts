@@ -5,7 +5,6 @@ import api from "@/lib/api/api";
 import { BANK_CONNECTIONS_QUERY_KEY } from "@/lib/api/banking/useBankConnections";
 import {
   invalidateAccounts,
-  invalidateNetWorth,
   invalidateRequisitions,
 } from "@/lib/utils/queryInvalidation";
 
@@ -95,8 +94,8 @@ export function useAnswerReconnectCardQuestion() {
         }),
         queryClient.invalidateQueries({ queryKey: BANK_CONNECTIONS_QUERY_KEY }),
         invalidateRequisitions(queryClient),
+        // Net worth among them.
         invalidateAccounts(queryClient),
-        invalidateNetWorth(queryClient),
       ]);
     },
   });

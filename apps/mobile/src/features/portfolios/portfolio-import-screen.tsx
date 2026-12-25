@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { ColumnMatchNotice } from '@/features/imports/column-match-notice'
@@ -39,7 +40,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <View style={styles.header}>
             <BackControl fallback="/portfolio" label={t('portfolioImport.back')} onPress={onBack} disabled={busy} />
@@ -115,7 +116,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

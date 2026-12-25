@@ -233,7 +233,8 @@ const styles = StyleSheet.create({
   // `minWidth: 0` lets the title truncate instead of pushing the figure off
   // the right edge — the flex default of `auto` would size to the content.
   // The row's padding lives here so the pressable itself is the 44pt target.
-  main: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[1] },
+  // A row with one line sits level with its mark.
+  main: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', minWidth: 0, minHeight: themeTokens.touchTarget.minimum, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[1] },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   titleGroup: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flex: 1, minWidth: 0 },
   title: { flexShrink: 1 },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   more: {
     width: 32,
     height: 32,
-    marginTop: themeTokens.spacing[2],
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: themeTokens.radius.md,

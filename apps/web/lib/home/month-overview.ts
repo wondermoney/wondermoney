@@ -165,7 +165,7 @@ export interface BalanceSheetRow {
 }
 
 const counted = (row: BalanceSheetRow) => row.countedInAccountId === undefined;
-const totalOf = (rows: BalanceSheetRow[]) =>
+export const totalOf = (rows: BalanceSheetRow[]) =>
   rows.filter(counted).reduce((sum, row) => sum + row.amount, 0);
 
 export interface BalanceSheetGroup {
@@ -502,4 +502,36 @@ export function formatMonthName(
     ...(options.withYear ? { year: "numeric" } : {}),
     ...(options.utc ? { timeZone: "UTC" } : {}),
   }).format(date);
+}
+
+export interface MonthBar {
+  date: string;
+  amount: number;
+  /** Height as a percentage of the plot, measured from the zero line. */
+  size: number;
+  /** The month in progress. */
+  current: boolean;
+}
+
+/**
+ * Monthly net cash flow as upright bars: months that ended with money left
+ * above the zero line, months that ran short below it, on one scale. Oldest
+ * first. `zero` is the line's place, as a percentage from the top.
+ */
+export function monthBars(
+  points: Array<Pick<AccountCashflow, "date" | "amount">>,
+  today: Date,
+): { zero: number; bars: MonthBar[] } {
+  const { zero: outShare, bars } = cashflowScale(points);
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+  return {
+    zero: 100 - outShare,
+    bars: bars.map((bar) => ({
+      date: bar.date,
+      amount: bar.amount,
+      size: bar.width,
+      current: utcMonthKey(bar.date) === currentMonth,
+    })),
+  };
 }

@@ -51,16 +51,16 @@ Las transacciones que envió tu banco no se pueden eliminar, porque la siguiente
 
 ## Logotipos de comercios
 
-Una transacción con comercio muestra un pequeño círculo a su lado en la lista, en la bandeja de revisión y en los detalles de la transacción. Sin logotipo, el círculo lleva la primera letra del comercio, y su color sale del nombre, así que el mismo comercio siempre tiene el mismo color.
+Una transacción con comercio muestra un pequeño círculo para él en los detalles de la transacción y, en la web, en la bandeja de revisión y, en una pantalla ancha, en la lista. Sin logotipo, el círculo lleva la primera letra del comercio, y su color sale del nombre, así que el mismo comercio siempre tiene el mismo color.
 
-En la lista de transacciones de la web vista en un teléfono, una columna con el día y el día de la semana encabeza el grupo de cada día en lugar de los círculos de los comercios. Los títulos de los meses separan los grupos.
+En un teléfono, en la lista de la web y en la app móvil, cada fila muestra en su lugar el icono de su categoría, y el día y el mes aparecen una sola vez, delante de las transacciones de ese día.
 
 Para dar un logotipo a un comercio en la web, abre una de sus transacciones y, en **Comercio**, elige **Editar datos del comercio**:
 
 - **Sitio web**: el sitio del propio comercio, como `https://example.com`. Si tu instancia tiene activados los logotipos de comercios, WonderMoney obtiene él mismo el logotipo de ese sitio y te lo muestra; el servicio de logotipos nunca sabe quién eres. En una instancia sin ellos, el sitio web solo se guarda.
 - **URL del logotipo**: la dirección de una imagen para usar en su lugar. Debe empezar por `https://`. Cada persona de tu hogar que vea el comercio carga esa imagen desde su propia dirección, así que usa solo una de un sitio en el que confíes.
 
-Deja un campo vacío para quitarlo. Los datos del comercio se comparten con tu hogar, y todas las personas del hogar salvo los observadores pueden cambiarlos. La app móvil muestra los mismos logotipos e iniciales en sus listas. Cuando una imagen no se puede cargar, se muestra la primera letra.
+Deja un campo vacío para quitarlo. Los datos del comercio se comparten con tu hogar, y todas las personas del hogar salvo los observadores pueden cambiarlos. La app móvil muestra los mismos logotipos e iniciales. Cuando una imagen no se puede cargar, se muestra la primera letra.
 
 ## Antes de empezar
 
@@ -76,7 +76,7 @@ Asegúrate de que la cuenta ha terminado su primera sincronización o de que tie
 <DocsImage
   src="/images/docs/es/accounts-transactions/understand-transactions-list.png"
   alt="Lista de transacciones con los totales de entradas y salidas y las columnas de fecha, comercio y cuenta, categoría, importe y saldo."
-  caption="Cada fila muestra el comercio, el importe y el saldo acumulado de una transacción."
+  caption="Cada fila muestra el comercio, la categoría y el importe de una transacción. El saldo acumulado está en sus detalles y en la lista de la página de cada cuenta."
   width={1440}
   height={900}
 />
@@ -93,7 +93,7 @@ Para un pago de préstamo vinculado en la web, pasa el cursor, enfoca o toca el 
 
 Cada total que WonderMoney muestra para un periodo suma transacciones que puedes listar, y cada uno dice cuáles:
 
-- **Entradas** y **Salidas**, encima de la lista de transacciones, suman todas las transacciones que la lista tiene para el intervalo de fechas, en todas las cuentas y sean cuales sean los filtros de la tabla, en tu moneda: las transacciones de los demás miembros se convierten al tipo de cambio de su fecha.
+- **Entradas** y **Salidas**, encima de la lista de transacciones, suman las transacciones del intervalo de fechas, en todas las cuentas y sean cuales sean los filtros de la tabla, en tu moneda. Quedan fuera las transferencias entre tus propias cuentas y las categorías que no cuentan como gasto, y las transacciones de los demás miembros se convierten al tipo de cambio de su fecha.
 - **Los informes** cuentan solo las transacciones confirmadas, salvo que actives **Incluir transacciones pendientes**, y dejan fuera las transferencias entre tus propias cuentas, salvo que actives **Incluir transferencias**.
 - **El flujo de caja y el gasto por categoría de la página de inicio** cuentan también las transacciones pendientes, y nunca las transferencias entre tus propias cuentas.
 
@@ -127,6 +127,7 @@ Los campos de importe leen los números como los escribe el idioma de la aplicac
 - Un número con los dos separadores, como `1.234,56` o `1,234.56`, se lee igual en cualquier idioma.
 - Los espacios y los apóstrofos pueden agrupar los miles (`1 234,56`, `1'234.56`).
 - Se aceptan un signo menos, paréntesis y un símbolo o código de moneda (`-12,30 €`, `(12,30)`, `EUR 12,30`).
+- La mayoría de los campos de importe también aceptan una operación, como `12,40+3,15` o `100/3`. El resultado se redondea una sola vez, al importe más pequeño que tiene la moneda del campo: `100/3` da 33,33 en euros y 33 en yenes.
 - Un valor que WonderMoney no puede leer con certeza, como `1.2.3` o `12,`, muestra un error bajo el campo en lugar de guardarse como otro importe.
 
 ## Revisión

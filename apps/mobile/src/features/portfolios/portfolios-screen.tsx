@@ -6,11 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { pageColumn } from '@/components/ui/content-column'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
+import { IconButton } from '@/components/ui/icon-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { PreviewLabel } from '@/components/ui/preview-label'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
-import { Section } from '@/components/ui/section'
-import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
@@ -20,21 +19,10 @@ import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { PortfolioPerformanceChart, type PortfolioPerformanceState } from './portfolio-performance-chart'
+import { PortfolioBenchmarkChart, PortfolioPerformanceChart, type PortfolioPerformanceState } from './portfolio-performance-chart'
 import { Metric, PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
-import {
-  DividendIncomeBody,
-  hasDividendIncome,
-  type DividendIncomeData,
-  HoldingsList,
-  PortfolioAllocationSection,
-  PortfolioBreakdownSection,
-  PortfolioMetricsSection,
-  PortfolioSummaryStats,
-  PortfolioTopMoversSection,
-  SectionStatus,
-} from './portfolio-sections'
-import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioMetricsDto, type PortfolioPerformancePeriod, type PortfolioTopMoversDto } from './portfolios-contract'
+import { DividendIncomeSection, type DividendIncomeData, hasDividendIncome, PortfolioBreakdownSection, PortfolioLead, PortfolioPositionsSection, PortfolioReturnsSection } from './portfolio-sections'
+import { PORTFOLIO_PERFORMANCE_PERIODS, type PortfolioAllocationDto, type PortfolioMetricsDto, type PortfolioPerformancePeriod } from './portfolios-contract'
 import type { HoldingViewModel, PortfolioOverviewViewModel } from './portfolios-view-model'
 import type { PortfolioResourceState } from './use-portfolio-resource'
 
@@ -51,7 +39,6 @@ export type PortfolioOverviewSections = Readonly<{
   metrics: PortfolioResourceState<PortfolioMetricsDto>
   performance: PortfolioPerformanceState
   allocation: PortfolioResourceState<PortfolioAllocationDto>
-  topMovers: PortfolioResourceState<PortfolioTopMoversDto>
   dividends: PortfolioResourceState<DividendIncomeData>
   holdings: PortfolioResourceState<readonly HoldingViewModel[]>
 }>
@@ -60,7 +47,6 @@ const idleSections: PortfolioOverviewSections = {
   metrics: { status: 'loading' },
   performance: { status: 'loading' },
   allocation: { status: 'loading' },
-  topMovers: { status: 'loading' },
   dividends: { status: 'loading' },
   holdings: { status: 'loading' },
 }
@@ -78,7 +64,7 @@ export type PortfoliosScreenProps = {
   onLogout: () => void | Promise<void>
   onSelectPortfolio: (id: number) => void
   /**
-   * The tab's member filter, beside the period in the one control row: every figure and section
+   * The tab's member filter, beside the period on the title row: every figure and section
    * keeps the portfolios the chosen member owns, a former member's under Shared. Omitted in a
    * household of one.
    */
@@ -93,13 +79,11 @@ const previewHoldings = [
 ] as const
 
 /**
- * Web's Portfolios overview (`app/[locale]/(full-layout)/portfolio/page.tsx`), laid out for a
- * phone: the title with its help glyph, one control row with the period select, the total
- * value as the headline figure and the other summary figures beneath, and a floating "+" (a
- * sheet offering Add transaction and Create portfolio). Then Portfolio Breakdown (the
- * portfolios), Performance, Allocation, Advanced metrics, Top Movers, Dividend Income (when
- * there is any) and All Holdings — each an open section.
- * Web's Benchmark Comparison and Calendar are not built here.
+ * Web's Portfolio overview (`app/[locale]/(full-layout)/portfolio/page.tsx`), laid out for a phone:
+ * what the investments are worth, what they have made and the value over the period, then
+ * Holdings, Portfolios, Dividends (when there are any), the benchmark, and Return and risk. The member filter and
+ * the period sit on the title row; the floating "+" holds Add transaction and Create portfolio.
+ * Web's calendar and realized gains are not built here.
  */
 export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD', onSelectPeriod = () => undefined, onCreatePortfolio = () => undefined, onAddTransaction = () => undefined, onOpenHolding = () => undefined, onRefresh, onLogout, onSelectPortfolio, memberFilter }: PortfoliosScreenProps) {
   const formatMoney = useFormatMoney()
@@ -125,7 +109,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
       <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
         <ScrollView contentContainerStyle={styles.content} refreshControl={refresh}>
           <View style={styles.page}>
-            <PageHeader title={t('portfolios.title')} helpText={t('portfolios.helpHint')} helpLabel={false} />
+            <PageHeader title={t('navigation.portfolio')} />
             <Card density="standalone" style={styles.empty}>
               <View style={styles.emptyHeader}>
                 <View style={styles.emptyCopy}>
@@ -156,6 +140,7 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
     )
   }
 
+  const periodLabel = t(`portfolios.periods.${period}`)
   const periodOptions = PORTFOLIO_PERFORMANCE_PERIODS.map((value) => ({ value, label: t(`portfolios.periods.${value}`) }))
   // The one "+" lists both add actions. With several portfolios, "Add transaction" heads a
   // run of portfolio names, so the choice takes one sheet (a second sheet would open over
@@ -180,45 +165,31 @@ export function PortfoliosScreen({ state, sections = idleSections, period = 'YTD
         <View style={styles.page}>
           <View style={styles.lead}>
             <PageHeader
-              title={t('portfolios.title')}
-              helpText={t('portfolios.helpHint')}
-              helpLabel={false}
+              action={(
+                <View style={styles.headerActions}>
+                  {memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : null}
+                  {/* What the chart and the returns cover. */}
+                  <IconButton accessibilityLabel={`${t('portfolios.period')}, ${periodLabel}`} icon="calendar" onPress={() => setPicker('period')} testID="portfolio-period" />
+                </View>
+              )}
+              title={t('navigation.portfolio')}
             />
             {state.status === 'refresh-error' ? <Text accessibilityRole="alert" style={[styles.banner, { borderColor: palette.border, backgroundColor: palette.muted }]} variant="meta">{t('portfolios.stale')}</Text> : null}
-            <PortfolioSummaryStats
-              status={t('portfolioSections.portfolioCount', { count: data.portfolioCount })}
+            <PortfolioLead
+              chart={<PortfolioPerformanceChart currency={data.currency} palette={palette} state={sections.performance} />}
+              count={data.portfolioCount}
               figures={data}
               locale={locale}
-              showRealized={false}
             />
-            {/* The one control row, under the figures: whose portfolios and the period every section covers. */}
-            <View style={styles.controlRow}>
-              {memberFilter ? <MemberFilterButton model={memberFilter.model} onChange={memberFilter.onChange} value={memberFilter.value} /> : null}
-              <SelectTrigger accessibilityLabel={t('portfolios.period')} onPress={() => setPicker('period')} size="sm" testID="portfolio-period" value={t(`portfolios.periods.${period}`)} />
-            </View>
           </View>
 
-          {/* The portfolios themselves come first, straight under the figures. */}
+          <PortfolioPositionsSection allocation={sections.allocation} holdings={sections.holdings} locale={locale} onOpen={onOpenHolding} />
           <PortfolioBreakdownSection locale={locale} onSelect={onSelectPortfolio} portfolios={data.portfolios} />
-          <PortfolioPerformanceChart currency={data.currency} palette={palette} period={period} state={sections.performance} />
-          <PortfolioAllocationSection locale={locale} state={sections.allocation} title={t('portfolioSections.allocation')} />
-          <PortfolioMetricsSection locale={locale} state={sections.metrics} />
-          <PortfolioTopMoversSection currency={data.currency} locale={locale} state={sections.topMovers} />
           {sections.dividends.status === 'loaded' && hasDividendIncome(sections.dividends.data) ? (
-            <Section title={t('portfolioSections.dividendIncome')} variant="open">
-              <DividendIncomeBody data={sections.dividends.data} locale={locale} />
-            </Section>
+            <DividendIncomeSection data={sections.dividends.data} holdings={sections.holdings.status === 'loaded' ? sections.holdings.data : undefined} locale={locale} />
           ) : null}
-          <Section title={t('portfolioSections.allHoldings')} variant="open" testID="portfolio-all-holdings">
-            <SectionStatus state={sections.holdings}>
-              {() => {
-                const holdings = (sections.holdings as { data: readonly HoldingViewModel[] }).data
-                return holdings.length === 0
-                  ? <Text style={styles.centered} tone="muted" variant="meta">{t('portfolioSections.noHoldings')}</Text>
-                  : <HoldingsList holdings={holdings} locale={locale} onOpen={onOpenHolding} />
-              }}
-            </SectionStatus>
-          </Section>
+          <PortfolioBenchmarkChart palette={palette} state={sections.performance} />
+          <PortfolioReturnsSection figures={data} locale={locale} metrics={sections.metrics} periodLabel={periodLabel} />
         </View>
       </ScrollView>
       <OptionSheet onClose={() => setPicker(null)} onSelect={onSelectPeriod} options={periodOptions} title={t('portfolios.period')} value={period} visible={picker === 'period'} />
@@ -236,11 +207,9 @@ const styles = StyleSheet.create({
   contentUnderButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   // Space, not rules, between the page's sections: 40pt and a 20/600 heading.
   page: { ...pageColumn, gap: themeTokens.spacing[10] },
-  // Title, the figures and the one control row sit tight; the sections keep 40pt between them.
   lead: { gap: themeTokens.spacing[6] },
-  controlRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2] },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[1], marginRight: -11 },
   banner: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
-  centered: { paddingVertical: themeTokens.spacing[8], textAlign: 'center' },
   empty: { gap: themeTokens.spacing[4] },
   emptyHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   emptyCopy: { flex: 1, gap: themeTokens.spacing[2] },

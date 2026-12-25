@@ -7,7 +7,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
 import { addBudget } from '@app/__tests__/__helpers__/budget-fixtures';
-import { addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -292,6 +292,68 @@ describe('adding incomes to an existing budget', () => {
 
     expect(response.status).toBe(200);
     await expect(storedIncomes(budget.budgetKey)).resolves.toEqual([{ amount, name: 'Net salary', recurrency: Recurrency.MONTHLY }]);
+  });
+
+  describe('in the budget\'s currency', () => {
+    async function householdIn(code: string) {
+      const em = db.em();
+      const home = await seedHousehold(em);
+      home.currency = await currencyFor(em, code);
+      home.appuser.currencyKey = home.currency;
+      await em.flush();
+      return home;
+    }
+
+    it.each([
+      // A third of a payment a year has no end: what is kept is what the budget adds up.
+      ['EUR', 183.33],
+      ['JPY', 183.33],
+      ['KWD', 183.333],
+    ])('keeps a new budget\'s %s income to the decimals the currency has, two at least', async (code, amount) => {
+      const home = await householdIn(code);
+
+      const created = await http.as(home.appuser).post('/v1/budget').send({
+        incomes: [{ amount: 2200 / 12, isRecurrent: true, name: 'Allowances', recurrency: 'ANNUALLY' }],
+      });
+
+      expect(created.status).toBe(201);
+      await expect(storedIncomes((created.body as { budgetKey: number }).budgetKey)).resolves.toEqual([{ amount, name: 'Allowances', recurrency: Recurrency.ANNUALLY }]);
+    });
+
+    it('rounds half a cent up, as the euro column always has', async () => {
+      const home = await householdIn('EUR');
+
+      const created = await http.as(home.appuser).post('/v1/budget').send({ incomes: [1.005, 2.665, 10.075].map((amount) => ({ amount, isRecurrent: false, name: 'Bonus' })) });
+
+      const stored = await storedIncomes((created.body as { budgetKey: number }).budgetKey);
+      expect(stored.map(({ amount }) => amount)).toEqual([1.01, 2.67, 10.08]);
+    });
+
+    it('adds a dinar income with its third decimal and counts it in the forecast', async () => {
+      const home = await householdIn('KWD');
+      const budget = await budgetOf(home);
+
+      const response = await http.as(home.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({ incomes: [{ ...salary, amount: 1850.505 }] });
+      const forecast = await http.as(home.appuser).get(`/v1/budget/${budget.budgetKey}/forecast?months=3`);
+
+      expect(response.status).toBe(200);
+      expect((response.body as IncomesBody).incomes.map(({ amount }) => amount)).toEqual([1850.505]);
+      await expect(storedIncomes(budget.budgetKey)).resolves.toEqual([{ amount: 1850.505, name: 'Net salary', recurrency: Recurrency.MONTHLY }]);
+      expect((forecast.body as { months: { income: number }[] }).months.map(({ income }) => income)).toEqual([1850.505, 1850.505, 1850.505]);
+    });
+
+    it.each([['JPY', 183.335], ['EUR', 183.335], ['KWD', 183.3335]])('refuses an added %s income of %s, finer than the budget keeps', async (code, amount) => {
+      const home = await householdIn(code);
+      const budget = await budgetOf(home);
+      const kept = await addIncome(budget, { amount: 100, name: 'Salary' });
+
+      const response = await http.as(home.appuser).post(`/v1/budget/${budget.budgetKey}/incomes`).send({
+        incomes: [{ ...salary, replaceIncomeKey: kept.budgetTemplateIncomeKey }, { ...salary, amount }],
+      });
+
+      expect(response.status).toBe(400);
+      await expect(storedIncomes(budget.budgetKey)).resolves.toEqual([{ amount: 100, name: 'Salary', recurrency: Recurrency.MONTHLY }]);
+    });
   });
 
   it('lists a budget\'s incomes oldest first, the order the calculator review offers them to replace', async () => {

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * The portfolios overview has one member filter, in the page's control row, and every section
- * follows it: the summary and breakdown, metrics, Performance, Allocation, Benchmark Comparison,
- * Top Movers, the calendar, dividend income, holdings, realized gains and closed positions all
- * ask for the URL member's portfolios. A household of one has no control and no filter, whatever
+ * follows it: the summary and breakdown, metrics, performance, positions, benchmark comparison,
+ * the calendar, dividend income, holdings, realized gains and closed positions all ask for the
+ * URL member's portfolios. A household of one has no control and no filter, whatever
  * the URL says.
  */
 import assert from "node:assert/strict";
@@ -94,28 +94,14 @@ vi.mock("@/lib/api/portfolio/usePortfolioMetrics", () => ({
     return { data: undefined };
   },
 }));
-vi.mock("@/lib/api/portfolio/useDividendIncome", () => ({
-  default: (
-    _id: unknown,
-    _options: unknown,
-    memberKeys?: readonly string[],
-  ) => {
-    state.record("dividend-income-check", memberKeys);
-    return { data: { totalDividends: 10 } };
-  },
-}));
-
 vi.mock("@/components/portfolio/PortfolioPerformanceChart", () =>
   state.recordingSection("performance"),
 );
-vi.mock("@/components/portfolio/PortfolioAllocationChart", () =>
-  state.recordingSection("allocation"),
+vi.mock("@/components/portfolio/PortfolioPositions", () =>
+  state.recordingSection("positions"),
 );
 vi.mock("@/components/portfolio/PortfolioBenchmarkChart", () =>
   state.recordingSection("benchmark"),
-);
-vi.mock("@/components/portfolio/PortfolioTopMovers", () =>
-  state.recordingSection("top-movers"),
 );
 vi.mock("@/components/portfolio/PortfolioCalendar", () =>
   state.recordingSection("calendar"),
@@ -130,16 +116,12 @@ vi.mock("@/components/portfolio/PortfolioClosedPositions", () =>
   state.recordingSection("closed-positions"),
 );
 vi.mock("@/components/portfolio/PortfolioDashboardSummary", () => ({
-  default: () => null,
-  PortfolioFreshness: () => null,
+  default: ({ chart }: { chart: React.ReactNode }) => chart,
 }));
 vi.mock("@/components/portfolio/PortfolioBreakdown", () => ({
   default: () => null,
 }));
-vi.mock("@/components/portfolio/PortfolioHoldingsTable", () => ({
-  default: () => null,
-}));
-vi.mock("@/components/portfolio/PortfolioMetrics", () => ({
+vi.mock("@/components/portfolio/PortfolioReturns", () => ({
   default: () => null,
 }));
 vi.mock("@/components/portfolio/PortfolioTransactionAddModal", () => ({
@@ -157,11 +139,9 @@ const SECTIONS = [
   "summary",
   "metrics",
   "performance",
-  "allocation",
+  "positions",
   "benchmark",
-  "top-movers",
   "calendar",
-  "dividend-income-check",
   "dividend-income",
   "holdings",
   "realized-gains",
@@ -253,8 +233,7 @@ test("one control, in the page's header, drives the filter: choosing a member pu
   });
   assert.equal(controls.length, 1);
   const performance = screen
-    .getByRole("heading", { name: "Performance" })
-    .closest("section");
+    .getByRole("region", { name: "Performance" });
   assert.ok(performance);
   assert.equal(within(performance).queryByRole("combobox"), null);
 

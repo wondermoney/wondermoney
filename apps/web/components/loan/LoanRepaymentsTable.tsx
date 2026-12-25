@@ -25,7 +25,7 @@ const calendarDay = (iso: string) => {
 
 export default function LoanRepaymentsTable({
   loan,
-  repayments,
+  repayments: unsorted,
   loading,
   error,
   onRetry,
@@ -42,13 +42,22 @@ export default function LoanRepaymentsTable({
 }) {
   const t = useTranslations("loans");
   const formatShortDate = useFormatShortDate();
+  // The API refuses an edit on a closed or paid-off loan, and takes a removal.
+  const editable = loan.status === "ACTIVE";
+  // Newest first, as every other list of payments.
+  const repayments = [...unsorted].sort((a, b) =>
+    b.paymentDate.localeCompare(a.paymentDate),
+  );
   const money = (value: number) => (
     <Amount value={value} currency={loan.currency.code} className="font-mono" />
   );
 
   if (error && repayments.length === 0) {
     return (
-      <Section id="loan-repayments-heading" title={t("detail.repayments.title")}>
+      <Section
+        id="loan-repayments-heading"
+        title={t("detail.repayments.title")}
+      >
         <DataLoadError error={error} onRetry={onRetry} />
       </Section>
     );
@@ -99,14 +108,16 @@ export default function LoanRepaymentsTable({
                   {money(repayment.totalPaymentAmount)}
                 </span>
                 <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("detail.repayments.editAllocation")}
-                    onClick={() => onEditRepayment(repayment)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
+                  {editable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("detail.repayments.editAllocation")}
+                      onClick={() => onEditRepayment(repayment)}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -123,7 +134,7 @@ export default function LoanRepaymentsTable({
       </ul>
       <div className="hidden overflow-x-auto md:block">
         <SimpleTable>
-          <TableHeader className="bg-background [&_tr]:border-foreground [&_th]:text-xs">
+          <TableHeader className="bg-background">
             <TableRow>
               <TableHead className="pl-0 lg:pl-0">
                 {t("detail.repayments.date")}
@@ -201,14 +212,16 @@ export default function LoanRepaymentsTable({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t("detail.repayments.editAllocation")}
-                          onClick={() => onEditRepayment(repayment)}
-                        >
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </Button>
+                        {editable ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t("detail.repayments.editAllocation")}
+                            onClick={() => onEditRepayment(repayment)}
+                          >
+                            <Pencil className="size-4" aria-hidden="true" />
+                          </Button>
+                        ) : null}
                         <Button
                           variant="ghost"
                           size="icon"

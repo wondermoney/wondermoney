@@ -1,3 +1,4 @@
+import { unitPriceDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -19,9 +20,11 @@ import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-displa
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { translateAssetType } from './asset-type'
 import { FeeConversionNotice } from './fee-conversion-notice'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
+import { points } from './portfolio-sections'
 import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
 import { formatTradeDate } from './trade-date'
@@ -59,6 +62,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
 
   const { holding, activity } = state
   const money = (value: number | null) => value === null ? t('holdingDetail.unavailable') : `${formatMoney(value, { locale, currency: holding.currency })}`
+  const unitPrice = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatMoney(value, { locale, currency: holding.currency, ...unitPriceDigits(value, holding.currency) })
   const percent = (value: number | null) => value === null ? t('holdingDetail.unavailable') : formatPercentagePoints(value, locale, { maximumFractionDigits: 1 })
 
   const value = (text: string, available: boolean) => <StatValue tone={available ? 'default' : 'muted'}>{text}</StatValue>
@@ -71,15 +75,15 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
     { key: 'gain', label: t('holdingDetail.gainLoss'), text: gainText, available: holding.gain !== null },
     // Lifetime, so shown even at 0; hidden only when the server has no figure for it.
     ...realizedCell,
-    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
+    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: holding.allocation === null ? t('holdingDetail.unavailable') : points(holding.allocation, locale), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
-      key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null,
+      key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,
       helper: holding.currentPrice === null
         ? (holding.symbolUnrecognised === true ? t('holdingDetail.symbolUnrecognised') : undefined)
         : (holding.priceStale === true ? t('holdingDetail.priceStale') : undefined),
     },
-    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: money(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
+    { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: unitPrice(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
   ]
 
   return (
@@ -89,7 +93,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
           <View style={styles.header}>
             <BackControl fallback="/portfolio" onPress={onBack} label={t('holdingDetail.back')} />
             <ObjectHeader
-              descriptor={`${holding.name} · ${holding.type}`}
+              descriptor={`${holding.name} · ${translateAssetType(holding.type, t)}`}
               leading={<EntityMark {...assetMark(holding.symbol, holding.logoUrl)} />}
               title={holding.symbol}
               figure={(

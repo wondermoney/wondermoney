@@ -37,6 +37,28 @@ Revolut's stocks account statement (a CSV with the columns Date, Ticker, Type, Q
 - An amount written with its currency, such as `EUR 12.5`, is read in that currency. If it differs from the row's Currency column, the row is listed as invalid. FX Rate is not used: the amounts are already in the Currency column.
 - If you change the filled-in columns and the import has no invalid rows, your version is the one filled in for your next Revolut statement.
 
+### Savings Certificates
+
+A file can hold your Certificados de Aforro, one row per subscription or redemption. This includes the portfolio transactions CSV in a WonderMoney export.
+
+| Field | Subscription | Redemption |
+| --- | --- | --- |
+| Type | buy | sell |
+| Symbol | `CA-SERIE-F`, with your série's letter in place of F | The same |
+| Quantity | The amount subscribed | The principal redeemed, without interest |
+| Unit price | 1, or leave the field unmatched | 1, or leave the field unmatched |
+| Total amount | Empty, or the amount subscribed | The amount received |
+| Currency | `EUR` | `EUR` |
+
+For example, a redemption of €10,000 of principal that paid €10,500.50:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+If the file has no unit price column, every row needs a total amount. A redemption whose total is empty or equal to its principal is recorded without a gain. Any other certificate row whose total differs from its quantity is refused, and so is a unit price other than 1. A redemption you already imported stays as it is when you import the file again: edit it to add the amount received.
+
 ## Import current positions
 
 Use this when you start from what you hold today rather than years of history. Each row is one holding:
@@ -96,7 +118,7 @@ Nothing is added to a portfolio until you choose **Confirm import**. Before that
 
 - **Column mapping.** WonderMoney suggests a mapping from the file's headers; check it and fill in what is missing. When the headers are not enough and AI needs a verified email, the import says so: verify your email and choose **Try matching again**, without uploading the file again.
 - **Asset review.** A row whose asset could not be matched with confidence goes to asset review. Pick the right security from the suggestions, search for another symbol, or skip the group.
-- **Summary.** Rows that are invalid (a missing quantity, a date that cannot be read) or duplicates of rows already imported are counted and left out.
+- **Summary.** Rows that are invalid (a missing quantity, a date that cannot be read, is in the future or is before 1900) or duplicates of rows already imported are counted and left out.
 - **Orders filled in parts.** Rows that share the broker's transaction ID but differ in date, quantity, price or side are separate trades, and so are identical rows without an ID. A row repeated whole with the same ID counts as a duplicate. Importing another file later, with more rows or only the newer ones, adds only the trades that are not there yet, in whatever order it lists them.
 - **Trades of the same day.** They keep the file's order, read backwards when the file lists the newest first, or follow the time when the date column has it. Without times, a sale that would sell more than you held at that point uses shares bought later in the list on the same day.
 - **Rows that are not trades.** Money paid in or out, fees, interest, withheld tax, stock splits, transfers without shares, currency conversions and card spending, such as Trading 212's deposits and interest on cash, are left out without holding back the import. The summary lists how many of each kind.

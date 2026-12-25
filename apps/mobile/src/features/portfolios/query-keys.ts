@@ -22,14 +22,11 @@ export const aggregatePortfolioHoldingsKey = (epochId: number, member?: string) 
 export const portfolioAllocationKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'allocation'] as const
 )
-export const portfolioTopMoversKey = (epochId: number, portfolioId: number | 'aggregate', period: string, member?: string) => (
-  ['portfolio-top-movers', epochId, portfolioId, period, 5, ...memberTail(member)] as const
-)
 export const portfolioKey = (epochId: number, portfolioId: number) => (
   ['portfolio', epochId, portfolioId] as const
 )
-export const portfolioDashboardKey = (epochId: number, portfolioId: number) => (
-  ['portfolio-dashboard', epochId, portfolioId, 'YTD'] as const
+export const portfolioDashboardKey = (epochId: number, portfolioId: number, period: string = 'YTD') => (
+  ['portfolio-dashboard', epochId, portfolioId, period] as const
 )
 export const portfolioHoldingsKey = (epochId: number, portfolioId: number) => (
   ['portfolio-holdings', epochId, portfolioId] as const
@@ -40,6 +37,10 @@ export const portfolioActivityKey = (epochId: number, portfolioId: number | 'agg
 export const portfolioAnalyticsKey = (epochId: number, resource: 'allocation' | 'dividends' | 'metrics', member?: string) => (
   ['portfolio-analytics', epochId, resource, ...memberTail(member)] as const
 )
+/** The risk measures read the selected period, so each has its own entry. */
+export const portfolioMetricsKey = (epochId: number, period: string, member?: string) => (
+  ['portfolio-analytics', epochId, 'metrics', period, ...memberTail(member)] as const
+)
 export const portfolioDividendIncomeKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'dividend-income'] as const
 )
@@ -47,13 +48,17 @@ export const portfolioDividendIncomeKey = (epochId: number, portfolioId: number)
 export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const
 )
+/** Under `portfolio-analytics`, so a trade write asks for it again. */
+export const redemptionEstimateKey = (epochId: number, request: unknown) => (
+  ['portfolio-analytics', epochId, 'redemption-estimate', request] as const
+)
 export const portfolioPerformancePrefix = (epochId: number, portfolioId: number | 'aggregate') => ['portfolio-performance', epochId, portfolioId] as const
 export const portfolioPerformanceKey = (epochId: number, portfolioId: number | 'aggregate', period: string, member?: string) => (
   [...portfolioPerformancePrefix(epochId, portfolioId), period, ...memberTail(member)] as const
 )
 
 const PORTFOLIO_CONTENT_QUERY_TAGS = new Set([
-  'portfolios', 'portfolio', 'portfolio-dashboard', 'portfolio-holdings', 'portfolio-activity', 'portfolio-analytics', 'portfolio-performance', 'portfolio-top-movers',
+  'portfolios', 'portfolio', 'portfolio-dashboard', 'portfolio-holdings', 'portfolio-activity', 'portfolio-analytics', 'portfolio-performance',
 ])
 
 /** Everything a transaction write can affect: quantities/values ripple through holdings, activity,

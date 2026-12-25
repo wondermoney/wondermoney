@@ -10,9 +10,9 @@
         "this-month": "This month",
         "credit-cards": "Credit cards",
         "balance-sheet": "Balance sheet",
-        "cashflow": "Net cash flow",
+        "cashflow": "What was left",
         "loans": "Loans",
-        "latest-transactions": "Latest transactions"
+        "latest-transactions": "Cash flow"
       },
       "moveUp": "Move {section} up",
       "moveDown": "Move {section} down",
@@ -26,10 +26,6 @@
     },
     "insights": {
       "title": "Insights",
-      "empty": {
-        "title": "Nothing unusual this month",
-        "body": "Spending is tracking its usual pace and no budget is on course to overrun."
-      },
       "severity": {
         "critical": "Needs attention",
         "warning": "Worth a look",
@@ -38,8 +34,6 @@
       "spending": {
         "above": "{category} is {percent}% above its usual pace.",
         "below": "{category} is {percent}% below its usual pace.",
-        "figures": "<current></current> so far, normally <baseline></baseline> by this point.",
-        "link": "View transactions",
         "status": {
           "above": "{percent}% above its usual pace.",
           "below": "{percent}% below its usual pace."
@@ -47,8 +41,6 @@
       },
       "budget": {
         "pace": "{category} is on course to overrun its budget.",
-        "figures": "<projected></projected> projected against <budgeted></budgeted> planned.",
-        "link": "View budget",
         "status": "On course to overrun its budget."
       },
       "ask": {
@@ -115,7 +107,6 @@
       "title": "Balance sheet",
       "own": "You own",
       "owe": "You owe",
-      "total": "Total",
       "side-empty": "Nothing here.",
       "groups": {
         "accounts": "Accounts",
@@ -128,12 +119,9 @@
       "share-of-account": "{percent} of this account"
     },
     "cashflow": {
-      "title": "Net cash flow by month",
-      "list-label": "Net cash flow, {from} to {to}",
-      "caption": "Money in less money out across your accounts.",
+      "title": "What was left",
       "empty-title": "No cash flow yet",
       "empty-body": "It appears once your accounts have transactions.",
-      "this-month": "This month",
       "income": "Income",
       "spending": "Spending",
       "savings-rate": "Savings rate",
@@ -142,7 +130,8 @@
       "points": "{points} pts",
       "vs": "vs {month}",
       "vs-same-point": "vs same point last month",
-      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero."
+      "formula": "Savings rate is income minus spending, divided by income. It is — when income is zero.",
+      "last-months": "Last {count} months"
     },
     "creditCards": {
       "title": "Credit cards",
@@ -164,18 +153,9 @@
       "action": "Go to loans"
     },
     "latest": {
-      "title": "Latest transactions",
       "review-summary": "{count, plural, one {# transaction to review} other {# transactions to review}} · {amount} in total",
       "review-now": "Review now",
-      "all-caught-up": "All caught up",
       "all": "All transactions",
-      "caption": "{count, plural, one {The most recent transaction} other {The # most recent transactions}}",
-      "date": "Date",
-      "description": "Description",
-      "category": "Category",
-      "amount": "Amount",
-      "uncategorised": "Uncategorised",
-      "needs-review": "Needs review",
       "empty-title": "No transactions yet",
       "empty-body": "Connect a bank or add a transaction to see it here.",
       "action": "Go to accounts"
@@ -193,6 +173,32 @@
       "body": "Activate the application at Enable Banking and paste its ID to connect your bank. The key waits until {date}.",
       "bodyNoDate": "Activate the application at Enable Banking and paste its ID to connect your bank.",
       "continue": "Continue"
+    },
+    "timeline": {
+      "title": "Cash flow",
+      "in": "Money in",
+      "out": "Money out",
+      "due": "To pay",
+      "today": "Today, {day}",
+      "until-today": "Up to today",
+      "next": "Coming up",
+      "next-empty": "Nothing due in the next few weeks.",
+      "next-partial": "Some upcoming payments didn’t load.",
+      "all-bills": "Bills and subscriptions",
+      "list-label": "Money in and out by day",
+      "day-in": "{amount} in",
+      "day-out": "{amount} out",
+      "day-due": "{amount} to pay",
+      "kind": {
+        "bill": "Bill or subscription",
+        "loan": "Loan payment",
+        "card": "Card statement",
+        "installment": "Installment"
+      },
+      "amount-unknown": "Amount not known",
+      "overdue": "overdue",
+      "show-more": "{count} more",
+      "show-less": "Show fewer"
     }
   }
 }

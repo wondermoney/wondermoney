@@ -10,15 +10,14 @@ import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import { RecurringCategoryImpact } from "@/components/recurring/RecurringCategoryImpact";
 import { RecurringDetectionEmptyState } from "@/components/recurring/RecurringDetectionEmptyState";
 import { RecurringItemsTable } from "@/components/recurring/RecurringItemsTable";
+import { RecurringLead } from "@/components/recurring/RecurringLead";
 import { RecurringMonthCalendar } from "@/components/recurring/RecurringMonthCalendar";
 import { RecurringNoAccountsEmptyState } from "@/components/recurring/RecurringNoAccountsEmptyState";
 import { RecurringReviewQueue } from "@/components/recurring/RecurringReviewQueue";
 import type { RecurringStatusBadgeLabels } from "@/components/recurring/RecurringStatusBadge";
-import { RecurringSummaryCards } from "@/components/recurring/RecurringSummaryCards";
 import { RecurringUpcomingTimeline } from "@/components/recurring/RecurringUpcomingTimeline";
-import { Card, CardContent } from "@/components/ui/card";
 import DataLoadError from "@/components/ui/DataLoadError";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Section, SectionRow } from "@/components/ui/RuledSection";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -81,12 +80,8 @@ interface RecurringClientProps {
   referenceTime: number;
 }
 
-const emptyStateCard = (message: string) => (
-  <Card className="border-dashed shadow-none">
-    <CardContent className="text-muted-foreground p-6 text-sm">
-      {message}
-    </CardContent>
-  </Card>
+const emptyText = (message: string) => (
+  <p className="text-muted-foreground text-sm">{message}</p>
 );
 
 export default function RecurringClient({
@@ -331,15 +326,7 @@ export default function RecurringClient({
   );
 
   const calendar = (
-    <section className="space-y-3">
-      <div className="space-y-1">
-        <Heading variant="h2" className="text-xl">
-          {t("calendar")}
-        </Heading>
-        <Text variant="mutedText" className="text-muted-foreground">
-          {t("calendarDescription")}
-        </Text>
-      </div>
+    <Section id="recurring-calendar" title={t("calendar")}>
       {occurrences.isError && !occurrences.data ? (
         <DataLoadError
           error={occurrences.error}
@@ -378,11 +365,11 @@ export default function RecurringClient({
           }}
         />
       )}
-    </section>
+    </Section>
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 sm:gap-12">
       <AccountAddModal
         isOpen={accountAddModalIsOpen}
         setOpen={setAccountAddModalOpen}
@@ -400,100 +387,93 @@ export default function RecurringClient({
         onSuccess={openCreatedAccount}
       />
 
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-          <div className="space-y-2">
-            <Heading
-              variant="h1"
-              className="text-3xl font-semibold lg:text-3xl"
-            >
-              {t("title")}
-            </Heading>
-            <Text
-              variant="smallText"
-              className="text-muted-foreground max-w-3xl leading-5"
-            >
-              {t("subtitle")}
-            </Text>
-            {lastChecked ? (
-              <p className="text-muted-foreground text-xs">
-                {t("lastChecked", { time: lastChecked })}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </header>
+      <div className="flex flex-col gap-6">
+        <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h1 className="text-foreground text-base font-medium">
+            {t("title")}
+          </h1>
+          {lastChecked ? (
+            <p className="text-muted-foreground text-xs">
+              {t("lastChecked", { time: lastChecked })}
+            </p>
+          ) : null}
+        </header>
 
-      {noAccounts ? (
-        <RecurringNoAccountsEmptyState
-          onAddAccount={openAccountAddModal}
-          referenceTime={referenceTime}
-        />
-      ) : recurringItems.length === 0 ? (
-        <>
-          {calendar}
+        {noAccounts ? (
+          <RecurringNoAccountsEmptyState
+            onAddAccount={openAccountAddModal}
+            referenceTime={referenceTime}
+          />
+        ) : recurringItems.length === 0 ? (
           <RecurringDetectionEmptyState
             // The sample payments are in the viewer's own currency, as the accounts list names it.
             currencyCode={accountsData?.currencyCode}
             hasScanned={Boolean(recurringSummary?.lastDetectedAt)}
             referenceTime={currentTime}
           />
-        </>
-      ) : (
-        <>
-          <RecurringSummaryCards
+        ) : (
+          <RecurringLead
             summary={recurringSummary}
             currencyCode={currencyCode}
-            locale={financialLocale}
             onReviewClick={scrollToReview}
-            labels={{
-              monthlyEstimate: t("monthlyEstimate"),
-              subscriptions: t("subscriptions"),
-              bills: t("bills"),
-              needsReview: t("needsReview"),
-              estimateHint: t("estimateHint"),
-              reviewActionLabel: t("reviewActionLabel"),
-            }}
+            aside={
+              includedItems.length > 0 ? (
+                <section aria-labelledby="recurring-categories">
+                  <h2
+                    id="recurring-categories"
+                    className="text-muted-foreground mb-4 text-sm"
+                  >
+                    {t("categoryImpact")}
+                  </h2>
+                  <RecurringCategoryImpact
+                    items={includedItems}
+                    currencyCode={currencyCode}
+                    getCurrencyCode={getCurrencyCode}
+                    locale={financialLocale}
+                    labels={{
+                      categoryLabel: getCategoryLabel,
+                      paymentCount: (count) => t("paymentCount", { count }),
+                      shareLabel: (percentage) =>
+                        t("shareOfTotal", { percentage }),
+                      uncategorizedLabel: t("uncategorized"),
+                    }}
+                  />
+                </section>
+              ) : undefined
+            }
           />
+        )}
+      </div>
 
-          {summaryCurrencyCodes.length > 1 ? (
-            <p className="text-muted-foreground text-sm">
-              {t("mixedCurrencyNote")}
-            </p>
-          ) : null}
-
-          {calendar}
-
+      {noAccounts ? null : recurringItems.length === 0 ? (
+        calendar
+      ) : (
+        <>
           {reviewItems.length > 0 ? (
-            <section id="recurring-review" className="scroll-mt-6 space-y-3">
-              <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
-                  {t("needsReview")}
-                </Heading>
-                <Text variant="mutedText" className="text-muted-foreground">
-                  {t("reviewQueueDescription")}
-                </Text>
-              </div>
-              <RecurringReviewQueue
-                items={reviewItems}
-                currencyCode={currencyCode}
-                getCurrencyCode={getCurrencyCode}
-                locale={financialLocale}
-                onConfirm={(key) => handleRecurringAction(key, "confirm")}
-                onDismiss={(key) => handleRecurringAction(key, "dismiss")}
-                isItemPending={isItemPending}
-                labels={{
-                  confirmAction: t("confirm"),
-                  dismissAction: t("notRecurring"),
-                  confirmActionLabel: (merchant) =>
-                    t("confirmMerchant", { merchant }),
-                  dismissActionLabel: (merchant) =>
-                    t("notRecurringMerchant", { merchant }),
-                  emptyState: emptyStateCard(t("reviewQueueEmpty")),
-                  statusLabels,
-                  typeLabels,
-                  cadenceLabels,
-                  explainability: (item) => {
+            <div id="recurring-review" className="scroll-mt-6">
+              <Section
+                id="recurring-review-heading"
+                title={t("needsReview")}
+                aside={reviewItems.length}
+              >
+                <RecurringReviewQueue
+                  items={reviewItems}
+                  currencyCode={currencyCode}
+                  getCurrencyCode={getCurrencyCode}
+                  locale={financialLocale}
+                  onConfirm={(key) => handleRecurringAction(key, "confirm")}
+                  onDismiss={(key) => handleRecurringAction(key, "dismiss")}
+                  isItemPending={isItemPending}
+                  labels={{
+                    confirmAction: t("confirm"),
+                    dismissAction: t("notRecurring"),
+                    confirmActionLabel: (merchant) =>
+                      t("confirmMerchant", { merchant }),
+                    dismissActionLabel: (merchant) =>
+                      t("notRecurringMerchant", { merchant }),
+                    typeLabels,
+                    cadenceLabels,
+                    explainability: (item) => {
                     const fallbackAmount =
                       item.expectedAmount ??
                       item.averageAmount ??
@@ -525,91 +505,44 @@ export default function RecurringClient({
                       </>
                     );
                   },
-                  occurrenceCount: (count) => t("paymentsSeen", { count }),
-                }}
-              />
-            </section>
+                    occurrenceCount: (count) => t("paymentsSeen", { count }),
+                  }}
+                />
+              </Section>
+            </div>
           ) : null}
 
-          <div className="grid gap-6 xl:grid-cols-2">
-            <section className="space-y-3">
-              <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
-                  {t("upcoming")}
-                </Heading>
-                <Text variant="mutedText" className="text-muted-foreground">
-                  {t("timelineDescription")}
-                </Text>
-              </div>
+          <SectionRow>
+            <Section id="recurring-upcoming" title={t("upcoming")}>
               <RecurringUpcomingTimeline
                 items={includedItems}
-                currencyCode={currencyCode}
                 getCurrencyCode={getCurrencyCode}
-                locale={financialLocale}
+                describe={(item) =>
+                  `${typeLabels[item.type]}, ${cadenceLabels[item.cadence].toLocaleLowerCase(locale)}`
+                }
                 referenceTime={currentTime}
-                labels={{
-                  statusLabels,
-                  expected: t("expected"),
-                  expectedAround: t("expectedAround"),
-                  emptyState: emptyStateCard(t("upcomingEmpty")),
-                }}
+                emptyState={emptyText(t("upcomingEmpty"))}
               />
-            </section>
-
-            <section className="space-y-3">
-              <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
-                  {t("categoryImpact")}
-                </Heading>
-                <Text variant="mutedText" className="text-muted-foreground">
-                  {t("categoryImpactDescription")}
-                </Text>
-              </div>
-              <RecurringCategoryImpact
-                items={includedItems}
-                currencyCode={currencyCode}
-                getCurrencyCode={getCurrencyCode}
-                locale={financialLocale}
-                labels={{
-                  title: undefined,
-                  categoryLabel: getCategoryLabel,
-                  emptyState: emptyStateCard(t("categoryImpactEmpty")),
-                  paymentCount: (count) => t("paymentCount", { count }),
-                  shareLabel: (percentage) => t("shareOfTotal", { percentage }),
-                  uncategorizedLabel: t("uncategorized"),
-                }}
-              />
-            </section>
-          </div>
+            </Section>
+            {calendar}
+          </SectionRow>
 
           {tableItems.length > 0 ? (
-            <section className="space-y-3">
-              <div className="space-y-1">
-                <Heading variant="h2" className="text-xl">
-                  {t("paymentHistory")}
-                </Heading>
-                <Text variant="mutedText" className="text-muted-foreground">
-                  {t("tableDescription")}
-                </Text>
-              </div>
+            <Section id="recurring-all" title={t("allRecurringPayments")}>
               <RecurringItemsTable
                 items={tableItems}
-                currencyCode={currencyCode}
                 getCategoryLabel={getCategoryLabel}
                 getCurrencyCode={getCurrencyCode}
-                locale={financialLocale}
                 onConfirm={(key) => handleRecurringAction(key, "confirm")}
                 onDismiss={(key) => handleRecurringAction(key, "dismiss")}
                 onRestore={(key) => handleRecurringAction(key, "restore")}
                 isItemPending={isItemPending}
                 labels={{
                   merchant: t("merchant"),
-                  type: t("type"),
                   amount: t("amount"),
                   frequency: t("frequency"),
                   nextExpected: t("nextExpected"),
                   lastPaid: t("lastPaid"),
-                  status: t("status"),
                   actions: t("actions"),
                   confirmAction: t("confirm"),
                   dismissAction: t("notRecurring"),
@@ -623,14 +556,12 @@ export default function RecurringClient({
                     t("markNotRecurringMerchant", { merchant }),
                   restoreActionLabel: (merchant) =>
                     t("restoreMerchant", { merchant }),
-                  emptyState: emptyStateCard(t("tableEmpty")),
                   typeLabels,
                   cadenceLabels,
                   statusLabels,
-                  expectedAround: t("expectedAround"),
                 }}
               />
-            </section>
+            </Section>
           ) : null}
         </>
       )}

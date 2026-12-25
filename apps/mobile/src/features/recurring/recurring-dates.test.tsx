@@ -26,7 +26,7 @@ describe.each(['America/New_York', 'Asia/Tokyo'])('recurring dates, for a viewer
 
     expect(view.getByText('Oct 1, 2026')).toBeOnTheScreen()
     expect(view.getByText('Nov 1, 2026')).toBeOnTheScreen()
-    expect(view.getByText(/^Expected around Nov 1, 2026 ·/)).toBeOnTheScreen()
+    expect(view.getByLabelText('November 1')).toBeOnTheScreen()
   })
 })
 
@@ -41,8 +41,8 @@ describe('the upcoming timeline, for a viewer in New York', () => {
       { ...recurringItemFixture, recurringSeriesKey: 8, displayName: 'Due yesterday', nextExpectedAt: '2026-11-09T00:00:00.000Z' },
     ])
 
-    expect(view.getByText(/^Expected around Nov 10, 2026 ·/)).toBeOnTheScreen()
-    expect(view.queryByText(/^Expected around Nov 9, 2026/)).not.toBeOnTheScreen()
+    expect(view.getByLabelText('November 10')).toBeOnTheScreen()
+    expect(view.queryByLabelText('November 9')).not.toBeOnTheScreen()
   })
 
   it('dates a payment with a real time on its local day', async () => {

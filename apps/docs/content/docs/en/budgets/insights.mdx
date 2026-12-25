@@ -3,7 +3,7 @@ title: Insights
 description: Early warnings when a category runs hot or a budget will overrun.
 ---
 
-Insights are a section of your home, on the web and in the mobile app. The section comes right after net worth until you rearrange the home: **Customize** lets you move it or hide it. Insights are deterministic: the same month and the same transactions always produce the same cards. No AI model is involved, so they work even when no AI provider is configured.
+Insights are a section of your home, on the web and in the mobile app. The section comes right after net worth until you rearrange the home: **Customize** lets you move it or hide it. On the web it appears only when there is something to show. Insights are deterministic: the same month and the same transactions always produce the same cards. No AI model is involved, so they work even when no AI provider is configured.
 
 ## Spending vs normal
 
@@ -15,7 +15,7 @@ For each top-level category, this compares what you have spent so far this month
 - It fires when spending is 25% or more above or below that baseline.
 - At most three cards appear, ranked by how far they deviate.
 
-The card shows the amount so far, the usual amount by this point, and a link to the matching transactions.
+The card shows how far the category is above or below its usual pace, with a link to the matching transactions: on the web, the category's name. The mobile app also shows the amount so far and the usual amount by this point.
 
 ## Budget pace
 
@@ -23,7 +23,7 @@ For each budget category, this scales what you have spent so far to the whole mo
 
 - It starts on day 7 of the budget's own month, even if your budget month starts on a different day from the calendar month.
 - It fires when the projected month-end spend is more than the amount the category may spend, including any rollover carried in.
-- The card shows what is spent, the projection and the planned amount, with a link to the budget month.
+- The card says the category is on course to overrun its budget, with a link to the budget month: on the web, the category's name. The mobile app also shows the projection and the planned amount.
 
 ## What is left out
 

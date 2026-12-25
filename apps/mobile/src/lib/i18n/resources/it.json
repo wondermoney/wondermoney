@@ -389,9 +389,9 @@
         "this-month": "Questo mese",
         "credit-cards": "Carte di credito",
         "balance-sheet": "Stato patrimoniale",
-        "cashflow": "Flusso di cassa netto",
+        "cashflow": "Quanto è rimasto",
         "loans": "Prestiti",
-        "latest-transactions": "Ultime transazioni"
+        "latest-transactions": "Flusso di cassa"
       },
       "moveUp": "Sposta {{section}} in alto",
       "moveDown": "Sposta {{section}} in basso",
@@ -443,7 +443,7 @@
       "lastDay": "Ultimo giorno di {{month}}",
       "daysLeft_one": "Manca {{count}} giorno alla fine di {{month}}",
       "daysLeft_other": "Mancano {{count}} giorni alla fine di {{month}}",
-      "left": "ancora da spendere",
+      "left": "da spendere",
       "overspent": "oltre il piano",
       "spentOf": "spesi su",
       "planned": "previsti",
@@ -470,20 +470,44 @@
       "countedIn": "Conteggiato in {{account}}",
       "shareOfAccount": "{{percent}} di questo conto"
     },
+    "timeline": {
+      "title": "Flusso di cassa",
+      "in": "Entrate",
+      "out": "Uscite",
+      "due": "Da pagare",
+      "today": "Oggi, {{day}}",
+      "untilToday": "Fino a oggi",
+      "next": "In arrivo",
+      "nextEmpty": "Niente da pagare nelle prossime settimane.",
+      "nextPartial": "Alcuni pagamenti non sono stati caricati.",
+      "allBills": "Bollette e abbonamenti",
+      "listLabel": "Entrate e uscite per giorno",
+      "dayIn": "{{amount}} in entrata",
+      "dayOut": "{{amount}} in uscita",
+      "dayDue": "{{amount}} da pagare",
+      "kind": {
+        "bill": "Bolletta o abbonamento",
+        "loan": "Rata del prestito",
+        "card": "Estratto conto della carta",
+        "installment": "Rata"
+      },
+      "amountUnknown": "Importo non noto",
+      "overdue": "scaduto",
+      "showMore": "Altri {{count}}",
+      "showLess": "Mostra meno"
+    },
     "cashflow": {
-      "title": "Flusso di cassa netto per mese",
-      "listLabel": "Flusso di cassa netto, da {{from}} a {{to}}",
-      "caption": "Entrate meno uscite su tutti i tuoi conti.",
+      "title": "Quanto è rimasto",
       "emptyTitle": "Ancora nessun flusso di cassa",
       "emptyBody": "Compare quando i tuoi conti hanno delle transazioni.",
-      "thisMonth": "Questo mese",
       "income": "Entrate",
       "spending": "Spese",
       "savingsRate": "Tasso di risparmio",
       "vs": "rispetto a {{month}}",
       "vsSamePoint": "rispetto allo stesso punto del mese scorso",
       "points": "{{points}} pt",
-      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Quando le entrate sono zero, è —."
+      "formula": "Il tasso di risparmio è dato dalle entrate meno le spese, diviso per le entrate. Quando le entrate sono zero, è —.",
+      "lastMonths": "Ultimi {{count}} mesi"
     },
     "loans": {
       "title": "Prossime rate dei prestiti",
@@ -506,14 +530,11 @@
       "overdue": "Scaduto: {{amount}} degli estratti conto chiusi, scadenza il {{due}}"
     },
     "latest": {
-      "title": "Ultime transazioni",
       "reviewSummary_one": "{{count}} transazione da rivedere · {{amount}} in totale",
       "reviewSummary_other": "{{count}} transazioni da rivedere · {{amount}} in totale",
       "reviewNow": "Rivedi ora",
-      "allCaughtUp": "Tutto in ordine",
       "all": "Tutte le transazioni",
       "uncategorised": "Senza categoria",
-      "needsReview": "Da rivedere",
       "emptyTitle": "Ancora nessuna transazione",
       "emptyBody": "Collega una banca o aggiungi una transazione per vederla qui.",
       "action": "Vai ai conti"
@@ -567,6 +588,7 @@
     "stale": "Impossibile aggiornare. È mostrato l'andamento caricato in precedenza.",
     "unavailable": "Non disponibile",
     "incomplete": "Mese parziale",
+    "incompleteMonths": "Incompleto: {{months}}. Questi totali escludono ciò che non aveva un valore noto.",
     "empty": {
       "title": "Ancora nessun andamento",
       "message": "Servono almeno due mesi di dati per mostrare un andamento."
@@ -910,7 +932,9 @@
     "convertedBalanceAfter": "Saldo nella valuta principale dopo la transazione",
     "recurring": "Contesto ricorrente",
     "repayment": "Contesto del rimborso del prestito",
+    "repaymentUnnamed": "Rimborso del prestito",
     "repaymentValue": "{{name}} · {{amount}} di interessi e commissioni",
+    "repaymentPausedValue": "{{name}} · da rivedere, l’intero pagamento di {{amount}} conta come spesa",
     "unavailable": "Non disponibile",
     "markReviewed": "Segna come rivista",
     "markingReviewed": "Contrassegno come rivista in corso",
@@ -988,7 +1012,6 @@
     "moreFilters_zero": "Filtri",
     "moreFilters_one": "{{count}} filtro",
     "moreFilters_other": "{{count}} filtri",
-    "help": "Segui ogni movimento finanziario di tutti i tuoi conti collegati in un'unica vista ordinata.",
     "inView": "Transazioni visualizzate",
     "moneyIn": "Entrate",
     "moneyOut": "Uscite",
@@ -1183,7 +1206,8 @@
       "allMatchingSelected_other": "Tutte le {{count}} transazioni corrispondenti sono selezionate",
       "matchingScope": "Ogni transazione che corrisponde all'intervallo di date e ai filtri, caricata o no.",
       "tooManyMatching": "Restringi i filtri per modificare più di {{max}} transazioni alla volta."
-    }
+    },
+    "flowsCaption": "Tutti i conti in queste date, senza i trasferimenti tra i tuoi conti né le categorie che non contano come spesa."
   },
   "tags": {
     "title": "Tag",
@@ -1246,6 +1270,9 @@
     "type": "Tipo di transazione",
     "amount": "Importo regolato",
     "currency": "Valuta di regolamento",
+    "chargedAmount": "Importo addebitato in {{currency}}",
+    "chargedAmountHint": "Non c'è un tasso di cambio per questa data.",
+    "originalAmount": "Importo originale",
     "merchantSearch": "Nome o ricerca del commerciante",
     "merchantPlaceholder": "Cerca tra i commercianti esistenti o inserisci un nuovo nome",
     "existingMerchant": "Commerciante esistente",
@@ -1282,6 +1309,7 @@
       "account-read-only": "$t(common.accountReadOnly)",
       "access": "Non hai l'accesso necessario per registrare questa transazione. Non è stato registrato nulla.",
       "mfa": "È richiesta una verifica aggiuntiva. Non è stato registrato nulla.",
+      "charged-amount": "Non c'è un tasso di cambio per questa data. Modifica i dettagli per inserire quanto è stato addebitato sul tuo conto. Non è stato registrato nulla.",
       "validation": "Questi dettagli sono stati rifiutati. Modificali prima di inviarli di nuovo.",
       "cancelled": "La richiesta è stata annullata prima dell'invio. Puoi confermare di nuovo questa transazione rivista."
     },
@@ -1486,6 +1514,7 @@
     "confirm": "Conferma e registra",
     "confirming": "Registrazione…",
     "succeeded": "Transazione registrata.",
+    "alreadySaved": "Questa ricevuta era già stata salvata. Se hai modificato qualcosa nel frattempo, modifica la transazione.",
     "scanAnother": "Scansiona un'altra ricevuta",
     "done": "Fatto",
     "tryAgain": "Riprova",
@@ -1511,6 +1540,7 @@
       "mfa": "È richiesta una verifica aggiuntiva.",
       "cancelled": "La richiesta è stata annullata prima dell'invio.",
       "network": "Controlla la connessione e riprova.",
+      "charged-amount": "Non c'è un tasso di cambio per questa data. Inserisci quanto è stato addebitato sul tuo conto o cambia la data.",
       "validation": "Scegli conto, tipo, valuta e commerciante prima di confermare.",
       "general": "Impossibile completare questa azione. Controlla la connessione e riprova."
     }
@@ -1620,7 +1650,6 @@
     "bills": "Bollette",
     "includedCount": "Serie incluse",
     "reviewCount": "Da rivedere",
-    "currencyTotal": "{{currency}} · {{count}} incluse",
     "currencyRange": "Intervallo in {{currency}}",
     "amountUnavailable": "Importo non disponibile",
     "currencyUnavailable": "Valuta non disponibile",
@@ -1671,7 +1700,6 @@
       "title": "Nessuna attività ricorrente individuata",
       "message": "WonderMoney non ha individuato bollette o abbonamenti ricorrenti nelle transazioni disponibili"
     },
-    "subtitle": "Rivedi abbonamenti, bollette e addebiti ripetuti rilevati nelle tue transazioni.",
     "monthlyEstimate": "Totale mensile stimato",
     "estimateHint": "Include i pagamenti confermati e quelli rilevati con alta affidabilità",
     "reviewActionLabel": "Rivedi i pagamenti ricorrenti rilevati",
@@ -1684,27 +1712,19 @@
     "restoreMerchant": "Ripristina {{merchant}}",
     "usuallyPerCharge": "Di solito {{amount}} per addebito",
     "cadenceBasedEstimate": "Stimato in base alla frequenza dei pagamenti",
-    "paymentsSeen_one": "{{{count}}} pagamento rilevato",
-    "paymentsSeen_other": "{{{count}}} pagamenti rilevati",
-    "paymentCount_one": "{{{count}}} pagamento",
-    "paymentCount_other": "{{{count}}} pagamenti",
+    "paymentsSeen_one": "{{count}} pagamento rilevato",
+    "paymentsSeen_other": "{{count}} pagamenti rilevati",
+    "paymentCount_one": "{{count}} pagamento",
+    "paymentCount_other": "{{count}} pagamenti",
     "shareOfTotal": "{{percentage}}% del totale",
     "upcoming": "In arrivo",
-    "timelineDescription": "Prossimi pagamenti previsti.",
     "categoryImpact": "Impatto per categoria",
-    "categoryImpactDescription": "Impatto mensile per categoria.",
-    "paymentHistory": "Storico dei pagamenti",
-    "tableDescription": "Schemi ricorrenti confermati, rilevati e ignorati.",
-    "reviewQueueDescription": "Rivedi gli abbonamenti e le bollette rilevati prima che vengano aggiunti al tuo elenco di pagamenti ricorrenti.",
     "upcomingEmpty": "Ancora nessun pagamento ricorrente trovato.",
-    "categoryImpactEmpty": "Ancora nessun impatto per categoria da mostrare.",
-    "expectedAround": "Previsto intorno a",
     "merchant": "Commerciante",
     "frequency": "Frequenza",
     "nextExpected": "Prossimo previsto",
     "lastPaid": "Ultimo pagamento",
     "uncategorized": "Senza categoria",
-    "mixedCurrencyNote": "Sono state rilevate più valute. Gli importi sono mostrati per valuta.",
     "emptyTitle": "Ancora nessun pagamento ricorrente rilevato",
     "emptyDescription": "Analizza ora le tue transazioni recenti. Le prossime sincronizzazioni dei conti faranno il controllo in automatico.",
     "emptyScannedDescription": "Abbiamo controllato le tue transazioni recenti e non abbiamo trovato pagamenti ricorrenti. Le nuove corrispondenze compariranno qui in automatico.",
@@ -1718,10 +1738,8 @@
       "dismissed": "Ignorato"
     },
     "calendar": "Calendario",
-    "calendarDescription": "Quali bollette cadono in quale giorno di questo mese",
     "calendarPreviousMonth": "Mese precedente",
     "calendarNextMonth": "Mese successivo",
-    "calendarEmpty": "Nessun pagamento ricorrente questo mese",
     "calendarLoading": "Caricamento dei pagamenti di questo mese…",
     "calendarUnavailable": "I pagamenti di questo mese non sono disponibili",
     "occurrenceStatus": {
@@ -1729,7 +1747,12 @@
       "due": "In scadenza",
       "overdue": "Scaduto",
       "projected": "Previsto"
-    }
+    },
+    "allRecurringPayments": "Tutti i pagamenti ricorrenti",
+    "calendarToday": "Oggi",
+    "calendarEmptyDay": "Nessun pagamento ricorrente in questo giorno.",
+    "showMore": "Altri {{count}}",
+    "showLess": "Mostra meno"
   },
   "externalLink": {
     "failedTitle": "Impossibile aprire la pagina",
@@ -1990,10 +2013,7 @@
     "previewTermValue": "28a 4m",
     "remainingTerm": "Durata residua",
     "outstanding": "Capitale residuo",
-    "paymentUnavailable": "Rata regolare non disponibile",
-    "paymentValue": "{{value}} {{frequency}}",
     "nextPaymentValue": "Prossima rata {{date}}",
-    "paymentDayValue": "Di solito pagata il giorno {{day}}",
     "frequency": {
       "MONTHLY": "al mese",
       "UNKNOWN": "con frequenza sconosciuta"
@@ -2011,17 +2031,17 @@
       "PAID_OFF": "Estinto",
       "UNKNOWN": "Stato non disponibile"
     },
-    "description": "Segui prestiti, piani di rimborso e saldi in un unico posto.",
     "summary": {
       "outstandingDebt": "Debito residuo",
       "monthlyRepayments": "Rate mensili",
-      "interestFees": "Interessi e commissioni",
-      "netWorthImpact": "Impatto sul patrimonio netto",
-      "needReview": "Da rivedere"
+      "interestFees": "Interessi e commissioni di questo mese",
+      "needReview": "Da rivedere",
+      "repaidOf": "{{repaid}} di {{borrowed}}",
+      "unconverted_one": "{{count}} prestito resta fuori dal totale: non c'è ancora un tasso di cambio per la valuta.",
+      "unconverted_other": "{{count}} prestiti restano fuori dal totale: non c'è ancora un tasso di cambio per la valuta."
     },
     "progressRepaid": "{{value}}% rimborsato",
-    "nextPayment": "Prossima rata",
-    "rate": "Tasso"
+    "nextPayment": "Prossima rata"
   },
   "loanDetail": {
     "back": "Torna ai prestiti",
@@ -2077,10 +2097,16 @@
     "interest": "Interessi",
     "fee": "Commissioni",
     "totalNote": "Il pagamento totale include capitale, interessi e commissioni. Solo il capitale riduce il saldo del prestito",
-    "transactionAmountNoCurrency": "Importo della transazione registrata {{value}}; questo endpoint non fornisce la valuta della transazione",
     "transactionDate": "Data della transazione {{date}}",
     "needsReview": "Ripartizione da rivedere",
     "edit": "Modifica dettagli del prestito",
+    "reopen": {
+      "action": "Riapri prestito",
+      "title": "Riaprire questo prestito?",
+      "message": "Torna a contare nei totali dei tuoi prestiti e, se vi è incluso, nel tuo patrimonio netto, anche nei mesi passati. Il saldo e i rimborsi restano come sono.",
+      "failed": "Impossibile riaprire il prestito. Riprova.",
+      "unknown": "Non è stato possibile confermare che il prestito sia stato riaperto. Aggiornalo prima di riprovare."
+    },
     "linkRepayment": "Collega rimborso",
     "editLoan": "Modifica prestito",
     "providerUnavailable": "Fornitore non disponibile",
@@ -2155,6 +2181,7 @@
       "cancelled": "La richiesta è stata annullata prima dell'invio. Non è cambiato nulla e puoi confermare di nuovo.",
       "not-found": "Questo rimborso collegato non è più disponibile. Aggiorna lo storico dei rimborsi.",
       "staleCandidate": "Questo candidato non è più disponibile. Aggiorna i candidati prima di selezionare un'altra transazione.",
+      "closed": "Questo prestito è chiuso o estinto. Riaprilo per collegare o modificare i rimborsi.",
       "conflict": "Questa transazione è già collegata a questo prestito. Aggiorna storico e candidati.",
       "invalid": "Il server ha rifiutato questa ripartizione. Controlla il capitale residuo attuale e l'importo della transazione.",
       "unknown": "Il risultato è sconosciuto. Aggiorna storico e candidati prima di fare un'altra modifica ai rimborsi.",
@@ -2279,7 +2306,6 @@
   },
   "expenseGroups": {
     "title": "Gruppi",
-    "description": "Dividi le spese con amici e familiari, vedi chi deve cosa a chi e pareggia i conti.",
     "loading": "Caricamento dei gruppi",
     "errorTitle": "Impossibile caricare i gruppi",
     "errorMessage": "Controlla la connessione e riprova.",
@@ -2341,9 +2367,6 @@
       "archivedNotice": "Questo gruppo è archiviato. Non viene proposto per le nuove spese.",
       "balances": "Saldi",
       "noBalances": "Ancora niente di condiviso.",
-      "isOwed": "Deve ricevere {{amount}}",
-      "owes": "Deve {{amount}}",
-      "settled": "In pari",
       "suggestedPayments": "Pagamenti suggeriti",
       "allSettled": "Sono tutti in pari.",
       "payment": {
@@ -2375,7 +2398,9 @@
       "deleteTitle": "Eliminare {{name}}?",
       "deleteMessage": "Questa operazione non può essere annullata.",
       "notEmptyTitle": "Questo gruppo ha uno storico",
-      "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese."
+      "notEmptyMessage": "Non puoi eliminare un gruppo con spese condivise o rimborsi. Archivialo invece, così non viene proposto per le nuove spese.",
+      "isOwedLabel": "Deve ricevere",
+      "owesLabel": "Deve dare"
     },
     "settlement": {
       "title": "Registra rimborso",
@@ -2476,11 +2501,14 @@
       "network": "L'esito della richiesta di rete è incerto. Controlla il gruppo prima di riprovare.",
       "error": "Impossibile salvare la modifica. Riprova.",
       "account-read-only": "$t(common.accountReadOnly)"
-    }
+    },
+    "yourBalance": "Il tuo saldo",
+    "owedLabel": "Ti devono",
+    "owesLabel": "Devi",
+    "moreActions": "Altre azioni"
   },
   "manualAssets": {
     "title": "Beni",
-    "description": "Case, veicoli e altri beni che possiedi e a cui nessuna banca o mercato dà un prezzo. Sei tu a stabilire quanto valgono.",
     "loading": "Caricamento dei beni",
     "errorTitle": "Impossibile caricare i beni",
     "errorMessage": "Controlla la connessione e riprova.",
@@ -2515,7 +2543,8 @@
       "invalid-response": "Potrebbe essere stato salvato, ma non è stato possibile leggere la risposta del server. Aggiorna prima di riprovare.",
       "network-ambiguous": "La connessione si è interrotta, quindi non si sa se è stato salvato. Aggiorna prima di riprovare.",
       "general": "Impossibile salvare. Riprova."
-    }
+    },
+    "count": "Beni conteggiati"
   },
   "manualAssetDetail": {
     "back": "Beni",
@@ -2759,7 +2788,6 @@
     "previewHousing": "Casa",
     "previewFood": "Alimentari",
     "previewTransport": "Trasporti",
-    "overviewTitle": "Panoramica dei budget",
     "name": "Nome",
     "progress": "Avanzamento",
     "rowIncomeSummary": "{{amount}} al mese da {{sources}}",
@@ -2772,9 +2800,7 @@
     "createFirst": "Crea il tuo primo budget",
     "total": "Totale",
     "actionsFor": "Azioni per {{name}}",
-    "personal": "Personale",
-    "groupHousehold": "Famiglia",
-    "groupPersonal": "Personali"
+    "personal": "Personale"
   },
   "budgetMonth": {
     "back": "Torna a Budget",
@@ -2801,11 +2827,7 @@
     "categoryCount_one": "{{count}} sottocategoria",
     "categoryCount_other": "{{count}} sottocategorie",
     "noSubcategories": "Nessuna sottocategoria",
-    "accounts": "Contesto dei conti",
     "unnamedAccount": "Conto senza nome",
-    "noAccounts": "Nessun contesto dei conti disponibile",
-    "accountsNote": "Contesto in sola lettura di questo mese di budget. Potrebbe non essere completo e non si può modificare qui.",
-    "accountsEditableNote": "Una modifica a questi conti vale dal mese corrente in poi.",
     "manageAccounts": "Gestisci i conti collegati",
     "edit": "Modifica i dettagli del budget",
     "addCategory": "Aggiungi una categoria esistente",
@@ -2836,15 +2858,12 @@
         "general": "Impossibile rimuovere questa categoria."
       }
     },
-    "help": "Rispetta i tuoi obiettivi di spesa e tieni d'occhio i tuoi progressi durante tutto il mese.",
     "viewBy": "Visualizza per:",
     "viewByLabel": "Visualizza per",
     "month": "Mese",
     "year": "Anno",
     "previousMonth": "Mese precedente",
     "nextMonth": "Mese successivo",
-    "leftIn": "Rimanente a {{month}}",
-    "overspentIn": "Oltre il piano a {{month}} di",
     "spent": "Speso",
     "planned": "Previsto",
     "overPlan": "Oltre il piano",
@@ -2863,7 +2882,6 @@
     "accountsLinked_one": "Conto collegato",
     "accountsLinked_other": "Conti collegati",
     "measureLabel": "{{name}}: {{spent}} spesi su {{planned}} previsti",
-    "spentOfPlanned": "{{spent}} spesi su {{planned}}",
     "rolledOverSurplus": "+{{amount}} dal mese scorso",
     "rolledOverOverspent": "−{{amount}} di sforamento il mese scorso",
     "rolledOverIncomplete": "Potrebbe essere troppo alto: non è stato possibile convertire parte delle spese del mese scorso nella valuta di questo budget.",
@@ -3084,7 +3102,6 @@
     "invalidRouteTitle": "Anno di budget non disponibile",
     "invalidRouteMessage": "Torna a Budget e scegli un anno disponibile",
     "incomePlanned": "Entrate totali previste",
-    "expensesPlanned": "Uscite totali previste",
     "yearlyResult": "Risultato annuale previsto",
     "comparison": "Da inizio anno rispetto all'anno intero",
     "toDateLoading": "Caricamento dei dati da inizio anno…",
@@ -3092,8 +3109,7 @@
     "yearToDate": "Da inizio anno",
     "fullYear": "Anno intero",
     "categories": "Categorie",
-    "noCategories": "Nessuna categoria disponibile per questo anno",
-    "help": "Prendi il controllo del tuo piano finanziario annuale e gestisci con sicurezza le spese meno frequenti."
+    "noCategories": "Nessuna categoria disponibile per questo anno"
   },
   "budgetEdit": {
     "title": "Modifica budget",
@@ -3164,7 +3180,6 @@
     "createUnknownTitle": "Esito della creazione dell'obiettivo sconosciuto",
     "createUnknownMessage": "In questa sessione non è possibile creare un altro obiettivo. Aggiorna gli Obiettivi per controllare l'elenco ufficiale; dettagli corrispondenti non confermano l'esito precedente",
     "helper": "Riserve interne assegnate per scopo",
-    "tabActive": "Attivi",
     "tabArchived": "Archiviati",
     "loading": "Caricamento degli obiettivi",
     "empty": "Crea un obiettivo per mettere da parte denaro del budget per qualcosa di specifico, come un fondo di emergenza, una vacanza, le tasse o l'anticipo per una casa.",
@@ -3243,13 +3258,17 @@
       "ineligibleTitle": "Non ci sono abbastanza debiti da confrontare",
       "ineligibleMessage": "Per confrontare le strategie di rimborso servono almeno due obiettivi di debito."
     },
-    "subtitle": "Metti da parte denaro del budget per i progetti futuri.",
     "typeDebt": "Estingui un debito",
     "debtRemaining": "Residuo",
     "payoffBy": "Estinto entro {{date}}",
     "payoffTooLow": "Pagamento troppo basso",
     "payoffTimeline": "Tempi di estinzione",
-    "ofAmount": "su {{amount}}"
+    "ofAmount": "su {{amount}}",
+    "neededThisMonth": "Necessario questo mese",
+    "showAchieved": "Mostra raggiunti",
+    "showArchived": "Mostra archiviati",
+    "noActive": "Nessun obiettivo attivo. Mostra gli obiettivi raggiunti o creane uno nuovo.",
+    "typeSaveUp": "Risparmia"
   },
   "goalCreate": {
     "title": "Crea obiettivo",
@@ -3526,24 +3545,7 @@
       "empty": "Non è ancora disponibile uno storico del rendimento",
       "insufficientHistory": "Lo storico non è ancora sufficiente per un grafico del rendimento",
       "currencyIncomplete": "In alcuni giorni manca un portafoglio in una valuta senza tasso di cambio per quel giorno, quindi quei totali sono parziali.",
-      "totalReturn": "{{value}}%",
-      "returnLabel": "Rendimento (ponderato per il tempo)",
-      "returnAsOf": "al {{date}}",
-      "flowMarkers": "I punti sulla linea indicano i giorni con un versamento o un prelievo.",
-      "deposit": "Versamento {{amount}}",
-      "withdrawal": "Prelievo {{amount}}",
-      "flowUnknown": "Versamento o prelievo, importo sconosciuto",
-      "flowsMore_one": "e {{count}} altro giorno",
-      "flowsMore_other": "e altri {{count}} giorni",
-      "range": "{{start}} – {{end}}",
-      "periods": {
-        "1M": "1M",
-        "3M": "3M",
-        "6M": "6M",
-        "YTD": "YTD",
-        "1Y": "1A",
-        "ALL": "Tutto"
-      }
+      "flowMarkers": "I punti sulla linea indicano i giorni con un versamento o un prelievo."
     },
     "quickStats": "Statistiche rapide",
     "holdingsCount": "Posizioni",
@@ -5078,6 +5080,18 @@
     "searching": "Ricerca in corso…",
     "noResults": "Nessun ticker corrispondente"
   },
+  "portfolioRedemption": {
+    "moreThanHeld": "È più dei {{amount}} di capitale presenti nel portafoglio.",
+    "holdingsUnavailable": "Non è stato possibile caricare i tuoi certificati di risparmio, quindi non compaiono qui. Torna indietro e riprova.",
+    "principal": "Capitale rimborsato",
+    "amountReceived": "Importo ricevuto",
+    "amountError": "Inserisci un importo maggiore di 0.",
+    "estimating": "Stima dell'importo in corso…",
+    "estimate": "Stima: {{amount}}. Inserisci quanto hai ricevuto; il guadagno è quell'importo meno il capitale.",
+    "noEstimate": "Nessuna stima disponibile. Inserisci quanto hai ricevuto. Se lo lasci vuoto, non viene registrato alcun guadagno.",
+    "useEstimate": "Usa la stima",
+    "unsupported": "Il tuo server non conserva ancora l'importo ricevuto. Aggiorna il server per registrarlo."
+  },
   "portfolioTransactionCreate": {
     "back": "Indietro",
     "title": "Aggiungi transazione",
@@ -5253,8 +5267,7 @@
       "percentUsed": "% usata",
       "overBudget": "Oltre il budget",
       "emptyTitle": "Nessuna categoria con budget nel periodo",
-      "emptyMessage": "Imposta un budget o allarga l'intervallo di date per vedere questo report",
-      "category": "Categoria"
+      "emptyMessage": "Imposta un budget o allarga l'intervallo di date per vedere questo report"
     },
     "portfolioPerformance": {
       "title": "Rendimento del portafoglio",
@@ -5270,7 +5283,6 @@
       "noExchangeRate": "Ancora nessun tasso di cambio",
       "emptyTitle": "Nessun portafoglio da mostrare",
       "emptyMessage": "Aggiungi un portafoglio per vederne qui il rendimento",
-      "portfolio": "Portafoglio",
       "total": "Totale",
       "notCombined": "Misurato per portafoglio",
       "noCurrentPrice": "Una posizione non ha un prezzo attuale",
@@ -5279,7 +5291,6 @@
     },
     "netWorthHistory": {
       "title": "Patrimonio netto nel tempo",
-      "subtitle": "Il totale dei tuoi beni meno le passività, mese per mese.",
       "loading": "Caricamento della cronologia del patrimonio netto",
       "trend": "{{delta}} ({{percent}}) rispetto al mese scorso",
       "assets": "Attività",
@@ -5291,7 +5302,6 @@
     },
     "spendingByCategory": {
       "title": "Spese per categoria",
-      "subtitle": "Dove sono finiti i tuoi soldi nel periodo.",
       "loading": "Caricamento delle spese per categoria",
       "total": "Totale speso",
       "trend": "{{delta}} ({{percent}}) rispetto al periodo precedente",
@@ -5302,19 +5312,19 @@
     "cashflow": {
       "stale": "Impossibile aggiornare. Sono visibili i dati caricati in precedenza.",
       "title": "Flusso di cassa",
-      "subtitle": "Entrate e uscite nel tempo.",
       "loading": "Caricamento del flusso di cassa",
       "income": "Entrate",
       "expenses": "Uscite",
       "net": "Netto",
-      "trailingNetAverage": "{{value}} di media mobile del netto a 3 mesi",
+      "trailingNetAverage": "Media degli ultimi 3 mesi",
       "emptyTitle": "Ancora nessun flusso di cassa",
       "emptyMessage": "Quando le transazioni saranno registrate, qui comparirà il tuo flusso di cassa mensile",
-      "trailingNetAverageLabel": "Media mobile del netto a 3 mesi"
+      "lead": "Entrate meno uscite in questo periodo",
+      "partialCurrent": "{{month}} è ancora in corso: i suoi valori arrivano fino a oggi.",
+      "partialRange": "{{month}} rientra solo in parte nel periodo selezionato, quindi i suoi valori coprono una parte del mese."
     },
     "sankey": {
       "title": "Diagramma Sankey del flusso di cassa",
-      "subtitle": "Dalle entrate, attraverso le categorie, fino ai conti.",
       "loading": "Caricamento dei flussi di cassa",
       "total": "{{value}} di entrate totali",
       "source": "Origine",
@@ -5332,24 +5342,20 @@
     },
     "monthComparison": {
       "title": "Confronta mesi",
-      "subtitle": "Cosa è cambiato tra due mesi, categoria per categoria.",
       "baseMonth": "Mese",
       "compareMonth": "Confrontato con",
-      "metric": "Metrica",
       "income": "Entrate",
       "expenses": "Uscite",
       "net": "Netto",
       "savingsRate": "Tasso di risparmio",
       "change": "Variazione",
-      "category": "Categoria",
       "loading": "Caricamento del confronto tra mesi",
       "emptyTitle": "Nessuna spesa in nessuno dei due mesi",
-      "emptyMessage": "Prova con altri due mesi o controlla che i conti siano collegati."
+      "emptyMessage": "Prova con altri due mesi o controlla che i conti siano collegati.",
+      "percentagePoints": "{{value}} p.p."
     }
   },
   "accountsOverview": {
-    "title": "Panoramica dei conti",
-    "help": "Questo è un riepilogo dei tuoi conti, con la crescita dei saldi, le ultime transazioni e gli approfondimenti.",
     "period": "Periodo",
     "timeframes": {
       "1M": "1 mese",
@@ -5377,16 +5383,13 @@
     "balanceGrowth": "Crescita del saldo",
     "emptyTransactions": "Il tuo flusso di cassa comparirà qui quando ci saranno transazioni. Collega un conto bancario, aggiungi transazioni a mano o importa un estratto conto per iniziare a seguire entrate e uscite.",
     "emptyChart": "Si riempirà quando ci saranno delle transazioni.",
-    "accounts": "Conti",
     "reorder": "Riordina",
     "done": "Fatto",
     "moveUp": "Sposta {{name}} in alto",
     "moveDown": "Sposta {{name}} in basso",
     "reorderError": "Impossibile salvare il nuovo ordine.",
-    "total": "Totale",
     "lastTransactions": "Ultime transazioni",
     "viewAll": "Vedi tutte",
-    "cashflow": "Flusso di cassa",
     "accountBalance": "Saldo del conto",
     "balanceAsOf": "Saldo al {{date}}",
     "available": "Disponibile",
@@ -5407,7 +5410,16 @@
     "deleteAccount": "Elimina conto",
     "accountDetails": "Dettagli del conto",
     "sectionUnavailable": "Impossibile caricare questa sezione. Trascina verso il basso per riprovare.",
-    "linkedAccount": "Collega un conto bancario"
+    "linkedAccount": "Collega un conto bancario",
+    "count_one": "in {{count}} conto",
+    "count_other": "in {{count}} conti",
+    "change1m": "nell'ultimo mese",
+    "change3m": "negli ultimi 3 mesi",
+    "change6m": "negli ultimi 6 mesi",
+    "changeYtd": "quest'anno",
+    "change1y": "nell'ultimo anno",
+    "saved": "Risparmio",
+    "balances": "Saldi"
   },
   "settings": {
     "title": "Impostazioni",
@@ -5486,41 +5498,35 @@
       "passwordDescription": "Aggiorna la password del tuo account."
     }
   },
+  "assetTypes": {
+    "stock": "Azione",
+    "etf": "ETF",
+    "mutualFund": "Fondo comune",
+    "bond": "Obbligazione",
+    "loan": "Prestito",
+    "derivative": "Derivato",
+    "cash": "Liquidità",
+    "savingsCertificate": "Certificato di risparmio",
+    "crypto": "Cripto",
+    "other": "Altro"
+  },
   "portfolioSections": {
     "totalValue": "Valore totale",
-    "portfolioCount_one": "{{count}} portafoglio",
-    "portfolioCount_other": "{{count}} portafogli",
-    "totalGainLoss": "Utile/perdita totale",
-    "periodReturn": "Rendimento {{period}}",
-    "unrealizedGains": "Plusvalenze non realizzate",
-    "realizedGains": "Plusvalenze realizzate",
+    "unrealizedGains": "Non realizzato",
+    "realizedGains": "Realizzato",
     "needsHistory": "Serve più storico",
     "noCurrentPrice": "Una posizione non ha un prezzo attuale",
-    "periodReturnUnavailable": "Serve un valore di partenza per il periodo prima di poterlo mostrare.",
-    "timeWeighted": "Ponderato per il tempo",
     "timeWeightedHelp": "Come sono andati gli investimenti, indipendentemente da quanto hai versato o prelevato.",
-    "moneyWeighted": "Ponderato per il capitale",
     "moneyWeightedHelp": "Come sono andati i tuoi soldi, tenendo conto di quando li hai versati o prelevati.",
-    "perYear": "all'anno",
     "missingSnapshots_one": "{{count}} giorno senza istantanea: è stato riportato il valore precedente.",
     "missingSnapshots_other": "{{count}} giorni senza istantanea: è stato riportato il valore precedente.",
     "noHoldings": "Nessuna posizione",
     "emptyTitle": "Ancora nessuna transazione",
     "emptyDescription": "Aggiungi la tua prima transazione per iniziare a seguire rendimento, allocazione e guadagni.",
-    "performance": "Rendimento",
-    "allocation": "Allocazione",
-    "breakdown": "Composizione del portafoglio",
-    "topMovers": "Titoli più mossi",
-    "dividendIncome": "Entrate da dividendi",
-    "allHoldings": "Tutte le posizioni",
     "holdings": "Posizioni",
-    "quickStats": "Statistiche rapide",
-    "advancedMetrics": "Metriche avanzate",
-    "advancedMetricsDescription": "Gli indicatori di rischio e rendimento compaiono quando lo storico è abbastanza lungo.",
     "annualYield": "Rendimento annuo",
     "volatility": "Volatilità",
     "sharpeRatio": "Indice di Sharpe",
-    "maxDrawdown": "Drawdown massimo",
     "riskLevel": "Livello di rischio",
     "riskLevels": {
       "Low": "Basso",
@@ -5528,45 +5534,41 @@
       "High": "Alto"
     },
     "unavailable": {
-      "annualYield": "Serve un anno di storico",
       "volatility": "Servono 3 mesi di storico dei prezzi",
-      "sharpeRatio": "Serve un anno di storico",
       "maxDrawdown": "Serve una finestra di drawdown più lunga",
       "riskLevel": "Servono 3 mesi di storico per valutare il rischio"
-    },
-    "readiness": {
-      "performance": "Lo storico del rendimento richiede circa un mese di istantanee giornaliere.",
-      "risk": "Le metriche di rischio richiedono più storico dei prezzi."
     },
     "byType": "Per tipo",
     "bySector": "Per settore",
     "byAsset": "Per titolo",
     "allocationView": "Vista dell'allocazione",
-    "allocationEmpty": "L'allocazione compare quando le tue posizioni hanno un prezzo.",
-    "allocationEmptyNote": "Servono posizioni con un prezzo prima di poter ripartire il portafoglio.",
-    "gainers": "In rialzo",
-    "losers": "In ribasso",
-    "noGainers": "Nessun titolo in rialzo",
-    "noLosers": "Nessun titolo in ribasso",
-    "topMoversEmpty": "I titoli più mossi compaiono quando abbiamo più di una posizione con prezzo o abbastanza storico dei prezzi.",
-    "totalDividends": "Dividendi totali",
-    "dividendsByAsset": "Dividendi per titolo",
-    "noDividends": "Ancora nessuna entrata da dividendi",
-    "assets": "titoli",
-    "biggestPosition": "Posizione più grande",
-    "bestPerformer": "Miglior rendimento",
-    "worstPerformer": "Peggior rendimento",
-    "dataUnavailable": "Dati non disponibili",
-    "weight": "Peso",
     "excludedFromTotals": "Escluso dai totali",
     "gain": "Guadagno",
-    "performanceInsufficient": "Servono almeno due istantanee per mostrare un andamento.",
-    "performanceWaiting": "Il rendimento compare quando vengono create le istantanee.",
     "loading": "Caricamento",
     "sectionError": "Impossibile caricare questa sezione. Trascina verso il basso per riprovare.",
     "more": "Altro per questo portafoglio",
     "allocationShare": "{{label}}, {{percent}}",
-    "sharpeBasis": "Rendimento e volatilità da sempre; tasso di riferimento fisso del 4,5% per ogni valuta."
+    "sharpeBasis": "Rendimento e volatilità da sempre; tasso di riferimento fisso del 4,5% per ogni valuta.",
+    "inPortfolios_one": "in {{count}} portafoglio",
+    "inPortfolios_other": "in {{count}} portafogli",
+    "sinceInvested": "da quando hai investito",
+    "gainUnknown": "Il guadagno non è ancora calcolabile",
+    "valuationsUpdated": "Valutazioni aggiornate {{time}}",
+    "other": "Altro",
+    "shareOfTotal": "{{share}} del totale",
+    "portfolios": "Portafogli",
+    "dividends": "Dividendi",
+    "returns": "Rendimento",
+    "returnsAndRisk": "Rendimento e rischio",
+    "moneyReturned": "Il tuo denaro ha reso",
+    "moneyReturnedYearly": "Il tuo denaro ha reso, all'anno",
+    "investmentsReturned": "Gli investimenti hanno reso",
+    "largestFall": "Calo maggiore",
+    "needsAYear": "Il rendimento annuo e l'indice di Sharpe compaiono dopo un anno di storico.",
+    "riskLevelHelp": "Basato sulla volatilità annualizzata: Basso (<15%), Medio (15–25%), Alto (>25%).",
+    "timeWeighted": "Ponderato per il tempo",
+    "moneyWeighted": "Ponderato per il capitale",
+    "perYear": "all'anno"
   },
   "privacy": {
     "hiddenAmount": "Importo nascosto",
@@ -6099,5 +6101,43 @@
     "accountDefaultUnnamed": "Predefinito del conto",
     "jointTitle": "Conto cointestato",
     "jointHelper": "Le sue spese contano come Condiviso. Non cambia chi può vederlo."
+  },
+  "budgetPage": {
+    "leftLine": "da spendere a {{month}}",
+    "leftLineDays_one": "da spendere a {{month}}, manca {{count}} giorno",
+    "leftLineDays_other": "da spendere a {{month}}, mancano {{count}} giorni",
+    "overLine": "oltre il piano a {{month}}",
+    "overLineDays_one": "oltre il piano a {{month}}, manca {{count}} giorno",
+    "overLineDays_other": "oltre il piano a {{month}}, mancano {{count}} giorni",
+    "leftLineYear": "da spendere nel {{year}}",
+    "overLineYear": "oltre il piano nel {{year}}",
+    "planSpent": "{{share}} del piano speso",
+    "nothingPlanned": "Nessun piano",
+    "monthPassed": "{{share}} del mese trascorso",
+    "yearPassed": "{{share}} dell’anno trascorso",
+    "today": "Oggi, {{day}}",
+    "overPlanNone": "Niente",
+    "yourBudgets": "I tuoi budget",
+    "left": "Da spendere",
+    "nearLimit": "Più vicine al limite",
+    "nearLimitEmpty": "Ancora nessuna spesa questo mese.",
+    "seeMonth": "Vedi {{month}}",
+    "noPlan": "Senza piano",
+    "noPlanShow": "Mostra nella tabella",
+    "noPlanHide": "Togli dalla tabella",
+    "yearHeading": "Tutto il {{year}}",
+    "shareLeft": "{{share}} da spendere",
+    "allGoals": "Tutti gli obiettivi",
+    "goalShort": "{{status}}, mancano {{amount}} questo mese",
+    "ofAmount": "su {{amount}}",
+    "rolloverIncomplete": "Non è stato possibile convertire parte delle spese precedenti, quindi un importo riportato potrebbe essere troppo alto.",
+    "amountLeft": "restano {{money}}",
+    "amountOver": "{{money}} in più",
+    "spentOf": "{{spent}} su {{planned}}",
+    "noPlanCount_one": "{{count}} categoria, nessuna spesa",
+    "noPlanCount_other": "{{count}} categorie, nessuna spesa",
+    "goalsReserves": "Obiettivi e riserve",
+    "householdBudgets": "Budget della famiglia",
+    "personalBudgets": "Budget personali"
   }
 }

@@ -10,7 +10,7 @@ import { Appuser } from '@entity/Appuser';
 import type { AppuserTenant } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { FxStatus, SettlementBasis, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
@@ -32,20 +32,21 @@ import { fetchWindowFor, FULL_HISTORY_WINDOW_DAYS, historyWindowFor, SyncDeadlin
 import { isCardAccount, legacyBookingFirstDate, syncedTransactionDate, syncedTransactionDates } from '@service/bank-sync/synced-transaction-date';
 import { convertWithStatus, rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
+import { checkSyncReviews, writeBankTransaction } from '@service/loan/loan-balance-guard';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
 import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
-import { accountAppuserTail, accumulateChain, balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
+import { accountAppuserTail, accumulateChain, balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, isForeignToAccount, loadChainRows, openingFromTail, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
 import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { daysSince, DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, oldestPendingDate, planPendingExpirations, wasAskedAbout } from '@service/transaction/pending-expiry.service';
-import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
-import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
+import { counterpartyFromText, DEFAULT_DATE_WINDOW_DAYS, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
+import { bankMerchantNameOf, bankSettlementAmountOf, type BookedMatchable, getReconciliationMode, isDatedAfter, logDryRunPromotions, type PendingMatchable, pendingMatchableOf, type PlannedPromotion, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
 import deterministicCategorizationService from '@service/transaction/transaction-deterministic-categorization.service';
@@ -84,7 +85,7 @@ interface Deps {
  * a stored row by its content and gave it that reference (a joint account now fetched through the other
  * holder's consent, whose bank may name the same transactions otherwise).
  */
-interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; skipped: number; tenantKey?: number }
+interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; reviewed?: number[]; skipped: number; tenantKey?: number }
 
 /**
  * A row the bank sent that the sync could not store. Its message names only the reason, the driver
@@ -204,6 +205,8 @@ class AccountInitialSyncTransactionService {
     // Accounts whose catch-up the bank could not answer, synced over the short window instead: their
     // refresh stays put, so the next run asks for the catch-up again.
     const catchUpOwedAccountIds = new Set<string>();
+    // Loan repayments this sync marked for review. Kept across the accounts: a later account's rows can make room for one of an earlier account.
+    const reviewed: number[] = [];
     for (const [index, account] of accounts.entries()) {
       if (deps.deadlineAt !== undefined && Date.now() >= deps.deadlineAt) {
         const rest = accounts.slice(index).map((later) => later.accountId ?? String(later.accountKey));
@@ -283,7 +286,7 @@ class AccountInitialSyncTransactionService {
             const bookedMatchables = booked
               .map((row) => bookedMatchableOf(row, card))
               .filter((matchable) => Number.isFinite(matchable.settlementAmount) && !Number.isNaN(matchable.transactionDate.getTime()));
-            await logDryRunPromotions(em, { account, bookedRows: bookedMatchables, pendingStatus: txnStatusPending, ruleWritten, tenant });
+            await logDryRunPromotions(em, { account, bookedRows: bookedMatchables, isListed: (pending) => isStillPending(pending, seenPendingIdentities), pendingStatus: txnStatusPending, ruleWritten, tenant });
             await logDryRunExpirations(em, { account, coveredFrom, pendingStatus: txnStatusPending, seenIdentities: seenPendingIdentities });
           }
         }
@@ -295,6 +298,7 @@ class AccountInitialSyncTransactionService {
           const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, ruleWritten, enableBanking, fetchContext);
           fetchContext?.processedRows.add(item.row);
           if (mapped.referenceRekeyed) referencesRekeyed += 1;
+          reviewed.push(...(mapped.reviewed ?? []));
           accountCreated += mapped.created; accountSkipped += mapped.skipped; accountFailed += mapped.failed; accountNotStored ??= mapped.notStored; if (mapped.createdTransaction) createdTransactions.push(mapped.createdTransaction); if (mapped.created > 0 && mapped.tenantKey) affectedTenantKeys.add(mapped.tenantKey);
         }
         // How often a stored row took a new reference by its content: expected after a joint account
@@ -394,6 +398,12 @@ class AccountInitialSyncTransactionService {
         processedAccountIds.add(account.accountId ?? String(account.accountKey));
       }
     }
+
+    // Every row this sync could store is stored: what its later rows made room for counts again. While an
+    // account failed, gave no access or still owes older days, a mark that stands is not final: the next
+    // sync may store what makes room for it.
+    const complete = failedAccountIds.length === 0 && unavailableAccountIds.length === 0 && catchUpOwedAccountIds.size === 0 && !missingConnection;
+    await this.checkReviews(em, tenant.tenantKey.tenantKey, { accountKeys: accounts.map((account) => account.accountKey), complete, marked: reviewed });
 
     // A credit is stored as income (DEPOSIT). Pair the ones that are the other half of a
     // transfer between two of the household's accounts, over the widest window this sync fetched. On its own
@@ -719,13 +729,13 @@ class AccountInitialSyncTransactionService {
     const keepsDescription = existing ? descriptionSetBySomeoneElse(existing) : false;
     const transactionMerchantKey = keepsMerchant ? undefined : await this.resolveMerchant(em, tx, tenant.tenantKey.tenantKey);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
-    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, bankMerchantName, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
+    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, bankMerchantName, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementBasis: isForeignToAccount({ accountKey: account, settlementCurrencyKey: currency }) ? null : SettlementBasis.STATED, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
       if (existing.tenantKey) delete common.tenantKey;
       // A pending row has no running balance. A legacy row stored as booked, and still pending at
       // the provider, would otherwise keep the stale balance it was given, and net-worth history
       // reads the latest non-null balance whatever the status.
-      if (pending) Object.assign(existing as unknown as Record<string, unknown>, NO_RUNNING_BALANCE);
+      if (pending) Object.assign(common, NO_RUNNING_BALANCE);
       // Emit a DEDUP_SKIPPED audit row so we can measure the false-positive-skip
       // rate (matchedOn=internalTransactionId with a *different* bank id on the existing row).
       // Best-effort: the audit service never throws, and the write is inside the same em.
@@ -763,9 +773,14 @@ class AccountInitialSyncTransactionService {
       if (keepsMerchant) delete common.transactionMerchantKey;
       if (keepsDescription) delete common.description;
       const previousId = existing.enableBankingTransactionId;
-      Object.assign(existing as unknown as Record<string, unknown>, common);
+      let reviewed: number[] = [];
       try {
-        await em.persist(existing).flush();
+        // A loan this row repays may have no room for what the bank says now: its repayment then needs review.
+        const guarded = movesRepayment(existing, common);
+        await writeIsolated(em, existing, common as Partial<Transaction>, async (write) => {
+          if (guarded) reviewed = await writeBankTransaction(em, tenant.tenantKey.tenantKey, existing.transactionKey, write);
+          else await write(em);
+        });
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
@@ -780,11 +795,21 @@ class AccountInitialSyncTransactionService {
         logger.warn({ error: sanitizeError(error), transactionKey: existing.transactionKey }, 'Rescaling a split transaction after sync failed');
       }
       const referenceRekeyed = existingMatch.matchedOn === CONTENT_MATCH && Boolean(nonEmpty(tx.entryReference)) && previousId !== enableBankingTransactionId;
-      return { created: 0, failed: 0, ...(referenceRekeyed ? { referenceRekeyed } : {}), skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
+      return { created: 0, failed: 0, ...(referenceRekeyed ? { referenceRekeyed } : {}), reviewed, skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
     }
     const transactionEntity = em.create(Transaction, { ...common, appuserKey: tenant.appuserKey }, { partial: true });
     try { await em.persist(transactionEntity).flush(); fetchContext?.claimed.add(transactionEntity.transactionKey); return { created: 1, createdTransaction: transactionEntity, failed: 0, skipped: 0, tenantKey: transactionEntity.tenantKey?.tenantKey }; } catch (error) { if (isDuplicate(error)) return { created: 0, failed: 0, skipped: 1 }; return notStoredBy(error); }
   }
+  /** Best-effort, like the other passes after the rows are stored: a repayment it could not check stays marked for the next sync. */
+  private async checkReviews(em: EntityManager, tenantKey: number, sync: Parameters<typeof checkSyncReviews>[2]): Promise<void> {
+    const report = (error: unknown, transactionKey?: number) => { logger.warn({ error: sanitizeError(error), transactionKey }, 'Checking a loan repayment in review after sync failed'); };
+    try {
+      await checkSyncReviews(em.fork(), tenantKey, sync, report);
+    } catch (error) {
+      report(error);
+    }
+  }
+
   /**
    * A stored repeat of an id-less row (`<hash>:<n>`) that this fetch no longer reports: the fetch
    * holds fewer identical booked rows than the sync stored. The row is kept (a bank listing one of two
@@ -834,8 +859,7 @@ class AccountInitialSyncTransactionService {
         const from = stored.transactionStatusKey?.name;
         if (from === expiredStatus.name) continue;
         const balanceBefore = stored.balance ?? null;
-        Object.assign(stored as unknown as Record<string, unknown>, NO_RUNNING_BALANCE, { transactionStatusKey: expiredStatus });
-        await em.persist(stored).flush();
+        await writeIsolated(em, stored, { ...NO_RUNNING_BALANCE, transactionStatusKey: expiredStatus } as unknown as Partial<Transaction>);
         await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(stored.appuserKey), changes: { balance: { from: balanceBefore, to: null }, reason: { from: null, to: `provider_status:${row.providerStatus ?? 'unknown'}` }, transactionStatusKey: { from: from ?? null, to: expiredStatus.name } }, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: 'enable-banking-voided', tenantKey: stored.tenantKey?.tenantKey ?? 0, transactionKey: stored.transactionKey });
       } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Retracting a voided transaction failed'); }
     }
@@ -853,7 +877,10 @@ class AccountInitialSyncTransactionService {
    * pending is not promoted: re-keying it would collide, or, for a row the sync would find through
    * its legacy id, leave two booked copies. A pending that has left the pending feed is the ghost of
    * that booked row and is expired; one still in the feed is a separate transaction and is left alone.
-   * Each promotion writes on its own and a failed write is undone in memory, so one failure never
+   * New booked rows take their pendings first. A stored one makes a ghost only of the single pending
+   * it can be, not dated after it, and none when an earlier sync booked it, or another row that pending
+   * can be, from a pending: of two identical holds, the second waits for its own booking.
+   * Each booked row is looked up and each promotion writes on its own, and a failed write is undone in memory, so one failure never
    * stops the other promotions or leaves a change in the unit of work for every later flush to retry.
    *
    * A pending the bank sent without a creditor is stored under its remittance text, and its booked
@@ -866,27 +893,71 @@ class AccountInitialSyncTransactionService {
     const handled = new Set<number>();
     const accountId = stableIdentityOf(account, enableBanking).id;
     const card = isCardAccount(account);
-    let plan: ReturnType<typeof planPromotions>; let pendingByKey: Map<number, Transaction>;
+    let plan: (PlannedPromotion & { ghost: boolean })[]; let pendingByKey: Map<number, Transaction>;
     try {
       // Hidden pendings too: otherwise the booked row is stored again as a visible duplicate.
       const historyThrough = enableBanking ? account.legacyBankHistoryThrough : null;
       const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending, ...(historyThrough ? { transactionDate: { $gte: startOfNextUtcDay(historyThrough) } } : {}) }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
       if (storedPendings.length === 0) return handled;
+      pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
       const bookedMatchables = booked.map((row) => bookedMatchableOf(row, card));
       const bankNameOf = await bankMerchantNames(em, tenant.tenantKey.tenantKey, storedPendings, ruleWritten);
-      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: bankNameOf(pending), counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty), currencyCode: pending.settlementCurrencyKey?.code ?? '', otherNames: [pending.descriptionDirty], settlementAmount: bankSettlementAmountOf(pending), shownAmount: pending.settlementAmount, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
-      plan = planPromotions(bookedMatchables, pendingMatchables);
-      pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
+      const pendingMatchables = storedPendings.map((pending) => pendingMatchableOf(pending, bankNameOf(pending), (row) => isStillPending(row, seenPendingIdentities)));
+      plan = [];
+      let free = pendingMatchables;
+      const planFor = (indexes: number[], pendings: PendingMatchable[], isGhost?: (promotion: PlannedPromotion) => boolean) => {
+        const found = planPromotions(indexes.flatMap((index) => bookedMatchables[index] ?? []), pendings, { singleOnly: isGhost !== undefined })
+          .flatMap((promotion) => {
+            const bookedIndex = indexes[promotion.bookedIndex];
+            return bookedIndex === undefined ? [] : [{ ...promotion, bookedIndex, ghost: isGhost !== undefined }];
+          })
+          .filter((promotion) => isGhost?.(promotion) ?? true);
+        plan.push(...found);
+        const taken = new Set(found.map((promotion) => promotion.pendingKey));
+        free = free.filter((pending) => !taken.has(pending.transactionKey));
+      };
+      // The booked rows some pending could be, by the row they are already stored as (looked up once
+      // each: a second booked row alike another is one of its own).
+      const fresh: number[] = []; const booksOwn: number[] = []; const storedApart = new Map<number, number>(); const known = new Set<number>();
+      for (const [index, matchable] of bookedMatchables.entries()) {
+        const row = booked[index];
+        if (!row || !pendingMatchables.some((pending) => planPromotions([matchable], [pending]).length > 0)) continue;
+        let existing: null | Transaction;
+        try {
+          existing = await this.findStoredBookedRow(em, account, row, enableBanking, fetchContext && statuses.booked ? { context: fetchContext, status: statuses.booked, tenantKey: tenant.tenantKey.tenantKey } : undefined);
+        } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); continue; }
+        if (!existing || known.has(existing.transactionKey)) { fresh.push(index); continue; }
+        known.add(existing.transactionKey);
+        const own = pendingMatchables.find((pending) => pending.transactionKey === existing.transactionKey);
+        // Stored under this row's own id: it books that pending, and no other booked row takes it.
+        if (own) { booksOwn.push(index); planFor([index], [own]); free = free.filter((pending) => pending !== own); } else storedApart.set(index, existing.transactionKey);
+      }
+      // A new booked row takes its pending before one stored by an earlier sync can make a ghost of it.
+      const mayBeOneOf = (pending: PendingMatchable, indexes: number[]) => indexes.some((index) => planPromotions(bookedMatchables.slice(index, index + 1), [pending]).length > 0);
+      // A hidden one is checked against every booked row stored too: the bank may no longer list its twin.
+      const besideHidden = await this.bookedRowsBeside(em, account, free.filter((pending) => pending.hidden), statuses.booked, (rows) => bankMerchantNames(em, tenant.tenantKey.tenantKey, rows, ruleWritten));
+      planFor(fresh, free.map((pending) => ({ ...pending, contested: mayBeOneOf(pending, [...storedApart.keys(), ...(pending.hidden ? booksOwn : [])]) || (pending.hidden && besideHidden.some((row) => planPromotions([row], [pending]).length > 0)) })));
+      const missing = new Map(free.filter((pending) => !pending.listed && wasAskedAbout(pending.transactionDate, { coveredFrom, now: new Date() })).map((pending) => [pending.transactionKey, pending]));
+      if (statuses.expired && missing.size > 0 && storedApart.size > 0) {
+        // One an earlier sync booked from its own pending says nothing about another pending, except
+        // that a pending it could be had a twin: which of them the others booked is not known.
+        const promoted = await promotedAmong(em, account, tenant.tenantKey.tenantKey, [...storedApart.values()]);
+        // Against every stored pending, those booking now too: with two it could be, it makes a ghost of neither.
+        const ofTwins = [...storedApart].flatMap(([index, key]) => (promoted.has(key) ? [index] : []));
+        planFor([...storedApart].flatMap(([index, key]) => (promoted.has(key) ? [] : [index])), pendingMatchables, ({ bookedIndex, pendingKey }) => {
+          const [pending, row] = [missing.get(pendingKey), bookedMatchables[bookedIndex]];
+          return pending !== undefined && row !== undefined && !isDatedAfter(pending, row) && !mayBeOneOf(pending, ofTwins);
+        });
+      }
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); return handled; }
-    for (const { amountDifference, bookedIndex, matchPass, pendingKey } of plan) {
+    for (const { amountDifference, bookedIndex, ghost, matchPass, pendingKey } of plan) {
       const pending = pendingByKey.get(pendingKey); const row = booked[bookedIndex];
       if (!pending || !row) continue;
       const tx = row as Partial<BankSyncTransaction>;
       try {
-        const alreadyStored = await this.findStoredBookedRow(em, account, row, enableBanking, fetchContext && statuses.booked ? { context: fetchContext, status: statuses.booked, tenantKey: tenant.tenantKey.tenantKey } : undefined);
-        if (alreadyStored && alreadyStored.transactionKey !== pendingKey) {
-          if (!statuses.expired || isStillPending(pending, seenPendingIdentities) || !wasAskedAbout(pending.transactionDate ?? new Date(0), { coveredFrom, now: new Date() })) continue;
+        if (ghost) {
+          if (!statuses.expired) continue;
           await writeIsolated(em, pending, { transactionStatusKey: statuses.expired });
           handled.add(pendingKey);
           await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(pending.appuserKey), changes: { reason: { from: null, to: 'booked_row_already_stored' }, transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-reconciliation', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
@@ -916,6 +987,15 @@ class AccountInitialSyncTransactionService {
       } catch (error) { logger.warn({ error: sanitizeError(error), transactionKey: pendingKey }, 'Pending promotion failed'); }
     }
     return handled;
+  }
+
+  /** The booked rows stored within the match window of `pendings`, hidden ones included, as the planner compares them. */
+  private async bookedRowsBeside(em: EntityManager, account: Account, pendings: PendingMatchable[], bookedStatus: null | TransactionStatus, bankNames: (rows: Transaction[]) => Promise<(row: Transaction) => string | undefined>): Promise<PendingMatchable[]> {
+    if (!bookedStatus || pendings.length === 0) return [];
+    const days = pendings.map((pending) => pending.transactionDate.getTime()); const window = DEFAULT_DATE_WINDOW_DAYS * 86_400_000;
+    const rows = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionDate: { $gte: new Date(Math.min(...days) - window), $lte: new Date(Math.max(...days) + window) }, transactionStatusKey: bookedStatus }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const bankNameOf = await bankNames(rows);
+    return rows.map((row) => pendingMatchableOf(row, bankNameOf(row)));
   }
 
   /**
@@ -962,8 +1042,7 @@ class AccountInitialSyncTransactionService {
       for (const key of keys) {
         const pending = pendingByKey.get(key);
         if (!pending) continue;
-        pending.transactionStatusKey = expiredStatus;
-        await em.persist(pending).flush();
+        await writeIsolated(em, pending, { transactionStatusKey: expiredStatus });
         await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: pending.appuserKey?.appuserKey ?? 0, changes: { transactionStatusKey: { from: 'PENDING', to: 'EXPIRED' } }, eventType: TransactionAuditEventType.PENDING_EXPIRED, source: 'pending-expiry', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: key });
       }
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
@@ -1392,6 +1471,12 @@ async function earlierPromotionsOf(em: EntityManager, scope: { account: Account;
   return earlier;
 }
 
+/** Which of these stored rows a sync booked from a pending (`applyPromotions`). */
+async function promotedAmong(em: EntityManager, account: Account, tenantKey: number, transactionKeys: number[]): Promise<Set<number>> {
+  const entries = await em.find(TransactionAuditLog, { accountKey: account, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: PROMOTION_SOURCE, tenantKey: { tenantKey }, transactionKey: { transactionKey: { $in: transactionKeys } } }, { fields: ['transactionKey'] });
+  return new Set(entries.flatMap((entry) => primaryKeyOf(entry.transactionKey, 'transactionKey') ?? []));
+}
+
 /** `value` matched literally inside a SQL `LIKE` pattern. */
 function escapeLike(value: string): string { return value.replace(/[\\%_]/g, (char) => `\\${char}`); }
 
@@ -1795,6 +1880,16 @@ function windowDaysFrom(fetchedFrom: string): number | undefined {
 /** Whether a stored pending is still in this fetch's pending feed, under any identity it is stored with. */
 function isoDate(date: Date) { return date.toISOString().slice(0, 10); }
 function isStillPending(pending: Transaction, seenIdentities: Set<string>): boolean { return [pending.nordigenInternalTransactionId, pending.externalTransactionId, pending.enableBankingTransactionId].some((id) => id != null && seenIdentities.has(id)); }
+/** Whether the bank's `next` differs from the stored row in what decides if, and when, a loan repayment linked to it counts. */
+function movesRepayment(stored: Transaction, next: EntityData<Transaction>): boolean {
+  const facts = (row: EntityData<Transaction> | Transaction) => [
+    row.settlementAmount, row.uneditedSettlementAmount, row.originalAmount, (row.settlementCurrencyKey as Currency | undefined)?.currencyKey,
+    (row.originalCurrencyKey as Currency | undefined)?.currencyKey, primaryKeyOf(row.transactionStatusKey, 'transactionStatusKey'), (row.transactionDate as Date | undefined)?.getTime(),
+  ];
+  const before = facts(stored);
+  // The bank's amount is written beside an edited one only (`uneditedSettlementAmount`): left out, it stays.
+  return facts({ uneditedSettlementAmount: stored.uneditedSettlementAmount, ...next }).some((value, index) => (value ?? null) !== (before[index] ?? null));
+}
 function nonEmpty(value?: null | string) { return value?.trim() ? value : undefined; }
 function sanitizeDirty(value?: string): string | undefined { if (!value) return undefined; return value.normalize('NFKC').split('').map((char) => { const code = char.charCodeAt(0); return code <= 31 || code === 127 ? ' ' : char; }).join('').replace(/\s+/g, ' ').trim().slice(0, 255) || undefined; }
 /** An error as it may be logged; a database error by its reason only (`reportableSyncError`), since its message can quote the row. */
@@ -1802,14 +1897,22 @@ function sanitizeError(thrown: unknown) { const error = reportableSyncError(thro
 function sanitizeMerchantName(value?: string) { return value ? value.normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 255) || undefined : undefined; }
 
 /**
- * Write `changes` onto `entity` and flush. If the flush fails the changes are undone in memory:
- * a failed flush leaves the entity dirty, and the next flush on this entity manager would retry the
- * same write (and fail the same way) on behalf of whatever unrelated row it was meant to save.
+ * Write `changes` onto `entity` and flush, inside the transaction `run` opens when it is given. If
+ * that fails the entity is put back as the database has it: a failed flush leaves it dirty, and the
+ * next flush on this entity manager would retry the same write on behalf of whatever unrelated row it
+ * was meant to save, failing the same way or storing it outside the checks `run` makes.
  */
-async function writeIsolated<T extends object>(em: EntityManager, entity: T, changes: Partial<T>): Promise<void> {
+async function writeIsolated<T extends object>(em: EntityManager, entity: T, changes: Partial<T>, run: (write: (tx: EntityManager) => Promise<void>) => Promise<void> = (write) => write(em)): Promise<void> {
   const before = Object.fromEntries(Object.keys(changes).map((key) => [key, entity[key as keyof T]])) as Partial<T>;
-  Object.assign(entity, changes);
-  try { await em.persist(entity).flush(); } catch (error) { Object.assign(entity, before); throw error; }
+  try {
+    await run((tx) => tx.persist(Object.assign(entity, changes)).flush());
+  } catch (error) {
+    Object.assign(entity, before);
+    // What the flush itself touched (`updatedAt`, and the copy a later flush compares with, when a
+    // transaction rolled back after it). Best-effort: the values above are already undone.
+    await em.refresh(entity, { filters: false }).catch((failure: unknown) => { logger.warn({ error: sanitizeError(failure) }, 'Reading a transaction again after its write failed did not work'); });
+    throw error;
+  }
 }
 
 export default new AccountInitialSyncTransactionService();

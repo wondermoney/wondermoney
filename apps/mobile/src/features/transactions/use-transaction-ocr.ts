@@ -15,15 +15,16 @@ import {
   type TransactionOcrScanDto,
 } from './transaction-ocr-contract'
 import { refreshAfterTransactionChange } from './transaction-changes'
+import { isChargedAmountRequired } from './use-create-manual-transaction'
 
-export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' | 'unverified' | 'allowance' | 'access' | 'mfa' | 'cancelled' | 'network' | 'validation' | 'general'
+export type TransactionOcrFailure = 'demo' | 'read-only' | 'account-read-only' | 'unverified' | 'allowance' | 'access' | 'mfa' | 'cancelled' | 'network' | 'validation' | 'charged-amount' | 'general'
 
 export type TransactionOcrPhase =
   | { phase: 'idle' }
   | { phase: 'scanning' }
   | { phase: 'review'; scan: TransactionOcrScanDto; confirmError?: TransactionOcrFailure }
   | { phase: 'confirming'; scan: TransactionOcrScanDto }
-  | { phase: 'succeeded' }
+  | { phase: 'succeeded'; alreadySaved?: true }
   | { phase: 'error'; reason: TransactionOcrFailure }
 
 export type ConfirmTransactionOcrInput = Omit<ConfirmTransactionOcrDraft, 'transactionOcrImportId'>
@@ -39,8 +40,14 @@ function classifyFailure(error: unknown): TransactionOcrFailure {
   if (error.code === 'auth-session' || (error.code === 'http' && (error.status === 401 || error.status === 403))) return 'access'
   if (error.code === 'cancelled') return isPostDispatchCancellation(error) ? 'general' : 'cancelled'
   if (error.code === 'network') return 'network'
+  if (isChargedAmountRequired(error)) return 'charged-amount'
   return 'general'
 }
+
+/** A confirm that went through before but whose answer was lost: the transaction is already there. */
+const isAlreadyConfirmed = (error: unknown): boolean => (
+  error instanceof ApiError && error.code === 'http' && error.status === 409 && error.serverCode === 'receipt_already_confirmed'
+)
 
 /**
  * Mirrors web's scan -> review -> confirm/reject flow (useCreateTransactionOcr ->
@@ -74,6 +81,12 @@ export function useTransactionOcr() {
     }
   }, [blockOnAccessError, runtime])
 
+  /** The receipt was saved by an earlier try: show the transaction it added instead of an error. */
+  const finishAlreadySaved = useCallback(() => {
+    refreshAfterTransactionChange(queryClient, runtime.epochId, 'added')
+    setState({ phase: 'succeeded', alreadySaved: true })
+  }, [queryClient, runtime])
+
   const confirm = useCallback(async (input: ConfirmTransactionOcrInput) => {
     if (state.phase !== 'review') return
     const { scan: activeScan } = state
@@ -92,10 +105,11 @@ export function useTransactionOcr() {
       })
       setState({ phase: 'succeeded' })
     } catch (error) {
+      if (isAlreadyConfirmed(error)) return finishAlreadySaved()
       blockOnAccessError(error)
       setState({ phase: 'review', scan: activeScan, confirmError: classifyFailure(error) })
     }
-  }, [blockOnAccessError, queryClient, runtime, state])
+  }, [blockOnAccessError, finishAlreadySaved, queryClient, runtime, state])
 
   const reject = useCallback(async (): Promise<'success' | TransactionOcrFailure> => {
     if (state.phase !== 'review') return 'general'
@@ -104,10 +118,14 @@ export function useTransactionOcr() {
       setState({ phase: 'idle' })
       return 'success'
     } catch (error) {
+      if (isAlreadyConfirmed(error)) {
+        finishAlreadySaved()
+        return 'success'
+      }
       blockOnAccessError(error)
       return classifyFailure(error)
     }
-  }, [blockOnAccessError, runtime, state])
+  }, [blockOnAccessError, finishAlreadySaved, runtime, state])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 

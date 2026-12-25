@@ -62,13 +62,16 @@ const fee: LoanAdjustment = {
   reason: null,
 };
 
-function renderHistory(handlers = { onAdd: vi.fn(), onEdit: vi.fn() }) {
+function renderHistory(
+  handlers = { onAdd: vi.fn(), onEdit: vi.fn() },
+  status: LoanDetail["status"] = "ACTIVE",
+) {
   render(
     <NextIntlClientProvider
       locale="en"
       messages={{ ...commonMessages, ...messages }}
     >
-      <LoanAdjustmentHistory loan={loan} {...handlers} />
+      <LoanAdjustmentHistory loan={{ ...loan, status }} {...handlers} />
     </NextIntlClientProvider>,
   );
   return handlers;
@@ -127,4 +130,18 @@ it("invites the first adjustment when there is none", () => {
   const handlers = renderHistory();
   fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
   expect(handlers.onAdd).toHaveBeenCalled();
+});
+
+it.each([
+  ["CLOSED", [correction]],
+  ["PAID_OFF", [correction]],
+  ["CLOSED", []],
+] as const)("offers no adding or editing on a %s loan, and keeps removing", (status, adjustments) => {
+  mock.state.adjustments = [...adjustments];
+  renderHistory(undefined, status);
+  expect(screen.queryByRole("button", { name: "Add adjustment" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit adjustment" })).toBeNull();
+  expect(
+    screen.queryAllByRole("button", { name: "Delete adjustment" }),
+  ).toHaveLength(adjustments.length);
 });

@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 
 import { proposalFixture as proposal } from "@/lib/api/assistant/proposal-fixture";
 import type { AssistantProposal } from "@/lib/api/assistant/types";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import enMessages from "../../messages/en/common.json";
 import ptCategories from "../../messages/pt/categories.json";
@@ -157,4 +158,14 @@ test("names an MCP client as the source and counts rows no longer visible", () =
   assert.ok(screen.getByText(/From an MCP client/));
   assert.ok(screen.getByText("1 transaction is no longer available to you."));
   assert.ok(screen.getByText("Categorize 3 transactions as Groceries"));
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("a transaction dated with no time shows on its own day", () => {
+    renderCard(proposal());
+    assert.ok(screen.getByText(/^Nov 2/));
+    assert.ok(screen.getByText(/^Nov 3/));
+  });
 });

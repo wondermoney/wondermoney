@@ -156,11 +156,9 @@ describe('RootLayout splash and provider integration', () => {
     expect(mockHideAsync).not.toHaveBeenCalled()
 
     const view = await pendingRender
-    // The hidden (display: none) children tree — including PasswordRecoveryProvider — mounts
-    // as soon as i18n bootstrap resolves, before the session lifecycle reaches "ready". Asserting
-    // reference identity here proves _layout.tsx really routes
-    // dependencies.dependencies.passwordRecovery into PasswordRecoveryProvider's adapter prop.
-    expect(mockPasswordRecoveryAdapter).toBe(mockPasswordRecoverySentinel)
+    // Nothing of the product mounts before the stored session is read: the router would take that
+    // for signed out and lose the link that started the app.
+    expect(mockPasswordRecoveryAdapter).toBeUndefined()
     expect(view.getByRole('progressbar', { name: 'Loading' })).toBeOnTheScreen()
     expect(view.queryByText('root-router')).not.toBeOnTheScreen()
     expect(mockHideAsync).toHaveBeenCalledTimes(1)
@@ -170,6 +168,9 @@ describe('RootLayout splash and provider integration', () => {
       await mockLifecycleStartGate
     })
     await waitFor(() => expect(view.getByText('root-router')).toBeOnTheScreen())
+    // Reference identity proves _layout.tsx routes dependencies.dependencies.passwordRecovery
+    // into PasswordRecoveryProvider's adapter prop.
+    expect(mockPasswordRecoveryAdapter).toBe(mockPasswordRecoverySentinel)
 
     expect(view.queryByRole('progressbar', { name: 'Loading' })).not.toBeOnTheScreen()
     expect(mockHideAsync).toHaveBeenCalledTimes(1)

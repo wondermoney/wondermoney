@@ -172,10 +172,11 @@ const holdingBase = z.object({
   unrealizedGainsPercentage: finiteNullable,
 })
 
+// `relatedTransactionKeys` belongs to an invalid holding. Servers up to v1.37.0 also send it on a
+// savings certificate, where it is stripped like any field this build doesn't read.
 const validHoldingSchema = holdingBase.extend({
   invalidReason: z.never().optional(),
   isInvalid: z.literal(false).optional(),
-  relatedTransactionKeys: z.never().optional(),
 })
 
 const invalidHoldingSchema = holdingBase.extend({
@@ -483,8 +484,24 @@ export const createAggregatePortfolioHoldingsEndpoint = (member?: string) => rea
 export const aggregatePortfolioHoldingsEndpoint = createAggregatePortfolioHoldingsEndpoint()
 export const createAggregateDividendIncomeEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/dividend-income', member), schema: portfolioDividendIncomeResponseSchema })
 export const portfolioDividendIncomeEndpoint = createAggregateDividendIncomeEndpoint()
-export const createPortfolioMetricsEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
+/** `fromDate` (yyyy-MM-dd) is where the risk measures start reading; without it, all of the history. */
+export const createPortfolioMetricsEndpoint = (member?: string, fromDate?: string) => readEndpoint({ method: 'GET' as const, path: withMember(fromDate ? `/v1/portfolio/metrics?fromDate=${fromDate}` : '/v1/portfolio/metrics', member), schema: portfolioMetricsResponseSchema })
 export const portfolioMetricsEndpoint = createPortfolioMetricsEndpoint()
+
+const PERIOD_MONTHS = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 } as const
+
+/**
+ * The first day of a period in the reader's own calendar, as web's `getPortfolioFromDate`: the
+ * same day some months back, or the month's last when it has no such day. None for all time.
+ */
+export function portfolioFromDate(period: PortfolioPerformancePeriod, now = new Date()): string | undefined {
+  if (period === 'ALL') return undefined
+  const key = (year: number, month: number, day: number) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  if (period === 'YTD') return key(now.getFullYear(), 0, 1)
+  const first = new Date(now.getFullYear(), now.getMonth() - PERIOD_MONTHS[period], 1)
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return key(first.getFullYear(), first.getMonth(), Math.min(now.getDate(), lastDay))
+}
 
 export const isValidPortfolioId = (id: number): boolean => Number.isSafeInteger(id) && id > 0
 
@@ -551,9 +568,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, period: PortfolioPerformancePeriod = 'YTD', include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=${period}&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
@@ -582,22 +599,49 @@ export const createDeletePortfolioTransactionEndpoint = (portfolioId: number, tr
   })
 }
 
-// Only the fields a mobile-sized edit form covers. financialTransactionTypeId, settlementCurrencyId,
-// brokerId, fee, and original-currency all stay editable on web only for now — each needs its own
-// picker and this is deliberately a smaller, safer first slice.
+/** Whether an asset is one of the catalogue's Certificados de Aforro (`CA-SERIE-A` to `CA-SERIE-F`). */
+export const isSavingsCertificateSymbol = (symbol: string | null | undefined): boolean => symbol?.startsWith('CA-SERIE-') ?? false
+
+/** What a redemption estimate is asked for; `quantity` is the principal, as a dot decimal. */
+export type RedemptionEstimateRequest = Readonly<{
+  assetSymbol: string
+  portfolioId: number
+  quantity: string
+  /** ISO 8601. */
+  transactionDate: string
+  /** The redemption being edited, which the estimate leaves out. */
+  transactionId?: number
+}>
+
+export const createRedemptionEstimateEndpoint = ({ portfolioId, assetSymbol, quantity, transactionDate, transactionId }: RedemptionEstimateRequest) => readEndpoint({
+  method: 'GET' as const,
+  path: portfolioPath(portfolioId, `/redemption-estimate?assetSymbol=${encodeURIComponent(assetSymbol)}&quantity=${encodeURIComponent(quantity)}&transactionDate=${encodeURIComponent(transactionDate)}${transactionId === undefined ? '' : `&transactionId=${transactionId}`}`),
+  // Null when the API can't tell what it pays.
+  schema: z.object({ currencyCode: currencyCodeSchema, estimatedAmount: finiteNullable }),
+})
+
+// Only the fields a mobile-sized edit form covers. financialTransactionTypeId, brokerId, fee, and
+// original-currency all stay editable on web only for now — each needs its own picker and this is
+// deliberately a smaller, safer first slice. The settlement currency moves only to euros, with a
+// savings certificate's amount received.
 const unsignedNumericString = z.string().trim().regex(/^(?:\d+(?:\.\d*)?|\.\d+)$/).refine((value) => Number(value) > 0)
 export const portfolioTransactionEditWriteSchema = z.object({
+  amountReceived: unsignedNumericString.nullable().optional(),
   quantity: unsignedNumericString.optional(),
+  settlementCurrencyId: positiveSafeId.optional(),
   unitPrice: unsignedNumericString.optional(),
   transactionDate: z.iso.datetime().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
 }).strict().refine((value) => (
-  value.quantity !== undefined || value.unitPrice !== undefined || value.transactionDate !== undefined || value.notes !== undefined
+  value.amountReceived !== undefined || value.quantity !== undefined || value.unitPrice !== undefined || value.transactionDate !== undefined || value.notes !== undefined
 ), 'At least one changed field is required.')
 export type PortfolioTransactionEditWrite = z.infer<typeof portfolioTransactionEditWriteSchema>
 
 export type PortfolioTransactionEditDraft = Readonly<{
+  /** What a savings certificate's redemption paid, in euros; null forgets it. */
+  amountReceived?: string | null
   quantity?: string
+  settlementCurrencyId?: number
   unitPrice?: string
   transactionDate?: string
   notes?: string | null
@@ -624,6 +668,8 @@ export function freezePortfolioTransactionEdit(draft: PortfolioTransactionEditDr
   const unitPrice = draft.unitPrice?.trim()
   const transactionDate = draft.transactionDate?.trim()
   const candidate = {
+    ...(draft.amountReceived !== undefined ? { amountReceived: draft.amountReceived } : {}),
+    ...(draft.settlementCurrencyId !== undefined ? { settlementCurrencyId: draft.settlementCurrencyId } : {}),
     ...(quantity ? { quantity: unsignedNumericString.parse(quantity) } : {}),
     ...(unitPrice ? { unitPrice: unsignedNumericString.parse(unitPrice) } : {}),
     ...(transactionDate ? { transactionDate: freezeNonFutureDate(transactionDate, now) } : {}),
@@ -644,6 +690,7 @@ export const createEditPortfolioTransactionEndpoint = (portfolioId: number, tran
 // same way the edit form already does (see the comment above), since unlike an edit, a create
 // still needs an asset, a type, and a settlement currency to exist at all.
 export const portfolioTransactionCreateWriteSchema = z.object({
+  amountReceived: unsignedNumericString.optional(),
   assetSymbol: z.string().trim().min(1).max(20),
   financialTransactionTypeId: positiveSafeId,
   notes: z.string().trim().max(1000).optional(),
@@ -655,6 +702,8 @@ export const portfolioTransactionCreateWriteSchema = z.object({
 export type PortfolioTransactionCreateWrite = z.infer<typeof portfolioTransactionCreateWriteSchema>
 
 export type PortfolioTransactionCreateDraft = Readonly<{
+  /** What a savings certificate's redemption paid, in euros; left out when it isn't known. */
+  amountReceived?: string
   assetSymbol: string
   financialTransactionTypeId: number | null
   settlementCurrencyId: number | null
@@ -673,6 +722,7 @@ export function freezePortfolioTransactionCreate(draft: PortfolioTransactionCrea
   const assetSymbol = draft.assetSymbol.trim()
   const notes = draft.notes.trim()
   return portfolioTransactionCreateWriteSchema.parse({
+    amountReceived: draft.amountReceived,
     assetSymbol,
     financialTransactionTypeId: draft.financialTransactionTypeId,
     notes: notes.length > 0 ? notes : undefined,
@@ -723,7 +773,8 @@ const performanceReadinessSchema = z.object({ status: z.string(), note: z.string
 
 export const portfolioPerformanceResponseSchema = z.object({
   dataPoints: z.array(performanceValuePointSchema),
-  // The cumulative time-weighted return, % since the first day: money put in or taken out leaves
+  // The cumulative time-weighted return, % since the period opened
+  // (or the first buy in it, so the first day need not be 0): money put in or taken out leaves
   // it flat. A day that could not be measured has no point, so its dates are a subset of dataPoints'.
   normalizedDataPoints: z.array(performancePointSchema).optional(),
   benchmarkDataPoints: z.array(performancePointSchema).optional(),
@@ -760,30 +811,4 @@ export const createPortfolioPerformanceEndpoint = (portfolioId: number | null, p
     ? `/v1/portfolio/performance?${new URLSearchParams({ period, ...(member === undefined ? {} : { memberKeys: member }) }).toString()}`
     : `${portfolioPath(portfolioId, '/performance')}?period=${period}`,
   schema: portfolioPerformanceResponseSchema,
-})
-
-const topMoverSchema = z.object({
-  change: finite,
-  contribution: finite,
-  logoUrl: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  ticker: z.string(),
-})
-export const portfolioTopMoversResponseSchema = z.object({
-  gainers: z.array(topMoverSchema),
-  losers: z.array(topMoverSchema),
-  period: z.string(),
-})
-export type PortfolioTopMoversDto = z.infer<typeof portfolioTopMoversResponseSchema>
-
-/**
- * Web's Top Movers (five gainers, five losers). `null` is the household aggregate, which takes
- * the member filter (`member`); one portfolio has one owner, so it takes none.
- */
-export const createPortfolioTopMoversEndpoint = (portfolioId: number | null, period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const,
-  path: portfolioId === null
-    ? withMember(`/v1/portfolio/top-movers?period=${period}&limit=5`, member)
-    : `${portfolioPath(portfolioId, '/top-movers')}?period=${period}&limit=5`,
-  schema: portfolioTopMoversResponseSchema,
 })

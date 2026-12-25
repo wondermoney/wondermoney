@@ -192,6 +192,34 @@ describe('AmountEntry', () => {
     expect(change).toHaveBeenLastCalledWith('15.55')
   })
 
+  it('settles a sum to its currency\'s decimals, and again when the currency changes', async () => {
+    const stored = { value: '' }
+    const store = (next: string) => { stored.value = next }
+    const entry = (currency: string) => <AmountEntry accessibilityLabel="Amount" allowExpressions currency={currency} locale="en" onChangeText={store} value={stored.value} />
+    const i18n = await initMobileI18n('en')
+    const inApp = (currency: string) => <I18nextProvider i18n={i18n}>{entry(currency)}</I18nextProvider>
+    const view = await render(inApp('EUR'))
+    const show = (currency: string) => view.rerender(inApp(currency))
+
+    await fireEvent.changeText(view.getByLabelText('Amount'), '100/3')
+    await show('EUR')
+    expect(view.getByText('= 33.33')).toBeOnTheScreen()
+    await fireEvent(view.getByLabelText('Amount'), 'blur')
+    await show('EUR')
+    expect(stored.value).toBe('33.33')
+
+    await show('JPY')
+    expect(stored.value).toBe('33')
+    await show('KWD')
+    await show('KWD')
+    expect(stored.value).toBe('33.333')
+
+    // A number typed over the sum is the person's own.
+    await fireEvent.changeText(view.getByLabelText('Amount'), '33.333')
+    await show('JPY')
+    expect(stored.value).toBe('33.333')
+  })
+
   it('keeps a plain number as typed and shows no hint', async () => {
     const change = jest.fn()
     const pt = await renderLocalised(<ControlledEntry locale="pt-PT" onChange={change} />, 'pt-PT')

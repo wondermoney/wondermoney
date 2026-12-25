@@ -11,6 +11,7 @@ import { Loan } from '@entity/Loan';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
+import { CHAIN_AMOUNT_SQL } from '@service/account/balance-series.service';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
@@ -23,7 +24,7 @@ import { portfolioCountedInAccount, type PortfolioLinkFields, shouldSuggestPortf
 import { type PortfolioSnapshotValue, snapshotInViewerCurrency, historyRatePairs as snapshotRatePairs, storedSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
-import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { excludeExpired, notExpiredTransactionSql, postedTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, Money, subtractMoney, sumMoney } from '@utils/money';
 
@@ -39,6 +40,10 @@ export interface NetWorthHistoryLoanLike {
   effectiveDate?: Date | null;
 }
 
+/**
+ * Every total counts what could be valued, as today's net worth does; `isComplete` is false when
+ * something counted that day could not be. A total is null when nothing it counts is known.
+ */
 export interface NetWorthHistoryPoint {
   accountsTotal: null | number;
   date: string;
@@ -197,7 +202,10 @@ export class NetWorthService {
       const value = accountBalanceIn(account, currencyCode, rates, asOf);
       if (value) countedAccountKeys.add(account.accountKey);
       const kept = selection.basisPoints(account);
-      if (kept === 0) continue;
+      // Another member's account that holds a portfolio of this figure: with its balance unknown, the
+      // portfolio is added here instead of in that member's part, so the figure is not whole.
+      const holdsPortfolio = portfolioRows.some(({ link }) => portfolioCountedInAccount(link, new Set([account.accountKey])) != null);
+      if (kept === 0 && (value || !holdsPortfolio)) continue;
       if (!value) {
         unconvertedAccounts += 1;
         if (account.currencyKey.code) unconvertedCurrencies.add(account.currencyKey.code);
@@ -280,11 +288,15 @@ export class NetWorthService {
     const historicalPoints = pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today));
     const throughDate = endOfHistoryDay(historicalPoints.at(-1) ?? toDate);
     const historicalLoans = loans.filter((loan) => loan.openingBalanceDate <= throughDate);
+    // Counted against the household's accounts, as `getNetWorth` does: a portfolio inside one is in
+    // its holders' parts. Only these accounts' balances say whether that account is counted.
+    const linkedKeys = new Set(portfolios.map((portfolio) => portfolio.linkedAccountKey?.accountKey));
+    const valuedAccounts = allAccounts.filter((account) => selection.basisPoints(account) > 0 || linkedKeys.has(account.accountKey));
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
-      prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates, calendar),
+      prefetchAccountBalancesByPoint(valuedAccounts, appuserTenant.tenantKey, pointDates, calendar),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
-      // last one (`countsAt`), which can fall after the window.
+      // last one (`loanCountsOn`), which can fall after the window.
       loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : []),
     ]);
     // A running balance is in the account owner's currency and an opening balance in the
@@ -292,7 +304,7 @@ export class NetWorthService {
     // snapshot is in its owner's currency, converted at the rate at the end of its own day.
     const snapshots = [...snapshotsByPoint.values()].flatMap((byPortfolio) => [...byPortfolio.values()]);
     const ratesFrom = minDate([pointDates[0] ?? toDate, ...snapshots.map((snapshot) => new Date(`${snapshot.date}T00:00:00.000Z`))]);
-    const pairs = [...historyRatePairs(accounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode), ...loanRatePairs(historicalLoans, currencyCode)];
+    const pairs = [...historyRatePairs(valuedAccounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode), ...loanRatePairs(historicalLoans, currencyCode)];
     const rates = await loadRateTable(DI.em, pairs, { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
     const toViewer = historyBalanceConverter(currencyCode, rates, calendar);
 
@@ -304,20 +316,31 @@ export class NetWorthService {
 
     const pointSummaries = await Promise.all(pointDates.map(async (pointDate) => {
       const isCurrentPoint = isCurrentHistoryPoint(pointDate, today);
-      const [accountsTotal, accountsComplete] = await calculateAccountsHistoryTotal(relevantAccountsAt(accounts, pointDate, calendar), toViewer, appuserTenant.tenantKey, pointDate, isCurrentPoint, prefetchedBalances, (account, value) => Money.toNumber(selection.part(account, Money.of(value, currencyCode))));
+      const accountValues = accountValuesAt(relevantAccountsAt(valuedAccounts, pointDate, calendar), toViewer, pointDate, isCurrentPoint, prefetchedBalances.get(pointDate.getTime()));
+      // A member's history takes their part of each converted balance, by today's shares at every point.
+      const accountTotals = knownTotal([...accountValues]
+        .filter(([account]) => selection.basisPoints(account) > 0)
+        .map(([account, value]) => value == null ? null : Money.toNumber(selection.part(account, Money.of(value, currencyCode)))));
       if (isCurrentPoint && currentSummary) {
-        return currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountsComplete);
+        return currentNetWorthHistoryPoint(currentSummary, formatUtcDate(pointDate), accountTotals.isComplete);
       }
-      // Counted against the household's accounts, as `getNetWorth` does: a portfolio inside one is in its holders' parts.
-      const [portfoliosTotal, portfoliosComplete] = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountsCountedAt(allAccounts, pointDate, calendar));
-      const [manualAssetsTotal, manualAssetsComplete] = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
-      const [loansTotal, loansComplete] = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
-      const complete = accountsComplete && portfoliosComplete && manualAssetsComplete && loansComplete;
-      const totalNetWorth = accountsTotal != null && portfoliosTotal != null && manualAssetsTotal != null && loansTotal != null
-        ? subtractMoney(sumMoney([accountsTotal, portfoliosTotal, manualAssetsTotal]), loansTotal)
-        : null;
+      const portfolioTotals = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountValues);
+      const manualAssetTotals = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
+      const loanTotals = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
+      const kinds = [accountTotals, portfolioTotals, manualAssetTotals, loanTotals];
+      const isComplete = kinds.every((kind) => kind.isComplete);
 
-      return { accountsTotal, date: formatUtcDate(pointDate), isComplete: complete, loansTotal, manualAssetsTotal, portfoliosTotal, totalNetWorth };
+      return {
+        accountsTotal: accountTotals.total,
+        date: formatUtcDate(pointDate),
+        isComplete,
+        loansTotal: loanTotals.total,
+        manualAssetsTotal: manualAssetTotals.total,
+        portfoliosTotal: portfolioTotals.total,
+        totalNetWorth: isComplete || kinds.some((kind) => kind.hasKnown)
+          ? subtractMoney(sumMoney([accountTotals.total, portfolioTotals.total, manualAssetTotals.total]), loanTotals.total ?? 0)
+          : null,
+      };
     }));
 
     return { currencyCode, granularity: 'monthly', points: pointSummaries, readiness: calculateHistoryReadiness(pointSummaries) };
@@ -437,23 +460,27 @@ async function memberSelection(tenantKey: number, viewerAppuserKey: number, memb
 
 /**
  * The history point for today, taken from the live net worth summary so the trend's latest
- * value and Home agree to the cent. Totals are always reported (as Home reports them); a
- * missing account balance, an unpriced holding, a manual asset with no exchange rate or a loan in
- * another currency marks the point incomplete.
+ * value and Home agree to the cent. A missing account balance, an unpriced holding, a manual asset
+ * with no exchange rate or a loan in another currency marks the point incomplete, and the totals
+ * count the rest. With nothing valued at all there is no net worth to draw, as at an earlier point.
  */
 export function currentNetWorthHistoryPoint(summary: NetWorthSummary, date: string, accountsComplete = true): NetWorthHistoryPoint {
+  const isComplete = accountsComplete
+    && summary.unsupportedCurrencies.accounts === 0
+    && summary.unsupportedCurrencies.loans === 0
+    && summary.unsupportedCurrencies.manualAssets === 0
+    && summary.unsupportedCurrencies.portfolios === 0;
+  // Only a portfolio has a row when it could not be valued; one valued in part is worth something.
+  const countedRows = summary.rows.filter((row) => row.countedInAccountId == null).length;
+  const hasKnown = countedRows > summary.unsupportedCurrencies.portfolios || summary.assets.portfolios !== 0;
   return {
     accountsTotal: summary.assets.accounts,
     date,
-    isComplete: accountsComplete
-      && summary.unsupportedCurrencies.accounts === 0
-      && summary.unsupportedCurrencies.loans === 0
-      && summary.unsupportedCurrencies.manualAssets === 0
-      && summary.unsupportedCurrencies.portfolios === 0,
+    isComplete,
     loansTotal: summary.liabilities.loans,
     manualAssetsTotal: summary.assets.manualAssets,
     portfoliosTotal: summary.assets.portfolios,
-    totalNetWorth: summary.totalNetWorth,
+    totalNetWorth: isComplete || hasKnown ? summary.totalNetWorth : null,
   };
 }
 
@@ -585,40 +612,34 @@ function buildNetWorthSummary(input: {
   };
 }
 
-/** The accounts a history point counts: those that existed by its day. */
-function accountsCountedAt(accounts: Account[], pointDate: Date, calendar: HistoryCalendar): Set<number> {
-  return new Set(relevantAccountsAt(accounts, pointDate, calendar).map((account) => account.accountKey));
+/** What is known at one point of one kind of item: the accounts, portfolios, manual assets or loans. */
+interface KnownTotal {
+  /** Whether any item counted has a known value. */
+  hasKnown: boolean;
+  /** Whether every item counted has one. */
+  isComplete: boolean;
+  /** The known values added up: zero when nothing counts, null when something does and none is known. */
+  total: null | number;
+}
+
+/** `values` holds one entry for each item counted, null where it has no known value. */
+function knownTotal(values: (null | number)[]): KnownTotal {
+  const known = values.filter((value) => value != null);
+  const isComplete = known.length === values.length;
+  return { hasKnown: known.length > 0, isComplete, total: isComplete || known.length > 0 ? sumMoney(known) : null };
 }
 
 /**
- * The total at one point of the accounts that count at it. Each counts at its newest
- * balance-carrying row on or before the point; an account with no such row counts at its opening balance, once the point
- * reaches the date it was recorded. An account with neither, or whose opening balance cannot be
- * converted to the viewer's currency at the point's rate, leaves the point incomplete.
+ * The value at one point of each account that counts at it, in the viewer's currency. Each is worth its
+ * newest balance-carrying row on or before the point (`rowBalances`); an account with no such row is worth its
+ * opening balance, once the point reaches the date it was recorded. One with neither, or whose balance
+ * cannot be converted at the point's rate, is null: never added at face value.
  */
-async function calculateAccountsHistoryTotal(relevantAccounts: Account[], toViewer: HistoryBalanceConverter, tenantKey: AppuserTenant['tenantKey'], pointDate: Date, isCurrentPoint: boolean, prefetched?: Map<number, Map<number, number>>, partOf: (account: Account, value: number) => number = (_account, value) => value): Promise<[null | number, boolean]> {
-  if (relevantAccounts.length === 0) return [0, true];
-
-  // Every balance is converted to the viewer's currency before it is added; one that cannot be
-  // leaves the point incomplete. A member's history takes their part of each converted balance, by
-  // today's shares at every point.
-  const totalOf = (valueOf: (account: Account) => null | number): [null | number, boolean] => {
-    const values = relevantAccounts.map((account) => {
-      const value = valueOf(account);
-      return value == null ? null : partOf(account, value);
-    });
-    if (values.some((value) => value == null)) return [null, false];
-    return [sumMoney(values), true];
-  };
-
-  if (isCurrentPoint) return totalOf((account) => toViewer.runningBalance(account, account.appuserCurrencyBalance, pointDate));
-  // Prefer the single prefetched lateral-join result. The per-point fallback is kept for
-  // callers (and tests) that invoke this directly without a prefetch.
-  const rowBalances = prefetched?.get(pointDate.getTime()) ?? await loadAccountBalancesAt(relevantAccounts, tenantKey, pointDate);
-  return totalOf((account) => {
-    const rowBalance = rowBalances.get(account.accountKey);
-    return rowBalance == null ? toViewer.openingBalance(account, pointDate) : toViewer.runningBalance(account, rowBalance, pointDate);
-  });
+function accountValuesAt(accounts: Account[], toViewer: HistoryBalanceConverter, pointDate: Date, isCurrentPoint: boolean, rowBalances?: Map<number, number>): Map<Account, null | number> {
+  return new Map(accounts.map((account) => {
+    const balance = isCurrentPoint ? account.appuserCurrencyBalance : rowBalances?.get(account.accountKey);
+    return [account, balance == null && !isCurrentPoint ? toViewer.openingBalance(account, pointDate) : toViewer.runningBalance(account, balance, pointDate)];
+  }));
 }
 
 /** Converts an account's balances or a portfolio's snapshot at a history point into the viewer's currency; null when it cannot. */
@@ -632,27 +653,25 @@ interface HistoryBalanceConverter {
 }
 
 /**
- * The loans' total at one point, each converted at the rate in force on its day. An active loan
- * counts from its opening on. A closed or paid-off one has no date it closed, so it counts from
- * its opening through the day of its last recorded repayment or adjustment, and nothing after;
- * with nothing recorded, nothing at all.
+ * Whether the history counts a loan on a day. An active loan counts from its opening on. A closed or
+ * paid-off one has no date it closed, so it counts from its opening through the day of its last
+ * recorded repayment or adjustment, and nothing after; with nothing recorded, nothing at all.
+ * `loanBalances` holds every recorded event, not only those through the day.
  */
-function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): [null | number, boolean] {
-  let total = 0;
+export function loanCountsOn(loan: Loan, day: Date, loanBalances: LoanBalances): boolean {
+  if (loan.openingBalanceDate > endOfHistoryDay(day)) return false;
+  if (loan.status === LoanStatus.ACTIVE) return true;
+  const lastEvent = loanBalances.lastRecordedEventDate(loan);
+  return lastEvent != null && startOfUtcDay(day).getTime() <= lastEvent.getTime();
+}
+
+/**
+ * The loans' total at one point ({@link loanCountsOn}), each converted at the rate in force on its
+ * day. One with no rate is left out and the point incomplete.
+ */
+function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): KnownTotal {
   const asOfDate = endOfHistoryDay(pointDate);
-  const countsAt = (loan: Loan) => {
-    if (loan.openingBalanceDate > asOfDate) return false;
-    if (loan.status === LoanStatus.ACTIVE) return true;
-    const lastEvent = loanBalances.lastRecordedEventDate(loan);
-    return lastEvent != null && startOfUtcDay(pointDate).getTime() <= lastEvent.getTime();
-  };
-  for (const loan of loans) {
-    if (!countsAt(loan)) continue;
-    const balance = loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates);
-    if (balance == null) return [null, false];
-    total = addMoney(total, balance);
-  }
-  return [total, true];
+  return knownTotal(loans.filter((loan) => loanCountsOn(loan, pointDate, loanBalances)).map((loan) => loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates)));
 }
 
 function loanBalanceIn(loan: Loan, currencyCode: string, asOfDate: Date, loanBalances: LoanBalances, rates: RateTable): null | number {
@@ -671,37 +690,36 @@ function loanRatePairs(loans: Loan[], currencyCode: string): CurrencyPair[] {
  * The manual assets' total at one point: each asset at its latest valuation on or before the
  * point (grown by its rule, if it has one), converted at the rate in force at the close of the
  * point's day. An asset with no valuation yet, or archived by then, adds nothing. One that cannot
- * be converted leaves the point incomplete, never added at face value.
+ * be converted is left out and the point incomplete, never added at face value.
  */
-function calculateManualAssetsHistoryTotal(manualAssets: LoadedManualAsset[], viewerCurrency: string, rates: RateTable, pointDate: Date): [null | number, boolean] {
+function calculateManualAssetsHistoryTotal(manualAssets: LoadedManualAsset[], viewerCurrency: string, rates: RateTable, pointDate: Date): KnownTotal {
   const rateDate = new Date(nextUtcDay(pointDate).getTime() - 1);
-  const values: number[] = [];
-  for (const loaded of manualAssets) {
+  return knownTotal(manualAssets.flatMap((loaded) => {
     const value = assetValueFor(loaded, viewerCurrency, rates, { rateDate, valueDate: pointDate });
-    if (!value) continue;
-    if (value.valueInViewerCurrency == null) return [null, false];
-    values.push(value.valueInViewerCurrency);
-  }
-  return [sumMoney(values), true];
+    return value ? [value.valueInViewerCurrency ?? null] : [];
+  }));
 }
 
 /**
  * The portfolios' total at one point: each portfolio at its latest snapshot on or before the point,
- * converted into the viewer's currency. A portfolio with no snapshot yet, or whose snapshot cannot
- * be converted, leaves the point incomplete, never added at face value.
+ * converted into the viewer's currency. A portfolio with no snapshot yet, or whose snapshot has no
+ * value or cannot be converted, is left out and the point incomplete, never added at face value.
+ *
+ * A portfolio inside an account counts in that account's balance. While the balance is not known it
+ * counts on its own, or it would be in neither, and the point is incomplete: the account can be another
+ * member's, whose part the portfolio moves to once the balance is known. `accountValues` holds only
+ * accounts the viewer can see, so the mark says nothing of a hidden one.
  */
-function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, PortfolioSnapshotValue>, countedAccountKeys: ReadonlySet<number>): [null | number, boolean] {
-  // A portfolio inside an account counted at this point adds nothing, and needs no snapshot.
+function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: HistoryBalanceConverter, pointDate: Date, latestByPortfolio: Map<number, PortfolioSnapshotValue>, accountValues: ReadonlyMap<Account, null | number>): KnownTotal {
+  const accountKeys = (isKnown: boolean) => new Set([...accountValues].filter(([, value]) => (value != null) === isKnown).map(([account]) => account.accountKey));
+  const [countedAccountKeys, unknownAccountKeys] = [accountKeys(true), accountKeys(false)];
   const relevantPortfolios = portfolios.filter((portfolio) => pointDate.getTime() >= startOfUtcDay(portfolio.createdAt).getTime()
     && portfolioCountedInAccount(portfolio, countedAccountKeys) == null);
-  const values: number[] = [];
-  for (const portfolio of relevantPortfolios) {
+  const totals = knownTotal(relevantPortfolios.map((portfolio) => {
     const snapshot = latestByPortfolio.get(portfolio.portfolioKey);
-    const value = snapshot ? toViewer.portfolioSnapshot(snapshot) : null;
-    if (value == null) return [null, false];
-    values.push(value);
-  }
-  return [sumMoney(values), true];
+    return snapshot ? toViewer.portfolioSnapshot(snapshot) : null;
+  }));
+  return { ...totals, isComplete: totals.isComplete && relevantPortfolios.every((portfolio) => portfolioCountedInAccount(portfolio, unknownAccountKeys) == null) };
 }
 
 function clamp(value: number, min: number, max: number) { return Math.min(max, Math.max(min, value)); }
@@ -778,21 +796,6 @@ function historyRatePairs(accounts: Account[], viewerCurrency: string): Currency
 }
 
 /**
- * The newest running balance in the user's currency of each account at `pointDate`, for callers
- * without a prefetch. `tenantKey` arrives as either a loaded entity reference or a bare number.
- */
-async function loadAccountBalancesAt(accounts: Account[], tenantKey: AppuserTenant['tenantKey'], pointDate: Date): Promise<Map<number, number>> {
-  const transactions = await DI.em.find(Transaction, excludeExpired({ accountKey: { $in: accounts }, deletedAt: undefined, tenantKey, transactionDate: { $lt: nextUtcDay(pointDate) } }), { orderBy: { transactionDate: 'DESC', transactionKey: 'DESC' } });
-  const byAccount = new Map<number, number>();
-  for (const transaction of transactions) {
-    const accountKey = transaction.accountKey?.accountKey;
-    if (accountKey == null || byAccount.has(accountKey) || transaction.appuserCurrencyBalance == null) continue;
-    byAccount.set(accountKey, transaction.appuserCurrencyBalance);
-  }
-  return byAccount;
-}
-
-/**
  * Each portfolio's latest snapshot on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
  */
@@ -843,8 +846,10 @@ function nextUtcDay(date: Date) { return new Date(Date.UTC(date.getUTCFullYear()
  * (`account_key, transaction_date DESC, transaction_key DESC` WHERE `deleted_at IS NULL`).
  *
  * A point closes at the end of its day on the viewer's calendar. West of UTC that is after the next
- * day's bookings, which are stored at its UTC midnight: an account with one closes there instead,
- * since every running balance from it on includes money of the next day.
+ * day's bookings, which are stored at its UTC midnight, so the running balance of an evening entry
+ * includes them: their amounts (`CHAIN_AMOUNT_SQL`) come off it, as the balance charts leave them out
+ * (`balance-series.service.ts`). When one of those amounts is not known the account closes on its
+ * newest balance before them.
  *
  * Returns `Map<pointDateMs, Map<accountKey, balance>>`. A missing inner entry means the
  * account had no balance-carrying row at that point; the caller then falls back to its opening
@@ -871,25 +876,30 @@ async function prefetchAccountBalancesByPoint(
     from unnest(${points}::timestamptz[], ${nextDays}::timestamptz[], ${closes}::timestamptz[]) as p(point_date, next_day, close)
     cross join unnest(${accountKeys}::int[]) as a(account_key)
     cross join lateral (
-         select case when p.close > p.next_day and exists (
-           select 1
-           from "transaction" booking
-           where booking."account_key" = a.account_key
-             and booking."tenant_key" = ${tenant}
-             and booking."deleted_at" is null
-             and ${sql.raw(notExpiredTransactionSql('booking'))}
-             and booking."transaction_date" = p.next_day
-         ) then p.next_day else p.close end as before
-       ) closing
+         select coalesce(sum(booking.amount), 0) as amount, coalesce(bool_or(booking.amount is null), false) as unknown
+         from (
+           select ${CHAIN_AMOUNT_SQL} as amount
+           from "transaction" t
+           inner join "account" member_account on member_account."account_key" = t."account_key" and member_account."tenant_key" = ${tenant}
+           where p.close > p.next_day
+             and t."account_key" = a.account_key
+             and t."tenant_key" = ${tenant}
+             and t."deleted_at" is null
+             and ${sql.raw(postedTransactionSql('t'))}
+             and t."transaction_date" = p.next_day
+         ) booking
+       ) next_day_bookings
     left join lateral (
-         select t."appuser_currency_balance"
+         select t."appuser_currency_balance" - case when t."transaction_date" > p.next_day then next_day_bookings.amount else 0 end as appuser_currency_balance
          from "transaction" t
          where t."account_key" = a.account_key
            and t."tenant_key" = ${tenant}
            and t."deleted_at" is null
            and t."appuser_currency_balance" is not null
            and ${sql.raw(notExpiredTransactionSql('t'))}
-           and t."transaction_date" < closing.before
+           and t."transaction_date" < p.close
+           and t."transaction_date" <> p.next_day
+           and (t."transaction_date" < p.next_day or not next_day_bookings.unknown)
          order by t."transaction_date" desc, t."transaction_key" desc
          limit 1
        ) latest on true`.execute(sqlQuery(DI.em));

@@ -17,18 +17,18 @@ Esta vista é apenas informativa. O WonderMoney não diz o que comprar, vender o
 
 ## Onde encontrar
 
-- **Desempenho** está na página Portefólios, para todos os teus portefólios em conjunto, e na página de cada portefólio.
-- **Comparação com Benchmark** compara todos os portefólios com o `SPY` na página geral da web. A página de cada portefólio, na web e na app móvel, usa o **Ticker do benchmark** guardado nas definições do portefólio. Podes alterá-lo em ambas as aplicações. Deixa-o em branco para usar o `SPY`, um fundo cotado que segue o S&P 500.
+- O gráfico do valor do portefólio está no topo da página Portefólios, para todos os teus portefólios em conjunto, e no topo da página de cada portefólio.
+- **Comparação com o mercado** compara todos os portefólios com o `SPY` na página Portefólios. A página de cada portefólio usa o **Ticker do benchmark** guardado nas definições do portefólio, onde o podes alterar. Deixa-o em branco para usar o `SPY`, um fundo cotado que segue o S&P 500. As duas estão na web e na app móvel.
 - Ambos seguem o período que escolheres: 1 mês, 3 meses, 6 meses, Ano até à data, 1 ano ou Todo o período. A página abre em Ano até à data.
 - Num agregado familiar com mais de um membro, a página Portefólios tem um filtro por membro, e os dois gráficos seguem-no. Vê [Filtrar por membro](/pt/docs/household/filter-by-member).
 
 ## O que esta vista mostra
 
-- **Retorno (ponderado pelo tempo)**, na Comparação com Benchmark: o retorno ponderado pelo tempo acumulado do portefólio desde o primeiro dia do período. O dinheiro que juntas ou retiras não o altera, por isso um depósito não aparece como ganho nem um levantamento como perda.
-- O gráfico Desempenho: quanto valia o portefólio em cada dia, com depósitos e levantamentos incluídos. Os dias com um depósito ou levantamento estão assinalados.
+- **Retorno (ponderado pelo tempo)**, na Comparação com o mercado: o retorno ponderado pelo tempo acumulado do portefólio desde o primeiro dia do período. O dinheiro que juntas ou retiras não o altera, por isso um depósito não aparece como ganho nem um levantamento como perda. Conta a partir do que pagaste, tal como em **Retorno e risco**; por isso, a linha pode começar acima ou abaixo de 0%. Acontece quando a tua primeira compra é posterior ao início do período, pela diferença entre o que pagaste, com comissões, e o fecho desse dia; ou quando o último valor registado antes do período é anterior ao primeiro dia.
+- O gráfico do valor: quanto valia o portefólio em cada dia, com depósitos e levantamentos incluídos. Os dias com um depósito ou levantamento estão assinalados.
 - Retorno do benchmark no mesmo período: a variação do preço do benchmark desde o mesmo primeiro dia. Um benchmark não tem depósitos nem levantamentos, por isso as duas linhas têm a mesma base.
 - Diferença entre os dois.
-- No resumo, o retorno ponderado pelo tempo e pelo dinheiro do período (ver [Retorno ponderado pelo tempo e pelo dinheiro](/pt/docs/portfolio-investments/portfolio-metrics-explained#retorno-ponderado-pelo-tempo-e-pelo-dinheiro)).
+- Em **Retorno e risco** (**Retorno** na página de um portefólio), o retorno ponderado pelo tempo e pelo dinheiro do período (ver [Retorno ponderado pelo tempo e pelo dinheiro](/pt/docs/portfolio-investments/portfolio-metrics-explained#retorno-ponderado-pelo-tempo-e-pelo-dinheiro)).
 
 ## Como ler
 
@@ -38,32 +38,26 @@ Esta vista é apenas informativa. O WonderMoney não diz o que comprar, vender o
 - Usa o mesmo contexto cambial sempre que possível.
 - Compara o benchmark com o retorno ponderado pelo tempo. Tal como o preço de um benchmark, não é alterado por depósitos nem levantamentos. O retorno ponderado pelo dinheiro reflete também quando juntaste ou retiraste dinheiro, por isso pode ser diferente dos dois.
 
-## Maiores Movimentos
+## Como se moveu o preço de uma posição
 
-**Maiores Movimentos** lista as posições cujo preço mais subiu ou desceu num período: até cinco **Ganhos** e até cinco **Perdas**. Está na página Portefólios, onde abrange todos os teus portefólios em conjunto e segue o período e o filtro por membro, e na página de cada portefólio, onde abrange sempre Ano até à data. Está na web e na app móvel.
-
-Cada linha mostra dois valores:
-
-- A percentagem é a variação do preço do título: `(preço atual - preço no início do período) / preço no início do período`. O preço inicial é o último preço no primeiro dia do período ou antes dele, e um [preço manual](/pt/docs/portfolio-investments/holdings-allocation#definir-um-preço-manual) conta.
-- O montante por baixo é quanto essa variação vale na quantidade que tens hoje, na tua moeda: `valor atual - valor atual / (1 + variação)`.
+Na web, a tabela **Posições** da página Portefólios e da página de cada portefólio tem uma coluna **Preço** para o período escolhido, como **Preço, ano até à data**: a variação do preço do título, `(preço atual - preço no início do período) / preço no início do período`. O preço inicial é o último preço no primeiro dia do período ou antes dele, e um [preço manual](/pt/docs/portfolio-investments/holdings-allocation#definir-um-preço-manual) conta. Um ecrã estreito e a app móvel deixam a coluna de fora e mostram o ativo, o ganho total e o valor.
 
 O que não tem em conta:
 
-- Mede o título, não as tuas transações. Uma posição comprada a meio do período é medida na mesma desde o primeiro dia do período, e o montante assume que tiveste a quantidade de hoje durante todo o período.
+- Mede o título, não as tuas transações. Uma posição comprada a meio do período é medida na mesma desde o primeiro dia do período.
 - Os dividendos e as comissões não estão incluídos.
-- A variação da taxa de câmbio. Num título cotado numa moeda diferente da tua, os dois preços estão na moeda do próprio título, por isso a percentagem é a variação do preço do próprio título. O montante aplica essa variação ao valor de hoje na tua moeda, convertido à taxa de câmbio mais recente.
-- Quando não há preço no primeiro dia do período ou antes dele, a linha mostra em vez disso o ganho não realizado da posição sobre o preço de custo. Isto é comum com Todo o período, que recua dez anos.
-- Uma posição cujo preço não mudou não está em nenhuma das listas.
+- A variação da taxa de câmbio. Os dois preços estão na moeda do próprio título.
+- Quando não há preço no primeiro dia do período ou antes dele, a coluna mostra em vez disso o ganho não realizado da posição sobre o preço de custo. Isto é comum com Todo o período, que recua dez anos.
 
-As listas precisam de pelo menos duas posições com preço. Até lá, a secção indica que os maiores movimentos aparecem quando houver mais de uma posição com preço.
+A coluna precisa de pelo menos duas posições com preço. Uma posição cujo preço não mudou mostra um traço.
 
 ## Erros comuns
 
-- Ler uma percentagem dos Maiores Movimentos como o teu retorno nessa posição. É a variação do preço no período, seja qual for a data em que compraste.
+- Ler a coluna **Preço** como o teu retorno nessa posição. É a variação do preço no período, seja qual for a data em que compraste. O teu ganho está em **Ganho total**.
 - Comparar períodos curtos como se fossem resultados úteis de longo prazo.
 - Tratar a diferença para o benchmark como prova de que um ativo é melhor.
 - Usar um benchmark com um perfil de risco muito diferente do portefólio.
-- Ler um salto no gráfico Desempenho como um ganho. Um depósito aumenta o valor, não o retorno; vê o retorno ponderado pelo tempo para saber como correram os investimentos.
+- Ler um salto no gráfico do valor como um ganho. Um depósito aumenta o valor, não o retorno; vê o retorno ponderado pelo tempo para saber como correram os investimentos.
 
 
 ## Páginas relacionadas

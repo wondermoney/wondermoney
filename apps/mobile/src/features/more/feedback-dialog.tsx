@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -44,72 +45,75 @@ export function FeedbackDialog({ visible, pending, failed, onCancel, onSubmit }:
   }
 
   return (
+    // The scrim is a view of its own: on Android FormScrollView's own frame ignores an absolute position.
     <View style={styles.scrim}>
-      <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: palette.card }]}>
-        <Text accessibilityRole="header" allowFontScaling style={[styles.title, { color: palette.foreground }]}>
-          {t('more.feedback.title')}
-        </Text>
-        <Text allowFontScaling style={[styles.description, { color: palette.mutedForeground }]}>
-          {t('more.feedback.description')}
-        </Text>
-
-        <View accessibilityRole="radiogroup" style={styles.categories}>
-          {CATEGORIES.map((value) => (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityLabel={t(`more.feedback.categories.${value}`)}
-              accessibilityState={{ checked: category === value, disabled: pending }}
-              disabled={pending}
-              onPress={() => { setCategory(value); setValidationError(null) }}
-              style={({ pressed }) => [
-                styles.category,
-                { borderColor: category === value ? palette.primary : palette.border },
-                category === value && { backgroundColor: palette.primarySoft },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text allowFontScaling style={[styles.categoryText, { color: palette.foreground }]}>
-                {t(`more.feedback.categories.${value}`)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <TextInput
-          accessibilityLabel={t('more.feedback.messageLabel')}
-          editable={!pending}
-          multiline
-          onChangeText={(value) => { setMessage(value); setValidationError(null) }}
-          placeholder={t('more.feedback.messagePlaceholder')}
-          placeholderTextColor={palette.mutedForeground}
-          style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]}
-          value={message}
-        />
-
-        {validationError ? (
-          <Text accessibilityRole="alert" allowFontScaling style={[styles.notice, { color: palette.destructive }]}>
-            {validationError}
+      <FormScrollView contentContainerStyle={styles.scrimContent}>
+        <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: palette.card }]}>
+          <Text accessibilityRole="header" allowFontScaling style={[styles.title, { color: palette.foreground }]}>
+            {t('more.feedback.title')}
           </Text>
-        ) : null}
-        {failed ? (
-          <Text accessibilityRole="alert" allowFontScaling style={[styles.notice, { color: palette.destructive }]}>
-            {t('more.feedback.submitError')}
+          <Text allowFontScaling style={[styles.description, { color: palette.mutedForeground }]}>
+            {t('more.feedback.description')}
           </Text>
-        ) : null}
 
-        <View style={styles.actions}>
-          <DialogButton label={t('common.cancel')} onPress={onCancel} disabled={pending} palette={palette} />
-          <DialogButton
-            label={pending ? t('more.feedback.sending') : t('more.feedback.submit')}
-            onPress={() => void submit()}
-            disabled={pending}
-            busy={pending}
-            palette={palette}
-            primary
+          <View accessibilityRole="radiogroup" style={styles.categories}>
+            {CATEGORIES.map((value) => (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityLabel={t(`more.feedback.categories.${value}`)}
+                accessibilityState={{ checked: category === value, disabled: pending }}
+                disabled={pending}
+                onPress={() => { setCategory(value); setValidationError(null) }}
+                style={({ pressed }) => [
+                  styles.category,
+                  { borderColor: category === value ? palette.primary : palette.border },
+                  category === value && { backgroundColor: palette.primarySoft },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text allowFontScaling style={[styles.categoryText, { color: palette.foreground }]}>
+                  {t(`more.feedback.categories.${value}`)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <TextInput
+            accessibilityLabel={t('more.feedback.messageLabel')}
+            editable={!pending}
+            multiline
+            onChangeText={(value) => { setMessage(value); setValidationError(null) }}
+            placeholder={t('more.feedback.messagePlaceholder')}
+            placeholderTextColor={palette.mutedForeground}
+            style={[styles.input, { color: palette.foreground, borderColor: palette.border, backgroundColor: palette.background }]}
+            value={message}
           />
+
+          {validationError ? (
+            <Text accessibilityRole="alert" allowFontScaling style={[styles.notice, { color: palette.destructive }]}>
+              {validationError}
+            </Text>
+          ) : null}
+          {failed ? (
+            <Text accessibilityRole="alert" allowFontScaling style={[styles.notice, { color: palette.destructive }]}>
+              {t('more.feedback.submitError')}
+            </Text>
+          ) : null}
+
+          <View style={styles.actions}>
+            <DialogButton label={t('common.cancel')} onPress={onCancel} disabled={pending} palette={palette} />
+            <DialogButton
+              label={pending ? t('more.feedback.sending') : t('more.feedback.submit')}
+              onPress={() => void submit()}
+              disabled={pending}
+              busy={pending}
+              palette={palette}
+              primary
+            />
+          </View>
         </View>
-      </View>
+      </FormScrollView>
     </View>
   )
 }
@@ -147,10 +151,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     inset: 0,
     zIndex: 20,
-    justifyContent: 'center',
-    padding: themeTokens.spacing[5],
     backgroundColor: themeTokens.colors.light.scrim,
   },
+  // Centred; scrolls when the keyboard or larger text leaves less room than the dialog needs.
+  scrimContent: { flexGrow: 1, justifyContent: 'center', padding: themeTokens.spacing[5] },
   sheet: {
     width: '100%',
     maxWidth: 520,

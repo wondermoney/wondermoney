@@ -6,16 +6,27 @@ import type { EntityManager } from '@mikro-orm/core';
  *
  * 1. the transfer-matching advisory lock (`lockTransferMatching`);
  * 2. the expense group (`expense-group.service.ts`);
- * 3. the accounts, in key order;
- * 4. their transactions;
- * 5. the transactions' category rows;
- * 6. the category.
+ * 3. the loans a transaction repays (`loan-balance-guard.ts`), or the goals that pay for it ({@link lockGoals});
+ * 4. the accounts, in key order;
+ * 5. their transactions;
+ * 6. the transactions' category rows, tags, split lines and reimbursement links;
+ * 7. the category.
  *
  * Whoever locks more than one transaction locks their accounts first, because a balance rebuild
  * writes an account's rows in an order of its own, not by key. Holding the account, it can. Two
- * writers of rows without an account take those in key order. A writer of one transaction (the AI)
- * may lock just that row, as long as it asks for no account or other transaction after it. A split
- * and a reimbursement don't follow this yet: their audit row asks for the account last.
+ * writers of rows without an account take those in key order. So does whoever locks one transaction
+ * and then writes a row that points at its account, as every audit entry does: a split, a
+ * reimbursement (both sides at once), a change of tags. A writer that asks for no account or other
+ * transaction afterwards may lock just that row: the AI, a goal's payment, a loan's repayment.
+ *
+ * The locks here are `for no key update`, which lets others write rows that point at the locked one.
+ * Don't lock such a row again `for update`: that waits for them, who may be waiting for you. A goal is
+ * the plainest case: an edit that holds an account may name any goal as a transfer's destination.
+ *
+ * A change to who is in the household locks the household (`lockTenant`, `for no key update` too)
+ * and then the accounts, though whoever holds an account writes rows that point at the household.
+ * That works only while the household's lock is not `for update`.
+ *
  * One that finds an account locked before the advisory lock, or the reverse, must cap its wait
  * (`rematchTransfersAfterEdit`).
  *
@@ -31,6 +42,18 @@ export async function lockAccounts(em: EntityManager, tenantKey: number, account
   await em.getConnection().execute(
     'select 1 from account where tenant_key = ? and account_key in (?) order by account_key for no key update',
     [tenantKey, [...accountKeys]],
+    'all',
+    em.getTransactionContext(),
+  );
+}
+
+/** Lock these goals of the household, in key order, for the rest of the database transaction. */
+export async function lockGoals(em: EntityManager, tenantKey: number, goalKeys: readonly number[]): Promise<void> {
+  assertInTransaction(em);
+  if (goalKeys.length === 0) return;
+  await em.getConnection().execute(
+    'select 1 from goal where tenant_key = ? and goal_key in (?) order by goal_key for no key update',
+    [tenantKey, [...goalKeys]],
     'all',
     em.getTransactionContext(),
   );

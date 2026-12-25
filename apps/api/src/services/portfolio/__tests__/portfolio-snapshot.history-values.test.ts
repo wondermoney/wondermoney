@@ -85,10 +85,11 @@ describe('rebuilt portfolio history', () => {
     return figures(row);
   }
 
+  /** What the portfolios are worth at each point; `{ known }` where that is not all of it, null when none is. */
   const netWorthPoints = async (members?: Parameters<NetWorthService['getNetWorthHistory']>[1]) => {
     const appuser = await DI.em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }, { filters: false });
     const { points } = await new NetWorthService().getNetWorthHistory(appuser, { months: 8, ...members });
-    return new Map(points.map((point) => [point.date, point.portfoliosTotal]));
+    return new Map(points.map((point) => [point.date, point.isComplete ? point.portfoliosTotal : { known: point.portfoliosTotal }]));
   };
 
   /** The nightly job knows no trade made after its day, so trades are entered as time passes. */
@@ -295,7 +296,7 @@ describe('rebuilt portfolio history', () => {
       await expect(nightlyOn(TODAY)).resolves.toEqual([null, null, null, null]);
 
       const points = await netWorthPoints();
-      expect([points.get('2026-07-31'), points.get('2026-09-30')]).toEqual([800, null]);
+      expect([points.get('2026-07-31'), points.get('2026-09-30')]).toEqual([800, { known: null }]);
       // A rebuild that starts later still knows the days before it.
       await rebuild('2026-10-01');
       expect(figures((await rows()).get('2026-11-01'))).toEqual([null, null, null, null]);
@@ -331,18 +332,56 @@ describe('rebuilt portfolio history', () => {
       expect(figures(rebuilt.get('2026-08-19'))).toEqual([0, 0, 0, 0]);
       expect(figures(rebuilt.get('2026-08-20'))).toEqual([null, null, null, null]);
       const points = await netWorthPoints();
-      expect([points.get('2026-07-31'), points.get('2026-08-31'), points.get('2026-11-30')]).toEqual([800, null, null]);
+      expect([points.get('2026-07-31'), points.get('2026-08-31'), points.get('2026-11-30')]).toEqual([800, { known: null }, { known: null }]);
 
       await rebuild('2026-10-01');
       expect(figures((await rows()).get('2026-10-01'))).toEqual([null, null, null, null]);
     });
 
-    it('leaves a portfolio that never had a value as it was', async () => {
-      await trade(T.BUY, '2026-08-20', 5, 100, await unlisted());
-      await rebuild();
-      expect((await rows()).size).toBe(0);
-      expect((await nightlyOn('2026-12-18'))?.[0]).toBe(0);
-      expect((await nightlyOn('2026-12-19'))?.[0]).toBe(0);
+    describe('of a portfolio that never had a value', () => {
+      const nothing = [null, null, null, null];
+      const buyUnlisted = async () => {
+        const asset = await unlisted();
+        await trade(T.BUY, '2026-08-20', 5, 100, asset);
+        return asset;
+      };
+
+      it('writes no figure at night, and no row when rebuilt', async () => {
+        await buyUnlisted();
+        await expect(nightlyOn('2026-12-18')).resolves.toEqual(nothing);
+        await expect(nightlyOn('2026-12-19')).resolves.toEqual(nothing);
+        await rebuild();
+        expect((await rows()).size).toBe(0);
+        // The nightly row does not make the days after it look like a value that was lost.
+        await nightlyOn('2026-12-01');
+        await rebuild('2026-12-10');
+        expect([...(await rows()).keys()]).toEqual(['2026-12-01']);
+      });
+
+      it('still writes zero while nothing was ever traded', async () => {
+        await expect(nightlyOn('2026-12-18')).resolves.toEqual([0, 0, 0, 0]);
+      });
+
+      it('is unknown in net worth, not worth nothing, also after zeros written before', async () => {
+        await buyUnlisted();
+        for (const day of ['2026-09-30', '2026-10-31', '2026-11-30']) await nightlyOn(day);
+        // As the nightly update wrote September before it told the two apart.
+        await db.em().getConnection().execute("update portfolio_snapshot set total_value = 0, appuser_currency_total_value = 0 where snapshot_date = '2026-09-30'");
+        const points = await netWorthPoints();
+        expect([points.get('2026-09-30'), points.get('2026-10-31'), points.get('2026-11-30')]).toEqual([0, { known: null }, { known: null }]);
+      });
+
+      it('leaves its unknown days out of the chart, and does not call the first price a gain', async () => {
+        const asset = await buyUnlisted();
+        for (const day of ['2026-11-19', '2026-11-20', '2026-11-21']) await nightlyOn(day);
+        await addAssetPrice(setup.em, asset, '2026-12-10', 100);
+        for (const day of ['2026-12-10', TODAY]) await nightlyOn(day);
+
+        const chart = await portfolioDashboardService.getPerformanceData(setup.appuser, setup.portfolio.portfolioKey, 'ALL', household.tenant.tenantKey);
+        expect(chart.dataPoints.map((point) => [point.date, point.value])).toEqual([['2026-12-10', 400], [TODAY, 400]]);
+        const { summary } = await portfolioDashboardService.getPortfolioDashboard(setup.appuser, setup.portfolio.portfolioKey, '1M', household.tenant.tenantKey, { includePeriodReturns: true });
+        expect([summary.periodReturn, summary.periodReturns?.timeWeighted, summary.periodReturns?.moneyWeighted]).toEqual([null, null, null]);
+      });
     });
   });
 

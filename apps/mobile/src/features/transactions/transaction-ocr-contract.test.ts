@@ -1,3 +1,6 @@
+import { localCalendarDay } from '@/lib/dates/transaction-date'
+import { inTimeZone } from '@/test/time-zone'
+
 import {
   buildTransactionOcrFormData,
   createConfirmTransactionOcrEndpoint,
@@ -68,7 +71,7 @@ describe('freezeConfirmTransactionOcr', () => {
       payload: {
         accountId: 7,
         transactionTypeId: 3,
-        transactionDate: '2026-07-18T12:00:00.000Z',
+        transactionDate: '2026-07-18T00:00:00.000Z',
         settlementAmount: '12.50',
         settlementCurrencyId: 2,
         transactionMerchantId: 9,
@@ -89,6 +92,15 @@ describe('freezeConfirmTransactionOcr', () => {
 
   it('rejects a draft with neither an existing merchant id nor a new merchant name', () => {
     expect(() => freezeConfirmTransactionOcr({ ...baseDraft, newMerchantName: undefined }, now)).toThrow('Choose an existing merchant')
+  })
+
+  describe.each(['Pacific/Honolulu', 'UTC', 'Asia/Kolkata', 'Pacific/Tongatapu'])('with the phone in %s', (zone) => {
+    inTimeZone(zone)
+
+    it('stores a receipt on the day confirmed', () => {
+      const frozen = freezeConfirmTransactionOcr(baseDraft, new Date(2026, 6, 18, 23, 30))
+      expect(localCalendarDay(frozen.payload.transactionDate)).toBe('2026-07-18')
+    })
   })
 
   it('rejects a future transaction date', () => {

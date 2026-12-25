@@ -1,8 +1,7 @@
 {
   "expenseGroups": {
     "page": {
-      "title": "Groups",
-      "description": "Share costs with the people you spend with, see who owes whom and settle up."
+      "title": "Groups"
     },
     "new": "New group",
     "archived-heading": "Archived",
@@ -13,6 +12,9 @@
       "description": "Create a group for a trip, a shared flat or a dinner club, then split transactions with it."
     },
     "your-balance": {
+      "title": "Your balance",
+      "owed-label": "You are owed",
+      "owes-label": "You owe",
       "owed": "You are owed <amount></amount>",
       "owes": "You owe <amount></amount>",
       "settled": "Settled up",

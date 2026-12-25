@@ -9,6 +9,7 @@ import { useLoan } from './use-loan'
 import { useLoanProjection } from './use-loan-projection'
 import { useLoanRepayments } from './use-loan-repayments'
 import { useLoanRepaymentCandidates } from './use-loan-repayment-candidates'
+import { useLoanMetadataMutation } from './use-loan-metadata-mutation'
 import { classifyRepaymentWriteFailure, useLoanRepaymentMutation } from './use-loan-repayment-mutation'
 
 export function LoanDetailRoute() {
@@ -19,6 +20,7 @@ export function LoanDetailRoute() {
   const projectionQuery = useLoanProjection(loanId)
   const candidatesQuery = useLoanRepaymentCandidates(loanId)
   const repaymentMutation = useLoanRepaymentMutation()
+  const loanMutation = useLoanMetadataMutation()
   const router = useRouter()
   const repaymentPending = loanId !== null && repaymentMutation.isLoanPending(loanId)
   usePreventRemove(repaymentPending)
@@ -59,12 +61,18 @@ export function LoanDetailRoute() {
     if (authoritative && loanId !== null) repaymentMutation.markAuthoritativeRefresh(loanId)
     return authoritative
   }
+  const refreshLoan = async () => {
+    const result = await loanQuery.refetch()
+    if (result.isSuccess && loanId !== null) loanMutation.markAuthoritativeRefresh(loanId)
+  }
   return (
     <LoanDetailScreen
       state={state}
       onBack={() => router.replace('/loans')}
       onEdit={() => { if (loanId !== null) router.push({ pathname: '/loans/[loanId]/edit', params: { loanId: String(loanId) } } as Href) }}
-      onRefresh={async () => { await Promise.all([loanQuery.refetch(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }}
+      onRefresh={async () => { await Promise.all([refreshLoan(), repaymentsQuery.refetch(), projectionQuery.refetch(), candidatesQuery.refetch()]) }}
+      reopening={loanId !== null && loanMutation.isLoanPending(loanId)}
+      onReopen={async () => { if (loanId !== null) await loanMutation.mutateAsync({ loanId, value: { status: 'ACTIVE' } }) }}
       onRetryProjection={async () => { await projectionQuery.refetch() }}
       repaymentWorkflow={{
         candidates,
@@ -78,7 +86,10 @@ export function LoanDetailRoute() {
             await repaymentMutation.mutateAsync(write)
             return 'success'
           } catch (error) {
-            return classifyRepaymentWriteFailure(error)
+            const failure = classifyRepaymentWriteFailure(error)
+            // Closed since it was read here: read again, the screen offers to reopen it.
+            if (failure === 'closed') void refreshLoan()
+            return failure
           }
         },
       }}

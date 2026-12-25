@@ -122,6 +122,8 @@ const account = z.object({
   name: text(255),
   openingBalance: optionalDecimal,
   openingBalanceDate: optionalTimestamp,
+  /** When a person last set the opening balance (1.21); absent or null: nobody is known to have. */
+  openingBalanceStatedAt: optionalTimestamp.optional(),
   ownerMemberId: ref,
   /** The member's place for the account in their list (1.8); absent or null: unordered. */
   position: z.number().int().min(-2_147_483_648).max(2_147_483_647).nullable().optional(),
@@ -193,6 +195,8 @@ const transaction = z.object({
   descriptionEditedByUser: z.boolean(),
   descriptionRaw: text(10_000),
   editedSettlementAmount: optionalDecimal,
+  /** How the row's amounts were converted (1.21), `provisional` at an estimated rate; absent from older exports, which leaves it to be worked out. */
+  fxStatus: z.enum(['exact', 'missing', 'provisional']).nullable().optional(),
   hidden: z.boolean(),
   id,
   /** The plan installment this row pays (1.8), set together with `installmentPlanId`. */
@@ -208,6 +212,8 @@ const transaction = z.object({
   originalCurrency: currency.nullable(),
   reviewed: z.boolean(),
   settlementAmount: optionalDecimal,
+  /** Where the amount in the account's currency came from (1.22); absent or null: not known. */
+  settlementBasis: z.enum(['estimated', 'exact', 'stated']).nullable().optional(),
   settlementCurrency: currency.nullable(),
   settlementExchangeRate: optionalDecimal,
   /** The card statement the row counts in, when not its own date's (1.8). */

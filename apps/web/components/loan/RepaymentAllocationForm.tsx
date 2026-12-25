@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { exceedsRepaymentAmountLimit, repaymentComponentsMatchTotal } from "@wondermoney/shared/loan-repayment";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
@@ -19,7 +20,8 @@ import {
   FormMessage,
 } from "@/components/ui/Form";
 import { Input } from "@/components/ui/input";
-import { isDemoReadOnlyError } from "@/lib/api/errors";
+import { API_ERROR_CODE, getApiErrorCode, isDemoReadOnlyError } from "@/lib/api/errors";
+import { loanKeys } from "@/lib/api/loan/keys";
 import type {
   LoanDetail,
   LoanRepayment,
@@ -28,6 +30,14 @@ import type {
 import useLinkLoanRepayment from "@/lib/api/loan/useLinkLoanRepayment";
 import useUpdateLoanRepayment from "@/lib/api/loan/useUpdateLoanRepayment";
 import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
+
+/** Why the API refused a split. The amounts the form knows can be older than the bank's. */
+const REFUSALS = new Map<string | undefined, string>([
+  [API_ERROR_CODE.BAD_REQUEST, "repayments.splitRefused"],
+  [API_ERROR_CODE.LOAN_CLOSED, "loanClosed"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_EXCEEDS_TRANSACTION, "repayments.abovePaymentAmount"],
+  [API_ERROR_CODE.LOAN_REPAYMENT_NOT_OUTFLOW, "repayments.notOutflow"],
+]);
 
 /**
  * Amounts are typed in the reader's locale ("1.234,56" for pt and es); blank or
@@ -84,6 +94,7 @@ export default function RepaymentAllocationForm({
   const t = useTranslations("loans");
   const tCommon = useTranslations();
   const locale = useLocale();
+  const queryClient = useQueryClient();
   const link = useLinkLoanRepayment();
   const update = useUpdateLoanRepayment();
   const maximumPaymentAmount = existingRepayment ? existingRepayment.maximumPaymentAmount : candidate.maximumPaymentAmount;
@@ -157,7 +168,17 @@ export default function RepaymentAllocationForm({
         return;
       }
 
-      toast.error(tCommon("server-error"));
+      const code = getApiErrorCode(error);
+      // Closed since the page loaded: read again, the page offers to reopen it.
+      if (code === API_ERROR_CODE.LOAN_CLOSED) {
+        void queryClient.invalidateQueries({
+          queryKey: loanKeys.detail(loan.loanKey),
+        });
+      }
+      const refusal = REFUSALS.get(code);
+      toast.error(
+        refusal ? t(`detail.${refusal}`) : tCommon("server-error"),
+      );
     }
   };
   return (

@@ -49,7 +49,9 @@ export async function getNetWorthHistory(
     {
       // `indexes: null` repeats array keys (accountKeys=a&accountKeys=b) so
       // they survive Express's default query parser on the API.
-      params: filters,
+      // The months known only in part are sent only to a client that marks them, as this one does;
+      // the CSV always has them, with a column that says so.
+      params: isCsv ? filters : { ...filters, includeIncomplete: true },
       paramsSerializer: { indexes: null },
       responseType: isCsv ? "blob" : "json",
     },

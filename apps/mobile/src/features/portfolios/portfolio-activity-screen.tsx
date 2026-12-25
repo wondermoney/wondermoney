@@ -2,7 +2,7 @@ import { numberToPlainDecimal } from '@wondermoney/shared/decimal'
 import { tradeDisplayDate } from '@wondermoney/shared/trade-date'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { ListGroupHeading, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
@@ -26,10 +27,13 @@ import { textStyles } from '@/theme/typography'
 import { activeRowFilterCount, NO_ROW_FILTERS, PortfolioActivityToolbar, type PortfolioActivityFilterChoices, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { type Palette, PortfolioFailure, PortfolioLoading, ScreenAction } from './portfolio-screen-parts'
-import type { PortfolioActivityFilters, PortfolioTransactionEditDraft } from './portfolios-contract'
+import { isSavingsCertificateSymbol, type PortfolioActivityFilters, type PortfolioTransactionEditDraft } from './portfolios-contract'
+import { RedemptionAmountRow, useOverRedeemedMessage, useRedemptionAmount } from './redemption-amount'
 import { formatTradeDate, tradeCalendarDay } from './trade-date'
 import { classifyDeletePortfolioTransactionFailure, type DeletePortfolioTransactionFailure } from './use-delete-portfolio-transaction'
 import { classifyEditPortfolioTransactionFailure, type EditPortfolioTransactionFailure } from './use-edit-portfolio-transaction'
+import { useHeldCertificates } from './use-held-certificates'
+import { usePortfolioCurrencies } from './use-portfolio-currencies'
 
 /** Where the loaded rows stand in the whole list: the API's count (null from one that does not page) and whether more can load. */
 export type PortfolioActivityPaging = Readonly<{ total: number | null; hasMore: boolean; loadingMore: boolean; loadMoreError: boolean }>
@@ -45,7 +49,7 @@ export function formatPortfolioActivityTimestamp(value: string | null, locale: s
   return formatTradeDate(value, locale, { withTime: true })
 }
 
-export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, rowFilters = NO_ROW_FILTERS, onRowFiltersChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
+export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, rowFilters = NO_ROW_FILTERS, onRowFiltersChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioId = null, portfolioOptions = [] }: {
   state: PortfolioActivityViewState
   aggregate: boolean
   filters: PortfolioActivityFilters
@@ -62,6 +66,8 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   filterChoices?: PortfolioActivityFilterChoices
   onLogout: () => void | Promise<void>
   onDeleteTransaction?: (transactionKey: number) => Promise<void>
+  /** Whose trades these are; null on the aggregate page, where they aren't edited. */
+  portfolioId?: number | null
   onEditTransaction?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void>
   /** Opens the add flow; on the aggregate page it is given the portfolio picked from `portfolioOptions`. */
   onAddTransaction?: (portfolioId?: number) => void
@@ -94,7 +100,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   return (
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, canAdd && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={[styles.content, canAdd && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           {/* The aggregate page is a section tab (Overview | Transactions), as web: no back link. */}
           {!aggregate ? <BackControl fallback="/portfolio" onPress={onBack} label={t('portfolioActivity.back')} /> : null}
@@ -113,7 +119,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               {groups.map((group, index) => (
                 <View key={group.key}>
                   <ListGroupHeading first={index === 0} title={group.title} variant="heading" />
-                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} row={row} locale={locale} palette={palette} separated={rowIndex > 0} onDelete={!aggregate ? onDeleteTransaction : undefined} onEdit={!aggregate ? onEditTransaction : undefined} />)}
+                  {group.rows.map((row, rowIndex) => <ActivityRow key={row.id} portfolioId={portfolioId} row={row} locale={locale} palette={palette} separated={rowIndex > 0} onDelete={!aggregate ? onDeleteTransaction : undefined} onEdit={!aggregate ? onEditTransaction : undefined} />)}
                 </View>
               ))}
             </View>
@@ -124,7 +130,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
             <Button disabled={paging.loadingMore} label={paging.loadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMore() }} style={styles.loadMore} testID="portfolio-activity-load-more" variant="secondary" />
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
       <OptionSheet mode="menu" onClose={() => setPicking(false)} onSelect={(id) => onAddTransaction?.(id)} options={portfolioOptions} title={t('portfolios.selectPortfolio')} visible={picking} />
     </SafeAreaView>
     {canAdd ? <FloatingActionButton accessibilityLabel={t('portfolioActivity.addTransaction')} onPress={add} testID="portfolio-activity-add" /> : null}
@@ -150,7 +156,7 @@ function groupByMonth(rows: readonly PortfolioActivityRow[], locale: string) {
   return [...groups.values()].sort((a, b) => b.key - a.key)
 }
 
-function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { row: PortfolioActivityRow; locale: string; palette: Palette; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
+function ActivityRow({ portfolioId, row, locale, palette, separated, onDelete, onEdit }: { portfolioId: number | null; row: PortfolioActivityRow; locale: string; palette: Palette; separated: boolean; onDelete?: (transactionKey: number) => Promise<void>; onEdit?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void> }) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t } = useTranslation()
@@ -158,12 +164,6 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
   const [deleting, setDeleting] = useState(false)
   const [failure, setFailure] = useState<DeletePortfolioTransactionFailure | null>(null)
   const [editing, setEditing] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [editFailure, setEditFailure] = useState<EditPortfolioTransactionFailure | null>(null)
-  const [quantityDraft, setQuantityDraft] = useState('')
-  const [unitPriceDraft, setUnitPriceDraft] = useState('')
-  const [dateDraft, setDateDraft] = useState('')
-  const [notesDraft, setNotesDraft] = useState('')
   const timestamp = formatPortfolioActivityTimestamp(row.timestamp, locale, t('portfolioActivity.unavailable'))
   const type = row.itemType === 'STOCK_SPLIT' ? t('portfolioActivity.stockSplit') : (row.type ? t(`portfolioActivity.types.${row.type}`, { defaultValue: row.typeLabel ?? row.type }) : t('portfolioActivity.unknownType'))
   const amount = row.amount === null ? null : row.currency ? formatMoney(row.amount, { locale, currency: row.currency }) : formatMoney(row.amount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 8 })
@@ -195,45 +195,6 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
     )
   }
 
-  const startEditing = () => {
-    if (!canEdit) return
-    setQuantityDraft(row.quantity !== null ? formatNumberInput(row.quantity, locale) : '')
-    setUnitPriceDraft(row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : '')
-    setDateDraft(row.timestamp !== null ? tradeCalendarDay(row.timestamp) : '')
-    setNotesDraft(row.notes ?? '')
-    setEditFailure(null)
-    setEditing(true)
-  }
-
-  const cancelEditing = () => {
-    if (saving) return
-    setEditing(false)
-    setEditFailure(null)
-  }
-
-  // Read in the app's language ("1.234,56" in pt and es) and sent as dot decimals.
-  const quantityWire = toWireDecimalInput(quantityDraft, locale)
-  const unitPriceWire = toWireDecimalInput(unitPriceDraft, locale)
-  const unreadable = (draft: string, wire: string) => draft.trim() !== '' && !(Number(wire) > 0)
-  const quantityInvalid = unreadable(quantityDraft, quantityWire)
-  const unitPriceInvalid = unreadable(unitPriceDraft, unitPriceWire)
-
-  const saveEdit = () => {
-    if (!canEdit || saving || quantityInvalid || unitPriceInvalid) return
-    const originalDate = row.timestamp !== null ? tradeCalendarDay(row.timestamp) : ''
-    setSaving(true)
-    setEditFailure(null)
-    void onEdit!(row.transactionKey!, {
-      quantity: quantityWire !== '' && (row.quantity === null || quantityWire !== numberToPlainDecimal(row.quantity)) ? quantityWire : undefined,
-      unitPrice: unitPriceWire !== '' && (row.unitPrice === null || unitPriceWire !== numberToPlainDecimal(row.unitPrice)) ? unitPriceWire : undefined,
-      transactionDate: dateDraft.trim() !== originalDate ? dateDraft : undefined,
-      notes: notesDraft.trim() !== (row.notes ?? '') ? notesDraft : undefined,
-    })
-      .then(() => setEditing(false))
-      .catch((error: unknown) => { setEditFailure(classifyEditPortfolioTransactionFailure(error)) })
-      .finally(() => setSaving(false))
-  }
-
   const dateLabel = row.timestamp === null ? t('portfolioActivity.unavailable') : formatTradeDate(row.timestamp, locale)
   const title = row.cashCurrency ?? row.ticker ?? identity
   // Edit and delete sit behind the row's "…", as on the account ledger.
@@ -241,7 +202,7 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
     ...(canEdit && !editing && !deleting ? [{ value: 'edit' as const, label: t('portfolioActivity.edit') }] : []),
     ...(canDelete && !editing && !deleting ? [{ value: 'delete' as const, label: t('portfolioActivity.delete'), destructive: true }] : []),
   ]
-  const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? startEditing() : deleteTransaction())
+  const runMenu = (value: 'edit' | 'delete') => (value === 'edit' ? setEditing(true) : deleteTransaction())
   return (
     <View style={[styles.row, separated && { borderTopWidth: 1, borderTopColor: palette.border }]}>
       {/* Web's row at phone width: the asset, its type and date beneath; the settlement amount
@@ -261,23 +222,100 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
         {row.itemType === 'STOCK_SPLIT' ? <UiText tone="muted" variant="metaStrong">{ratioDetails} · {t('portfolioActivity.splitReadOnly')}</UiText> : null}
       </ListRow>
       {failure ? <Notice message={t(`portfolioActivity.deleteFailures.${failure}`)} tone="destructive" /> : null}
-      {editing ? (
-        <View style={styles.editForm}>
-          <FormGroup>
-            <FormTextRow editable={!saving} error={quantityInvalid ? t('portfolioTransactionCreate.fieldErrors.quantity') : null} keyboardType="decimal-pad" label={t('portfolioActivity.editQuantity')} onChangeText={setQuantityDraft} value={quantityDraft} />
-            <FormTextRow editable={!saving} error={unitPriceInvalid ? t('portfolioTransactionCreate.fieldErrors.unitPrice') : null} keyboardType="decimal-pad" label={t('portfolioActivity.editUnitPrice')} onChangeText={setUnitPriceDraft} value={unitPriceDraft} />
-            <DateField appearance="row" disabled={saving} label={t('portfolioActivity.editDate')} onChange={(value) => setDateDraft(value ?? '')} value={dateDraft || null} />
-            <FormTextRow editable={!saving} label={t('portfolioActivity.editNotes')} multiline onChangeText={setNotesDraft} value={notesDraft} />
-          </FormGroup>
-          {editFailure ? <Notice message={t(`portfolioActivity.editFailures.${editFailure}`)} tone="destructive" /> : null}
-          <View style={styles.actions}>
-            <Button label={t('common.cancel')} onPress={cancelEditing} disabled={saving} size="sm" variant="secondary" />
-            <Button label={saving ? t('portfolioActivity.savingEdit') : t('portfolioActivity.saveEdit')} onPress={saveEdit} disabled={saving || quantityInvalid || unitPriceInvalid} size="sm" variant="primary" />
-          </View>
-        </View>
-      ) : null}
+      {editing ? <ActivityEditForm locale={locale} portfolioId={portfolioId} onClose={() => setEditing(false)} onSave={(draft) => onEdit!(row.transactionKey!, draft)} row={row} /> : null}
       {deleting ? <UiText tone="muted" variant="meta">{t('portfolioActivity.deleting')}</UiText> : null}
       <OptionSheet mode="menu" onClose={() => setMenuOpen(false)} onSelect={runMenu} options={menu} title={title} visible={menuOpen} />
+    </View>
+  )
+}
+
+/** Edits a trade in place, sending only what changed. Of a savings certificate's redemption, the principal and the amount received. */
+function ActivityEditForm({ row, portfolioId, locale, onClose, onSave }: { row: PortfolioActivityRow; portfolioId: number | null; locale: string; onClose: () => void; onSave: (draft: PortfolioTransactionEditDraft) => Promise<void> }) {
+  const { t } = useTranslation()
+  // The API signs a sale's figures; the form, like the write, takes their size.
+  const storedQuantity = row.quantity === null ? null : Math.abs(row.quantity)
+  const originalDate = row.timestamp !== null ? tradeCalendarDay(row.timestamp) : ''
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState<EditPortfolioTransactionFailure | null>(null)
+  const [quantityDraft, setQuantityDraft] = useState(() => (storedQuantity !== null ? formatNumberInput(storedQuantity, locale) : ''))
+  const [unitPriceDraft, setUnitPriceDraft] = useState(() => (row.unitPrice !== null ? formatNumberInput(row.unitPrice, locale) : ''))
+  const [dateDraft, setDateDraft] = useState(originalDate)
+  const [notesDraft, setNotesDraft] = useState(row.notes ?? '')
+
+  // Read in the app's language ("1.234,56" in pt and es) and sent as dot decimals.
+  const quantityWire = toWireDecimalInput(quantityDraft, locale)
+  const unitPriceWire = toWireDecimalInput(unitPriceDraft, locale)
+  const unreadable = (draft: string, wire: string) => draft.trim() !== '' && !(Number(wire) > 0)
+  const quantityInvalid = unreadable(quantityDraft, quantityWire)
+  const unitPriceInvalid = unreadable(unitPriceDraft, unitPriceWire)
+  const newQuantity = quantityWire !== '' && (storedQuantity === null || quantityWire !== numberToPlainDecimal(storedQuantity)) ? quantityWire : undefined
+
+  const isRedemption = row.type === 'SELL' && isSavingsCertificateSymbol(row.ticker) && storedQuantity !== null
+  // One saved at its principal is one whose amount was never given.
+  const storedAmount = row.amount === null || Math.abs(row.amount) === storedQuantity ? null : Math.abs(row.amount)
+  const currencies = usePortfolioCurrencies({ enabled: isRedemption && row.currency !== 'EUR' })
+  const redemption = useRedemptionAmount({
+    assetSymbol: row.ticker ?? '',
+    enabled: isRedemption,
+    locale,
+    portfolioId,
+    // An emptied principal is one not changed, as any quantity here.
+    principal: newQuantity ?? (storedQuantity === null ? '' : numberToPlainDecimal(storedQuantity)),
+    recorded: { amount: storedAmount, principal: storedQuantity ?? 0 },
+    transactionDate: dateDraft !== '' && dateDraft !== originalDate ? `${dateDraft}T12:00:00.000Z` : row.timestamp,
+    transactionId: row.transactionKey ?? undefined,
+  })
+  // What it already redeemed can be redeemed again.
+  const held = useHeldCertificates(isRedemption ? portfolioId : null)
+  const heldPrincipal = held.certificates.find(({ symbol }) => symbol === row.ticker)?.principal
+  const overRedeemed = useOverRedeemedMessage({ held: heldPrincipal === undefined ? undefined : heldPrincipal + (storedQuantity ?? 0), locale, principal: newQuantity ?? '' })
+  const blocked = saving || quantityInvalid || unitPriceInvalid || (isRedemption && (redemption.isFilling || redemption.isInvalid))
+
+  /**
+   * The amount received when it or the principal changed: the API forgets the old amount with a new
+   * principal, so what the form shows goes with it. In euros, which an older redemption may not be in.
+   */
+  const redemptionChanges = (): Pick<PortfolioTransactionEditDraft, 'amountReceived' | 'settlementCurrencyId'> => {
+    if (!isRedemption || redemption.isUnsupported) return {}
+    if (redemption.amount === '') return storedAmount === null ? {} : { amountReceived: null }
+    if (newQuantity === undefined && Number(redemption.amount) === storedAmount) return {}
+    return {
+      amountReceived: redemption.amount,
+      ...(row.currency === 'EUR' ? {} : { settlementCurrencyId: currencies.data?.currencies.find(({ code }) => code === 'EUR')?.currencyKey }),
+    }
+  }
+
+  const save = () => {
+    if (blocked) return
+    setSaving(true)
+    setFailure(null)
+    void onSave({
+      ...redemptionChanges(),
+      quantity: newQuantity,
+      unitPrice: unitPriceWire !== '' && (row.unitPrice === null || unitPriceWire !== numberToPlainDecimal(row.unitPrice)) ? unitPriceWire : undefined,
+      transactionDate: dateDraft.trim() !== originalDate ? dateDraft : undefined,
+      notes: notesDraft.trim() !== (row.notes ?? '') ? notesDraft : undefined,
+    })
+      .then(onClose)
+      .catch((error: unknown) => { setFailure(classifyEditPortfolioTransactionFailure(error)) })
+      .finally(() => setSaving(false))
+  }
+
+  return (
+    <View style={styles.editForm}>
+      <FormGroup>
+        <FormTextRow key="quantity" editable={!saving} error={quantityInvalid ? t('portfolioTransactionCreate.fieldErrors.quantity') : overRedeemed} keyboardType="decimal-pad" label={t(isRedemption ? 'portfolioRedemption.principal' : 'portfolioActivity.editQuantity')} onChangeText={setQuantityDraft} value={quantityDraft} />
+        {isRedemption
+          ? <RedemptionAmountRow key="amountReceived" editable={!saving} locale={locale} redemption={redemption} />
+          : <FormTextRow key="unitPrice" editable={!saving} error={unitPriceInvalid ? t('portfolioTransactionCreate.fieldErrors.unitPrice') : null} keyboardType="decimal-pad" label={t('portfolioActivity.editUnitPrice')} onChangeText={setUnitPriceDraft} value={unitPriceDraft} />}
+        <DateField key="date" appearance="row" disabled={saving} label={t('portfolioActivity.editDate')} onChange={(value) => setDateDraft(value ?? '')} value={dateDraft || null} />
+        <FormTextRow key="notes" editable={!saving} label={t('portfolioActivity.editNotes')} multiline onChangeText={setNotesDraft} value={notesDraft} />
+      </FormGroup>
+      {failure ? <Notice message={t(`portfolioActivity.editFailures.${failure}`)} tone="destructive" /> : null}
+      <View style={styles.actions}>
+        <Button label={t('common.cancel')} onPress={onClose} disabled={saving} size="sm" variant="secondary" />
+        <Button label={saving ? t('portfolioActivity.savingEdit') : t('portfolioActivity.saveEdit')} onPress={save} disabled={blocked} size="sm" variant="primary" />
+      </View>
     </View>
   )
 }

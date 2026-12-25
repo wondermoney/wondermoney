@@ -127,7 +127,8 @@ describe('net worth history report months on the viewer\'s calendar', () => {
       [since, since, seeded.account.accountKey],
     );
     return {
-      add: (date: string, balance: number) => addTransaction(em, seeded, { amount: -1, appuserCurrencyBalance: balance, date: new Date(date), status: 'BOOKED' }),
+      add: (date: string, balance: number, { amount = -1, status = 'BOOKED' }: { amount?: number; status?: 'BOOKED' | 'PENDING' } = {}) =>
+        addTransaction(em, seeded, { amount, appuserCurrencyBalance: balance, date: new Date(date), status }),
       rows: async (filters: Record<string, unknown>) => {
         const { data } = await getNetWorthHistoryReport({ filters, tenant: seeded.tenant, user: seeded.appuser } as unknown as ReportServiceInput);
         return data.map((row) => [row.date.slice(0, 7), row.netWorth]);
@@ -168,12 +169,60 @@ describe('net worth history report months on the viewer\'s calendar', () => {
     expect(await rows({ timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') })).toEqual([['2026-08', 800]]);
   });
 
-  it('never closes August on a running balance that already holds a 1 September booking', async () => {
+  describe.each([
+    ['Pacific/Honolulu', '2026-09-01T08:00:00Z'],
+    ['America/St_Johns', '2026-09-01T00:30:00Z'],
+    ['UTC', '2026-08-31T22:00:00Z'],
+    ['Asia/Kolkata', '2026-08-31T16:30:00Z'],
+    ['Pacific/Tongatapu', '2026-08-31T09:00:00Z'],
+  ])('an entry at 22:00 on 31 August in %s with bookings on 1 September', (timezone, evening) => {
+    const august = monthRange('2026-08', timezone);
+
+    /** Rows with the running balances the chain stores: 1000 less every amount up to each, in date order. */
+    const store = async (add: Awaited<ReturnType<typeof household>>['add'], amounts: [date: string, amount: number][]) => {
+      let balance = 1000;
+      for (const [date, amount] of amounts.toSorted(([a], [b]) => Date.parse(a) - Date.parse(b))) {
+        balance += amount;
+        await add(date, balance, { amount });
+      }
+    };
+
+    it('counts in August, and the bookings do not', async () => {
+      const { add, rows } = await household();
+      await store(add, [['2026-08-31T00:00:00Z', -100], [evening, -30], ['2026-09-01T00:00:00Z', -400], ['2026-09-01T00:00:00Z', 50]]);
+
+      expect(await rows({ timezone, ...august })).toEqual([['2026-08', 870]]);
+    });
+
+    it('counts in August with nothing recorded before it', async () => {
+      const { add, rows } = await household();
+      await store(add, [[evening, -30], ['2026-09-01T00:00:00Z', -400]]);
+
+      expect(await rows({ timezone, ...august })).toEqual([['2026-08', 970]]);
+    });
+
+    it('leaves the close alone for a pending row, a deleted one and another household\'s on 1 September', async () => {
+      const { add, rows } = await household();
+      await store(add, [['2026-08-31T00:00:00Z', -100], [evening, -30], ['2026-09-01T00:00:00Z', -400]]);
+      const pending = await add('2026-09-01T00:00:00Z', 0, { amount: -7, status: 'PENDING' });
+      const deleted = await add('2026-09-01T00:00:00Z', 0, { amount: -11 });
+      const stray = await add('2026-09-01T00:00:00Z', 0, { amount: -13 });
+      const neighbour = await seedHousehold(db.em());
+      const connection = db.em().getConnection();
+      await connection.execute('update "transaction" set "appuser_currency_balance" = null where "transaction_key" = ?', [pending.transactionKey]);
+      await connection.execute('update "transaction" set "deleted_at" = now() where "transaction_key" = ?', [deleted.transactionKey]);
+      await connection.execute('update "transaction" set "tenant_key" = ? where "transaction_key" = ?', [neighbour.tenant.tenantKey, stray.transactionKey]);
+
+      expect(await rows({ timezone, ...august })).toEqual([['2026-08', 870]]);
+    });
+  });
+
+  it('closes before a 1 September booking whose amount is not known, never on a balance that holds it', async () => {
     const { add, rows } = await household();
     await add('2026-08-31T00:00:00Z', 900);
-    // Stored before the evening entry, so that entry's running balance includes it.
-    await add('2026-09-01T00:00:00Z', 500);
+    const unknown = await add('2026-09-01T00:00:00Z', 500);
     await add('2026-09-01T01:00:00Z', 400);
+    await db.em().getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = \'missing\' where "transaction_key" = ?', [unknown.transactionKey]);
 
     expect(await rows({ timezone: 'America/Sao_Paulo', ...monthRange('2026-08', 'America/Sao_Paulo') })).toEqual([['2026-08', 900]]);
   });

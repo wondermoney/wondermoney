@@ -2,6 +2,7 @@ import { type FilterQuery, raw, type RequiredEntityData } from '@mikro-orm/core'
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/app';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
@@ -12,8 +13,10 @@ import { excludeExpired } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 import { big, roundMoney, toNumber } from '@utils/money';
 
-import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
+import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate, shortestGapDays } from './recurring-detection.utils';
 import { getNextExpectedAt, preferredPaymentDay, recurringLookbackStart } from './recurring-next-date';
+import { expectedDateSettledBy } from './recurring-schedule';
+import { loadPaidRecurringOccurrences } from './recurring-schedule.service';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from './recurring-types';
 
 export interface RecurringCandidate {
@@ -47,6 +50,17 @@ interface AmountCurrencyResolution {
 
 interface BuildRecurringCandidatesOptions {
   referenceDate?: Date;
+}
+
+interface HiddenPayment extends SettledPayment {
+  charge: Transaction;
+  link?: RecurringOccurrence;
+}
+
+/** A payment and the expected date it settles, when it is near one. */
+interface SettledPayment {
+  paidOn: Date;
+  settledDate?: number;
 }
 
 interface TransactionLike {
@@ -162,16 +176,19 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     // is driven by the recent occurrences anyway.
     const lookbackStart = recurringLookbackStart(referenceDate);
     // A pending charge can book in place. Retracted charges and transfers cannot be bill payments.
-    const transactions = await em.find(Transaction, excludeExpired({
+    // Hidden charges never make a bill, but one still pays the bill it belongs to.
+    const charges = await em.find(Transaction, excludeExpired({
       deletedAt: null,
       [raw((alias: string) => `(${notTransferSql(alias)})`)]: true,
       tenantKey: getTenantRef(tenantKey, em),
       transactionDate: { $gte: lookbackStart, $lte: referenceDate },
       transferCounterpartKey: null,
     }), {
+      filters: { [HIDDEN_FILTER]: false },
       orderBy: { transactionDate: 'asc' },
       populate: ['transactionMerchantKey', 'accountKey', 'settlementCurrencyKey', 'appuserCurrencyKey'],
     });
+    const transactions = charges.filter((transaction) => !transaction.hidden);
     const transactionByKey = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction]));
     const candidates = buildRecurringCandidatesFromTransactions(transactions, { referenceDate });
     let created = 0;
@@ -240,16 +257,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
         for (const transactionKey of candidate.transactionKeys) {
           const transaction = transactionByKey.get(transactionKey);
           if (!transaction?.transactionDate) continue;
-          const txResolution = resolveAmountCurrency(transaction);
-          const occurrence = em.create(RecurringOccurrence, {
-            amount: Math.abs(txResolution.amount ?? 0) || null,
-            currencyKey: txResolution.currencyKey !== undefined ? getCurrencyRef(txResolution.currencyKey, em) : undefined,
-            matchStatus: RecurringOccurrenceMatchStatus.matched,
-            occurrenceDate: transaction.transactionDate,
-            recurringSeriesKey: series,
-            transactionKey: transaction,
-          } as RequiredEntityData<RecurringOccurrence>);
-          em.persist(occurrence);
+          addPayment(em, series, transaction);
         }
       } else {
         const existingOccurrences = await em.find(RecurringOccurrence, {
@@ -263,20 +271,12 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
           const transaction = transactionByKey.get(transactionKey);
           if (!transaction?.transactionDate) continue;
           if (existingOccurrenceKeys.has(transactionKey)) continue;
-          const txResolution = resolveAmountCurrency(transaction);
-          const occurrence = em.create(RecurringOccurrence, {
-            amount: Math.abs(txResolution.amount ?? 0) || undefined,
-            currencyKey: txResolution.currencyKey !== undefined ? getCurrencyRef(txResolution.currencyKey, em) : undefined,
-            matchStatus: RecurringOccurrenceMatchStatus.matched,
-            occurrenceDate: transaction.transactionDate,
-            recurringSeriesKey: series,
-            transactionKey: transaction,
-          } as RequiredEntityData<RecurringOccurrence>);
-          em.persist(occurrence);
+          addPayment(em, series, transaction);
         }
       }
       em.persist(series);
     }
+    await linkHiddenPayments(em, tenantKey, charges.filter((transaction) => transaction.hidden), referenceDate);
 
     await em.execute(
       'update "tenant" set "recurring_detection_last_run_at" = ? where "tenant_key" = ?',
@@ -285,6 +285,70 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     await em.flush();
     return { created, skipped, updated };
   });
+}
+
+function addPayment(em: EntityManager, series: RecurringSeries, transaction: Transaction): void {
+  const { amount, currencyKey } = resolveAmountCurrency(transaction);
+  em.persist(em.create(RecurringOccurrence, {
+    amount: Math.abs(amount ?? 0) || undefined,
+    currencyKey: currencyKey !== undefined ? getCurrencyRef(currencyKey, em) : undefined,
+    matchStatus: RecurringOccurrenceMatchStatus.matched,
+    occurrenceDate: transaction.transactionDate,
+    recurringSeriesKey: series,
+    transactionKey: transaction,
+  } as RequiredEntityData<RecurringOccurrence>));
+}
+
+/**
+ * Link each hidden charge to the known bill it pays, as a charge hidden after it was linked already
+ * is: hiding changes what lists and reports show, not what was paid. A charge near none of the
+ * bill's expected dates is left alone. So is the hidden copy of a payment kept twice, one that
+ * settles the date another payment does, sooner than the bill repeats; a visible payment that comes later takes its place.
+ */
+async function linkHiddenPayments(em: EntityManager, tenantKey: number, charges: Transaction[], referenceDate: Date): Promise<void> {
+  const chargesByGroup = Map.groupBy(
+    charges.filter((charge) => hasTransactionDate(charge) && (getAmount(charge) ?? 0) < 0),
+    (charge) => getGroupKey(charge, normalizeRecurringMerchant(getMerchantLabel(charge))),
+  );
+  if (chargesByGroup.size === 0) return;
+  await em.flush();
+  const known = await em.find(RecurringSeries, {
+    deletedAt: null,
+    status: { $ne: RecurringSeriesStatus.dismissed },
+    tenantKey: getTenantRef(tenantKey, em),
+  });
+  const groupOf = (series: RecurringSeries) => [series.normalizedMerchantKey, series.accountKey?.accountKey ?? '', series.currencyKey?.currencyKey ?? ''].join('|');
+  const bills = known.filter((series) => chargesByGroup.has(groupOf(series)));
+  if (bills.length === 0) return;
+
+  const linked = await em.find(RecurringOccurrence, { recurringSeriesKey: { $in: bills }, transactionKey: { $in: charges } }, { filters: false });
+  const linkOf = new Map(linked.map((occurrence) => [occurrence.transactionKey?.transactionKey, occurrence]));
+  const payments = await loadPaidRecurringOccurrences(em, bills, { from: recurringLookbackStart(referenceDate), to: referenceDate });
+  for (const series of bills) {
+    const settles = (date: Date) => expectedDateSettledBy(series, date)?.getTime();
+    // Two payments of a drifting bill can be nearest to one date: only a copy is also closer than the bill repeats.
+    const isCopyOf = (one: HiddenPayment, other: SettledPayment) =>
+      one.settledDate === other.settledDate && Math.round(Math.abs(one.paidOn.getTime() - other.paidOn.getTime()) / DAY_MS) < shortestGapDays(series.cadence);
+    const others: SettledPayment[] = payments
+      .filter((payment) => payment.seriesKey === series.recurringSeriesKey && !linkOf.has(payment.transactionKey ?? undefined))
+      .map((payment) => ({ paidOn: payment.date, settledDate: settles(payment.date) }));
+    const hidden = (chargesByGroup.get(groupOf(series)) ?? []).flatMap((charge): HiddenPayment[] =>
+      charge.transactionDate ? [{ charge, link: linkOf.get(charge.transactionKey), paidOn: charge.transactionDate, settledDate: settles(charge.transactionDate) }] : []);
+    const kept = hidden.filter((payment) => {
+      const { link, settledDate } = payment;
+      if (!link || link.deletedAt) return false;
+      if (link.matchStatus !== RecurringOccurrenceMatchStatus.matched || settledDate === undefined || !others.some((other) => isCopyOf(payment, other))) return true;
+      // Not a soft delete: a bill holds one row per charge, and this one may pay it again.
+      em.remove(link);
+      return false;
+    });
+    others.push(...kept);
+    for (const payment of hidden) {
+      if (payment.link || payment.settledDate === undefined || others.some((other) => isCopyOf(payment, other)) || (series.firstSeenAt && payment.paidOn < series.firstSeenAt)) continue;
+      addPayment(em, series, payment.charge);
+      others.push(payment);
+    }
+  }
 }
 
 function summarizeRecurringAmounts(amounts: readonly number[], amountType: RecurringAmountType) {

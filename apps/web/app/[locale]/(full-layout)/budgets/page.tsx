@@ -2,8 +2,6 @@ import { getTranslations } from "next-intl/server";
 
 import { BudgetsSections } from "@/components/budget/BudgetsSections";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { PageShell } from "@/components/layout/PageShell";
 import { getServerApi } from "@/lib/api/api-server";
 import { getBudgetsFull } from "@/lib/api/budget/useBudgetsFull";
 import { getHousehold } from "@/lib/api/household/useHousehold";
@@ -48,27 +46,19 @@ export default async function BudgetsOverview({
     return <CreateBudgetEmptyButton />;
   }
 
-  // "Budgets overview" was an `<h2>` and the "Budgets" card title under it an
-  // `<h6>`, so the only route in the product with more than one budget on it
-  // opened at level 2, skipped four levels, and never rendered an `<h1>` at
-  // all — a screen reader's heading list read as two unrelated fragments.
-  // `PageShell` / `PageHeader` / `SectionHeader` are the primitives the home
-  // and reports surfaces already use for exactly this (guarded by
-  // `test:page-layout`); they carry the `h1` → `h2` outline for free.
   return (
-    <PageShell>
-      <PageHeader
-        title={t("budgets-overview")}
-      />
-      <BudgetsSections
-        budgets={budgets}
-        actions={
-          <>
-            <MemberFilterControl className="w-36 sm:w-44" />
-            <CreateBudgetButton />
-          </>
-        }
-      />
-    </PageShell>
+    <div className="flex flex-col gap-8 sm:gap-12">
+      {/* Tighter to the lead than the sections are to each other. */}
+      <div className="-mb-2 flex min-h-11 items-center justify-between gap-2 sm:-mb-6">
+        <h1 className="text-foreground text-base font-medium">
+          {t("navigation.budgets")}
+        </h1>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <MemberFilterControl className="w-40 sm:w-44" />
+          <CreateBudgetButton />
+        </div>
+      </div>
+      <BudgetsSections budgets={budgets} />
+    </div>
   );
 }

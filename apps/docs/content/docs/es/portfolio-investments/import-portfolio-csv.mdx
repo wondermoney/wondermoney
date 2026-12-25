@@ -37,6 +37,28 @@ El extracto de la cuenta de acciones de Revolut (un CSV con las columnas Date, T
 - Un importe escrito con su moneda, como `EUR 12.5`, se lee en esa moneda. Si es distinta de la columna Currency de la fila, la fila aparece como inválida. La columna FX Rate no se usa: los importes ya están en la moneda de la columna Currency.
 - Si cambias las columnas completadas y la importación no tiene filas no válidas, tu versión es la que llega completada en tu próximo extracto de Revolut.
 
+### Certificados de ahorro
+
+Un archivo puede traer tus Certificados de Aforro, con una fila por suscripción o reembolso. Esto incluye el CSV de transacciones de cartera de una exportación de WonderMoney.
+
+| Campo | Suscripción | Reembolso |
+| --- | --- | --- |
+| Tipo | buy | sell |
+| Símbolo | `CA-SERIE-F`, con la letra de tu serie en lugar de la F | El mismo |
+| Cantidad | El importe suscrito | El capital reembolsado, sin intereses |
+| Precio unitario | 1, o deja el campo sin asociar | 1, o deja el campo sin asociar |
+| Importe total | Vacío, o el importe suscrito | El importe recibido |
+| Moneda | `EUR` | `EUR` |
+
+Por ejemplo, un reembolso de 10.000 € de capital que pagó 10.500,50 €:
+
+```csv
+Date,Type,Symbol,Quantity,Unit price,Total amount,Currency
+2026-12-18,sell,CA-SERIE-F,10000,1,10500.50,EUR
+```
+
+Si el archivo no tiene columna de precio unitario, todas las filas necesitan un importe total. Un reembolso con el total vacío o igual a su capital se registra sin ganancia. Cualquier otra fila de certificados cuyo total sea distinto de la cantidad se rechaza, igual que un precio unitario distinto de 1. Un reembolso que ya importaste se queda como está cuando vuelves a importar el archivo: edítalo para añadir el importe recibido.
+
 ## Importar posiciones actuales
 
 Usa este modo cuando partes de lo que tienes hoy y no de años de historial. Cada fila es una posición:
@@ -96,7 +118,7 @@ No se añade nada a una cartera hasta que eliges **Confirmar importación**. Ant
 
 - **Asociación de columnas.** WonderMoney sugiere una asociación a partir de las cabeceras del archivo; revísala y completa lo que falte. Cuando las cabeceras no bastan y la IA necesita un correo verificado, la importación te lo dice: verifica tu correo y elige **Volver a identificar columnas**, sin subir el archivo otra vez.
 - **Revisión de activos.** Una fila cuyo activo no se asoció con confianza pasa a la revisión de activos. Elige el valor correcto entre las sugerencias, busca otro símbolo u omite el grupo.
-- **Resumen.** Las filas no válidas (sin cantidad, con una fecha ilegible) o duplicadas de filas ya importadas se cuentan y se dejan fuera.
+- **Resumen.** Las filas no válidas (sin cantidad, con una fecha ilegible, futura o anterior a 1900) o duplicadas de filas ya importadas se cuentan y se dejan fuera.
 - **Órdenes ejecutadas en partes.** Las filas con el mismo ID de la operación en el bróker pero con fecha, cantidad, precio o sentido distintos son operaciones separadas, igual que las filas idénticas sin ID. Una fila repetida entera con el mismo ID cuenta como duplicada. Si más adelante importas otro archivo, con más filas o solo con las más recientes, solo se añaden las operaciones que aún no están, sea cual sea el orden del archivo.
 - **Operaciones del mismo día.** Mantienen el orden del archivo, leído al revés cuando el archivo empieza por las más recientes, o siguen la hora cuando la columna de la fecha la trae. Sin horas, una venta que supere lo que tenías en ese momento usa acciones compradas ese mismo día más adelante en la lista.
 - **Filas que no son operaciones.** El dinero que entra o sale, las comisiones, los intereses, los impuestos retenidos, los desdoblamientos de acciones, las transferencias sin acciones, las conversiones de moneda y los gastos con tarjeta, como los depósitos y los intereses sobre el saldo de Trading 212, se dejan fuera sin frenar la importación. El resumen muestra cuántas hay de cada tipo.

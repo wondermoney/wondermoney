@@ -16,9 +16,10 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
-import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, test, vi } from "vitest";
 
 import type { Account } from "@/lib/api/account/useAccounts";
+import { FAR_ZONES, inTimeZone } from "@/lib/utils/time-zone-test-utils";
 
 import messages from "../../messages/en/common.json";
 import AccountTransactionAddModal from "./AccountTransactionAddModal";
@@ -27,12 +28,14 @@ const mocks = vi.hoisted(() => {
   const euro = { code: "EUR", currencyKey: 151, description: "Euro" };
   const dollar = { code: "USD", currencyKey: 150, description: "US Dollar" };
   const pound = { code: "GBP", currencyKey: 47, description: "Pound" };
+  const yen = { code: "JPY", currencyKey: 88, description: "Yen" };
   return {
     accounts: {
       accounts: [
         { accountKey: 9, accountName: "Everyday", currencyKey: euro, source: "manual" },
         { accountKey: 10, accountName: "Savings", currencyKey: pound, source: "manual" },
         { accountKey: 11, accountName: "Bank", currencyKey: euro, source: "open_banking" },
+        { accountKey: 12, accountName: "Yen wallet", currencyKey: yen, source: "manual" },
       ],
     },
     api: {
@@ -44,7 +47,7 @@ const mocks = vi.hoisted(() => {
     },
     configs: {
       categories: [],
-      currencies: [euro, dollar, pound],
+      currencies: [euro, dollar, pound, yen],
       transactionTypes: [{ name: "EXPENSE", transactionTypeKey: 1 }],
     },
     merchants: {
@@ -70,7 +73,7 @@ vi.mock("@/lib/api/account/useTransactionMerchants", () => ({
 }));
 
 const allAccounts = mocks.accounts.accounts as unknown as Account[];
-const [everyday, savings, bank] = allAccounts;
+const [everyday, savings] = allAccounts;
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -89,11 +92,17 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 beforeEach(() => {
+  // `useFeature` reads the server's own features with `fetch`: never ask a server that happens to run here.
+  vi.stubGlobal("fetch", async (url: string) => {
+    assert.match(url, /\/v1\/instance$/);
+    return Response.json({ features: { ai: { ocr: true } } });
+  });
   mocks.api.get.mockResolvedValue({ data: {} });
   mocks.api.put.mockResolvedValue({ data: {} });
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   onlineManager.setOnline(true);
   localStorage.clear();
   Object.values(mocks.api).forEach((method) => method.mockReset());
@@ -248,27 +257,151 @@ test("saves a receipt in the currency it was read in, with the notes typed", asy
   assert.equal(body.notes, "client dinner");
 });
 
-test("says the account's balance takes an amount in another currency unconverted", async () => {
+/** The server found no rate from the currency typed to the account's. */
+const noRate = Object.assign(new Error("422"), {
+  response: {
+    data: {
+      code: "account_amount_required",
+      details: { accountCurrency: "EUR", transactionCurrency: "USD" },
+      message: "No exchange rate",
+    },
+    status: 422,
+  },
+});
+const chargedField = () =>
+  document.querySelector<HTMLInputElement>('input[name="chargedAmount"]');
+
+test("asks what the account was charged when no rate gives it, and sends that with the receipt's own amount", async () => {
   const { user } = renderPage();
   mocks.api.post.mockResolvedValue(receipt());
   await scan(user);
-  const warning = /This account is in EUR/;
-
-  screen.getByText(warning);
-  await pick(user, "USD", /^EUR/);
-
-  assert.ok(!screen.queryByText(warning));
   await pickType(user);
-  assert.equal((await submitReceipt(user)).settlementCurrencyId, "151");
+  assert.equal(chargedField(), null);
+
+  mocks.api.put.mockRejectedValueOnce(noRate);
+  await user.click(button(messages.submit));
+
+  await screen.findByText("Amount charged in EUR");
+  assert.equal(amountField()?.value, "50");
+  assert.equal(mocks.toast.error.mock.calls.length, 0);
+
+  // Left blank, nothing is sent again.
+  await user.click(button(messages.submit));
+  await screen.findByText(messages["invalid-amount"]);
+  assert.equal(calls("/confirm").length, 1);
+
+  await user.type(chargedField()!, "45.10");
+  await user.click(button(messages.submit));
+  await waitFor(() => assert.equal(calls("/confirm").length, 2));
+  const body = calls("/confirm")[1][1] as Record<string, unknown>;
+  assert.equal(body.settlementAmount, "45.1");
+  assert.equal(body.settlementCurrencyId, "151");
+  assert.equal(body.originalAmount, "50");
+  assert.equal(body.originalCurrencyId, "150");
+  assert.ok(!("chargedAmount" in body));
 });
 
-test("says nothing about the balance of a bank account, which the bank sets", async () => {
-  const { user } = renderPage([bank]);
+test("a sum typed before the currency was picked is saved in that currency's decimals", async () => {
+  const { user } = renderPage();
   mocks.api.post.mockResolvedValue(receipt());
   await scan(user);
+  await pickType(user);
+  await user.clear(amountField()!);
+  await user.type(amountField()!, "100/3");
+  screen.getByText("= 33.33");
 
-  picker("USD");
-  assert.ok(!screen.queryByText(/This account is in/));
+  await pick(user, "USD", /^JPY/);
+  await waitFor(() => assert.equal(amountField()?.value, "33"));
+
+  const body = await submitReceipt(user);
+  assert.equal(body.settlementAmount, "33");
+  assert.equal(body.settlementCurrencyId, "88");
+});
+
+const originalField = () =>
+  document.querySelector<HTMLInputElement>('input[name="originalAmount"]');
+
+test.each([
+  ["the details are folded", /^USD/, "33.33", /^JPY/, "33"],
+  ["the details are folded", /^JPY/, "33", /^USD/, "33.33"],
+  ["the switch is turned off", /^USD/, "33.33", /^JPY/, "33"],
+  ["the switch is turned off", /^JPY/, "33", /^USD/, "33.33"],
+])(
+  "an original amount typed as a sum follows its currency after %s and back (%s)",
+  async (hidden, from, before, to, after) => {
+    const { user } = renderPage([everyday]);
+    const details = messages["other-details"];
+    const toggle = () =>
+      hidden === "the details are folded"
+        ? user.click(button(details))
+        : user.click(screen.getByRole("switch"));
+    await user.click(await screen.findByRole("button", { name: details }));
+    await user.click(screen.getByRole("switch"));
+    await pick(user, messages.currency, from);
+    await user.type(originalField()!, "100/3");
+    await user.tab();
+    assert.equal(originalField()?.value, before);
+
+    await toggle();
+    await waitFor(() => assert.equal(originalField(), null));
+    await toggle();
+    await waitFor(() => assert.equal(originalField()?.value, before));
+
+    await pick(user, from.source.slice(1), to);
+    await waitFor(() => assert.equal(originalField()?.value, after));
+  },
+);
+
+test("a charge typed as a sum follows the account when another one is asked about", async () => {
+  const { user } = renderPage(allAccounts);
+  mocks.api.post.mockResolvedValue(receipt());
+  await scan(user);
+  await pickType(user);
+  await pick(user, messages["transaction-account-placeholder"], /Everyday/);
+  mocks.api.put.mockRejectedValueOnce(noRate);
+  await user.click(button(messages.submit));
+  await screen.findByText("Amount charged in EUR");
+  await user.type(chargedField()!, "100/3");
+  await user.tab();
+  assert.equal(chargedField()?.value, "33.33");
+
+  await pick(user, "Everyday", /Yen wallet/);
+  assert.equal(chargedField(), null);
+  mocks.api.put.mockRejectedValueOnce(
+    Object.assign(new Error("422"), {
+      response: {
+        data: {
+          ...noRate.response.data,
+          details: { accountCurrency: "JPY", transactionCurrency: "USD" },
+        },
+        status: 422,
+      },
+    }),
+  );
+  await user.click(button(messages.submit));
+  await screen.findByText("Amount charged in JPY");
+  await waitFor(() => assert.equal(chargedField()?.value, "33"));
+});
+
+test("stops asking for the amount charged once the amount is in the account's currency", async () => {
+  const { user } = renderPage();
+  mocks.api.post.mockResolvedValue(receipt());
+  await scan(user);
+  await pickType(user);
+  mocks.api.put.mockRejectedValueOnce(noRate);
+  await user.click(button(messages.submit));
+  await screen.findByText("Amount charged in EUR");
+  await user.type(chargedField()!, "45.10");
+
+  await pick(user, "USD", /^EUR/);
+
+  assert.equal(chargedField(), null);
+  await user.click(button(messages.submit));
+  await waitFor(() => assert.equal(calls("/confirm").length, 2));
+  const body = calls("/confirm")[1][1] as Record<string, unknown>;
+  assert.equal(body.settlementAmount, "50");
+  assert.equal(body.settlementCurrencyId, "151");
+  assert.equal(body.originalAmount, undefined);
 });
 
 test("keeps the receipt's currency when the person then picks the account", async () => {
@@ -279,7 +412,6 @@ test("keeps the receipt's currency when the person then picks the account", asyn
   await pick(user, messages["transaction-account-placeholder"], /Savings/);
 
   picker("USD");
-  screen.getByText(/This account is in GBP/);
   await pickType(user);
   assert.equal((await submitReceipt(user)).settlementCurrencyId, "150");
 });
@@ -548,4 +680,21 @@ test("offline, a receipt is neither read nor saved later", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   assert.equal(calls("/confirm").length, 1);
+});
+
+describe.each(FAR_ZONES)("in %s", (zone) => {
+  inTimeZone(zone);
+
+  test("a receipt is saved on the day it was read as", async () => {
+    const { user } = renderPage();
+    mocks.api.post.mockResolvedValue(receipt());
+    await scan(user);
+    await pickType(user);
+
+    const saved = (await submitReceipt(user)).transactionDate as Date;
+    assert.deepEqual(
+      [saved.getFullYear(), saved.getMonth(), saved.getDate()],
+      [2026, 11, 20],
+    );
+  });
 });

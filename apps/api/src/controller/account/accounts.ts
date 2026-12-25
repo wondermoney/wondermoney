@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { pick } from 'lodash-es';
@@ -29,7 +29,7 @@ import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-dis
 import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
-import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
+import { CHAIN_ACCOUNT_AMOUNT_FIELDS, chainAccountAmount, isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
@@ -450,7 +450,9 @@ export async function updateAccount(req: Request, res: Response) {
   // One transaction: a refused part of the request changes nothing, and a change of who sees the
   // account commits together with the record that matches the household's transfers again.
   const account = await DI.em.transactional(async (tx) => {
-    const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined });
+    // A new opening balance waits for whatever holds the account, such as an import settling its balances.
+    // Between an import's chunks nothing holds it: `countedBackwards` tells by when the import settled.
+    const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined }, openingBalance === undefined ? {} : { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
     if (!found) throw new NotFoundError(`Account not found: ${accountId}`);
     if (accountName !== undefined) found.accountName = accountName;
     let privacyChangedFor: null | number = null;
@@ -472,7 +474,10 @@ export async function updateAccount(req: Request, res: Response) {
       // A synced account's balance is the bank's, whichever provider links it (a SimpleFIN account
       // has only its bank connection); only a manual or CSV account opens on a figure the person typed.
       if (isBankLinkedAccount(found)) throw new BadRequestError('Only a manual account has an opening balance to edit', ERROR_CODE.OPENING_BALANCE_MANUAL_ONLY);
-      if (openingBalance !== undefined) found.openingBalance = openingBalance;
+      if (openingBalance !== undefined) {
+        found.openingBalance = openingBalance;
+        found.openingBalanceStatedAt = new Date();
+      }
       if (openingBalanceDate !== undefined) found.openingBalanceDate = openingBalanceDate;
     }
     await tx.persist(found).flush();
@@ -575,13 +580,13 @@ async function loadPendingSumsByAccount(accountKeys: number[]): Promise<Map<numb
     const pendings = await DI.em.find(
       Transaction,
       { accountKey: { accountKey: { $in: accountKeys } }, deletedAt: undefined, transactionStatusKey: pendingStatus },
-      { fields: ['accountKey', 'settlementAmount', 'appuserSettlementAmount'] },
+      { fields: [...CHAIN_ACCOUNT_AMOUNT_FIELDS], populate: ['accountKey'] },
     );
     for (const pending of pendings) {
       const accountKey = pending.accountKey?.accountKey;
       if (!accountKey) continue;
       const current = sums.get(accountKey) ?? { appuserSettlement: 0, settlement: 0 };
-      current.settlement += pending.settlementAmount ?? 0;
+      current.settlement += chainAccountAmount(pending) ?? 0;
       current.appuserSettlement += pending.appuserSettlementAmount ?? 0;
       sums.set(accountKey, current);
     }
