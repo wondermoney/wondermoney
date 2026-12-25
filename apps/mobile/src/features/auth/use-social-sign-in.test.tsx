@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 
+import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import type { NativeIdentityProviders } from '@/lib/auth/native-identity'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -74,6 +75,29 @@ describe('useSocialSignIn', () => {
 
     expect(mockSignInWithIdToken).not.toHaveBeenCalled()
     expect(hook.result.current.failure).toBeNull()
+  })
+
+  it.each<[string, (fakes: ReturnType<typeof providers>) => void]>([
+    ['the person backs out', (fakes) => { fakes.google.requestIdentity.mockResolvedValue({ status: 'cancelled' }) }],
+    ['the provider gives nothing', (fakes) => { fakes.google.requestIdentity.mockResolvedValue({ status: 'unavailable' }) }],
+    ['the provider fails', (fakes) => { fakes.google.requestIdentity.mockRejectedValue(new Error('no')) }],
+    ['the account has a second factor', () => { mockSignInWithIdToken.mockResolvedValue({ status: 'mfa-pending' }) }],
+  ])('keeps no invite for a later sign-in when %s', async (_case, refuse) => {
+    const fakes = providers()
+    refuse(fakes)
+    const hook = await renderSocialSignIn(fakes)
+    // What the sign-up route does right before (app/sign-up.tsx).
+    setPendingInviteToken('invite-token')
+    await act(async () => { await hook.result.current.submit('google') })
+    expect(takePendingInviteToken()).toBeNull()
+  })
+
+  it('leaves the invite of an accepted sign-up to the activation that follows', async () => {
+    mockSignInWithIdToken.mockResolvedValue({ status: 'accepted' })
+    const hook = await renderSocialSignIn(providers())
+    setPendingInviteToken('invite-token')
+    await act(async () => { await hook.result.current.submit('google') })
+    expect(takePendingInviteToken()).toBe('invite-token')
   })
 
   it('surfaces a safe failure when the provider or the exchange fails', async () => {

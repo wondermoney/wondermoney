@@ -25,7 +25,7 @@ type InviteState =
 
 export default function SignUpRoute() {
   const { t } = useTranslation()
-  const { signUp, validateHouseholdInvite } = useProductRuntime()
+  const { activationError, signUp, validateHouseholdInvite } = useProductRuntime()
   const router = useRouter()
   // "Continue with email" on the intro's last step (#799): Apple and Google were the buttons
   // beside it, so they are not offered again under the form.
@@ -89,6 +89,7 @@ export default function SignUpRoute() {
     <SignUpScreen
       emailLocked={invite.status === 'valid'}
       greeting={greeting}
+      notice={activationError === 'provision-failed' ? t('auth.errors.provisionFailed') : undefined}
       initialEmail={invite.status === 'valid' ? invite.invite.email : undefined}
       onSubmit={async (email, password) => {
         const inviteToken = invite.status === 'valid' ? invite.token : undefined

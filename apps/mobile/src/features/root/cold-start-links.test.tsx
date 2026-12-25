@@ -32,6 +32,21 @@ jest.mock('@/features/onboarding/use-onboarding-goals', () => ({ useOnboardingGo
 jest.mock('@/lib/security/app-lock-preference', () => ({ getAppLockPreference: jest.fn(), setAppLockPreference: jest.fn() }))
 jest.mock('@/lib/security/local-authentication-adapter', () => ({ authenticateWithDeviceAsync: jest.fn(async () => true), checkLocalAuthCapability: jest.fn() }))
 
+// The keychain outlives the app's process, so these tests share one.
+const mockKeychain = new Map<string, string>()
+jest.mock('expo-secure-store', () => ({
+  getItem: (key: string) => mockKeychain.get(key) ?? null,
+  setItem: (key: string, value: string) => { mockKeychain.set(key, value) },
+}))
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  CryptoEncoding: { HEX: 'hex' },
+  digestStringAsync: async (_algorithm: string, value: string) => (
+    jest.requireActual<typeof import('node:crypto')>('node:crypto').createHash('sha256').update(value).digest('hex')
+  ),
+}))
+beforeEach(() => mockKeychain.clear())
+
 const person = { user: { id: 'person' }, accessToken: 'token' } as unknown as AuthSession
 
 /** A stored session that is read when the test says so, as the keychain and the server answer after the first render. */
@@ -84,7 +99,8 @@ function InviteScreen({ name, take }: { name: string; take: () => string | null 
 }
 let invitesRead: string[] = []
 
-const serverSwitch = { apiBaseUrl: 'https://api.example.test', usesDefaultServer: true, switchServer: jest.fn() }
+const FIRST_SERVER = 'https://api.example.test'
+const NEXT_SERVER = 'https://next.example.test'
 const appState = { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) }
 
 // Expo Router copies this module on first use, apart from the copy imported here, so both get one
@@ -126,7 +142,7 @@ function createPhone(startLink: string | null) {
 }
 
 /** Starts the app from a link the phone hands it, with the real providers and guards; only the screens are stand-ins. */
-async function startApp(link: string, options: { signedInBefore?: boolean; tappedUnheard?: string } = {}) {
+async function startApp(link: string, options: { signedInBefore?: boolean; tappedUnheard?: string; server?: string } = {}) {
   resetEarlyLinks()
   const phone = createPhone(link)
   const route = redirectSystemPath({ path: link, initial: true }) ?? '/'
@@ -137,6 +153,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     signOutLocal: jest.fn(async () => ({ error: null })),
     getSession: jest.fn(async () => ({ data: { session: person }, error: null })),
   }
+  let apiBaseUrl = options.server ?? FIRST_SERVER
   const rebuilds = new Set<() => void>()
   const Providers = ({ children }: { children: ReactNode }) => {
     const [server, setServer] = useState(0)
@@ -146,7 +163,7 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
       return () => { rebuilds.delete(rebuild) }
     }, [])
     return (
-      <ServerSwitchProvider value={serverSwitch}>
+      <ServerSwitchProvider value={{ apiBaseUrl, usesDefaultServer: true, switchServer: jest.fn() }}>
         <AppProviders key={server} createSessionLifecycle={createSessionLifecycle} locale="en">
           <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
             <AppLockProvider appState={appState}>{children}</AppLockProvider>
@@ -156,7 +173,8 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     )
   }
   const app = await renderRouter({
-    '+native-intent': { redirectSystemPath } as never,
+    // The start link is rewritten above; the router asks again for the address it is given here.
+    '+native-intent': { redirectSystemPath: (link: { path: string; initial: boolean }) => (link.initial ? link.path : redirectSystemPath(link)) } as never,
     _layout: () => <Providers><RootRouter /></Providers>,
     welcome: () => (options.signedInBefore ? <Redirect href={'/sign-in' as Href} /> : <Text>welcome screen</Text>),
     'sign-in': SignIn,
@@ -182,9 +200,18 @@ async function startApp(link: string, options: { signedInBefore?: boolean; tappe
     /** The root layout rebuilds every provider on a server switch, and the session is read again. */
     switchServer: () => act(async () => {
       lifecycle.emit({ status: 'loading' })
-      forgetServerLinks()
+      await forgetServerLinks(apiBaseUrl)
+      apiBaseUrl = NEXT_SERVER
       rebuilds.forEach((rebuild) => rebuild())
     }),
+    /** The system ends the app: only the keychain and the link that started it are left. */
+    end: async () => {
+      await app.unmount()
+      invitesRead = []
+      takePendingInviteToken()
+      takeJoinInviteToken()
+      takePendingRecoveryTokens()
+    },
     path: () => app.getPathnameWithParams(),
     sessionRead: (session: AuthSession | null) => act(async () => { lifecycle.emit({ status: 'ready', session }) }),
     sessionFailed: () => act(async () => { lifecycle.emit({ status: 'recoverable-error' }) }),
@@ -565,5 +592,127 @@ describe('a link already followed', () => {
 
     expect(invitesRead).toHaveLength(2)
     expect(await screen.findByText('sign-up screen')).toBeOnTheScreen()
+  })
+})
+
+describe('a link Android replays when the app is reopened from Recents', () => {
+  beforeEach(() => {
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
+    invitesRead = []
+    takePendingRecoveryTokens()
+  })
+
+  const links = [
+    ['an invite', INVITE, 'sign-up screen', () => invitesRead.pop() ?? null],
+    ['a password reset', RESET, 'reset-password screen', takePendingRecoveryTokens],
+  ] as const
+
+  it.each(links)('never reaches a server other than the one it was followed on: %s', async (_case, link, expected, takeToken) => {
+    const first = await startApp(link)
+    await first.sessionRead(null)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+    await first.switchServer()
+    await first.sessionRead(null)
+    await first.end()
+
+    const reopened = await startApp(link, { server: NEXT_SERVER })
+    await reopened.sessionRead(null)
+    await settle()
+
+    expect(takeToken()).toBeNull()
+    expect(screen.queryByText(expected)).not.toBeOnTheScreen()
+  })
+
+  it.each(links)('opens once it is tapped again: %s', async (_case, link, expected, takeToken) => {
+    const first = await startApp(link)
+    await first.sessionRead(null)
+    await first.switchServer()
+    await first.end()
+    const reopened = await startApp(link, { server: NEXT_SERVER })
+    await reopened.sessionRead(null)
+    await settle()
+
+    await reopened.tap(link)
+
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+    expect(takeToken()).not.toBeNull()
+    await reopened.end()
+    // The tap is what counts from here on.
+    const again = await startApp(link, { server: NEXT_SERVER })
+    await again.sessionRead(null)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+  })
+
+  it.each(links)('still opens on the server it was followed on: %s', async (_case, link, expected) => {
+    const first = await startApp(link)
+    await first.sessionRead(null)
+    await first.end()
+    const reopened = await startApp(link)
+    await reopened.sessionRead(null)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+  })
+
+  it.each(links)('never reaches the next server when the first could not be reached at all: %s', async (_case, link, expected, takeToken) => {
+    const first = await startApp(link)
+    await first.sessionFailed()
+    await first.switchServer()
+    await first.end()
+    const reopened = await startApp(link, { server: NEXT_SERVER })
+    await reopened.sessionRead(null)
+    await settle()
+    expect(takeToken()).toBeNull()
+    expect(screen.queryByText(expected)).not.toBeOnTheScreen()
+  })
+
+  it('never reaches the next server either when another link was tapped last', async () => {
+    const first = await startApp(INVITE)
+    await first.sessionFailed()
+    await first.tap('wondermoney://goals')
+    await first.switchServer()
+    await first.end()
+    const reopened = await startApp(INVITE, { server: NEXT_SERVER })
+    await reopened.sessionRead(null)
+    await settle()
+    expect(invitesRead).toEqual([])
+  })
+
+  it('opens when it is tapped again while the app is still loading', async () => {
+    const first = await startApp(INVITE)
+    await first.sessionRead(null)
+    await first.switchServer()
+    await first.end()
+    const reopened = await startApp(INVITE, { server: NEXT_SERVER })
+    await reopened.tap(INVITE)
+    await reopened.sessionRead(null)
+    expect(await screen.findByText('sign-up screen')).toBeOnTheScreen()
+  })
+})
+
+describe('the end of a single sign-on', () => {
+  const COMPLETE = 'wondermoney:///auth/complete?cookie=session-secret'
+
+  beforeEach(() => {
+    jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
+    jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
+  })
+
+  it('goes to the auth session alone and leaves Home after signing in', async () => {
+    const app = await startApp('wondermoney://', { signedInBefore: true })
+    await app.sessionRead(null)
+    expect(await screen.findByText('sign-in screen')).toBeOnTheScreen()
+    await app.tap(COMPLETE)
+    expect(app.path()).toBe('/sign-in')
+    await app.sessionRead(person)
+    await settle()
+    expect(screen.queryByText('Page not found')).not.toBeOnTheScreen()
+    expect(screen.getByText('home screen')).toBeOnTheScreen()
+  })
+
+  it.each([[null, 'sign-in screen'], [person, 'home screen']])('is no page when it starts the app', async (session, expected) => {
+    const app = await startApp(COMPLETE, { signedInBefore: true })
+    await app.sessionRead(session)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+    expect(app.path()).not.toContain('cookie')
   })
 })

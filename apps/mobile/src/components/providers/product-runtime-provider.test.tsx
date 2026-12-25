@@ -683,6 +683,95 @@ describe('ProductRuntimeProvider integration', () => {
     queryClient.clear()
   })
 
+  describe('an account check answered after the deadline', () => {
+    const start = async () => {
+      const answers: ReturnType<typeof deferred<'provisioned' | 'failed' | 'unavailable'>>[] = []
+      ;(provisionAppUser as jest.Mock).mockReset().mockImplementation(() => {
+        const answer = deferred<'provisioned' | 'failed' | 'unavailable'>()
+        answers.push(answer)
+        return answer.promise
+      })
+      const auth = createAuth()
+      let latest!: ProductRuntimeContextValue
+      const queryClient = new QueryClient()
+      const tree = (value: ReturnType<typeof session> | null) => (
+        <QueryClientProvider client={queryClient}>
+          <AppSessionProvider session={value}>
+            <ProductRuntimeProvider auth={auth as never} transport={{ request: jest.fn() } as never}>
+              <Probe capture={(captured) => { latest = captured }} />
+            </ProductRuntimeProvider>
+          </AppSessionProvider>
+        </QueryClientProvider>
+      )
+      return { answers, auth, tree, view: await render(tree(session('a'))), current: () => latest }
+    }
+    const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('opens the app when the answer is good', async () => {
+      const app = await start()
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      expect(app.current().routeState.status).toBe('unreachable')
+      await pass(5_000)
+      await act(async () => { app.answers[0].resolve('provisioned') })
+      expect(app.current().routeState.status).toBe('authenticated')
+      expect(app.current().runtime?.principalId).toBe('a')
+    })
+
+    it('opens the app after a sign-in too, and takes its notice away', async () => {
+      const app = await start()
+      await app.view.rerender(app.tree(null))
+      await app.view.rerender(app.tree(session('b')))
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      expect(app.current().activationError).toBe('provision-failed')
+      await act(async () => { app.answers[1].resolve('provisioned') })
+      expect(app.current().routeState.status).toBe('authenticated')
+      expect(app.current().activationError).toBeNull()
+    })
+
+    it.each(['unavailable', 'failed'] as const)('changes nothing when the answer is %s', async (answer) => {
+      const app = await start()
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      await act(async () => { app.answers[0].resolve(answer) })
+      expect(app.current().routeState.status).toBe('unreachable')
+      expect(app.auth.signOutLocal).not.toHaveBeenCalled()
+    })
+
+    it.each<[string, (app: Awaited<ReturnType<typeof start>>) => Promise<unknown>, string]>([
+      ['a newer attempt', async (app) => app.current().retryActivation(), 'activating'],
+      ['a sign-out', async (app) => app.current().signOut(), 'signed-out'],
+      ['the session ending', async (app) => app.view.rerender(app.tree(null)), 'signed-out'],
+    ])('is ignored after %s', async (_case, happen, status) => {
+      const app = await start()
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      await act(async () => { await happen(app) })
+      await act(async () => { app.answers[0].resolve('provisioned') })
+      expect(app.current().routeState.status).toBe(status)
+      expect(app.current().runtime).toBeNull()
+    })
+
+    it('is ignored once someone starts to sign in', async () => {
+      const app = await start()
+      await app.view.rerender(app.tree(null))
+      await app.view.rerender(app.tree(session('b')))
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      app.auth.signInWithPassword.mockReturnValue(new Promise(() => undefined))
+      await act(async () => { void app.current().signInWithPassword('person@example.test', 'pw12345678') })
+      await act(async () => { app.answers[1].resolve('provisioned') })
+      expect(app.current().routeState.status).toBe('signed-out')
+    })
+
+    it('is ignored after a server change, which rebuilds the runtime', async () => {
+      const app = await start()
+      await pass(SERVER_ANSWER_DEADLINE_MS)
+      const before = app.current()
+      await app.view.unmount()
+      await act(async () => { app.answers[0].resolve('provisioned') })
+      expect(app.current()).toBe(before)
+    })
+  })
+
   it('does not clobber a newer activation when a failed activation finishes signOutLocal late', async () => {
     const signOutGate = deferred<{ error: null }>()
     ;(provisionAppUser as jest.Mock)

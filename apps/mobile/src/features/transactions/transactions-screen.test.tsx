@@ -1093,6 +1093,16 @@ describe('TransactionsScreen', () => {
       expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'portfolio', key: 3 } })
     })
 
+    it('closes the picker when a destination is refused, and says why on the row it covered', async () => {
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: jest.fn().mockResolvedValue('demo'), transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      expect(view.getByTestId('transfer-destination-sheet')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('radio', { name: 'ETFs' }))
+      expect(await view.findByText(/Demo profiles are read-only/)).toBeOnTheScreen()
+      expect(view.queryByTestId('transfer-destination-sheet')).not.toBeOnTheScreen()
+    })
+
     it('marks money coming in as a transfer straight away, and undoes a transfer back to its direction', async () => {
       const setTransfer = jest.fn().mockResolvedValue('success')
       const incomingTransfer = { ...transactionFixture, transactionTypeKey: { name: 'TRANSFER_IN' } }

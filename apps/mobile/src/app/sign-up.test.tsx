@@ -18,6 +18,7 @@ let capturedInvalidProps: Record<string, unknown> | null = null
 let capturedSocialProps: Record<string, unknown> | null = null
 let capturedSsoProps: Record<string, unknown> | null = null
 
+const mockActivation: { error: 'provision-failed' | null } = { error: null }
 const mockSearchParams: { via?: string } = {}
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
@@ -26,7 +27,7 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ signUp: mockSignUp, validateHouseholdInvite: mockValidateHouseholdInvite }),
+  useProductRuntime: () => ({ activationError: mockActivation.error, signUp: mockSignUp, validateHouseholdInvite: mockValidateHouseholdInvite }),
 }))
 
 jest.mock('@/features/auth/sign-up-screen', () => ({
@@ -83,6 +84,7 @@ async function renderRoute() {
 describe('SignUpRoute', () => {
   beforeEach(() => {
     delete mockSearchParams.via
+    mockActivation.error = null
     mockReplace.mockClear()
     mockSignUp.mockReset()
     mockValidateHouseholdInvite.mockReset()
@@ -129,6 +131,14 @@ describe('SignUpRoute', () => {
 
     expect(capturedSetupProps).toEqual({ server: { host: 'money.example.com', name: 'Casa' } })
     expect(capturedSignUpProps).toBeNull()
+  })
+
+  it('says when the account check after a sign-up failed, as sign-in does', async () => {
+    await renderRoute()
+    expect(capturedSignUpProps?.notice).toBeUndefined()
+    mockActivation.error = 'provision-failed'
+    await renderRoute()
+    expect(capturedSignUpProps?.notice).toBe("We couldn't finish setting up your account. Try again")
   })
 
   it('renders a normal, unlocked sign-up form when there is no pending invite', async () => {

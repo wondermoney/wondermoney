@@ -10,7 +10,9 @@ import type { HttpRequest } from '@/lib/api/client'
 import type { AuthSession, SignUpOutcome } from '@/lib/auth/app-auth'
 import { setPendingInviteToken, takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { setJoinInviteToken, takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
+import { bindTokenToServer } from '@/lib/auth/link-server'
 import type { LiveAppDependencies } from '@/lib/runtime/live-app-dependencies'
+import { readSavedServerUrl, saveServerUrl } from '@/lib/server/server-connection'
 
 /*
  * Two servers, the real root runtime and providers. What each server is sent is recorded, so
@@ -37,6 +39,7 @@ jest.mock('@/lib/server/server-connection', () => {
     saveServerUrl: async (url: string | null) => { saved = url },
   }
 })
+jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => true) }))
 jest.mock('@/lib/auth/session-namespace', () => ({
   ...jest.requireActual('@/lib/auth/session-namespace'),
   clearBetterAuthSession: jest.fn(async () => undefined),
@@ -119,6 +122,7 @@ describe('an invite token and a server switch', () => {
     takePendingInviteToken()
     takeJoinInviteToken()
     jest.restoreAllMocks()
+    void saveServerUrl(null)
   })
 
   it.each<SignUpOutcome['status']>(['unavailable', 'email-taken', 'accepted'])(
@@ -163,6 +167,35 @@ describe('an invite token and a server switch', () => {
     await act(async () => { await submit() })
     await act(async () => { first.signedIn({ user: { id: 'someone-else' }, accessToken: 'bearer' } as unknown as AuthSession) })
     expect(sent(first.requests)).not.toContain(TOKEN)
+  })
+
+  it('is not kept after a refused Apple or Google sign-up on an account with a second factor', async () => {
+    const { first } = await startOnFirst({ status: 'unavailable' })
+    Object.assign(first.dependencies.auth, { signInWithIdToken: async () => ({ status: 'mfa-pending' }) as never })
+    setPendingInviteToken(TOKEN)
+    await act(async () => { await seen.runtime.signInWithIdToken('google', 'id-token', 'nonce') })
+    await act(async () => { first.signedIn({ user: { id: 'someone-else' }, accessToken: 'bearer' } as unknown as AuthSession) })
+    expect(sent(first.requests)).not.toContain(TOKEN)
+  })
+
+  it('is not kept when someone leaves the second factor of a single sign-on', async () => {
+    const { first } = await startOnFirst({ status: 'unavailable' })
+    Object.assign(first.dependencies.auth, { signInWithBrowser: async () => ({ status: 'mfa-pending' }) as never })
+    setPendingInviteToken(TOKEN)
+    await act(async () => { await seen.runtime.signInWithSso() })
+    await act(async () => { seen.runtime.blockAccess('mfa-required') })
+    expect(seen.runtime.routeState.status).toBe('mfa-required')
+    await act(async () => { await seen.runtime.signOut() })
+    expect(takePendingInviteToken()).toBeNull()
+  })
+
+  it('has its server on record before the next address is saved, for an app that ends in between', async () => {
+    await startOnFirst({ status: 'accepted' })
+    jest.spyOn(Linking, 'getLinkingURL').mockReturnValue(`wondermoney://join?token=${TOKEN}`)
+    const order: string[] = []
+    jest.mocked(bindTokenToServer).mockImplementation(async (_token, server) => { order.push(`${server} on ${readSavedServerUrl()}`); return true })
+    await act(async () => { await seen.server.switchServer(SECOND) })
+    expect(order[0]).toBe(`${FIRST} on null`)
   })
 
   it('goes with an accepted sign-up to its own server', async () => {

@@ -107,7 +107,12 @@ describe('session lifecycle', () => {
     expect(error).not.toHaveBeenCalled()
   })
 
-  it('ends a bootstrap the server never answers as recoverable, and ignores a late answer', async () => {
+  it.each<[string, unknown, unknown, boolean]>([
+    ['takes a late session', { data: { session: { opaqueId: 'late' } }, error: null }, { status: 'ready', session: { opaqueId: 'late' } }, false],
+    ['takes a late answer that nobody is signed in', { data: { session: null }, error: null }, { status: 'ready', session: null }, false],
+    ['ignores a late error', { data: { session: null }, error: new Error('down') }, { status: 'recoverable-error' }, false],
+    ['ignores a late session after a retry replaced it', { data: { session: { opaqueId: 'late' } }, error: null }, { status: 'disposed' }, true],
+  ])('ends a bootstrap the server does not answer in time as recoverable, and %s', async (_case, late, expected, replaced) => {
     jest.useFakeTimers()
     try {
       const harness = createHarness()
@@ -121,9 +126,17 @@ describe('session lifecycle', () => {
       await jest.advanceTimersByTimeAsync(1)
       expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
 
-      answer({ data: { session: null }, error: null } as never)
+      if (replaced) await lifecycle.dispose()
+      answer(late as never)
       await jest.advanceTimersByTimeAsync(0)
-      expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
+      expect(lifecycle.state).toEqual(expected)
+
+      // Still following the phone after it, and only then.
+      harness.appStateListeners[0]?.('active')
+      await lifecycle.whenIdle()
+      expect(harness.auth.startAutoRefresh).toHaveBeenCalledTimes(replaced ? 0 : 1)
+      await lifecycle.dispose()
+      expect(harness.unsubscribe).toHaveBeenCalledTimes(1)
     } finally {
       jest.useRealTimers()
     }

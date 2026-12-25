@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import type { NativeIdentityProviderId, NativeIdentityProviders } from '@/lib/auth/native-identity'
 import { nativeIdentityProviders } from '@/lib/auth/native-identity-providers'
 
@@ -45,6 +46,7 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
     if (pending) return
     setPending(provider)
     setFailure(null)
+    let accepted = false
     try {
       const identity = await providers[provider].requestIdentity()
       if (identity.status === 'cancelled') return
@@ -61,9 +63,12 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
         setFailure('unavailable')
         return
       }
+      accepted = true
     } catch {
       setFailure('unavailable')
     } finally {
+      // The sign-up route saved its invite for this sign-in; it must not wait for a later one.
+      if (!accepted) takePendingInviteToken()
       setPending(null)
     }
   }

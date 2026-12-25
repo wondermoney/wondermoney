@@ -1,4 +1,4 @@
-import { withDeadline } from '@/lib/async/with-deadline'
+import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 
 export type AuthSessionPort<Session> = {
   getSession: () => Promise<{
@@ -116,14 +116,25 @@ export function createSessionLifecycle<Session>({
       appStateSubscription = appState.addEventListener('change', handleAppState)
       await scheduleRefresh(appState.currentState)
 
-      const result = await withDeadline(auth.getSession())
-      if (disposed || authVersion !== bootstrapVersion) return
-
-      setState(
-        result.error
-          ? { status: 'recoverable-error' }
-          : { status: 'ready', session: result.data.session },
-      )
+      const reading = auth.getSession()
+      const accept = (result: Awaited<typeof reading>) => {
+        if (disposed || authVersion !== bootstrapVersion) return
+        setState(
+          result.error
+            ? { status: 'recoverable-error' }
+            : { status: 'ready', session: result.data.session },
+        )
+      }
+      try {
+        accept(await withDeadline(reading))
+      } catch (error: unknown) {
+        if (!(error instanceof DeadlineExceededError)) throw error
+        if (disposed || authVersion !== bootstrapVersion) return
+        // The retry is offered now, and a slow server's answer still counts until it is used:
+        // a retry disposes of this lifecycle.
+        setState({ status: 'recoverable-error' })
+        void reading.then(accept).catch(() => undefined)
+      }
     } catch {
       if (disposed || authVersion !== bootstrapVersion) return
       cleanSubscriptions()

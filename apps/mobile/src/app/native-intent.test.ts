@@ -21,7 +21,7 @@ describe('redirectSystemPath', () => {
 
   it('passes every other link through unchanged', () => {
     for (const initial of [true, false]) {
-      expect(redirectSystemPath({ path: 'wondermoney://reset-password?token=abc', initial })).toBe('wondermoney://reset-password?token=abc')
+      expect(redirectSystemPath({ path: 'wondermoney://goals', initial })).toBe('wondermoney://goals')
       expect(redirectSystemPath({ path: 'wondermoney://more/banking', initial })).toBe('wondermoney://more/banking')
     }
   })
@@ -34,8 +34,11 @@ describe('redirectSystemPath', () => {
     expect(redirectSystemPath({ path: link, initial: false })).toBe(expected)
   })
 
-  it('leaves a household invite to the hook that reads it, on a page that exists', () => {
-    const link = 'wondermoney://join?token=invite-token'
+  it.each([
+    ['a household invite', 'wondermoney://join?token=invite-token'],
+    ['a password reset', 'wondermoney://reset-password?token=abc'],
+    ['a password reset that ran out', 'wondermoney://reset-password?error=INVALID_TOKEN'],
+  ])('leaves %s to the hook that reads it, on a page that exists', (_case, link) => {
     expect(redirectSystemPath({ path: link, initial: true })).toBe('/sign-in')
     expect(redirectSystemPath({ path: link, initial: false })).toBeNull()
   })
@@ -50,6 +53,16 @@ describe('redirectSystemPath', () => {
     setNavigatorMounted(false)
     expect(redirectSystemPath({ path, initial: false })).toBeNull()
     expect(takeEarlyLink()).toBe(kept)
+  })
+
+  // Expo builds the address with three slashes; the server may send either back.
+  it.each(['wondermoney:///auth/complete', 'wondermoney://auth/complete'])('keeps the end of a single sign-on, which carries the session, out of the router: %s', (address) => {
+    const link = `${address}?cookie=session-secret`
+    expect(redirectSystemPath({ path: link, initial: false })).toBeNull()
+    expect(redirectSystemPath({ path: link, initial: true })).toBe('/sign-in')
+    setNavigatorMounted(false)
+    expect(redirectSystemPath({ path: link, initial: false })).toBeNull()
+    expect(takeEarlyLink()).toBeNull()
   })
 
   it('still lands on sign-in for a malformed pairing link', () => {

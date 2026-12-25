@@ -7,6 +7,7 @@
 let navigatorMounted = false
 let pending: string | null = null
 let startLink: string | null = null
+let heardLink: string | null = null
 let startChecked = false
 
 export function setNavigatorMounted(mounted: boolean): void {
@@ -20,6 +21,22 @@ export function isNavigatorMounted(): boolean {
 /** The address Expo Router starts the app on. */
 export function setStartLink(link: string): void {
   startLink = link
+}
+
+export function getStartLink(): string | null {
+  return startLink
+}
+
+/**
+ * The last link the phone announced while the app ran, so one a person tapped. A link it only
+ * holds may be an old one: reopened from Recents, Android starts the app with its first link again.
+ */
+export function setHeardLink(link: string | null): void {
+  heardLink = link
+}
+
+export function wasHeard(link: string): boolean {
+  return link === heardLink
 }
 
 /**
@@ -38,6 +55,7 @@ export function resetEarlyLinks(): void {
   navigatorMounted = false
   pending = null
   startLink = null
+  heardLink = null
   startChecked = false
 }
 

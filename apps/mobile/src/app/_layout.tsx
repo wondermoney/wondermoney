@@ -15,7 +15,7 @@ import { ProductRuntimeProvider } from '@/components/providers/product-runtime-p
 import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
 import { SessionPreferencesProvider, useSessionPreferences } from '@/components/providers/session-preferences-provider'
 import { AppStatusBar } from '@/components/shell/app-status-bar'
-import { forgetServerLinks } from '@/features/auth/forget-server-links'
+import { forgetServerLinks, keepLinksWithServer } from '@/features/auth/forget-server-links'
 import { RootRouter } from '@/features/root/root-router'
 import { isValidApiBaseUrl } from '@/lib/api/fetch-transport'
 import { clearBetterAuthSession, sessionOriginToClear } from '@/lib/auth/session-namespace'
@@ -160,6 +160,8 @@ export function RootRuntime({
     const previous = currentDependencies.status === 'available'
       ? currentDependencies.dependencies.apiBaseUrl
       : null
+    // Before the new address is saved: the app may end at any moment, and start again on it.
+    if (previous !== null) await keepLinksWithServer(previous)
     await saveServerUrl(url)
     const next = createDependencies()
     const nextOrigin = next.status === 'available' ? next.dependencies.apiBaseUrl : null
@@ -173,7 +175,7 @@ export function RootRuntime({
       // runtime disagreeing. The stale jar stays unreachable from the new namespace.
       await clearBetterAuthSession(originToClear).catch(() => undefined)
       // Right before the providers rebuild, so nothing on the old server can set one again.
-      forgetServerLinks()
+      await forgetServerLinks(originToClear)
     }
     if (next.status !== 'available' || !next.dependencies.usesDefaultServer) {
       resetAnalytics()

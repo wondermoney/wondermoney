@@ -141,6 +141,16 @@ describe('SignUpScreen', () => {
     expect(view.getByText('Already have an account? Sign in')).toBeOnTheScreen()
   })
 
+  it('says above the form why the last sign-up did not go through', async () => {
+    const i18n = await initMobileI18n('en')
+    const view = await render(
+      <I18nextProvider i18n={i18n}>
+        <SignUpScreen notice="The last one failed" onSubmit={jest.fn()} />
+      </I18nextProvider>,
+    )
+    expect(view.getByText('The last one failed')).toBeOnTheScreen()
+  })
+
   it('pre-fills and locks the email field for a validated household invite', async () => {
     const i18n = await initMobileI18n('en')
     const view = await render(

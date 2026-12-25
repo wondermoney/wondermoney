@@ -11,7 +11,7 @@ export class DeadlineExceededError extends Error {
 /**
  * Settles as `work` does, or rejects with `DeadlineExceededError` after `ms`. Android sets no
  * limit of its own on a request, so without this a silent server is waited for forever. The work
- * itself is not cancelled: what it answers later is ignored.
+ * itself is not cancelled: a caller that keeps it can still take a late answer.
  */
 export function withDeadline<Value>(work: Promise<Value>, ms: number = SERVER_ANSWER_DEADLINE_MS): Promise<Value> {
   let timer: ReturnType<typeof setTimeout> | undefined
