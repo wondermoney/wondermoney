@@ -19,7 +19,6 @@ import type {
   BudgetAggregationResult,
   BudgetAllocationRow,
   BudgetRemainingResult,
-  MonthlyAggregationResult,
   MonthlyStoryAggregationResult,
   MonthlyStoryCategoryDelta,
   MonthlyStoryInsufficientResult,
@@ -114,33 +113,6 @@ export class TenantFinancialAggregationService {
         spent: money(floorMoney(totalSpent)),
         totalBudgeted: money(floorMoney(totalBudgeted)),
       },
-      period,
-      status: 'ok',
-      tenantKey: input.tenantKey,
-    };
-  }
-
-  /** Whole-month total spend + top category, the monthly analog of `aggregateWeeklyInsights`'s subject-week facts. */
-  async aggregateMonthlyInsights(input: TenantAggregationInput): Promise<AggregationSuppressedResult | MonthlyAggregationResult> {
-    const period = getLisbonBudgetPeriod(input.scheduledFor);
-    const diagnostics = createDiagnostics();
-    if (!(await this.repository.hasActiveMembership(input.appuserKey, input.tenantKey))) {
-      return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'inactive_membership', status: 'suppressed', tenantKey: input.tenantKey };
-    }
-
-    const rows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, period.monthRange, LISBON_TIME_ZONE);
-    const transactions = classifyTransactions(rows, input.tenantKey, diagnostics);
-    if (transactions.length === 0) {
-      return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_uniquely_categorized_transactions', status: 'suppressed', tenantKey: input.tenantKey };
-    }
-
-    const monthTotal = floorMoney(transactions.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0)));
-    const topCategory = topCategoryFor(transactions);
-
-    return {
-      appuserKey: input.appuserKey,
-      diagnostics,
-      facts: { monthTotal: money(monthTotal), topCategory },
       period,
       status: 'ok',
       tenantKey: input.tenantKey,
@@ -315,8 +287,7 @@ export class TenantFinancialAggregationService {
     const subject = weekOf(period.subjectWeek);
     const comparison = weekOf(period.comparisonWeek);
     const activeStatus = activeBudgetStatus(allocations.rows, spending);
-    const comparisonAvailable = comparison.total.gt(0);
-    const weeklyComponents = { activeBudgetStatus: activeStatus, categoryTotals: subject.categoryTotals, comparisonSpending: comparisonAvailable ? money(comparison.total) : null, subjectSpending: money(subject.total) };
+    const weeklyComponents = { activeBudgetStatus: activeStatus, categoryTotals: subject.categoryTotals, comparisonSpending: money(comparison.total), subjectSpending: money(subject.total) };
     if (subject.total.eq(0)) {
       return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_useful_sections', status: 'suppressed', tenantKey: input.tenantKey, weeklyComponents };
     }
@@ -327,10 +298,10 @@ export class TenantFinancialAggregationService {
       facts: {
         activeBudgetStatus: activeStatus,
         categoryTotals: subject.categoryTotals,
-        comparisonPercentage: comparisonAvailable
+        comparisonPercentage: comparison.total.gt(0)
           ? subject.total.minus(comparison.total).times(100).div(comparison.total).toFixed(2)
           : null,
-        comparisonWeekTotal: comparisonAvailable ? money(comparison.total) : null,
+        comparisonWeekTotal: comparison.total.gt(0) ? money(comparison.total) : null,
         isoWeek: period.isoWeek,
         isoWeekYear: period.isoWeekYear,
         subjectWeekTotal: money(subject.total),
@@ -436,10 +407,6 @@ function storyMonthTotals({ amounts, categorized }: ClassifiedTransactions) {
     income: moneyOut(amounts.map((amount) => amount.neg())),
     spending: moneyOut(amounts),
   };
-}
-
-function topCategoryFor(transactions: ReturnType<typeof classifyTransactions>) {
-  return categoryTotalsFor(transactions)[0]!;
 }
 
 /**

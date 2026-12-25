@@ -26,7 +26,7 @@ const weekly = (tenantKey: number, overrides: Partial<WeeklyAggregationResult['f
   status: 'ok',
   suppressedBudgets: [],
   tenantKey,
-  weeklyComponents: { activeBudgetStatus: overrides.activeBudgetStatus ?? 'within_plan', categoryTotals: overrides.categoryTotals ?? [{ amount: '10', categoryKey: tenantKey, displayName: `Category ${tenantKey}` }], comparisonSpending: overrides.comparisonWeekTotal === null ? null : (overrides.comparisonWeekTotal ?? '5'), subjectSpending: overrides.subjectWeekTotal ?? '10' },
+  weeklyComponents: { activeBudgetStatus: overrides.activeBudgetStatus ?? 'within_plan', categoryTotals: overrides.categoryTotals ?? [{ amount: '10', categoryKey: tenantKey, displayName: `Category ${tenantKey}` }], comparisonSpending: overrides.comparisonWeekTotal ?? '5', subjectSpending: overrides.subjectWeekTotal ?? '10' },
 });
 
 describe('financial email per-user fan-in', () => {
@@ -48,8 +48,9 @@ describe('financial email per-user fan-in', () => {
     expect(combined).toMatchObject({ facts: { activeBudgetStatus: 'over', comparisonWeekTotal: '10', subjectWeekTotal: '20', topCategory: { categoryKey: 4, displayName: 'Winner' } }, status: 'ok' });
   });
 
-  it('omits comparison unless every successful tenant is comparable and rejects period mismatch', () => {
-    expect(combineWeeklyResults([weekly(1), weekly(2, { comparisonWeekTotal: null })])).toMatchObject({ facts: { comparisonPercentage: null, comparisonWeekTotal: null }, status: 'ok' });
+  it('compares with what the households spent the week before, one with none included, and rejects period mismatch', () => {
+    expect(combineWeeklyResults([weekly(1), weekly(2, { comparisonWeekTotal: '0' })])).toMatchObject({ facts: { comparisonPercentage: '300.00', comparisonWeekTotal: '5' }, status: 'ok' });
+    expect(combineWeeklyResults([weekly(1, { comparisonWeekTotal: '0' }), weekly(2, { comparisonWeekTotal: '0' })])).toMatchObject({ facts: { comparisonPercentage: null, comparisonWeekTotal: null }, status: 'ok' });
     const mismatched = weekly(2);
     mismatched.period.isoWeek = 29;
     expect(combineWeeklyResults([weekly(1), mismatched])).toEqual({ reason: 'period_mismatch', status: 'suppressed' });

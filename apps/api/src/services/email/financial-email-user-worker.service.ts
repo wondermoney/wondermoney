@@ -236,8 +236,7 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
   const components = results.map((tenant) => tenant.weeklyComponents).filter((value) => value != null);
   if (components.length !== expectedMemberships) return { reason: 'no_facts', status: 'suppressed' } as const;
   const subjectTotal = components.reduce((sum, component) => sum.plus(component.subjectSpending), new Big(0));
-  const comparable = components.length === expectedMemberships && components.every((component) => component.comparisonSpending != null);
-  const comparisonTotal = comparable ? components.reduce((sum, component) => sum.plus(component.comparisonSpending ?? 0), new Big(0)) : null;
+  const comparisonTotal = components.reduce((sum, component) => sum.plus(component.comparisonSpending), new Big(0));
   const categories = new Map<number, { amount: Big; categoryKey: number; displayName: string }>();
   for (const component of components) for (const category of component.categoryTotals) {
     const current = categories.get(category.categoryKey);
@@ -248,8 +247,8 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
   const severity = components.some((component) => component.activeBudgetStatus === 'over') ? 'over' : components.some((component) => component.activeBudgetStatus === 'near') ? 'near' : components.some((component) => component.activeBudgetStatus === 'within_plan') ? 'within_plan' : null;
   const facts: WeeklyInsightFacts = {
     activeBudgetStatus: severity,
-    comparisonPercentage: comparisonTotal?.gt(0) ? subjectTotal.minus(comparisonTotal).times(100).div(comparisonTotal).toFixed(2) : null,
-    comparisonWeekTotal: comparisonTotal?.gt(0) ? comparisonTotal.toString() : null,
+    comparisonPercentage: comparisonTotal.gt(0) ? subjectTotal.minus(comparisonTotal).times(100).div(comparisonTotal).toFixed(2) : null,
+    comparisonWeekTotal: comparisonTotal.gt(0) ? comparisonTotal.toString() : null,
     isoWeek: firstPeriod.isoWeek,
     isoWeekYear: firstPeriod.isoWeekYear,
     subjectWeekTotal: subjectTotal.toString(),

@@ -20,7 +20,7 @@ export interface AggregationSuppressedResult {
   diagnostics: AggregationDiagnostics;
   facts: [];
   period: LisbonBudgetPeriod | LisbonWeeklyPeriod;
-  reason: 'inactive_membership' | 'no_uniquely_categorized_transactions' | 'no_useful_sections';
+  reason: 'inactive_membership' | 'no_useful_sections';
   status: 'suppressed';
   tenantKey: number;
   weeklyComponents?: WeeklySpendingComponents;
@@ -113,20 +113,6 @@ export interface BudgetThresholdFact {
 }
 
 export type BudgetThresholdState = 'at_limit' | 'near' | 'over';
-
-export interface MonthlyAggregationResult {
-  appuserKey: number;
-  diagnostics: AggregationDiagnostics;
-  facts: MonthlyInsightFacts;
-  period: LisbonBudgetPeriod;
-  status: 'ok';
-  tenantKey: number;
-}
-
-export interface MonthlyInsightFacts {
-  monthTotal: string;
-  topCategory: WeeklyTopCategory;
-}
 
 export interface MonthlyStoryAggregationResult {
   appuserKey: number;
@@ -277,8 +263,7 @@ export interface WeeklyInsightFacts {
 export interface WeeklySpendingComponents {
   activeBudgetStatus: 'near' | 'over' | 'within_plan' | null;
   categoryTotals: WeeklyTopCategory[];
-  /** Null when nothing was spent in the week before. */
-  comparisonSpending: null | string;
+  comparisonSpending: string;
   subjectSpending: string;
 }
 

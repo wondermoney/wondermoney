@@ -227,7 +227,7 @@ function severityRank(severity: InsightSeverity): number {
 
 /**
  * Net spend per top-level (parent) category. A refund nets against the category it lands in, and a
- * category never goes below zero, the same rule `classifyTransactions` and the monthly email use.
+ * category never goes below zero.
  */
 function totalsByTopLevelCategory(transactions: readonly CategorizedTransaction[]): Map<number, CategoryTotal> {
   return totalsBy(transactions, (transaction) => ({

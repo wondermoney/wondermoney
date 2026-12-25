@@ -134,6 +134,8 @@ for (const language of ["en", "pt", "es", "it"] as const) {
     const uncategorized = await renderWeeklyInsights({ ...weeklyProps, language, budgetSummary, topCategoryDisplay: undefined, formattedTopCategoryAmount: undefined });
     assert.notEqual(uncategorized.preheader, named.preheader);
     assert.doesNotMatch(uncategorized.preheader, /categor/i);
+    // With no category and no budget to show, the body mentions neither; the footer never does.
+    if (!budgetSummary) assert.doesNotMatch(uncategorized.text, /categor|budget|orçament|presupuest/i);
     assert.ok(uncategorized.html.includes(uncategorized.preheader));
     assert.ok(uncategorized.text.includes(weeklyProps.formattedTotalSpending));
     assert.ok(named.text.includes("€9,87"));
