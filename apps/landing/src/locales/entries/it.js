@@ -9923,25 +9923,21 @@ self.__WM_TRANSLATIONS__.it = {
     },
     "credits": {
       "title": "Prestiti",
-      "totalDebt": "Totale residuo",
-      "monthlyPayment": "Rata mensile",
-      "netWorth": "Impatto sul patrimonio",
-      "apr": "TAEG",
-      "count": "Prestiti attivi",
-      "loan": "Prestito",
-      "principal": "Residuo",
+      "outstandingDebt": "Debito residuo",
+      "monthlyRepayments": "Rate mensili",
+      "interestAndFees": "Interessi e commissioni di questo mese",
+      "repaid": "{{percent}} rimborsato",
+      "repaidOf": "{{repaid}} di {{borrowed}}",
+      "nextPayment": "Prossima rata",
       "loan1": "Mutuo",
       "loan2": "Prestito auto",
       "loan3": "Prestito studentesco",
       "loan4": "Ristrutturazione casa",
-      "statusActive": "Attivo",
-      "statusPaidOff": "Estinto",
-      "statusClosed": "Chiuso",
       "type": {
         "mortgage": "Mutuo",
-        "auto": "Prestito auto",
-        "student": "Prestito studentesco",
-        "personal": "Prestito personale"
+        "auto": "Auto",
+        "student": "Studio",
+        "personal": "Personale"
       }
     },
     "netWorth": {

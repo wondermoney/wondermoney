@@ -9921,25 +9921,21 @@
     },
     "credits": {
       "title": "Préstamos",
-      "totalDebt": "Total pendiente",
-      "monthlyPayment": "Cuota mensual",
-      "netWorth": "Impacto en patrimonio",
-      "apr": "TAE",
-      "count": "Préstamos activos",
-      "loan": "Préstamo",
-      "principal": "Pendiente",
+      "outstandingDebt": "Deuda pendiente",
+      "monthlyRepayments": "Pagos mensuales",
+      "interestAndFees": "Intereses y comisiones este mes",
+      "repaid": "{{percent}} pagado",
+      "repaidOf": "{{repaid}} de {{borrowed}}",
+      "nextPayment": "Próximo pago",
       "loan1": "Hipoteca",
       "loan2": "Crédito coche",
       "loan3": "Crédito estudios",
       "loan4": "Reforma del hogar",
-      "statusActive": "Activo",
-      "statusPaidOff": "Pagado",
-      "statusClosed": "Cerrado",
       "type": {
         "mortgage": "Hipoteca",
-        "auto": "Crédito coche",
-        "student": "Crédito estudios",
-        "personal": "Préstamo personal"
+        "auto": "Automóvil",
+        "student": "Estudiantil",
+        "personal": "Personal"
       }
     },
     "netWorth": {

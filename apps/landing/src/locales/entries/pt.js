@@ -9925,25 +9925,21 @@ self.__WM_TRANSLATIONS__.pt = {
     },
     "credits": {
       "title": "Empréstimos",
-      "totalDebt": "Total em dívida",
-      "monthlyPayment": "Prestação mensal",
-      "netWorth": "Impacto no património",
-      "apr": "TAEG",
-      "count": "Empréstimos ativos",
-      "loan": "Empréstimo",
-      "principal": "Em dívida",
+      "outstandingDebt": "Dívida em aberto",
+      "monthlyRepayments": "Pagamentos mensais",
+      "interestAndFees": "Juros e taxas este mês",
+      "repaid": "{{percent}} pago",
+      "repaidOf": "{{repaid}} de {{borrowed}}",
+      "nextPayment": "Próximo pagamento",
       "loan1": "Hipoteca",
       "loan2": "Crédito auto",
       "loan3": "Crédito estudantil",
       "loan4": "Renovação da casa",
-      "statusActive": "Ativo",
-      "statusPaidOff": "Quitado",
-      "statusClosed": "Fechado",
       "type": {
-        "mortgage": "Hipoteca",
-        "auto": "Crédito auto",
-        "student": "Crédito estudantil",
-        "personal": "Empréstimo pessoal"
+        "mortgage": "Crédito habitação",
+        "auto": "Automóvel",
+        "student": "Estudantil",
+        "personal": "Pessoal"
       }
     },
     "netWorth": {
