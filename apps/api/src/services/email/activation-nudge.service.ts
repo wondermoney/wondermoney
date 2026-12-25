@@ -18,16 +18,24 @@ import logger from '@utils/logger';
 /** The nudge's `sent_email` key: one row per account, so it goes once. */
 export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 /** An account is nudged once it is this old... */
-export const ACTIVATION_NUDGE_AFTER_MS = 2 * DAY_MS;
+export const ACTIVATION_NUDGE_AFTER_MS = HOUR_MS;
 /**
- * ...and only until it is this old. The day of margin lets the next run catch a day whose run
- * failed. It is also what keeps the nudge to one per account ever: the retention purge deletes the
- * `sent_email` row 30 days after the send, long after the account has left this window.
+ * ...and this long after the person last generated or activated a bank key, or an account was last
+ * added to the household: connecting a bank often takes about an hour, and a reminder should not
+ * land in the middle of it.
+ */
+export const ACTIVATION_NUDGE_QUIET_MS = HOUR_MS;
+/**
+ * ...and only until it is this old. The days of margin let a later run catch up after an outage of
+ * the worker or the email provider. It is also what keeps the nudge to one per account ever: the
+ * retention purge deletes the `sent_email` row 30 days after the send, long after the account has
+ * left this window.
  */
 export const ACTIVATION_NUDGE_UNTIL_MS = 4 * DAY_MS;
-/** At most this many a run; a day's sign-ups are far fewer. Any left over go the next day, inside the window. */
+/** At most this many a run; a run's sign-ups are far fewer. Any left over go in the next run, inside the window. */
 export const ACTIVATION_NUDGE_BATCH_SIZE = 300;
 /** The pause between two sends, which keeps a run inside the email provider's rate limit (Resend's is 2 a second). */
 const SEND_SPACING_MS = 600;
@@ -110,7 +118,7 @@ export interface ActivationNudgeRun {
  *
  * - `first_account`: the three ways to add a first account.
  * - `bank_key_waiting`: the person generated an Enable Banking key and has not activated it; the
- *   email opens the web setup at its activate step and says when the key lapses.
+ *   email opens the web setup where they left off and says when the key lapses.
  * - `first_transactions`: the household has accounts, all added by hand and none with a
  *   transaction; the email opens `accountKey`'s page to add a transaction or import a statement.
  */
@@ -134,9 +142,9 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
 }
 
 /**
- * The accounts due their activation nudge at `now`: created between two and four days earlier,
- * active and not deleted, with a verified email address, not the demo account, not opted out of
- * tips to get started (nor of every optional email), never nudged before, and a member who can add
+ * The accounts due their activation nudge at `now`: created between an hour and four days
+ * earlier, with no setup step in the last hour ({@link ACTIVATION_NUDGE_QUIET_MS}), active and
+ * not deleted, with a verified email address, not the demo account, not opted out of tips to get started (nor of every optional email), never nudged before, and a member who can add
  * an account (not a household viewer) of a household that has not started yet: one with no
  * account, or whose accounts were all added by hand and hold no transaction.
  *
@@ -155,6 +163,7 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * decide whether they are nudged, never another household's accounts.
  */
 export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
+  const quietSince = new Date(now.getTime() - ACTIVATION_NUDGE_QUIET_MS);
   return em.getConnection().execute<ActivationNudgeRecipient[]>(
     `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
             "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt",
@@ -185,6 +194,12 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
         and coalesce("p"."growth_emails_enabled", true)
         and "home"."tenant_key" is not null
         and not exists (
+          select 1 from "enable_banking_credential" "k"
+           where "k"."appuser_key" = "a"."appuser_key" and "k"."updated_at" > ? and "k"."updated_at" <= ?)
+        and not exists (
+          select 1 from "account" "acc"
+           where "acc"."tenant_key" = "home"."tenant_key" and "acc"."deleted_at" is null and "acc"."created_at" > ? and "acc"."created_at" <= ?)
+        and not exists (
           select 1 from "appuser_tenant" "m"
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
            where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null
@@ -202,7 +217,8 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
       limit ?`,
     [
       EnableBankingCredentialStatus.PENDING, new Date(now.getTime() - PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), EnableBankingCredentialStatus.ACTIVE,
-      new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+      new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO,
+      quietSince, now, quietSince, now, ACTIVATION_NUDGE_EMAIL_TYPE, limit,
     ],
   );
 }
@@ -211,7 +227,7 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
  * Renders and sends one activation nudge, in the variant chosen for the account. The first-account
  * email's three steps and its button open the web app's home in the account's locale, where
  * `?start=` opens that way of adding the first account; the waiting-key email's button opens the
- * home with `?bankKeyStep=activate`, which opens the Enable Banking setup at its activate step; the
+ * home with `?bankKeyStep=resume`, which opens the Enable Banking setup where they left off; the
  * first-transactions email opens the empty account's page, where `?start=add` or `?start=import`
  * opens that way of adding its transactions (the import only when the server imports files). A
  * notification (tips to get started): it carries that category's unsubscribe, in the footer and
@@ -261,7 +277,7 @@ function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: S
   const { variant } = input;
   switch (variant.kind) {
     case 'bank_key_waiting':
-      return renderBankKeyWaitingNudgeEmail({ ...shared, ctaUrl: `${home}?bankKeyStep=activate`, keyExpiresAt: variant.keyExpiresAt });
+      return renderBankKeyWaitingNudgeEmail({ ...shared, ctaUrl: `${home}?bankKeyStep=resume`, keyExpiresAt: variant.keyExpiresAt });
     case 'first_account':
       return renderActivationNudgeEmail({
         ...shared,

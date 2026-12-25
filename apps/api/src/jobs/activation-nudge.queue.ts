@@ -1,11 +1,9 @@
-import { FINANCIAL_EMAIL_TIME_ZONE } from '@app/jobs/financial-emails.queue';
 import type { PgBossLike } from '@service/queue/pgboss-client';
 
-/** The daily pass that emails the activation nudge to the accounts due one. */
+/** The pass that emails the activation nudge to the accounts due one. */
 export const ACTIVATION_NUDGE_QUEUE = 'activation-nudge.sweep';
-/** 10:00 in Lisbon: morning across Europe, where most people are. */
-export const ACTIVATION_NUDGE_CRON = '0 10 * * *';
-export const ACTIVATION_NUDGE_TIME_ZONE = FINANCIAL_EMAIL_TIME_ZONE;
+/** Every 15 minutes, so the email arrives while the sign-up is still fresh, at the hour the person was active. */
+export const ACTIVATION_NUDGE_CRON = '*/15 * * * *';
 
 export const ensureActivationNudgeQueue = (boss: Pick<PgBossLike, 'createQueue'>) =>
   // A run claims each account before sending, so a retry sends nothing twice; it fails only when a
@@ -16,7 +14,6 @@ export const scheduleActivationNudgeJob = (boss: Pick<PgBossLike, 'schedule'>) =
   boss.schedule(ACTIVATION_NUDGE_QUEUE, ACTIVATION_NUDGE_CRON, {}, {
     key: ACTIVATION_NUDGE_QUEUE,
     singletonKey: ACTIVATION_NUDGE_QUEUE,
-    tz: ACTIVATION_NUDGE_TIME_ZONE,
   });
 
 /** No email provider configured: a schedule an earlier deploy registered is removed. */

@@ -402,13 +402,13 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   const lapseDays = { en: "22 December 2026", pt: "22 de dezembro de 2026", es: "22 de diciembre de 2026", it: "22 dicembre 2026" } as const;
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"]] as const) {
     const app = `https://app.wonder.money/${language}`;
-    const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=activate`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+    const props = { language, firstName: "Ada", ctaUrl: `${app}?bankKeyStep=resume`, keyExpiresAt: "2026-12-22T09:30:00.000Z", settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
     const nudge = await renderBankKeyWaitingNudgeEmail(props);
     const replying = await renderBankKeyWaitingNudgeEmail({ ...props, replyEnabled: true });
     subjects.add(nudge.subject);
     assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(nudge.html), `bank-key-waiting-nudge must declare ${language}`);
     assert.ok(nudge.text.includes(greeting), `bank-key-waiting-nudge greeting missing for ${language}`);
-    assert.ok(nudge.html.includes(`href="${app}?bankKeyStep=activate"`), `bank-key-waiting-nudge button must open the activate step in ${language}`);
+    assert.ok(nudge.html.includes(`href="${app}?bankKeyStep=resume"`), `bank-key-waiting-nudge button must open the setup where they left off in ${language}`);
     assert.ok(nudge.text.includes(lapseDays[language]), `bank-key-waiting-nudge must say when the key lapses in ${language}`);
     assert.ok(!nudge.html.includes("start=manual"), `bank-key-waiting-nudge speaks only of the waiting key (${language})`);
     assert.ok(nudge.html.includes(unsubscribeUrl) && nudge.html.includes("tab=notifications"), `bank-key-waiting-nudge must carry its unsubscribe and settings links in ${language}`);

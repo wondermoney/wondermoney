@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-bank-connect'
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
+import { useHasWritableAccount } from '@/features/onboarding/use-has-writable-account'
+import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { BANK_CONNECTION_RETURN_URL, bankConnectionsHref, isBankConsentAbandoned, readBankConnectionResult } from './bank-connection-return'
@@ -59,6 +61,8 @@ export function ConnectBankRoute() {
   const reportSetupStep = useBankKeySetupAnalytics(entry)
   const completion = useCompleteOnboarding()
   const credential = useBankLinkCredential()
+  const importAvailable = useConfirmedFeature((features) => features.fileStorage)
+  const hasWritableAccount = useHasWritableAccount()
   const institutions = useBankInstitutions({ enabled: credential.status === 'ready' })
   const start = useStartBankConnection()
   const consentInFlight = useRef(false)
@@ -78,6 +82,19 @@ export function ConnectBankRoute() {
     else router.replace((onboardingVersion === null ? '/more/banking' : '/onboarding') as Href)
   }
 
+  // A statement goes into an account: with none to write to, the manual form comes first. Importing
+  // into one already there completes a journey still under way, as onboarding's own import does.
+  async function importInstead() {
+    if (hasWritableAccount) {
+      if (onboardingVersion !== null) await completeOnboarding(onboardingVersion)
+      router.replace('/accounts/transactions/import' as Href)
+      return
+    }
+    router.replace((onboardingVersion === null
+      ? '/accounts/create?then=import'
+      : `/onboarding/create-account?version=${onboardingVersion}&then=import&from=account`) as Href)
+  }
+
   if (credential.status === 'credential-required') {
     return (
       <EnableBankingSetupRoute
@@ -89,6 +106,7 @@ export function ConnectBankRoute() {
         onChooseManual={() => router.replace((onboardingVersion === null
           ? '/accounts/create'
           : `/onboarding/create-account?version=${onboardingVersion}&from=account`) as Href)}
+        onChooseImport={importAvailable ? () => { void importInstead() } : undefined}
         onStepShown={reportSetupStep}
         onActivated={() => setActivated(true)}
       />

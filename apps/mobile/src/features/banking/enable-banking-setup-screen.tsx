@@ -75,6 +75,8 @@ export type EnableBankingSetupScreenProps = Readonly<{
   askForCode: boolean
   onBack: () => void
   onChooseManual?: () => void
+  /** "Import a statement", for someone who would rather not set up a key now; absent when the server takes no files. */
+  onChooseImport?: () => void
   /**
    * Reports what the setup shows, for analytics: the step, or null while the "sign in again"
    * notice stands in front of the steps. Not called for the read-only notice.
@@ -565,6 +567,12 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
           {props.gate !== 'read-only' && props.onChooseManual ? (
             <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
               <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
+              {props.onChooseImport ? (
+                <>
+                  <Button disabled={busy} label={t('banking.keySetup.import.action')} onPress={props.onChooseImport} variant="ghost" />
+                  <Text tone="muted" variant="meta">{t('banking.keySetup.import.hint')}</Text>
+                </>
+              ) : null}
               <Button disabled={busy} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
               <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
             </View>

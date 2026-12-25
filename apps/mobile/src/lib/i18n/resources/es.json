@@ -4246,7 +4246,7 @@
     },
     "growth": {
       "title": "Consejos para empezar",
-      "description": "Recibe un correo un par de días después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
+      "description": "Recibe un correo alrededor de una hora después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
       "detail": "Se envía una sola vez."
     },
     "marketingOptOut": {
@@ -4735,6 +4735,10 @@
         "createReturn": "Crea la aplicación en Enable Banking, luego vuelve aquí y continúa a la activación. Mantén esta configuración abierta para copiar los valores y el certificado.",
         "activateReturn": "Termina de vincular tu propia cuenta en Enable Banking para activar la aplicación. Después vuelve a WonderMoney, continúa a ID de la aplicación y pega el ID de la página de la aplicación.",
         "resume": "Puedes cerrar esta configuración y volver a abrir Conectar un banco para continuar. Un certificado guardado sigue disponible hasta que caduque."
+      },
+      "import": {
+        "action": "Importar un extracto",
+        "hint": "No necesitas clave bancaria: sube un archivo exportado de tu banco. Puedes conectar un banco más adelante."
       },
       "manual": {
         "action": "Añadir una cuenta manualmente",

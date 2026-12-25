@@ -55,6 +55,9 @@ const h = vi.hoisted(() => ({
     user: { email?: string; id: string; twoFactorEnabled: boolean };
   },
   signOut: vi.fn(async () => {}),
+  accounts: [] as { accountKey: number }[],
+  importAvailable: true,
+  push: vi.fn<(href: string) => void>(),
   pasteDialog: null as null | { isUpdate?: boolean; open?: boolean; onSaved?: () => void },
 }));
 
@@ -71,10 +74,20 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/lib/api/instance/useInstance", () => ({ useEnableBankingSetup: () => SETUP }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
+vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => ({ data: { accounts: h.accounts }, isSuccess: true }) }));
+vi.mock("@/lib/account/account-access", () => ({ writableAccounts: (accounts: unknown[]) => accounts }));
+vi.mock("@/components/account/StatementImportFlow", () => ({
+  default: () => <div data-testid="statement-import" />,
+  useStatementImportAvailable: () => h.importAvailable,
+}));
 vi.mock("@/lib/account/useOpenCreatedAccount", () => ({ useOpenCreatedAccount: () => vi.fn() }));
 vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
-  default: ({ closeModal }: { closeModal: () => void }) => (
-    <div data-testid="manual-account-form"><button onClick={closeModal}>Cancel manual account</button></div>
+  default: ({ closeModal, onSuccess }: { closeModal: () => void; onSuccess?: (account: { accountKey: number }) => void }) => (
+    <div data-testid="manual-account-form">
+      <button onClick={closeModal}>Cancel manual account</button>
+      <button onClick={() => onSuccess?.({ accountKey: 12 })}>Create manual account</button>
+    </div>
   ),
 }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: h.signOut, useSession: () => ({ data: h.session }) } }));
@@ -120,6 +133,9 @@ afterEach(() => {
   h.signOut.mockClear();
   h.track.mockReset();
   h.pasteDialog = null;
+  h.accounts = [];
+  h.importAvailable = true;
+  h.push.mockReset();
 });
 
 const STORAGE_KEY = "wm:enable-banking-setup:step:user-1";
@@ -909,6 +925,40 @@ test("the default manual escape opens the existing account dialog and leaves set
   );
   assert.equal(h.create.mock.calls.length, 0);
   assert.equal(h.activate.mock.calls.length, 0);
+});
+
+const importButton = () =>
+  screen.queryByRole("button", { name: "Import a statement instead" });
+
+test("importing instead starts with an account, then opens the import on it, and leaves setup resumable", async () => {
+  h.credential = PENDING_WITH_CERTIFICATE;
+  window.localStorage.setItem(STORAGE_KEY, "create_application");
+  const { user } = await openWizard();
+  await user.click(importButton()!);
+  assert.equal(screen.queryByTestId("statement-import"), null);
+  await user.click(
+    screen.getByRole("button", { name: "Create manual account" }),
+  );
+  assert.deepEqual(h.push.mock.calls, [["/accounts/12?start=import"]]);
+  assert.equal(
+    window.localStorage.getItem(STORAGE_KEY),
+    "create_application",
+  );
+  assert.equal(h.activate.mock.calls.length, 0);
+});
+
+test("importing instead opens the import at once with an account to write to", async () => {
+  h.accounts = [{ accountKey: 3 }];
+  const { user } = await openWizard();
+  await user.click(importButton()!);
+  assert.ok(screen.getByTestId("statement-import"));
+  assert.equal(screen.queryByTestId("manual-account-form"), null);
+});
+
+test("importing is not offered by a server that takes no files", async () => {
+  h.importAvailable = false;
+  await openWizard();
+  assert.equal(importButton(), null);
 });
 
 test.each(["create_application", "activate", "application_id"])(

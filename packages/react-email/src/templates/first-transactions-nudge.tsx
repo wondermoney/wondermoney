@@ -4,7 +4,7 @@ import type { TransactionalEmailLanguage } from "../types";
 
 /**
  * The activation nudge for a household whose accounts are all added by hand and still empty: the
- * one reminder, two days after sign-up, with the ways to put the first transactions in.
+ * one reminder, about an hour after sign-up, with the ways to put the first transactions in.
  */
 export interface FirstTransactionsNudgeEmailProps {
   /** Absolute link that opens the empty account and starts adding a transaction there. */
