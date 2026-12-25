@@ -65,6 +65,8 @@ test("a first session starts usage analytics with no prompt, without replay or p
 
   const options = mocked.posthog.init.mock.calls[0]?.[1];
   assert.equal(options.disable_session_recording, true);
+  // The address's campaign parameters stay off every event (`email_link_opened` names an email's).
+  assert.equal(options.save_campaign_params, false);
   // Profiles only for an identified person (AnalyticsIdentity), never on init alone.
   assert.equal(options.person_profiles, "identified_only");
   assert.equal(mocked.posthog.startSessionRecording.mock.calls.length, 0);

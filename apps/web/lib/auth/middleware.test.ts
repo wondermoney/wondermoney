@@ -49,6 +49,24 @@ test("a logged-out visit to the landing page with a query keeps it as next", asy
   );
 });
 
+test("a logged-out visit from an email keeps the campaign, the page's own query and its next", async () => {
+  const campaign = "utm_source=wondermoney&utm_medium=email&utm_campaign=";
+  for (const page of [
+    `/pt?start=import&${campaign}activation_first_account`,
+    `/en?bankKeyStep=resume&${campaign}activation_bank_key_waiting`,
+    `/es/accounts/12?tab=statements&${campaign}card_payment_reminder`,
+    `/it/budgets?${campaign}budget_alert&next=%2Fit%2Fbudgets`,
+  ]) {
+    const login = await redirectFor(`http://localhost:3000${page}`);
+    assert.ok(login);
+    assert.deepEqual([...login.searchParams.entries()], [["next", page]]);
+
+    // Signing in reads it back, whole, from the login page.
+    const back = await redirectFor(login.href, { loggedIn: true });
+    assert.equal(`${back?.pathname}${back?.search}`, page);
+  }
+});
+
 test("auth pages are not redirected, so next survives on the login page", async () => {
   assert.equal(
     await redirectFor("http://localhost:3000/en/auth/login?next=%2Fen%2Fsettings"),

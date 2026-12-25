@@ -1,3 +1,4 @@
+import { ANALYTICS_EMAIL_CAMPAIGNS } from './email-campaigns';
 import { featureScreens } from './feature-screens';
 import type {
   AnalyticsCatalogue,
@@ -1026,6 +1027,20 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ['bug', 'feature_request', 'other'],
         description: 'The kind of feedback chosen.',
+      },
+    },
+  },
+  email_link_opened: {
+    description:
+      'The person opened the web app from a link in one of the optional emails, once per opening. Someone signed out is counted when the page opens after they sign in. Opening the email itself is never tracked, and account and security emails are not counted.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'retention',
+    properties: {
+      campaign: {
+        type: 'enum',
+        values: ANALYTICS_EMAIL_CAMPAIGNS,
+        description: 'Which email the link was in, never whose.',
       },
     },
   },
