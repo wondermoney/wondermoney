@@ -3,6 +3,7 @@ import { QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { demoBudget } from '@app/database/seeders/demo/demo-budget';
 import { upsertDemoFeatures } from '@app/database/seeders/demo/demo-features';
 import { demoPersona } from '@app/database/seeders/demo/demo-fixtures';
@@ -19,10 +20,11 @@ import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
-import { Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
+import { rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
 import { DEMO_BANK_TRANSACTION_ID_PREFIX, demoBankTransactionFixtures } from '@service/demo-data/demo-data-fixtures';
 import {
   type DemoRefreshIdentityMissingReason,
@@ -129,6 +131,7 @@ export class DemoDataRefreshService {
         appuser,
         tenant,
         transactionStatus,
+        plan.asOfDate,
       );
 
       const budgetResult = await this.refreshDemoBudget(tx, appuser, tenant, plan.asOfDate, dryRun);
@@ -136,8 +139,11 @@ export class DemoDataRefreshService {
       result.budgetVerified = budgetResult.verified;
 
       this.applyBankTransactions(tx, preparedTransactions);
-      for (const account of new Set(preparedTransactions.map((prepared) => prepared.account))) {
-        await rebuildSampleBalances(tx, account);
+      for (const [account, appuserRate] of new Map(preparedTransactions.map((row) => [row.account, row.appuserRate]))) {
+        const balance = account.balance ?? 0;
+        const appuserCurrencyBalance = account.appuserCurrencyBalance ?? (appuserRate === null ? null : convertMoney(balance, appuserRate));
+        Object.assign(account, sampleFxStatus(appuserRate, account));
+        await rebuildSampleBalances(tx, account, { appuserCurrencyBalance, balance });
       }
 
       previousPortfolioTransactionDates = await this.upsertPortfolioTransactions(
@@ -320,9 +326,11 @@ export class DemoDataRefreshService {
     appuser: Appuser,
     tenant: Account['tenantKey'],
     transactionStatus: TransactionStatus,
+    asOfDate: Date,
   ): Promise<
     {
       account: Account;
+      appuserRate: null | number;
       existingTransaction: null | Transaction;
       merchant: TransactionMerchant;
       payload: Partial<Transaction>;
@@ -335,10 +343,12 @@ export class DemoDataRefreshService {
 
     const prepared: {
       account: Account;
+      appuserRate: null | number;
       existingTransaction: null | Transaction;
       merchant: TransactionMerchant;
       payload: Partial<Transaction>;
     }[] = [];
+    const rates = new Map<Account, null | number>();
 
     for (const plannedTransaction of sortedBankTransactions) {
       const account = await this.resolveDemoAccount(em, plannedTransaction.accountName, appuser, tenant);
@@ -361,12 +371,14 @@ export class DemoDataRefreshService {
 
       const currency = account.currencyKey;
       const appuserCurrencyKey = appuser.currencyKey;
-      const accountBalance = account.balance ?? 0;
-      const appuserBalance = account.appuserCurrencyBalance;
-      const appuserRate = accountBalance !== 0 && appuserBalance != null ? appuserBalance / accountBalance : 1;
+      let appuserRate = rates.get(account);
+      if (appuserRate === undefined) {
+        appuserRate = await this.resolveAppuserRate(em, account, appuser, asOfDate);
+        rates.set(account, appuserRate);
+      }
       const originalAmount = plannedTransaction.amount;
       const settlementAmount = plannedTransaction.amount;
-      const appuserSettlementAmount = convertMoney(settlementAmount, appuserRate);
+      const appuserSettlementAmount = appuserRate === null ? null : convertMoney(settlementAmount, appuserRate);
 
       const existingTransaction = await em.findOne(Transaction, {
         accountKey: account,
@@ -378,18 +390,20 @@ export class DemoDataRefreshService {
 
       prepared.push({
         account,
+        appuserRate,
         existingTransaction,
         merchant,
         payload: {
           accountKey: account,
           appuserCurrencyBalance: appuserSettlementAmount,
-          appuserCurrencyExchangeRate: appuserRate,
+          appuserCurrencyExchangeRate: appuserRate ?? undefined,
           appuserCurrencyKey,
           appuserKey: appuser,
           appuserSettlementAmount,
           description: plannedTransaction.description,
           descriptionDirty: plannedTransaction.descriptionDirty,
           externalTransactionId: plannedTransaction.externalTransactionId,
+          ...sampleFxStatus(appuserRate, existingTransaction),
           internalTransactionId: this.buildDemoBankInternalTransactionId(plannedTransaction.externalTransactionId),
           originalAmount,
           originalCurrencyKey: currency,
@@ -464,6 +478,31 @@ export class DemoDataRefreshService {
 
     if (!verified) em.assign(existingBudget, budgetPayload);
     return { updated, verified: true };
+  }
+
+  /**
+   * What one unit of the account's currency is worth in the owner's: the rate its balance is
+   * converted at, else (a row without a rate leaves that balance unknown) the last one its rows
+   * were, else the stored exchange rate. Null when there is none; 1 only within one currency, so a
+   * 1 on a row in another currency was made up and is passed over.
+   */
+  private async resolveAppuserRate(em: EntityManager, account: Account, appuser: Appuser, asOfDate: Date): Promise<null | number> {
+    if (account.balance && account.appuserCurrencyBalance != null) return account.appuserCurrencyBalance / account.balance;
+    if (account.currencyKey.currencyKey === appuser.currencyKey.currencyKey) return 1;
+    const lastConverted = await em.findOne(
+      Transaction,
+      {
+        accountKey: account,
+        appuserCurrencyExchangeRate: { $gt: 0, $ne: 1 },
+        appuserCurrencyKey: appuser.currencyKey,
+        deletedAt: null,
+        settlementCurrencyKey: account.currencyKey,
+        transactionDate: { $ne: null },
+      },
+      { filters: { [HIDDEN_FILTER]: false }, orderBy: [{ transactionDate: QueryOrder.DESC }, { transactionKey: QueryOrder.DESC }] },
+    );
+    if (lastConverted?.appuserCurrencyExchangeRate) return lastConverted.appuserCurrencyExchangeRate;
+    return (await resolveExchangeRate(em, account.currencyKey, appuser.currencyKey, asOfDate, rateScope(account.tenantKey)))?.rate ?? null;
   }
 
   private async resolveDemoAccount(
@@ -753,6 +792,12 @@ function addUtcDays(date: Date, days: number): Date {
 
 function amountsEqual(left: number, right: number): boolean {
   return Number(left.toFixed(4)) === Number(right.toFixed(4));
+}
+
+/** `missing` without a rate; an estimate once a row or balance that had none is converted. */
+function sampleFxStatus(rate: null | number, stored: null | { fxStatus?: FxStatus | null }): { fxStatus?: FxStatus } {
+  if (rate === null) return { fxStatus: FxStatus.MISSING };
+  return stored?.fxStatus === FxStatus.MISSING ? { fxStatus: FxStatus.PROVISIONAL } : {};
 }
 
 function subUtcDays(date: Date, days: number): Date {

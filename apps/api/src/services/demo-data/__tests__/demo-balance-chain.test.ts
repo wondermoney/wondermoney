@@ -17,6 +17,7 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Tenant } from '@entity/Tenant';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionStatus } from '@entity/TransactionStatus';
@@ -102,5 +103,82 @@ describe('the demo household\'s balances', () => {
       expect(next).not.toHaveBeenCalled();
     });
     expect(await balance()).toBeCloseTo(start - 30.35, 4);
+  }, 300_000);
+
+  it('come out right over a month change from the balances an older version numbered in its own order', async () => {
+    await new ReferenceDataSeeder().run(db.em(), {});
+    await db.em().flush();
+    const { tenantKey } = await seedDemoHousehold({ asOfDate: new Date('2026-11-29T00:00:00.000Z'), auth, em: db.em() });
+    const held = async () => (await db.em().find(Account, { tenantKey: { tenantKey } }, { orderBy: { accountKey: 'asc' } })).map((account) => [account.accountId, account.balance, account.appuserCurrencyBalance]);
+    const before = await held();
+
+    // Numbered by id before date, and an opening balance read off the oldest row, as they were stored.
+    const connection = db.em().getConnection();
+    await connection.execute(
+      `update "transaction" t set balance = old.balance, appuser_currency_balance = old.appuser_balance
+         from (select t.transaction_key,
+                      a.balance - sum(t.settlement_amount) over (partition by t.account_key) + sum(t.settlement_amount) over w as balance,
+                      a.appuser_currency_balance - sum(t.appuser_settlement_amount) over (partition by t.account_key) + sum(t.appuser_settlement_amount) over w as appuser_balance
+                 from "transaction" t join account a on a.account_key = t.account_key where a.tenant_key = ?
+               window w as (partition by t.account_key order by t.external_transaction_id, t.transaction_date rows unbounded preceding)) old
+        where old.transaction_key = t.transaction_key`,
+      [tenantKey],
+    );
+    await connection.execute('update account set opening_balance = null where tenant_key = ?', [tenantKey]);
+    await backfillAccountOpeningBalances(db.em());
+    expect(await balanceChainBreaks(db.em(), tenantKey)).not.toEqual([]);
+
+    for (const night of ['2026-11-30', '2026-12-01']) {
+      await new DemoDataRefreshService({ em: db.em() }).refresh({ asOfDate: new Date(`${night}T00:00:00.000Z`) });
+      expect(await balanceChainBreaks(db.em(), tenantKey)).toEqual([]);
+      expect(await held()).toEqual(before);
+    }
+  }, 300_000);
+
+  it('never take a dollar for a euro while a dollar row waits for its rate', async () => {
+    await new ReferenceDataSeeder().run(db.em(), {});
+    await db.em().flush();
+    const { appuserKey, tenantKey } = await seedDemoHousehold({ asOfDate: AS_OF, auth, em: db.em() });
+    const em = db.em();
+    const dollars = await accountOf(em, tenantKey, demoAccounts.usd.accountId);
+    const euros = dollars.appuserCurrencyBalance;
+    expect(euros).toBe(785.2948);
+    const owner = await em.findOneOrFail(Appuser, { appuserKey }, { populate: ['currencyKey'] });
+    em.create(Transaction, {
+      accountKey: dollars, appuserCurrencyKey: owner.currencyKey, appuserKey: owner, appuserSettlementAmount: null, externalTransactionId: 'NO-RATE', fxStatus: FxStatus.MISSING,
+      settlementAmount: -10, settlementCurrencyKey: dollars.currencyKey, tenantKey: dollars.tenantKey, transactionDate: new Date('2026-11-05T00:00:00.000Z'),
+      transactionStatusKey: await em.findOneOrFail(TransactionStatus, { name: 'BOOKED' }), transactionTypeKey: await em.findOneOrFail(TransactionType, { name: 'PAYMENT' }),
+    }, { partial: true });
+    await em.flush();
+    const refresh = (day: number) => new DemoDataRefreshService({ em: db.em() }).refresh({ asOfDate: new Date(Date.UTC(2026, 10, day)) });
+    const purchase = async () => (await db.em().findOneOrFail(Transaction, { externalTransactionId: 'DEMO-BANK-TXN-USD-CARD-00' })).appuserSettlementAmount;
+
+    // The euro balance is unknown while the row is, and says so; the other amounts keep their rate.
+    for (const day of [13, 14]) {
+      await refresh(day);
+      expect(await accountOf(db.em(), tenantKey, demoAccounts.usd.accountId)).toMatchObject({ appuserCurrencyBalance: null, balance: 835.42, fxStatus: FxStatus.MISSING });
+      expect(await purchase()).toBe(-42.3);
+    }
+
+    // The rate arrives.
+    await db.em().nativeUpdate(Transaction, { externalTransactionId: 'NO-RATE' }, { appuserCurrencyExchangeRate: 0.94, appuserSettlementAmount: -9.4, fxStatus: FxStatus.EXACT });
+    await refresh(15);
+    expect(await accountOf(db.em(), tenantKey, demoAccounts.usd.accountId)).toMatchObject({ appuserCurrencyBalance: euros, balance: 835.42, fxStatus: FxStatus.PROVISIONAL });
+    expect(await purchase()).toBe(-42.3);
+    expect(await balanceChainBreaks(db.em(), tenantKey)).toEqual([]);
+
+    // With no rate used before, the latest stored one converts.
+    await db.em().getConnection().execute('update "transaction" set appuser_currency_exchange_rate = null where account_key = ?', [dollars.accountKey]);
+    await db.em().nativeUpdate(Account, { accountKey: dollars.accountKey }, { appuserCurrencyBalance: null, fxStatus: FxStatus.MISSING });
+    const rates = db.em();
+    const [fromCurrency, toCurrency] = [await rates.findOneOrFail(Currency, { code: 'USD' }), await rates.findOneOrFail(Currency, { code: 'EUR' })];
+    await rates.nativeDelete(ExchangeRate, { fromCurrency, toCurrency });
+    rates.create(ExchangeRate, { date: new Date('2026-11-14T00:00:00.000Z'), fromCurrency, rate: 0.9, toCurrency }, { partial: true });
+    // The sample dollar portfolio needs a rate on each of its older days as well.
+    rates.create(ExchangeRate, { date: new Date('2020-01-01T00:00:00.000Z'), fromCurrency, rate: 0.8, toCurrency }, { partial: true });
+    await rates.flush();
+    await refresh(16);
+    expect(await purchase()).toBe(-40.5);
+    expect((await accountOf(db.em(), tenantKey, demoAccounts.usd.accountId)).appuserCurrencyBalance).toBe(751.878);
   }, 300_000);
 });

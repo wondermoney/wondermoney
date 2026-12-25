@@ -1,4 +1,5 @@
 import type { Account } from '@entity/Account';
+import { FxStatus } from '@entity/Transaction';
 import {
   accountAppuserTail,
   accumulateChain,
@@ -32,6 +33,8 @@ export async function rebuildSampleBalances(
   const end = accumulateChain(rows, opening);
   account.balance = end.balance;
   account.appuserCurrencyBalance = end.appuserCurrencyBalance;
+  // Said out loud, or an unstamped account without one is read at its own currency's face value.
+  if (end.appuserCurrencyBalance == null) account.fxStatus = FxStatus.MISSING;
   if (account.openingBalance != null) account.openingBalance = opening.balance;
   await em.flush();
 }
