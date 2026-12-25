@@ -2,6 +2,8 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react-nativ
 import { I18nextProvider } from 'react-i18next'
 import { Alert } from 'react-native'
 
+import { plotScale } from '@/features/net-worth/chart-frame'
+import { chartScale } from '@/features/net-worth/home-model'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { AssetCreateScreen } from './asset-create-screen'
@@ -100,8 +102,9 @@ describe('Asset detail', () => {
       { date: '2026-05-01', value: 150 },
     ]
     await renderScreen(detail({ ...assetDetailFixture(), history }))
+    const plot = plotScale(chartScale(history.map(({ value }) => value)))
     expect(mockChart).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: history.map(({ date, value }) => ({ x: Date.parse(date), value })),
+      data: history.map(({ date, value }) => ({ x: Date.parse(date), value: plot.at(value) })),
     }))
   })
 
