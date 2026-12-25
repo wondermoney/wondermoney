@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
@@ -84,6 +85,7 @@ jest.mock('../use-bank-connection-disconnect-mutation', () => ({
   }),
   classifyBankConnectionDisconnectFailure: jest.requireActual('../use-bank-connection-disconnect-mutation').classifyBankConnectionDisconnectFailure,
 }))
+jest.mock('@/features/notifications/bank-alerts-push-offer', () => ({ BankAlertsPushOffer: () => 'push offer' }))
 jest.mock('../connections-screen', () => ({
   ConnectionsScreen: (props: {
     justStarted: boolean
@@ -102,10 +104,12 @@ jest.mock('../connections-screen', () => ({
     reconnectFailure: { connectionId: number; failure: string } | null
     onDecideExistingAccountOffer: (offerId: number, choice: string) => void
     existingAccountOfferFailure: { offerId: number; failure: string } | null
+    pushOffer?: ReactNode
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
+        <Native.Text testID="pushOffer">{props.pushOffer ?? 'none'}</Native.Text>
         <Native.Text testID="justStarted">{String(props.justStarted)}</Native.Text>
         <Native.Text testID="connectionResult">{String(props.connectionResult)}</Native.Text>
         <Native.Text testID="disconnecting">{props.disconnectingConnection ? `${props.disconnectingConnection.provider}:${props.disconnectingConnection.connectionId}` : 'null'}</Native.Text>
@@ -273,6 +277,17 @@ describe('ConnectionsRoute', () => {
     mockParams = { justStarted: '1', connection: 'https://evil.example' }
     const other = await render(<ConnectionsRoute />)
     expect(other.getByTestId('connectionResult')).toHaveTextContent('null')
+  })
+
+  it.each([
+    ['success', 'push offer'],
+    ['error', 'none'],
+    ['no_accounts', 'none'],
+    [undefined, 'none'],
+  ])('after a connection that ended in %s, the bank alerts push offer is: %s', async (connection, expected) => {
+    mockParams = { justStarted: '1', connection }
+    const view = await render(<ConnectionsRoute />)
+    expect(view.getByTestId('pushOffer')).toHaveTextContent(expected)
   })
 
   it('does not surface justStarted without the marker', async () => {
