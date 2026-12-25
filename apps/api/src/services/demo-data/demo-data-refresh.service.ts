@@ -3,7 +3,6 @@ import { QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { demoBudget } from '@app/database/seeders/demo/demo-budget';
 import { upsertDemoFeatures } from '@app/database/seeders/demo/demo-features';
 import { demoPersona } from '@app/database/seeders/demo/demo-fixtures';
@@ -30,10 +29,12 @@ import {
   resolveDemoRefreshIdentity,
 } from '@service/demo-data/demo-data-refresh-identity';
 import { buildDemoRefreshPlan } from '@service/demo-data/demo-data-refresh-planner';
+import { rebuildSampleBalances } from '@service/demo-data/sample-balances';
 import portfolioSnapshotService from '@service/portfolio/portfolio-snapshot.service';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { calculateAmountBudgeted } from '@utils/budget';
 import logger from '@utils/logger';
+import { convertMoney } from '@utils/money';
 
 export interface DemoDataRefreshResult {
   budgetUpdated: boolean;
@@ -135,10 +136,9 @@ export class DemoDataRefreshService {
       result.budgetVerified = budgetResult.verified;
 
       this.applyBankTransactions(tx, preparedTransactions);
-      await this.recomputeBalances(
-        tx,
-        preparedTransactions.map(({ account }) => account),
-      );
+      for (const account of new Set(preparedTransactions.map((prepared) => prepared.account))) {
+        await rebuildSampleBalances(tx, account);
+      }
 
       previousPortfolioTransactionDates = await this.upsertPortfolioTransactions(
         tx,
@@ -366,7 +366,7 @@ export class DemoDataRefreshService {
       const appuserRate = accountBalance !== 0 && appuserBalance != null ? appuserBalance / accountBalance : 1;
       const originalAmount = plannedTransaction.amount;
       const settlementAmount = plannedTransaction.amount;
-      const appuserSettlementAmount = settlementAmount * appuserRate;
+      const appuserSettlementAmount = convertMoney(settlementAmount, appuserRate);
 
       const existingTransaction = await em.findOne(Transaction, {
         accountKey: account,
@@ -405,50 +405,6 @@ export class DemoDataRefreshService {
     }
 
     return prepared;
-  }
-
-  private async recomputeBalances(em: EntityManager, accountKeys: Account[]): Promise<void> {
-    const uniqueAccounts = [...new Map(accountKeys.map((account) => [account.accountKey, account])).values()];
-
-    for (const account of uniqueAccounts) {
-      const transactions = await em.find(
-        Transaction,
-        {
-          accountKey: account,
-          appuserKey: account.accountOwnerAppuserKey,
-          deletedAt: null,
-          tenantKey: account.tenantKey,
-        },
-        // Chronological running balances require date as the primary ordering.
-        // Balance recomputation must include hidden transactions so the stored running-balance
-        // chain and account.balance stay physically accurate; already account/tenant-scoped.
-
-        {
-          filters: { [HIDDEN_FILTER]: false },
-          orderBy: { externalTransactionId: QueryOrder.ASC, transactionDate: QueryOrder.ASC },
-        },
-      );
-
-      const openingBalance =
-        (account.balance ?? 0) -
-        transactions.reduce((sum, transaction) => sum + (transaction.settlementAmount ?? 0), 0);
-      const openingAppuserBalance =
-        (account.appuserCurrencyBalance ?? 0) -
-        transactions.reduce((sum, transaction) => sum + (transaction.appuserSettlementAmount ?? 0), 0);
-
-      let runningBalance = openingBalance;
-      let runningAppuserBalance = openingAppuserBalance;
-      for (const transaction of transactions) {
-        runningBalance += transaction.settlementAmount ?? 0;
-        runningAppuserBalance += transaction.appuserSettlementAmount ?? 0;
-        transaction.balance = runningBalance;
-        transaction.appuserCurrencyBalance = runningAppuserBalance;
-      }
-
-      account.balance = runningBalance;
-      account.appuserCurrencyBalance = runningAppuserBalance;
-      await em.flush();
-    }
   }
 
   private async refreshDemoBudget(

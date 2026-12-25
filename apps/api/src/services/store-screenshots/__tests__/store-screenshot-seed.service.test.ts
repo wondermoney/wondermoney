@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
+import { balanceChainBreaks } from '@app/__tests__/__helpers__/balance-chain-breaks';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { ReferenceDataSeeder } from '@app/database/seeders/ReferenceDataSeeder';
 import { Account } from '@entity/Account';
@@ -108,6 +109,7 @@ describe('seeding the store-screenshot household', () => {
       const first = await seedStoreScreenshots({ asOfDate: AS_OF, auth, em: db.em(), locale: 'pt-PT', password: PASSWORD });
 
       const em = db.em().fork();
+      expect(await balanceChainBreaks(em, first.tenantKey)).toEqual([]);
       const members = await em.find(AppuserTenant, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false, populate: ['appuserKey'] });
       expect(members.map((member) => [member.appuserKey.emailAddress, member.role]).sort()).toEqual([
         [storeScreenshotPersona.owner.email, HouseholdRole.OWNER],
@@ -139,6 +141,7 @@ describe('seeding the store-screenshot household', () => {
       const second = await seedStoreScreenshots({ asOfDate: AS_OF, auth, em: db.em(), locale: 'en', password: PASSWORD });
       expect(second.tenantKey).toBe(first.tenantKey);
       expect(await householdCounts(first.tenantKey)).toEqual(counts);
+      expect(await balanceChainBreaks(db.em(), first.tenantKey)).toEqual([]);
       const renamed = await db.em().fork().find(Goal, { tenantKey: { tenantKey: first.tenantKey } }, { filters: false });
       expect(renamed.map((goal) => goal.name).sort()).toEqual(['Emergency fund', 'Holiday in the Azores']);
     },
