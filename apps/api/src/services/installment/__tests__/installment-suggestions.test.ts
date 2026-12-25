@@ -85,8 +85,40 @@ describe('installment plan suggestions', () => {
 
     it('does not take yen amounts apart by more than a rounding as one purchase', () => {
       expect(posted('JPY', [['2/12', 1000, '2026-02-10'], ['3/12', 1008, '2026-03-10']])).toEqual([[1000], [1008]]);
-      expect(posted('JPY', [['11/12', 1008, '2026-02-10'], ['12/12', 1000, '2026-03-10']])).toEqual([[1000], [1008]]);
+      expect(posted('JPY', [['1/12', 1008, '2026-01-10'], ['2/12', 1000, '2026-02-10'], ['12/12', 1008, '2026-03-10']])).toHaveLength(2);
       expect(posted('JPY', [['119/120', 9, '2026-02-10'], ['120/120', 129, '2026-03-10']])).toEqual([[9], [129]]);
+    });
+
+    it.each([
+      { currency: 'JPY', installmentAmount: 138, name: 'a larger first part', rows: [['1/36', 170], ['2/36', 138], ['3/36', 138]], totalAmount: 5000 },
+      { currency: 'JPY', installmentAmount: 138, name: 'a larger first part and one more', rows: [['1/36', 170], ['2/36', 138]], totalAmount: 5000 },
+      { currency: 'JPY', installmentAmount: 1667, name: 'a lower last part', rows: [['10/12', 1667], ['11/12', 1667], ['12/12', 1663]], totalAmount: 20_000 },
+      { currency: 'EUR', installmentAmount: 8.34, name: 'a lower last part', rows: [['10/12', 8.34], ['11/12', 8.34], ['12/12', 8.26]], totalAmount: 100 },
+      // Euro totals still count the first part like the others.
+      { currency: 'EUR', installmentAmount: 1.38, name: 'a larger first part', rows: [['1/36', 1.7], ['2/36', 1.38], ['3/36', 1.38]], totalAmount: 49.68 },
+    ] as { currency: string; installmentAmount: number; name: string; rows: [string, number][]; totalAmount: number }[])('suggests one $currency purchase with $name', ({ currency, installmentAmount, rows, totalAmount }) => {
+      const suggestions = buildInstallmentSuggestions(rows.map(([number, amount], index) => ({ ...row(`SHOP PARC ${number}`, -amount, `2026-0${index + 1}-10`), currency })));
+
+      expect(suggestions).toEqual([expect.objectContaining({ installmentAmount, totalAmount })]);
+      expect(suggestions[0]?.transactions).toHaveLength(rows.length);
+    });
+
+    it.each([
+      { name: 'the first of a later purchase', result: [[1000, 1000], [1008]], rows: [['4/12', 1000, '2026-04-10'], ['5/12', 1000, '2026-05-10'], ['1/12', 1008, '2026-04-12']] },
+      { name: 'the last of an earlier purchase', result: [[995], [1000]], rows: [['12/12', 995, '2026-04-10'], ['2/12', 1000, '2026-04-12']] },
+      { name: 'the first of a purchase begun when another was under way', result: [[12], [45]], rows: [['1/36', 45, '2026-04-10'], ['7/36', 12, '2026-04-12']] },
+      { name: 'numbers a month out of step', result: [[1000], [1008]], rows: [['1/12', 1008, '2026-04-10'], ['2/12', 1000, '2026-04-12']] },
+    ] as { name: string; result: number[][]; rows: [string, number, string][] }[])('keeps yen purchases apart when the dates do not fit one: $name', ({ result, rows }) => {
+      expect(posted('JPY', rows)).toEqual(result);
+    });
+
+    it.each([
+      { name: 'all dated on the purchase day', rows: [['1/36', 170, '2026-01-10'], ['2/36', 138, '2026-01-10'], ['36/36', 138, '2026-01-10']] },
+      { name: 'months apart, moved by a weekend', rows: [['1/36', 170, '2026-01-10'], ['4/36', 138, '2026-04-13'], ['7/36', 138, '2026-07-08']] },
+      { name: 'at the end of a month', rows: [['1/36', 170, '2026-01-31'], ['2/36', 138, '2026-02-28'], ['3/36', 138, '2026-03-31']] },
+      { name: 'a last one whose earlier parts are missing', rows: [['2/12', 1000, '2026-02-10'], ['12/12', 995, '2026-12-10']] },
+    ] as { name: string; rows: [string, number, string][] }[])('keeps a yen purchase together when the dates fit one: $name', ({ rows }) => {
+      expect(posted('JPY', rows)).toEqual([rows.map(([, amount]) => amount)]);
     });
 
     it.each([

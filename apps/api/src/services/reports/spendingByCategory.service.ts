@@ -12,6 +12,8 @@ import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } f
 export interface SpendingByCategoryRow {
   categoryKey: string;
   color: string;
+  /** `totalAmount` before rounding, to add categories up from; not in the CSV. */
+  exactAmount: number;
   name: string;
   parentKey: null | string;
   percentOfTotal: number;
@@ -52,7 +54,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
   const categoryKeys = filters.categoryKeys;
 
-  const byCategory = new Map<string, SpendingByCategoryRow>();
+  const byCategory = new Map<string, Omit<SpendingByCategoryRow, 'exactAmount'>>();
   for (const transaction of transactions) {
     // A row none of whose lines the total would count (only in categories that are not spending,
     // or outside the category filter) is neither added nor counted as left out.
@@ -94,6 +96,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   return amounts.transactionReport(rows.map((row) => ({
     categoryKey: row.categoryKey,
     color: row.color,
+    exactAmount: row.totalAmount,
     name: row.name,
     parentKey: row.parentKey,
     percentOfTotal: grandTotal > 0 ? reportPercentage(row.totalAmount, grandTotal) : 0,

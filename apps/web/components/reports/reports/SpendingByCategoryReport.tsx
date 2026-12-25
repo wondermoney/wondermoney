@@ -1,5 +1,7 @@
 "use client";
 
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
+import { exactSum, roundedUnits } from "@wondermoney/shared/decimal";
 import { previousReportRange } from "@wondermoney/shared/report-range";
 import { format } from "date-fns";
 import { AlertCircle, PieChart } from "lucide-react";
@@ -114,9 +116,10 @@ export function SpendingByCategoryReport() {
       tile: tileOf(row),
       amount: row.totalAmount,
     }));
-    const otherTotal = sorted
-      .slice(TOP_CATEGORY_COUNT)
-      .reduce((sum, row) => sum + row.totalAmount, 0);
+    // Added up from the amounts before rounding, where the server sends them, and rounded once.
+    const decimals = currencyDecimals(currencyKey ?? "");
+    const rest = sorted.slice(TOP_CATEGORY_COUNT).map((row) => row.exactAmount ?? row.totalAmount);
+    const otherTotal = roundedUnits(exactSum(rest), decimals) / 10 ** decimals;
 
     if (otherTotal > 0) {
       const name = tCommon("other");
@@ -128,7 +131,7 @@ export function SpendingByCategoryReport() {
       });
     }
     return top;
-  }, [data, nameOf, tileOf, tCommon]);
+  }, [data, currencyKey, nameOf, tileOf, tCommon]);
   const largest = Math.max(0, ...rows.map((row) => row.amount));
 
   return (

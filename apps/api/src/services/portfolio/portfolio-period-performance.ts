@@ -136,9 +136,6 @@ function changeOf(startValue: null | number, netContributions: null | number, en
   return { change, changePercent };
 }
 
-/** The decimals amounts in `currency` are stated in; cents when it is not given. */
-const decimalsOf = (currency: string | undefined) => currencyDecimals(currency ?? '');
-
 function startOfNextUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1));
 }
@@ -169,8 +166,10 @@ export async function findSnapshotPointOnOrBefore(portfolioKey: number, date: Da
   return { day: stored.date, value: snapshotInViewerCurrency(stored, viewerCurrency, rates) };
 }
 
-export function measurePortfolioPeriod({ currency, end, flows, fromDate, startSnapshot }: MeasurePortfolioPeriodInput): PortfolioPeriodMeasure {
-  const decimals = decimalsOf(currency);
+/** A period's amounts before rounding, to state one portfolio with or to add several up from. */
+export type PeriodFigures = Pick<PortfolioPeriodMeasure, 'dividends' | 'endValue' | 'hadActivity' | 'netContributions' | 'startValue'>;
+
+export function periodFigures({ end, flows, fromDate, startSnapshot }: Omit<MeasurePortfolioPeriodInput, 'currency'>): PeriodFigures {
   // The start value already holds every trade up to the end of its snapshot day.
   let startValue: null | number;
   let afterStart: (flow: PeriodCashFlow) => boolean;
@@ -201,33 +200,55 @@ export function measurePortfolioPeriod({ currency, end, flows, fromDate, startSn
   const periodFlows = flows.filter((flow) => afterStart(flow) && beforeEnd(flow));
   // A buy is money in (negative from the investor's side), a sale money out.
   const trades = sumKnown(periodFlows.filter(isTrade));
-  const netContributions = trades === null ? null : toNumber(big(trades).times(-1), decimals);
-  const paidOut = sumKnown(periodFlows.filter((flow) => flow.kind === 'DIVIDEND'));
-  const dividends = paidOut === null ? null : toNumber(paidOut, decimals);
-  const displayedStart = startValue == null ? null : toNumber(startValue, decimals);
-  const displayedEnd = endValue == null ? null : toNumber(endValue, decimals);
-
   return {
-    ...changeOf(displayedStart, netContributions, displayedEnd, decimals),
-    dividends,
-    endValue: displayedEnd,
+    dividends: sumKnown(periodFlows.filter((flow) => flow.kind === 'DIVIDEND')),
+    endValue,
     hadActivity: periodFlows.length > 0,
-    netContributions,
-    startValue: displayedStart,
+    netContributions: trades === null ? null : toNumber(big(trades).times(-1)),
+    startValue,
   };
 }
 
-/** Several portfolios as one: add the parts up, then take the percentage. Unknown if any part is. */
-export function combinePeriodMeasures(measures: PortfolioPeriodMeasure[], currency?: string): Pick<PortfolioPeriodMeasure, 'change' | 'changePercent'> {
-  if (measures.some((measure) => measure.startValue == null || measure.endValue == null || measure.netContributions == null)) {
-    return { change: null, changePercent: null };
-  }
-  return changeOf(
-    sumMoney(measures.map((measure) => measure.startValue ?? 0)),
-    sumMoney(measures.map((measure) => measure.netContributions ?? 0)),
-    sumMoney(measures.map((measure) => measure.endValue ?? 0)),
-    decimalsOf(currency),
-  );
+/** Each amount rounded once to the currency's decimals, and the change worked out from those, so the row adds up. */
+export function measurePortfolioPeriod({ currency, ...input }: MeasurePortfolioPeriodInput): PortfolioPeriodMeasure {
+  return statePeriod(periodFigures(input), currency);
+}
+
+export function statePeriod(figures: PeriodFigures, currency?: string): PortfolioPeriodMeasure {
+  const decimals = currencyDecimals(currency ?? '');
+  const stated = (value: null | number) => value === null ? null : toNumber(value, decimals);
+  const endValue = stated(figures.endValue);
+  const netContributions = stated(figures.netContributions);
+  const startValue = stated(figures.startValue);
+  return {
+    ...changeOf(startValue, netContributions, endValue, decimals),
+    dividends: stated(figures.dividends),
+    endValue,
+    hadActivity: figures.hadActivity,
+    netContributions,
+    startValue,
+  };
+}
+
+/** Several portfolios as one: each amount is their sum, unknown if any part of it is. */
+export function sumPeriodFigures(figures: PeriodFigures[]): PeriodFigures {
+  const sum = (key: 'dividends' | 'endValue' | 'netContributions' | 'startValue') => {
+    const values = figures.map((figure) => figure[key]);
+    return values.includes(null) ? null : sumMoney(values);
+  };
+  return {
+    dividends: sum('dividends'),
+    endValue: sum('endValue'),
+    hadActivity: figures.some((figure) => figure.hadActivity),
+    netContributions: sum('netContributions'),
+    startValue: sum('startValue'),
+  };
+}
+
+/** The change of several portfolios as one, from {@link periodFigures}, so it is rounded once. */
+export function combinePeriodMeasures(figures: PeriodFigures[], currency?: string): Pick<PortfolioPeriodMeasure, 'change' | 'changePercent'> {
+  const { change, changePercent } = statePeriod(sumPeriodFigures(figures), currency);
+  return { change, changePercent };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

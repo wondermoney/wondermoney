@@ -12,6 +12,7 @@ import type {
   ReportFormat,
   ReportResponse,
   SankeyData,
+  SankeyTotals,
 } from "./types";
 
 export interface GetSankeyRequest extends ReportFilters {
@@ -33,14 +34,14 @@ export async function getSankey(
 export async function getSankey(
   params?: GetSankeyRequest,
   apiClient?: AxiosInstance,
-): Promise<ReportResponse<SankeyData>>;
+): Promise<ReportResponse<SankeyData, SankeyTotals>>;
 export async function getSankey(
   params: GetSankeyRequest = {},
   apiClient: AxiosInstance = api,
-): Promise<ReportResponse<SankeyData> | Blob> {
+): Promise<ReportResponse<SankeyData, SankeyTotals> | Blob> {
   const { format, ...filters } = params;
   const isCsv = format === "csv";
-  const { data } = await apiClient.get<ReportResponse<SankeyData> | Blob>(
+  const { data } = await apiClient.get<ReportResponse<SankeyData, SankeyTotals> | Blob>(
     isCsv ? "/v1/reports/sankey.csv" : "/v1/reports/sankey",
     {
       // `indexes: null` repeats array keys (accountKeys=a&accountKeys=b) so
@@ -53,10 +54,10 @@ export async function getSankey(
   return data;
 }
 
-export default function useSankey<R = ReportResponse<SankeyData>>(
+export default function useSankey<R = ReportResponse<SankeyData, SankeyTotals>>(
   params: ReportFilters = {},
   options?: Omit<
-    UseQueryOptions<ReportResponse<SankeyData>, Error, R>,
+    UseQueryOptions<ReportResponse<SankeyData, SankeyTotals>, Error, R>,
     "queryKey" | "queryFn"
   >,
 ) {

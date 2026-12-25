@@ -166,6 +166,7 @@ export function SankeyReport() {
       ) : (
         <SankeyChart
           data={localizedData}
+          total={data?.totals?.expenses}
           locale={locale}
           currencyKey={currencyKey}
           height={chartHeight}

@@ -259,3 +259,21 @@ test("reports each partial month carrying data", () => {
     [],
   );
 });
+
+test("the trailing net average adds the amounts before rounding, or the rounded ones of an older server", () => {
+  const points = [5, 7, 8].map((month) => ({
+    ...apiPoint(2026, month, 100, 0),
+    exactNet: 100.004,
+  }));
+
+  assert.equal(
+    getTrailingNetAverage(buildCashflowSeries(points, FULL_RANGE, NOW)),
+    100.004,
+  );
+  assert.equal(
+    getTrailingNetAverage(
+      buildCashflowSeries([apiPoint(2026, 5, 100, 0)], FULL_RANGE, NOW),
+    ),
+    100,
+  );
+});

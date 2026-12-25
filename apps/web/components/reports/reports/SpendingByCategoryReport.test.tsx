@@ -224,3 +224,38 @@ test("states the total the server worked out from unrounded amounts", () => {
     /€0\.02/,
   );
 });
+
+test.each([
+  { currency: "JPY", unit: 1, other: /Other.*¥3/ },
+  { currency: "EUR", unit: 0.01, other: /Other.*€0\.03/ },
+  { currency: "KWD", unit: 0.001, other: /Other.*0\.003/ },
+])("adds the rest up in $currency before rounding", ({ currency, unit, other }) => {
+  const rest = [1, 2].map((index) => ({
+    ...groceries,
+    categoryKey: `rest-${index}`,
+    exactAmount: Number((1.4 * unit).toFixed(4)),
+    totalAmount: unit,
+  }));
+  state.response = respond(
+    [
+      ...Array.from({ length: 12 }, (_, index) => ({ ...groceries, categoryKey: `top-${index}` })),
+      ...rest,
+    ],
+    0,
+    currency,
+  );
+  renderReport();
+  assert.match(screen.getAllByRole("listitem")[12]?.textContent ?? "", other);
+});
+
+test("shows no Other when the rest rounds to nothing", () => {
+  state.response = respond(
+    [
+      ...Array.from({ length: 12 }, (_, index) => ({ ...groceries, categoryKey: `top-${index}` })),
+      { ...groceries, categoryKey: "rest", exactAmount: 0.004, totalAmount: 0 },
+    ],
+    0,
+  );
+  renderReport();
+  assert.equal(screen.getAllByRole("listitem").length, 12);
+});

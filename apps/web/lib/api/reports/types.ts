@@ -81,6 +81,8 @@ export interface SpendingByCategoryRow {
   name: string;
   color: string;
   totalAmount: number;
+  /** `totalAmount` before rounding, to add categories up from. Older servers do not send it. */
+  exactAmount?: number;
   transactionCount: number;
   percentOfTotal: number;
 }
@@ -91,6 +93,8 @@ export interface CashflowPoint {
   income: number;
   expenses: number;
   net: number;
+  /** `net` before rounding, to average months from. Older servers do not send it. */
+  exactNet?: number;
   /** `(income - expenses) / income`; null when the month has no income. */
   savingsRate?: number | null;
 }
@@ -105,6 +109,12 @@ export interface CashflowTotals {
 /** The period's total in `GET /v1/reports/spending-by-category`. */
 export interface SpendingByCategoryTotals {
   totalAmount: number;
+}
+
+/** The period's totals in `GET /v1/reports/sankey`. */
+export interface SankeyTotals {
+  income: number;
+  expenses: number;
 }
 
 /** One month's totals in `GET /v1/reports/month-comparison`. */
@@ -250,4 +260,21 @@ export interface PortfolioPerformanceRow {
    * out and the change and returns are null. Absent from older APIs.
    */
   isComplete?: boolean;
+}
+
+/**
+ * Every portfolio as one, in `GET /v1/reports/portfolio-performance`. `change` is worked out from the
+ * totals, as each row's is.
+ */
+export interface PortfolioPerformanceTotals {
+  startValue: number | null;
+  /** Null when any portfolio's is unknown, as for every total here: a partial sum would mislead. */
+  netContributions: number | null;
+  change: number | null;
+  changePercent: number | null;
+  dividends: number | null;
+  /** Null too when a portfolio's end value leaves out a holding with no current price. */
+  endValue: number | null;
+  /** False when any portfolio's end value leaves out a holding with no current price. */
+  isComplete: boolean;
 }

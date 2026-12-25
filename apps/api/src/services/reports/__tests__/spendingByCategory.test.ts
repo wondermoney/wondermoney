@@ -8,6 +8,7 @@ describe('buildSpendingByCategoryCsv', () => {
       {
         categoryKey: '10',
         color: '#f3f3f3',
+        exactAmount: 60.5,
         name: 'Food',
         parentKey: null,
         percentOfTotal: 60,

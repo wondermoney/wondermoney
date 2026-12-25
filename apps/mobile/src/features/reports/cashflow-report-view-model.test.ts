@@ -26,6 +26,11 @@ describe('cashflow report view model', () => {
     expect(result.months).toEqual(['2026-06-01', '2026-07-01'])
   })
 
+  it('averages the amounts before rounding', () => {
+    const data = ['2026-05-01', '2026-06-01', '2026-07-01'].map((month) => ({ ...point(month, 100, 0), exactNet: 100.004 }))
+    expect(mapCashflowReport({ data }).trailingNetAverage).toBe(100.004)
+  })
+
   it('averages net across the trailing 3 months when there are more than 3', () => {
     const result = mapCashflowReport({
       data: [point('2026-04-01', 1000, 1000), point('2026-05-01', 1000, 700), point('2026-06-01', 1000, 800), point('2026-07-01', 1000, 900)],

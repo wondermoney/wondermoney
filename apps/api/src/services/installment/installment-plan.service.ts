@@ -21,7 +21,7 @@ import { addMoney, big, displayScale, subtractMoney, sumMoney, toNumber } from '
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
 import { buildInstallmentSchedule, type InstallmentDates, installmentStatus, type InstallmentStatus, rescheduleInstallments, startOfUtcDay } from './installment-schedule';
-import { canSplitInstallments, chargeTolerance, comparedDecimals, splitInstallmentAmounts, totalInCents } from './installment-split';
+import { canSplitInstallments, isInstallmentCharge, splitInstallmentAmounts, totalInCents } from './installment-split';
 import { buildInstallmentSuggestions, type InstallmentSuggestion } from './installment-suggestions';
 
 /**
@@ -631,11 +631,12 @@ export async function listSuggestions(em: EntityManager, input: { accountKey?: n
  * A row is linked only when it is a posted charge (pending and EXPIRED rows wait or never link, as
  * for a link by hand) on the plan's card whose description names the
  * installment (`PARC 03/12`: number 3 of a 12-installment plan), whose amount is that installment's
- * within what rounding can explain (`chargeTolerance`: banks put it on different installments), and whose date
+ * or one the bank's own rounding can make of it (`isInstallmentCharge`), and whose date
  * is within the plan's schedule give or take two months (some banks date every installment on the
  * purchase day). When two plans fit, the purchase name in the description must pick one; when it
- * cannot, the row is left for the user to link. Charges of exactly the installment's amount are linked
- * before those that are only near it, whatever their dates. A row a member unlinked from a plan by hand is never
+ * cannot, the row is left for the user to link. When several charges could pay one installment, those
+ * whose purchase name matches the plan's come first, then those of exactly its amount, whatever their
+ * dates. A row a member unlinked from a plan by hand is never
  * linked to that plan again (`Transaction.installmentUnlinkedPlanKey`).
  *
  * Every run looks at all the unlinked charges in the plans' windows, not only new ones, so a pending
@@ -709,8 +710,12 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
     return marker && candidate.transactionDate && amount != null && amount < 0 ? [{ amount: -amount, candidate, marker, time: candidate.transactionDate.getTime() }] : [];
   });
 
-  /** Links the charges that fit one plan; with `exactOnly`, those of exactly the installment's amount. */
-  const linkFitting = async (exactOnly: boolean): Promise<number> => {
+  const isNamed = (plan: InstallmentPlan, stem: string) => {
+    const name = normalizeInstallmentStem(plan.description);
+    return stem.length > 0 && name.length > 0 && (name.includes(stem) || stem.includes(name));
+  };
+  /** Links the charges that fit one plan and match it at `worst` or better: 0 its name and the exact amount, 1 its name, 2 the exact amount, 3 neither. */
+  const linkFitting = async (worst: number): Promise<number> => {
     let linked = 0;
     for (const { amount, candidate, marker, time } of charges) {
       if (candidate.installmentPlanKey) continue;
@@ -721,25 +726,23 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
         if (taken.has(`${plan.installmentPlanKey}:${marker.installmentNumber}`)) return false;
         const row = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber);
         if (!row) return false;
-        const decimals = comparedDecimals(decimalsOf(plan));
-        const remainder = totalInCents(toNumber(plan.totalAmount), decimals) % plan.installmentCount;
-        const tolerance = chargeTolerance({ decimals, installmentAmount: row.amount, installmentCount: plan.installmentCount, remainder });
-        if (Math.abs(totalInCents(row.amount, decimals) - totalInCents(amount, decimals)) > tolerance) return false;
+        const isPart = isInstallmentCharge({
+          charge: amount, count: plan.installmentCount, decimals: decimalsOf(plan), number: marker.installmentNumber, scheduled: toNumber(row.amount), total: toNumber(plan.totalAmount),
+        });
+        if (!isPart) return false;
         const window = windows.get(plan.installmentPlanKey);
         return window !== undefined && time >= window.from && time < window.to;
       });
       const stem = normalizeInstallmentStem(marker.stem);
       const chosen = fitting.length > 1 && stem
-        ? fitting.filter((plan) => {
-            const name = normalizeInstallmentStem(plan.description);
-            return name.length > 0 && (name.includes(stem) || stem.includes(name));
-          })
+        ? fitting.filter((plan) => isNamed(plan, stem))
         : fitting;
       const plan = chosen.length === 1 ? chosen[0] : undefined;
       if (!plan) continue;
       // Exact in the currency's own smallest amounts, checked once the plan is chosen: an exact amount never outweighs the purchase name.
-      const scheduled = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber);
-      if (exactOnly && (!scheduled || totalInCents(scheduled.amount, decimalsOf(plan)) !== totalInCents(amount, decimalsOf(plan)))) continue;
+      const scheduled = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber)?.amount ?? 0;
+      const exact = totalInCents(scheduled, decimalsOf(plan)) === totalInCents(amount, decimalsOf(plan));
+      if ((isNamed(plan, stem) ? 0 : 2) + (exact ? 0 : 1) > worst) continue;
       const slot = `${plan.installmentPlanKey}:${marker.installmentNumber}`;
       const previousKey = unfunded.get(slot);
       if (previousKey !== undefined && !await releaseUnfundedLinks(em, plan, { installmentNumber: marker.installmentNumber, transactionKey: previousKey })) continue;
@@ -750,7 +753,8 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
     }
     return linked;
   };
-  const linked = await linkFitting(true) + await linkFitting(false);
+  let linked = 0;
+  for (const worst of [0, 1, 2, 3]) linked += await linkFitting(worst);
   if (linked > 0) await em.flush();
   return linked;
 }

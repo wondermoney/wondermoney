@@ -9,6 +9,7 @@ import api from "../api";
 import { reportsKeys } from "./keys";
 import type {
   PortfolioPerformanceRow,
+  PortfolioPerformanceTotals,
   ReportFilters,
   ReportFormat,
   ReportResponse,
@@ -33,15 +34,15 @@ export async function getPortfolioPerformance(
 export async function getPortfolioPerformance(
   params?: GetPortfolioPerformanceRequest,
   apiClient?: AxiosInstance,
-): Promise<ReportResponse<PortfolioPerformanceRow[]>>;
+): Promise<ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals>>;
 export async function getPortfolioPerformance(
   params: GetPortfolioPerformanceRequest = {},
   apiClient: AxiosInstance = api,
-): Promise<ReportResponse<PortfolioPerformanceRow[]> | Blob> {
+): Promise<ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals> | Blob> {
   const { format, ...filters } = params;
   const isCsv = format === "csv";
   const { data } = await apiClient.get<
-    ReportResponse<PortfolioPerformanceRow[]> | Blob
+    ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals> | Blob
   >(
     isCsv
       ? "/v1/reports/portfolio-performance.csv"
@@ -58,11 +59,11 @@ export async function getPortfolioPerformance(
 }
 
 export default function usePortfolioPerformance<
-  R = ReportResponse<PortfolioPerformanceRow[]>,
+  R = ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals>,
 >(
   params: ReportFilters = {},
   options?: Omit<
-    UseQueryOptions<ReportResponse<PortfolioPerformanceRow[]>, Error, R>,
+    UseQueryOptions<ReportResponse<PortfolioPerformanceRow[], PortfolioPerformanceTotals>, Error, R>,
     "queryKey" | "queryFn"
   >,
 ) {

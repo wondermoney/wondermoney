@@ -4,7 +4,7 @@ import { toCalendarDate, utcDayNumber } from '@service/account/credit-card-cycle
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
 import { addMonthsClamped, startOfUtcDay } from './installment-schedule';
-import { chargeTolerance, comparedDecimals, totalInCents } from './installment-split';
+import { comparedDecimals, totalInCents } from './installment-split';
 
 /**
  * Suggested installment plans, from posted rows whose descriptions carry an "n/N" marker.
@@ -84,7 +84,7 @@ export function buildInstallmentSuggestions(transactions: readonly SuggestionTra
     }
     const clusters: MarkedRow[][] = [];
     for (const rowsOfAmount of equal) {
-      const cluster = clusters.find((members) => canJoin(members, rowsOfAmount) && members.every((member) => rowsOfAmount.every((row) => isRounding(member, row, decimals))));
+      const cluster = clusters.find((members) => canJoin(members, rowsOfAmount) && fitsOneSplit([...members, ...rowsOfAmount], decimals));
       if (cluster) cluster.push(...rowsOfAmount);
       else clusters.push(rowsOfAmount);
     }
@@ -103,17 +103,39 @@ const byDate = (a: MarkedRow, b: MarkedRow) =>
 const canJoin = (members: MarkedRow[], rows: MarkedRow[]) =>
   !members.some((member) => rows.some((row) => row.installmentNumber === member.installmentNumber));
 
+/** The installments a bank puts the rounding of a split on: the first or the last. */
+const isEnd = (row: MarkedRow) => row.installmentNumber === 1 || row.installmentNumber === row.installmentCount;
+
+const spread = (amounts: number[]) => Math.max(...amounts) - Math.min(...amounts);
+
+/** How far from its month a bank may post an installment: less than half a month, so its month is still the nearest. */
+const MAX_DAYS_OFF = 15;
+
+/** Whether `rows` are all dated one day, as some banks do, or about as many months apart as their numbers. */
+function datesFitOnePurchase(rows: MarkedRow[]): boolean {
+  const day = (row: MarkedRow) => utcDayNumber(row.transactionDate);
+  if (new Set(rows.map(day)).size === 1) return true;
+  return rows.every((from) => rows.every((to) => {
+    if (to.installmentNumber <= from.installmentNumber) return true;
+    const expected = addMonthsClamped(startOfUtcDay(from.transactionDate), to.installmentNumber - from.installmentNumber);
+    return Math.abs(day(to) - utcDayNumber(expected)) <= MAX_DAYS_OFF;
+  }));
+}
+
 /**
- * Whether the rounding of one split can explain the difference between two rows (`chargeTolerance`). A
- * split leaves over less than a smallest amount per installment and adds it to the last one, so in a
- * currency without decimals the last row may be that much higher, and any others a yen apart.
+ * Whether the rounding of one split can explain the differences between `rows`. With decimals any two
+ * may be a cent per installment apart. In a currency without them that would be whole yen, so the
+ * installments may be a yen apart, except one: the first or the last, which takes what the split
+ * leaves over or lacks, always less than a yen per installment, and only when the dates fit one
+ * purchase: another purchase at the shop can be as many yen away.
  */
-function isRounding(a: MarkedRow, b: MarkedRow, decimals: number): boolean {
+function fitsOneSplit(rows: MarkedRow[], decimals: number): boolean {
   const compared = comparedDecimals(decimals);
-  const [low, high] = a.amount <= b.amount ? [a, b] : [b, a];
-  const remainder = high.installmentNumber === high.installmentCount ? high.installmentCount - 1 : 0;
-  return cents(high.amount, compared) - cents(low.amount, compared)
-    <= chargeTolerance({ decimals: compared, installmentAmount: low.amount, installmentCount: low.installmentCount, remainder });
+  const amountsOf = (some: MarkedRow[]) => some.map((row) => cents(row.amount, compared));
+  const count = rows[0]?.installmentCount ?? 0;
+  if (compared > 0) return spread(amountsOf(rows)) <= count;
+  if (spread(amountsOf(rows)) <= 1) return true;
+  return spread(amountsOf(rows)) < count && datesFitOnePurchase(rows) && rows.some((end) => isEnd(end) && spread(amountsOf(rows.filter((row) => row !== end))) <= 1);
 }
 
 /** The most common amount in cents, the smallest on a tie. */
@@ -127,10 +149,16 @@ function suggestionFor(accountKey: number, rows: MarkedRow[], decimals: number):
   const [first] = rows;
   if (!first) throw new Error('A suggestion needs at least one row');
   const count = first.installmentCount;
-  const last = rows.find((candidate) => candidate.installmentNumber === count);
-  const regular = rows.filter((candidate) => candidate.installmentNumber !== count);
+  // The installments whose own amounts count in the total, because the bank puts the rounding on them:
+  // the last, and in a currency without decimals the first too, once others say what a regular one is.
+  const hasMiddle = rows.some((candidate) => !isEnd(candidate));
+  const isOwn = (candidate: MarkedRow) => candidate.installmentNumber === count || (decimals === 0 && hasMiddle && isEnd(candidate));
+  const own = rows.filter(isOwn);
+  const regular = rows.filter((candidate) => !isOwn(candidate));
   const installmentCents = modalCents((regular.length > 0 ? regular : rows).map((candidate) => cents(candidate.amount, decimals)));
-  const totalCents = last && regular.length > 0 ? installmentCents * (count - 1) + cents(last.amount, decimals) : installmentCents * count;
+  const totalCents = regular.length > 0
+    ? own.reduce((sum, candidate) => sum + cents(candidate.amount, decimals), installmentCents * (count - own.length))
+    : installmentCents * count;
 
   // A bank that dates every installment on the purchase day says so by giving them one date.
   const sameDay = rows.length > 1 && rows.every((candidate) => utcDayNumber(candidate.transactionDate) === utcDayNumber(first.transactionDate));

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   decimalSeparatorForLocale,
   detectDecimalSeparator,
+  exactSum,
   parseDecimal,
   parseDecimalNumber,
   plainAmountText,
@@ -257,5 +258,16 @@ describe('roundedUnits', () => {
     [100, 3, 100_000],
   ])('counts %s in amounts of %s decimals as %s', (value, decimals, units) => {
     expect(roundedUnits(value, decimals)).toBe(units);
+  });
+});
+
+describe('exactSum', () => {
+  it.each([
+    [[1.4, 1.4], 2.8],
+    [[0.1, 0.2], 0.3],
+    [[1.0001, -2.0003], -1.0002],
+    [[], 0],
+  ])('adds %j up to %s, in the four decimals amounts are kept in', (values, sum) => {
+    expect(exactSum(values)).toBe(sum);
   });
 });

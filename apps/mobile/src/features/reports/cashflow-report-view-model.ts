@@ -1,3 +1,5 @@
+import { exactSum } from '@wondermoney/shared/decimal'
+
 import type { CashflowPoint, ReportFilters } from './reports-contract'
 
 export type CashflowSeriesPoint = Readonly<{ x: number; income: number | null; expenses: number | null; net: number | null }>
@@ -19,7 +21,7 @@ const TRAILING_MONTHS = 3
 function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
   if (points.length === 0) return 0
   const last = points.slice(-TRAILING_MONTHS)
-  return last.reduce((sum, point) => sum + point.net, 0) / last.length
+  return exactSum(last.map((point) => point.exactNet ?? point.net)) / last.length
 }
 
 export function mapCashflowReport(

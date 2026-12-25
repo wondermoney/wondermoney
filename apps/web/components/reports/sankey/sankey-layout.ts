@@ -68,6 +68,7 @@ export type SankeyLayoutResult = {
   height: number;
   nodeWidth: number;
   columns: number;
+  /** What the first column pays out: money on its way to an account passes through a category, and counts once. */
   totalValue: number;
 };
 
@@ -163,7 +164,9 @@ export function computeSankeyLayout(
 
   const nodeById = new Map(positionedNodes.map((node) => [node.id, node]));
 
-  const totalValue = data.links.reduce((sum, link) => sum + link.value, 0);
+  const incomeIds = new Set(data.nodes.filter((node) => node.kind === "income").map((node) => node.id));
+  const fromIncome = data.links.filter((link) => incomeIds.has(link.source));
+  const totalValue = (fromIncome.length > 0 ? fromIncome : data.links).reduce((sum, link) => sum + link.value, 0);
 
   return {
     nodes: positionedNodes,
