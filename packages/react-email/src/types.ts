@@ -63,8 +63,9 @@ export interface WeeklyInsightsProps {
   formattedTotalSpending: string;
   /** Spending against the week before, in percent (`-12.5` is 12.5% less); omitted without a previous week. */
   previousWeekChangePercent?: number;
-  topCategoryDisplay: string;
-  formattedTopCategoryAmount: string;
+  /** The category most was spent in; omitted, with its amount, when no spending of the week has a category. */
+  topCategoryDisplay?: string;
+  formattedTopCategoryAmount?: string;
   budgetSummary?: WeeklyBudgetSummary;
   ctaUrl: string;
   settingsUrl: string;

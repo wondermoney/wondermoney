@@ -20,10 +20,10 @@ export interface AggregationSuppressedResult {
   diagnostics: AggregationDiagnostics;
   facts: [];
   period: LisbonBudgetPeriod | LisbonWeeklyPeriod;
-  reason: 'inactive_membership' | 'no_uniquely_categorized_transactions' | 'no_useful_sections';
+  reason: 'inactive_membership' | 'no_useful_sections';
   status: 'suppressed';
   tenantKey: number;
-  weeklyComponents?: WeeklySignedComponents;
+  weeklyComponents?: WeeklySpendingComponents;
 }
 
 export interface BudgetAggregationResult {
@@ -113,20 +113,6 @@ export interface BudgetThresholdFact {
 }
 
 export type BudgetThresholdState = 'at_limit' | 'near' | 'over';
-
-export interface MonthlyAggregationResult {
-  appuserKey: number;
-  diagnostics: AggregationDiagnostics;
-  facts: MonthlyInsightFacts;
-  period: LisbonBudgetPeriod;
-  status: 'ok';
-  tenantKey: number;
-}
-
-export interface MonthlyInsightFacts {
-  monthTotal: string;
-  topCategory: WeeklyTopCategory;
-}
 
 export interface MonthlyStoryAggregationResult {
   appuserKey: number;
@@ -258,7 +244,7 @@ export interface WeeklyAggregationResult {
   status: 'ok';
   suppressedBudgets: SuppressedBudget[];
   tenantKey: number;
-  weeklyComponents: WeeklySignedComponents;
+  weeklyComponents: WeeklySpendingComponents;
 }
 
 export interface WeeklyInsightFacts {
@@ -269,15 +255,16 @@ export interface WeeklyInsightFacts {
   isoWeek: number;
   isoWeekYear: number;
   subjectWeekTotal: string;
-  topCategory: WeeklyTopCategory;
+  /** The category most was spent in; null when no spending of the week has a category. */
+  topCategory: null | WeeklyTopCategory;
 }
 
-export interface WeeklySignedComponents {
+/** One household's part of a weekly summary: what was spent, which the money that came in does not lower. */
+export interface WeeklySpendingComponents {
   activeBudgetStatus: 'near' | 'over' | 'within_plan' | null;
   categoryTotals: WeeklyTopCategory[];
-  comparisonSignedTotal: null | string;
-  hasSubjectTransactions: boolean;
-  subjectSignedTotal: string;
+  comparisonSpending: string;
+  subjectSpending: string;
 }
 
 export interface WeeklyTopCategory {

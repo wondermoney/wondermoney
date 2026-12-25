@@ -235,26 +235,24 @@ export function combineWeeklyResults(results: (AggregationSuppressedResult | Wee
   })) return { reason: 'period_mismatch', status: 'suppressed' } as const;
   const components = results.map((tenant) => tenant.weeklyComponents).filter((value) => value != null);
   if (components.length !== expectedMemberships) return { reason: 'no_facts', status: 'suppressed' } as const;
-  const subjectSignedTotal = components.reduce((sum, component) => sum.plus(component.subjectSignedTotal), new Big(0));
-  const subjectTotal = subjectSignedTotal.lt(0) ? new Big(0) : subjectSignedTotal;
-  const comparable = components.length === expectedMemberships && components.every((component) => component.comparisonSignedTotal != null);
-  const comparisonTotal = comparable ? components.reduce((sum, component) => sum.plus(component.comparisonSignedTotal ?? 0), new Big(0)) : null;
+  const subjectTotal = components.reduce((sum, component) => sum.plus(component.subjectSpending), new Big(0));
+  const comparisonTotal = components.reduce((sum, component) => sum.plus(component.comparisonSpending), new Big(0));
   const categories = new Map<number, { amount: Big; categoryKey: number; displayName: string }>();
   for (const component of components) for (const category of component.categoryTotals) {
     const current = categories.get(category.categoryKey);
     categories.set(category.categoryKey, { amount: (current?.amount ?? new Big(0)).plus(category.amount), categoryKey: category.categoryKey, displayName: category.displayName });
   }
-  const top = [...categories.values()].map((category) => ({ ...category, amount: category.amount.lt(0) ? new Big(0) : category.amount })).sort((a, b) => b.amount.cmp(a.amount) || a.categoryKey - b.categoryKey)[0];
-  if (!top || (subjectTotal.eq(0) && top.amount.eq(0))) return { reason: 'no_useful_sections', status: 'suppressed' } as const;
+  const top = [...categories.values()].sort((a, b) => b.amount.cmp(a.amount) || a.categoryKey - b.categoryKey)[0];
+  if (subjectTotal.eq(0)) return { reason: 'no_useful_sections', status: 'suppressed' } as const;
   const severity = components.some((component) => component.activeBudgetStatus === 'over') ? 'over' : components.some((component) => component.activeBudgetStatus === 'near') ? 'near' : components.some((component) => component.activeBudgetStatus === 'within_plan') ? 'within_plan' : null;
   const facts: WeeklyInsightFacts = {
     activeBudgetStatus: severity,
-    comparisonPercentage: comparisonTotal?.gt(0) ? subjectTotal.minus(comparisonTotal).times(100).div(comparisonTotal).toFixed(2) : null,
-    comparisonWeekTotal: comparisonTotal?.gt(0) ? comparisonTotal.toString() : null,
+    comparisonPercentage: comparisonTotal.gt(0) ? subjectTotal.minus(comparisonTotal).times(100).div(comparisonTotal).toFixed(2) : null,
+    comparisonWeekTotal: comparisonTotal.gt(0) ? comparisonTotal.toString() : null,
     isoWeek: firstPeriod.isoWeek,
     isoWeekYear: firstPeriod.isoWeekYear,
     subjectWeekTotal: subjectTotal.toString(),
-    topCategory: { amount: top.amount.toString(), categoryKey: top.categoryKey, displayName: top.displayName },
+    topCategory: top ? { amount: top.amount.toString(), categoryKey: top.categoryKey, displayName: top.displayName } : null,
   };
   return { facts, status: 'ok', subjectWeek: firstPeriod.subjectWeek } as const;
 }
