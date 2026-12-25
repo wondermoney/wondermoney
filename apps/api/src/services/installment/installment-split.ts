@@ -68,17 +68,32 @@ export function comparedDecimals(decimals: number): number {
   return Math.min(decimals, CENT_DECIMALS);
 }
 
-/** The largest part of a yen installment that a charge may differ by and still pay it. */
-const MAX_TOLERANCE_SHARE = 0.05;
+/** The largest part of a yen installment that a yen of the bank's own rounding may be. */
+const MAX_ROUNDING_SHARE = 0.05;
 
 /**
- * How far, in units of {@link comparedDecimals}, a posted charge may be from an installment of
- * `installmentAmount` and still pay it. With decimals it is a cent per installment. In a currency
- * without them that would be whole yen, so only what rounding can explain counts: the `remainder` the
- * split leaves over, which the bank may put on another installment, and a yen of the bank's own
- * rounding, never more than a small share of the installment.
+ * Whether a posted charge of `charge` can pay installment `number`, scheduled at `scheduled`, of a
+ * purchase of `total` in `count`.
+ *
+ * With decimals the two may differ by a cent per installment ({@link comparedDecimals}). In a
+ * currency without them that would be whole yen, so only the ways a bank can split the purchase
+ * count: every part rounded down with the remainder on the first or the last one, or every part
+ * rounded up with the first or the last one lower. Any part may also be a yen off, when a yen is a
+ * small share of it.
  */
-export function chargeTolerance(input: { decimals: number; installmentAmount: number; installmentCount: number; remainder: number }): number {
-  if (input.decimals > 0) return input.installmentCount;
-  return Math.min(input.remainder + 1, Math.floor(totalInCents(input.installmentAmount, 0) * MAX_TOLERANCE_SHARE));
+export function isInstallmentCharge(input: { charge: number; count: number; decimals: number; number: number; scheduled: number; total: number }): boolean {
+  const { count, number, scheduled } = input;
+  const decimals = comparedDecimals(input.decimals);
+  const [charge, due, total] = [input.charge, scheduled, input.total].map((amount) => totalInCents(amount, decimals)) as [number, number, number];
+  if (decimals > 0) return Math.abs(due - charge) <= count;
+  if (Math.abs(due - charge) <= Math.min(1, Math.floor(due * MAX_ROUNDING_SHARE))) return true;
+
+  // An edited plan can hold another amount here, which the split of its whole total says nothing about.
+  const isEvenShare = [0, CENT_DECIMALS].some((split) => canSplitInstallments(input.total, count, split) && splitInstallmentAmounts(input.total, count, split)[number - 1] === scheduled);
+  const base = Math.floor(total / count);
+  const remainder = total - base * count;
+  if (!isEvenShare || remainder === 0) return false;
+  const roundedUp = base + 1;
+  if (charge === base || charge === roundedUp) return true;
+  return (number === 1 || number === count) && (charge === base + remainder || charge === total - roundedUp * (count - 1));
 }
