@@ -7,9 +7,11 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addCategory, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { Portfolio } from '@entity/Portfolio';
+import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import reportRoutes from '@route/reports';
 
-interface ReportBody { data: { expenses?: number; totalAmount?: number }[]; totals: { expenses?: number; income?: number; net?: number; totalAmount?: number } }
+interface ReportBody { data: { exactAmount?: number; exactNet?: number; expenses?: number; totalAmount?: number }[]; totals: { expenses?: number; income?: number; net?: number; totalAmount?: number } }
 
 /*
  * The cash flow report rounds each month and the category reports each category. Their totals are
@@ -60,6 +62,36 @@ describe('the totals of reports over the same transactions', () => {
     // The rows still say what each month and category rounds to, and add up to 5 and 4.
     expect(cashflow.data.map((row) => units(row.expenses ?? 0))).toEqual([4, 1]);
     expect(spending.data.map((row) => units(row.totalAmount ?? 0))).toEqual([1, 1, 1, 1]);
+    // Beside them the amounts before rounding, from which the apps work out "Other" and the average.
+    expect(spending.data.map((row) => row.exactAmount)).toEqual(Array.from({ length: 4 }, () => Number((1.4 * unit).toFixed(4))));
+    expect(cashflow.data.map((row) => row.exactNet)).toEqual([96.2, 99].map((net) => Number((net * unit).toFixed(4))));
+  });
+
+  it.each([
+    { code: 'JPY', unit: 1 },
+    { code: 'EUR', unit: 0.01 },
+    { code: 'KWD', unit: 0.001 },
+  ])('add up $code portfolios before rounding', async ({ code, unit }) => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const currency = await currencyFor(em, code);
+    owner.appuser.currencyKey = currency;
+    for (let index = 0; index < 3; index += 1) {
+      const portfolio = em.create(Portfolio, { currencyKey: currency, name: `Shares ${index}`, portfolioOwnerAppuserKey: owner.appuser, tenantKey: owner.tenant }, { partial: true });
+      for (const [day, units] of [['2026-07-31', 1000.4], ['2026-09-30', 1100.4]] as const) {
+        const value = Number((units * unit).toFixed(4));
+        em.create(PortfolioSnapshot, { appuserCurrencyKey: currency, appuserCurrencyTotalValue: value, currencyKey: currency, portfolioKey: portfolio, snapshotDate: new Date(`${day}T00:00:00Z`), totalValue: value }, { partial: true });
+      }
+    }
+    await em.flush();
+
+    const { body } = await reports.as(owner.appuser).get('/v1/reports/portfolio-performance?fromDate=2026-08-01T00:00:00.000Z&toDate=2026-09-30T23:59:59.999Z&timezone=UTC') as { body: { data: { endValue: number; startValue: number }[]; totals: Record<string, null | number> } };
+
+    const units = (value: null | number | undefined) => Math.round((value ?? 0) / unit);
+    expect(body.data.map((row) => [units(row.startValue), units(row.endValue)])).toEqual(Array.from({ length: 3 }, () => [1000, 1100]));
+    // 3 x 1000.4 and 3 x 1100.4 are 3001.2 and 3301.2, where the rounded rows add up to 3000 and 3300.
+    expect([units(body.totals['startValue']), units(body.totals['endValue']), units(body.totals['change'])]).toEqual([3001, 3301, 300]);
+    expect(body.totals).toMatchObject({ changePercent: 10, dividends: 0, netContributions: 0 });
   });
 
   it('are zero for a period with nothing in it', async () => {

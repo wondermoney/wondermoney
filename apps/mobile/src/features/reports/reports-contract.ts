@@ -81,6 +81,8 @@ export const spendingByCategoryRowSchema = z.object({
   name: z.string(),
   color: z.string(),
   totalAmount: z.number().finite(),
+  /** `totalAmount` before rounding, to add categories up from. Older APIs do not send it. */
+  exactAmount: z.number().finite().optional(),
   transactionCount: z.number().int().nonnegative(),
   percentOfTotal: z.number().finite(),
 })
@@ -94,6 +96,8 @@ export const cashflowPointSchema = z.object({
   income: z.number().finite(),
   expenses: z.number().finite(),
   net: z.number().finite(),
+  /** `net` before rounding, to average months from. Older APIs do not send it. */
+  exactNet: z.number().finite().optional(),
   // `(income - expenses) / income`; null when the month has no income.
   savingsRate: z.number().finite().nullish(),
 })
@@ -185,7 +189,23 @@ export const portfolioPerformanceReportRowSchema = z.object({
   isComplete: z.boolean().optional(),
 })
 
+/** Every portfolio as one, added up before rounding. Older APIs do not send it. */
+const portfolioPerformanceTotalsSchema = z.object({
+  startValue: reportAmount.nullable(),
+  /** Null when any portfolio's is unknown, as for every total here: a partial sum would mislead. */
+  netContributions: reportAmount.nullable(),
+  change: reportAmount.nullable(),
+  changePercent: z.number().finite().nullable(),
+  dividends: reportAmount.nullable(),
+  /** Null too when a portfolio's end value leaves out a holding with no current price. */
+  endValue: reportAmount.nullable(),
+  /** False when any portfolio's end value leaves out a holding with no current price. */
+  isComplete: z.boolean(),
+})
+export type PortfolioPerformanceTotals = Readonly<z.infer<typeof portfolioPerformanceTotalsSchema>>
+
 const portfolioPerformanceReportResponseSchema = reportResponseSchema(z.array(portfolioPerformanceReportRowSchema))
+  .extend({ totals: portfolioPerformanceTotalsSchema.optional() })
 export type PortfolioPerformanceReportRow = z.infer<typeof portfolioPerformanceReportRowSchema>
 
 /** One month's totals in the month-comparison report. */

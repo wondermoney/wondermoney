@@ -33,6 +33,8 @@ import { getMonthStartIso, resolveReportTimeZone } from './report-months';
  */
 
 export interface CashflowRow {
+  /** Income less expenses before either is rounded, to work out an average from; not in the CSV. */
+  exactNet: number;
   expenses: number;
   income: number;
   month: string;
@@ -117,6 +119,7 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Tran
       const income = roundAmount(totals.income, amounts.currencyCode);
       const expenses = roundAmount(totals.expenses, amounts.currencyCode);
       return {
+        exactNet: subtractMoney(totals.income, totals.expenses),
         expenses,
         income,
         month: getMonthStartIso(monthKey),

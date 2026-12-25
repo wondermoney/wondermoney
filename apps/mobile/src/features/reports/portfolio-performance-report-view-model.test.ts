@@ -29,6 +29,13 @@ describe('portfolio-performance report view model', () => {
     expect(result.rows.map((r) => r.portfolioKey)).toEqual(['bigLoss', 'medium', 'small', 'unchanged', 'unknown'])
   })
 
+  it('states the totals the API worked out from unrounded amounts', () => {
+    const totals = { startValue: 2000.01, netContributions: 0, change: 199.99, changePercent: 10, dividends: 0, endValue: 2200, isComplete: true }
+    const result = mapPortfolioPerformanceReport({ data: [row(), row({ portfolioKey: '8' })], generatedAt: '2026-08-11T00:00:00.000Z', totals })
+    expect(result.totals).toEqual(totals)
+    expect(result.aggregateChange).toBe(199.99)
+  })
+
   it.each([
     { change: 33, currency: 'JPY', percent: 3.3, total: 66 },
     { change: 33.33, currency: 'EUR', percent: 3.33, total: 66.66 },

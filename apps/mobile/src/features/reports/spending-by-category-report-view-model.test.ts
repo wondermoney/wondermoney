@@ -29,6 +29,19 @@ describe('spending-by-category report view model', () => {
     expect(other?.amount).toBe(1 + 2) // the 13th and 14th smallest, folded
   })
 
+  it.each([
+    { currencyCode: 'JPY', unit: 1 },
+    { currencyCode: 'EUR', unit: 0.01 },
+    { currencyCode: 'KWD', unit: 0.001 },
+  ])('adds the rest up in $currencyCode before rounding', ({ currencyCode, unit }) => {
+    const completeness = { currencyCode, isComplete: true, unconvertedTransactions: 0 }
+    const top = Array.from({ length: 12 }, (_, i) => row(`cat-${i}`, 100))
+    const rest = (units: number, totalAmount: number) => [1, 2].map((i) => ({ ...row(`rest-${i}`, totalAmount), exactAmount: Number((units * unit).toFixed(4)) }))
+    const otherOf = (rows: ReturnType<typeof rest>) => mapSpendingByCategoryReport({ data: [...top, ...rows], completeness }, undefined, 'Other').bars[12]?.amount
+    expect(otherOf(rest(1.4, unit))).toBe(3 * unit)
+    expect(otherOf(rest(0.2, 0))).toBeUndefined()
+  })
+
   it('omits the Other bucket entirely when there is nothing beyond the top 12', () => {
     const rows = Array.from({ length: 5 }, (_, i) => row(`cat-${i}`, 5 - i))
     const result = mapSpendingByCategoryReport({ data: rows }, undefined, 'Other')

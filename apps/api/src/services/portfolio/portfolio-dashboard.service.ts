@@ -26,12 +26,13 @@ import {
   loadCashFlowsInViewerCurrency,
   loadPortfolioSnapshotValues,
   measurePortfolioPeriod,
+  type MeasurePortfolioPeriodInput,
   type PeriodCashFlow,
+  periodFigures,
   periodFlowsSince,
   type PeriodReturns,
   periodReturnSeries,
   periodReturnsOf,
-  type PortfolioPeriodMeasure,
   resolveViewerCurrency,
   type ReturnSeries,
   type SnapshotPoint,
@@ -265,6 +266,10 @@ interface PeriodInputs {
   portfolioKey: number;
   startSnapshot: null | SnapshotPoint;
 }
+/** A portfolio's period, from its start snapshot to its live value. */
+const periodOf = ({ currency, flows, liveValue, startSnapshot }: PeriodInputs, fromDate: Date): MeasurePortfolioPeriodInput =>
+  ({ currency, end: { kind: 'live', value: liveValue }, flows, fromDate, startSnapshot });
+
 const MIN_PERFORMANCE_DATA_POINTS = 2;
 const DEFAULT_BENCHMARK_SYMBOL = 'SPY';
 
@@ -364,10 +369,6 @@ export class PortfolioDashboardService {
     return { currency: viewerCurrency, flows, liveValue, portfolioKey, startSnapshot };
   }
 
-  private measurePeriod({ currency, flows, liveValue, startSnapshot }: PeriodInputs, periodStartDate: Date): PortfolioPeriodMeasure {
-    return measurePortfolioPeriod({ currency, end: { kind: 'live', value: liveValue }, flows, fromDate: periodStartDate, startSnapshot });
-  }
-
   /**
    * The period's time- and money-weighted returns of one or more portfolios, from each one's start
    * snapshot through its daily snapshots to its live value; several are measured as one household
@@ -450,7 +451,7 @@ export class PortfolioDashboardService {
     const totalValue = sumMoney(portfolioBreakdown.map((item) => item.value));
 
     // Net of the money put in during the period, so new contributions are not counted as return.
-    const periodReturn = measurable ? combinePeriodMeasures(periodInputs.map((inputs) => this.measurePeriod(inputs, periodStartDate)), periodInputs[0]?.currency).changePercent : null;
+    const periodReturn = measurable ? combinePeriodMeasures(periodInputs.map((inputs) => periodFigures(periodOf(inputs, periodStartDate))), appuser.currencyKey.code).changePercent : null;
     const periodReturns = await this.periodReturnsSummary(appuser, measurable ? periodInputs : null, periodStartDate, options, tenantKey);
 
     // Get unique asset count
@@ -538,7 +539,7 @@ export class PortfolioDashboardService {
     // current value, as today's value would leave it out.
     const periodStartDate = getPeriodStartDate(period);
     const periodInputs = hasInvalidHoldings || !figures.isPriced ? null : await this.loadPeriodInputs(appuser, portfolioId, periodStartDate, totalValue, tenantKey);
-    const periodReturn = periodInputs ? this.measurePeriod(periodInputs, periodStartDate).changePercent : null;
+    const periodReturn = periodInputs ? measurePortfolioPeriod(periodOf(periodInputs, periodStartDate)).changePercent : null;
     const periodReturns = await this.periodReturnsSummary(appuser, periodInputs ? [periodInputs] : null, periodStartDate, options, tenantKey);
 
     // Calculate quick stats

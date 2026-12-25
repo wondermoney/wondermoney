@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { RateTable } from '@service/currency/exchange-rate';
 
 import type { InvestmentCashFlow } from '../portfolio-metrics.utils';
-import { cashFlowsInViewerCurrency, combinePeriodMeasures, measurePortfolioPeriod, type PeriodCashFlow } from '../portfolio-period-performance';
+import { cashFlowsInViewerCurrency, combinePeriodMeasures, measurePortfolioPeriod, type PeriodCashFlow, periodFigures } from '../portfolio-period-performance';
 
 const buy = (day: string, amount: number): InvestmentCashFlow => ({ amount: -amount, date: new Date(`${day}T10:00:00.000Z`), kind: 'BUY' });
 const sell = (day: string, amount: number): InvestmentCashFlow => ({ amount, date: new Date(`${day}T10:00:00.000Z`), kind: 'SELL' });
@@ -185,6 +185,13 @@ describe('combinePeriodMeasures', () => {
 
     expect(combined.change).toBe(400);
     expect(combined.changePercent).toBe(3.08);
+  });
+
+  it('rounds the sums, not what it adds up', () => {
+    const input = { end: { kind: 'live' as const, value: 1.104 }, flows: [], fromDate, startSnapshot: { day: '2025-12-31', value: 1.004 } };
+
+    // 3.012 to 3.312: 3.01 to 3.31, where the rounded portfolios would add up to 3.00 and 3.30.
+    expect(combinePeriodMeasures([input, input, input].map(periodFigures))).toEqual({ change: 0.3, changePercent: 9.97 });
   });
 
   it('is unknown when any portfolio cannot be measured', () => {

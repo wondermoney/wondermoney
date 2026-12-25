@@ -2,21 +2,9 @@ import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 
 import type {
   PortfolioPerformanceRow,
+  PortfolioPerformanceTotals,
   ReportFilters,
 } from "@/lib/api/reports/types";
-
-export interface PortfolioPerformanceTotals {
-  startValue: number | null;
-  /** Null when any portfolio's is unknown, as for every total here: a partial sum would mislead. */
-  netContributions: number | null;
-  change: number | null;
-  changePercent: number | null;
-  dividends: number | null;
-  /** Null too when a portfolio's end value leaves out a holding with no current price. */
-  endValue: number | null;
-  /** False when any portfolio's end value leaves out a holding with no current price. */
-  isComplete: boolean;
-}
 
 /** Sums in the currency's smallest amounts, so a column of rounded amounts adds up exactly. */
 function sumUnits(values: number[], decimals: number): number {
@@ -27,6 +15,7 @@ function sumUnits(values: number[], decimals: number): number {
 /**
  * The household total across portfolios. The percentage is recomputed from the
  * totals (change over start plus contributions), never averaged across rows.
+ * For an older server only: a newer one sends totals added up before rounding.
  */
 export function totalPortfolioPerformance(
   rows: PortfolioPerformanceRow[],

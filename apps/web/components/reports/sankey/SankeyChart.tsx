@@ -19,6 +19,8 @@ import {
 
 export type SankeyChartProps = {
   data: SankeyData;
+  /** What the chart is read out as adding up to; without it, the flows themselves, each counted once. */
+  total?: number;
   height?: number;
   className?: string;
   locale: string;
@@ -322,6 +324,7 @@ function renderNodeTooltip(
 
 export function SankeyChart({
   data,
+  total,
   height = 360,
   className,
   currencyKey,
@@ -427,7 +430,7 @@ export function SankeyChart({
         <svg
           role="img"
           aria-label={t("ariaLabel", {
-            total: formatValue(layout.totalValue),
+            total: formatValue(total ?? layout.totalValue),
           })}
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full"

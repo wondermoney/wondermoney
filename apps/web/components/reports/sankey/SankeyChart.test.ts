@@ -34,7 +34,7 @@ test("computeSankeyLayout returns positioned nodes and links", () => {
 
   assert.equal(layout.nodes.length, 5);
   assert.equal(layout.links.length, 4);
-  assert.ok(layout.totalValue > 0);
+  assert.equal(layout.totalValue, 4300);
   assert.equal(layout.columns, 3);
 
   for (const node of layout.nodes) {
@@ -78,4 +78,13 @@ test("computeSankeyLayout preserves node colors", () => {
   const layout = computeSankeyLayout(sampleData, { width: 800, height: 360 });
   const salary = layout.nodes.find((n) => n.id === "salary");
   assert.equal(salary?.color, "#4ade80");
+});
+
+test("computeSankeyLayout counts money that passes through a category once", () => {
+  const { nodes } = sampleData;
+  const spent = { source: "rent", target: "main", value: 1200 };
+
+  const withIncome = [{ source: "salary", target: "rent", value: 1200 }, spent];
+  assert.equal(computeSankeyLayout({ nodes, links: withIncome }, { width: 800, height: 360 }).totalValue, 1200);
+  assert.equal(computeSankeyLayout({ nodes, links: [spent] }, { width: 800, height: 360 }).totalValue, 1200);
 });

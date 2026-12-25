@@ -40,6 +40,8 @@
  * of any calendar.
  */
 
+import { exactSum } from "@wondermoney/shared/decimal";
+
 import type { CashflowPoint } from "@/lib/api/reports/types";
 
 const MONTHS_IN_YEAR = 12;
@@ -53,6 +55,8 @@ export interface CashflowSeriesPoint {
   income: number | null;
   expenses: number | null;
   net: number | null;
+  /** `net` before rounding, for the average; an older server sends only `net`. */
+  exactNet: number | null;
   /** `false` when the report returned no row for this month at all. */
   hasData: boolean;
   /** The selected period, or elapsed time, covers only part of this month. */
@@ -162,6 +166,7 @@ export function buildCashflowSeries(
       income: row ? row.income : null,
       expenses: row ? row.expenses : null,
       net: row ? row.net : null,
+      exactNet: row ? (row.exactNet ?? row.net) : null,
       hasData: row !== undefined,
       isPartial:
         from.getTime() > monthStart.getTime() || observedEnd < lastInstant,
@@ -180,11 +185,10 @@ const TRAILING_MONTHS = 3;
  * the run rate exactly when the user has the least data to spare.
  */
 export function getTrailingNetAverage(series: CashflowSeriesPoint[]): number {
-  const withData = series.filter((point) => point.net !== null);
-  if (withData.length === 0) return 0;
-  const last = withData.slice(-TRAILING_MONTHS);
-  const sum = last.reduce((total, point) => total + (point.net ?? 0), 0);
-  return sum / last.length;
+  const last = series
+    .flatMap((point) => (point.exactNet === null ? [] : [point.exactNet]))
+    .slice(-TRAILING_MONTHS);
+  return last.length === 0 ? 0 : exactSum(last) / last.length;
 }
 
 /** Months with reported figures that cover only part of the month. */

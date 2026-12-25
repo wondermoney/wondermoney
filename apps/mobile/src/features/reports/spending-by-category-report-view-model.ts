@@ -1,3 +1,6 @@
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
+import { exactSum, roundedUnits } from '@wondermoney/shared/decimal'
+
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 
 import type { SpendingByCategoryRow } from './reports-contract'
@@ -36,7 +39,9 @@ export function mapSpendingByCategoryReport(
   const sorted = [...current.data].sort((a, b) => b.totalAmount - a.totalAmount)
   const top = sorted.slice(0, TOP_CATEGORY_COUNT)
   const rest = sorted.slice(TOP_CATEGORY_COUNT)
-  const otherTotal = rest.reduce((sum, row) => sum + row.totalAmount, 0)
+  // Added up from the amounts before rounding, where the API sends them, and rounded once.
+  const decimals = currencyDecimals(current.completeness?.currencyCode ?? '')
+  const otherTotal = roundedUnits(exactSum(rest.map((row) => row.exactAmount ?? row.totalAmount)), decimals) / 10 ** decimals
 
   const rows: Readonly<{ key: string; name: string; amount: number; color: string }>[] = top.map((row) => ({
     key: row.categoryKey, name: row.name, amount: row.totalAmount, color: row.color,
