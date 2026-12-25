@@ -8,6 +8,7 @@ import { Portfolio } from '@entity/Portfolio';
 import { FEED_RATES_ONLY, loadRateTable } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
 import type { ReportCompleteness } from '@service/reports/report-currency';
+import { NotFoundError } from '@utils/errors';
 import { roundDisplay, sumMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service';
@@ -513,7 +514,7 @@ export class PortfolioDashboardService {
     );
 
     if (!portfolio) {
-      throw new Error('Portfolio not found');
+      throw new NotFoundError('Portfolio not found');
     }
 
     // Get holdings
