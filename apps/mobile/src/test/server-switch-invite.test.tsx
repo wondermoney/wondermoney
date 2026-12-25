@@ -39,7 +39,7 @@ jest.mock('@/lib/server/server-connection', () => {
     saveServerUrl: async (url: string | null) => { saved = url },
   }
 })
-jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => true) }))
+jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => 'usable') }))
 jest.mock('@/lib/auth/session-namespace', () => ({
   ...jest.requireActual('@/lib/auth/session-namespace'),
   clearBetterAuthSession: jest.fn(async () => undefined),
@@ -193,7 +193,7 @@ describe('an invite token and a server switch', () => {
     await startOnFirst({ status: 'accepted' })
     jest.spyOn(Linking, 'getLinkingURL').mockReturnValue(`wondermoney://join?token=${TOKEN}`)
     const order: string[] = []
-    jest.mocked(bindTokenToServer).mockImplementation(async (_token, server) => { order.push(`${server} on ${readSavedServerUrl()}`); return true })
+    jest.mocked(bindTokenToServer).mockImplementation(async (_token, server) => { order.push(`${server} on ${readSavedServerUrl()}`); return 'usable' })
     await act(async () => { await seen.server.switchServer(SECOND) })
     expect(order[0]).toBe(`${FIRST} on null`)
   })

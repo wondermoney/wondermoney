@@ -165,6 +165,10 @@
       "submitting": "Updating",
       "success": "Password updated. Sign in with your new password"
     },
+    "linkElsewhere": {
+      "title": "Link opened on another server",
+      "body": "To open it on {{host}}, tap the link again while the app is open."
+    },
     "join": {
       "validating": "Checking your invitation…",
       "greetingNamed": "{{name}} invited you to their household",

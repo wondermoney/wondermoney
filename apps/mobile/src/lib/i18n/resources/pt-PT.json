@@ -165,6 +165,10 @@
       "submitting": "A atualizar",
       "success": "Palavra-passe atualizada. Inicia sessão com a nova palavra-passe"
     },
+    "linkElsewhere": {
+      "title": "Link aberto noutro servidor",
+      "body": "Para o abrires em {{host}}, toca de novo no link com a app aberta."
+    },
     "join": {
       "validating": "A verificar o teu convite…",
       "greetingNamed": "{{name}} convidou-te para o seu agregado familiar",

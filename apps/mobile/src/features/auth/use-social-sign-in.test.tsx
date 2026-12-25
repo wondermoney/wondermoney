@@ -7,8 +7,9 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { useSocialSignIn } from './use-social-sign-in'
 
 const mockSignInWithIdToken = jest.fn()
+const mockDropOverdueCheck = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ signInWithIdToken: mockSignInWithIdToken }),
+  useProductRuntime: () => ({ dropOverdueCheck: mockDropOverdueCheck, signInWithIdToken: mockSignInWithIdToken }),
 }))
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
@@ -90,6 +91,19 @@ describe('useSocialSignIn', () => {
     setPendingInviteToken('invite-token')
     await act(async () => { await hook.result.current.submit('google') })
     expect(takePendingInviteToken()).toBeNull()
+  })
+
+  it('gives up on a late account check before the provider asks who is signing in', async () => {
+    mockDropOverdueCheck.mockClear()
+    const fakes = providers()
+    fakes.google.requestIdentity.mockImplementation(async () => {
+      expect(mockDropOverdueCheck).toHaveBeenCalledTimes(1)
+      return { status: 'cancelled' }
+    })
+    const hook = await renderSocialSignIn(fakes)
+    await act(async () => { await hook.result.current.submit('google') })
+    expect(fakes.google.requestIdentity).toHaveBeenCalled()
+    expect(mockDropOverdueCheck).toHaveBeenCalledTimes(1)
   })
 
   it('leaves the invite of an accepted sign-up to the activation that follows', async () => {

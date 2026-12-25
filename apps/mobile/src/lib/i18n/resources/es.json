@@ -165,6 +165,10 @@
       "submitting": "Actualizando",
       "success": "Contraseña actualizada. Inicia sesión con tu nueva contraseña"
     },
+    "linkElsewhere": {
+      "title": "Enlace abierto en otro servidor",
+      "body": "Para abrirlo en {{host}}, vuelve a tocar el enlace con la app abierta."
+    },
     "join": {
       "validating": "Comprobando tu invitación…",
       "greetingNamed": "{{name}} te invitó a su hogar",

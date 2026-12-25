@@ -740,6 +740,7 @@ describe('ProductRuntimeProvider integration', () => {
 
     it.each<[string, (app: Awaited<ReturnType<typeof start>>) => Promise<unknown>, string]>([
       ['a newer attempt', async (app) => app.current().retryActivation(), 'activating'],
+      ['an Apple or Google sheet opening', async (app) => app.current().dropOverdueCheck(), 'unreachable'],
       ['a sign-out', async (app) => app.current().signOut(), 'signed-out'],
       ['the session ending', async (app) => app.view.rerender(app.tree(null)), 'signed-out'],
     ])('is ignored after %s', async (_case, happen, status) => {

@@ -107,6 +107,11 @@ export type ProductRuntimeContextValue = Readonly<{
   acknowledgeDeactivation: () => void
   /** Asks the server again from `unreachable`. */
   retryActivation: () => void
+  /**
+   * Gives up on an account check that ran out of time and may still be answered, before something
+   * that must not be overtaken by it: the Apple or Google sheet asking who is signing in.
+   */
+  dropOverdueCheck: () => void
   activationError: 'provision-failed' | null
   clearActivationError: () => void
   /** Thin proxies to the injected auth adapter's MFA operations; usable in any route state. */
@@ -451,6 +456,8 @@ export function ProductRuntimeProvider({
     setActivationAttempt((attempt) => attempt + 1)
   }, [])
 
+  const dropOverdueCheck = useCallback(() => { overdueCheck.current = null }, [])
+
   const runSignOut = useCallback(() => beginTerminalTransition('logout'), [beginTerminalTransition])
 
   const signInWithPassword = useCallback(async (email: string, password: string) => {
@@ -584,6 +591,7 @@ export function ProductRuntimeProvider({
     registerAuthenticatedBoundary,
     acknowledgeDeactivation,
     retryActivation,
+    dropOverdueCheck,
     activationError,
     clearActivationError,
     mfaEnrollTotp,
@@ -620,6 +628,7 @@ export function ProductRuntimeProvider({
     mfaVerifyBackupCode,
     registerAuthenticatedBoundary,
     retryActivation,
+    dropOverdueCheck,
     routeState,
     runSignOut,
     runtime,

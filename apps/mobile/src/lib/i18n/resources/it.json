@@ -165,6 +165,10 @@
       "submitting": "Aggiornamento in corso",
       "success": "Password aggiornata. Accedi con la nuova password"
     },
+    "linkElsewhere": {
+      "title": "Link aperto su un altro server",
+      "body": "Per aprirlo su {{host}}, tocca di nuovo il link con l'app aperta."
+    },
     "join": {
       "validating": "Verifica dell'invito in corso…",
       "greetingNamed": "{{name}} ti invita a unirti alla sua famiglia",

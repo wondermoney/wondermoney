@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({
   useSegments: () => ['welcome'],
 }))
 jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: 'https://api.example.test' }) }))
-jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => true) }))
+jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => 'usable') }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ routeState: { status: 'signed-out' } }),
 }))

@@ -25,7 +25,7 @@ const PROVIDER_ORDER: readonly NativeIdentityProviderId[] = ['apple', 'google']
  * sign-up or sign-in (`signup`, `login`), so the app sends no analytics event for it.
  */
 export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdentityProviders) {
-  const { signInWithIdToken } = useProductRuntime()
+  const { dropOverdueCheck, signInWithIdToken } = useProductRuntime()
   const [available, setAvailable] = useState<readonly NativeIdentityProviderId[]>([])
   const [pending, setPending] = useState<NativeIdentityProviderId | null>(null)
   const [failure, setFailure] = useState<SocialSignInFailure | null>(null)
@@ -47,6 +47,7 @@ export function useSocialSignIn(providers: NativeIdentityProviders = nativeIdent
     setPending(provider)
     setFailure(null)
     let accepted = false
+    dropOverdueCheck()
     try {
       const identity = await providers[provider].requestIdentity()
       if (identity.status === 'cancelled') return

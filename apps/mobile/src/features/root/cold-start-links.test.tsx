@@ -3,7 +3,7 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 // After the testing library, which installs its own stand-in for this module.
 import * as Linking from 'expo-linking'
 import { type ReactNode, useEffect, useState } from 'react'
-import { Linking as ReactNativeLinking, Pressable, Text } from 'react-native'
+import { Alert, Linking as ReactNativeLinking, Platform, Pressable, Text } from 'react-native'
 
 import { resetEarlyLinks } from '@/lib/navigation/early-link'
 import { redirectSystemPath } from '@/app/+native-intent'
@@ -596,7 +596,10 @@ describe('a link already followed', () => {
 })
 
 describe('a link Android replays when the app is reopened from Recents', () => {
+  const alert = jest.spyOn(Alert, 'alert')
   beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    alert.mockReset()
     jest.mocked(provisionAppUser).mockReset().mockResolvedValue('provisioned')
     jest.mocked(getAppLockPreference).mockReset().mockResolvedValue(false)
     invitesRead = []
@@ -663,6 +666,36 @@ describe('a link Android replays when the app is reopened from Recents', () => {
     await settle()
     expect(takeToken()).toBeNull()
     expect(screen.queryByText(expected)).not.toBeOnTheScreen()
+  })
+
+  it.each(links)('says once that it was opened on another server and can be tapped again: %s', async (_case, link) => {
+    const first = await startApp(link)
+    await first.sessionRead(null)
+    await first.switchServer()
+    await first.end()
+    expect(alert).not.toHaveBeenCalled()
+
+    for (let start = 0; start < 2; start += 1) {
+      const reopened = await startApp(link, { server: NEXT_SERVER })
+      await reopened.sessionRead(null)
+      await settle()
+      await reopened.end()
+    }
+
+    expect(alert).toHaveBeenCalledTimes(1)
+    expect(alert).toHaveBeenCalledWith('Link opened on another server', 'To open it on next.example.test, tap the link again while the app is open.')
+  })
+
+  it.each(links)('is a tap on an iPhone, which starts the app with a link only when one is tapped: %s', async (_case, link, expected) => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    const first = await startApp(link)
+    await first.sessionRead(null)
+    await first.switchServer()
+    await first.end()
+    const started = await startApp(link, { server: NEXT_SERVER })
+    await started.sessionRead(null)
+    expect(await screen.findByText(expected)).toBeOnTheScreen()
+    expect(alert).not.toHaveBeenCalled()
   })
 
   it('never reaches the next server either when another link was tapped last', async () => {
