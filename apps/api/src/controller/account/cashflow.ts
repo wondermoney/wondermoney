@@ -1,8 +1,9 @@
+import { currencyDecimals } from '@wondermoney/shared';
 import type { Request, Response } from 'express';
 
 import { dashboardScope, transactionScopeSql } from '@service/transaction/transaction-scope';
 import { getTransactionTotals } from '@service/transaction/transaction-totals';
-import { roundDisplay } from '@utils/money';
+import { toNumber } from '@utils/money';
 import { savingsRateNumber } from '@utils/savings-rate';
 import { getAccountsCashflowRequestSchema } from '@validators/account';
 import { zParse } from '@validators/parser';
@@ -42,11 +43,12 @@ export async function getAccountsCashflow(req: Request, res: Response) {
     tenantKey,
   });
 
+  const decimals = currencyDecimals(viewer.currencyKey.code);
   const cashflow = [...periods.entries()].map(([period, total]) => {
-    const income = roundDisplay(total.moneyIn);
-    const expenses = roundDisplay(total.moneyOut);
+    const income = toNumber(total.moneyIn, decimals);
+    const expenses = toNumber(total.moneyOut, decimals);
     return {
-      amount: roundDisplay(total.amount),
+      amount: toNumber(total.amount, decimals),
       date: `${groupBy === 'day' ? period : `${period}-01`}T00:00:00.000Z`,
       expenses,
       income,
