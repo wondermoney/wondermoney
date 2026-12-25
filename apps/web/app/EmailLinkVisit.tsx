@@ -28,8 +28,10 @@ export default function EmailLinkVisit() {
     const campaign = emailCampaign(params);
     if (campaign && consent === "granted" && isAnalyticsEnabled())
       track("email_link_opened", { campaign });
+    // Not `window.history.state`: Next takes a write that carries its own state for one of its own and
+    // leaves `useSearchParams` as it was, so the next filter written from it would bring this back.
     window.history.replaceState(
-      window.history.state,
+      null,
       "",
       withoutCampaign(window.location.href),
     );
