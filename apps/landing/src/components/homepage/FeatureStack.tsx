@@ -25,7 +25,7 @@ const items: StackItem[] = [
   { id: "feature-accounts", key: "accounts", indexKey: "preview.accounts.title", routeId: "featureAccounts", preview: <AccountsPreview /> },
   { id: "feature-categorization", key: "categorization", indexKey: "header.nav.categorization.name", routeId: "featureCategorization", preview: <CategorizationPreview /> },
   { id: "feature-budgets", key: "budgets", indexKey: "preview.budgets.title", routeId: "featureBudgeting", preview: <BudgetsPreview /> },
-  { id: "feature-goals", key: "goals", indexKey: "preview.goals.title", routeId: "featureGoals", preview: <GoalsPreview limit={2} /> },
+  { id: "feature-goals", key: "goals", indexKey: "header.nav.goals.name", routeId: "featureGoals", preview: <GoalsPreview limit={2} /> },
   { id: "feature-portfolio", key: "portfolio", indexKey: "preview.portfolio.title", routeId: "featurePortfolio", preview: <PortfolioPreview /> },
 ];
 
