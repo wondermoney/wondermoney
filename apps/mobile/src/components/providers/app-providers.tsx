@@ -134,6 +134,13 @@ export function AppProviders<Session>({
     setRetryRequest((current) => current + 1)
   }, [])
 
+  const productVisible = lifecycleState.status === 'ready'
+  // Until the stored session is read nobody knows whether someone is signed in, and mounting the
+  // router then settles that as "no": a link that started the app was sent to the signed-out
+  // screens and lost. Once mounted, the product stays mounted through later errors and retries.
+  const [productMounted, setProductMounted] = useState(false)
+  if (productVisible && !productMounted) setProductMounted(true)
+
   if (!i18nInstance) return null
 
   const bootstrapLabels = {
@@ -151,7 +158,6 @@ export function AppProviders<Session>({
     bootstrap = <BootstrapScreen status="loading" {...bootstrapLabels} />
   }
 
-  const productVisible = lifecycleState.status === 'ready'
   const session = productVisible ? lifecycleState.session : null
 
   return (
@@ -166,7 +172,7 @@ export function AppProviders<Session>({
             accessibilityElementsHidden={!productVisible}
             importantForAccessibility={productVisible ? 'auto' : 'no-hide-descendants'}
           >
-            <AppSessionProvider session={session}>{children}</AppSessionProvider>
+            {productMounted ? <AppSessionProvider session={session}>{children}</AppSessionProvider> : null}
           </View>
           {bootstrap}
         </View>

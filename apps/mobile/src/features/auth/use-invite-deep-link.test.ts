@@ -8,11 +8,13 @@ import { useInviteDeepLink } from './use-invite-deep-link'
 const mockUseURL = jest.fn()
 const mockReplace = jest.fn()
 const mockRouteState = jest.fn()
+const mockPathname = jest.fn()
 
 jest.mock('expo-linking', () => ({
   useURL: () => mockUseURL(),
 }))
 jest.mock('expo-router', () => ({
+  usePathname: () => mockPathname(),
   useRouter: () => ({ replace: mockReplace }),
 }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
@@ -23,6 +25,7 @@ describe('useInviteDeepLink', () => {
   beforeEach(() => {
     mockUseURL.mockReset()
     mockReplace.mockClear()
+    mockPathname.mockReset().mockReturnValue('/welcome')
     mockRouteState.mockReset().mockReturnValue({ status: 'signed-out' })
     takePendingInviteToken()
     takeJoinInviteToken()

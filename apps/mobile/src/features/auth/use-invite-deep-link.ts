@@ -1,4 +1,4 @@
-import { type Href, useRouter } from 'expo-router'
+import { type Href, usePathname, useRouter } from 'expo-router'
 import * as Linking from 'expo-linking'
 import { useEffect, useRef } from 'react'
 
@@ -22,9 +22,12 @@ export function useInviteDeepLink(): void {
   const { routeState } = useProductRuntime()
   const handledUrl = useRef<string | null>(null)
   const status = routeState.status
+  // A cold start from an invite begins on sign-in (+native-intent.tsx). Signed in, the router is
+  // about to redirect away from it, and navigating before that redirect would lose to it.
+  const leavingSignIn = usePathname() === '/sign-in' && status === 'authenticated'
 
   useEffect(() => {
-    if (!url) return
+    if (!url || leavingSignIn) return
     if (url === handledUrl.current) return
 
     const result = parseInviteDeepLink(url)
@@ -42,5 +45,5 @@ export function useInviteDeepLink(): void {
       router.replace(HOUSEHOLD_JOIN_HREF as Href)
     }
     // activating, deactivating, mfa-required, sign-out-failed: decide once it settles.
-  }, [url, router, status])
+  }, [url, router, status, leavingSignIn])
 }

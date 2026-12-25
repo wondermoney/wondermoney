@@ -27,6 +27,12 @@ describe('redirectSystemPath', () => {
     expect(redirectSystemPath({ path: link, initial: false })).toBe(expected)
   })
 
+  it('leaves a household invite to the hook that reads it, on a page that exists', () => {
+    const link = 'wondermoney://join?token=invite-token'
+    expect(redirectSystemPath({ path: link, initial: true })).toBe('/sign-in')
+    expect(redirectSystemPath({ path: link, initial: false })).toBeNull()
+  })
+
   it('still lands on sign-in for a malformed pairing link', () => {
     expect(redirectSystemPath({ path: 'wondermoney://pair?code=short', initial: true })).toBe('/sign-in')
   })
