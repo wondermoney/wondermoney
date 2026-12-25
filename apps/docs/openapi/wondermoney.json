@@ -7124,6 +7124,13 @@
           },
           "generatedAt": {
             "type": "string"
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The period's totals, sent by the cash flow (`income`, `expenses`, `net`), spending by category (`totalAmount`) and Sankey (`income`, `expenses`) reports. Each is worked out from the amounts before rounding, so the rounded rows of `data` can add up to slightly more or less."
           }
         },
         "required": [

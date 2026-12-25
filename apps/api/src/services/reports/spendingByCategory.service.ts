@@ -19,6 +19,11 @@ export interface SpendingByCategoryRow {
   transactionCount: number;
 }
 
+/** What the period spent, over every category. */
+export interface SpendingByCategoryTotals {
+  totalAmount: number;
+}
+
 const UNCATEGORIZED_COLOR = '#000000';
 const UNCATEGORIZED_KEY = '-1';
 
@@ -36,7 +41,7 @@ export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[], curren
   return toCsv(header, body);
 }
 
-export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[]>> {
+export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[], SpendingByCategoryTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -94,5 +99,5 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
     percentOfTotal: grandTotal > 0 ? reportPercentage(row.totalAmount, grandTotal) : 0,
     totalAmount: roundAmount(row.totalAmount, amounts.currencyCode),
     transactionCount: row.transactionCount,
-  })));
+  })), { totalAmount: roundAmount(grandTotal, amounts.currencyCode) });
 }

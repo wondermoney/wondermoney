@@ -9,7 +9,7 @@ import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, Money, sumMoney } from '@utils/money';
 
 import { formatAmount, roundAmount, toCsv } from './csv';
-import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportTotalsResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SankeyData {
@@ -29,6 +29,12 @@ export interface SankeyNode {
   kind: 'account' | 'expense' | 'income';
   label: string;
   value?: number;
+}
+
+/** What the period took in and spent: the cash flow report's totals. */
+export interface SankeyTotals {
+  expenses: number;
+  income: number;
 }
 
 const DEFAULT_INCOME_LIMIT = 8;
@@ -73,7 +79,7 @@ export function buildSankeyCsv(data: SankeyData, currency: string): string {
   return `\uFEFF${nodesSection}\n${linksSection}`;
 }
 
-export async function getSankeyReport(input: ReportServiceInput): Promise<ReportResult<SankeyData>> {
+export async function getSankeyReport(input: ReportServiceInput): Promise<ReportTotalsResult<SankeyData, SankeyTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -186,7 +192,8 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   ];
 
   const links = [...allocateIncomeLinks(incomeBuckets, expenseBuckets, amounts.currencyCode), ...accountFlow.links];
-  return { completeness: amounts.completeness(), data: { links, nodes } };
+  const totalOf = (categories: typeof incomeByCategory) => roundAmount(sumMoney([...categories.values()].map(({ value }) => value)), amounts.currencyCode);
+  return { completeness: amounts.completeness(), data: { links, nodes }, totals: { expenses: totalOf(expenseByCategory), income: totalOf(incomeByCategory) } };
 }
 
 /** Attribute each displayed expense to its income sources without losing any of its smallest amounts. */

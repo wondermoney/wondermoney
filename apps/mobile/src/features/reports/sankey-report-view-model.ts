@@ -13,7 +13,7 @@ export type SankeyReportViewModel = Readonly<{
  * notice and a table of the same links... A full Sankey becomes unreadable on narrow screens").
  * Resolves each link's source/target node id to its label, same as that fallback table does.
  */
-export function mapSankeyReport(response: { data: SankeyData }): SankeyReportViewModel {
+export function mapSankeyReport(response: { data: SankeyData; totals?: { expenses: number } }): SankeyReportViewModel {
   const labelById = new Map(response.data.nodes.map((node) => [node.id, node.label]))
   const links = response.data.links.map((link, index) => ({
     key: `${link.source}-${link.target}-${index}`,
@@ -23,9 +23,11 @@ export function mapSankeyReport(response: { data: SankeyData }): SankeyReportVie
   }))
 
   const incomeNodeIds = new Set(response.data.nodes.filter((node) => node.kind === 'income').map((node) => node.id))
-  const total = response.data.links
-    .filter((link) => incomeNodeIds.has(link.source))
-    .reduce((sum, link) => sum + link.value, 0)
+  // What income paid for: every expense, when there is income to pay it.
+  const fromIncome = response.data.links.filter((link) => incomeNodeIds.has(link.source))
+  const total = response.totals && fromIncome.length > 0
+    ? response.totals.expenses
+    : fromIncome.reduce((sum, link) => sum + link.value, 0)
 
   return { links, total }
 }

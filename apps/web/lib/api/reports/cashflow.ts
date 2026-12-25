@@ -9,6 +9,7 @@ import api from "../api";
 import { reportsKeys } from "./keys";
 import type {
   CashflowPoint,
+  CashflowTotals,
   ReportFilters,
   ReportFormat,
   ReportResponse,
@@ -33,14 +34,14 @@ export async function getCashflow(
 export async function getCashflow(
   params?: GetCashflowRequest,
   apiClient?: AxiosInstance,
-): Promise<ReportResponse<CashflowPoint[]>>;
+): Promise<ReportResponse<CashflowPoint[], CashflowTotals>>;
 export async function getCashflow(
   params: GetCashflowRequest = {},
   apiClient: AxiosInstance = api,
-): Promise<ReportResponse<CashflowPoint[]> | Blob> {
+): Promise<ReportResponse<CashflowPoint[], CashflowTotals> | Blob> {
   const { format, ...filters } = params;
   const isCsv = format === "csv";
-  const { data } = await apiClient.get<ReportResponse<CashflowPoint[]> | Blob>(
+  const { data } = await apiClient.get<ReportResponse<CashflowPoint[], CashflowTotals> | Blob>(
     isCsv ? "/v1/reports/cashflow.csv" : "/v1/reports/cashflow",
     {
       // `indexes: null` repeats array keys (accountKeys=a&accountKeys=b) so
@@ -53,10 +54,10 @@ export async function getCashflow(
   return data;
 }
 
-export default function useCashflow<R = ReportResponse<CashflowPoint[]>>(
+export default function useCashflow<R = ReportResponse<CashflowPoint[], CashflowTotals>>(
   params: ReportFilters = {},
   options?: Omit<
-    UseQueryOptions<ReportResponse<CashflowPoint[]>, Error, R>,
+    UseQueryOptions<ReportResponse<CashflowPoint[], CashflowTotals>, Error, R>,
     "queryKey" | "queryFn"
   >,
 ) {
