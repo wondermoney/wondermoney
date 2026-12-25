@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 
 import { useAccounts } from './use-accounts'
+import { viewerCurrencyCode } from './viewer-currency'
 
 /**
  * What the example amounts, written at the size they have in euros, are multiplied by to look
@@ -30,15 +31,15 @@ export const sampleAmount = (amount: number, currency: string): number => amount
 
 /**
  * Formats the example amounts of an empty page in the person's own currency, which the accounts
- * answer names even with no account in it. Blank until that answer arrives, so nobody is shown
- * another currency first; euros when it names none.
+ * answer names even with no account in it. Blank without that answer, so nobody is shown another
+ * currency; euros when it names none.
  */
 export function useSampleMoney(locale: string): (amount: number) => string {
-  const { data, isPending } = useAccounts()
+  const { data } = useAccounts()
   const formatMoney = useFormatMoney()
-  const currency = data?.currencyCode ?? 'EUR'
+  const currency = data ? (viewerCurrencyCode(data) ?? 'EUR') : null
   return useCallback(
-    (amount: number) => (isPending ? '\u00A0' : formatMoney(sampleAmount(amount, currency), { locale, currency })),
-    [currency, formatMoney, isPending, locale],
+    (amount: number) => (currency === null ? '\u00A0' : formatMoney(sampleAmount(amount, currency), { locale, currency })),
+    [currency, formatMoney, locale],
   )
 }

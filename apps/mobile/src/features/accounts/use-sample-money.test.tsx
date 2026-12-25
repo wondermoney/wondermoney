@@ -59,6 +59,9 @@ describe('the example amounts of an empty page', () => {
     mockAccounts = { isPending: true }
     expect(await textOf(budgets)).not.toMatch(/\d/)
     expect(await textOf(goals)).not.toMatch(/€|\d,?\d{3}/)
+    // A request that failed says nothing about the currency either.
+    mockAccounts = { isPending: false }
+    expect(await textOf(budgets)).not.toMatch(/\d/)
     keeps(undefined)
     expect(await textOf(budgets)).toContain('€1,200.00')
   })

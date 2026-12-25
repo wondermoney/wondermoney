@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCreateScreen } from './budget-create-screen'
@@ -20,7 +21,7 @@ export function BudgetCreateRoute() {
   const mutation = useCreateBudget()
   const inventory = useBudgetInventory()
   // The API gives a new budget its creator's own currency, which the accounts answer names.
-  const currency = useAccounts().data?.currencyCode ?? null
+  const currency = viewerCurrencyCode(useAccounts().data)
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('BudgetCreateRoute requires an authenticated runtime')
   const queryClient = useQueryClient()

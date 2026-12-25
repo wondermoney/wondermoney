@@ -14,7 +14,7 @@ const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBud
 const mockCreate = { isPending: false, mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
-let mockAccounts: { data?: { accounts: never[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
+let mockAccounts: { data?: { accounts: object[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
 const mockUseBudgets = jest.fn()
 const mockUseBudgetMonth = jest.fn()
 const mockRead = jest.fn()
@@ -78,6 +78,8 @@ describe('cancelled budget creation reconciliation', () => {
   it.each([
     [{ data: { accounts: [], currencyCode: 'JPY' }, isPending: false }, 'JPY'],
     [{ data: { accounts: [], currencyCode: 'KWD' }, isPending: false }, 'KWD'],
+    // An older server names it only on the person's own accounts.
+    [{ data: { accounts: [{ isOwnedByViewer: false, accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }, { isOwnedByViewer: true, accountOwnerAppuserKey: { currencyKey: { code: 'JPY' } } }] }, isPending: false }, 'JPY'],
     [{ isPending: true }, 'null'],
     [{ data: { accounts: [] }, isPending: false }, 'null'],
   ])('gives the form the currency the budget will be created in, or none', async (accounts, currency) => {
