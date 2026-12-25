@@ -68,6 +68,27 @@ describe('bayes categorization service', () => {
     expect(assignment.source).toBe(Source.DETERMINISTIC);
   });
 
+  it.each([['appuser_transaction_category', 'insert'], ['transaction', 'update']])('labels the other rows when the database refuses one, and leaves nothing of it to write later (%s)', async (table, on) => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const { continente } = await seedTwoCategories(em, household);
+    const input = { amount: -22, date: new Date('2026-06-01T00:00:00Z'), merchant: continente, status: 'BOOKED' as const };
+    const [refused, next] = [await addTransaction(em, household, input), await addTransaction(em, household, input)];
+    const batch = await prepareBayesCategorization(em, { tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+
+    const connection = db.em().getConnection();
+    await connection.execute(`create function refuse_label() returns trigger language plpgsql as $$ begin raise exception 'refused'; end $$`);
+    await connection.execute(`create trigger refuse_label before ${on} on "${table}" for each row when (new.transaction_key = ${refused.transactionKey}) execute function refuse_label()`);
+    try {
+      expect(await applyBayesCategorization(em, batch, [refused, next])).toBe(1);
+    } finally {
+      await connection.execute('drop function refuse_label cascade');
+    }
+    await em.flush();
+    const reasonOf = async ({ transactionKey }: Transaction) => (await db.em().findOneOrFail(Transaction, { transactionKey })).categorizationReason ?? null;
+    expect([await reasonOf(refused), await reasonOf(next)]).toEqual([null, 'bayes_suggested']);
+  });
+
   it('abstains below the labelled-row floor', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

@@ -22,6 +22,7 @@
  */
 import * as Sentry from '@sentry/node';
 
+import type { BankBalance } from '@service/account/account-initial-sync-account.service';
 import { BankProviderError, type BankReportedErrorCode } from '@service/bank-providers/errors';
 import type { BankConnectionRef, BankProvider } from '@service/bank-providers/types';
 import logger from '@utils/logger';
@@ -218,7 +219,7 @@ export interface RunBankSyncPhasesInput {
       connection: BankConnectionRef;
       correlationId: string;
       queueJobId: string;
-    }, deps?: { deadlineAt?: number; provider?: BankProvider; reportAccountFailure?: AccountFailureReporter }) => Promise<ServicePhaseResult>;
+    }, deps?: { bankBalances?: Map<number, BankBalance>; deadlineAt?: number; provider?: BankProvider; reportAccountFailure?: AccountFailureReporter }) => Promise<ServicePhaseResult>;
   };
   /** The provider-agnostic connection both phases sync. */
   connection: BankConnectionRef;
@@ -243,7 +244,7 @@ export interface RunBankSyncPhasesInput {
       derivedBalanceReplacedAccountIds?: string[];
       /** Accounts whose balance the account phase did not refresh: refused, missing, or failed. */
       staleBalanceAccountIds?: string[];
-    }, deps?: { deadlineAt?: number; enqueue?: import('@service/queue/enqueue').Enqueue; provider?: BankProvider; reportAccountFailure?: AccountFailureReporter }) => Promise<ServicePhaseResult>;
+    }, deps?: { bankBalances?: ReadonlyMap<number, BankBalance>; deadlineAt?: number; enqueue?: import('@service/queue/enqueue').Enqueue; provider?: BankProvider; reportAccountFailure?: AccountFailureReporter }) => Promise<ServicePhaseResult>;
   };
   /**
    * Optional hook that runs before the account phase. Auto-sync uses this for
@@ -388,11 +389,12 @@ function isFinalRunCode(code: BankSyncRunErrorCode | undefined): boolean {
 
 async function runPhases(input: RunBankSyncPhasesInput, reportAccountFailure: AccountFailureReporter, deadlineAt: number): Promise<RunBankSyncPhasesResult> {
   await input.prePhase?.();
+  const bankBalances = new Map<number, BankBalance>();
   const rawAccount = await input.accountService.syncAccountsForRequisition({
     connection: input.connection,
     correlationId: input.correlationId,
     queueJobId: input.queueJobId,
-  }, { deadlineAt, provider: input.provider, reportAccountFailure });
+  }, { bankBalances, deadlineAt, provider: input.provider, reportAccountFailure });
   const account = toPhaseResult(rawAccount);
   if (account.status === 'failed' || account.rateLimited) {
     const final = account.status === 'failed' && isFinalRunCode(account.reportedErrorCode);
@@ -411,7 +413,7 @@ async function runPhases(input: RunBankSyncPhasesInput, reportAccountFailure: Ac
     fetchWindowDays: input.fetchWindowDays,
     ...(input.maxFetchWindowDays === undefined ? {} : { maxFetchWindowDays: input.maxFetchWindowDays }),
     queueJobId: input.queueJobId,
-  }, { deadlineAt, enqueue: input.enqueue, provider: input.provider, reportAccountFailure });
+  }, { bankBalances, deadlineAt, enqueue: input.enqueue, provider: input.provider, reportAccountFailure });
   const transaction = toPhaseResult(rawTransaction);
   // Transaction expiry cannot explain failures from the earlier account phase.
   if (account.status === 'partial' && transaction.reportedErrorCode === 'consent_expired') {
