@@ -94,8 +94,16 @@ interface AccountBalanceResponseLike { balances?: { balanceAmount?: { amount?: s
  */
 const BALANCE_TYPE_PREFERENCE = ['closingBooked', 'interimBooked', 'openingBooked', 'expected', 'interimAvailable', 'forwardAvailable', 'nonInvoiced'] as const;
 
+/** A balance the bank gave in this run, with its value in the owner's currency, as stored then. */
+export type BankBalance = Pick<Account, 'appuserCurrencyBalance' | 'balance' | 'fxStatus' | 'refreshedAt'>;
+
 interface Deps {
   backgroundOperationService?: typeof backgroundOperationService;
+  /**
+   * Filled with each balance the bank gave, by account key, for the transaction phase to end its
+   * chains on. Not in the result, which is stored as the run's progress: amounts stay out of it.
+   */
+  bankBalances?: Map<number, BankBalance>;
   em?: {
     create<T>(entityClass: new (...args: never[]) => T, data: Partial<T>): T;
     find<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<T[]>;
@@ -114,6 +122,10 @@ interface Deps {
   reportAccountFailure?: AccountFailureReporter;
   /** Epoch ms after which no further account is started (`runBankSyncPhases`). */
   deadlineAt?: number;
+}
+
+export function bankBalanceOf({ appuserCurrencyBalance, balance, fxStatus, refreshedAt }: BankBalance): BankBalance {
+  return { appuserCurrencyBalance, balance, fxStatus, refreshedAt };
 }
 
 /**
@@ -345,6 +357,7 @@ class AccountInitialSyncAccountService {
       let createdHere = !wasExisting;
       try {
         await em.persist(account).flush();
+        if (balanceRefreshed) deps.bankBalances?.set(account.accountKey, bankBalanceOf(account));
       } catch (error) {
         if (!isUniqueConstraintError(error)) throw error;
         createdHere = false;
@@ -369,6 +382,7 @@ class AccountInitialSyncAccountService {
         reloaded.bankConnectionKey = account.bankConnectionKey;
         reloaded.holderName = account.holderName;
         await em.persist(reloaded).flush();
+        if (balanceRefreshed) deps.bankBalances?.set(reloaded.accountKey, bankBalanceOf(reloaded));
       }
       // Stored: nothing to put back any more, and putting it back would undo the write.
       accountsBefore.length = 0;

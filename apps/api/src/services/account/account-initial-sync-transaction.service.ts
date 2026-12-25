@@ -15,6 +15,7 @@ import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditL
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
+import { type BankBalance, bankBalanceOf } from '@service/account/account-initial-sync-account.service';
 import { BankConnectionNotFoundError, type BankReportedErrorCode, ConsentExpiredError } from '@service/bank-providers/errors';
 import type {
   BankConnectionRef,
@@ -70,6 +71,8 @@ export type BankSyncTransaction = BankProviderTransaction;
 export type StableIdFields = BankStableIdFields;
 interface Deps {
   backgroundOperationService?: typeof backgroundOperationService;
+  /** The balances the account phase read from the bank in this run, by account key. */
+  bankBalances?: ReadonlyMap<number, BankBalance>;
   /** Epoch ms after which no further account is started (`runBankSyncPhases`). */
   deadlineAt?: number;
   em?: EntityManager;
@@ -194,6 +197,10 @@ class AccountInitialSyncTransactionService {
     // batch added; the balance is derived from the stored chain instead (`deriveStaleBalance`).
     const staleBalanceAccountIds = new Set(input.staleBalanceAccountIds ?? []);
     const derivedBalanceReplacedAccountIds = new Set(input.derivedBalanceReplacedAccountIds ?? []);
+    // What the bank said each account holds, which its chain ends on. Read before any row is fetched: a
+    // person can edit a row meanwhile, which moves `account.balance` by the change, while the bank's
+    // figure already counts the rows this run is about to store.
+    const bankBalances = new Map(accounts.flatMap((account) => (staleBalanceAccountIds.has(account.accountId ?? '') || account.balance == null ? [] : [[account.accountKey, deps.bankBalances?.get(account.accountKey) ?? bankBalanceOf(account)] as const])));
     // Accounts that failed with an outage: the bank took too long (a timeout, or the run's deadline
     // reached before they were started), or the bank failed. The run says `timeout` or
     // `institution_unavailable` only when every account it failed on failed the same way.
@@ -326,6 +333,7 @@ class AccountInitialSyncTransactionService {
             // A gap near the migration must never shift the already recorded running balances.
             const firstNewDay = startOfNextUtcDay(historyThrough);
             await this.rebuildChain(em, tenant, account, async (tx, stored) => {
+              restoreBankBalance(stored, bankBalances.get(account.accountKey));
               if (stored.balance == null) return;
               const tail = { appuserCurrencyBalance: accountAppuserTail(stored), balance: stored.balance };
               const suffix = await loadChainRows(tx, stored, { transactionDate: { $gte: firstNewDay } });
@@ -339,7 +347,10 @@ class AccountInitialSyncTransactionService {
           if (derived) log.info({ accountId: account.accountId, derived: derived.derived, rewritten: derived.changed }, 'Rebuilt account running-balance chain without a new balance');
         } else {
           if (derivedBalanceReplacedAccountIds.has(account.accountId ?? '')) await this.logDerivedBalanceDrift(em, account, connection, log);
-          const { changed: rewritten } = await this.rebuildChain(em, tenant, account, (tx, stored) => recalculateChainFromAccountBalance(tx, stored));
+          const { changed: rewritten } = await this.rebuildChain(em, tenant, account, (tx, stored) => {
+            restoreBankBalance(stored, bankBalances.get(account.accountKey));
+            return recalculateChainFromAccountBalance(tx, stored);
+          });
           if (rewritten > 0) log.info({ accountId: account.accountId, rewritten }, 'Rebuilt account running-balance chain');
         }
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
@@ -1090,6 +1101,17 @@ class AccountInitialSyncTransactionService {
    * The type is no input to a row's identity (`buildStableId`, the generated internal id).
    */
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
+}
+
+/**
+ * Put back the balance the bank gave in this run, for the chain to end on, when an edit has moved it
+ * since. A balance another run has read from the bank later stands. The caller holds the account.
+ */
+function restoreBankBalance(stored: Account, given: BankBalance | undefined): void {
+  if (!given) return;
+  if (stored.refreshedAt && given.refreshedAt && stored.refreshedAt > given.refreshedAt) return;
+  const { appuserCurrencyBalance, balance, fxStatus } = given;
+  Object.assign(stored, { appuserCurrencyBalance, balance, fxStatus });
 }
 
 function startOfNextUtcDay(isoDate: string): Date {
