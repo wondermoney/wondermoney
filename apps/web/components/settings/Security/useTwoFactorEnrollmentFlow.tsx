@@ -26,10 +26,11 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Text } from "@/components/ui/Typography";
 import { authClient } from "@/lib/auth/client";
 
-const passwordFormSchema = z.object({
-  password: z.string().min(1),
-});
-type PasswordFormSchemaType = z.infer<typeof passwordFormSchema>;
+const createPasswordFormSchema = (t: (key: string) => string) =>
+  z.object({ password: z.string().min(1, t("invalid-password")) });
+type PasswordFormSchemaType = z.infer<
+  ReturnType<typeof createPasswordFormSchema>
+>;
 
 const makeOtpFormSchema = (lengthError: string) =>
   z.object({ pin: z.string().min(6, { message: lengthError }) });
@@ -59,7 +60,7 @@ export function useTwoFactorEnrollmentFlow({
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
 
   const passwordForm = useForm({
-    resolver: zodResolver(passwordFormSchema),
+    resolver: zodResolver(createPasswordFormSchema(t)),
     defaultValues: { password: "" },
   });
   const otpFormSchema = useMemo(

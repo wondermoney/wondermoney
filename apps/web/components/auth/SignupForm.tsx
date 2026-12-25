@@ -59,12 +59,12 @@ import { useRecaptchaReload } from "./ReCaptchaProvider";
 import {
   canBypassRecaptchaClientFailure,
   CAPTCHA_RESPONSE_HEADER,
+  createSignupFormSchema,
   deriveNameFromEmail,
   INVITE_TOKEN_HEADER,
   isRecaptchaConfigured,
   RECAPTCHA_SCRIPT_WAIT_MS,
   type SignupFormSchema,
-  signupFormSchema,
 } from "./signup-form-contract";
 import { SignupFormView } from "./SignupFormView";
 
@@ -84,7 +84,7 @@ export default function SignupForm({
 }: SignupFormProps) {
   const t = useTranslations();
   const form = useForm<SignupFormSchema>({
-    resolver: zodResolver(signupFormSchema),
+    resolver: zodResolver(createSignupFormSchema(t)),
     defaultValues: {
       email: lockedEmail || "",
       inviteToken: inviteToken || undefined,

@@ -17,19 +17,23 @@ import {
 } from "@/components/ui/Form";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { authClient } from "@/lib/auth/client";
+import { newPasswordSchema } from "@/lib/auth/password-rules";
 import { useUser } from "@/lib/auth/user-context";
 import { cn } from "@/lib/utils";
 
-const formSchema = z
-  .object({
-    currentPassword: z.string().min(8),
-    newPassword: z.string().min(8),
-    confirmNewPassword: z.string().min(8),
-  })
-  .refine((data) => data.newPassword === data.confirmNewPassword, {
-    message: "Passwords do not match",
-    path: ["confirmNewPassword"],
-  });
+const createFormSchema = (t: ReturnType<typeof useTranslations>) =>
+  z
+    .object({
+      currentPassword: newPasswordSchema(t),
+      newPassword: newPasswordSchema(t),
+      confirmNewPassword: newPasswordSchema(t),
+    })
+    .refine((data) => data.newPassword === data.confirmNewPassword, {
+      message: t("passwords-match-error"),
+      path: ["confirmNewPassword"],
+    });
+
+type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 type Props = {
   className?: string;
@@ -39,7 +43,7 @@ export default function ChangePasswordForm({ className }: Props) {
   const user = useUser();
   const t = useTranslations();
   const form = useForm({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(t)),
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -47,7 +51,7 @@ export default function ChangePasswordForm({ className }: Props) {
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormSchema) => {
     form.clearErrors();
     if (!user || !user.email) return;
 

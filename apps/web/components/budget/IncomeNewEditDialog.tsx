@@ -44,8 +44,10 @@ const createIncomeSchema = (t: (key: string) => string, locale: string) =>
   z
   .object({
     id: z.string(),
-    name: z.string().trim().min(1),
-    amount: zLocaleNumber(locale, t("invalid-amount")).pipe(z.number().min(0)),
+    name: z.string().trim().min(1, t("invalid-name")),
+    amount: zLocaleNumber(locale, t("invalid-amount")).pipe(
+      z.number().min(0, t("invalid-amount")),
+    ),
     isRecurrent: z.boolean(),
     recurrency: z
       .enum(["MONTHLY", "MONTHLY_14", "QUARTERLY", "ANNUALLY", "BI_ANNUALLY"])
@@ -60,7 +62,7 @@ const createIncomeSchema = (t: (key: string) => string, locale: string) =>
       return true;
     },
     {
-      message: "Recurrency is required when isRecurrent is true",
+      message: t("invalid-value"),
       path: ["recurrency"], // path to error message
     },
   );

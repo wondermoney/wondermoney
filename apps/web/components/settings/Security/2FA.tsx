@@ -24,10 +24,11 @@ import { authClient } from "@/lib/auth/client";
 
 import TwoFactorAuthEnableDialog from "./2FAEnableDialog";
 
-const disableFormSchema = z.object({
-  password: z.string().min(1),
-});
-type DisableFormSchemaType = z.infer<typeof disableFormSchema>;
+const createDisableFormSchema = (t: (key: string) => string) =>
+  z.object({ password: z.string().min(1, t("invalid-password")) });
+type DisableFormSchemaType = z.infer<
+  ReturnType<typeof createDisableFormSchema>
+>;
 
 // better-auth requires the account password to disable 2FA. This small
 // dialog collects it — everything else (toasts, enabled/disabled UI) is driven by
@@ -38,7 +39,7 @@ function TwoFactorAuthDisableDialog() {
   const [open, setOpen] = useState(false);
 
   const form = useForm({
-    resolver: zodResolver(disableFormSchema),
+    resolver: zodResolver(createDisableFormSchema(t)),
     defaultValues: { password: "" },
   });
 

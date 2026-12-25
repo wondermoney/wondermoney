@@ -113,6 +113,7 @@ function buildBaseSchema(
   t: (key: string) => string,
   locale: string,
   invalidAmount: string,
+  invalidValue: string,
 ) {
   const amount = () => zLocaleNumber(locale, invalidAmount);
   const optionalAmount = () => zOptionalLocaleNumber(locale, invalidAmount);
@@ -131,23 +132,35 @@ function buildBaseSchema(
       .number<number | "">()
       .int()
       .positive(t("validation.currencyRequired")),
-    openingPrincipalBalance: amount().pipe(z.number().min(0)),
+    openingPrincipalBalance: amount().pipe(
+      z.number().min(0, invalidAmount),
+    ),
     openingBalanceDate: z.string().min(1, t("validation.required")),
     // Amount originally borrowed at origination — distinct from, and
     // optionally greater than or equal to, openingPrincipalBalance (the
     // balance as of openingBalanceDate). See the cross-field check below.
-    originalPrincipal: optionalAmount().pipe(z.number().min(0).optional()),
+    originalPrincipal: optionalAmount().pipe(
+      z.number().min(0, invalidAmount).optional(),
+    ),
     regularPaymentAmount: optionalAmount().pipe(
-      z.number().positive().optional(),
+      z.number().positive(t("validation.positiveAmount")).optional(),
     ),
     // Entered as a percentage (e.g. 3.5 for 3.5%); converted to the
     // basis-points integer the API expects (`annualInterestRateBps`) on
     // submit — see `submit()`.
     interestRatePercent: optionalAmount().pipe(
-      z.number().min(0).max(100).optional(),
+      z
+        .number()
+        .min(0, t("validation.validRate"))
+        .max(100, t("validation.validRate"))
+        .optional(),
     ),
     rateType: z.enum(["FIXED", "VARIABLE", "UNKNOWN"]),
-    termMonths: z.coerce.number<number>().int().positive().optional(),
+    termMonths: z.coerce
+      .number<number>({ error: invalidValue })
+      .int(invalidValue)
+      .positive(invalidValue)
+      .optional(),
     includeInNetWorth: z.boolean(),
     // An asset's key, or NO_SECURED_ASSET.
     securedAssetKey: z.string(),
@@ -218,7 +231,7 @@ export default function LoanFormDrawer({
   }, [loan]);
   const schema = useMemo(
     () =>
-      buildBaseSchema(t, locale, tCommon("invalid-amount")).superRefine(
+      buildBaseSchema(t, locale, tCommon("invalid-amount"), tCommon("invalid-value")).superRefine(
         (data, ctx) => {
           if (
             data.originalPrincipal != null &&

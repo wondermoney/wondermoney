@@ -227,6 +227,7 @@
   "you-may-now": "You may now",
   "reset-password": "Send reset email",
   "passwords-match-error": "Passwords don't match",
+  "password-too-short": "Use at least {min} characters.",
   "enter-otp": "Enter the code from your authentication app below:",
   "asset-class": "Asset class / Fund name",
   "chart-1m": "Chart 1m",

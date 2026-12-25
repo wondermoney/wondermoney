@@ -227,6 +227,7 @@
   "you-may-now": "Podes agora",
   "reset-password": "Enviar email para repor a palavra-passe",
   "passwords-match-error": "As palavras-passe não coincidem",
+  "password-too-short": "Usa pelo menos {min} caracteres.",
   "enter-otp": "Introduz o código da tua aplicação de autenticação, em baixo:",
   "asset-class": "Classe do ativo / Nome do fundo",
   "chart-1m": "Chart 1m",
