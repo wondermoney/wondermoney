@@ -3394,7 +3394,7 @@
     "total-amount": "Total amount",
     "amount-positive": "Enter an amount greater than zero.",
     "amount-limit": "The total cannot exceed {amount}.",
-    "minimum-per-installment": "The total must allow at least one cent per installment.",
+    "minimum-per-installment": "The total must allow at least {amount} per installment.",
     "count-links": "A detected transaction is installment {number}, so the plan needs at least that many.",
     "installment-count": "Number of installments",
     "installment-count-range": "Enter a whole number from 2 to 120.",

@@ -3394,7 +3394,7 @@
     "total-amount": "Importo totale",
     "amount-positive": "Inserisci un importo maggiore di zero.",
     "amount-limit": "Il totale non può superare {amount}.",
-    "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata.",
+    "minimum-per-installment": "Il totale deve consentire almeno {amount} per rata.",
     "count-links": "Una transazione rilevata corrisponde alla rata {number}. Il piano deve includere almeno quel numero di rate.",
     "installment-count": "Numero di rate",
     "installment-count-range": "Inserisci un numero intero da 2 a 120.",

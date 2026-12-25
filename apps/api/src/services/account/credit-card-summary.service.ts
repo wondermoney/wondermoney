@@ -8,7 +8,7 @@ import { Installment } from '@entity/Installment';
 import { basisPointsMatching, loadAccountOwnership, ownershipPartsOf } from '@service/household/account-ownership';
 import { loadActiveMembers, type MemberFilter } from '@service/household/member-attribution';
 import { accountNameOrNull } from '@utils/account-name';
-import { DISPLAY_SCALE, sumMoney, toNumber } from '@utils/money';
+import { DISPLAY_SCALE, displayScale, sumMoney, toNumber } from '@utils/money';
 
 import { type CreditCardCycle, isInStatement, statementForDate, toCalendarDate, utcDayNumber } from './credit-card-cycle';
 import { type CreditCardStatement, getCreditCardStatementHistories } from './credit-card-statement.service';
@@ -82,7 +82,7 @@ export interface UnpaidSummary {
  * `overdue`. The oldest such statement decides the due date, so a January statement left unpaid
  * reads as overdue even when February charged nothing.
  */
-export function pickCardStatements(statements: readonly CreditCardStatement[], today: Date): { open: CreditCardStatement | undefined; unpaid: null | UnpaidSummary } {
+export function pickCardStatements(statements: readonly CreditCardStatement[], today: Date, scale: number = DISPLAY_SCALE): { open: CreditCardStatement | undefined; unpaid: null | UnpaidSummary } {
   const todayDay = utcDayNumber(today);
   const open = statements.find((statement) => statement.isCurrent);
   const owing = statements.filter(
@@ -93,7 +93,7 @@ export function pickCardStatements(statements: readonly CreditCardStatement[], t
   return {
     open,
     unpaid: {
-      balance: sumMoney(owing.map((statement) => statement.balance), DISPLAY_SCALE),
+      balance: sumMoney(owing.map((statement) => statement.balance), scale),
       dueDate: oldest.dueDate,
       statementCount: owing.length,
       status: utcDayNumber(new Date(`${oldest.dueDate}T00:00:00.000Z`)) < todayDay ? 'overdue' : 'closed',
@@ -156,21 +156,22 @@ export async function listCreditCardSummaries(em: EntityManager, input: CreditCa
   const installments = await loadInstallments(em, input.tenantKey, withCycle.map(({ account }) => account.accountKey), earliest, latest);
   // The whole history: a payment pays the oldest statement still owing, and every closed one counts.
   const histories = await getCreditCardStatementHistories(em, {
-    cards: withCycle.map(({ account, cycle, detail }) => ({ accountKey: account.accountKey, creditLimit: detail.creditLimit, cycle })),
+    cards: withCycle.map(({ account, cycle, detail }) => ({ accountKey: account.accountKey, creditLimit: detail.creditLimit, currency: account.currencyKey.code, cycle })),
     tenantKey: input.tenantKey,
     today: input.today,
   });
 
   const summaries: CreditCardSummaryDto[] = [];
   for (const { account, open: period } of withCycle) {
-    const { open, unpaid } = pickCardStatements(histories.get(account.accountKey) ?? [], input.today);
+    const scale = displayScale(account.currencyKey.code);
+    const { open, unpaid } = pickCardStatements(histories.get(account.accountKey) ?? [], input.today, scale);
     if (!open) continue;
     const scheduled = (installments.get(account.accountKey) ?? []).filter((row) => isInStatement(period, row.scheduledDate));
     summaries.push({
       accountKey: account.accountKey,
       accountName: accountNameOrNull(account.accountName),
       currency: account.currencyKey.code,
-      installments: { amount: sumMoney(scheduled.map((row) => row.amount), DISPLAY_SCALE), count: scheduled.length },
+      installments: { amount: sumMoney(scheduled.map((row) => row.amount), scale), count: scheduled.length },
       openStatement: {
         balance: open.balance,
         charges: open.charges,

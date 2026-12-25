@@ -15,6 +15,12 @@ const installment = { amount: 25, scheduledDate: '2026-11-05' }
 describe('installment link candidates', () => {
   inTimeZone('UTC')
 
+  it('compares a dinar charge to the fils', () => {
+    const rows = [row(1, '2026-11-05', -33.334), row(2, '2026-11-05', -33.333)]
+    const matches = linkCandidates(rows, { ...installment, amount: 33.333 }, { currency: 'KWD' })
+    expect(matches.map(({ amount, amountDifference }) => [amount, amountDifference])).toEqual([[33.333, 0], [33.334, 0.001]])
+  })
+
   it('matches half-cent bank charges to the exact rounded installment', () => {
     const matches = linkCandidates([row(1, '2026-11-05', -10.075)], { ...installment, amount: 10.08 })
     expect(matches).toMatchObject([{ amount: 10.08, amountDifference: 0 }])

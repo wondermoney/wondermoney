@@ -1,3 +1,4 @@
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
@@ -15,6 +16,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
+import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -22,6 +24,7 @@ import {
   installmentPlanCreateSchema,
   MAX_INSTALLMENTS,
   MIN_INSTALLMENTS,
+  isPlanTotal,
   splitInstallments,
   type InstallmentPlanCreate,
 } from './installments-contract'
@@ -80,9 +83,9 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
   }
   const parsed = installmentPlanCreateSchema.safeParse(candidate)
   const countFits = installmentCount !== null && installmentCount >= highestLinked
-  const ready = parsed.success && countFits
+  const validTotal = isPlanTotal(totalAmount, currency)
 
-  const invalidTotal = total.trim() !== '' && !installmentPlanCreateSchema.shape.totalAmount.safeParse(totalAmount ?? Number.NaN).success
+  const invalidTotal = total.trim() !== '' && !validTotal
   const countError = installments.trim() === ''
     ? null
     : !installmentPlanCreateSchema.shape.installmentCount.safeParse(installmentCount ?? Number.NaN).success
@@ -91,12 +94,15 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
 
   const canPreview = totalAmount !== null && installmentCount !== null && !invalidTotal && !countError
   const preview = canPreview
-    ? splitInstallments(totalAmount, installmentCount)
+    ? splitInstallments(totalAmount, installmentCount, currency)
     : []
+  const ready = parsed.success && validTotal && countFits && preview.length > 0
+  // The currency's smallest amount is nobody's figure, so privacy mode leaves it readable.
+  const amount = formatMoneyForDisplay(10 ** -currencyDecimals(currency ?? ''), { currency, locale }, false)
   const totalError = invalidTotal
-    ? t('installments.create.errors.total')
+    ? t('installments.create.errors.total', { amount })
     : canPreview && preview.length === 0
-      ? t('installments.create.errors.minimum-per-installment')
+      ? t('installments.create.errors.minimum-per-installment', { amount })
       : null
 
   const save = () => {

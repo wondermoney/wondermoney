@@ -72,7 +72,7 @@ export function useInstallmentLinking(plan: InstallmentPlanDetailDto | null): In
   }))
 
   let candidates: InstallmentLinkCandidates = { status: 'loading' }
-  if (search.data && installment) candidates = { status: 'loaded', rows: linkCandidates(search.data.transactions, installment, { showAllAmounts, includePositivePayments }) }
+  if (search.data && plan && installment) candidates = { status: 'loaded', rows: linkCandidates(search.data.transactions, installment, { currency: plan.currency, showAllAmounts, includePositivePayments }) }
   else if (search.isError && !search.isFetching) candidates = { status: 'error' }
 
   return {

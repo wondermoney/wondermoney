@@ -114,11 +114,11 @@ function LinkDialogBody({
 
   const candidates = useMemo(
     () =>
-      linkCandidates(search.data?.transactions ?? [], installment, {
+      linkCandidates(search.data?.transactions ?? [], installment, plan.currency, {
         showAllAmounts,
         includePositivePayments,
       }),
-    [search.data, installment, showAllAmounts, includePositivePayments],
+    [search.data, installment, plan.currency, showAllAmounts, includePositivePayments],
   );
   const chosenKey = !search.isError && candidates.some(
     (candidate) => String(candidate.row.transactionKey) === chosen,

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it } from 'vitest';
 
-import { addAccount, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { handleCreditCardDueReminderJob } from '@app/jobs/credit-card-due-reminder.worker';
 import { SupportedLanguages } from '@entity/Appuser';
@@ -90,6 +90,17 @@ describe('credit card due reminders', () => {
     const [delivery] = await deliveries();
     expect(delivery).toMatchObject({ channel: 'email', status: CreditCardDueReminderStatus.SENT });
     expect(delivery?.periodEnd.toISOString().slice(0, 10)).toBe('2026-01-05');
+  });
+
+  it('counts what is owed in the card currency, down to the fils', async () => {
+    const em = db.em();
+    const household = await seedCard(em);
+    household.account.currencyKey = await currencyFor(em, 'KWD');
+    await addTransaction(em, household, { amount: -10.004, date: utc('2026-01-04'), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: 10, date: utc('2026-01-05'), status: 'BOOKED' });
+
+    // Four fils are left; in hundredths the statement would read as paid.
+    expect(await harness().run(utc('2026-01-22'))).toEqual({ reminded: 1, retryable: 0, sent: 1 });
   });
 
   it('pushes once, without the amount or the card, to an owner who turned card-reminder push on', async () => {
