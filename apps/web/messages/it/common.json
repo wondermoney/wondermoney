@@ -2330,6 +2330,7 @@
     "debt-link-facility": "Collega un conto di debito (facoltativo)",
     "debt-link-facility-placeholder": "Scegli un debito per precompilare",
     "debt-name-placeholder": "es. Carta Visa, Prestito auto",
+    "debt-default-name": "Estinzione del debito",
     "debt-current-balance": "Saldo attuale",
     "debt-current-balance-placeholder": "12.000",
     "debt-interest-rate": "Tasso di interesse (TAEG)",
