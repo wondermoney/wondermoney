@@ -11,7 +11,7 @@ import {
   installmentPlansResponseSchema,
   installmentSuggestionsResponseSchema,
   parseInstallmentPlanId,
-  splitInstallmentCents,
+  isPlanTotal,
   splitInstallments,
   suggestionLinks,
 } from './installments-contract'
@@ -76,16 +76,32 @@ describe('installment plan responses', () => {
 describe('creating a plan', () => {
   const base = { accountKey: 7, description: 'Laptop', purchaseDate: '2026-09-01', totalAmount: 1000, installmentCount: 12 }
 
-  it('takes 2 to 120 installments of a positive total in whole cents', () => {
+  it('takes 2 to 120 installments of a positive total', () => {
     expect(installmentPlanCreateSchema.safeParse(base).success).toBe(true)
     expect(installmentPlanCreateSchema.safeParse({ ...base, installmentCount: 1 }).success).toBe(false)
     expect(installmentPlanCreateSchema.safeParse({ ...base, installmentCount: 121 }).success).toBe(false)
     expect(installmentPlanCreateSchema.safeParse({ ...base, totalAmount: 0 }).success).toBe(false)
-    expect(installmentPlanCreateSchema.safeParse({ ...base, totalAmount: 10.005 }).success).toBe(false)
-    expect(installmentPlanCreateSchema.safeParse({ ...base, totalAmount: 10.07 }).success).toBe(true)
     expect(installmentPlanCreateSchema.safeParse({ ...base, totalAmount: 1_000_000_000.01 }).success).toBe(false)
     expect(installmentPlanCreateSchema.safeParse({ ...base, description: '  ' }).success).toBe(false)
     expect(installmentPlanCreateSchema.safeParse({ ...base, extra: true }).success).toBe(false)
+  })
+
+  it.each([
+    { currency: 'JPY', bad: [100.5, 0.1, 0], good: [1, 100] },
+    { currency: 'EUR', bad: [10.005, 0, -1, null], good: [10.07, 0.01] },
+    { currency: 'KWD', bad: [1.2345, 0], good: [1.234, 0.001] },
+    { currency: null, bad: [10.005], good: [10.07] },
+  ])('takes a total in whole smallest amounts of $currency', ({ bad, currency, good }) => {
+    for (const total of bad) expect(isPlanTotal(total, currency)).toBe(false)
+    for (const total of good) expect(isPlanTotal(total, currency)).toBe(true)
+  })
+
+  it('takes every large total in whole fils, and still refuses a part of one', () => {
+    for (let fils = 1; fils < 1000; fils += 1) {
+      for (const whole of [8_600_000, 67_108_864, 999_999_999]) expect(isPlanTotal(Number(`${whole}.${String(fils).padStart(3, '0')}`), 'KWD')).toBe(true)
+    }
+    expect(isPlanTotal(999_999_999.9995, 'KWD')).toBe(false)
+    expect(isPlanTotal(0.1 + 0.2, 'EUR')).toBe(true)
   })
 
   it('accepts a suggestion with each posted row linked to the installment it was detected as', () => {
@@ -101,16 +117,21 @@ describe('the installment split', () => {
   const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
   it('gives each installment floor(total / count) cents and the last the remainder', () => {
-    expect(splitInstallmentCents(10_000, 3)).toEqual([3333, 3333, 3334])
-    expect(splitInstallments(100, 3)).toEqual([33.33, 33.33, 33.34])
-    expect(splitInstallments(10.075, 2)).toEqual([5.04, 5.04])
-    expect(splitInstallments(1000, 4)).toEqual([250, 250, 250, 250])
-    expect(splitInstallments(0.1 + 0.2, 2)).toEqual([0.15, 0.15])
+    expect(splitInstallments(100, 3, 'EUR')).toEqual([33.33, 33.33, 33.34])
+    expect(splitInstallments(10.075, 2, 'EUR')).toEqual([5.04, 5.04])
+    expect(splitInstallments(1000, 4, 'EUR')).toEqual([250, 250, 250, 250])
+    expect(splitInstallments(0.1 + 0.2, 2, 'EUR')).toEqual([0.15, 0.15])
+  })
+
+  it('splits yen in whole yen and dinars in fils', () => {
+    expect(splitInstallments(10_000, 3, 'JPY')).toEqual([3333, 3333, 3334])
+    expect(splitInstallments(5, 6, 'JPY')).toEqual([])
+    expect(splitInstallments(100, 3, 'KWD')).toEqual([33.333, 33.333, 33.334])
   })
 
   it('always adds up to the total exactly, in cents', () => {
     for (const [total, count] of [[100, 3], [999.99, 7], [0.05, 2], [12_345.67, 120], [1.20, 120], [250.1, 11]] as const) {
-      const cents = splitInstallments(total, count).map((value) => Math.round(value * 100))
+      const cents = splitInstallments(total, count, 'EUR').map((value) => Math.round(value * 100))
       expect(cents).toHaveLength(count)
       expect(sum(cents)).toBe(Math.round(total * 100))
       // Only the last one can differ from the rest.
@@ -120,11 +141,11 @@ describe('the installment split', () => {
   })
 
   it('splits nothing the API would refuse', () => {
-    expect(splitInstallments(1, 120)).toEqual([])
-    expect(splitInstallments(100, 1)).toEqual([])
-    expect(splitInstallments(100, 121)).toEqual([])
-    expect(splitInstallments(100, 2.5)).toEqual([])
-    expect(splitInstallments(0, 3)).toEqual([])
-    expect(splitInstallments(Number.NaN, 3)).toEqual([])
+    expect(splitInstallments(1, 120, 'EUR')).toEqual([])
+    expect(splitInstallments(100, 1, 'EUR')).toEqual([])
+    expect(splitInstallments(100, 121, 'EUR')).toEqual([])
+    expect(splitInstallments(100, 2.5, 'EUR')).toEqual([])
+    expect(splitInstallments(0, 3, 'EUR')).toEqual([])
+    expect(splitInstallments(Number.NaN, 3, 'EUR')).toEqual([])
   })
 })

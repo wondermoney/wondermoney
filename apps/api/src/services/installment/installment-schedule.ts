@@ -23,6 +23,8 @@ const MS_PER_DAY = 86_400_000;
 
 export interface InstallmentScheduleInput {
   cycle: CreditCardCycle | null;
+  /** The decimals of the plan's currency (`currencyDecimals`), which its amounts are split in; two when absent. */
+  decimals?: number;
   installmentCount: number;
   purchaseDate: Date;
   totalAmount: number;
@@ -57,7 +59,7 @@ export function addMonthsClamped(date: Date, months: number): Date {
 
 export function buildInstallmentSchedule(input: InstallmentScheduleInput): ScheduledInstallment[] {
   const purchase = startOfUtcDay(input.purchaseDate);
-  const amounts = splitInstallmentAmounts(input.totalAmount, input.installmentCount);
+  const amounts = splitInstallmentAmounts(input.totalAmount, input.installmentCount, input.decimals);
   return datesFor(input.cycle, purchase, amounts.map(() => null)).map((dates, index) => ({
     amount: amounts[index] ?? 0,
     installmentNumber: index + 1,

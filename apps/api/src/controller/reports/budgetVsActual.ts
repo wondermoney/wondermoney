@@ -15,6 +15,6 @@ export async function getBudgetVsActualReport(req: Request, res: Response) {
 export async function getBudgetVsActualReportCsv(req: Request, res: Response) {
   if (!req.user || !req.tenant) throw new Error('User not found');
   const { query } = await zParse(reportsQuerySchema, req);
-  const { data } = await getBudgetVsActualReportData({ filters: query, tenant: req.tenant, user: req.user });
-  return sendCsv(res, 'budget-vs-actual.csv', buildBudgetVsActualCsv(data));
+  const { completeness, data } = await getBudgetVsActualReportData({ filters: query, tenant: req.tenant, user: req.user });
+  return sendCsv(res, 'budget-vs-actual.csv', buildBudgetVsActualCsv(data, completeness.currencyCode));
 }

@@ -29,6 +29,16 @@ describe('portfolio-performance report view model', () => {
     expect(result.rows.map((r) => r.portfolioKey)).toEqual(['bigLoss', 'medium', 'small', 'unchanged', 'unknown'])
   })
 
+  it.each([
+    { change: 33, currency: 'JPY', percent: 3.3, total: 66 },
+    { change: 33.33, currency: 'EUR', percent: 3.33, total: 66.66 },
+    { change: 33.333, currency: 'KWD', percent: 3.33, total: 66.666 },
+  ])('adds $currency portfolios up in their decimals', ({ change, currency, percent, total }) => {
+    const { aggregateChange, totals } = mapPortfolioPerformanceReport({ data: [row({ change, currency }), row({ change, currency, portfolioKey: '8' })], generatedAt: '2026-08-11T00:00:00.000Z' })
+    expect(aggregateChange).toBe(total)
+    expect(totals).toMatchObject({ change: total, changePercent: percent })
+  })
+
   it('sums the change across portfolios exactly, since amounts are already in one shared currency server-side', () => {
     const result = mapPortfolioPerformanceReport({
       data: [row({ portfolioKey: 'a', change: 100.1 }), row({ portfolioKey: 'b', change: -30.2 })],

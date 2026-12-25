@@ -34,6 +34,15 @@ describe('projectBalanceForecast', () => {
     expect(forecast.total?.lowPoint?.balance).toBe(0.02);
   });
 
+  it.each([['JPY', 33], ['EUR', 33.33], ['KWD', 33.333]])('names an upcoming %s installment at its own amount', (currency, amount) => {
+    const forecast = projectBalanceForecast({
+      accounts: [account({ currency })], days: 30, from,
+      installments: [{ accountKey: 1, amount, currency, date: day('2026-03-06'), installmentCount: 3, installmentNumber: 1, installmentPlanKey: 5, name: 'Sofa' }],
+      occurrences: [],
+    });
+    expect(forecast.accounts[0]?.projectedInstallments).toEqual([expect.objectContaining({ amount, currency })]);
+  });
+
   it('returns one point per day, applies an occurrence on its day and finds the low point', () => {
     const forecast = projectBalanceForecast({ accounts: [account()], days: 30, from, occurrences: [occurrence()] });
 

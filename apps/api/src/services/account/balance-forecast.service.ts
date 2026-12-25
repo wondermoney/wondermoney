@@ -10,7 +10,7 @@ import { buildRecurringSchedule, expectedDateSettledBy, type RecurringScheduleSe
 import { loadPaidRecurringOccurrences, type PaidRecurringOccurrence, RECURRING_MATCH_MARGIN_MS } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 import { loadUnsettledPendingBills } from '@service/recurring/unsettled-pending-bills.service';
-import { big, convertMoney, roundDisplay, sumMoney, toNumber } from '@utils/money';
+import { big, convertMoney, displayScale, roundDisplay, sumMoney, toNumber } from '@utils/money';
 
 const DAY_MS = 86_400_000;
 
@@ -452,7 +452,7 @@ function buildSeries(input: {
     addAmount(index, installment.amount);
     projectedInstallments.push({
       accountKey: installment.accountKey,
-      amount: roundDisplay(installment.amount),
+      amount: toNumber(installment.amount, displayScale(installment.currency)),
       currency: installment.currency,
       date: key,
       installmentCount: installment.installmentCount,

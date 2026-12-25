@@ -31,6 +31,12 @@ describe('sankey report view model', () => {
     expect(result.total).toBe(3000)
   })
 
+  it('states the expenses the API worked out, and nothing when no income paid for them', () => {
+    const totals = { income: 3000, expenses: 3000.01 }
+    expect(mapSankeyReport({ data, totals }).total).toBe(3000.01)
+    expect(mapSankeyReport({ data: { nodes: data.nodes, links: [{ source: 'rent', target: 'main', value: 800 }] }, totals }).total).toBe(0)
+  })
+
   it('returns zero links and total for empty data', () => {
     const result = mapSankeyReport({ data: { nodes: [], links: [] } })
     expect(result).toEqual({ links: [], total: 0 })

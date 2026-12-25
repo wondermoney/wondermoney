@@ -5,15 +5,15 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import type { ReportFilters, ReportResponse, SpendingByCategoryRow } from "@/lib/api/reports/types";
+import type { ReportFilters, ReportResponse, SpendingByCategoryRow, SpendingByCategoryTotals } from "@/lib/api/reports/types";
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
 import { SpendingByCategoryReport } from "./SpendingByCategoryReport";
 
 const state = vi.hoisted(() => ({
-  response: undefined as ReportResponse<SpendingByCategoryRow[]> | undefined,
-  prior: undefined as ReportResponse<SpendingByCategoryRow[]> | undefined,
+  response: undefined as ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> | undefined,
+  prior: undefined as ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> | undefined,
   dates: { fromDate: "2026-07-01T00:00:00.000Z", toDate: "2026-07-31T23:59:59.000Z" },
   request: vi.fn(),
 }));
@@ -52,7 +52,7 @@ function respond(
   data: SpendingByCategoryRow[],
   unconvertedTransactions: number,
   currencyCode = "EUR",
-): ReportResponse<SpendingByCategoryRow[]> {
+): ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> {
   return {
     completeness: {
       currencyCode,
@@ -211,4 +211,16 @@ test("names spending without a category in the reader's language and lists the l
   const rows = screen.getAllByRole("listitem");
   assert.match(rows[0]?.textContent ?? "", /276\.00/);
   assert.match(rows[1]?.textContent ?? "", /Sem categoria.*5\.00/);
+});
+
+test("states the total the server worked out from unrounded amounts", () => {
+  state.response = {
+    ...respond([{ ...groceries, totalAmount: 0.01 }], 0),
+    totals: { totalAmount: 0.02 },
+  };
+  renderReport();
+  assert.match(
+    screen.getByRole("link", { name: /See the transactions behind this total/ }).textContent ?? "",
+    /€0\.02/,
+  );
 });

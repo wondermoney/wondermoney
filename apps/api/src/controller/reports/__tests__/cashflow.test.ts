@@ -65,6 +65,7 @@ describe('getCashflowReport', () => {
       ],
       filters: expect.any(Object),
       generatedAt: expect.any(String),
+      totals: { expenses: 1100, income: 3000, net: 1900 },
     });
   });
 
@@ -72,6 +73,6 @@ describe('getCashflowReport', () => {
     const res = makeResponse();
     await getCashflowReport(makeRequest(), res);
 
-    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String) });
+    expect(res.json).toHaveBeenCalledWith({ completeness: expect.objectContaining({ isComplete: true }), data: [], filters: expect.any(Object), generatedAt: expect.any(String), totals: { expenses: 0, income: 0, net: 0 } });
   });
 });

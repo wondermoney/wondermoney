@@ -11,6 +11,15 @@ describe('cashflow report view model', () => {
     expect(result.trailingNetAverage).toBe(300)
   })
 
+  it('states the totals the API worked out, unless a month it counted is not shown', () => {
+    const data = [point('2026-06-01', 100.04, 0.04), point('2026-07-01', 100.04, 0.01)]
+    const totals = { income: 200.09, expenses: 0.06, net: 200.03 }
+    const july = { fromDate: '2026-07-01T12:00:00Z', toDate: '2026-07-21T12:00:00Z' }
+    expect(mapCashflowReport({ data, totals }).totals).toEqual(totals)
+    expect(mapCashflowReport({ data, totals }, july).totals).toMatchObject({ income: 100.04, expenses: 0.01 })
+    expect(mapCashflowReport({ data: data.slice(1) }).totals).toMatchObject({ income: 100.04, expenses: 0.01 })
+  })
+
   it('maps points to indexed series coordinates and collects their months', () => {
     const result = mapCashflowReport({ data: [point('2026-06-01', 1000, 600), point('2026-07-01', 1200, 700)] })
     expect(result.points).toEqual([{ x: 0, income: 1000, expenses: 600, net: 400 }, { x: 1, income: 1200, expenses: 700, net: 500 }])

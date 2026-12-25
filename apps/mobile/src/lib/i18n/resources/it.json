@@ -5787,10 +5787,10 @@
       "remainder": "Assorbe l'arrotondamento",
       "range": "Rate da {{from}} a {{to}} di {{total}}",
       "errors": {
-        "total": "Inserisci un importo maggiore di zero con al massimo due decimali.",
+        "total": "Inserisci un importo maggiore di zero. L'unità minima è {{amount}}.",
         "count": "Inserisci un numero da {{min}} a {{max}}.",
         "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante.",
-        "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata."
+        "minimum-per-installment": "Il totale deve consentire almeno {{amount}} per rata."
       }
     },
     "suggestions": {

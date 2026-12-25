@@ -68,4 +68,33 @@ describe('installment plan suggestions', () => {
   it('ignores refunds and rows without a marker', () => {
     expect(buildInstallmentSuggestions([row('LOJA PARC 1/3', 33.33, '2026-01-10'), row('LOJA', -10, '2026-01-10')])).toEqual([]);
   });
+
+  describe('two purchases at one shop', () => {
+    const posted = (currency: string, rows: [string, number, string][]) =>
+      buildInstallmentSuggestions(rows.map(([number, amount, day]) => ({ ...row(`SHOP PARC ${number}`, -amount, day), currency })))
+        .map((suggestion) => suggestion.transactions.map((transaction) => transaction.amount)).sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+
+    it.each([
+      { currency: 'JPY', high: 1008, low: 1000 },
+      { currency: 'EUR', high: 10.08, low: 10 },
+      { currency: 'KWD', high: 10.008, low: 10 },
+    ])('keeps $currency amounts that agree together, whatever was posted first', ({ currency, high, low }) => {
+      expect(posted(currency, [['1/12', low, '2026-01-10'], ['2/12', high, '2026-02-01'], ['2/12', low, '2026-02-10'], ['3/12', high, '2026-03-01']]))
+        .toEqual([[low, low], [high, high]]);
+    });
+
+    it('does not take yen amounts apart by more than a rounding as one purchase', () => {
+      expect(posted('JPY', [['2/12', 1000, '2026-02-10'], ['3/12', 1008, '2026-03-10']])).toEqual([[1000], [1008]]);
+      expect(posted('JPY', [['11/12', 1008, '2026-02-10'], ['12/12', 1000, '2026-03-10']])).toEqual([[1000], [1008]]);
+      expect(posted('JPY', [['119/120', 9, '2026-02-10'], ['120/120', 129, '2026-03-10']])).toEqual([[9], [129]]);
+    });
+
+    it.each([
+      { amounts: [833, 834, 837], currency: 'JPY', name: 'a yen of rounding and the remainder on the last one' },
+      { amounts: [10, 10.12, 10.05], currency: 'EUR', name: 'up to a cent per installment' },
+      { amounts: [10, 10.12, 10.05], currency: 'KWD', name: 'up to ten fils per installment' },
+    ])('takes $currency amounts as one purchase with $name', ({ amounts: [first = 0, second = 0, last = 0], currency }) => {
+      expect(posted(currency, [['10/12', first, '2026-01-10'], ['11/12', second, '2026-02-10'], ['12/12', last, '2026-03-10']])).toEqual([[first, second, last]]);
+    });
+  });
 });

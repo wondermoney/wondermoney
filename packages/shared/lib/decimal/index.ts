@@ -235,3 +235,14 @@ export function numberToPlainDecimal(value: number): string {
   if (point >= digits.length) return sign + digits.padEnd(point, '0');
   return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
+
+/**
+ * The size of `value` in whole smallest amounts of `decimals` decimals (cents at two, whole yen at
+ * none), rounded half up from its decimal digits. Multiplying 10.075 by 100 first would yield
+ * 1007.4999… and a cent less.
+ */
+export function roundedUnits(value: number, decimals: number): number {
+  const [whole = '', fraction = ''] = numberToPlainDecimal(Math.abs(value)).split('.');
+  const units = Number(whole + fraction.slice(0, decimals).padEnd(decimals, '0'));
+  return (fraction[decimals] ?? '0') >= '5' ? units + 1 : units;
+}

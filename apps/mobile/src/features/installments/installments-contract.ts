@@ -1,7 +1,8 @@
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
+import { roundedUnits } from '@wondermoney/shared/decimal'
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
-import { roundedHundredths as centsOf } from '@/lib/formatters/rounded-hundredths'
 
 /**
  * Installment plans on a credit card (`/v1/installment-plans`). A plan stores its schedule as rows
@@ -173,24 +174,27 @@ export function createDeleteInstallmentPlanEndpoint(planId: number) {
 /** The largest purchase total the API accepts, in the account's currency. */
 export const MAX_PLAN_TOTAL = 1_000_000_000
 
-/** A positive amount in whole cents: the API splits a plan in cents. */
-const planTotal = z.number().finite().positive().max(MAX_PLAN_TOTAL).refine(
-  (value) => Math.abs(value * 100 - centsOf(value)) < 1e-6,
-  'At most two decimal places.',
-)
+/** The decimals of an account's currency; two until it is known. */
+const decimalsOf = (currency: string | null): number => currencyDecimals(currency ?? '')
 
 export const installmentPlanCreateSchema = z.object({
   accountKey: positiveId,
   description: z.string().trim().min(1).max(255),
   purchaseDate: day,
-  totalAmount: planTotal,
+  totalAmount: z.number().finite().positive().max(MAX_PLAN_TOTAL),
   installmentCount: z.number().int().min(MIN_INSTALLMENTS).max(MAX_INSTALLMENTS),
   categoryKey: positiveId.nullable().optional(),
   links: z.array(z.object({ transactionKey: positiveId, installmentNumber: positiveId }).strict()).optional(),
-}).strict().refine(
-  ({ totalAmount, installmentCount }) => centsOf(totalAmount) >= installmentCount,
-  { message: 'Every installment must be at least one cent.', path: ['totalAmount'] },
-)
+}).strict()
+
+/** Whether `total` is a plan total in whole smallest amounts of `currency`, which the API splits it in. */
+export function isPlanTotal(total: number | null, currency: string | null): boolean {
+  const { success } = installmentPlanCreateSchema.shape.totalAmount.safeParse(total)
+  if (!success || total === null) return false
+  const decimals = decimalsOf(currency)
+  // Only the float's own error is forgiven, which grows with the total: a fixed margin refuses large ones.
+  return Math.abs(roundedUnits(total, decimals) / 10 ** decimals - total) <= total * 4 * Number.EPSILON
+}
 
 export type InstallmentPlanCreate = z.infer<typeof installmentPlanCreateSchema>
 
@@ -200,23 +204,24 @@ export const suggestionLinks = (suggestion: Pick<InstallmentSuggestionDto, 'tran
 )
 
 /**
- * The API's split of a plan, in cents: each installment is `floor(total / count)` cents and the
- * last takes the remainder, so the installments add up to the total exactly. Empty for a count
- * or total the API would refuse.
+ * The API's split of a plan, in the smallest amounts of its currency (cents, whole yen, fils): each
+ * installment is `floor(total / count)` of them and the last takes the remainder, so the
+ * installments add up to the total exactly. Empty for a count or total the API would refuse.
  */
-export function splitInstallmentCents(totalCents: number, installmentCount: number): number[] {
-  if (!Number.isSafeInteger(totalCents) || totalCents <= 0) return []
+function splitUnits(totalUnits: number, installmentCount: number): number[] {
+  if (!Number.isSafeInteger(totalUnits) || totalUnits <= 0) return []
   if (!Number.isInteger(installmentCount) || installmentCount < MIN_INSTALLMENTS || installmentCount > MAX_INSTALLMENTS) return []
-  if (totalCents < installmentCount) return []
-  const each = Math.floor(totalCents / installmentCount)
-  const last = totalCents - each * (installmentCount - 1)
+  if (totalUnits < installmentCount) return []
+  const each = Math.floor(totalUnits / installmentCount)
+  const last = totalUnits - each * (installmentCount - 1)
   return Array.from({ length: installmentCount }, (_, index) => (index === installmentCount - 1 ? last : each))
 }
 
-/** `splitInstallmentCents` for an amount in currency units (12.34), returned in currency units. */
-export function splitInstallments(totalAmount: number, installmentCount: number): number[] {
-  if (!Number.isFinite(totalAmount)) return []
-  return splitInstallmentCents(centsOf(totalAmount), installmentCount).map((cents) => cents / 100)
+/** The split of an amount in `currency` (12.34), returned in it. */
+export function splitInstallments(totalAmount: number, installmentCount: number, currency: string | null): number[] {
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) return []
+  const decimals = decimalsOf(currency)
+  return splitUnits(roundedUnits(totalAmount, decimals), installmentCount).map((units) => units / 10 ** decimals)
 }
 
 const MAX_INSTALLMENT_NUMBER = MAX_INSTALLMENTS

@@ -1199,6 +1199,7 @@ export const reportSchema = open('Report', {
   data: z.unknown(),
   filters: z.record(z.string(), z.unknown()),
   generatedAt: dateTime,
+  totals: z.record(z.string(), z.number()).optional().openapi({ description: 'The period\'s totals, sent by the cash flow (`income`, `expenses`, `net`), spending by category (`totalAmount`) and Sankey (`income`, `expenses`) reports. Each is worked out from the amounts before rounding, so the rounded rows of `data` can add up to slightly more or less.' }),
 });
 
 export const spendingVsNormalRowSchema = open('SpendingVsNormalRow', {

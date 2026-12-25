@@ -1,9 +1,11 @@
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
+import { roundedUnits } from "@wondermoney/shared/decimal";
+
 import { effectiveAmount } from "@/lib/account/transaction-reimbursement";
 import type {
   Installment,
   InstallmentPlanDetail,
 } from "@/lib/api/installment-plans/types";
-import { roundedHundredths } from "@/lib/utils/decimal-rounding";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 
 /**
@@ -32,7 +34,8 @@ function dayNumber(value: string): number {
   return Math.round(Date.parse(`${value.slice(0, 10)}T00:00:00.000Z`) / DAY_MS);
 }
 
-const cents = (amount: number) => roundedHundredths(Math.abs(amount));
+/** Cents, or fils for a currency with three decimals. */
+const comparedDecimals = (currency: string) => Math.max(2, currencyDecimals(currency));
 
 /**
  * The days to search for an installment's charge, as local calendar days (the transaction list
@@ -97,7 +100,7 @@ export function isLinkableRow(row: LinkableRow): boolean {
 export interface Closeness {
   /** The transaction's magnitude, for comparison with the scheduled amount. */
   amount: number;
-  /** Row amount minus installment amount; 0 when they agree to the cent. */
+  /** Row amount minus installment amount; 0 when they agree to the cent (or to the fils). */
   amountDifference: number;
   /** Whole days between the row's date and the scheduled day. */
   dayDistance: number;
@@ -108,11 +111,15 @@ export interface Closeness {
 export function closeness(
   row: Settlement & Pick<LinkableRow, "transactionDate">,
   installment: Pick<Installment, "amount" | "scheduledDate">,
+  currency: string,
 ): Closeness {
-  const amountCents = cents(installmentPaymentAmount(row));
-  const amountDifference = (amountCents - cents(installment.amount)) / 100;
+  const decimals = comparedDecimals(currency);
+  const scale = 10 ** decimals;
+  const amountUnits = roundedUnits(installmentPaymentAmount(row), decimals);
+  const amountDifference =
+    (amountUnits - roundedUnits(installment.amount, decimals)) / scale;
   return {
-    amount: amountCents / 100,
+    amount: amountUnits / scale,
     amountDifference,
     dayDistance: Math.abs(
       dayNumber(localCalendarDay(row.transactionDate)) -
@@ -134,6 +141,7 @@ const byCloseness = (a: Closeness, b: Closeness) =>
 export function linkCandidates<Row extends LinkableRow>(
   rows: readonly Row[],
   installment: Pick<Installment, "amount" | "scheduledDate">,
+  currency: string,
   {
     showAllAmounts = false,
     includePositivePayments = false,
@@ -144,7 +152,7 @@ export function linkCandidates<Row extends LinkableRow>(
     .filter(
       (row) => includePositivePayments || installmentPaymentAmount(row) < 0,
     )
-    .map((row) => ({ row, ...closeness(row, installment) }))
+    .map((row) => ({ row, ...closeness(row, installment, currency) }))
     .filter(
       (candidate) =>
         candidate.dayDistance <= LINK_WINDOW_DAYS &&
@@ -180,7 +188,7 @@ export function installmentTargets(
         .map((installment) => ({
           plan,
           installment,
-          ...closeness(row, installment),
+          ...closeness(row, installment, plan.currency),
         })),
     )
     .filter(

@@ -40,8 +40,17 @@ export interface ReportResult<T> {
   data: T;
 }
 
+/**
+ * A period's totals, each worked out from the amounts before rounding and rounded once, so every
+ * report over the same transactions states the same one. The rounded rows of `data` can add up to a
+ * few smallest amounts more or less.
+ */
+export interface ReportTotalsResult<T, Totals> extends ReportResult<T> {
+  totals: Totals;
+}
+
 /** Transaction keys stay inside the service so a composed report can deduplicate its omissions. */
-export interface TransactionReportResult<T> extends ReportResult<T> {
+export interface TransactionReportResult<T, Totals = unknown> extends ReportTotalsResult<T, Totals> {
   unconvertedTransactionKeys: ReadonlySet<number>;
 }
 
@@ -176,8 +185,8 @@ export class ReportCurrencyAmounts {
     };
   }
 
-  transactionReport<T>(data: T): TransactionReportResult<T> {
-    return { completeness: this.completeness(), data, unconvertedTransactionKeys: this.unconverted };
+  transactionReport<T, Totals>(data: T, totals: Totals): TransactionReportResult<T, Totals> {
+    return { completeness: this.completeness(), data, totals, unconvertedTransactionKeys: this.unconverted };
   }
 
   /**

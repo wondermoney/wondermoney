@@ -1462,7 +1462,7 @@ describe('a transaction in another currency than its account', () => {
     await link(account);
     await legacyRow(account, 2, { balance: 961.75, converted: -38.25, enableBankingTransactionId: 'a', owned: 961.75 });
     await legacyRow(account, 3, { balance: 961.75, converted: null, enableBankingTransactionId: 'b', owned: 961.75 });
-    const card = { accountKey: account.accountKey, creditLimit: 1000, cycle: { paymentDueDay: 10, statementCloseDay: 30 }, today: NOW };
+    const card = { accountKey: account.accountKey, creditLimit: 1000, currency: 'EUR', cycle: { paymentDueDay: 10, statementCloseDay: 30 }, today: NOW };
 
     const [statement] = await getCreditCardStatements(db.em(), { ...card, from: noon(2), to: noon(3) });
     const detail = await getCreditCardStatementDetail(db.em(), { ...card, statementDate: '2026-09-30' });

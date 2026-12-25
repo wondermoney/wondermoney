@@ -23,7 +23,7 @@ function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
 }
 
 export function mapCashflowReport(
-  response: { data: readonly CashflowPoint[] },
+  response: { data: readonly CashflowPoint[]; totals?: CashflowReportViewModel['totals'] },
   range?: Pick<ReportFilters, 'fromDate' | 'toDate'>,
   now: Date = new Date(),
 ): CashflowReportViewModel {
@@ -68,7 +68,10 @@ export function mapCashflowReport(
     points,
     months,
     trailingNetAverage: computeTrailingNetAverage(inPeriod),
-    totals: { income: sum('income'), expenses: sum('expenses'), net: sum('net') },
+    // The server's totals count every month it sent, so they stand only when none is left out here.
+    totals: response.totals && inPeriod.length === response.data.length
+      ? response.totals
+      : { income: sum('income'), expenses: sum('expenses'), net: sum('net') },
     partialMonths,
   }
 }

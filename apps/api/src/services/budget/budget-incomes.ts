@@ -1,6 +1,5 @@
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { currencyDecimals } from '@wondermoney/shared';
 import { Big } from 'big.js';
 
 import { Budget } from '@entity/Budget';
@@ -8,7 +7,7 @@ import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import type { Tenant } from '@entity/Tenant';
 import { Recurrency } from '@utils/budget';
 import { BadRequestError } from '@utils/errors';
-import { big, DISPLAY_SCALE, toNumber } from '@utils/money';
+import { big, displayScale, toNumber } from '@utils/money';
 
 /**
  * An income as a client sends it, on a new budget or an existing one. `amount` is already the
@@ -28,7 +27,7 @@ export interface BudgetIncomeInput {
  * share of a yearly amount, not a payment, so a yen one keeps two: 2200 yen a year is 183.33 a
  * month, and whole yen would add up to 2196.
  */
-const incomeDecimals = (budget: Budget) => Math.max(DISPLAY_SCALE, currencyDecimals(budget.currencyKey.code));
+const incomeDecimals = (budget: Budget) => displayScale(budget.currencyKey.code);
 
 /** A one-off income has no frequency of its own and is stored as a monthly one. */
 function setIncomeAmount(income: BudgetTemplateIncome, budget: Budget, input: BudgetIncomeInput) {

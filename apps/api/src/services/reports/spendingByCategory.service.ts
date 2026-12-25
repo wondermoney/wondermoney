@@ -5,7 +5,7 @@ import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { addMoney, sumMoney } from '@utils/money';
 
-import { reportPercentage, round2, toCsv } from './csv';
+import { formatAmount, reportPercentage, roundAmount, toCsv } from './csv';
 import { isMoneyOut, loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
@@ -19,24 +19,29 @@ export interface SpendingByCategoryRow {
   transactionCount: number;
 }
 
+/** What the period spent, over every category. */
+export interface SpendingByCategoryTotals {
+  totalAmount: number;
+}
+
 const UNCATEGORIZED_COLOR = '#000000';
 const UNCATEGORIZED_KEY = '-1';
 
-export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[]): string {
+export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[], currency: string): string {
   const header = ['categoryKey', 'parentKey', 'name', 'color', 'totalAmount', 'transactionCount', 'percentOfTotal'];
   const body = rows.map((row) => [
     row.categoryKey,
     row.parentKey,
     row.name,
     row.color,
-    row.totalAmount.toFixed(2),
+    formatAmount(row.totalAmount, currency),
     row.transactionCount,
     row.percentOfTotal.toFixed(2),
   ]);
   return toCsv(header, body);
 }
 
-export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[]>> {
+export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[], SpendingByCategoryTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -92,7 +97,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
     name: row.name,
     parentKey: row.parentKey,
     percentOfTotal: grandTotal > 0 ? reportPercentage(row.totalAmount, grandTotal) : 0,
-    totalAmount: round2(row.totalAmount),
+    totalAmount: roundAmount(row.totalAmount, amounts.currencyCode),
     transactionCount: row.transactionCount,
-  })));
+  })), { totalAmount: roundAmount(grandTotal, amounts.currencyCode) });
 }

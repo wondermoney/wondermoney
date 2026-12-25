@@ -12,6 +12,14 @@ describe('spending-by-category report view model', () => {
     expect(result.bars.find((b) => b.key === 'a')?.widthPercent).toBe(50)
   })
 
+  it('states and compares the totals the API worked out from unrounded amounts', () => {
+    const current = { data: [row('a', 0.01), row('b', 0.01)], totals: { totalAmount: 0.03 } }
+    const prior = { data: [row('a', 0.01)], totals: { totalAmount: 0.02 } }
+    const result = mapSpendingByCategoryReport(current, prior, 'Other')
+    expect(result.total).toBe(0.03)
+    expect(result.trend?.delta).toBeCloseTo(0.01, 6)
+  })
+
   it('folds categories beyond the top 12 into a single Other bucket', () => {
     const rows = Array.from({ length: 14 }, (_, i) => row(`cat-${i}`, 14 - i))
     const result = mapSpendingByCategoryReport({ data: rows }, undefined, 'Other')

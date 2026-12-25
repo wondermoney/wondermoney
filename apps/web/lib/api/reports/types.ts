@@ -49,7 +49,7 @@ export interface ReportFilters {
 export type ReportFormat = "json" | "csv";
 
 /** Generic report response envelope. */
-export interface ReportResponse<T> {
+export interface ReportResponse<T, Totals = never> {
   /**
    * Whether every row could be valued in the viewer's currency. Rows in a
    * currency with no exchange rate are left out of `data` and counted here.
@@ -64,6 +64,12 @@ export interface ReportResponse<T> {
    */
   currencyCode?: string;
   data: T;
+  /**
+   * The period's totals, each worked out from the amounts before rounding, so
+   * reports over the same transactions state the same one; the rounded rows of
+   * `data` can add up to slightly more or less. Older servers do not send it.
+   */
+  totals?: Totals;
   generatedAt: string;
   filters: ReportFilters;
 }
@@ -87,6 +93,18 @@ export interface CashflowPoint {
   net: number;
   /** `(income - expenses) / income`; null when the month has no income. */
   savingsRate?: number | null;
+}
+
+/** The period's totals in `GET /v1/reports/cashflow`. */
+export interface CashflowTotals {
+  income: number;
+  expenses: number;
+  net: number;
+}
+
+/** The period's total in `GET /v1/reports/spending-by-category`. */
+export interface SpendingByCategoryTotals {
+  totalAmount: number;
 }
 
 /** One month's totals in `GET /v1/reports/month-comparison`. */

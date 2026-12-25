@@ -5787,10 +5787,10 @@
       "remainder": "Fica com o arredondamento",
       "range": "Prestações {{from}} a {{to}} de {{total}}",
       "errors": {
-        "total": "Introduz um valor acima de zero com duas casas decimais no máximo.",
+        "total": "Introduz um valor acima de zero. A unidade mínima é {{amount}}.",
         "count": "Introduz um número de {{min}} a {{max}}.",
         "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações.",
-        "minimum-per-installment": "O total deve permitir pelo menos um cêntimo por prestação."
+        "minimum-per-installment": "O total deve permitir pelo menos {{amount}} por prestação."
       }
     },
     "suggestions": {

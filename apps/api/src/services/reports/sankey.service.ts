@@ -1,13 +1,15 @@
+import { currencyDecimals } from '@wondermoney/shared';
+
 import { DI } from '@app/database/di';
 import { Transaction } from '@entity/Transaction';
 import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { accountNameOrNull } from '@utils/account-name';
-import { addMoney, DISPLAY_SCALE, Money, sumMoney } from '@utils/money';
+import { addMoney, Money, sumMoney } from '@utils/money';
 
-import { round2, toCsv } from './csv';
-import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
+import { formatAmount, roundAmount, toCsv } from './csv';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportTotalsResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SankeyData {
@@ -27,6 +29,12 @@ export interface SankeyNode {
   kind: 'account' | 'expense' | 'income';
   label: string;
   value?: number;
+}
+
+/** What the period took in and spent: the cash flow report's totals. */
+export interface SankeyTotals {
+  expenses: number;
+  income: number;
 }
 
 const DEFAULT_INCOME_LIMIT = 8;
@@ -55,23 +63,23 @@ interface ExpenseAccountSpend {
 
 const CATEGORY_POPULATE = [...CATEGORY_LINE_POPULATE, 'accountKey', ...REPORT_CURRENCY_POPULATE] as const;
 
-export function buildSankeyCsv(data: SankeyData): string {
+export function buildSankeyCsv(data: SankeyData, currency: string): string {
   const nodesSection = `# nodes\n${stripBom(
     toCsv(
       ['id', 'label', 'kind', 'color', 'value'],
-      data.nodes.map((node) => [node.id, node.label, node.kind, node.color ?? '', node.value === undefined ? '' : node.value.toFixed(2)]),
+      data.nodes.map((node) => [node.id, node.label, node.kind, node.color ?? '', node.value === undefined ? '' : formatAmount(node.value, currency)]),
     ),
   )}`;
   const linksSection = `# links\n${stripBom(
     toCsv(
       ['source', 'target', 'value'],
-      data.links.map((link) => [link.source, link.target, link.value.toFixed(2)]),
+      data.links.map((link) => [link.source, link.target, formatAmount(link.value, currency)]),
     ),
   )}`;
   return `\uFEFF${nodesSection}\n${linksSection}`;
 }
 
-export async function getSankeyReport(input: ReportServiceInput): Promise<ReportResult<SankeyData>> {
+export async function getSankeyReport(input: ReportServiceInput): Promise<ReportTotalsResult<SankeyData, SankeyTotals>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -166,14 +174,14 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
       kind: 'income' as const,
       label: bucket.label,
       ...(bucket.color ? { color: bucket.color } : {}),
-      value: round2(bucket.value),
+      value: roundAmount(bucket.value, amounts.currencyCode),
     })),
     ...expenseBuckets.map((bucket) => ({
       id: bucket.id,
       kind: 'expense' as const,
       label: bucket.label,
       ...(bucket.color ? { color: bucket.color } : {}),
-      value: round2(bucket.value),
+      value: roundAmount(bucket.value, amounts.currencyCode),
     })),
     ...accountBuckets.map((bucket) => ({
       id: bucket.id,
@@ -184,19 +192,21 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   ];
 
   const links = [...allocateIncomeLinks(incomeBuckets, expenseBuckets, amounts.currencyCode), ...accountFlow.links];
-  return { completeness: amounts.completeness(), data: { links, nodes } };
+  const totalOf = (categories: typeof incomeByCategory) => roundAmount(sumMoney([...categories.values()].map(({ value }) => value)), amounts.currencyCode);
+  return { completeness: amounts.completeness(), data: { links, nodes }, totals: { expenses: totalOf(expenseByCategory), income: totalOf(incomeByCategory) } };
 }
 
-/** Attribute each displayed expense to its income sources without losing any cents. */
+/** Attribute each displayed expense to its income sources without losing any of its smallest amounts. */
 function allocateIncomeLinks(incomeBuckets: CategoryBucket[], expenseBuckets: CategoryBucket[], currency: string): SankeyLink[] {
   if (incomeBuckets.length === 0) return [];
+  const decimals = currencyDecimals(currency);
   const weights = incomeBuckets.map((bucket) => bucket.value);
   const expenses = expenseBuckets.map(({ id, value }) => ({
     id,
-    parts: Money.allocate(Money.of(round2(value), currency), weights, DISPLAY_SCALE),
+    parts: Money.allocate(Money.of(roundAmount(value, currency), currency), weights, decimals),
   }));
   return incomeBuckets.flatMap((income, index) => expenses.flatMap(({ id, parts }) => {
-    const value = Money.toNumber(parts[index]!, DISPLAY_SCALE);
+    const value = Money.toNumber(parts[index]!, decimals);
     return value > 0 ? [{ source: income.id, target: id, value }] : [];
   }));
 }
@@ -215,17 +225,18 @@ function allocateAccountLinks(expenseBuckets: CategoryBucket[], accountBuckets: 
     byExpense.set(source, amounts);
   }
 
+  const decimals = currencyDecimals(currency);
   const links: SankeyLink[] = [];
   const totals = new Map<string, number>();
   for (const [source, amounts] of byExpense) {
     const weights = accountBuckets.map(({ id }) => amounts.get(id) ?? 0);
-    const total = round2(sumMoney(weights));
-    const shares = Money.allocate(Money.of(total, currency), weights, DISPLAY_SCALE);
+    const total = roundAmount(sumMoney(weights), currency);
+    const shares = Money.allocate(Money.of(total, currency), weights, decimals);
     for (const [index, account] of accountBuckets.entries()) {
-      const value = Money.toNumber(shares[index]!, DISPLAY_SCALE);
+      const value = Money.toNumber(shares[index]!, decimals);
       if (value <= 0) continue;
       links.push({ source, target: account.id, value });
-      totals.set(account.id, addMoney(totals.get(account.id), value, DISPLAY_SCALE));
+      totals.set(account.id, addMoney(totals.get(account.id), value, decimals));
     }
   }
   return { links, totals };

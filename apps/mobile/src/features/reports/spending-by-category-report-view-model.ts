@@ -5,7 +5,10 @@ import type { SpendingByCategoryRow } from './reports-contract'
 const TOP_CATEGORY_COUNT = 12
 const OTHER_COLOR = '#8b8b8b'
 
-type SpendingPeriod = { data: readonly SpendingByCategoryRow[]; completeness?: AmountsCompleteness }
+type SpendingPeriod = { data: readonly SpendingByCategoryRow[]; completeness?: AmountsCompleteness; totals?: { totalAmount: number } }
+
+/** The server's total is rounded once, from the amounts themselves; an older one sends only rows. */
+const totalOf = ({ data, totals }: SpendingPeriod) => totals?.totalAmount ?? data.reduce((sum, row) => sum + row.totalAmount, 0)
 
 export type SpendingByCategoryBar = Readonly<{
   key: string
@@ -43,14 +46,14 @@ export function mapSpendingByCategoryReport(
   const maxAmount = rows.reduce((max, row) => Math.max(max, row.amount), 0)
   const bars = rows.map((row) => ({ ...row, widthPercent: maxAmount > 0 ? (row.amount / maxAmount) * 100 : 0 }))
 
-  const total = current.data.reduce((sum, row) => sum + row.totalAmount, 0)
+  const total = totalOf(current)
   const currentCurrency = current.completeness?.currencyCode
   const priorCurrency = prior?.completeness?.currencyCode
   if (!prior || current.completeness?.isComplete === false || prior.completeness?.isComplete === false ||
     (currentCurrency && priorCurrency && currentCurrency !== priorCurrency)) {
     return { bars, total, trend: null }
   }
-  const priorTotal = prior.data.reduce((sum, row) => sum + row.totalAmount, 0)
+  const priorTotal = totalOf(prior)
   const delta = total - priorTotal
   const percent = priorTotal !== 0 ? Number(((delta / Math.abs(priorTotal)) * 100).toFixed(1)) : null
 

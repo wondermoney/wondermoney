@@ -65,7 +65,7 @@ describe('InstallmentPlanCreateScreen', () => {
     const { view } = await renderScreen()
     await fireEvent.changeText(view.getByLabelText('Description'), 'Laptop')
     await fireEvent.changeText(view.getByLabelText('Total'), '10.005')
-    expect(view.getByText('Enter an amount above zero with at most two decimals.')).toBeOnTheScreen()
+    expect(view.getByText('Enter an amount above zero. The smallest unit is €0.01.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Total'), '10')
     await fireEvent.changeText(view.getByLabelText('Installments'), '1')
     expect(view.getByText('Enter a number from 2 to 120.')).toBeOnTheScreen()
@@ -82,12 +82,31 @@ describe('InstallmentPlanCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Installments'), '3')
     expect(view.getByRole('button', { name: 'Create plan' })).toBeDisabled()
     expect(view.queryByTestId('installment-plan-preview')).not.toBeOnTheScreen()
-    expect(view.getByText('The total must allow at least one cent per installment.')).toBeOnTheScreen()
+    expect(view.getByText('The total must allow at least €0.01 per installment.')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Create plan' }))
     expect(onSubmit).not.toHaveBeenCalled()
 
     await fireEvent.changeText(view.getByLabelText('Total'), '0.03')
     expect(view.getByRole('button', { name: 'Create plan' })).toBeEnabled()
+  })
+
+  it.each([
+    { currency: 'JPY', bad: '100.5', small: '2', good: '100', last: 34, unit: '¥1' },
+    { currency: 'KWD', bad: '1.2345', small: '0.002', good: '100', last: 33.334, unit: 'KWD\u00a00.001' },
+  ])('reads and splits a $currency total in its smallest amounts', async ({ bad, currency, good, last, small, unit }) => {
+    const { view, onSubmit } = await renderScreen({ currency })
+    await fireEvent.changeText(view.getByLabelText('Description'), 'Laptop')
+    await fireEvent.changeText(view.getByLabelText('Installments'), '3')
+    await fireEvent.changeText(view.getByLabelText('Total'), bad)
+    expect(view.getByText(`Enter an amount above zero. The smallest unit is ${unit}.`)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Create plan' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Total'), small)
+    expect(view.getByText(`The total must allow at least ${unit} per installment.`)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Create plan' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Total'), good)
+    expect(within(view.getByTestId('installment-plan-preview-last')).getByLabelText(formatCurrency(last, { locale: 'en', currency }))).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Create plan' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ totalAmount: 100 }))
   })
 
   it('opens filled from a suggestion and sends its links with the plan', async () => {

@@ -82,7 +82,7 @@ describe('buildCashflowCsv', () => {
   it('emits the contract column order with 2-decimal amounts and a BOM', () => {
     const csv = buildCashflowCsv([
       { expenses: 300, income: 1000, month: '2026-01-01T00:00:00.000Z', net: 700, savingsRate: 0.7 },
-    ]);
+    ], 'EUR');
 
     expect(csv).toBe('\uFEFFmonth,income,expenses,net\n2026-01-01T00:00:00.000Z,1000.00,300.00,700.00\n');
   });
@@ -228,7 +228,7 @@ describe('getCashflowCsv', () => {
     givenTransactions(...transactions);
     const csv = await getCashflowCsv(input);
 
-    expect(csv).toBe(buildCashflowCsv(rows));
+    expect(csv).toBe(buildCashflowCsv(rows, 'EUR'));
     expect(csv).toBe('\uFEFFmonth,income,expenses,net\n2026-08-01T00:00:00.000Z,1250.00,400.00,850.00\n');
   });
 });

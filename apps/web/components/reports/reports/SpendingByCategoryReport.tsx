@@ -30,6 +30,11 @@ import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingByCategory, {
   getSpendingByCategory,
 } from "@/lib/api/reports/spendingByCategory";
+import type {
+  ReportResponse,
+  SpendingByCategoryRow,
+  SpendingByCategoryTotals,
+} from "@/lib/api/reports/types";
 import { arePeriodsComparable, periodTrend } from "@/lib/reports/period-trend";
 
 import { useReportCategories } from "./useReportCategories";
@@ -43,6 +48,15 @@ function getPriorFilters(filters: ReportFilters): ReportFilters {
     fromDate: from.toISOString(),
     toDate: to.toISOString(),
   };
+}
+
+/** The server's total is rounded once, from the amounts themselves; an older server sends only rows. */
+function periodTotal(
+  report: ReportResponse<SpendingByCategoryRow[], SpendingByCategoryTotals> | undefined,
+): number {
+  return report?.totals?.totalAmount
+    ?? report?.data.reduce((sum, row) => sum + row.totalAmount, 0)
+    ?? 0;
 }
 
 export function SpendingByCategoryReport() {
@@ -70,12 +84,12 @@ export function SpendingByCategoryReport() {
   );
 
   const currentTotal = useMemo(
-    () => data?.data.reduce((sum, row) => sum + row.totalAmount, 0) ?? 0,
+    () => periodTotal(data),
     [data],
   );
 
   const priorTotal = useMemo(
-    () => priorData?.data.reduce((sum, row) => sum + row.totalAmount, 0) ?? 0,
+    () => periodTotal(priorData),
     [priorData],
   );
 

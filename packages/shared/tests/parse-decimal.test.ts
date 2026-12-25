@@ -6,6 +6,7 @@ import {
   parseDecimal,
   parseDecimalNumber,
   plainAmountText,
+  roundedUnits,
 } from '../lib/decimal';
 
 /*
@@ -241,5 +242,20 @@ describe('detectDecimalSeparator', () => {
     expect(detectDecimalSeparator(['1', '2', ''])).toBeNull();
     expect(detectDecimalSeparator(['1,234', '1.234'])).toBeNull();
     expect(detectDecimalSeparator(['12,50', '12.50'])).toBeNull();
+  });
+});
+
+describe('roundedUnits', () => {
+  it.each([
+    [10.075, 2, 1008],
+    [1.005, 2, 101],
+    [-10.075, 2, 1008],
+    [99.5, 0, 100],
+    [99.49, 0, 99],
+    [33.3335, 3, 33_334],
+    [1e-7, 2, 0],
+    [100, 3, 100_000],
+  ])('counts %s in amounts of %s decimals as %s', (value, decimals, units) => {
+    expect(roundedUnits(value, decimals)).toBe(units);
   });
 });

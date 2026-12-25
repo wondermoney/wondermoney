@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { currencyDecimals } from "@wondermoney/shared/budget-recurrence";
 import { isAxiosError } from "axios";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
@@ -118,8 +119,8 @@ function defaultValues(
 
 /**
  * Create a card installment plan, or edit one's description and category. While the total and
- * the count are typed, the form previews each installment with the API's own rule (whole cents,
- * the last one takes the remainder), so what is shown is what will be stored.
+ * the count are typed, the form previews each installment with the API's own rule (in the
+ * currency's smallest amounts, the last one takes the remainder), so what is shown is what will be stored.
  */
 export default function InstallmentPlanFormDialog({
   open,
@@ -184,11 +185,13 @@ export default function InstallmentPlanFormDialog({
     })
     .superRefine((values, ctx) => {
       if (isEdit) return;
-      if (values.totalAmount <= MAX_INSTALLMENT_TOTAL && !installmentPreview(values.totalAmount, values.installmentCount)) {
+      if (values.totalAmount <= MAX_INSTALLMENT_TOTAL && !installmentPreview(values.totalAmount, values.installmentCount, currency)) {
         ctx.addIssue({
           code: "custom",
           path: ["totalAmount"],
-          message: t("installments.minimum-per-installment"),
+          message: t("installments.minimum-per-installment", {
+            amount: formatCurrency(10 ** -currencyDecimals(currency), currency),
+          }),
         });
       }
       if (values.installmentCount < highestLinkedNumber) {
@@ -228,6 +231,7 @@ export default function InstallmentPlanFormDialog({
     /^\d+$/.test(String(watchedCount ?? "").trim())
       ? Number(watchedCount)
       : Number.NaN,
+    currency,
   );
 
   const pending = createPlan.isPending || updatePlan.isPending;

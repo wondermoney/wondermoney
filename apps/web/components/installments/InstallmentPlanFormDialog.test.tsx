@@ -89,10 +89,33 @@ describe("InstallmentPlanFormDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create plan" }));
     assert.ok(
       screen.getByText(
-        "The total must allow at least one cent per installment.",
+        "The total must allow at least €0.01 per installment.",
       ),
     );
     assert.equal(state.create.mock.calls.length, 0);
+  });
+
+  test.each([
+    ["JPY", 2, "The total must allow at least ¥1 per installment."],
+    ["KWD", 0.002, /The total must allow at least KWD\s0\.001 per installment\./],
+  ])("requires the smallest amount of %s per installment", async (currency, totalAmount, message) => {
+    renderForm({
+      ...createMode,
+      currency,
+      draft: { description: "Phone", totalAmount, installmentCount: 3 },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Create plan" }));
+    assert.ok(await screen.findByText(message));
+    assert.equal(state.create.mock.calls.length, 0);
+  });
+
+  test("previews a dinar plan to the fils", () => {
+    renderForm({
+      ...createMode,
+      currency: "KWD",
+      draft: { description: "Phone", totalAmount: 100, installmentCount: 3 },
+    });
+    assert.match(screen.getByTestId("installment-preview").textContent ?? "", /33\.333.*33\.334/);
   });
 
   test("plans a total typed as a sum in the decimals of the card's currency", async () => {

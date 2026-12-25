@@ -72,6 +72,9 @@ function reportResponseSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   })
 }
 
+/** One of a period's `totals`, rounded once from the amounts themselves. Older APIs do not send them. */
+const reportAmount = z.number().finite()
+
 export const spendingByCategoryRowSchema = z.object({
   categoryKey: z.string(),
   parentKey: z.string().nullable(),
@@ -83,6 +86,7 @@ export const spendingByCategoryRowSchema = z.object({
 })
 
 const spendingByCategoryResponseSchema = reportResponseSchema(z.array(spendingByCategoryRowSchema))
+  .extend({ totals: z.object({ totalAmount: reportAmount }).optional() })
 export type SpendingByCategoryRow = z.infer<typeof spendingByCategoryRowSchema>
 
 export const cashflowPointSchema = z.object({
@@ -95,6 +99,7 @@ export const cashflowPointSchema = z.object({
 })
 
 const cashflowResponseSchema = reportResponseSchema(z.array(cashflowPointSchema))
+  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount, net: reportAmount }).optional() })
 export type CashflowPoint = z.infer<typeof cashflowPointSchema>
 
 const sankeyNodeSchema = z.object({
@@ -118,6 +123,7 @@ export const sankeyDataSchema = z.object({
 })
 
 const sankeyResponseSchema = reportResponseSchema(sankeyDataSchema)
+  .extend({ totals: z.object({ income: reportAmount, expenses: reportAmount }).optional() })
 export type SankeyData = z.infer<typeof sankeyDataSchema>
 
 export const reportNetWorthPointSchema = z.object({
