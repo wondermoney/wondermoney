@@ -35,7 +35,7 @@ Based on the transactions currently available.
 
 In the full summary you can review the transactions included and see the detail of the categories and budgets shown.
 
-View summary https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fen
+View summary https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fen
 
 You're receiving this summary because you turned on weekly insights in WonderMoney.
 
@@ -80,7 +80,7 @@ Com base nas transações atualmente disponíveis.
 
 No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.
 
-Ver resumo https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fpt
+Ver resumo https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fpt
 
 Recebeste este resumo porque ativaste os insights semanais na WonderMoney.
 
@@ -125,7 +125,7 @@ Según las transacciones disponibles actualmente.
 
 En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.
 
-Ver resumen https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fes
+Ver resumen https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fes
 
 Recibes este resumen porque activaste el resumen semanal en WonderMoney.
 
@@ -170,7 +170,7 @@ In base alle transazioni attualmente disponibili.
 
 Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.
 
-Vedi il riepilogo https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fit
+Vedi il riepilogo https://app.wonder.money/en?utm_source=wondermoney&utm_medium=email&utm_campaign=weekly_insights&next=%2Fit
 
 Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su WonderMoney.
 

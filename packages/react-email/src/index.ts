@@ -104,6 +104,7 @@ export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js"
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
+export { EMAIL_CAMPAIGNS, type EmailCampaign } from "./campaign-url.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 export { DEFAULT_BRAND_NAME, resolveBrandName } from "./components/Brand.js";
 export type { AccountDeletedEmailProps } from "./types.js";

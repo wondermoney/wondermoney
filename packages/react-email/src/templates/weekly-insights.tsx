@@ -1,8 +1,8 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { buildCampaignUrl } from "../../emails/lib/urls";
 import { INTL_LOCALE, toDate } from "../format";
 import type { TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps } from "../types";
 import { getWeeklyInsightsPreheader } from "../weekly-insights-preheader";
@@ -207,10 +207,6 @@ export default function WeeklyInsights({
   settingsUrl,
   privacyUrl,
   unsubscribeUrl,
-  utmSource = "mailjet",
-  utmMedium = "email",
-  utmCampaign = "weekly_insights",
-  utmContent = "completed_lisbon_week",
   brandName,
 }: WeeklyInsightsProps) {
   const t = COPY[language];
@@ -218,14 +214,7 @@ export default function WeeklyInsights({
   const preheader = getWeeklyInsightsPreheader(budgetSummary, language, Boolean(topCategoryDisplay));
   const weekDateRange = formatWeekRange(week, language);
   const comparisonDetail = comparisonDetailFor(previousWeekChangePercent, language);
-  const trackedCtaUrl = buildCampaignUrl({
-    destinationUrl: ctaUrl,
-    nextPath: `/${appLocale}`,
-    utmSource,
-    utmMedium,
-    utmCampaign,
-    utmContent,
-  });
+  const trackedCtaUrl = campaignUrl(ctaUrl, "weekly_insights", `/${appLocale}`);
   return (
     <LifecycleEmailLayout
       language={language}

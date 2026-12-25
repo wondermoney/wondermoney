@@ -1,3 +1,4 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { BankRecoveryEmailProps, TransactionalEmailLanguage } from "../types";
@@ -124,7 +125,7 @@ export default function BankRecoveryEmail(props: BankRecoveryEmailProps) {
         { detail: t.step2Detail, label: t.step2Label },
       ]}
       ctaLabel={t.cta}
-      ctaUrl={props.recoveryUrl}
+      ctaUrl={campaignUrl(props.recoveryUrl, "bank_recovery")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

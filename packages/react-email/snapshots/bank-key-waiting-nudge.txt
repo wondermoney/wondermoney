@@ -27,7 +27,7 @@ The key waits until 22 December 2026. After that, you start again with a new cer
 
 This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
 
-Continue the setup https://app.wonder.money/en?bankKeyStep=resume
+Continue the setup https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 You're receiving this because you created a WonderMoney account and haven't connected your bank to it yet.
 
@@ -64,7 +64,7 @@ A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo
 
 É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
-Continuar a configuração https://app.wonder.money/en?bankKeyStep=resume
+Continuar a configuração https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe ligaste o teu banco.
 
@@ -101,7 +101,7 @@ La clave espera hasta el 22 de diciembre de 2026. Después, empiezas de nuevo co
 
 Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
-Continuar la configuración https://app.wonder.money/en?bankKeyStep=resume
+Continuar la configuración https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has conectado tu banco.
 
@@ -138,7 +138,7 @@ La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo
 
 È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
-Continua la configurazione https://app.wonder.money/en?bankKeyStep=resume
+Continua la configurazione https://app.wonder.money/en?bankKeyStep=resume&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_bank_key_waiting
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora collegato la tua banca.
 

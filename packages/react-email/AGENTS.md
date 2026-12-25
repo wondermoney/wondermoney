@@ -72,3 +72,8 @@ Run `pnpm run check` before calling a template change done.
   with the instance name.
 - `PreviewProps` use fictional names and values only.
 - CTA, settings, privacy and unsubscribe URLs are absolute `https:` links.
+- Every app link in a **notification** goes through `campaignUrl` (`src/campaign-url.ts`), the one
+  place that sets the source and medium; the template names only its campaign. A new notification
+  adds its campaign there and to `packages/shared/lib/analytics/email-campaigns.ts`. Account emails
+  and the footer's links carry none, and a campaign never identifies the person;
+  `pnpm run check` enforces the marking.

@@ -50,7 +50,7 @@ describe('installed React Email package rendering', () => {
     expect(rendered.preheader).toBe('Algumas categorias atingiram o valor definido para este mês.');
     expect(rendered.html).not.toContain('<script>alert(1)</script>');
     expect(rendered.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(rendered.html).toContain('utm_source=financial_notification');
+    expect(rendered.html).toContain('/pt/budgets?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=budget_alert&amp;next=%2Fpt%2Fbudgets');
     expect(rendered.html).toContain('/pt/settings?tab=notifications');
     expect(rendered.html).toContain('https://docs.wonder.money/pt/about/privacy-policy');
     expect(rendered.html).toContain('julho de 2026');
@@ -289,8 +289,7 @@ describe('installed React Email package rendering', () => {
     expect(rendered.html).toContain('https://docs.wonder.money/pt/about/privacy-policy');
     expect(rendered.text).toContain('Alimentação / Mercado');
     expect(rendered.html).not.toContain('Maria');
-    expect(rendered.html).toContain('utm_campaign=weekly_insights');
-    expect(rendered.html).toContain('next=%2Fpt');
+    expect(rendered.html).toContain('/pt?utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=weekly_insights&amp;next=%2Fpt');
   });
 
   it.each([

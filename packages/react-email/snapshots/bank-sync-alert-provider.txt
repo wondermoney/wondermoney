@@ -11,9 +11,9 @@ YOUR ENABLE BANKING APPLICATION ISN'T ACTIVE
 
 We haven't been able to update your Example Bank accounts since 3 November, because Enable Banking says your application is no longer active. Reconnecting the bank alone won't fix this. Reactivate the application in Enable Banking's Control Panel. Or register a new one, add its key under Settings → Bank Provider, then reconnect each bank.
 
-Open bank provider settings https://app.wonder.money/en/settings?tab=bank-provider
+Open bank provider settings https://app.wonder.money/en/settings?tab=bank-provider&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
-Added a new key? Reconnect your banks https://app.wonder.money/en/settings?tab=connections
+Added a new key? Reconnect your banks https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 You're receiving this because a bank is connected to your WonderMoney account.
 
@@ -34,9 +34,9 @@ A TUA APLICAÇÃO DA ENABLE BANKING NÃO ESTÁ ATIVA
 
 Não conseguimos atualizar as tuas contas do Example Bank desde 3 November, porque a Enable Banking diz que a tua aplicação deixou de estar ativa. Voltar a ligar o banco, só por si, não resolve. Reativa a aplicação no Painel de Controlo da Enable Banking. Ou regista uma nova, adiciona a chave dela em Definições → Fornecedor bancário e volta a ligar cada banco.
 
-Abrir as definições do fornecedor bancário https://app.wonder.money/en/settings?tab=bank-provider
+Abrir as definições do fornecedor bancário https://app.wonder.money/en/settings?tab=bank-provider&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
-Adicionaste uma nova chave? Voltar a ligar os bancos https://app.wonder.money/en/settings?tab=connections
+Adicionaste uma nova chave? Voltar a ligar os bancos https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recebes este email porque tens um banco ligado à tua conta WonderMoney.
 
@@ -57,9 +57,9 @@ TU APLICACIÓN DE ENABLE BANKING NO ESTÁ ACTIVA
 
 No hemos podido actualizar tus cuentas de Example Bank desde el 3 November, porque Enable Banking dice que tu aplicación ya no está activa. Volver a conectar el banco, por sí solo, no lo soluciona. Reactiva la aplicación en el Panel de Control de Enable Banking. O registra una nueva, añade su clave en Configuración → Proveedor bancario y vuelve a conectar cada banco.
 
-Abrir la configuración del proveedor bancario https://app.wonder.money/en/settings?tab=bank-provider
+Abrir la configuración del proveedor bancario https://app.wonder.money/en/settings?tab=bank-provider&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
-¿Has añadido una clave nueva? Volver a conectar los bancos https://app.wonder.money/en/settings?tab=connections
+¿Has añadido una clave nueva? Volver a conectar los bancos https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
 
@@ -80,9 +80,9 @@ LA TUA APPLICAZIONE ENABLE BANKING NON È ATTIVA
 
 Non riusciamo ad aggiornare i tuoi conti di Example Bank dal 3 November, perché Enable Banking dice che la tua applicazione non è più attiva. Ricollegare la banca, da solo, non risolve il problema. Riattiva l'applicazione nel Control Panel di Enable Banking. Oppure registrane una nuova, aggiungi la sua chiave in Impostazioni → Provider bancario e ricollega ogni banca.
 
-Apri le impostazioni del provider bancario https://app.wonder.money/en/settings?tab=bank-provider
+Apri le impostazioni del provider bancario https://app.wonder.money/en/settings?tab=bank-provider&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
-Hai aggiunto una nuova chiave? Ricollega le tue banche https://app.wonder.money/en/settings?tab=connections
+Hai aggiunto una nuova chiave? Ricollega le tue banche https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
 

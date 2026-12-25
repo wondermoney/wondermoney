@@ -93,7 +93,7 @@ Net worth
 
 Based on the transactions currently available.
 
-See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fen%2Freports
+See your reports https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fen%2Freports
 
 You're receiving this because the monthly money story is on in WonderMoney.
 
@@ -196,7 +196,7 @@ Património
 
 Com base nas transações atualmente disponíveis.
 
-Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fpt%2Freports
+Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fpt%2Freports
 
 Recebeste este email porque a história financeira mensal está ativa na WonderMoney.
 
@@ -299,7 +299,7 @@ Patrimonio neto
 
 Según las transacciones disponibles actualmente.
 
-Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fes%2Freports
+Ver tus informes https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fes%2Freports
 
 Recibes este correo porque el resumen mensual está activado en WonderMoney.
 
@@ -402,7 +402,7 @@ Patrimonio netto
 
 In base alle transazioni attualmente disponibili.
 
-Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fit%2Freports
+Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=wondermoney&utm_medium=email&utm_campaign=monthly_story&next=%2Fit%2Freports
 
 Ricevi questa email perché la storia finanziaria mensile è attiva su WonderMoney.
 
