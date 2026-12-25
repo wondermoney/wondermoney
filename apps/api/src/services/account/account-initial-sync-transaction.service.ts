@@ -15,7 +15,7 @@ import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditL
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
-import { type BankBalance, bankBalanceOf } from '@service/account/account-initial-sync-account.service';
+import type { BankBalance } from '@service/account/account-initial-sync-account.service';
 import { BankConnectionNotFoundError, type BankReportedErrorCode, ConsentExpiredError } from '@service/bank-providers/errors';
 import type {
   BankConnectionRef,
@@ -197,10 +197,6 @@ class AccountInitialSyncTransactionService {
     // batch added; the balance is derived from the stored chain instead (`deriveStaleBalance`).
     const staleBalanceAccountIds = new Set(input.staleBalanceAccountIds ?? []);
     const derivedBalanceReplacedAccountIds = new Set(input.derivedBalanceReplacedAccountIds ?? []);
-    // What the bank said each account holds, which its chain ends on. Read before any row is fetched: a
-    // person can edit a row meanwhile, which moves `account.balance` by the change, while the bank's
-    // figure already counts the rows this run is about to store.
-    const bankBalances = new Map(accounts.flatMap((account) => (staleBalanceAccountIds.has(account.accountId ?? '') || account.balance == null ? [] : [[account.accountKey, deps.bankBalances?.get(account.accountKey) ?? bankBalanceOf(account)] as const])));
     // Accounts that failed with an outage: the bank took too long (a timeout, or the run's deadline
     // reached before they were started), or the bank failed. The run says `timeout` or
     // `institution_unavailable` only when every account it failed on failed the same way.
@@ -333,12 +329,8 @@ class AccountInitialSyncTransactionService {
             // A gap near the migration must never shift the already recorded running balances.
             const firstNewDay = startOfNextUtcDay(historyThrough);
             await this.rebuildChain(em, tenant, account, async (tx, stored) => {
-              restoreBankBalance(stored, bankBalances.get(account.accountKey));
-              if (stored.balance == null) return;
-              const tail = { appuserCurrencyBalance: accountAppuserTail(stored), balance: stored.balance };
-              const suffix = await loadChainRows(tx, stored, { transactionDate: { $gte: firstNewDay } });
-              accumulateChain(suffix, openingFromTail(suffix, tail));
-              await tx.flush();
+              if (isOnConnection(stored, connection)) await restoreBankBalance(tx, stored, account, tenant, deps.bankBalances?.get(account.accountKey));
+              await endRowsOnAccountBalance(tx, stored, { $gte: firstNewDay });
             });
           }
         } else if (staleBalanceAccountIds.has(account.accountId ?? '')) {
@@ -347,9 +339,15 @@ class AccountInitialSyncTransactionService {
           if (derived) log.info({ accountId: account.accountId, derived: derived.derived, rewritten: derived.changed }, 'Rebuilt account running-balance chain without a new balance');
         } else {
           if (derivedBalanceReplacedAccountIds.has(account.accountId ?? '')) await this.logDerivedBalanceDrift(em, account, connection, log);
-          const { changed: rewritten } = await this.rebuildChain(em, tenant, account, (tx, stored) => {
-            restoreBankBalance(stored, bankBalances.get(account.accountKey));
-            return recalculateChainFromAccountBalance(tx, stored);
+          const rewritten = await this.rebuildChain(em, tenant, account, async (tx, stored) => {
+            if (!isOnConnection(stored, connection)) {
+              // Taken off the connection meanwhile. A rebuild would open a manual account on its opening
+              // balance, away from the balance it holds, so its rows end on that one instead.
+              await endRowsOnAccountBalance(tx, stored, { $ne: null });
+              return 0;
+            }
+            await restoreBankBalance(tx, stored, account, tenant, deps.bankBalances?.get(account.accountKey));
+            return (await recalculateChainFromAccountBalance(tx, stored)).changed;
           });
           if (rewritten > 0) log.info({ accountId: account.accountId, rewritten }, 'Rebuilt account running-balance chain');
         }
@@ -545,15 +543,9 @@ class AccountInitialSyncTransactionService {
     return this.rebuildChain(em, tenant, account, async (tx, stored) => {
       const derived = await deriveChainWithoutProviderBalance(tx, stored);
       if (!derived?.derived) return derived;
-      const ownerCurrency = (tenant.appuserKey as unknown as undefined | { currencyKey?: Currency })?.currencyKey;
-      const converted = ownerCurrency
-        ? await convertWithStatus(tx, derived.tail.balance, account.currencyKey, ownerCurrency, new Date(), rateScope(tenant.tenantKey))
-        : { amount: null, fxStatus: FxStatus.MISSING };
-      stored.balance = derived.tail.balance;
+      await setConvertedBalance(tx, stored, account, tenant, derived.tail.balance);
       // Until the bank sends a balance again, clients show this one as of `refreshedAt`.
       stored.balanceDerivedAt = new Date();
-      stored.appuserCurrencyBalance = converted.amount;
-      stored.fxStatus = converted.fxStatus;
       await recalculateChainFromAccountBalance(tx, stored);
       return derived;
     });
@@ -1103,15 +1095,42 @@ class AccountInitialSyncTransactionService {
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
 }
 
+/** End the account's rows dated `transactionDate` on the balance it holds, which stays as it is. */
+async function endRowsOnAccountBalance(tx: EntityManager, stored: Account, transactionDate: { $gte: Date } | { $ne: null }): Promise<void> {
+  if (stored.balance == null) return;
+  const rows = await loadChainRows(tx, stored, { transactionDate });
+  accumulateChain(rows, openingFromTail(rows, { appuserCurrencyBalance: accountAppuserTail(stored), balance: stored.balance }));
+  await tx.flush();
+}
+
+/** Whether the account, as stored, is still on the connection being synced. */
+function isOnConnection(stored: Account, connection: BankConnectionRef): boolean {
+  return (stored.bankConnectionKey?.bankConnectionKey ?? stored.enableBankingConnectionKey?.enableBankingConnectionKey) === connection.bankConnectionKey;
+}
+
 /**
- * Put back the balance the bank gave in this run, for the chain to end on, when an edit has moved it
- * since. A balance another run has read from the bank later stands. The caller holds the account.
+ * Put back the balance the bank gave in this run, for the chain to end on: a person can edit a row
+ * after it was read, which moves the account's balance by the change, while the bank's figure already
+ * counts the rows this run stored. Converted at the rate of now, which can be newer than the one the
+ * account phase had. Nothing is put back when the bank gave none (`given` is undefined), or when
+ * another run has read a later one. The caller holds the account.
  */
-function restoreBankBalance(stored: Account, given: BankBalance | undefined): void {
-  if (!given) return;
+async function restoreBankBalance(tx: EntityManager, stored: Account, account: Account, tenant: AppuserTenant, given: BankBalance | undefined): Promise<void> {
+  if (given?.balance == null) return;
   if (stored.refreshedAt && given.refreshedAt && stored.refreshedAt > given.refreshedAt) return;
-  const { appuserCurrencyBalance, balance, fxStatus } = given;
-  Object.assign(stored, { appuserCurrencyBalance, balance, fxStatus });
+  await setConvertedBalance(tx, stored, account, tenant, given.balance);
+  stored.balanceDerivedAt = undefined;
+}
+
+/** Set the account's balance, and its value in the owner's currency as the account phase converts it. */
+async function setConvertedBalance(tx: EntityManager, stored: Account, account: Account, tenant: AppuserTenant, balance: number): Promise<void> {
+  const ownerCurrency = (tenant.appuserKey as unknown as undefined | { currencyKey?: Currency })?.currencyKey;
+  const converted = ownerCurrency
+    ? await convertWithStatus(tx, balance, account.currencyKey, ownerCurrency, new Date(), rateScope(tenant.tenantKey))
+    : { amount: null, fxStatus: FxStatus.MISSING };
+  stored.balance = balance;
+  stored.appuserCurrencyBalance = converted.amount;
+  stored.fxStatus = converted.fxStatus;
 }
 
 function startOfNextUtcDay(isoDate: string): Date {

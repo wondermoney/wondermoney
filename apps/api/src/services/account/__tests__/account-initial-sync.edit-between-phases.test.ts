@@ -1,3 +1,4 @@
+import type { EntityData } from '@mikro-orm/core';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -9,6 +10,7 @@ import { addAccount, currencyFor, seedHousehold } from '@app/__tests__/__helpers
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Account } from '@entity/Account';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { ExchangeRate } from '@entity/ExchangeRate';
@@ -58,21 +60,22 @@ describe('an amount edited between the balance and the transactions of a bank sy
     await em.flush();
 
     /** Both phases on one entity manager, as a run has them, with an edit `at` a moment of it. */
-    const run = async (balance: null | number, rows: Row[], at: { betweenPhases?: () => Promise<unknown>; whileFetching?: () => Promise<unknown> } = {}) => {
+    const run = async (balance: null | number, rows: Row[], at: { betweenPhases?: () => Promise<unknown>; listed?: string; whileFetching?: () => Promise<unknown> } = {}) => {
       const shared = db.em();
       const bankBalances = new Map<number, BankBalance>();
       const booked = rows.map(({ amount, day, id }): BankSyncTransaction => ({ bookingDate: day, creditDebitIndicator: 'debit', entryReference: id, transactionAmount: { amount: String(amount), currency: currencyCode } }));
       const provider = providerFromClient({
-        account: () => ({
+        account: (id) => ({
           getBalances: () => Promise.resolve({ balances: balance === null ? [] : [{ balanceAmount: { amount: String(balance), currency: currencyCode }, balanceType: 'closingBooked' }] }),
           getDetails: () => Promise.resolve({ account: { currency: currencyCode, name: 'Synced', ownerName: 'Holder' } }),
           getMetadata: () => Promise.resolve({ institution_id: 'BANK' }),
           getTransactions: async () => {
+            if (id !== accountId) return { transactions: { booked: [], pending: [] } };
             await at.whileFetching?.();
             return { transactions: { booked, pending: [] } };
           },
         }),
-        requisition: { getRequisitionById: () => Promise.resolve({ accounts: [accountId], institution_id: 'BANK', status: 'LN' }) },
+        requisition: { getRequisitionById: () => Promise.resolve({ accounts: [at.listed ?? accountId], institution_id: 'BANK', status: 'LN' }) },
       });
       const target = connectionRef(connection.enableBankingConnectionKey, { appuserId: appuserKey, tenantId: tenantKey });
       const first = await accountService.syncAccountsForRequisition({ connection: { ...target, bankConnectionKey: null as unknown as number } }, { bankBalances, em: shared as unknown as NonNullable<NonNullable<Parameters<typeof accountService.syncAccountsForRequisition>[1]>['em']>, provider });
@@ -81,7 +84,7 @@ describe('an amount edited between the balance and the transactions of a bank sy
       const second = await service.syncTransactionsForRequisition({ connection: target, fetchWindowDays: 3650, staleBalanceAccountIds: first.balanceUnavailableAccountIds }, { bankBalances, em: shared, provider });
       expect(second.status).toBe('completed');
     };
-    const row = (id: string) => db.em().findOneOrFail(Transaction, { enableBankingTransactionId: id, tenantKey: household.tenant }, { filters: false });
+    const row = (id: string) => db.em().findOneOrFail(Transaction, { accountKey: account, enableBankingTransactionId: id, tenantKey: household.tenant }, { filters: false });
     const stored = () => db.em().findOneOrFail(Account, { accountKey: account.accountKey }, { filters: false });
     const edit = async (updatedAmount: number) => {
       await http.as(household.appuser).patch(`/v1/account/transaction/${(await row(OLD.id)).transactionKey}`).send({ updatedAmount }).expect(200);
@@ -94,7 +97,9 @@ describe('an amount edited between the balance and the transactions of a bank sy
     };
     /** Each balance beside its value in the household's currency: the older row, the newer one, the account. */
     const balances = async () => [await row(OLD.id), await row(NEW.id), await stored()].map(({ appuserCurrencyBalance, balance }) => [balance, appuserCurrencyBalance]);
-    return { account, balances, edit, run, settled, stored };
+    /** What something else writes to the stored account while the run goes on. */
+    const write = (changes: EntityData<Account>) => db.em().nativeUpdate(Account, { accountKey: account.accountKey }, changes, { filters: false });
+    return { account, balances, currency, edit, em, household, row, run, settled, stored, write };
   }
 
   const CURRENCIES = [['EUR', 1], ['USD', 0.5]] as const;
@@ -134,5 +139,52 @@ describe('an amount edited between the balance and the transactions of a bank sy
       await db.em().nativeUpdate(Account, { accountKey: account.accountKey }, { appuserCurrencyBalance: 900, balance: 900, refreshedAt: readLater });
     } });
     expect(await balances()).toEqual([[920, 920], [900, 900], [900, 900]]);
+  });
+
+  it('keeps an edit of an account the bank did not list in this run', async () => {
+    const { edit, row, run, settled, stored } = await setup('EUR');
+    await settled();
+    await run(500, [OLD], { listed: 'acc-other', whileFetching: () => edit(-12) });
+    expect(await stored()).toMatchObject({ appuserCurrencyBalance: 998, balance: 998 });
+    expect((await row(OLD.id)).balance).toBe(998);
+  });
+
+  it('converts the balance the bank gave at the rate of now', async () => {
+    const { currency, em, household, row, run, settled, stored, write } = await setup('USD');
+    await settled();
+    await run(980, [OLD, NEW], { whileFetching: async () => {
+      em.create(ExchangeRate, { date: new Date(), fromCurrency: currency, rate: 0.6, toCurrency: household.currency }, { partial: true });
+      await em.flush();
+      await write({ appuserCurrencyBalance: 588 });
+    } });
+    expect(await stored()).toMatchObject({ appuserCurrencyBalance: 588, balance: 980, fxStatus: FxStatus.EXACT });
+    expect(await row(NEW.id)).toMatchObject({ appuserCurrencyBalance: 588, balance: 980 });
+  });
+
+  it('stores no converted balance when the rate is not known any more', async () => {
+    const { currency, run, settled, stored } = await setup('USD');
+    await settled();
+    await run(980, [OLD, NEW], { whileFetching: () => db.em().nativeDelete(ExchangeRate, { fromCurrency: currency }) });
+    expect(await stored()).toMatchObject({ appuserCurrencyBalance: null, balance: 980, fxStatus: FxStatus.MISSING });
+  });
+
+  it('takes the place of a balance another run worked out meanwhile', async () => {
+    const { balances, run, settled, stored, write } = await setup('EUR');
+    await settled();
+    await run(980, [OLD, NEW], { whileFetching: () => write({ appuserCurrencyBalance: 970, balance: 970, balanceDerivedAt: new Date() }) });
+    expect(await balances()).toEqual([[1000, 1000], [980, 980], [980, 980]]);
+    expect((await stored()).balanceDerivedAt).toBeNull();
+  });
+
+  it.each([['detached from', undefined], ['detached from', '2026-05-31'], ['moved off', undefined], ['moved off', '2026-05-31']])('leaves the balance of an account %s the connection meanwhile (legacy history through %s)', async (change, historyThrough) => {
+    const { balances, em, household, run, settled, write } = await setup('EUR', historyThrough);
+    await settled();
+    await run(980, [OLD, NEW], { whileFetching: async () => {
+      const other = em.create(BankConnection, { appuserKey: household.appuser, bankConnectionKey: 9001, externalId: 'other-session', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const connections = change === 'moved off' ? { bankConnectionKey: other } : { bankConnectionKey: null, enableBankingConnectionKey: null };
+      await write({ appuserCurrencyBalance: 500, balance: 500, ...connections });
+    } });
+    expect(await balances()).toEqual([[520, 520], [500, 500], [500, 500]]);
   });
 });
