@@ -576,6 +576,7 @@
   "signup-recaptcha-rejected": "La verificación de seguridad no ha permitido este registro. Vuelve a intentarlo. Si sigue fallando, actualiza la página.",
   "signup-recaptcha-unavailable": "La verificación de seguridad no responde en este momento. Vuelve a intentarlo en unos instantes.",
   "toast-login-error": "Error al iniciar sesión. Vuelve a intentarlo más tarde.",
+  "toast-login-invalid-credentials": "El correo electrónico o la contraseña son incorrectos.",
   "auth-code-error-title": "No hemos podido completar tu inicio de sesión",
   "auth-code-error-description": "No se ha podido verificar el enlace de inicio de sesión o el callback del proveedor. Vuelve a intentarlo.",
   "auth-code-error-cookie-instructions": "Si sigue ocurriendo, borra las cookies de {instanceName} y vuelve a iniciar sesión.",
