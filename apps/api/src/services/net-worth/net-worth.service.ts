@@ -16,7 +16,7 @@ import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@s
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
 import { accountAttributionOf, loadActiveMembers, matchesMemberFilter, type MemberFilter } from '@service/household/member-attribution';
-import { loadLoanBalances, type LoanBalances } from '@service/loan/loan-balance';
+import { loadLoanBalances, loadLoanHistory, type LoanBalances } from '@service/loan/loan-balance';
 import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan-calculation.service';
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
@@ -297,7 +297,7 @@ export class NetWorthService {
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
       // Every recorded event, not only those through the last point: a closed loan counts up to its
       // last one (`loanCountsOn`), which can fall after the window.
-      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : []),
+      loadLoanHistory(DI.em, historicalPoints.length > 0 ? historicalLoans : [], options?.timeZone),
     ]);
     // A running balance is in the account owner's currency and an opening balance in the
     // account's own; each is converted into the viewer's at the point's rate. A portfolio

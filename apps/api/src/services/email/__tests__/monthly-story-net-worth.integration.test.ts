@@ -7,6 +7,7 @@ import { DI } from '@app/database/di';
 import { type Appuser, SupportedLanguages } from '@entity/Appuser';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { ManualAsset } from '@entity/ManualAsset';
 import { ManualAssetValuation } from '@entity/ManualAssetValuation';
 import { Portfolio, PortfolioAccountBalanceMode } from '@entity/Portfolio';
@@ -14,7 +15,7 @@ import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
-import { LoanAdjustmentType, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { LoanAdjustmentType, LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { ManualAssetKind } from '@service/manual-asset/manual-asset-types';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -74,6 +75,15 @@ describe('the net worth of a monthly story', () => {
     const em = db.em();
     const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: new Date(openedOn), openingPrincipalBalance: 1000, ownerAppuserKey: owner, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
     for (const [day, amount] of repaid) em.create(LoanAdjustment, { amount, createdByAppuserKey: owner, effectiveDate: new Date(day), loanKey: loan, tenantKey: household.tenant, type: LoanAdjustmentType.PRINCIPAL_DECREASE }, { partial: true });
+    await em.flush();
+    return loan;
+  }
+
+  /** €400 of principal repaid at `at`, which leaves the account at `balance`. */
+  async function repay(household: Household, loan: Loan, at: string, balance: number) {
+    const em = db.em();
+    const payment = await addTransaction(em, household, { amount: -400, appuserCurrencyBalance: balance, date: new Date(at), status: 'BOOKED' });
+    em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 0, linkedByAppuserKey: household.appuser, loanKey: loan, paymentDate: new Date(at), principalAmount: 400, tenantKey: household.tenant, totalPaymentAmount: 400, transactionKey: payment }, { partial: true });
     await em.flush();
   }
 
@@ -182,7 +192,7 @@ describe('the net worth of a monthly story', () => {
     const only = (figure: string) => ({ change: { baseline: null, subject: figure }, sentence: undefined, shown: figure });
     const told = (baseline: string, subject: string, sentence: string) => ({ change: { baseline, subject }, sentence, shown: subject });
 
-    it.each<[string, (household: Household) => Promise<void>, string]>([
+    it.each<[string, (household: Household) => Promise<unknown>, string]>([
       ['a home first valued in it', (household) => addHome(household, [['2026-07-10', 200_000]]), '203000'],
       ['a home archived in it', (household) => addHome(household, [['2026-01-10', 200_000]], { archivedAt: new Date('2026-07-10T10:00:00Z') }), '3000'],
       ['a loan that opens in it', (household) => addLoan(household, '2026-07-10'), '2000'],
@@ -193,7 +203,7 @@ describe('the net worth of a monthly story', () => {
       await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(only(figure));
     });
 
-    it.each<[string, (household: Household) => Promise<void>, ReturnType<typeof told>]>([
+    it.each<[string, (household: Household) => Promise<unknown>, ReturnType<typeof told>]>([
       ['a home it already had being valued again', (household) => addHome(household, [['2026-01-10', 200_000], ['2026-07-10', 210_000]]), told('203000', '213000', 'Your net worth increased by €10,000.00 this month.')],
       ['a repayment on a loan it already had', (household) => addLoan(household, '2026-06-30', { repaid: [['2026-07-10', 400]] }), told('2000', '2400', 'Your net worth increased by €400.00 this month.')],
       ['the last of a loan being paid off', (household) => addLoan(household, '2026-01-10', { repaid: [['2026-07-10', 1000]], status: LoanStatus.PAID_OFF }), told('2000', '3000', 'Your net worth increased by €1,000.00 this month.')],
@@ -201,6 +211,18 @@ describe('the net worth of a monthly story', () => {
       const household = await balances(FLAT);
       await record(household);
       await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(expected);
+    });
+
+    it('tells no gain from a repayment after midnight in Lisbon on 1 August', async () => {
+      const household = await balances(FLAT);
+      await repay(household, await addLoan(household, '2026-01-10'), '2026-07-31T23:00:00Z', 2600);
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toMatchObject({ change: { baseline: '2000', subject: '2000' }, shown: '2000' });
+    });
+
+    it('tells no change of a loan closed with money still owed, its last repayment on 30 June in Lisbon', async () => {
+      const household = await balances([['2026-06-20', 3400]]);
+      await repay(household, await addLoan(household, '2026-01-10', { status: LoanStatus.CLOSED }), '2026-06-29T23:00:00Z', 3000);
+      await expect(story(household, '2026-08-01T08:00:00Z')).resolves.toEqual(only('3000'));
     });
 
     it('still tells it when what is new came after the month, or had gone before it', async () => {
