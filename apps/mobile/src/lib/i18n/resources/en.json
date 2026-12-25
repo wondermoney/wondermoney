@@ -4319,7 +4319,16 @@
       "sendingTest": "Sending…",
       "testSent": "Test notification sent. It should arrive in a few seconds.",
       "testNoDevice": "Turn on a push notification first, so this phone is registered.",
-      "testError": "The test notification could not be sent. Try again."
+      "testError": "The test notification could not be sent. Try again.",
+      "offer": {
+        "title": "Get bank connection alerts on this phone?",
+        "message": "WonderMoney can notify you when a bank connection is about to expire, was ended by the bank, or keeps failing to sync.",
+        "turnOn": "Turn on",
+        "notNow": "Not now",
+        "settings": "Other notifications",
+        "enabledTitle": "Bank connection alerts are on",
+        "enabledMessage": "You can turn them off at any time in the notification settings."
+      }
     }
   },
   "onboarding": {

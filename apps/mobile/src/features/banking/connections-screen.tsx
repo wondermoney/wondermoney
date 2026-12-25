@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, RefreshControl, StyleSheet, View } from 'react-native'
 import { bankSyncErrorCopy } from '@wondermoney/shared/bank-sync'
@@ -95,6 +96,8 @@ export type ConnectionsScreenProps = {
   reconnectCardQuestionFailure?: ReconnectCardQuestionFailureState | null
   /** A household viewer: the offers and questions show without a choice. */
   readOnly?: boolean
+  /** The bank alerts push offer, after a bank connects. Below the choices a link waits for. */
+  pushOffer?: ReactNode
 }
 
 /**
@@ -103,7 +106,7 @@ export type ConnectionsScreenProps = {
  * status badge, expiry, freshness, its actions), flat on the canvas with hairlines.
  * Mobile keeps its read-only note, the connect button and the callback notices.
  */
-export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure, reconnectCardQuestions, onAnswerReconnectCardQuestion, answeringReconnectCardQuestion, reconnectCardQuestionFailure, readOnly }: ConnectionsScreenProps) {
+export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure, reconnectCardQuestions, onAnswerReconnectCardQuestion, answeringReconnectCardQuestion, reconnectCardQuestionFailure, readOnly, pushOffer }: ConnectionsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -169,6 +172,8 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
             readOnly={readOnly}
           />
         ) : null}
+
+        {pushOffer}
 
         {state.status === 'loading' || state.status === 'invalid-id' ? (
           <SettingsLoading label={t('banking.connections.loading')} />

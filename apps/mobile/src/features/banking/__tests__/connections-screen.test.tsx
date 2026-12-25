@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native'
-import { Alert } from 'react-native'
+import { Alert, Text } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -321,4 +321,10 @@ describe('ConnectionsScreen with SimpleFIN', () => {
     expect(view.getByText(i18n.t('banking.connections.simplefin.accessEnded'))).toBeOnTheScreen()
     expect(view.queryByText(i18n.t('banking.connections.consent.revoked'))).not.toBeOnTheScreen()
   })
+})
+
+it('shows the push offer without holding back the connections', async () => {
+  const view = await renderScreen({ state: loadedState([row()]), justStarted: true, connectionResult: 'success', pushOffer: <Text>push offer</Text> })
+  expect(view.getByText('push offer')).toBeOnTheScreen()
+  expect(view.getByText('Real Bank')).toBeOnTheScreen()
 })

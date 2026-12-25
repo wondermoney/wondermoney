@@ -4319,7 +4319,16 @@
       "sendingTest": "A enviar…",
       "testSent": "Notificação de teste enviada. Deve chegar dentro de alguns segundos.",
       "testNoDevice": "Liga primeiro uma notificação push, para registar este telemóvel.",
-      "testError": "Não foi possível enviar a notificação de teste. Tenta novamente."
+      "testError": "Não foi possível enviar a notificação de teste. Tenta novamente.",
+      "offer": {
+        "title": "Receber alertas de ligações bancárias neste telemóvel?",
+        "message": "O WonderMoney pode avisar-te quando uma ligação bancária estiver prestes a expirar, for terminada pelo banco ou continuar sem sincronizar.",
+        "turnOn": "Ligar",
+        "notNow": "Agora não",
+        "settings": "Outras notificações",
+        "enabledTitle": "Os alertas de ligações bancárias estão ligados",
+        "enabledMessage": "Podes desligá-los quando quiseres nas definições de notificações."
+      }
     }
   },
   "onboarding": {

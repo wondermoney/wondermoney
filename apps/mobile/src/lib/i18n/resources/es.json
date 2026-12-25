@@ -4319,7 +4319,16 @@
       "sendingTest": "Enviando…",
       "testSent": "Notificación de prueba enviada. Debería llegar en unos segundos.",
       "testNoDevice": "Activa primero una notificación push para registrar este teléfono.",
-      "testError": "No se pudo enviar la notificación de prueba. Inténtalo de nuevo."
+      "testError": "No se pudo enviar la notificación de prueba. Inténtalo de nuevo.",
+      "offer": {
+        "title": "¿Recibir alertas de conexiones bancarias en este teléfono?",
+        "message": "WonderMoney puede avisarte cuando una conexión bancaria esté a punto de caducar, el banco la haya cerrado o siga sin sincronizarse.",
+        "turnOn": "Activar",
+        "notNow": "Ahora no",
+        "settings": "Otras notificaciones",
+        "enabledTitle": "Las alertas de conexiones bancarias están activadas",
+        "enabledMessage": "Puedes desactivarlas cuando quieras en los ajustes de notificaciones."
+      }
     }
   },
   "onboarding": {

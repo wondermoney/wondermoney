@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { useRef, useState } from 'react'
 
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { BankAlertsPushOffer } from '@/features/notifications/bank-alerts-push-offer'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -57,13 +58,13 @@ export function ConnectionsRoute() {
   const answerCardQuestion = useAnswerReconnectCardQuestion()
   const [cardQuestionFailure, setCardQuestionFailure] = useState<ReconnectCardQuestionFailureState | null>(null)
   const { readOnly } = useHouseholdMembers()
-
+  const connectionResult = parseBankConnectionResultParam(params.connection)
 
   return (
     <ConnectionsScreen
       state={state}
       justStarted={params.justStarted === '1'}
-      connectionResult={parseBankConnectionResultParam(params.connection)}
+      connectionResult={connectionResult}
       refreshing={Boolean(query.isRefreshing)}
       onBack={() => {
         if (router.canGoBack()) router.back()
@@ -157,6 +158,7 @@ export function ConnectionsRoute() {
       answeringReconnectCardQuestion={answerCardQuestion.isPending ? (answerCardQuestion.variables ?? null) : null}
       reconnectCardQuestionFailure={cardQuestionFailure}
       readOnly={readOnly}
+      pushOffer={connectionResult === 'success' ? <BankAlertsPushOffer /> : undefined}
     />
   )
 }
