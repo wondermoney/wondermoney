@@ -108,7 +108,7 @@ const KINDS: { category: EmailCategory; language: SupportedLanguages; name: stri
     language: SupportedLanguages.IT,
     name: 'monthly story (not enough history yet)',
     send: async (appuser) => fromRendered(await rendering.renderMonthlyStoryInsufficient({
-      appuserKey: appuser.appuserKey, language: appuser.language, monthLabel: 'July 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: appuser.emailAddress,
+      appuserKey: appuser.appuserKey, currencyCode: 'EUR', language: appuser.language, monthLabel: 'July 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: appuser.emailAddress,
     })),
     toggle: 'monthlyStory',
   },

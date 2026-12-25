@@ -162,12 +162,21 @@ export type MonthlyStoryInsufficientReason = 'insufficient_history' | 'zero_acti
 
 export interface MonthlyStoryInsufficientResult {
   appuserKey: number;
+  /** The month's own figures, when it has any: what there is to tell before months can be compared. */
+  month?: MonthlyStoryMonthFacts;
   monthsAvailable: number;
   monthsNeeded: 3;
   period: LisbonBudgetPeriod;
   reason: MonthlyStoryInsufficientReason;
   status: 'insufficient_data';
   tenantKey: number;
+}
+
+export interface MonthlyStoryMonthFacts {
+  incomeSubject: string;
+  spendingSubject: string;
+  /** The categories most was spent in, largest first. */
+  topCategories: { amount: string; displayName: string }[];
 }
 
 export interface MonthlyStoryRecurringChange {

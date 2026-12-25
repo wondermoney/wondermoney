@@ -9,6 +9,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { SpendingVsNormalReportService } from '@service/reports/spendingVsNormal.service';
 import { reportFiltersSchema } from '@validators/reports';
@@ -185,6 +186,51 @@ describe('the aggregation reads the household as the reports do', () => {
     const story = await service().aggregateMonthlyStory(input(home, me, '2026-08-01T09:00:00Z'));
 
     expect(story).toMatchObject({ facts: { spendingBaseline: '60', spendingSubject: '240' }, status: 'ok' });
+  });
+
+  it('tells the income and spending the cash flow report shows, uncategorized transactions included', async () => {
+    const { home, me } = await setup();
+    const em = db.em();
+    const investments = await addCategory(em, home, 'Investments');
+    investments.countsAsSpending = false;
+    await em.flush();
+    // A salary and a shop nobody has categorized yet, in the story's month and before it.
+    for (const day of ['2026-06-12', '2026-07-12']) {
+      await addTransaction(em, home, { amount: 1500, date: at(day), status: 'BOOKED' });
+      await addTransaction(em, home, { amount: -300, date: at(day), status: 'BOOKED' });
+    }
+    await addTransaction(em, home, { amount: -400, category: investments, date: at('2026-07-12'), status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -77, date: at('2026-07-12'), hidden: true, status: 'BOOKED' });
+
+    const story = await service().aggregateMonthlyStory(input(home, me, '2026-08-01T09:00:00Z'));
+    const july = { fromDate: '2026-07-01T00:00:00.000Z', timezone: 'Europe/Lisbon', toDate: '2026-07-31T22:59:59.999Z' };
+    const report = await getCashflowReport({ filters: reportFiltersSchema.parse(july), tenant: home.tenant, user: me });
+
+    expect(report.totals).toMatchObject({ expenses: 540, income: 1500 });
+    expect(story).toMatchObject({
+      // (60 + 60 + 360) / 3 spent and (0 + 0 + 1500) / 3 earned in the three months before.
+      facts: { incomeBaseline: '500', incomeSubject: '1500', spendingBaseline: '160', spendingSubject: '540' },
+      status: 'ok',
+    });
+    // The rows about categories name real ones only.
+    expect(story.status === 'ok' && story.facts.categoryDeltas.map((delta) => delta.displayName).sort()).toEqual(['Dining', 'Groceries', 'Pets']);
+  });
+
+  it('gives the figures of a month with too little history to compare, for what the member sees', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const partner = await addPartner(em, home);
+    const groceries = await addCategory(em, home, 'Groceries', await addCategory(em, home, 'Food'));
+    const partnerPrivate = await addAccount(em, home, { isPrivate: true, name: 'Partner only', owner: partner });
+    await addTransaction(em, home, { amount: 1200, date: at('2026-07-02'), status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -45, category: groceries, date: at('2026-07-10'), status: 'BOOKED' });
+    await addTransaction(em, home, { account: partnerPrivate, amount: -999, appuser: partner, category: groceries, date: at('2026-07-10'), status: 'BOOKED' });
+
+    expect(await service().aggregateMonthlyStory(input(home, home.appuser, '2026-08-01T09:00:00Z'))).toMatchObject({
+      month: { incomeSubject: '1200', spendingSubject: '45', topCategories: [{ amount: '45', displayName: 'Groceries' }] },
+      reason: 'insufficient_history',
+      status: 'insufficient_data',
+    });
   });
 
   it('alerts every member on a household budget, from the rows each of them can see', async () => {

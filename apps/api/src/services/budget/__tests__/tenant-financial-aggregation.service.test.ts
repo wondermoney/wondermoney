@@ -346,6 +346,46 @@ describe('TenantFinancialAggregationService', () => {
       });
     });
 
+    it('gives the month itself, its three largest spending categories first, when history is too short to compare', async () => {
+      const spend = (transactionKey: number, categoryKey: number, categoryName: string, effectiveAmount: string) =>
+        transaction({ assignmentKey: transactionKey, categoryKey, categoryName, effectiveAmount, transactionKey });
+      loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
+        range.start.getTime() === subjectRange.start.getTime()
+          ? [
+              transaction({ categoryKey: 1, categoryName: 'Salary', effectiveAmount: '2000', transactionKey: 1 }),
+              spend(2, 2, 'Groceries', '-100'),
+              spend(3, 3, 'Rent', '-700'),
+              spend(4, 4, 'Fuel', '-50'),
+              spend(5, 2, 'Groceries', '-20'),
+              spend(6, 5, 'Coffee', '-5'),
+              transaction({ assignmentKey: null, categoryKey: null, categoryName: null, effectiveAmount: '-30', transactionKey: 7 }),
+            ]
+          : [],
+      );
+
+      await expect(service.aggregateMonthlyStory(input)).resolves.toMatchObject({
+        month: {
+          incomeSubject: '2000',
+          spendingSubject: '905',
+          topCategories: [
+            { amount: '700', displayName: 'Rent' },
+            { amount: '120', displayName: 'Groceries' },
+            { amount: '50', displayName: 'Fuel' },
+          ],
+        },
+        reason: 'insufficient_history',
+      });
+    });
+
+    it('gives no figures for a month that holds only transfers', async () => {
+      loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
+        range.start.getTime() === subjectRange.start.getTime() ? [transaction({ transactionType: 'TRANSFER_OUT' })] : [],
+      );
+      const story = await service.aggregateMonthlyStory(input);
+      expect(story).toMatchObject({ reason: 'insufficient_history' });
+      expect(story).not.toHaveProperty('month');
+    });
+
     it('reports zero_activity when the subject month has no classified transactions but baseline months do', async () => {
       loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
         range.start.getTime() === subjectRange.start.getTime() ? [] : [transaction()],

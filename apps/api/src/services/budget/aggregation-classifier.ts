@@ -19,6 +19,16 @@ export interface ClassifiedThreshold {
   threshold: 80 | 100;
 }
 
+export interface ClassifiedTransactions {
+  /**
+   * One net amount per counted transaction, positive for money out, whether or not it has a
+   * category: what the month's income and spending add up to in the cash flow report.
+   */
+  amounts: Big[];
+  /** One entry per category line a transaction has. */
+  categorized: CategorizedTransaction[];
+}
+
 export function classifyBudgetThreshold(spent: Big, budgeted: Big): ClassifiedThreshold | null {
   if (budgeted.lte(0)) return null;
   const scaled = spent.times(100);
@@ -45,6 +55,15 @@ export function classifyTransactions(
   tenantKey: number,
   diagnostics: AggregationDiagnostics,
 ): CategorizedTransaction[] {
+  return classifyWithTotals(rows, tenantKey, diagnostics).categorized;
+}
+
+/** {@link classifyTransactions}, with the amounts of the uncategorized transactions it leaves out. */
+export function classifyWithTotals(
+  rows: TransactionAggregationRow[],
+  tenantKey: number,
+  diagnostics: AggregationDiagnostics,
+): ClassifiedTransactions {
   const byTransaction = new Map<number, TransactionAggregationRow[]>();
   for (const row of rows) {
     const group = byTransaction.get(row.transactionKey) ?? [];
@@ -52,6 +71,7 @@ export function classifyTransactions(
     byTransaction.set(row.transactionKey, group);
   }
 
+  const amounts: Big[] = [];
   const transactions: CategorizedTransaction[] = [];
   for (const transactionRows of byTransaction.values()) {
     const first = transactionRows[0];
@@ -108,6 +128,7 @@ export function classifyTransactions(
         diagnostics.excludedNonSpending += 1;
         continue;
       }
+      amounts.push(spendingLines.reduce((sum, line) => sum.minus(line.lineAmount ?? 0), new Big(0)));
       const counted = spendingLines.filter(countableCategory);
       if (counted.length < spendingLines.length) diagnostics.uncategorizedTransactions += 1;
       for (const line of counted) {
@@ -132,10 +153,12 @@ export function classifyTransactions(
     );
     if (assignments.length === 0) {
       diagnostics.uncategorizedTransactions += 1;
+      amounts.push(amount);
       continue;
     }
     if (assignments.length > 1) {
       diagnostics.ambiguousCategoryAssignments += 1;
+      amounts.push(amount);
       continue;
     }
     const assignment = assignments[0];
@@ -144,6 +167,7 @@ export function classifyTransactions(
       diagnostics.excludedNonSpending += 1;
       continue;
     }
+    amounts.push(amount);
     transactions.push({
       accountKey: first.accountKey,
       amount,
@@ -155,7 +179,7 @@ export function classifyTransactions(
       transactionKey: first.transactionKey,
     });
   }
-  return transactions;
+  return { amounts, categorized: transactions };
 }
 
 export function createDiagnostics(): AggregationDiagnostics {

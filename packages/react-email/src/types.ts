@@ -140,9 +140,14 @@ export interface MonthlyStoryInsufficientDataProps {
   brandName?: string;
   ctaUrl: string;
   firstName?: string;
-  formattedIncomeSubject?: string;
-  formattedSpendingSubject?: string;
   language: TransactionalEmailLanguage;
+  /** The month's own figures. With them the email tells the month; without, it says what is missing. */
+  month?: {
+    formattedIncome: string;
+    formattedSpending: string;
+    /** The categories most was spent in, largest first; may be empty. */
+    topCategories: { categoryName: string; formattedAmount: string }[];
+  };
   monthLabel: string;
   monthsAvailable: number;
   monthsNeeded: number;
