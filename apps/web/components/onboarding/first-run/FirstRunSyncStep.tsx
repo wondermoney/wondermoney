@@ -29,8 +29,8 @@ import {
   getFirstRunStepRoute,
   patchFirstRunState,
 } from "@/lib/onboarding/firstRunOnboarding";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { EXAMPLE_FIGURES } from "./exampleFigures";
 import FirstRunIconTile, { type FirstRunIconTone } from "./FirstRunIconTile";
@@ -79,7 +79,7 @@ export default function FirstRunSyncStep() {
   const t = useTranslations("onboarding.firstRun");
   const tCommon = useTranslations();
   const format = useFormatter();
-  const formatCurrency = useFormatCurrency();
+  const formatSample = useSampleMoney();
   const user = useUser();
   const setFooter = useFirstRunOnboardingFooter();
   const bankConnection = useBankConnectionResult();
@@ -189,7 +189,7 @@ export default function FirstRunSyncStep() {
       icon: Wallet,
       tone: "violet",
       label: t("syncValue.cards.balances.title"),
-      value: formatCurrency(EXAMPLE_FIGURES.accountsTotal, "EUR", {
+      value: formatSample(EXAMPLE_FIGURES.accountsTotal, {
         maximumFractionDigits: 0,
       }),
       description: t("syncValue.cards.balances.description"),
@@ -212,7 +212,7 @@ export default function FirstRunSyncStep() {
       icon: TrendingUp,
       tone: "green",
       label: t("syncValue.cards.netWorth.title"),
-      value: formatCurrency(EXAMPLE_FIGURES.netWorth, "EUR", {
+      value: formatSample(EXAMPLE_FIGURES.netWorth, {
         maximumFractionDigits: 0,
       }),
       description: t("syncValue.cards.netWorth.description"),

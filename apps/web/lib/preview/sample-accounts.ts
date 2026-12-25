@@ -18,12 +18,14 @@ export interface PreviewAccount {
   initials: string;
   institution: string;
   name: string;
+  /** The name's key under `onboarding.samples.accounts`. */
+  nameKey: "checking" | "credit-card" | "savings";
 }
 
 export const PREVIEW_ACCOUNTS: readonly PreviewAccount[] = [
-  { balance: 3280.5, initials: "BP", institution: "Banco BPI", name: "Main checking" },
-  { balance: 8150, initials: "RE", institution: "Revolut", name: "Savings" },
-  { balance: -1000.5, initials: "AB", institution: "ActivoBank", name: "Credit card" },
+  { balance: 3280.5, initials: "BP", institution: "Banco BPI", name: "Main checking", nameKey: "checking" },
+  { balance: 8150, initials: "RE", institution: "Revolut", name: "Savings", nameKey: "savings" },
+  { balance: -1000.5, initials: "AB", institution: "ActivoBank", name: "Credit card", nameKey: "credit-card" },
 ];
 
 /** €10,430.00 — derived, never written down twice. */
