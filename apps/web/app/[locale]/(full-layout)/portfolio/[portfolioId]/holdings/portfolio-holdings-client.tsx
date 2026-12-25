@@ -72,12 +72,10 @@ export default function PortfolioHoldingsClient({
         backLabel={portfolioData?.portfolio.name ?? t("portfolio")}
         title={t("holdings")}
       />
-      <section className="border-border bg-card rounded-lg border">
-        <PortfolioHoldingsTable
-          transactions={portfoliosHoldingsData?.holdings ?? []}
-          portfolioId={portfolioId}
-        />
-      </section>
+      <PortfolioHoldingsTable
+        transactions={portfoliosHoldingsData?.holdings ?? []}
+        portfolioId={portfolioId}
+      />
     </div>
   );
 }

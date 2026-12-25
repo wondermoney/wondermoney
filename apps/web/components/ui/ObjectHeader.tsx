@@ -105,7 +105,7 @@ export function ObjectHeader({
               variant="ghost"
               size="sm"
               className={cn(
-                "text-muted-foreground hover:text-foreground -ml-2 w-fit",
+                "text-muted-foreground hover:text-foreground -ml-2 w-fit max-sm:min-h-11",
                 mobileActionsWithBack &&
                   "max-sm:col-start-1 max-sm:row-start-1",
               )}
