@@ -214,7 +214,7 @@ export async function renderWeeklyInsights(
   props: WeeklyInsightsProps,
 ): Promise<RenderedEmail> {
   validateExternalUrls(props);
-  const preheader = getWeeklyInsightsPreheader(props.budgetSummary, props.language);
+  const preheader = getWeeklyInsightsPreheader(props.budgetSummary, props.language, Boolean(props.topCategoryDisplay));
   const output = await renderElement(createElement(WeeklyInsights, props));
 
   return {

@@ -211,7 +211,7 @@ export default function WeeklyInsights({
 }: WeeklyInsightsProps) {
   const t = COPY[language];
   const brand = resolveBrandName(brandName);
-  const preheader = getWeeklyInsightsPreheader(budgetSummary, language);
+  const preheader = getWeeklyInsightsPreheader(budgetSummary, language, Boolean(topCategoryDisplay));
   const weekDateRange = formatWeekRange(week, language);
   const comparisonDetail = comparisonDetailFor(previousWeekChangePercent, language);
   const trackedCtaUrl = buildCampaignUrl({
@@ -236,12 +236,16 @@ export default function WeeklyInsights({
             value={formattedTotalSpending}
             detail={comparisonDetail}
           />
-          <Hr className="my-[15px] border-[#e5e7eb]" />
-          <InsightRow
-            label={t.topCategory}
-            value={formattedTopCategoryAmount}
-            detail={topCategoryDisplay}
-          />
+          {topCategoryDisplay && formattedTopCategoryAmount ? (
+            <>
+              <Hr className="my-[15px] border-[#e5e7eb]" />
+              <InsightRow
+                label={t.topCategory}
+                value={formattedTopCategoryAmount}
+                detail={topCategoryDisplay}
+              />
+            </>
+          ) : null}
           {budgetSummary ? (
             <>
               <Hr className="my-[15px] border-[#e5e7eb]" />

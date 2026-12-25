@@ -74,6 +74,18 @@ describe('installed React Email package rendering', () => {
     expect(rendered.html).toContain('Hi John,');
   });
 
+  it('leaves the top category row out of a weekly summary with no category to name', async () => {
+    const facts = { activeBudgetStatus: null, comparisonPercentage: null, comparisonWeekTotal: null, isoWeek: 29, isoWeekYear: 2026, subjectWeekTotal: '90' };
+    const render = (topCategory: null | { amount: string; categoryKey: number; displayName: string }) => rendering.renderWeekly({
+      appuserKey: 7, currencyCode: 'EUR', facts: { ...facts, topCategory }, language: SupportedLanguages.EN, recipient: 'user@example.com',
+      subjectWeek: { end: new Date('2026-07-12T23:00:00Z'), start: new Date('2026-07-05T23:00:00Z') },
+    });
+    expect((await render({ amount: '50', categoryKey: 4, displayName: 'Groceries' })).text).toContain('Top category');
+    const withoutCategory = await render(null);
+    expect(withoutCategory.text).toContain('€90.00');
+    expect(withoutCategory.text).not.toContain('Top category');
+  });
+
   it('renders the weekly summary in EN with English copy, /en URLs and en-GB comparison wording', async () => {
     const rendered = await rendering.renderWeekly({
       appuserKey: 7, currencyCode: 'EUR',

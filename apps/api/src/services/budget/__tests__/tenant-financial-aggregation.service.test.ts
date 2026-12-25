@@ -231,18 +231,39 @@ describe('TenantFinancialAggregationService', () => {
     });
   });
 
-  it('suppresses weekly output without a uniquely categorized subject transaction', async () => {
+  it('gives a week with no category its total and comparison, and names no top category', async () => {
+    const uncategorized = { assignmentKey: null, categoryKey: null, categoryName: null, parentCategoryKey: null, parentCategoryName: null };
+    const lastWeek = { transactionDate: new Date('2026-07-01T12:00:00Z') };
     loadTransactions.mockResolvedValue([
-      transaction({ assignmentKey: 1, categoryKey: 10 }),
-      transaction({ assignmentKey: 2, categoryKey: 20 }),
+      transaction({ ...uncategorized, effectiveAmount: '-30', transactionKey: 1 }),
+      transaction({ ...uncategorized, effectiveAmount: '1500', transactionKey: 2 }),
+      transaction({ ...uncategorized, ...lastWeek, effectiveAmount: '-20', transactionKey: 3 }),
+      transaction({ ...uncategorized, ...lastWeek, effectiveAmount: '1500', transactionKey: 4 }),
     ]);
     await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
-      reason: 'no_uniquely_categorized_transactions',
-      status: 'suppressed',
+      facts: { comparisonPercentage: '50.00', comparisonWeekTotal: '20', subjectWeekTotal: '30', topCategory: null },
+      status: 'ok',
     });
   });
 
-  it('suppresses refund-only weekly output with no useful positive section', async () => {
+  it('counts the week\'s spending whole, whatever came in, in its total and its top category', async () => {
+    loadTransactions.mockResolvedValue([
+      transaction({ effectiveAmount: '-100', transactionKey: 1 }),
+      transaction({ effectiveAmount: '40', transactionKey: 2 }),
+      transaction({ categoryKey: 20, categoryName: 'Salary', effectiveAmount: '1500', transactionKey: 3 }),
+    ]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({
+      facts: { subjectWeekTotal: '100', topCategory: { amount: '100', categoryKey: 10 } },
+      status: 'ok',
+    });
+  });
+
+  it('sends nothing for a week with no transactions', async () => {
+    loadTransactions.mockResolvedValue([transaction({ transactionDate: new Date('2026-07-01T12:00:00Z') })]);
+    await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'no_useful_sections', status: 'suppressed' });
+  });
+
+  it('sends nothing for a week with money in and no spending', async () => {
     loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '50' })]);
     await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ reason: 'no_useful_sections', status: 'suppressed' });
   });

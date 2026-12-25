@@ -127,6 +127,19 @@ assert.equal(
   weeklyWithBudget.preheader,
   getWeeklyInsightsPreheader({ status: "near" }),
 );
+// A week whose spending has no category: no top category row, and an inbox preview that promises none.
+for (const language of ["en", "pt", "es", "it"] as const) {
+  for (const budgetSummary of [undefined, { status: "near" as const }]) {
+    const named = await renderWeeklyInsights({ ...weeklyProps, language, budgetSummary });
+    const uncategorized = await renderWeeklyInsights({ ...weeklyProps, language, budgetSummary, topCategoryDisplay: undefined, formattedTopCategoryAmount: undefined });
+    assert.notEqual(uncategorized.preheader, named.preheader);
+    assert.doesNotMatch(uncategorized.preheader, /categor/i);
+    assert.ok(uncategorized.html.includes(uncategorized.preheader));
+    assert.ok(uncategorized.text.includes(weeklyProps.formattedTotalSpending));
+    assert.ok(named.text.includes("€9,87"));
+    assert.ok(!uncategorized.text.includes("€9,87"));
+  }
+}
 for (const url of [weeklyProps.settingsUrl, weeklyProps.privacyUrl, weeklyProps.unsubscribeUrl]) {
   assert.ok(weeklyRendered.html.includes(url.replaceAll("&", "&amp;")));
 }
