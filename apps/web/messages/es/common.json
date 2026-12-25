@@ -2330,6 +2330,7 @@
     "debt-link-facility": "Vincular una cuenta de deuda (opcional)",
     "debt-link-facility-placeholder": "Elige una deuda para rellenar",
     "debt-name-placeholder": "ej.: Tarjeta Visa, Préstamo del coche",
+    "debt-default-name": "Pago de deuda",
     "debt-current-balance": "Saldo actual",
     "debt-current-balance-placeholder": "12.000",
     "debt-interest-rate": "Tasa de interés (TAE)",

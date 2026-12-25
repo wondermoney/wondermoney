@@ -207,8 +207,9 @@ export default function CreateGoalForm({
     form.setValue("loanKey", loanKey);
     const facility = loans.find((loan) => String(loan.loanKey) === loanKey);
     if (!facility) return;
+    // Never the loan's own name: only its owner sees a loan, and the household sees the goal.
     if (!form.getFieldState("name").isDirty || !form.getValues("name"))
-      form.setValue("name", facility.name);
+      form.setValue("name", t("goals.debt-default-name"));
 
     // Rates apply across currencies, but a loan balance or payment needs a
     // conversion before it can be entered in the goal owner's currency.

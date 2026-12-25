@@ -2330,6 +2330,7 @@
     "debt-link-facility": "Link a debt account (optional)",
     "debt-link-facility-placeholder": "Choose a debt to prefill",
     "debt-name-placeholder": "e.g. Visa card, Car loan",
+    "debt-default-name": "Debt payoff",
     "debt-current-balance": "Current balance",
     "debt-current-balance-placeholder": "12,000",
     "debt-interest-rate": "Interest rate (APR)",

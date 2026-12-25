@@ -127,7 +127,32 @@ async function selectLoan(name: RegExp) {
   await userEvent.click(await screen.findByRole("option", { name }));
 }
 
-test("changing loans replaces the suggested name and clears unavailable loan terms", async () => {
+test("linking a loan suggests a neutral goal name, since the household sees goals and only its owner a loan", async () => {
+  renderWithLoans();
+  await switchToDebt();
+  await selectLoan(/Mortgage/);
+  assert.equal(
+    input("name").value,
+    commonMessages.goals["debt-default-name"],
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: commonMessages.goals.create }),
+  );
+  await vi.waitFor(() => assert.equal(mocks.create.mock.calls.length, 1));
+  const body = mocks.create.mock.calls[0]?.[0];
+  assert.equal(body.loanKey, 1);
+  assert.doesNotMatch(JSON.stringify(body), /Mortgage/);
+});
+
+test("linking a loan keeps a name typed before, the loan's own included", async () => {
+  renderWithLoans();
+  await switchToDebt();
+  fireEvent.change(input("name"), { target: { value: "Mortgage" } });
+  await selectLoan(/Mortgage/);
+  assert.equal(input("name").value, "Mortgage");
+});
+
+test("changing loans keeps the typed name and clears unavailable loan terms", async () => {
   renderWithLoans();
   await switchToDebt();
   await selectLoan(/Mortgage/);
@@ -137,7 +162,10 @@ test("changing loans replaces the suggested name and clears unavailable loan ter
   assert.equal(input("currentBalance").value, "800");
   assert.equal(input("interestRate").value, "");
   assert.equal(input("minimumPayment").value, "");
-  assert.equal(input("name").value, "Car loan");
+  assert.equal(
+    input("name").value,
+    commonMessages.goals["debt-default-name"],
+  );
   fireEvent.change(input("name"), { target: { value: "My debt" } });
   await selectLoan(/Mortgage/);
   assert.equal(input("name").value, "My debt");

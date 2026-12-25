@@ -2330,6 +2330,7 @@
     "debt-link-facility": "Associar uma conta de dívida (opcional)",
     "debt-link-facility-placeholder": "Escolhe uma dívida para preencher",
     "debt-name-placeholder": "ex.: Cartão Visa, Crédito automóvel",
+    "debt-default-name": "Pagamento da dívida",
     "debt-current-balance": "Saldo atual",
     "debt-current-balance-placeholder": "12.000",
     "debt-interest-rate": "Taxa de juro (TAEG)",
