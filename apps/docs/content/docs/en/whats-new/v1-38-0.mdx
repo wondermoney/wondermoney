@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.38.0
+description: A new layout for web and mobile, loans you can reopen, and right balances for purchases in another currency.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.38.0)
+
+## Upgrading
+
+**Back up the database first.** Four migrations apply when the API starts. Three add an empty column, and one gives budget incomes four decimals without changing any value. There are no new settings.
+
+Some figures can change after the upgrade:
+
+- **Purchases in another currency** keep their effect on the balance until you edit them or recalculate the account. Then they count at the converted amount, or show as "Not converted" when there is no exchange rate for their day.
+- **Net worth history** shows incomplete months that used to be missing.
+- **Bills** paid by a hidden charge turn from overdue to paid.
+
+The data export format is now 1.23. Files from earlier versions still restore.
+
+## New
+
+- **A new layout.** Home, accounts, portfolio, budgets, loans, assets, goals, bills, groups, transactions and reports each open on their main figure, with what explains it beside or below.
+- **Cash flow on one line.** Home draws the past week, the next four weeks, and what is still to pay.
+- **Reopen a loan** that was closed or paid off.
+- **Savings certificates:** redeeming one records the amount you received, so its gain is right.
+
+## Improved
+
+- **Net worth** charts and reports show months in which something had no value, marked as incomplete, instead of leaving them out.
+- **Decimals** follow the currency: none for yen, three for dinars. Holding prices keep the decimals the market quotes.
+- **Private loans:** other household members see "Loan repayment" instead of the loan's name.
+
+## Fixes
+
+- **Purchases in another currency:** they move the account by the converted amount. With no exchange rate, the app asks what the account was charged.
+- **Transactions:** editing an expense's amount no longer turns it into income, and transactions count on the day you chose in time zones far from UTC.
+- **Imports and bank sync:** identical pending payments, older rows and more OFX files keep the right balance, and a sync no longer takes a loan below zero.
+- **Bills and goals:** a hidden charge pays the bill it belongs to, a resumed bill gets the right next date, and deleting a payment returns the money a goal spent on it.
+- **Portfolio:** imports refuse trades dated in the future, and the benchmark chart counts your return from the purchase.
+- **Monthly email:** a home or loan added that month no longer counts as a net worth change.
+- **Assistant:** it no longer fails when it reads data while preparing a change.
+
+## Mobile app
+
+These changes come with version 1.0.23 for iOS and Android. Links that open the app go to their page, charts match the scale beside them, and on Android the keyboard no longer hides the field you are editing.
+
+## Thanks to
+
+- @nip10
