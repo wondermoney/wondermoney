@@ -44,7 +44,7 @@ import {
 } from "@/lib/api/transaction-import/useTransactionImport";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import {
-  getCategoryDisplayName,
+  getCategoryLabel,
   getSelectableCategories,
 } from "@/lib/utils/categories";
 import { useFormatShortDate } from "@/lib/utils/useFormatShortDate";
@@ -150,7 +150,7 @@ export default function TransactionImportReview({
       getSelectableCategories(categoriesQuery.data?.categories ?? []).map(
         (category) => ({
           category,
-          label: getCategoryDisplayName(t, category.name),
+          label: getCategoryLabel(t, category),
         }),
       ),
     [categoriesQuery.data, t],

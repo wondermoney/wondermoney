@@ -9,7 +9,7 @@ import useConfigs from "@/lib/api/configs/useConfigs";
 import useTags from "@/lib/api/tag/useTags";
 import type { SummaryLookups } from "@/lib/rules/rule-summary";
 import {
-  getCategoryDisplayName,
+  getCategoryLabel,
   getSelectableCategories,
 } from "@/lib/utils/categories";
 
@@ -36,7 +36,7 @@ export function useRuleLookups() {
         .flatMap((category) => [category, ...(category.childCategory ?? [])])
         .map((category) => [
           category.categoryKey,
-          getCategoryDisplayName(t, category.name),
+          getCategoryLabel(t, category),
         ]),
     );
     const accounts = accountsData?.accounts ?? [];
