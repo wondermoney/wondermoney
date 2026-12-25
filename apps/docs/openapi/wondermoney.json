@@ -23370,7 +23370,7 @@
     },
     "/v1/portfolio/{portfolioId}/dashboard": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nReturns 404 with code `not_found` when the portfolio does not exist or is unavailable to the caller.",
         "security": [
           {
             "bearerAuth": []

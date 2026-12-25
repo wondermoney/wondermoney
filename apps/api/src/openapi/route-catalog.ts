@@ -1002,6 +1002,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/:portfolioId/dashboard': {
     tag: 'Portfolio',
     summary: 'Get a portfolio dashboard',
+    description: 'Returns 404 with code `not_found` when the portfolio does not exist or is unavailable to the caller.',
     request: getPortfolioDashboardRequestSchema,
     response: portfolioDashboardSchema,
   },
