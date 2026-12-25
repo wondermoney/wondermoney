@@ -5506,7 +5506,9 @@
     "loan": "Empréstimo",
     "derivative": "Derivado",
     "cash": "Dinheiro",
-    "savingsCertificate": "Certificado de Aforro"
+    "savingsCertificate": "Certificado de Aforro",
+    "crypto": "Cripto",
+    "other": "Outros"
   },
   "portfolioSections": {
     "totalValue": "Valor total",

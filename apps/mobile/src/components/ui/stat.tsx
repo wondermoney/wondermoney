@@ -126,7 +126,7 @@ export function StatValue({ children, tone = 'default', size = 'stat' }: { child
     return (
       <View style={styles.figures}>
         {figures.map((figure, index) => (
-          <Text key={index} tone={tone} variant={size}>
+          <Text key={index} {...FIGURE_FIT} tone={tone} variant={size}>
             {index < figures.length - 1 ? `${figure}\u00a0·` : figure}
           </Text>
         ))}

@@ -5506,7 +5506,9 @@
     "loan": "Loan",
     "derivative": "Derivative",
     "cash": "Cash",
-    "savingsCertificate": "Savings certificate"
+    "savingsCertificate": "Savings certificate",
+    "crypto": "Crypto",
+    "other": "Other"
   },
   "portfolioSections": {
     "totalValue": "Total value",

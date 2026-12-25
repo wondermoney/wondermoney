@@ -28,14 +28,38 @@ describe('a figure in a narrow column', () => {
     expect(view.getByLabelText('€252,417.87', { includeHiddenElements: true }).props).toMatchObject(FITS)
   })
 
-  it.each([['€252,417.87'], ['1\u00a0234,56\u00a0€'], ['-€3.20'], ['+71.3%']])('stays on one line as text (%s)', async (figure) => {
+  it.each([
+    ['€252,417.87'], ['-€3.20'], ['\u2212€3.20'], ['+71.3%'], ['71,3\u00a0%'], ['1,000'], ['0'], ['277'],
+    ['•••••'], ['€•••••'], ['•••••\u00a0€'], ['CHF\u00a0•••••'], ['€1.2M'], ['1,2\u00a0Mln\u00a0€'],
+  ])('stays on one line as text (%s)', async (figure) => {
     const view = await render(<Text variant="amount">{figure}</Text>)
     expect(view.getByText(figure).props).toMatchObject(FITS)
   })
 
-  it.each([['277 months'], ['https://money.example.org:3001'], ['AB'], ['€1.00 / €2.00']])('leaves other text to wrap (%s)', async (text) => {
+  it.each(['en', 'es', 'pt-PT', 'it'].flatMap((locale) => ['EUR', 'USD', 'BRL', 'CHF', 'KWD'].map((currency) => [locale, currency] as const)))('stays on one line in %s with %s', async (locale, currency) => {
+    for (const notation of ['standard', 'compact'] as const) {
+      const figure = new Intl.NumberFormat(locale, { currency, notation, style: 'currency' }).format(-1234567.89)
+      const view = await render(<Text variant="amount">{figure}</Text>)
+      expect(view.getByText(figure, { normalizer: (value) => value }).props).toMatchObject(FITS)
+      await view.unmount()
+    }
+  })
+
+  it.each([
+    ['a two-factor setup key', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSW'],
+    ['a UUID', '3f2504e0-4f89-41d3-9a0c-0305e82c3301'],
+    ['an IBAN', 'PT50000201231234567890154'],
+    ['a grouped IBAN', 'PT50 0002 0123 1234 5678 9015 4'],
+    ['a recovery code', '12345-67890'],
+    ['a date', '2026-12-25'],
+    ['a duration', '277 months'],
+    ['an address', 'https://money.example.org:3001'],
+    ['letters', 'AB'],
+    ['two amounts', '€1.00 / €2.00'],
+  ])('leaves %s to wrap', async (_name, text) => {
     const view = await render(<Text variant="amount">{text}</Text>)
     expect(view.getByText(text).props.numberOfLines).toBeUndefined()
+    expect(view.getByText(text).props.adjustsFontSizeToFit).toBeUndefined()
   })
 
   it('puts two figures on two lines, never one figure on two', async () => {

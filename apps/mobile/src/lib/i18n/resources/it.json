@@ -5506,7 +5506,9 @@
     "loan": "Prestito",
     "derivative": "Derivato",
     "cash": "Liquidità",
-    "savingsCertificate": "Certificato di risparmio"
+    "savingsCertificate": "Certificato di risparmio",
+    "crypto": "Cripto",
+    "other": "Altro"
   },
   "portfolioSections": {
     "totalValue": "Valore totale",

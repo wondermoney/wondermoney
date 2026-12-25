@@ -10,6 +10,8 @@ const ASSET_TYPE_KEYS: Readonly<Record<string, string>> = {
   Derivative: 'derivative',
   Cash: 'cash',
   'Savings Certificate': 'savingsCertificate',
+  Crypto: 'crypto',
+  Other: 'other',
 }
 
 /** An asset type in the app's language; a name this version doesn't know is shown as sent. */

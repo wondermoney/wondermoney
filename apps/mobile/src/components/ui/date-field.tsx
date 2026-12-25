@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
+import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { Icon } from '@/components/ui/icon'
 import { SymbolGlyph } from '@/components/ui/symbol-glyph'
 import { Text } from '@/components/ui/text'
@@ -177,7 +178,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
             autoCapitalize="none"
             autoCorrect={false}
             editable={!disabled}
-            keyboardType="numbers-and-punctuation"
+            {...signedNumberKeyboard}
             onBlur={() => setFocused(false)}
             onChangeText={(text) => onChange(text.trim() === '' ? null : text.trim())}
             onFocus={() => setFocused(true)}
@@ -208,7 +209,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
             autoCapitalize="none"
             autoCorrect={false}
             editable={!disabled}
-            keyboardType="numbers-and-punctuation"
+            {...signedNumberKeyboard}
             onBlur={() => setFocused(false)}
             onChangeText={(text) => onChange(text.trim() === '' ? null : text.trim())}
             onFocus={() => setFocused(true)}

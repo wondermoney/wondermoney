@@ -22,3 +22,12 @@ export const expressionOrPercentKeyboard: Pick<TextInputProps, 'autoComplete' | 
   android: { autoComplete: 'off', keyboardType: 'visible-password' } as const,
   default: { keyboardType: 'numbers-and-punctuation' } as const,
 })
+
+/**
+ * One number that can be negative ("-15,5"), or a typed date ("2026-12-25"). Android's number
+ * keyboard has the digits, `-`, `,` and `.` on one page; iOS's has no `-`.
+ */
+export const signedNumberKeyboard: Pick<TextInputProps, 'keyboardType'> = Platform.select({
+  android: { keyboardType: 'numeric' } as const,
+  default: { keyboardType: 'numbers-and-punctuation' } as const,
+})
