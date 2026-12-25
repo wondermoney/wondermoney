@@ -33,10 +33,6 @@ export interface BudgetThresholdAlertProps {
   settingsUrl: string;
   privacyUrl: string;
   unsubscribeUrl: string;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  utmContent?: string;
 }
 
 export interface WeeklyBudgetSummary {
@@ -71,10 +67,6 @@ export interface WeeklyInsightsProps {
   settingsUrl: string;
   privacyUrl: string;
   unsubscribeUrl: string;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  utmContent?: string;
 }
 
 export interface MonthlyStoryCategoryDelta {

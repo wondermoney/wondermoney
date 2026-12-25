@@ -1,4 +1,5 @@
 export * from './catalogue';
+export * from './email-campaigns';
 export * from './feature-screens';
 export * from './import-funnel';
 export * from './legacy-names';

@@ -12,10 +12,12 @@
  *
  * PostHog's own properties (`$`-prefixed, `distinct_id`, `token`) are left alone, except the
  * addresses PostHog adds to every event: the page's (`$current_url`, `$pathname`), where the
- * person came from (`$referrer`, `$referring_domain`), and the copies kept for the session's
- * first page and the previous one (`$initial_*`, `$session_entry_*`, `$prev_pageview_*`). They
- * name records (`/accounts/123`) and can carry an invite token or a bank's callback query. The
- * screen is `feature_screen_viewed`'s `screen` instead.
+ * person came from (`$referrer`, `$referring_domain`), the copies kept for the session's first
+ * page and the previous one (`$initial_*`, `$session_entry_*`, `$prev_pageview_*`), and the
+ * campaign parameters read from them (`utm_*`, `$session_entry_utm_*`). They name records
+ * (`/accounts/123`) and can carry an invite token, a bank's callback query or any text a link
+ * holds. The screen is `feature_screen_viewed`'s `screen` instead, and an email's campaign
+ * `email_link_opened`'s `campaign`.
  */
 const IDENTIFIER_KEY = /(?:^|_)(?:id|ids|key|keys)$|[a-z0-9](?:Id|Ids|Key|Keys)$/u;
 const SENSITIVE_KEY =
@@ -23,7 +25,7 @@ const SENSITIVE_KEY =
 const EMAIL_VALUE = /[^\s@]+@[^\s@]+\.[^\s@]+/u;
 const POSTHOG_KEYS = new Set(["distinct_id", "token"]);
 const POSTHOG_ADDRESS_KEY =
-  /^\$(?:(?:initial_|session_entry_|prev_pageview_)(?:url|current_url|pathname|referrer|referring_domain|host)|current_url|pathname|referrer|referring_domain)$/u;
+  /^(?:\$(?:(?:initial_|prev_pageview_)(?:url|current_url|pathname|referrer|referring_domain|host)|session_entry_.+|current_url|pathname|referrer|referring_domain)|(?:\$initial_)?utm_.+)$/u;
 
 function isPlainValue(value: unknown): boolean {
   if (value === null) return true;

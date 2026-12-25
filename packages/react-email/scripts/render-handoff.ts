@@ -10,8 +10,9 @@
  *    anyone having looked at it;
  *  - a preview renders empty, declares another language than its copy, or leaks a value that was
  *    never filled in ("undefined", "NaN", "[object Object]", a `[[PLACEHOLDER]]`);
- *  - a tracked email (budget alert, weekly summary, monthly story) loses its `next` path or UTM
- *    parameters;
+ *  - an app link of an optional email (one with an unsubscribe) lacks its campaign or loses a query
+ *    parameter of its own, or any other link, or any link of an account email, carries one;
+ *  - a summary email (budget alert, weekly summary, monthly story) loses its `next` path;
  *  - what the API would send for a preview (the subject, preheader and plain text its `render*`
  *    function returns, in every language) differs from `snapshots/<preview>.txt`. The snapshots are
  *    committed, so a change to an email's words shows up in review as a diff of what readers get;
@@ -48,6 +49,7 @@ import {
   renderWelcomeEmail,
   type RenderedEmail,
 } from "../src/index";
+import type { EmailCampaign } from "../src/campaign-url";
 import { getBudgetThresholdPreheader, getBudgetThresholdSubject } from "../src/templates/budget-threshold-alert";
 import type { TransactionalEmailLanguage } from "../src/types";
 
@@ -82,13 +84,59 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   welcome: renderWelcomeEmail,
 };
 
-/** The emails whose button carries campaign tracking and the app path it lands on. */
-const TRACKED: Record<string, { campaign: string; content: string; next: (language: TransactionalEmailLanguage) => string }> = {
-  "budget-threshold-alert": { campaign: "budget_threshold_alert", content: "daily_aggregated_thresholds", next: (l) => `next=%2F${l}%2Fbudgets` },
-  "weekly-insights": { campaign: "weekly_insights", content: "completed_lisbon_week", next: (l) => `next=%2F${l}` },
-  "monthly-story": { campaign: "monthly_story", content: "monthly_story", next: (l) => `next=%2F${l}%2Freports` },
-  "monthly-story-insufficient": { campaign: "monthly_story", content: "monthly_story_insufficient", next: (l) => `next=%2F${l}%2Freports` },
+/** The campaign each optional email's links carry, by template. */
+const CAMPAIGNS: Record<string, EmailCampaign> = {
+  "activation-nudge": "activation_first_account",
+  "bank-key-waiting-nudge": "activation_bank_key_waiting",
+  "bank-recovery": "bank_recovery",
+  "bank-sync-alert": "bank_connection_alert",
+  "budget-threshold-alert": "budget_alert",
+  "credit-card-due-reminder": "card_payment_reminder",
+  "first-transactions-nudge": "activation_first_transactions",
+  "monthly-story": "monthly_story",
+  "weekly-insights": "weekly_insights",
 };
+
+/** The app path the summary emails' button names as `next`. */
+const NEXT_PATHS: Record<string, (language: TransactionalEmailLanguage) => string> = {
+  "budget-threshold-alert": (l) => `/${l}/budgets`,
+  "monthly-story": (l) => `/${l}/reports`,
+  "weekly-insights": (l) => `/${l}`,
+};
+
+/** The footer's links and pages outside the app: never marked with a campaign. */
+const UNMARKED_PROPS = new Set(["privacyUrl", "settingsUrl", "unsubscribeUrl"]);
+
+/** What is wrong with the campaigns on an email's links. */
+function campaignProblems(template: string, html: string, props: Record<string, unknown>, language: TransactionalEmailLanguage): string[] {
+  const hrefs = [...html.matchAll(/href="(https?:[^"]*)"/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  const optional = typeof props.unsubscribeUrl === "string";
+  const campaign = CAMPAIGNS[template];
+  if (optional && !campaign) return ["an optional email needs its campaign: mark its links with campaignUrl and add it to CAMPAIGNS in scripts/render-handoff.ts"];
+  if (!optional) return hrefs.filter((href) => /[?&]utm_/.test(href)).map((href) => `an account email's link carries a campaign (${href})`);
+
+  const problems: string[] = [];
+  const footer = new Set(Object.entries(props).filter(([name]) => UNMARKED_PROPS.has(name)).map(([, url]) => url));
+  const own = new Set(Object.entries(props).filter(([name]) => name.endsWith("Url") && !UNMARKED_PROPS.has(name)).map(([, url]) => new URL(url as string).toString()));
+  const appOrigin = new URL(props.settingsUrl as string).origin;
+  let marked = 0;
+  for (const href of hrefs) {
+    const url = new URL(href);
+    if (footer.has(href) || url.origin !== appOrigin) {
+      if (/[?&]utm_/.test(href)) problems.push(`a link outside the app or in the footer carries a campaign (${href})`);
+      continue;
+    }
+    marked += 1;
+    const utm = [...url.searchParams].filter(([name]) => name.startsWith("utm_")).map(([name, value]) => `${name}=${value}`).join("&");
+    if (utm !== `utm_source=wondermoney&utm_medium=email&utm_campaign=${campaign}`) problems.push(`an app link does not carry its campaign alone (${href})`);
+    const next = url.searchParams.get("next");
+    if (next !== (NEXT_PATHS[template]?.(language) ?? null)) problems.push(`an app link lost its next path (${href})`);
+    for (const name of ["utm_source", "utm_medium", "utm_campaign", "next"]) url.searchParams.delete(name);
+    if (!own.has(url.toString())) problems.push(`an app link is not the one it was given (${href})`);
+  }
+  if (marked === 0) problems.push("an optional email has no app link");
+  return problems;
+}
 
 const UNFILLED = [/\bundefined\b/, /\bNaN\b/, /\[object Object\]/, /\[\[[A-Z_]+\]\]/, /\bnull\b/];
 
@@ -146,13 +194,7 @@ for (const file of previewFiles) {
       if (pattern.test(text)) failures.push(`${where}: the text carries an unfilled value (${pattern})`);
     }
 
-    const tracked = TRACKED[name];
-    if (tracked) {
-      if (!html.includes(tracked.next(language))) failures.push(`${where}: the CTA lost its next path (${tracked.next(language)})`);
-      for (const parameter of ["utm_source=mailjet", "utm_medium=email", `utm_campaign=${tracked.campaign}`, `utm_content=${tracked.content}`]) {
-        if (!html.includes(parameter)) failures.push(`${where}: the CTA lost ${parameter}`);
-      }
-    }
+    for (const problem of campaignProblems(templateOf(file) ?? "", html, props, language)) failures.push(`${where}: ${problem}`);
 
     const renderer = RENDERERS[templateOf(file) ?? ""];
     if (renderer) {

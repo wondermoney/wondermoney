@@ -13,19 +13,19 @@ You have an account in WonderMoney with no transactions yet. Once a few are in, 
 
 1
 
-Import a statement https://app.wonder.money/en/accounts/42?start=import
+Import a statement https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 A CSV or PDF from your bank's website brings in many at once.
 
 2
 
-Add a transaction https://app.wonder.money/en/accounts/42?start=add
+Add a transaction https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Type one in by hand, in a few seconds.
 
 This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
 
-Open your account https://app.wonder.money/en/accounts/42
+Open your account https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 You're receiving this because you created a WonderMoney account and haven't added a transaction to it yet.
 
@@ -48,19 +48,19 @@ Tens uma conta no WonderMoney ainda sem transações. Assim que tiver algumas, o
 
 1
 
-Importa um extrato https://app.wonder.money/en/accounts/42?start=import
+Importa um extrato https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Um CSV ou PDF do site do teu banco traz muitas de uma vez.
 
 2
 
-Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add
+Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Escreve-a à mão, em poucos segundos.
 
 É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
 
-Abrir a conta https://app.wonder.money/en/accounts/42
+Abrir a conta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma transação.
 
@@ -83,19 +83,19 @@ Tienes una cuenta en WonderMoney que todavía no tiene transacciones. En cuanto 
 
 1
 
-Importa un extracto https://app.wonder.money/en/accounts/42?start=import
+Importa un extracto https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Un CSV o PDF de la web de tu banco trae muchas de una vez.
 
 2
 
-Añade una transacción https://app.wonder.money/en/accounts/42?start=add
+Añade una transacción https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Escríbela a mano, en pocos segundos.
 
 Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
 
-Abrir la cuenta https://app.wonder.money/en/accounts/42
+Abrir la cuenta https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna transacción.
 
@@ -118,19 +118,19 @@ Hai un conto su WonderMoney che non ha ancora transazioni. Appena ne aggiungi qu
 
 1
 
-Importa un estratto conto https://app.wonder.money/en/accounts/42?start=import
+Importa un estratto conto https://app.wonder.money/en/accounts/42?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Un CSV o un PDF dal sito della tua banca ne porta molte in una volta.
 
 2
 
-Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add
+Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Scrivila a mano, in pochi secondi.
 
 È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
 
-Apri il conto https://app.wonder.money/en/accounts/42
+Apri il conto https://app.wonder.money/en/accounts/42?utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_transactions
 
 Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessuna transazione.
 

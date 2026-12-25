@@ -1,3 +1,4 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import { formatLongDate } from "../format";
@@ -138,7 +139,7 @@ export default function BankKeyWaitingNudgeEmail(props: BankKeyWaitingNudgeEmail
       body={body}
       steps={steps}
       ctaLabel={t.cta}
-      ctaUrl={props.ctaUrl}
+      ctaUrl={campaignUrl(props.ctaUrl, "activation_bank_key_waiting")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

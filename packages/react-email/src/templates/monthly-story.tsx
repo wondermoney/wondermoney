@@ -1,8 +1,8 @@
 import { Column, Hr, Row, Section, Text } from "react-email";
 
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
-import { buildCampaignUrl } from "../../emails/lib/urls";
 import { ComparisonBar, DeltaPillRow, MetricsPanel, StatusPanel } from "../components/LifecycleVisuals";
 import type { MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryProps, TransactionalEmailLanguage } from "../types";
 
@@ -177,7 +177,7 @@ function metricDetail(metric: { detail?: string; formattedBaseline?: string }, p
 function SufficientBody({ language, appLocale = language, ...props }: MonthlyStoryDataSufficientProps) {
   const t = COPY[language];
   const brand = resolveBrandName(props.brandName);
-  const trackedCtaUrl = buildCampaignUrl({ destinationUrl: props.ctaUrl, nextPath: `/${appLocale}/reports`, utmSource: "mailjet", utmMedium: "email", utmCampaign: "monthly_story", utmContent: "monthly_story" });
+  const trackedCtaUrl = campaignUrl(props.ctaUrl, "monthly_story", `/${appLocale}/reports`);
   const [incomeBaselineWidth, incomeSubjectWidth] = widthPercent(parseFormattedAmount(props.formattedIncomeBaseline, language), parseFormattedAmount(props.formattedIncomeSubject, language));
   const [spendingBaselineWidth, spendingSubjectWidth] = widthPercent(parseFormattedAmount(props.formattedSpendingBaseline, language), parseFormattedAmount(props.formattedSpendingSubject, language));
 
@@ -250,7 +250,7 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
 function InsufficientBody({ language, appLocale = language, ...props }: MonthlyStoryInsufficientDataProps) {
   const t = COPY[language];
   const brand = resolveBrandName(props.brandName);
-  const trackedCtaUrl = buildCampaignUrl({ destinationUrl: props.ctaUrl, nextPath: `/${appLocale}/reports`, utmSource: "mailjet", utmMedium: "email", utmCampaign: "monthly_story", utmContent: "monthly_story_insufficient" });
+  const trackedCtaUrl = campaignUrl(props.ctaUrl, "monthly_story", `/${appLocale}/reports`);
   const opening = getMonthlyStoryPreheader({ language, ...props, status: "insufficient" });
   const { month } = props;
 

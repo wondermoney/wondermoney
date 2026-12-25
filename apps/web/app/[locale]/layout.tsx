@@ -17,6 +17,7 @@ import { getInstanceName } from "@/lib/instance-name.server";
 import { NONCE_HEADER } from "@/lib/security/content-security-policy";
 import { cn } from "@/lib/utils";
 
+import EmailLinkVisit from "../EmailLinkVisit";
 import FeatureScreenView from "../FeatureScreenView";
 import { Providers } from "../providers";
 
@@ -75,6 +76,7 @@ export default async function RootLayout(props: {
           <InstanceNameProvider name={instanceName}>
             <Providers nonce={nonce}>
               <FeatureScreenView />
+              <EmailLinkVisit />
               <PivotBanner />
               {props.children}
             </Providers>

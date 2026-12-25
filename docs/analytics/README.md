@@ -19,6 +19,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Partial imports by cause | Imports that wrote only some of their rows, by format, main failure class and range of rows | [`import-partial.sql`](import-partial.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
+| Visits by email campaign | Per week and optional email: the visits to the web app from its links, and the people who made them | [`email-campaigns.sql`](email-campaigns.sql) |
 
 The separate [durable first-activation report](activation-reporting.md) uses the read-only
 PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
@@ -54,7 +55,8 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   and `_disconnected`) come from the
   server for every account on the hosted instance that has not objected, keyed by the account's
   random external id. Behavioural events (`*_started`, `import_mapped`, `import_reviewed`,
-  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`) come from the apps
+  `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`,
+  `email_link_opened`) come from the apps
   unless the person turned **Usage analytics** off (on by default since 2026-11-29, opt-in on the
   web before), identified with the same external id while they are signed in
   (`docs/landing-attribution.md`).
@@ -116,6 +118,16 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   `Import commit did not write every row` (`format`, `failureClass`, `failedRows`, `outcome`), and
   `Uncommitted imports deleted`, one line per `format` and last `status` with a `count`, written
   by the daily sweep of expired imports and, for portfolio imports, the daily retention purge.
+
+- **Visits from emails (#1899).** Every app link of an optional email carries
+  `utm_source=wondermoney`, `utm_medium=email` and the email's name as `utm_campaign`
+  (`packages/react-email/src/campaign-url.ts`); account and security emails, and the footer's
+  links, carry none. The web app counts a visit once as `email_link_opened`, then takes the three
+  out of the address. A signed-out person's campaign waits in the sign-in page's `next`, so the
+  visit counts when they reach the page, and not if they stop at sign-in. The links open the web
+  app in the browser, on phones too: the mobile app claims no web links, so it records none. From
+  the same release PostHog no longer adds the address's `utm_*` parameters to every web app event.
+  Emails sent before it name other sources and are not counted.
 
 ## Changing it
 

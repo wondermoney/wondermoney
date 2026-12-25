@@ -25,7 +25,7 @@ Confirm the authorization with your bank again
 
 Reopen WonderMoney and retry the connection from the app. It only takes a moment. If it still doesn't work, just reply and we'll help.
 
-Retry the connection https://app.wonder.money/en/accounts
+Retry the connection https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
 You're receiving this because a bank connection you started in WonderMoney didn't finish.
 
@@ -60,7 +60,7 @@ Volta a confirmar a autorização junto do banco
 
 Volta a abrir a WonderMoney e tenta novamente a ligação a partir da aplicação. Demora só um momento. Se continuar a falhar, responde a este email e ajudamos.
 
-Tentar novamente https://app.wonder.money/en/accounts
+Tentar novamente https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
 Recebes este email porque uma ligação bancária que começaste na WonderMoney não ficou concluída.
 
@@ -95,7 +95,7 @@ Vuelve a confirmar la autorización con tu banco
 
 Vuelve a abrir WonderMoney e intenta de nuevo la conexión desde la aplicación. Solo lleva un momento. Si sigue sin funcionar, responde a este correo y te ayudamos.
 
-Reintentar la conexión https://app.wonder.money/en/accounts
+Reintentar la conexión https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
 Recibes este correo porque una conexión bancaria que empezaste en WonderMoney no llegó a completarse.
 
@@ -130,7 +130,7 @@ Conferma di nuovo l'autorizzazione con la tua banca
 
 Riapri WonderMoney e riprova la connessione dall'app. Ci vuole solo un attimo. Se ancora non funziona, rispondi a questa email e ti aiutiamo.
 
-Riprova la connessione https://app.wonder.money/en/accounts
+Riprova la connessione https://app.wonder.money/en/accounts?utm_source=wondermoney&utm_medium=email&utm_campaign=bank_recovery
 
 Ricevi questa email perché una connessione bancaria che hai avviato su WonderMoney non è stata completata.
 

@@ -162,13 +162,14 @@ describe('the analytics event catalogue', () => {
     });
   });
 
-  it("sends from web only the steps the server can't see, and the onboarding goals (#625, #1640)", () => {
+  it("sends from web only the steps the server can't see, the onboarding goals, and visits from an email (#625, #1640, #1899)", () => {
     const web = entries.filter(([, spec]) => spec.surfaces.includes('web'));
     expect(web.map(([name]) => name).sort()).toEqual([
       'bank_connection_started',
       'bank_key_setup_floating_guide_opened',
       'bank_key_setup_started',
       'bank_key_setup_step_viewed',
+      'email_link_opened',
       'feature_screen_viewed',
       'feedback_submitted',
       'import_failed',

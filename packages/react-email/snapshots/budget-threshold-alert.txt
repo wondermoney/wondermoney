@@ -77,7 +77,7 @@ The amounts are based on the transactions currently available. Review the transa
 
 Categories from different budgets may appear together in this email to avoid several notifications on the same day.
 
-View budgets https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fen%2Fbudgets
+View budgets https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fen%2Fbudgets
 
 You're receiving this summary because you turned on budget alerts in WonderMoney.
 
@@ -164,7 +164,7 @@ Os valores baseiam-se nas transações atualmente disponíveis. Revê os movimen
 
 Categorias de diferentes orçamentos podem aparecer juntas neste email para evitar várias notificações no mesmo dia.
 
-Ver orçamentos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fpt%2Fbudgets
+Ver orçamentos https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fpt%2Fbudgets
 
 Recebeste este resumo porque ativaste os alertas de orçamento na WonderMoney.
 
@@ -251,7 +251,7 @@ Los importes se basan en las transacciones disponibles actualmente. Revisa las t
 
 Este correo puede reunir categorías de distintos presupuestos para evitar varias notificaciones el mismo día.
 
-Ver presupuestos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fes%2Fbudgets
+Ver presupuestos https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fes%2Fbudgets
 
 Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.
 
@@ -338,7 +338,7 @@ Gli importi si basano sulle transazioni attualmente disponibili. Controlla le tr
 
 Questa email può riunire categorie di budget diversi per evitare più notifiche nello stesso giorno.
 
-Vedi i budget https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fit%2Fbudgets
+Vedi i budget https://app.wonder.money/en/budgets?utm_source=wondermoney&utm_medium=email&utm_campaign=budget_alert&next=%2Fit%2Fbudgets
 
 Ricevi questo riepilogo perché hai attivato gli avvisi sui budget su WonderMoney.
 
