@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Text } from "@/components/ui/Typography";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
 interface PortfolioHoldingsEmptyStateProps {
   onCreatePortfolio: () => void;
@@ -19,7 +20,7 @@ const sampleHoldings: {
   ticker: string;
   allocation: number;
   qty: number;
-  currentValue: string;
+  currentValue: number;
   color: string;
 }[] = [
   {
@@ -28,7 +29,7 @@ const sampleHoldings: {
     ticker: "AAPL",
     allocation: 35,
     qty: 10,
-    currentValue: "€1,895.00",
+    currentValue: 1895,
     color: "var(--chart-1)",
   },
   {
@@ -37,7 +38,7 @@ const sampleHoldings: {
     ticker: "MSFT",
     allocation: 28,
     qty: 8,
-    currentValue: "€3,298.40",
+    currentValue: 3298.4,
     color: "var(--chart-2)",
   },
   {
@@ -46,7 +47,7 @@ const sampleHoldings: {
     ticker: "VWCE",
     allocation: 22,
     qty: 15,
-    currentValue: "€1,684.50",
+    currentValue: 1684.5,
     color: "var(--chart-3)",
   },
   {
@@ -55,7 +56,7 @@ const sampleHoldings: {
     ticker: "TSLA",
     allocation: 15,
     qty: 5,
-    currentValue: "€1,229.00",
+    currentValue: 1229,
     color: "var(--chart-4)",
   },
 ];
@@ -64,6 +65,7 @@ const PortfolioHoldingsEmptyState: React.FC<
   PortfolioHoldingsEmptyStateProps
 > = ({ onCreatePortfolio }) => {
   const t = useTranslations();
+  const formatSample = useSampleMoney();
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,7 +140,7 @@ const PortfolioHoldingsEmptyState: React.FC<
                 {holding.qty}
               </Text>
               <Text className="text-foreground text-right font-mono text-xs font-medium">
-                {holding.currentValue}
+                {formatSample(holding.currentValue)}
               </Text>
             </div>
           ))}

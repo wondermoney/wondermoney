@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
 import { Text } from "@/components/ui/Typography";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { Button } from "../ui/button";
 
@@ -51,11 +51,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
   onCreateBudget,
 }) => {
   const t = useTranslations();
-  // The same formatter as every real balance, so the sample reads `€1,200.00`
-  // in English and `1200,00 €` in Portuguese rather than an English `€` prefix
-  // glued to every locale's digits.
-  const formatCurrency = useFormatCurrency();
-  const fmt = (value: number) => formatCurrency(value, "EUR");
+  const fmt = useSampleMoney();
 
   return (
     <div className="flex flex-col gap-6">

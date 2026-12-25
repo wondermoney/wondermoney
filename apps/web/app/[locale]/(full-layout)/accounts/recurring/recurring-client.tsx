@@ -401,12 +401,13 @@ export default function RecurringClient({
 
         {noAccounts ? (
           <RecurringNoAccountsEmptyState
+            // The sample payments are in the viewer's own currency, as the accounts list names it.
+            currencyCode={accountsData?.currencyCode}
             onAddAccount={openAccountAddModal}
             referenceTime={referenceTime}
           />
         ) : recurringItems.length === 0 ? (
           <RecurringDetectionEmptyState
-            // The sample payments are in the viewer's own currency, as the accounts list names it.
             currencyCode={accountsData?.currencyCode}
             hasScanned={Boolean(recurringSummary?.lastDetectedAt)}
             referenceTime={currentTime}

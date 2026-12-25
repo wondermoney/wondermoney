@@ -74,14 +74,19 @@ vi.mock("@/lib/api/recurring/useRecurringMutations", () => ({
 }));
 vi.mock("@/components/recurring/RecurringNoAccountsEmptyState", () => ({
   RecurringNoAccountsEmptyState: ({
+    currencyCode,
     onAddAccount,
   }: {
+    currencyCode?: string;
     onAddAccount: () => void;
-  }) => (
-    <button type="button" onClick={onAddAccount}>
-      Add account
-    </button>
-  ),
+  }) => {
+    h.previewCurrency = currencyCode;
+    return (
+      <button type="button" onClick={onAddAccount}>
+        Add account
+      </button>
+    );
+  },
 }));
 vi.mock("@/components/account/AccountCreateModal", () => ({
   default: ({
@@ -267,6 +272,24 @@ test("before anything recurring is found, the sample payments are in the viewer'
     ],
     currencyCode: "USD",
   };
+  render(
+    <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <RecurringClient
+        serverRenderedAt={0}
+        initialAccountsData={h.accounts as never}
+        initialRecurringItemsData={{ items: [] } as never}
+        initialRecurringSummaryData={{} as never}
+        referenceTime={Date.UTC(2026, 0, 15)}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.equal(h.previewCurrency, "USD");
+});
+
+test("with no account at all, the sample payments are in the viewer's own currency too", () => {
+  h.previewCurrency = undefined;
+  h.accounts = { accounts: [], currencyCode: "USD" };
   render(
     <NextIntlClientProvider locale="en" messages={commonMessages}>
       <RecurringClient
