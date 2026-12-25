@@ -349,7 +349,7 @@ export function TimelineSection({ latest, timeline, upcoming, locale, onNavigate
 // ── What was left (web CashflowSection, MonthBars) ────────────────────────
 
 /** This month's income, spending and savings rate, each with its change from the comparison period. */
-function MonthSummary({ summary, currency, locale }: { summary: SavingsSummary; currency: string; locale: string }) {
+function MonthSummary({ summary, currency, locale }: { summary: SavingsSummary; currency: string | null; locale: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const comparison = summary.comparison
@@ -396,9 +396,10 @@ function MonthSummary({ summary, currency, locale }: { summary: SavingsSummary; 
   )
 }
 
-export function CashflowSection({ state, currency, today, locale, onRetry }: {
+export function CashflowSection({ state, currency: homeCurrency, today, locale, onRetry }: {
   state: SectionState<CashflowView>
-  currency: string
+  /** Home's currency, for an older server whose cash flow doesn't name its own. */
+  currency: string | null
   today: Date
   locale: string
   onRetry: () => void
@@ -408,6 +409,7 @@ export function CashflowSection({ state, currency, today, locale, onRetry }: {
   if (state.status === 'loading') return <Section title={title} variant="open"><RowsSkeleton label={title} rows={6} /></Section>
   if (state.status === 'error') return <Section title={title} variant="open"><SectionError onRetry={onRetry} /></Section>
   const { bars, summary, completeness } = state.data
+  const currency = completeness?.currencyCode ?? homeCurrency
   const completenessNote = <UnconvertedAmountsNote completeness={completeness} testID="home-cashflow-unconverted" />
   if (bars.length === 0) {
     return (

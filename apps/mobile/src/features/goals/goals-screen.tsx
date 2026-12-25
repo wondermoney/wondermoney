@@ -22,6 +22,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider, Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -292,9 +293,8 @@ function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale
 
 /** Web `GoalsEmptyState`: what a goal is, a preview of the list, and the one create button. */
 function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocked: boolean; locale: string; onCreateGoal: () => void }) {
-  const formatMoney = useFormatMoney()
   const { t } = useTranslation()
-  const money = (value: number) => formatMoney(value, { locale, currency: 'EUR' })
+  const money = useSampleMoney(locale)
   const samples = [
     { name: t('goals.previewEmergency'), available: 2400, target: 6000, progress: 40 },
     { name: t('goals.previewVacation'), available: 850, target: 2000, progress: 43 },

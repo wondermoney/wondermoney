@@ -13,6 +13,7 @@ import { budgetFixture } from './test-fixtures'
  * personal budget stays in the list whoever they filter by, and shows that member's part of it.
  */
 
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [], currencyCode: 'EUR' }, isPending: false }) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }))
 
 const personalBudget: BudgetDto = { ...budgetFixture, budgetKey: 8, name: 'My plan', visibility: 'personal' }

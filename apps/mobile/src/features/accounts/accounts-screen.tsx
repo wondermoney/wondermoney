@@ -48,6 +48,7 @@ import { FirstTransactionsActions } from './first-transactions-actions'
 import { BalancesProvenance } from './balances-provenance'
 import type { AccountSummaryViewModel } from './accounts-view-model'
 import { FailureState, LoadingState, SectionMessage } from './screen-states'
+import { sampleAmount } from './use-sample-money'
 
 export type SectionState<T> = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; data: T }
 
@@ -339,7 +340,7 @@ export function AccountsScreen({
                 { key: 'manual', icon: 'pencil', label: t('home.noAccounts.manual'), hint: t('home.noAccounts.manualHint'), onPress: onCreateAccount },
                 ...(onImportTransactions ? [{ key: 'import', icon: 'file-text' as const, label: t('home.noAccounts.import'), hint: t('home.noAccounts.importHint'), onPress: onImportTransactions }] : []),
               ]} /> : null}
-              <EmptyState preview={<AccountPreview locale={locale} />} title={t('accounts.empty')} />
+              <EmptyState preview={<AccountPreview currency={currency ?? 'EUR'} locale={locale} />} title={t('accounts.empty')} />
             </View>
           </ScrollView>
           {sheets}
@@ -632,8 +633,11 @@ const AccountRow = memo(function AccountRow({ account, separated, locale, member
   )
 })
 
-/** Web's empty-state preview: the shape of the page with sample accounts, labelled as a preview. */
-function AccountPreview({ locale }: { locale: string }) {
+/**
+ * Web's empty-state preview: the shape of the page with sample accounts, labelled as a preview,
+ * their amounts at a believable size in the person's currency.
+ */
+function AccountPreview({ currency, locale }: { currency: string; locale: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const rows = [
@@ -646,11 +650,11 @@ function AccountPreview({ locale }: { locale: string }) {
       <View style={styles.previewHead}>
         <PreviewLabel />
         <Text tone="muted" variant="label">{t('accounts.previewBalance')}</Text>
-        <Amount currency="EUR" locale={locale} size="stat" value={10430} />
+        <Amount currency={currency} locale={locale} size="stat" value={sampleAmount(10430, currency)} />
       </View>
       <List divided>
         {rows.map((row) => (
-          <ListRow figure={<Amount currency="EUR" locale={locale} value={row.balance} />} key={row.name} leading={<EntityMark {...accountMark({ institutionName: row.institution })} />} meta={[row.institution]} title={row.name} />
+          <ListRow figure={<Amount currency={currency} locale={locale} value={sampleAmount(row.balance, currency)} />} key={row.name} leading={<EntityMark {...accountMark({ institutionName: row.institution })} />} meta={[row.institution]} title={row.name} />
         ))}
       </List>
     </View>

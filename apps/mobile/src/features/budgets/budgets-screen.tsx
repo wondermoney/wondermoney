@@ -20,6 +20,7 @@ import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
 
+import { useSampleMoney } from '@/features/accounts/use-sample-money'
 import type { GoalListItemViewModel } from '@/features/goals/goals-view-model'
 import type { HouseholdMembersModel, MemberFilter } from '@/features/household/member-attribution'
 import { MemberFilterButton } from '@/features/household/member-filter-control'
@@ -193,10 +194,9 @@ function BudgetRow({ budget, grouped, locale, separated, onPress, onEdit }: { bu
  * of what a budget looks like, marked as a preview.
  */
 function BudgetsEmpty({ locale, onCreateBudget, stale }: { locale: string; onCreateBudget?: () => void; stale: boolean }) {
-  const formatMoney = useFormatMoney()
   const { t } = useTranslation()
   const palette = usePalette()
-  const money = (value: number) => formatMoney(value, { locale, currency: 'EUR' })
+  const money = useSampleMoney(locale)
   const categories = [
     { name: t('budgets.previewHousing'), icon: 'house', spent: 1200, planned: 1500, color: palette.chart1 },
     { name: t('budgets.previewFood'), icon: 'cooking-pot', spent: 320, planned: 400, color: palette.chart2 },
@@ -281,11 +281,12 @@ const styles = StyleSheet.create({
   previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   previewBody: { padding: themeTokens.spacing[6], gap: themeTokens.spacing[4] },
   previewRow: { gap: 6 },
-  previewTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
+  // A long currency (KWD, IDR) puts the amounts on a line of their own.
+  previewTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: themeTokens.spacing[3], rowGap: themeTokens.spacing[1] },
   previewName: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], flexShrink: 1 },
   previewTrack: { height: 6, borderRadius: themeTokens.radius.pill, overflow: 'hidden' },
   previewFill: { height: '100%', borderRadius: themeTokens.radius.pill },
-  previewTotal: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, paddingTop: themeTokens.spacing[3] },
+  previewTotal: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[3], justifyContent: 'space-between', borderTopWidth: 1, paddingTop: themeTokens.spacing[3] },
   semibold: { fontWeight: '600' },
   header: { gap: themeTokens.spacing[4] },
   body: { ...textStyles.body },

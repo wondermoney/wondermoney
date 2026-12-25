@@ -14,6 +14,7 @@ const mockCategoryPayload: BudgetAddCategoryWrite = { categoryKey: 12, amountBud
 const mockCreate = { isPending: false, mutateAsync: jest.fn() }
 const mockAddCategory = { isPending: false, mutateAsync: jest.fn() }
 const mockInventory = jest.fn()
+let mockAccounts: { data?: { accounts: never[]; currencyCode?: string }; isPending: boolean } = { isPending: true }
 const mockUseBudgets = jest.fn()
 const mockUseBudgetMonth = jest.fn()
 const mockRead = jest.fn()
@@ -32,6 +33,7 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 jest.mock('@/features/categories/categories-view-model', () => ({ mapCategories: () => [{ id: 12, name: 'Power', children: [] }] }))
 jest.mock('@/features/categories/use-categories', () => ({ useCategories: () => ({ data: { categories: [] }, isLoading: false, isError: false, isAccessTransition: false, refetch: jest.fn() }) }))
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockAccounts }))
 jest.mock('./use-budget-inventory', () => ({ useBudgetInventory: () => mockInventory() }))
 jest.mock('./use-budgets', () => ({ useBudgets: () => mockUseBudgets() }))
 jest.mock('./use-budget-month', () => ({ useBudgetMonth: () => mockUseBudgetMonth() }))
@@ -44,9 +46,9 @@ jest.mock('./use-add-budget-category', () => {
   return { ...actual, useAddBudgetCategory: () => mockAddCategory }
 })
 jest.mock('./budget-create-screen', () => ({
-  BudgetCreateScreen: (props: { candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite) => Promise<void>; onCreateAnother: () => void }) => {
+  BudgetCreateScreen: (props: { currency: string | null; candidates: readonly { id: number }[] | null; reconciliationFailed: boolean; failure: string | null; onSubmit: (value: BudgetCreateWrite) => Promise<void>; onCreateAnother: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
-    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /></>
+    return <><Native.Text>{`create:${props.failure ?? 'none'}:${props.reconciliationFailed ? 'failed' : props.candidates?.map((item) => item.id).join(',') ?? 'open'}`}</Native.Text><Native.Text>{`currency:${props.currency}`}</Native.Text><Native.Pressable accessibilityRole="button" accessibilityLabel="Submit create" onPress={() => void props.onSubmit(mockCreatePayload)} /><Native.Pressable accessibilityRole="button" accessibilityLabel="Create another test" onPress={props.onCreateAnother} /></>
   },
 }))
 jest.mock('./budget-add-category-screen', () => ({
@@ -70,6 +72,18 @@ describe('cancelled budget creation reconciliation', () => {
     mockRead.mockImplementation(async (endpoint: { path: string }) => endpoint.path === '/v1/budget/full'
       ? { budgets: [budgetFixture] }
       : { budgets: [{ budgetKey: 7, name: 'Existing', budgetTemplates: [] }, { budgetKey: 9, name: 'Candidate', budgetTemplates: [] }] })
+  })
+
+  // The API creates a budget in its creator's own currency, the one the accounts answer names.
+  it.each([
+    [{ data: { accounts: [], currencyCode: 'JPY' }, isPending: false }, 'JPY'],
+    [{ data: { accounts: [], currencyCode: 'KWD' }, isPending: false }, 'KWD'],
+    [{ isPending: true }, 'null'],
+    [{ data: { accounts: [] }, isPending: false }, 'null'],
+  ])('gives the form the currency the budget will be created in, or none', async (accounts, currency) => {
+    mockAccounts = accounts
+    const view = await render(<BudgetCreateRoute />, { wrapper })
+    expect(view.getByText(`currency:${currency}`)).toBeOnTheScreen()
   })
 
   it('refreshes inventory and full list, retains the payload, and blocks resubmit until Create another', async () => {
