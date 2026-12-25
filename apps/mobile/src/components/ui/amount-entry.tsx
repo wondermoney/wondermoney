@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from '
 
 import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
+import { useReadingNote } from '@/components/ui/use-reading-note'
 import { amountExpressionResult, formatNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -69,6 +70,7 @@ export function AmountEntry({
   const symbol = currency ? currencySymbol(currency, locale) : null
   const expressionResult = allowExpressions ? amountExpressionResult(value, locale, currency) : null
   const hint = expressionResult === null ? null : formatNumberInput(expressionResult, locale)
+  const readingNote = useReadingNote({ value, ...DECIMAL_KEYBOARD })
   // The sum behind the figure in the field, until something else is typed.
   const ownState = useState<SettledSum | null>(null)
   const [settledSum, setSettledSum] = settledSumState ?? ownState
@@ -142,6 +144,7 @@ export function AmountEntry({
           = {hint}
         </Text>
       ) : null}
+      {readingNote ? <Text accessibilityLiveRegion="polite" align="center" tone="muted" variant="meta">{readingNote}</Text> : null}
       {caption ? (
         <Text align="center" tone="muted" variant="meta">
           {caption}

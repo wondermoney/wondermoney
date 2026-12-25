@@ -25,6 +25,7 @@
     "preview": "Preview",
     "unavailable": "Not available",
     "expressionResult": "Expression result: {{amount}}",
+    "readAsThousands": "Read as {{amount}}. Type a comma for decimals.",
     "mixedCurrencies_one": "{{count}} currency",
     "mixedCurrencies_other": "{{count}} currencies",
     "relativeTime": {

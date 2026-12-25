@@ -87,6 +87,8 @@ width (wrapping past two thirds of the row) and the value or input beside it shr
   `fireEvent(getByRole('switch', { name }), 'valueChange', next)` or a press on the label.
 - The switch itself is `Toggle` (`toggle.tsx`), the only file that imports React Native's `Switch`:
   it sets the thumb Android would draw green and an off track that shows on every surface.
+- A field that takes a decimal says how it read a lone full stop ("1.500" is 1500 in pt-PT, es and
+  it) in a muted line: `useReadingNote`, built into `FormTextRow`, `AmountEntry` and `TextField`.
 - `DateField appearance="row"` is the date as a row; `formatValue` shows "Today".
 ```tsx
 <FormGroup>

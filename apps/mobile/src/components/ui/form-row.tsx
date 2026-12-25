@@ -5,6 +5,7 @@ import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-to
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { Toggle } from './toggle'
+import { useReadingNote } from './use-reading-note'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -31,9 +32,9 @@ export function FormGroup({ children, testID }: { children: React.ReactNode; tes
 }
 
 /** The muted or destructive line under a row: a hint, a search status, an error. */
-export function FormRowNote({ children, tone = 'muted', alert = false }: { children: string; tone?: 'muted' | 'destructive'; alert?: boolean }) {
+export function FormRowNote({ children, tone = 'muted', alert = false, live = alert }: { children: string; tone?: 'muted' | 'destructive'; alert?: boolean; /** Read out when it appears. */ live?: boolean }) {
   return (
-    <Text accessibilityLiveRegion={alert ? 'polite' : undefined} accessibilityRole={alert ? 'alert' : undefined} style={styles.note} tone={tone} variant="meta">
+    <Text accessibilityLiveRegion={live ? 'polite' : undefined} accessibilityRole={alert ? 'alert' : undefined} style={styles.note} tone={tone} variant="meta">
       {children}
     </Text>
   )
@@ -167,6 +168,7 @@ export function FormTextRow({
   // A password row (`secureTextEntry`) ends with the eye, so the person can
   // check what they typed.
   const [revealed, setRevealed] = useState(false)
+  const readingNote = useReadingNote(input)
   return (
     <View>
       <Pressable
@@ -205,6 +207,7 @@ export function FormTextRow({
           />
         ) : null}
       </Pressable>
+      {readingNote ? <FormRowNote live>{readingNote}</FormRowNote> : null}
       {error ? <FormRowNote alert tone="destructive">{error}</FormRowNote> : hint ? <FormRowNote>{hint}</FormRowNote> : null}
     </View>
   )

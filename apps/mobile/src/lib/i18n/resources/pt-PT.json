@@ -25,6 +25,7 @@
     "preview": "Pré-visualização",
     "unavailable": "Indisponível",
     "expressionResult": "Resultado da expressão: {{amount}}",
+    "readAsThousands": "Lido como {{amount}}. Usa a vírgula para os decimais.",
     "mixedCurrencies_one": "{{count}} moeda",
     "mixedCurrencies_other": "{{count}} moedas",
     "relativeTime": {
