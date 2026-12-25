@@ -75,7 +75,7 @@ export interface SharedImportIdentity {
   /** A `line`'s id by the small plain number the file gives it, which may only count the file's rows. */
   numberId?: string;
   ownId: string;
-  /** Set by the import on a `line`: the file's numbers are stored for other transactions. */
+  /** Set by the import on a `line`: the file's numbers only count its rows, and started again. */
   renumbered?: boolean;
 }
 

@@ -1187,12 +1187,11 @@ export class TransactionImportService {
     const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
     if (ids.length === 0) return new Map();
     await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
-    const siblings = await tx.find(TransactionImportRow, {
-      normalized: { sharedIdentity: { id: { $in: ids } } },
+    const rowsOf = async (normalized: object) => (await tx.find(TransactionImportRow, {
+      normalized,
       targetAccountKey: accountKey,
       transactionImportSessionKey: rows[0]!.transactionImportSessionKey,
-    } as FilterQuery<TransactionImportRow>, { orderBy: { sourceRow: 'asc' } });
-    const settled = await settleSharedIds(tx, accountKey, siblings.map((row) => {
+    } as FilterQuery<TransactionImportRow>, { orderBy: { sourceRow: 'asc' } })).map((row) => {
       const matched = keyOf(row.matchedTransactionKey, 'transactionKey');
       return {
         importedAs: keyOf(row.importedTransactionKey, 'transactionKey') ?? undefined,
@@ -1200,7 +1199,8 @@ export class TransactionImportService {
         normalized: row.normalized!,
         reviewed: matched === null ? undefined : { matched, status: row.status === ROW_STATUS.POSSIBLE_DUPLICATE ? 'possible_duplicate' as const : 'duplicate' as const },
       };
-    }), options);
+    });
+    const settled = await settleSharedIds(tx, accountKey, await rowsOf({ sharedIdentity: { id: { $in: ids } } }), { ...options, file: () => rowsOf({ sharedIdentity: { basis: 'line' } }) });
     for (const row of rows) {
       const outcome = settled.get(row.transactionImportRowKey);
       if (row.normalized && outcome) row.normalized = { ...row.normalized, externalId: outcome.externalId };

@@ -30,7 +30,7 @@ export interface StatementRow {
   description: string;
   /** Stable across imports of the same line, so a re-import or an overlapping export skips it. */
   internalTransactionId: string;
-  /** Set when the file gives no id that is surely the bank's: none, or a small number. */
+  /** Set when the file gives no id that is surely the bank's: none, or only small numbers. */
   sharedIdentity?: transactionImport.SharedImportIdentity;
   /** The file's own row number, 1-based, as a spreadsheet shows it. */
   sourceRow: number;
@@ -572,6 +572,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     .filter((row) => parseStatementDate(cellText(row[columns.date]), mapping.dateFormat))
     .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
+  // Only small numbers may be a count of the rows; one id that is not shows the column is the bank's.
+  const mayBeCount = references?.every(isSmallNumber) ?? false;
   const occurrences = new Map<string, number>();
   const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
   const lone = columns.amount === undefined ? loneMoneyColumn(columns) : undefined;
@@ -606,7 +608,7 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
       date,
       description: description.slice(0, 500),
       internalTransactionId: referenceId ?? ownId,
-      ...(!referenceId || isSmallNumber(reference) ? { sharedIdentity: { basis: 'line' as const, id: `line:${hashOf(fingerprint)}`, ...(referenceId ? { numberId: referenceId } : {}), ownId } } : {}),
+      ...(!referenceId || mayBeCount ? { sharedIdentity: { basis: 'line' as const, id: `line:${hashOf(fingerprint)}`, ...(referenceId ? { numberId: referenceId } : {}), ownId } } : {}),
       sourceRow,
     });
   }

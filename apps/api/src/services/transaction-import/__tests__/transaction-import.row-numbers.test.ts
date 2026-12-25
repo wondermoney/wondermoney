@@ -202,14 +202,172 @@ describe('a statement whose ids are small numbers', () => {
     }
   });
 
+  it('goes by the ids alone when one of them is no count of rows, as before', async () => {
+    const idOf = (index: number) => [7, 8, 2_000_000][index]!;
+    const ctx = setup();
+    await ctx.importAll(withIds([RENT, CAFE, SALARY], idOf));
+    expect(await ctx.statuses(withIds([TRAIN, BOOKS, SALARY], idOf))).toEqual(['duplicate', 'duplicate', 'duplicate']);
+  });
+
+  describe("with the bank's own ids", () => {
+    const day = (date: number, text: string, amount: string): Line => [`2026-03-${String(date).padStart(2, '0')}`, text, amount];
+    const [rent, cafe, pending] = [day(2, 'Rent', '-800.00'), day(5, 'Cafe', '-3.50'), day(6, 'HOTEL PENDING', '-100.00')];
+
+    it.each<[string, Line]>([
+      ['date and amount', day(8, 'HOTEL PENDING', '-120.00')],
+      ['amount and name', day(6, 'GRAND HOTEL', '-120.00')],
+      ['date, amount and name', day(8, 'GRAND HOTEL', '-120.00')],
+    ])('takes a payment booked with another %s for the pending one', async (_what, booked) => {
+      const ctx = setup();
+      await ctx.importAll(from(501, rent, cafe, pending));
+      const next = from(501, rent, cafe, booked, BOOKS);
+
+      expect(await ctx.statuses(next)).toEqual(['duplicate', 'duplicate', 'possible_duplicate', 'new']);
+      // Alone in the file, too.
+      expect(await ctx.statuses(from(503, booked, BOOKS))).toEqual(['possible_duplicate', 'new']);
+      expect(await ctx.importAll(next, { autoCommit: true })).toMatchObject({ imported: 1, skipped: 3 });
+    });
+
+    it('keeps an equal payment beside a changed one in one step', async () => {
+      const ctx = setup();
+      await ctx.importAll(from(501, pending, cafe), { autoCommit: true });
+      const next = withIds([day(9, 'HOTEL PENDING', '-120.00'), cafe], (index) => [501, 505][index]!);
+      expect(await ctx.statuses(next)).toEqual(['possible_duplicate', 'possible_duplicate']);
+      expect(await ctx.importAll(next, { autoCommit: true })).toMatchObject({ imported: 1, skipped: 1 });
+    });
+
+    it('stores a payment once from two open reviews, pending in one and booked in the other', async () => {
+      const ctx = setup();
+      const [first, second] = [await ctx.stage(from(501, rent, cafe, pending)), await ctx.stage(from(501, rent, cafe, day(8, 'GRAND HOTEL', '-120.00'), BOOKS))];
+      await ctx.commit(first.id);
+      await ctx.commit(second.id);
+      expect(await texts()).toEqual(['Rent', 'Cafe', 'HOTEL PENDING', 'Bookshop']);
+    });
+  });
+
+  it('stores each payment once from two open reviews that number them differently', async () => {
+    const ctx = setup();
+    const [first, second] = [await ctx.stage(numbered(BOOKS, TRAIN, RENT)), await ctx.stage(numbered(CAFE, TRAIN, BOOKS, RENT))];
+    await ctx.commit(first.id);
+    await ctx.commit(second.id);
+    expect((await texts()).sort()).toEqual(['Bookshop', 'Cafe Central', 'Rent', 'Train tickets']);
+  });
+
+  /*
+   * The rule before small numbers were weak evidence, to measure against: a row is stored when a
+   * transaction has its id, which is its number, else what it says. A row it does not know is a
+   * possible duplicate in the review when a transaction has its amount within three days.
+   */
+  const isKnownById = (id: string, stored: Transaction[]) => stored.some((row) => row.nordigenInternalTransactionId === id || row.internalTransactionId === id);
+  const isLikeStored = ([day, , amount]: Line, stored: Transaction[]) => stored.some((row) => (row.uneditedSettlementAmount ?? row.settlementAmount) === Number(amount) && Math.abs(row.transactionDate!.getTime() - Date.parse(day)) <= 3 * 86_400_000);
+
+  interface Payment { amount: string; day: number; gone?: boolean; number: number; stored: boolean; text: string }
+  const lineOf = ({ amount, day, text }: Payment): Line => [`2026-03-${String(day).padStart(2, '0')}`, text, amount];
+  const DAYS = 8;
+  const payment = fc.record({ amount: fc.constantFrom('-3.50', '-9.00', '-20.00', '50.00'), day: fc.integer({ max: DAYS, min: 1 }), text: fc.constantFrom('Cafe', 'Rent', 'Books') });
+  type Step<Value> = Value extends fc.Arbitrary<infer One> ? One : never;
+
+  /* Exports of whole days with the bank's own ids, which stay while it books payments, changing their date, amount and name. */
+  describe("over any exports with the bank's own ids", () => {
+    const bankStep = fc.record({
+      added: fc.array(payment, { maxLength: 4 }),
+      changed: fc.array(fc.record({ amount: fc.option(fc.integer({ max: 9999, min: 1000 })), later: fc.integer({ max: 3, min: 0 }), name: fc.option(fc.constantFrom('Hotel', 'Cafe', 'Booked')), which: fc.nat() }), { maxLength: 3 }),
+      first: fc.integer({ max: DAYS, min: 1 }),
+      last: fc.integer({ max: DAYS + 6, min: 1 }),
+      newestFirst: fc.boolean(),
+      synced: fc.option(payment, { freq: 3 }),
+    });
+    const account = fc.record({ firstId: fc.constantFrom(1, 501, 1_048_573), steps: fc.array(bankStep, { maxLength: 5, minLength: 2 }) });
+
+    /** Each export's rows, as the account was then. */
+    function exportsOf({ firstId, steps }: Step<typeof account>) {
+      const ledger: Payment[] = [];
+      return steps.map(({ added, changed, first, last, newestFirst, synced }) => {
+        for (const { amount, later, name, which } of ledger.length > 0 ? changed : []) {
+          const index = which % ledger.length;
+          const old = ledger[index]!;
+          ledger[index] = { ...old, amount: amount === null ? old.amount : `-${(amount / 100).toFixed(2)}`, day: old.day + later, text: name ?? old.text };
+        }
+        for (const one of added) ledger.push({ ...one, number: firstId + ledger.length, stored: false });
+        const rows = ledger.filter(({ day }) => day >= Math.min(first, last) && day <= Math.max(first, last)).sort((a, b) => a.day - b.day || a.number - b.number);
+        if (newestFirst) rows.reverse();
+        return { csv: withIds(rows.map(lineOf), (index) => rows[index]!.number), rows, synced };
+      }).filter(({ rows }) => rows.length > 0);
+    }
+
+    /**
+     * The cases the file cannot settle, which its numbers starting again would look like too: rows that share
+     * nothing with what is stored under their numbers, two with no row agreeing, or one beside a new row that says what it did.
+     */
+    function looksRestarted(rows: Payment[], stored: Map<number, Payment>) {
+      const pairs = rows.flatMap((row) => (stored.has(row.number) ? [[row, stored.get(row.number)!] as const] : []));
+      const isSame = (a: Payment, b: Payment) => a.day === b.day && a.amount === b.amount && a.text === b.text;
+      const unlike = pairs.filter(([a, b]) => a.day !== b.day && a.amount !== b.amount && a.text !== b.text);
+      const isAgain = (one: Payment) => rows.some((row) => row.number !== one.number && isSame(row, one));
+      const renamed = pairs.filter(([a, b]) => a.amount !== b.amount && a.text !== b.text && isAgain(b));
+      return (unlike.length >= 2 && !pairs.some(([a, b]) => isSame(a, b))) || unlike.some(([, was]) => isAgain(was)) || renamed.length >= 2;
+    }
+
+    async function sync({ amount, day, text }: Step<typeof payment>, index: number) {
+      const em = db.em();
+      em.create(Transaction, { accountKey: household.account, descriptionDirty: text, enableBankingTransactionId: `sync-${index}`, nordigenInternalTransactionId: `sync-${index}`, settlementAmount: Number(amount), settlementCurrencyKey: household.currency, transactionDate: new Date(`2026-03-0${day}T00:00:00Z`) }, { partial: true });
+      await em.flush();
+    }
+
+    it('in one step, imports just the rows whose id is not stored', async () => {
+      await fc.assert(fc.asyncProperty(account, async (one) => {
+        household = await seedHousehold(db.em());
+        const ctx = setup();
+        const storedAs = new Map<number, Payment>();
+        for (const [index, { csv, rows, synced }] of exportsOf(one).entries()) {
+          if (synced) await sync(synced, index);
+          if (looksRestarted(rows, storedAs)) return;
+          const before = await live();
+          const { view } = await ctx.stage(csv, { autoCommit: true });
+          const imported = (await view()).rows.items.map((row) => row.status === 'imported');
+          expect(imported, `added from ${csv}`).toEqual(rows.map(({ number }) => !isKnownById(`ref:${number}`, before)));
+          for (const row of rows) if (!storedAs.has(row.number)) storedAs.set(row.number, row);
+        }
+      }), { numRuns: 40, seed: 1876 });
+    }, 60_000);
+
+    it.each([['one at a time', 1], ['two open at once', 2]])('in reviews confirmed as proposed, %s, stores no payment twice and leaves out only what is like another', async (_how, open) => {
+      await fc.assert(fc.asyncProperty(account, async (one) => {
+        household = await seedHousehold(db.em());
+        const ctx = setup();
+        const storedAs = new Map<number, Payment>();
+        const files = exportsOf(one);
+        for (let start = 0; start < files.length; start += open) {
+          const staged = [];
+          for (const [index, file] of files.slice(start, start + open).entries()) {
+            if (looksRestarted(file.rows, storedAs)) return;
+            if (file.synced) await sync(file.synced, start + index);
+            staged.push({ ...file, ...await ctx.stage(file.csv) });
+          }
+          for (const { csv, id, rows, view } of staged) {
+            if (looksRestarted(rows, storedAs)) return;
+            const before = await live();
+            const proposed = (await view()).rows.items;
+            if (proposed.some((row) => row.decision === 'import')) await ctx.commit(id);
+            const { items } = (await view()).rows;
+            const isImported = (index: number) => items[index]!.status === 'imported';
+            const isKnown = ({ number }: Payment) => isKnownById(`ref:${number}`, before);
+            const again = rows.filter((row, index) => isImported(index) && isKnown(row));
+            const leftOut = rows.filter((row, index) => !isImported(index) && !isKnown(row) && (proposed[index]!.status !== 'possible_duplicate' || !isLikeStored(lineOf(row), before)));
+            expect({ again, leftOut }, `added from ${csv}`).toEqual({ again: [], leftOut: [] });
+            for (const [index, row] of rows.entries()) if (isImported(index)) storedAs.set(row.number, row);
+          }
+        }
+      }), { numRuns: 40, seed: 1876 });
+    }, 60_000);
+  });
+
   /*
    * Exports of whole days from one account that grows, is renamed by the bank and loses rows, in any
    * of the ways a file numbers its rows, the way changing between files. Rows of one day and amount
    * are counted together: nothing in a file tells a renamed one from another payment.
    */
   describe('over any sequence of exports', () => {
-    const DAYS = 8;
-    const payment = fc.record({ amount: fc.constantFrom('-3.50', '-9.00', '-20.00', '50.00'), day: fc.integer({ max: DAYS, min: 1 }), text: fc.constantFrom('Cafe', 'Rent', 'Books') });
     const step = fc.record({
       added: fc.array(payment, { maxLength: 4 }),
       first: fc.integer({ max: DAYS, min: 1 }),
@@ -219,11 +377,10 @@ describe('a statement whose ids are small numbers', () => {
       renamed: fc.option(fc.nat(), { freq: 4 }),
       shape: fc.constantFrom('restart', 'restart', 'from two', 'gaps', 'hash', 'own', 'none'),
     });
-    interface Payment { amount: string; day: number; gone?: boolean; number: number; stored: boolean; text: string }
     const key = ({ amount, day }: Payment) => `${day}|${amount}`;
     const count = (payments: Payment[]) => payments.reduce((counts, one) => counts.set(key(one), (counts.get(key(one)) ?? 0) + 1), new Map<string, number>());
 
-    async function play(steps: (typeof step extends fc.Arbitrary<infer Step> ? Step : never)[], check: (file: Payment[], csv: string, mapping: StatementMapping | undefined, ledger: Payment[]) => Promise<void>) {
+    async function play(steps: Step<typeof step>[], check: (file: Payment[], csv: string, mapping: StatementMapping | undefined, ledger: Payment[]) => Promise<void>) {
       const ledger: Payment[] = [];
       for (const { added, first, last, newestFirst, removed, renamed, shape } of steps) {
         for (const one of added) ledger.push({ ...one, number: ledger.length + 1, stored: false });
@@ -246,10 +403,13 @@ describe('a statement whose ids are small numbers', () => {
           const { items } = (await view()).rows;
           const stored = count(ledger.filter((one) => one.stored));
           const storedHere = count(file.filter((one) => one.stored));
+          // As before, one under a number no transaction has is new when another row takes the transaction it is.
+          const held = new Set((await live()).map((row) => row.nordigenInternalTransactionId));
+          const unknown = count(file.filter((one, index) => one.stored && mapping === undefined && !held.has(`ref:${csv.split('\n')[index + 1]!.split('"')[1]!}`)));
           const [duplicates, fresh] = ['duplicate', 'new'].map((status) => count(file.filter((_, index) => items[index]!.status === status)));
           for (const [group, rows] of count(file)) {
             expect(duplicates!.get(group) ?? 0, `${group} taken as stored in ${csv}`).toBeLessThanOrEqual(stored.get(group) ?? 0);
-            expect(fresh!.get(group) ?? 0, `${group} taken as new in ${csv}`).toBeLessThanOrEqual(rows - (storedHere.get(group) ?? 0));
+            expect(fresh!.get(group) ?? 0, `${group} taken as new in ${csv}`).toBeLessThanOrEqual(rows - (storedHere.get(group) ?? 0) + (unknown.get(group) ?? 0));
           }
           // The person includes the new rows, and only those.
           const wanted = file.flatMap((one, index) => (one.stored ? [] : [items[index]!.id]));

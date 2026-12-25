@@ -160,36 +160,97 @@ describe('a broker file whose ids are small numbers', () => {
     expect(await importFile(numbered(FEB, JAN))).toBe(1);
   });
 
+  it("keeps to the broker's own ids when a trade has changed or its asset has another name", async () => {
+    const [first, second, third] = ['2026-01-05,BUY,ACME,5,100,EUR', '2026-01-06,BUY,ACME,6,101,EUR', '2026-01-07,BUY,BETA,7,40,EUR'] as const;
+    await importFile(from(501, first, second, third));
+    // 501 has changed, 503 has another asset name, and 504 is a new trade equal to 502.
+    const renamed = third.replace('BETA', 'ACME');
+    expect(await importFile(withIds(['2026-01-06,BUY,BETA,9,55,EUR', renamed, second], (index) => [501, 503, 504][index]!))).toBe(2);
+    expect(await quantities()).toEqual([5, 6, 6, 7, 9]);
+  });
+
+  interface Trade { day: number; number: number; price: number; quantity: number; stored: boolean; ticker: string }
+  const DAYS = 8;
+  const trade = fc.record({ day: fc.integer({ max: DAYS, min: 1 }), quantity: fc.integer({ max: 3, min: 1 }), ticker: fc.constantFrom('ACME', 'BETA') });
+  const range = { added: fc.array(trade, { maxLength: 4 }), first: fc.integer({ max: DAYS, min: 1 }), last: fc.integer({ max: DAYS, min: 1 }), newestFirst: fc.boolean() };
+  const lineOf = ({ day, price, quantity, ticker }: Trade) => `2026-01-${String(day).padStart(2, '0')},BUY,${ticker},${quantity},${price},EUR`;
+
+  function exportOf(ledger: Trade[], { added, first, last, newestFirst }: { added: Pick<Trade, 'day' | 'quantity' | 'ticker'>[]; first: number; last: number; newestFirst: boolean }) {
+    for (const one of added) ledger.push({ ...one, number: ledger.length + 1, price: one.ticker === 'ACME' ? 100 : 40, stored: false });
+    const file = ledger.filter(({ day }) => day >= Math.min(first, last) && day <= Math.max(first, last)).sort((a, b) => a.day - b.day || a.number - b.number);
+    return newestFirst ? file.reverse() : file;
+  }
+
+  /**
+   * The rule before small numbers were weak evidence, to measure against: a row is a stored trade
+   * when one with its number has its day, quantity and price, each trade once. The rows it knows.
+   */
+  async function knownByNumber(rows: Trade[], idOf: (row: Trade, index: number) => number) {
+    const stored = await trades();
+    return new Set(rows.filter((row, index) => {
+      const found = stored.findIndex((one) => one.externalTransactionId === String(idOf(row, index)) && one.transactionDate!.getUTCDate() === row.day && one.quantity === row.quantity && one.settlementUnitAmount === row.price);
+      if (found !== -1) stored.splice(found, 1);
+      return found !== -1;
+    }));
+  }
+
+  /**
+   * The cases the file cannot settle, which its numbers starting again would look like too: rows that share
+   * nothing with what is stored under their numbers, two with no row agreeing, or one beside a new row that says what it did.
+   */
+  function looksRestarted(rows: Trade[], storedAs: Map<number, Trade[]>) {
+    const isSame = (a: Trade, b: Trade) => a.day === b.day && a.quantity === b.quantity && a.price === b.price && a.ticker === b.ticker;
+    const isOther = (a: Trade, b: Trade) => a.ticker !== b.ticker && (a.quantity !== b.quantity || a.price !== b.price);
+    const pairs = rows.flatMap((row) => (storedAs.has(row.number) ? [[row, storedAs.get(row.number)!] as const] : []));
+    const isUnlike = (a: Trade, b: Trade) => isOther(a, b) && a.day !== b.day;
+    const isAgain = (row: Trade, one: Trade) => rows.some((other) => other.number !== row.number && isSame(other, one));
+    return (pairs.filter(([row, was]) => was.every((one) => isUnlike(row, one))).length >= 2 && !pairs.some(([row, was]) => was.some((one) => isSame(row, one))))
+      || pairs.some(([row, was]) => was.some((one) => isUnlike(row, one) && isAgain(row, one)))
+      || pairs.filter(([row, was]) => was.some((one) => isOther(row, one) && isAgain(row, one))).length >= 2;
+  }
+
+  /* Exports of whole days with the broker's own ids, which stay when a trade is corrected or its asset renamed. */
+  it("adds what the broker's own ids say, over any sequence of exports", async () => {
+    const changed = fc.array(fc.record({ later: fc.integer({ max: 2, min: 0 }), price: fc.option(fc.integer({ max: 99, min: 50 })), renamed: fc.boolean(), which: fc.nat() }), { maxLength: 3 });
+    await fc.assert(fc.asyncProperty(fc.array(fc.record({ ...range, changed }), { maxLength: 4, minLength: 2 }), async (steps) => {
+      ({ appuser, portfolio, tenant } = await seedOwner());
+      const ledger: Trade[] = [];
+      const storedAs = new Map<number, Trade[]>();
+      for (const step of steps) {
+        for (const { later, price, renamed, which } of ledger.length > 0 ? step.changed : []) {
+          const one = ledger[which % ledger.length]!;
+          Object.assign(one, { day: one.day + later, price: price ?? one.price, ticker: renamed ? { ACME: 'BETA', BETA: 'ACME' }[one.ticker] : one.ticker });
+        }
+        const file = exportOf(ledger, step);
+        if (file.length === 0) continue;
+        if (looksRestarted(file, storedAs)) return;
+        const known = await knownByNumber(file, ({ number }) => number);
+        const csv = withIds(file.map(lineOf), (index) => file[index]!.number);
+        expect(await importFile(csv), `added from ${csv}`).toBe(file.length - known.size);
+        for (const one of file) if (!known.has(one)) storedAs.set(one.number, [...storedAs.get(one.number) ?? [], { ...one }]);
+      }
+    }), { numRuns: 40, seed: 1876 });
+  }, 60_000);
+
   /* Exports of whole days from one account that grows, in any of the ways a file numbers its rows. */
-  it('adds every new trade, and none again whose number is stored, over any sequence of exports', async () => {
-    const DAYS = 8;
-    const trade = fc.record({ day: fc.integer({ max: DAYS, min: 1 }), quantity: fc.integer({ max: 3, min: 1 }), ticker: fc.constantFrom('ACME', 'BETA') });
-    const step = fc.record({
-      added: fc.array(trade, { maxLength: 4 }),
-      first: fc.integer({ max: DAYS, min: 1 }),
-      last: fc.integer({ max: DAYS, min: 1 }),
-      newestFirst: fc.boolean(),
-      shape: fc.constantFrom('restart', 'restart', 'from two', 'gaps', 'own', 'none'),
-    });
+  it('adds every new trade, and none again that its number tells, over any sequence of exports', async () => {
+    const step = fc.record({ ...range, shape: fc.constantFrom('restart', 'restart', 'from two', 'gaps', 'own', 'none') });
     await fc.assert(fc.asyncProperty(fc.array(step, { maxLength: 4, minLength: 2 }), async (steps) => {
       ({ appuser, portfolio, tenant } = await seedOwner());
-      const ledger: { day: number; number: number; quantity: number; stored: boolean; ticker: string }[] = [];
+      const ledger: Trade[] = [];
       // Trades added again so far: each can answer for a later one like it.
       let copies = 0;
-      for (const { added, first, last, newestFirst, shape } of steps) {
-        for (const one of added) ledger.push({ ...one, number: ledger.length + 1, stored: false });
-        const file = ledger.filter(({ day }) => day >= Math.min(first, last) && day <= Math.max(first, last)).sort((a, b) => a.day - b.day || a.number - b.number);
-        if (newestFirst) file.reverse();
+      for (const { shape, ...exported } of steps) {
+        const file = exportOf(ledger, exported);
         if (file.length === 0) continue;
-        const idOf = { 'from two': (index: number) => index + 2, 'gaps': (index: number) => index * 2 + 1, 'none': (index: number) => index + 1, 'own': (index: number) => file[index]!.number, 'restart': (index: number) => index + 1 }[shape];
-        const csv = withIds(file.map(({ day, quantity, ticker }) => `2026-01-0${day},BUY,${ticker},${quantity},${ticker === 'ACME' ? 100 : 40},EUR`), idOf);
-        const held = new Set((await trades()).map((stored) => stored.externalTransactionId));
+        const idOf = { 'from two': (_: Trade, index: number) => index + 2, 'gaps': (_: Trade, index: number) => index * 2 + 1, 'none': (_: Trade, index: number) => index + 1, 'own': ({ number }: Trade) => number, 'restart': (_: Trade, index: number) => index + 1 }[shape];
+        const csv = withIds(file.map(lineOf), (index) => idOf(file[index]!, index));
+        const known = await knownByNumber(file, idOf);
         const fresh = file.filter((one) => !one.stored).length;
-        // Under a number no trade has, it may be another trade like the stored one: as before, it is added.
-        const unknown = file.filter((one, index) => one.stored && shape !== 'none' && !held.has(String(idOf(index)))).length;
+        const untold = file.filter((one) => one.stored && shape !== 'none' && !known.has(one)).length;
         const count = await importFile(csv, { byContent: shape === 'none' });
         expect(count, `added from ${csv}`).toBeGreaterThanOrEqual(fresh - copies);
-        expect(count, `added from ${csv}`).toBeLessThanOrEqual(fresh + unknown);
+        expect(count, `added from ${csv}`).toBeLessThanOrEqual(fresh + untold);
         copies += Math.max(0, count - fresh);
         for (const one of file) one.stored = true;
       }

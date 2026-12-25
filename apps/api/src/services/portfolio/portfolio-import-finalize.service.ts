@@ -438,11 +438,10 @@ async function settleOrderRowIds(em: EntityManager, session: PortfolioImportSess
     order.push({ normalized, raw: row.rawJson, row, sharedId });
   }
   const isReady = ({ row }: { row: PortfolioImportRow }) => row.status === PortfolioImportRowStatus.READY;
-  // Orders with small numbers for ids are settled against one another, so all of them take part.
-  const isNumbered = (order: ImportedTradeRow[]) => isSmallNumber(String(order[0]?.normalized['externalTransactionId']));
+  // Orders whose ids are small numbers are settled against one another, so all of the file takes part.
   const orders = [...byOrder.values()];
-  const numberedReady = orders.some((order) => isNumbered(order) && order.some(isReady));
-  const trades = orders.filter((order) => order.some(isReady) || (numberedReady && isNumbered(order))).flat();
+  const hasNumbers = orders.some((order) => order.some(isReady) && isSmallNumber(String(order[0]?.normalized['externalTransactionId'])));
+  const trades = (hasNumbers ? orders : orders.filter((order) => order.some(isReady))).flat();
   if (trades.length === 0) return;
   // Held until the import commits, so two imports of one order cannot both find it missing.
   await em.getConnection().execute('SELECT pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.PORTFOLIO_TRADES, session.portfolioKey.portfolioKey], 'run', em.getTransactionContext());

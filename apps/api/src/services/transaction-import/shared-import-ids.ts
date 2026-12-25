@@ -46,7 +46,7 @@ export interface SharedIdOutcome {
   matched: null | number;
   /** For a statement's line: the transaction says the same under another number, and none has the line's, which may be a payment like it. */
   otherNumber?: boolean;
-  /** For a statement's line: its file gives again numbers already stored for other transactions. */
+  /** For a statement's line: its file's numbers only count its rows, and started again. */
   renumbered?: boolean;
   status: 'duplicate' | 'new' | 'possible_duplicate';
 }
@@ -67,9 +67,9 @@ const LOOKUP_BATCH = 500;
 
 /**
  * Each row's outcome by its `key`. `rows` are in the file's order; those with no shared id are left
- * out. `recheck`: the commit settles again rows already classified.
+ * out. `recheck`: the commit settles again rows already classified, and `file` gives every row of theirs.
  */
-export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { recheck?: boolean; sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
+export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { file?: () => Promise<SharedIdRow[]>; recheck?: boolean; sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const groups = new Map<string, IdentifiedRow[]>();
   const lines: IdentifiedRow[] = [];
   for (const row of rows) {

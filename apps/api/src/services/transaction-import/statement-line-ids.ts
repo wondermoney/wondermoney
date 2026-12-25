@@ -4,6 +4,7 @@ import { csv, type transactionImport } from '@wondermoney/shared';
 import type { Transaction } from '@entity/Transaction';
 import { findStatementLines, findTransactionsUnderLineIds, type SharedIdHolder } from '@service/transaction/transaction-dedup.service';
 import { roundMoney } from '@utils/money';
+import { areNumbersRestarted } from '@utils/restarted-numbers';
 import { isSmallNumber } from '@utils/small-number';
 
 import { importedText, statedAmounts } from './imported-transaction';
@@ -11,25 +12,28 @@ import type { SharedIdOutcome, SharedIdRow } from './shared-import-ids';
 
 /**
  * Which stored transaction each line of a statement is, when the file gives no id that is surely the
- * bank's: none at all, or a small plain number (`isSmallNumber`). Such a number may be the bank's
- * own, or may count the rows of this one file and start again in the next. So a line is known both by
- * its number and by what it says (day, amount, description), however the transaction was stored:
+ * bank's: none at all, or only small plain numbers (`isSmallNumber`). Such a number may be the bank's
+ * own, or may count the rows of this one file and start again in the next. Which it is, the whole
+ * file decides (`areNumbersRestarted`). In this order, a line is:
  *
- *   1. its number and what it says, or what it says alone under an id made of it: a `duplicate`.
- *   2. when the numbers were given again (`renumbered`: one is stored for a transaction that has
- *      neither the line's amount nor its day and description), or the line has none, what it
- *      says, under whatever small number it was stored: a `duplicate`. Otherwise that is a
- *      `possible_duplicate`: a bank's own numbers also tell two equal payments apart, so an import in
- *      one step takes the line in when no transaction has its number.
- *   3. its number and its amount, or its day and description: the bank or the person may have changed the rest,
- *      or a monthly payment may have the same place in the next file. A `possible_duplicate`.
- *      When the numbers were given again and none agrees, only the same number, day and amount.
+ *   1. the transaction under its number that says the same (day, amount, description), or one that
+ *      does under an id made of it: a `duplicate`.
+ *   2. unless the numbers started again, the one under its number, whatever the bank has changed
+ *      since: a `possible_duplicate`.
+ *   3. one that says the same under another small number: a `duplicate` when the numbers started
+ *      again or the line has none. Otherwise a `possible_duplicate`, which an import in one step
+ *      takes in, as a bank's own numbers tell two equal payments apart.
+ *   4. when the numbers started again, the one under its number with its day and amount: a
+ *      `possible_duplicate`, as the bank may have renamed it.
  *
  * Each transaction answers for one line, so equal lines are counted. A line left takes its number as
  * its id while that is free, else the id made of what it says.
  *
- * The commit settles the lines it writes again (`recheck`), with those that say the same. It keeps
- * what the review matched and whether the numbers were given again, and matches only 1 and 2.
+ * The commit settles the lines it writes again (`recheck`), with those that say the same, as other
+ * imports may have stored transactions since the review. It keeps what the review matched. When a
+ * number or what a line says has been stored since, the whole file (`file`) decides again, and the
+ * numbers started again if either answer says so. Unless they did, a line whose number was free is
+ * the transaction that has it now.
  */
 
 type Line = SharedIdRow & { identity: transactionImport.SharedImportIdentity };
@@ -38,29 +42,21 @@ type Line = SharedIdRow & { identity: transactionImport.SharedImportIdentity };
 const LOOKUP_BATCH = 5000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export async function settleStatementLines(em: Pick<EntityManager, 'find'>, accountKey: number, lines: readonly Line[], { recheck = false } = {}): Promise<Map<number, SharedIdOutcome>> {
+export async function settleStatementLines(em: Pick<EntityManager, 'find'>, accountKey: number, lines: readonly Line[], { file, recheck = false }: { file?: () => Promise<SharedIdRow[]>; recheck?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const outcomes = new Map<number, SharedIdOutcome>();
   if (lines.length === 0) return outcomes;
-  const byId = new Map<string, SharedIdHolder[]>();
-  const taken = new Set<null | string | undefined>();
-  const ids = [...new Set(lines.flatMap(({ identity }) => [identity.ownId, ...(identity.numberId ? [identity.numberId] : [])]))];
-  for (let start = 0; start < ids.length; start += LOOKUP_BATCH) {
-    for (const holder of await findTransactionsUnderLineIds(em, accountKey, ids.slice(start, start + LOOKUP_BATCH))) {
-      append(byId, holder.id, holder);
-      taken.add(holder.transaction.internalTransactionId).add(holder.transaction.nordigenInternalTransactionId);
-    }
-  }
+  const byId = await holdersUnder(em, accountKey, lines.flatMap(({ identity }) => [identity.ownId, ...(identity.numberId ? [identity.numberId] : [])]));
+  const taken = new Set([...byId.values()].flat().flatMap(({ transaction }) => [transaction.internalTransactionId, transaction.nordigenInternalTransactionId]));
 
   const answered = new Set(lines.flatMap(({ importedAs }) => importedAs ?? []));
   const isOpen = ({ transaction }: SharedIdHolder) => !answered.has(transaction.transactionKey);
   const left = new Set(lines.filter(({ importedAs }) => importedAs === undefined));
-  const pair = (line: Line, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate') => {
-    outcomes.set(line.key, { externalId: holder.id, matched: holder.transaction.transactionKey, status });
+  const pair = (line: Line, holder: SharedIdHolder, status: 'duplicate' | 'possible_duplicate', otherNumber?: boolean) => {
+    outcomes.set(line.key, { externalId: holder.id, matched: holder.transaction.transactionKey, otherNumber, status });
     answered.add(holder.transaction.transactionKey);
     left.delete(line);
   };
-  const says = new Map(lines.map((line) => [line, lineText(line.normalized.date, line.normalized.amount, csv.bankRowText(line.normalized.description))]));
-  const saysSame = (line: Line, { transaction }: SharedIdHolder) => transactionTexts(transaction).includes(says.get(line)!);
+  const says = new Map(lines.map((line) => [line, textOfLine(line)]));
   const underNumber = ({ identity }: Line) => (identity.numberId === undefined ? [] : byId.get(identity.numberId) ?? []);
 
   // What the review matched answers for no other line, whichever of the ids it is under.
@@ -70,22 +66,11 @@ export async function settleStatementLines(em: Pick<EntityManager, 'find'>, acco
     if (line?.reviewed && left.has(line) && isOpen(holder)) pair(line, holder, line.reviewed.status);
   }
 
-  let [agree, differ] = [0, 0];
   for (const line of left) {
-    const stored = underNumber(line);
-    if (stored.length === 0) continue;
-    if (stored.some((holder) => saysSame(line, holder))) agree++;
-    else if (!stored.some((holder) => mayBeChanged(line, holder))) differ++;
-  }
-  // Whether the line's number says nothing of which transaction it is.
-  const isCounted = ({ identity }: Line) => identity.numberId === undefined || (recheck ? identity.renumbered === true : differ > 0);
-
-  for (const line of left) {
-    const same = underNumber(line).find((holder) => isOpen(holder) && saysSame(line, holder));
+    const same = underNumber(line).find((holder) => isOpen(holder) && transactionTexts(holder.transaction).includes(says.get(line)!));
     if (same) pair(line, same, 'duplicate');
   }
-  const alike = new Map<string, Line[]>();
-  for (const line of lines) append(alike, line.identity.id, line);
+  const alike = Map.groupBy(lines, ({ identity }) => identity.id);
   for (const line of [...left]) {
     const own = byId.get(line.identity.ownId)?.find(isOpen);
     if (own) pair(line, own, 'duplicate');
@@ -96,33 +81,45 @@ export async function settleStatementLines(em: Pick<EntityManager, 'find'>, acco
     if (own) pair(line, own, 'duplicate');
   }
 
-  const byText = new Map<string, Line[]>();
-  for (const line of left) if (!recheck || isCounted(line)) append(byText, says.get(line)!, line);
-  if (byText.size > 0) {
-    const open = [...byText.values()].flat();
-    const days = open.map(({ normalized }) => Date.parse(normalized.date.slice(0, 10)));
-    const range = { from: new Date(days.reduce((a, b) => Math.min(a, b))), to: new Date(days.reduce((a, b) => Math.max(a, b)) + DAY_MS) };
-    // One that another line has the number, day and amount of comes last, and only for a line whose number says nothing.
-    const claims = new Set([...left].flatMap((line) => underNumber(line).filter((holder) => sameAmount(line, holder) && sameDay(line, holder)).map(({ transaction }) => transaction.transactionKey)));
-    const holders = await findStatementLines(em, accountKey, { ...range, amounts: open.map(({ normalized }) => normalized.amount) });
-    for (const holder of [...holders].sort((a, b) => Number(claims.has(a.transaction.transactionKey)) - Number(claims.has(b.transaction.transactionKey)))) {
-      if (!isOpen(holder) || !isSmallNumber(holder.id.slice(NUMBER_PREFIX.length))) continue;
-      const line = transactionTexts(holder.transaction).flatMap((text) => byText.get(text) ?? []).filter((candidate) => left.has(candidate) && (isCounted(candidate) || !claims.has(holder.transaction.transactionKey)))
-        .sort((a, b) => Number(b.reviewed?.matched === holder.transaction.transactionKey) - Number(a.reviewed?.matched === holder.transaction.transactionKey))[0];
-      if (!line) continue;
-      pair(line, holder, isCounted(line) ? 'duplicate' : 'possible_duplicate');
-      if (!isCounted(line) && underNumber(line).length === 0) outcomes.get(line.key)!.otherNumber = true;
+  const elsewhere = (await linesLike(em, accountKey, [...left])).filter(isOpen);
+  let isRestarted = lines.some(({ identity }) => identity.renumbered === true);
+  if (!isRestarted) {
+    // At the commit, a number the review gave a line was free then.
+    const isStoredSince = (line: Line) => underNumber(line).some(isOpen) && line.normalized.externalId === line.identity.numberId;
+    const texts = new Set(elsewhere.flatMap(({ transaction }) => transactionTexts(transaction)));
+    if (!recheck) isRestarted = startedAgain(lines, [...byId.values()].flat(), elsewhere);
+    else if ([...left].some((line) => isStoredSince(line) || (line.identity.numberId !== undefined && texts.has(says.get(line)!)))) {
+      const all = (await file?.() ?? lines).flatMap((row): Line[] => (row.normalized.sharedIdentity?.basis === 'line' ? [{ ...row, identity: row.normalized.sharedIdentity }] : []));
+      const written = new Set(all.flatMap(({ importedAs }) => importedAs ?? []));
+      const stored = [...await holdersUnder(em, accountKey, all.flatMap(({ identity }) => identity.numberId ?? []))].flatMap(([, holders]) => holders);
+      const isOthers = ({ transaction }: SharedIdHolder) => !written.has(transaction.transactionKey);
+      isRestarted = startedAgain(all, stored.filter(isOthers), (await linesLike(em, accountKey, all)).filter(isOthers));
+    }
+    if (!isRestarted) {
+      for (const line of [...left]) {
+        const own = underNumber(line).find(isOpen);
+        if (own && (!recheck || isStoredSince(line))) pair(line, own, 'possible_duplicate');
+      }
     }
   }
 
-  if (!recheck) {
-    const isLikely = differ > 0 && agree === 0 ? (line: Line, holder: SharedIdHolder) => sameAmount(line, holder) && sameDay(line, holder) : mayBeChanged;
-    // A line of another day or amount gives way to one of the transaction's own, whatever its number.
-    const paid = new Set([...left].map(({ normalized }) => dayAndAmount(normalized.date, normalized.amount)));
-    const isRivalled = (line: Line, holder: SharedIdHolder) => !(sameDay(line, holder) && sameAmount(line, holder)) && statedAmounts(holder.transaction).some((amount) => paid.has(dayAndAmount(holder.transaction.transactionDate?.toISOString() ?? '', amount)));
+  // Whether the line's number says nothing of which transaction it is.
+  const isCounted = ({ identity }: Line) => identity.numberId === undefined || isRestarted;
+  const byText = Map.groupBy([...left].filter((line) => !recheck || isCounted(line)), (line) => says.get(line)!);
+  // Of equal transactions, one that another line has the number, day and amount of comes last.
+  const isPayment = (line: Line, holder: SharedIdHolder) => line.normalized.date.slice(0, 10) === dayOf(holder) && amountsOf(holder).includes(amountOf(line.normalized.amount));
+  const claims = new Set([...left].flatMap((line) => underNumber(line).filter((holder) => isPayment(line, holder)).map(({ transaction }) => transaction.transactionKey)));
+  for (const holder of elsewhere.sort((a, b) => Number(claims.has(a.transaction.transactionKey)) - Number(claims.has(b.transaction.transactionKey)))) {
+    if (!isOpen(holder)) continue;
+    const isReviewed = (line: Line) => Number(line.reviewed?.matched === holder.transaction.transactionKey);
+    const line = transactionTexts(holder.transaction).flatMap((text) => byText.get(text) ?? []).filter((candidate) => left.has(candidate)).sort((a, b) => isReviewed(b) - isReviewed(a))[0];
+    if (line) pair(line, holder, isCounted(line) ? 'duplicate' : 'possible_duplicate', !isCounted(line));
+  }
+
+  if (isRestarted && !recheck) {
     for (const line of [...left]) {
-      const changed = underNumber(line).find((holder) => isOpen(holder) && isLikely(line, holder) && !isRivalled(line, holder));
-      if (changed) pair(line, changed, 'possible_duplicate');
+      const renamed = underNumber(line).find((holder) => isOpen(holder) && isPayment(line, holder));
+      if (renamed) pair(line, renamed, 'possible_duplicate');
     }
   }
 
@@ -134,20 +131,49 @@ export async function settleStatementLines(em: Pick<EntityManager, 'find'>, acco
     taken.add(externalId);
     outcomes.set(line.key, { externalId, matched: outcome?.matched ?? null, otherNumber: outcome?.otherNumber, status: outcome?.status ?? 'new' });
   }
-  if (!recheck) for (const outcome of outcomes.values()) outcome.renumbered = differ > 0;
+  if (!recheck) for (const outcome of outcomes.values()) outcome.renumbered = isRestarted;
   return outcomes;
 }
 
 /** What a line's number is stored behind. */
 const NUMBER_PREFIX = 'ref:';
 
-const dayAndAmount = (date: string, amount: number) => `${date.slice(0, 10)}|${roundMoney(amount, 2)}`;
-const lineText = (date: string, amount: number, text: string) => JSON.stringify([date.slice(0, 10), roundMoney(amount, 2), text.toLowerCase()]);
+const amountOf = (amount: number) => String(roundMoney(amount, 2));
+const amountsOf = ({ transaction }: SharedIdHolder) => statedAmounts(transaction).map(amountOf);
+const dayOf = ({ transaction }: SharedIdHolder) => transaction.transactionDate?.toISOString().slice(0, 10) ?? '';
+const nameOf = (text: string) => csv.bankRowText(text).toLowerCase();
+const lineText = (date: string, amount: number, text: string) => JSON.stringify([date.slice(0, 10), amountOf(amount), nameOf(text)]);
+const textOfLine = ({ normalized }: Line) => lineText(normalized.date, normalized.amount, normalized.description);
 
-function append<Key, Value>(groups: Map<Key, Value[]>, key: Key, value: Value): void {
-  const group = groups.get(key);
-  if (group) group.push(value);
-  else groups.set(key, [value]);
+/** The account's transactions under each of `ids`. */
+async function holdersUnder(em: Pick<EntityManager, 'find'>, accountKey: number, ids: readonly string[]): Promise<Map<string, SharedIdHolder[]>> {
+  const unique = [...new Set(ids)];
+  const holders: SharedIdHolder[] = [];
+  for (let start = 0; start < unique.length; start += LOOKUP_BATCH) holders.push(...await findTransactionsUnderLineIds(em, accountKey, unique.slice(start, start + LOOKUP_BATCH)));
+  return Map.groupBy(holders, ({ id }) => id);
+}
+
+/** The account's transactions under a small number that say what one of `lines` does. */
+async function linesLike(em: Pick<EntityManager, 'find'>, accountKey: number, lines: readonly Line[]): Promise<SharedIdHolder[]> {
+  if (lines.length === 0) return [];
+  const texts = new Set(lines.map(textOfLine));
+  const days = lines.map(({ normalized }) => Date.parse(normalized.date.slice(0, 10)));
+  const holders = await findStatementLines(em, accountKey, {
+    amounts: lines.map(({ normalized }) => normalized.amount),
+    from: new Date(days.reduce((a, b) => Math.min(a, b))),
+    to: new Date(days.reduce((a, b) => Math.max(a, b)) + DAY_MS),
+  });
+  return holders.filter(({ id, transaction }) => isSmallNumber(id.slice(NUMBER_PREFIX.length)) && transactionTexts(transaction).some((text) => texts.has(text)));
+}
+
+/** Whether the file's numbers started again, by the transactions under them and those that say the same under others. */
+function startedAgain(lines: readonly Line[], underNumbers: readonly SharedIdHolder[], elsewhere: readonly SharedIdHolder[]): boolean {
+  const stored = new Map([...underNumbers, ...elsewhere].filter(({ id }) => id.startsWith(NUMBER_PREFIX)).map((holder) => [holder.transaction.transactionKey, holder]));
+  return areNumbersRestarted(
+    lines.flatMap(({ identity, normalized }) => (identity.numberId === undefined ? [] : [{ amounts: [amountOf(normalized.amount)], day: normalized.date.slice(0, 10), name: nameOf(normalized.description), number: identity.numberId }])),
+    [...stored.values()].map((holder) => ({ amounts: amountsOf(holder), day: dayOf(holder), name: importedText(holder.transaction)?.toLowerCase(), number: holder.id })),
+    (line, holder) => line.name === holder.name,
+  );
 }
 
 /** What the file a transaction came from said, in each currency it may have said it. */
@@ -156,11 +182,3 @@ function transactionTexts(transaction: Transaction): string[] {
   const day = transaction.transactionDate?.toISOString();
   return text === null || day === undefined ? [] : statedAmounts(transaction).map((amount) => lineText(day, amount, text));
 }
-
-/** Whether the transaction under a line's number can be that line, changed since: the same amount, or the same day and description. */
-function mayBeChanged(line: Line, holder: SharedIdHolder): boolean {
-  return sameAmount(line, holder) || (sameDay(line, holder) && importedText(holder.transaction)?.toLowerCase() === csv.bankRowText(line.normalized.description).toLowerCase());
-}
-
-const sameAmount = ({ normalized }: Line, { transaction }: SharedIdHolder) => statedAmounts(transaction).some((amount) => roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
-const sameDay = ({ normalized }: Line, { transaction }: SharedIdHolder) => transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);

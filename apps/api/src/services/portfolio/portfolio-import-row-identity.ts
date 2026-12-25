@@ -13,10 +13,10 @@
  * order are first matched to the trades stored for it, each to the row it came from
  * (`matchStoredTrades`); only a row left over is a new trade.
  *
- * An order id that is a small plain number (`isSmallNumber`) may only count this file's rows and
+ * Order ids that are all small plain numbers (`isSmallNumber`) may only count this file's rows and
  * start again in the next, so it is weak evidence. A row it does not match is also looked up by what
- * the row says: under the id a row without an order id gets, and, when the numbers were given again
- * (one is stored for a trade of another day, side or asset, or the row's own is stored for others), among the trades stored under any
+ * the row says: under the id a row without an order id gets, and, when the file's numbers started
+ * again (`areNumbersRestarted`), among the trades stored under any
  * such number. A row without an order id is looked up among those too. The import runs this for the preview
  * and again when it writes, in case another import wrote in between.
  */
@@ -27,6 +27,7 @@ import type { EntityManager } from '@mikro-orm/core';
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from '@app/constants/savings-certificate';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
+import { areNumbersRestarted } from '@utils/restarted-numbers';
 import { isSmallNumber } from '@utils/small-number';
 
 import { certificateImportAmounts } from './certificate-import-amounts';
@@ -108,15 +109,21 @@ export async function identifyImportRows(em: EntityManager, rows: ImportedTradeR
   for (const { id, index } of plainIds) identities[index] = { internalTransactionId: id, repeatsEarlierRow: false, stored: storedPlainIds.has(id) };
 
   const storedByOrder = await findStoredOrderTrades(em, orders, context);
-  const isNumbered = ([row]: OrderRow[]) => row !== undefined && isSmallNumber(orderIdOf(row.normalized));
-  const renumbered = [...orders].some(([sharedId, order]) => isNumbered(order) && isAnotherOrder(order, storedByOrder.get(sharedId) ?? []));
-  const matchesByOrder = new Map([...orders].map(([sharedId, order]) => [sharedId, matchStoredTrades(order, storedByOrder.get(sharedId) ?? [], { sameAssetOnly: renumbered && isNumbered(order) })]));
-  // Whether an order's number says nothing of which trades it has: numbers were given again, or its own is stored for none of its rows.
-  const isCounted = (sharedId: string) => renumbered || (storedByOrder.has(sharedId) && matchesByOrder.get(sharedId)!.size === 0);
+  const isCount = [...orders.values()].every(([row]) => row !== undefined && isSmallNumber(orderIdOf(row.normalized)));
+  const numberedOrders = isCount ? [...orders] : [];
+  const underNumbers = plainIds.length > 0 || numberedOrders.length > 0 ? await findTradesUnderNumbers(em, context) : [];
+  const isRestarted = areNumbersRestarted(
+    numberedOrders.flatMap(([, order]) => order.map((row) => ({ ...numberedFacts(row.facts, orderIdOf(row.normalized)), row }))),
+    underNumbers.map((stored) => ({ ...numberedFacts(stored.facts, stored.trade.externalTransactionId ?? ''), stored })),
+    ({ row }, { stored }) => row.facts.side === stored.facts.side && sameAsset(stored, row),
+  );
+  const matchesByOrder = new Map([...orders].map(([sharedId, order]) => [sharedId, matchStoredTrades(order, storedByOrder.get(sharedId) ?? [], { sameAssetOnly: isRestarted })]));
   await matchByContent(em, context, {
     identities,
-    numbered: [...orders].flatMap(([sharedId, order]) => (isNumbered(order) ? order.map((row) => ({ isCounted: isCounted(sharedId), matches: matchesByOrder.get(sharedId)!, row })) : [])),
+    isRestarted,
+    numbered: numberedOrders.flatMap(([sharedId, order]) => order.map((row) => ({ matches: matchesByOrder.get(sharedId)!, row }))),
     plain: plainIds.flatMap(({ id, index }): OrderRow[] => (storedPlainIds.has(id) ? [] : [{ facts: factsOfRow(rows[index]!.normalized), index, normalized: rows[index]!.normalized, repeatId: id }])),
+    underNumbers,
   });
   for (const [sharedId, order] of orders) {
     const storedTrades = storedByOrder.get(sharedId) ?? [];
@@ -226,10 +233,12 @@ async function findStoredOrderTrades(em: EntityManager, orders: Map<string, Orde
  * Matches by what they say the rows no order id settles: `numbered` ones not matched under their
  * number, into their order's matches, and `plain` ones without an order id, into their identities.
  */
-async function matchByContent(em: EntityManager, context: ImportIdentityContext, { identities, numbered, plain }: {
+async function matchByContent(em: EntityManager, context: ImportIdentityContext, { identities, isRestarted, numbered, plain, underNumbers }: {
   identities: ImportRowIdentity[];
-  numbered: { isCounted: boolean; matches: Map<OrderRow, FinancialTransaction>; row: OrderRow }[];
+  isRestarted: boolean;
+  numbered: { matches: Map<OrderRow, FinancialTransaction>; row: OrderRow }[];
   plain: OrderRow[];
+  underNumbers: StoredTrade[];
 }): Promise<void> {
   const claimed = new Set(numbered.flatMap(({ matches, row }) => matches.get(row)?.transactionKey ?? []));
   const matchesOf = new Map(numbered.map(({ matches, row }) => [row, matches]));
@@ -248,10 +257,9 @@ async function matchByContent(em: EntityManager, context: ImportIdentityContext,
       if (trade) matchesOf.get(row)!.set(row, trade);
     }
   }
-  const open = [...numbered.flatMap(({ isCounted, matches, row }) => (isCounted && !matches.has(row) ? [row] : [])), ...plain];
+  const open = [...numbered.flatMap(({ matches, row }) => (isRestarted && !matches.has(row) ? [row] : [])), ...plain];
   if (open.length === 0) return;
-  const underNumbers = (await findTradesUnderNumbers(em, context)).filter(({ trade }) => !claimed.has(trade.transactionKey));
-  for (const [row, trade] of matchStoredTrades(open, underNumbers, { sameAssetOnly: true })) {
+  for (const [row, trade] of matchStoredTrades(open, underNumbers.filter(({ trade }) => !claimed.has(trade.transactionKey)), { sameAssetOnly: true })) {
     const matches = matchesOf.get(row);
     if (matches) matches.set(row, trade);
     else identities[row.index] = { internalTransactionId: trade.internalTransactionId, repeatsEarlierRow: false, stored: true };
@@ -275,10 +283,9 @@ function contentIdOf(normalized: Record<string, unknown>, context: ImportIdentit
   });
 }
 
-/** Whether a trade stored under an order's number is of another day, side or asset than all its rows. */
-function isAnotherOrder(order: OrderRow[], storedTrades: StoredTrade[]): boolean {
-  return storedTrades.some((stored) => !order.some((row) => dayOf(stored.facts.date) === dayOf(row.facts.date) && stored.facts.side === row.facts.side
-    && (sameAsset(stored, row) || factsKey(stored.facts, '') === factsKey(row.facts, ''))));
+/** A trade's facts for `areNumbersRestarted`; its name is its side and asset. */
+function numberedFacts({ date, price, quantity }: TradeFacts, number: string) {
+  return { amounts: [`${quantity.toFixed(8)}@${price.toFixed(8)}`], day: dayOf(date), number };
 }
 
 /**
