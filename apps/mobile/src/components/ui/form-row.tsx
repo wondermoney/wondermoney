@@ -1,9 +1,10 @@
 import { Children, isValidElement, useRef, useState } from 'react'
-import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { Toggle } from './toggle'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -248,17 +249,14 @@ export function FormSwitchRow({ label, hint, value, onValueChange, disabled = fa
         <Text variant="body">{label}</Text>
         {hint ? <Text tone="muted" variant="meta">{hint}</Text> : null}
       </View>
-      <Switch
+      <Toggle
         accessibilityHint={accessibilityHint}
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: value, disabled }}
         disabled={disabled}
         onBlur={() => setFocused(false)}
         onFocus={() => setFocused(true)}
         onValueChange={onValueChange}
         testID={testID}
-        trackColor={{ false: palette.muted, true: palette.primary }}
         value={value}
       />
     </Pressable>

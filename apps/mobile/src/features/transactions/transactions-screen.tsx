@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import type { ListRenderItemInfo } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
@@ -24,6 +24,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Divider } from '@/components/ui/section'
 import { OptionSheet, Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { Toggle } from '@/components/ui/toggle'
 import { FirstTransactionsActions } from '@/features/accounts/first-transactions-actions'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
 import { displayCategoryName } from '@/features/categories/categories-view-model'
@@ -290,6 +291,8 @@ function TransactionsContent({
   const [unlinkError, setUnlinkError] = useState<Readonly<{ transactionId: number; message: string }> | null>(null)
   const [reviewingId, setReviewingId] = useState<number | null>(null)
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null)
+  /** Why the last change to one row was refused. Shown on that row: the top of the list may be far away. */
+  const [rowRefusal, setRowRefusal] = useState<Readonly<{ transactionId: number; result: ReviewResult }> | null>(null)
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null)
   const [amountDraft, setAmountDraft] = useState('')
   const [descriptionDraft, setDescriptionDraft] = useState('')
@@ -387,20 +390,22 @@ function TransactionsContent({
   const markReviewed = useCallback((id: number) => {
     void (async () => {
       setReviewingId(id)
-      setReviewResult(null)
+      setRowRefusal(null)
       const result = await onMarkReviewed(id)
-      setReviewResult(result)
+      setRowRefusal(result === 'success' ? null : { transactionId: id, result })
       setReviewingId(null)
     })()
   }, [onMarkReviewed])
   const startEditAmount = useCallback((item: TransactionViewModel) => {
     setExpandedId(item.id)
+    setRowRefusal(null)
     setEditingAmountId(item.id)
     setAmountDraft(item.settlementAmount !== null && item.chargedCurrency === null ? formatNumberInput(item.settlementAmount, locale) : '')
     setDescriptionDraft(item.description ?? '')
     setDateDraft(item.dateEditable ? localCalendarDay(item.date) : null)
   }, [locale])
   const cancelEditAmount = useCallback(() => {
+    setRowRefusal(null)
     setEditingAmountId(null)
     setAmountDraft('')
     setDescriptionDraft('')
@@ -427,13 +432,13 @@ function TransactionsContent({
     }
     void (async () => {
       setAmountSubmitting(true)
-      setReviewResult(null)
+      setRowRefusal(null)
       const result = amountCurrency
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate, amountCurrency)
         : changedDate
         ? await onEditAmount(item.id, changedAmount, changedDescription, changedDate)
         : await onEditAmount(item.id, changedAmount, changedDescription)
-      setReviewResult(result)
+      setRowRefusal(result === 'success' ? null : { transactionId: item.id, result })
       setAmountSubmitting(false)
       if (result === 'success') {
         setEditingAmountId(null)
@@ -638,10 +643,10 @@ function TransactionsContent({
   const runTransferEdit = async (draft: TransferEditDraft) => {
     if (!onSetTransfer) return
     setTransferPending(true)
-    setReviewResult(null)
+    setRowRefusal(null)
     try {
       const result = await onSetTransfer(draft)
-      setReviewResult(result)
+      setRowRefusal(result === 'success' ? null : { transactionId: draft.transactionId, result })
       if (result === 'success') setDestinationId(null)
     } finally {
       setTransferPending(false)
@@ -675,10 +680,10 @@ function TransactionsContent({
     const transactionId = spentByRow.id
     void (async () => {
       setSpentByPending(true)
-      setReviewResult(null)
+      setRowRefusal(null)
       try {
         const result = await onSetSpentBy(transactionId, parseSpentByToken(token))
-        setReviewResult(result)
+        setRowRefusal(result === 'success' ? null : { transactionId, result })
         if (result === 'success') setSpentById(null)
       } finally {
         setSpentByPending(false)
@@ -801,6 +806,7 @@ function TransactionsContent({
       onUnlinkReimbursement={onUnlinkReimbursement ? confirmUnlink : undefined}
       onOpenLinked={openLinked}
       unlinkPending={unlinkingKey !== null}
+      refusal={rowRefusal?.transactionId === item.id ? t(`transactions.reviewResult.${rowRefusal.result}`) : null}
       unlinkError={unlinkError?.transactionId === item.id ? unlinkError.message : null}
       members={members}
       onSpentBy={canSetSpentBy ? openSpentBy : undefined}
@@ -1020,8 +1026,8 @@ function TransactionsContent({
           </View>
         ) : null}
         <View>
-          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} palette={palette} onChange={(value) => onFiltersChange(withNeedsReview(filters, value))} />
-          <ToggleRow disabled={scopeLocked} label={t('transactions.showHidden')} value={filters.includeHidden === true} palette={palette} onChange={(value) => onFiltersChange({ ...filters, includeHidden: value })} />
+          <ToggleRow disabled={scopeLocked} label={t('transactions.needsReview')} value={filters.needsReview === true} onChange={(value) => onFiltersChange(withNeedsReview(filters, value))} />
+          <ToggleRow disabled={scopeLocked} label={t('transactions.showHidden')} value={filters.includeHidden === true} onChange={(value) => onFiltersChange({ ...filters, includeHidden: value })} />
         </View>
         {tags.status === 'loaded' && (tags.tags.length > 0 || tagFilter.length > 0) ? (
           <>
@@ -1359,6 +1365,8 @@ type TransactionRowProps = Readonly<{
   onUnlinkReimbursement?: (item: TransactionViewModel, link: ReimbursementLinkDto) => void
   onOpenLinked: (linked: LinkedTransactionDto) => void
   unlinkPending: boolean
+  /** Why the last change to this row was refused. */
+  refusal: string | null
   /** Why the last unlink on this row failed. */
   unlinkError: string | null
   /** The household; with more than one member the row says whose it is. */
@@ -1408,6 +1416,7 @@ const TransactionRow = memo(function TransactionRow({
   onUnlinkReimbursement,
   onOpenLinked,
   unlinkPending,
+  refusal,
   unlinkError,
   members,
   onSpentBy,
@@ -1658,6 +1667,7 @@ const TransactionRow = memo(function TransactionRow({
                 placeholder={t('transactions.descriptionPlaceholder')}
                 value={editing.descriptionDraft}
               />
+              {refusal ? <FormNotice tone="destructive">{refusal}</FormNotice> : null}
               <View style={styles.inlineActions}>
                 <UiButton disabled={editing.amountSubmitting} label={t('transactions.cancel')} onPress={editing.onCancel} variant="secondary" />
                 <UiButton disabled={editing.amountSubmitting || (!editing.amountReadable && ((item.settlementAmount !== null && item.chargedCurrency === null) || editing.amountDraft.trim() !== '')) || (item.dateEditable && !editing.dateDraft)} label={editing.amountSubmitting ? t('transactions.updating') : t(item.dateEditable || editing.descriptionDraft.trim() !== (item.description ?? '').trim() ? 'transactions.saveChanges' : 'transactions.saveAmount')} onPress={() => editing.onSave(item)} />
@@ -1702,6 +1712,7 @@ const TransactionRow = memo(function TransactionRow({
           )}
         </View>
       ) : null}
+      {refusal && !editing ? <View style={styles.refusal}><FormNotice tone="destructive">{refusal}</FormNotice></View> : null}
     </View>
   )
 })
@@ -1744,11 +1755,11 @@ function Detail({ label, value, data = false }: { label: string; value: string; 
 }
 
 /** A server filter that is on or off, as one row in the filters sheet. */
-function ToggleRow({ label, value, onChange, palette, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; palette: Palette; disabled?: boolean }) {
+function ToggleRow({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return (
     <View style={[styles.toggleRow, disabled && styles.dimmed]}>
       <Text style={styles.flex} variant="body">{label}</Text>
-      <Switch accessibilityLabel={label} accessibilityRole="switch" accessibilityState={{ checked: value, disabled }} disabled={disabled} onValueChange={onChange} trackColor={{ false: palette.muted, true: palette.primary }} value={value} />
+      <Toggle accessibilityLabel={label} disabled={disabled} onValueChange={onChange} value={value} />
     </View>
   )
 }
@@ -1800,6 +1811,7 @@ const styles = StyleSheet.create({
   splitLine: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: themeTokens.spacing[3] },
   linkTarget: { flex: 1, minHeight: themeTokens.touchTarget.minimum - themeTokens.spacing[4], flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   underlined: { textDecorationLine: 'underline' },
+  refusal: { paddingVertical: themeTokens.spacing[3] },
   amountEdit: { width: '100%', gap: themeTokens.spacing[3] },
   inlineActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   empty: { width: '100%', alignItems: 'flex-start', paddingVertical: themeTokens.spacing[6], gap: themeTokens.spacing[2] },

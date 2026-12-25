@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -59,7 +59,7 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
         variant="outline"
       />
       <Modal animationType="slide" onRequestClose={() => setOpen(false)} presentationStyle="pageSheet" visible={open}>
-        <SafeAreaView style={[styles.sheet, { backgroundColor: palette.background }]}>
+        <FullScreenSafeAreaView style={[styles.sheet, { backgroundColor: palette.background }]}>
           <View style={[styles.sheetHead, { borderBottomColor: palette.border }]}>
             <Text accessibilityRole="header" variant="section">{title}</Text>
             <ReportIconButton icon="x" label={t('reports.filters.close')} onPress={() => setOpen(false)} />
@@ -79,7 +79,7 @@ export function ReportFilterPanel({ filterState, filterOptions, statusToggles = 
               </View>
             ) : null}
           </FormScrollView>
-        </SafeAreaView>
+        </FullScreenSafeAreaView>
       </Modal>
     </>
   )

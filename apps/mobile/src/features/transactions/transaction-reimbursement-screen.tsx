@@ -10,7 +10,7 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatTransactionMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
@@ -145,7 +145,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
 
   return (
     <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
-      <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
           closeLabel={t('transactions.reimbursement.close')}
@@ -279,7 +279,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
         </FormScrollView>
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </Modal>
   )
 }

@@ -10,7 +10,7 @@ import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatShortDate } from '@/features/transactions/transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from '@/features/transactions/transactions-split-view-model'
@@ -123,7 +123,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
 
   return (
     <Modal animationType="slide" onRequestClose={() => { if (!record.isPending) onClose() }} presentationStyle="fullScreen" visible>
-      <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={record.isPending}
           closeLabel={t('expenseGroups.settlement.close')}
@@ -258,7 +258,7 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
         </FormScrollView>
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </Modal>
   )
 }

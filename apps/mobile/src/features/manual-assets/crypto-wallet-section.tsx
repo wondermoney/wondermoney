@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { Toggle } from '@/components/ui/toggle'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -193,14 +194,11 @@ function TokenRow({ token, locale, disabled, first, onToggle }: { token: CryptoW
         </View>
         {token.name ? <Text tone="muted" variant="meta">{token.name}</Text> : null}
       </View>
-      <Switch
+      <Toggle
         accessibilityLabel={t('cryptoWallet.detail.countToken', { symbol: token.symbol })}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: token.tracked, disabled }}
         disabled={disabled}
         onValueChange={onToggle}
         testID={`wallet-token-${token.cryptoWalletTokenKey}`}
-        trackColor={{ false: palette.muted, true: palette.primary }}
         value={token.tracked}
       />
     </View>

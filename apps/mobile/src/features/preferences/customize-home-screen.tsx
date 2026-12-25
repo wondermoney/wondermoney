@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
+import { Toggle } from '@/components/ui/toggle'
 import { SettingsNotice } from '@/features/more/settings-ui'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -114,7 +115,7 @@ export function CustomizeHomeScreen({
                         onPress={() => onMove(entry.id, 'down')}
                         testID={`customize-down-${entry.id}`}
                       />
-                      <Switch
+                      <Toggle
                         accessibilityLabel={name}
                         disabled={pinned || isSaving}
                         hitSlop={{ top: 10, bottom: 10 }}

@@ -85,6 +85,8 @@ width (wrapping past two thirds of the row) and the value or input beside it shr
   `accessibilityLabel ?? label`, `checked`/`disabled` state, `testID`); a tap anywhere on the row
   toggles it, and the row draws the focus ring while the switch has focus. Tests drive it with
   `fireEvent(getByRole('switch', { name }), 'valueChange', next)` or a press on the label.
+- The switch itself is `Toggle` (`toggle.tsx`), the only file that imports React Native's `Switch`:
+  it sets the thumb Android would draw green and an off track that shows on every surface.
 - `DateField appearance="row"` is the date as a row; `formatValue` shows "Today".
 ```tsx
 <FormGroup>
@@ -235,7 +237,8 @@ What a screen should do: wrap itself in `SafeAreaView` from `@/components/ui/scr
 `padding: themeTokens.layout.screenPadding` (16). While the top bar shows, that SafeAreaView drops
 its top edge (`UnderTopBarProvider` in `(app)/_layout.tsx`), so the title sits 16pt under the
 shell, as web's does; a native SafeAreaView there added the whole top inset again (a 60pt gap). On
-a flow route the bar is hidden and the same SafeAreaView pads the notch. Don't render your own
+a flow route the bar is hidden and the same SafeAreaView pads the notch. Inside a `Modal` that covers
+the screen (or a page sheet) use `FullScreenSafeAreaView`: the modal covers the bar too. Don't render your own
 logo, avatar or section switcher, and don't add top padding of your own.
 
 ### Type scale (`variant` on `<Text>`, `textStyles.*`, `size` on `<Amount>`)
