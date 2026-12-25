@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 
 import { Amount } from '@/components/ui/amount'
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { FormScrollView, type FormScrollViewRef } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
 import { ListRow } from '@/components/ui/list-row'
@@ -71,7 +72,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const scroll = useRef<ScrollViewInstance>(null)
+  const scroll = useRef<FormScrollViewRef>(null)
   const workflowY = useRef(0)
   const [reopenFailure, setReopenFailure] = useState<LoanWriteFailure | null>(null)
   if (state.status === 'access-transition') return null
@@ -101,7 +102,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
   }
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void refresh()} tintColor={palette.primary} />}>
+      <FormScrollView ref={scroll} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void refresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <View style={styles.header}>
             <Header
@@ -196,7 +197,7 @@ export function LoanDetailScreen({ state, onBack, onEdit = () => {}, onRefresh, 
             </View>
           </Section>
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -283,7 +284,6 @@ function RepaymentRow({ repayment, currency, locale, separated }: { repayment: L
         <Allocation label={t('loanDetail.interest')} value={money(repayment.interest)} />
         <Allocation label={t('loanDetail.fee')} value={money(repayment.fee)} />
       </View>
-      {repayment.transaction.settlementAmount !== null ? <Text tone="muted" variant="label">{t('loanDetail.transactionAmountNoCurrency', { value: formatMoney(repayment.transaction.settlementAmount, { locale, currency: null, minimumFractionDigits: 0, maximumFractionDigits: 2 }) })}</Text> : null}
       {transactionDate ? <Text tone="muted" variant="label">{t('loanDetail.transactionDate', { date: transactionDate })}</Text> : null}
     </ListRow>
   )

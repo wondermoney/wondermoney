@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 
+import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { Text } from '@/components/ui/text'
 import { amountExpressionResult, formatNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
@@ -106,7 +107,7 @@ export function AmountEntry({
           accessibilityState={{ disabled: !editable }}
           autoFocus={autoFocus}
           editable={editable}
-          keyboardType={allowExpressions ? 'numbers-and-punctuation' : 'decimal-pad'}
+          {...(allowExpressions ? expressionKeyboard : DECIMAL_KEYBOARD)}
           maxLength={allowExpressions ? 64 : 16}
           onBlur={() => {
             setFocused(false)
@@ -168,6 +169,7 @@ function currencySymbol(currency: string, locale: string): { text: string; befor
   }
 }
 
+const DECIMAL_KEYBOARD = { keyboardType: 'decimal-pad' } as const
 const ENTRY_SIZE = 56
 const ENTRY_LINE = 64
 

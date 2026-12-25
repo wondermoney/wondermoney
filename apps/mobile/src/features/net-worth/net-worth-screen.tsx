@@ -21,6 +21,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 import { formatCurrencyList } from '@/components/ui/unconverted-amounts-note'
+import { useLargeText } from '@/components/ui/use-large-text'
 import { useMoneyLabel } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
@@ -280,6 +281,7 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
   const { hidden } = usePrivacyMode()
   const { t } = useTranslation()
   const palette = usePalette()
+  const largeText = useLargeText()
   const title = t('home.netWorth.title')
   const [range, setRange] = useState<ChartRange>('1y')
   const freshness = formatRelativeTime(sections.freshness, t)
@@ -397,12 +399,12 @@ function NetWorthHero({ state, sections, today, locale, onRefresh, onLogout, onV
         {data.unconvertedCurrencies && data.unconvertedCurrencies.length > 0 ? (
           <Text tone="muted" variant="meta" testID="net-worth-unconverted-currencies">{t('netWorth.unconvertedCurrencies', { currencies: formatCurrencyList(data.unconvertedCurrencies, locale) })}</Text>
         ) : null}
-        <View style={styles.ownOwe}>
-          <View accessible accessibilityLabel={`${t('home.sheet.own')}, ${moneyLabel(sheet.ownTotal, { locale, currency: data.primaryCurrency })}`} style={styles.ownOweItem}>
+        <View style={[styles.ownOwe, largeText && styles.ownOweStacked]}>
+          <View accessible accessibilityLabel={`${t('home.sheet.own')}, ${moneyLabel(sheet.ownTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.own')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.ownTotal} />
           </View>
-          <View accessible accessibilityLabel={`${t('home.sheet.owe')}, ${moneyLabel(sheet.oweTotal, { locale, currency: data.primaryCurrency })}`} style={styles.ownOweItem}>
+          <View accessible accessibilityLabel={`${t('home.sheet.owe')}, ${moneyLabel(sheet.oweTotal, { locale, currency: data.primaryCurrency })}`} style={largeText ? styles.ownOweLine : styles.ownOweItem}>
             <Text tone="muted" variant="meta">{t('home.sheet.owe')}</Text>
             <Amount currency={data.primaryCurrency} locale={locale} size="amountLarge" value={sheet.oweTotal} />
           </View>
@@ -484,6 +486,8 @@ const styles = StyleSheet.create({
   figureBlock: { gap: themeTokens.spacing[2], marginBottom: themeTokens.spacing[4] },
   // You own / You owe as two equal columns.
   ownOwe: { flexDirection: 'row', gap: themeTokens.spacing[4], marginTop: themeTokens.spacing[4] },
+  ownOweStacked: { flexDirection: 'column' },
+  ownOweLine: { gap: themeTokens.spacing[1] },
   ownOweItem: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
   historyError: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[2] },
   trendLink: { alignItems: 'flex-start' },

@@ -2,7 +2,7 @@ import { currencyFractionDigits } from '@wondermoney/shared/budget-recurrence'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, type TextStyle } from 'react-native'
 
-import { Text } from '@/components/ui/text'
+import { FIGURE_FIT, Text } from '@/components/ui/text'
 import { maskMoney } from '@/lib/formatters/money-display'
 import { usePrivacyMode } from '@/lib/privacy/privacy-mode'
 import { themeTokens } from '@/theme/tokens'
@@ -45,11 +45,6 @@ export type AmountProps = {
    */
   split?: boolean
   /**
-   * Keeps the figure on one line, shrinking the font (to 60% at most) when its
-   * column is too narrow. For a figure in a fixed-width cell (`StatCell`).
-   */
-  fit?: boolean
-  /**
    * Overrides the accessible reading. Defaults to the full formatted string.
    * Ignored while privacy mode is on: the reading is then "Hidden amount".
    */
@@ -68,6 +63,10 @@ export type AmountProps = {
  * Position is not hardcoded — the symbol prefixes in `en` and suffixes in
  * `pt`/`es`, and this reads whichever the locale produced rather than assuming.
  *
+ * A figure stays on one line: where its column is too narrow (a large system
+ * font size), the font shrinks to fit (`FIGURE_FIT`) instead of the number
+ * breaking in the middle.
+ *
  * In privacy mode the figure is replaced by a fixed mask (`€•••••`): the value
  * is neither rendered nor in the accessibility label, and a delta loses its
  * colour, since the colour alone would say which way it moved.
@@ -83,14 +82,12 @@ export function Amount({
   tone: ownTone,
   align,
   split = false,
-  fit = false,
   accessibilityLabel,
   testID,
 }: AmountProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const { hidden } = usePrivacyMode()
-  const fitting = fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: FIT_MIN_SCALE, style: styles.fit } : null
 
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return (
@@ -110,7 +107,7 @@ export function Amount({
     const mask = maskMoney(locale, currency)
     return (
       <View style={[styles.row, align === 'right' ? styles.right : null]} testID={testID}>
-        <Text variant={size} tone="default" accessibilityLabel={t('privacy.hiddenAmount')} {...fitting}>
+        <Text variant={size} tone="default" accessibilityLabel={t('privacy.hiddenAmount')} {...FIGURE_FIT} style={styles.fit}>
           {mask.split(/(•+)/).filter(Boolean).map((run, index) =>
             run.startsWith('•') ? run : (
               <Text key={index} variant={size} style={{ color: palette.mutedForeground }}>
@@ -143,7 +140,8 @@ export function Amount({
         variant={size}
         tone={tone}
         accessibilityLabel={accessibilityLabel ?? plain}
-        {...fitting}
+        {...FIGURE_FIT}
+        style={styles.fit}
       >
         {rendered.map((part, index) =>
           part.kind === 'currency' ? (
@@ -162,9 +160,6 @@ export function Amount({
     </View>
   )
 }
-
-/** How far `fit` may shrink a figure before it would rather be clipped. */
-const FIT_MIN_SCALE = 0.6
 
 type Part = { kind: 'currency' | 'value'; value: string }
 type RenderedPart = { kind: 'currency' | 'value' | 'fraction'; value: string }

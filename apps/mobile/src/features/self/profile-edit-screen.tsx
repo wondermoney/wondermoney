@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { FormNotice } from '@/features/transactions/form-field'
@@ -67,7 +68,7 @@ export function ProfileEditScreen({
         saving={pending}
         title={t('profileEdit.title')}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <Text tone="muted" variant="meta">{t('profileEdit.helper')}</Text>
           <FormGroup>
@@ -97,7 +98,7 @@ export function ProfileEditScreen({
           </FormGroup>
           {failure ? <FormNotice tone="destructive">{t(`profileEdit.errors.${failure}`)}</FormNotice> : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

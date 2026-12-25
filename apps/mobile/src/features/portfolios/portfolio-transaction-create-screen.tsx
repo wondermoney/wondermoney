@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { DateField, parseIsoDate } from '@/components/ui/date-field'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormRowNote, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -170,7 +171,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
         saving={pending}
         title={t('portfolioTransactionCreate.title')}
       />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {isRedemption ? null : (
             <AmountEntry
@@ -225,7 +226,7 @@ export function PortfolioTransactionCreateScreen({ portfolioId, heldCertificates
           </FormGroup>
           {outcome ? <Notice message={t(`portfolioTransactionCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

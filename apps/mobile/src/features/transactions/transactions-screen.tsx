@@ -12,7 +12,9 @@ import { paddedPageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
 import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
+import { expressionKeyboard } from '@/components/ui/expression-keyboard'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
+import { renderFormScrollView } from '@/components/ui/form-scroll-view'
 import { describeFxState, FxStatusLabel } from '@/components/ui/fx-status-label'
 import { Icon } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -1138,6 +1140,8 @@ function TransactionsContent({
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <FlatList
         ref={listRef}
+        // The row being edited holds text fields: they stay above the keyboard, as on a form.
+        renderScrollComponent={renderFormScrollView}
         data={visible}
         // Rows have no fixed height: a jump to a row not yet measured lands near it, then on it.
         onScrollToIndexFailed={({ index, averageItemLength }) => {
@@ -1186,7 +1190,7 @@ function TransactionsContent({
             <UiButton disabled={scopeLocked} label={t('common.done')} onPress={() => { clearSelection(); setSelecting(false) }} size="sm" variant="ghost" />
           </View>
           {pickerOpen ? (
-            <ScrollView accessibilityRole="menu" accessibilityLabel={t('transactions.categoryPicker')} style={styles.picker}>
+            <ScrollView accessibilityRole="menu" accessibilityLabel={t('transactions.categoryPicker')} keyboardShouldPersistTaps="handled" style={styles.picker}>
               <Text accessibilityRole="header" variant="metaStrong">{t('transactions.assignCategory')}</Text>
               {categories.status === 'loading' ? <Text accessibilityRole="progressbar" tone="muted" variant="meta">{t('transactions.categoriesLoading')}</Text> : null}
               {categories.status === 'error' ? <Text accessibilityRole="alert" tone="muted" variant="meta">{t('transactions.categoriesError')}</Text> : null}
@@ -1634,7 +1638,7 @@ const TransactionRow = memo(function TransactionRow({
               <TextField
                 editable={!editing.amountSubmitting}
                 hint={amountExpressionHint ?? (item.chargedCurrency ? t('transactionCreate.chargedAmountHint') : null)}
-                keyboardType="numbers-and-punctuation"
+                {...expressionKeyboard}
                 label={item.chargedCurrency ? t('transactionCreate.chargedAmount', { currency: item.chargedCurrency }) : t('transactions.editAmountInput')}
                 invalid={editing.amountInvalid}
                 onBlur={() => {

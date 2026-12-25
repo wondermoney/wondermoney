@@ -108,11 +108,18 @@ muted consequence line under it, and confirm before deleting.
 </View>
 ```
 
+### `FormScrollView` (`form-scroll-view`)
+The scroll view of every screen with a text field; a `FlatList` takes
+`renderScrollComponent={renderFormScrollView}`. In a plain `ScrollView` Android's keyboard covers
+the field and the first tap on a button only closes it. `form-scroll-view.test.ts` checks it.
+
 ### `AmountEntry` (`amount-entry`)
 `AmountEntry({ value, onChangeText, currency, locale, accessibilityLabel, caption?, error?,
 editable?, autoFocus? })`: the flow's amount, big and centred in Geist Mono at `display`, the
 currency symbol muted on the locale's side. Tapping the block opens a decimal keypad. Strings in
-and out; the caller accepts `,` as the decimal point.
+and out; the caller accepts `,` as the decimal point. With `allowExpressions` the keyboard is
+`expressionKeyboard` (`expression-keyboard.ts`): use it for any field that takes a sum, and
+`signedNumberKeyboard` for one number that can be negative.
 ```tsx
 <AmountEntry accessibilityLabel={t('x.amount')} value={amount} onChangeText={setAmount}
   currency={currency?.code ?? null} locale={locale} error={amountError} />
@@ -189,7 +196,7 @@ segments to two or three short words and put any further choices behind a `FormS
 ### `StatColumns` / `StatCell` (`stat`)
 The secondary stats under a page's one `HeadlineFigure`: one row of 2–3 equal columns, or a
 2×2 grid for four, each a muted label over an `amountBase` value. A value never wraps: it stays
-on one line and shrinks to fit its column (`Amount fit`, down to 60%). Never stack summary
+on one line and shrinks to fit its column (`FIGURE_FIT`). Never stack summary
 figures full-width at a large size.
 ```tsx
 <HeadlineFigure label={t('x.value')} value={value} currency={currency} locale={locale} />
@@ -376,7 +383,9 @@ bordered box inside one.
 #### `Amount` (`amount`)
 `size?`: `display` | `figure` | `stat` | `amount` | `amountSmall`. `delta` colours the amount
 by its sign. `split` sets the cents at 55%. The currency symbol is always muted, and `null`
-renders `—`.
+renders `—`. A number never breaks over two lines: it grows with the system font size and shrinks
+only when its column can't hold it, as does a lone number in a mono `Text` (`FIGURE_FIT` in
+`text.tsx`). There is no smallest size: React Native 0.88 ignores `minimumFontScale`. Stack two amounts in fixed halves when `useLargeText()` is true.
 
 #### `DataProvenance` (`data-provenance`): web DataProvenance / AccountsFreshness
 "Balances updated 1 day ago" in muted 12px. Props: `updatedAt`, `label?: (time) => string`,
@@ -432,7 +441,9 @@ Decorative; print the figure beside it. `testID` lands on the fill.
 
 #### `Icon` (`icon`): lucide name → SF Symbol / Material
 `<Icon name="trending-up" color={palette.successText} size={14} weight="semibold" />`. See
-`ICONS` in `icon.tsx` for the names; add new ones there. Icons are decorative (`accessible={false}`).
+`ICONS` in `icon.tsx` for the names; add new ones there, with the glyph's code point in `material-glyphs.ts`. Icons are decorative
+(`accessible={false}`) and keep their size at every system font size. Draw symbols through `Icon`,
+`CategoryIcon` or `SymbolGlyph`, never `SymbolView`, whose Android glyph outgrows its box.
 
 #### `Avatar` (`avatar`)
 `tone="neutral"` is the person-menu look.

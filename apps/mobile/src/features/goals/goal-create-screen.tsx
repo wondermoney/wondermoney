@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { pageColumn } from '@/components/ui/content-column'
 import { DateField, formatIsoDate } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -108,7 +109,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
         saving={confirming && props.pending}
         title={t('goalCreate.title')}
       />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {!effectiveReviewed ? (
             <View style={styles.form}>
@@ -179,7 +180,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
             </View>
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

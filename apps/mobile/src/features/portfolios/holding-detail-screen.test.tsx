@@ -80,7 +80,8 @@ describe('HoldingDetailScreen', () => {
   it('renders real position metrics when the holding is valid', async () => {
     const { view } = await renderScreen({ status: 'loaded', holding, activity: [], refreshing: false })
     expect(view.getByText('€1,100.00')).toBeOnTheScreen()
-    expect(view.getByLabelText(/Portfolio weight, \+12.5%/)).toBeOnTheScreen()
+    // A share of the whole, not a change: no plus sign.
+    expect(view.getByLabelText('Portfolio weight, 12.5%')).toBeOnTheScreen()
   })
 
   it('shows the realized gain beside the unrealized one, signed, including a gain of zero', async () => {

@@ -11,6 +11,7 @@ import { DateBlock } from '@/components/ui/date-block'
 import { EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { IconButton } from '@/components/ui/icon-button'
 import { LeadStat, LeadStats } from '@/components/ui/lead-stats'
@@ -636,7 +637,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       saving={pending}
       title={t('recurring.editor.title')}
     />
-    <ScrollView contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled">
+    <FormScrollView contentContainerStyle={styles.editor}>
       <FormGroup>
         <FormTextRow editable={!pending} error={errorFor('name')} label={t('recurring.editor.name')} maxLength={255} onChangeText={setName} value={name} />
         <FormSelectRow
@@ -686,7 +687,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
           />
         )}
       </FormGroup>
-    </ScrollView>
+    </FormScrollView>
   </SafeAreaView>
 }
 

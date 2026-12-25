@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -56,7 +57,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
         saving={confirming && pending}
         title={t('portfolioCreate.title')}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {!effective ? (
             <View style={styles.form}>
@@ -118,7 +119,7 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
             </View>
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

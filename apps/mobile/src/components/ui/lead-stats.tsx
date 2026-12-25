@@ -43,6 +43,7 @@ const { radius, spacing } = themeTokens
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[8], rowGap: spacing[4] },
-  stat: { gap: spacing[1] },
+  // Never wider than the page, so a long figure shrinks to it instead of running off.
+  stat: { gap: spacing[1], maxWidth: '100%' },
   skeleton: { width: 112, height: 48, borderRadius: radius.md },
 })

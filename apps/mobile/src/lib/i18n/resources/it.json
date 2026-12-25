@@ -2097,7 +2097,6 @@
     "interest": "Interessi",
     "fee": "Commissioni",
     "totalNote": "Il pagamento totale include capitale, interessi e commissioni. Solo il capitale riduce il saldo del prestito",
-    "transactionAmountNoCurrency": "Importo della transazione registrata {{value}}; questo endpoint non fornisce la valuta della transazione",
     "transactionDate": "Data della transazione {{date}}",
     "needsReview": "Ripartizione da rivedere",
     "edit": "Modifica dettagli del prestito",
@@ -5498,6 +5497,18 @@
     "security": {
       "passwordDescription": "Aggiorna la password del tuo account."
     }
+  },
+  "assetTypes": {
+    "stock": "Azione",
+    "etf": "ETF",
+    "mutualFund": "Fondo comune",
+    "bond": "Obbligazione",
+    "loan": "Prestito",
+    "derivative": "Derivato",
+    "cash": "Liquidità",
+    "savingsCertificate": "Certificato di risparmio",
+    "crypto": "Cripto",
+    "other": "Altro"
   },
   "portfolioSections": {
     "totalValue": "Valore totale",

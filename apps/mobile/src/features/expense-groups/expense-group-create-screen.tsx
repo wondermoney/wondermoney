@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -81,7 +82,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
         testID="expense-group-create"
         title={t('expenseGroups.create.title')}
       />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <FormGroup>
           <FormTextRow
             editable={!pending}
@@ -171,7 +172,7 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
         </View>
 
         {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

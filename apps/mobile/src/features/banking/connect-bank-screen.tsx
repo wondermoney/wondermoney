@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { themeTokens, type Palette } from '@/theme/tokens'
@@ -58,7 +59,7 @@ export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActiv
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <BackControl fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
           <PageHeader palette={palette} title={t('banking.connect.heading')} instruction={t('banking.connect.helper')} />
@@ -195,7 +196,7 @@ export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActiv
             )
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

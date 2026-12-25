@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
+import { signedNumberKeyboard } from '@/components/ui/expression-keyboard'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
@@ -107,7 +108,7 @@ function AssetEditForm({ asset, pending, outcome, onBack, onSave }: Readonly<{
               <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={(kind) => set({ kind })} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={draft.kind} />,
               <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={purchasePriceError} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={(purchasePrice) => set({ purchasePrice })} placeholder={t('manualAssetCreate.optional')} value={draft.purchasePrice} />,
               <DateField key="purchase-date" appearance="row" disabled={pending} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => set({ purchaseDate: next ?? '' })} optional value={draft.purchaseDate || null} />,
-              <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', 'manualAssetCreate.fieldErrors.growthRate')} hint={t('manualAssetCreate.growthRateHint')} keyboardType="numbers-and-punctuation" label={t('manualAssetCreate.growthRate')} onChangeText={(growthRatePercent) => set({ growthRatePercent })} placeholder={t('manualAssetCreate.optional')} value={draft.growthRatePercent} />,
+              <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', 'manualAssetCreate.fieldErrors.growthRate')} hint={t('manualAssetCreate.growthRateHint')} {...signedNumberKeyboard} label={t('manualAssetCreate.growthRate')} onChangeText={(growthRatePercent) => set({ growthRatePercent })} placeholder={t('manualAssetCreate.optional')} value={draft.growthRatePercent} />,
               <DateField key="growth-start" appearance="row" disabled={pending} helperText={t('manualAssetEdit.growthStartDateHint')} label={t('manualAssetEdit.growthStartDate')} onChange={(next) => set({ growthStartDate: next ?? '' })} optional value={draft.growthStartDate || null} />,
             ] : null}
             {/* Only the owner decides whether the other member sees it. */}

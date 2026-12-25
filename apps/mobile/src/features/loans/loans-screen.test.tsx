@@ -84,7 +84,8 @@ describe('loan screens', () => {
     expect(view.getByLabelText('Fees, €5.00')).toBeOnTheScreen()
     expect(view.getAllByText('€950.00').length).toBeGreaterThanOrEqual(2)
     expect(view.getByText(/Only principal reduces the loan balance/)).toBeOnTheScreen()
-    expect(view.getByText(/transaction currency is not supplied/)).toBeOnTheScreen()
+    // The history sends the payment's amount without its currency, so the row states the allocated total only.
+    expect(view.queryByText(/transaction amount|endpoint/i)).toBeNull()
     expect(view.getByTestId('loan-progress').props.style[1].width).toBe('100%')
   })
 

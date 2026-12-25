@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { pageColumn } from '@/components/ui/content-column'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
@@ -88,7 +89,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   return (
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, onAddCategory && styles.contentUnderButton]} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={[styles.content, onAddCategory && styles.contentUnderButton]} refreshControl={<RefreshControl enabled={!categoryPending} refreshing={Boolean(state.refreshing)} onRefresh={() => { if (!categoryPending) void onRetry() }} tintColor={palette.primary} />}>
         <View style={styles.page}>
           <BudgetDetailHeader
             accountCount={budget.accounts.length}
@@ -142,7 +143,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
           ) : null}
           {onOpenGoal && onOpenGoals ? <BudgetGoalsSection goals={goals} locale={locale} onOpenGoal={onOpenGoal} onOpenGoals={onOpenGoals} /> : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
     {onAddCategory ? <FloatingActionButton accessibilityLabel={t('budgetMonth.addCategory')} disabled={categoryPending} onPress={onAddCategory} testID="budget-add-category" /> : null}
     </View>

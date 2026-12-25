@@ -22,6 +22,33 @@ export type TextProps = RNTextProps & {
 }
 
 /**
+ * Keeps a figure on one line. It still grows with the system font size, and
+ * shrinks only when its column can't hold it: "€252,417.8 / 7" on two lines
+ * reads as another number. React Native 0.88 ignores `minimumFontScale`, so it
+ * shrinks as far as the column needs: a small amount is better than a cut one.
+ */
+export const FIGURE_FIT = { adjustsFontSizeToFit: true, minimumFontScale: 0.5, numberOfLines: 1 } as const
+
+const FIGURE_ROLES: ReadonlySet<Role> = new Set<Role>(['display', 'figure', 'stat', 'amountLarge', 'amountBase', 'amount', 'amountSmall'])
+
+// The spaces a line can't break at, which Intl puts inside a figure.
+const NBSP = '[\\u00a0\\u202f]'
+const SIGN = '[+\\-\\u2212]?'
+// A symbol ("€", "US$") touches the digits or not; letters ("CHF", "Mln") are always apart from them.
+const SYMBOL = '\\p{L}{0,3}\\p{Sc}'
+const UNIT = `(?:${NBSP}?${SYMBOL}|${NBSP}\\p{L}{1,4}\\.?)`
+// Digits with their separators, or the dots that stand for them in privacy mode.
+const DIGITS = "(?:\\d+(?:[.,'\\u2019\\u00a0\\u202f]\\d+)*|\\u2022+)"
+const SINGLE_FIGURE = new RegExp(`^${SIGN}(?:(?:${SYMBOL}|\\p{L}{2,4}\\.?${NBSP})${NBSP}?${SIGN})?${DIGITS}[KMBT]?(?:${NBSP}?%|${UNIT}{0,2})$`, 'u')
+
+/**
+ * One number and nothing else: a sign, a currency, digits with their separators, a percent sign.
+ * A setup key, an account number or "277 months" is text, which wraps and keeps its size.
+ */
+const isSingleFigure = (children: unknown): boolean =>
+  typeof children === 'number' || (typeof children === 'string' && SINGLE_FIGURE.test(children))
+
+/**
  * The only `Text` screens should reach for.
  *
  * Before this existed, 23 distinct literal `fontSize` values were spread across
@@ -32,6 +59,8 @@ export type TextProps = RNTextProps & {
  *
  * `allowFontScaling` defaults on and is not overridable to `false` here: the
  * system requires that long `pt`/`es` strings and a 200% type scale reflow.
+ * The exception is a single number in a mono role, which can't reflow: see
+ * `FIGURE_FIT`.
  */
 export function Text({ variant = 'body', tone = 'default', align, style, ...rest }: TextProps) {
   const palette = usePalette()
@@ -52,6 +81,7 @@ export function Text({ variant = 'body', tone = 'default', align, style, ...rest
   return (
     <RNText
       allowFontScaling
+      {...(FIGURE_ROLES.has(variant) && isSingleFigure(rest.children) ? FIGURE_FIT : null)}
       {...rest}
       style={[
         {
