@@ -21,7 +21,7 @@ import { EmailNotificationPreferenceService } from '@service/email/email-notific
 import { FinancialEmailReservationService } from '@service/email/financial-email-delivery.service';
 import { FinancialEmailOrchestrationService } from '@service/email/financial-email-orchestration.service';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
-import { loadLoanBalances } from '@service/loan/loan-balance';
+import { loadLoanHistory } from '@service/loan/loan-balance';
 import { valueOn } from '@service/manual-asset/manual-asset-valuation';
 import { loadVisibleManualAssets, toValuedAsset } from '@service/manual-asset/manual-asset.service';
 import { loanCountsOn, NetWorthService } from '@service/net-worth/net-worth.service';
@@ -314,7 +314,7 @@ async function manualAssetCountedOnce(viewer: TenantContext, closeBefore: Date, 
 /** Whether one of the person's loans opened, or was closed with money still owed, between the closes. One paid off is worth zero at the later close all the same. */
 async function loanCountedOnce(appuser: Appuser, tenantKey: number, closeBefore: Date, close: Date): Promise<boolean> {
   const loans = await DI.em.find(Loan, { deletedAt: undefined, includeInNetWorth: true, ownerAppuserKey: appuser, tenantKey: { tenantKey } });
-  const balances = await loadLoanBalances(DI.em, loans);
+  const balances = await loadLoanHistory(DI.em, loans, LISBON_TIME_ZONE);
   return loans.some((loan) => loanCountsOn(loan, closeBefore, balances) !== loanCountsOn(loan, close, balances)
     && balances.outstandingPrincipal(loan, close) !== 0);
 }
