@@ -18,7 +18,7 @@ import {
   utcDay,
 } from '@service/portfolio/portfolio-period-performance';
 
-import { toCsv } from './csv';
+import { formatAmount, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
 
 /**
@@ -83,21 +83,22 @@ const CSV_HEADER = [
 /** Mirrors `buildTransactionWhere`'s default window, so an unbounded request stays bounded. */
 const REPORT_DEFAULT_WINDOW_MONTHS = 24;
 
-const optionalAmount = (value: null | number) => (value == null ? '' : value.toFixed(2));
+const optionalAmount = (value: null | number, currency: string) => (value == null ? '' : formatAmount(value, currency));
+const optionalPercentage = (value: null | number) => (value == null ? '' : value.toFixed(2));
 
 export function buildPortfolioPerformanceCsv(rows: PortfolioPerformanceRow[]): string {
   const body = rows.map((row) => [
     row.portfolioKey,
     row.name,
     row.currency,
-    optionalAmount(row.startValue),
-    optionalAmount(row.netContributions),
-    optionalAmount(row.change),
-    optionalAmount(row.changePercent),
-    optionalAmount(row.dividends),
-    optionalAmount(row.endValue),
-    optionalAmount(row.timeWeightedReturn),
-    optionalAmount(row.moneyWeightedReturn),
+    optionalAmount(row.startValue, row.currency),
+    optionalAmount(row.netContributions, row.currency),
+    optionalAmount(row.change, row.currency),
+    optionalPercentage(row.changePercent),
+    optionalAmount(row.dividends, row.currency),
+    optionalAmount(row.endValue, row.currency),
+    optionalPercentage(row.timeWeightedReturn),
+    optionalPercentage(row.moneyWeightedReturn),
     String(row.moneyWeightedReturnAnnualized),
     String(row.missingSnapshotDates.length),
     String(row.isComplete),
@@ -151,7 +152,7 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     // A live value missing a holding is no end to measure a change or a return against.
     const isComplete = live?.isComplete ?? true;
 
-    const measure = measurePortfolioPeriod({ end, flows, fromDate, startSnapshot });
+    const measure = measurePortfolioPeriod({ currency, end, flows, fromDate, startSnapshot });
     const returns = periodReturnsOf([periodReturnSeries({ end, flows, fromDate, now, snapshots: snapshots.get(portfolio.portfolioKey) ?? [], startSnapshot })]);
 
     // Nothing held, nothing traded: a portfolio that did not exist yet in this period.

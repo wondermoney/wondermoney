@@ -1,6 +1,8 @@
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
+import { roundedUnits } from '@wondermoney/shared/decimal'
+
 import { monthOrdinal } from '@/features/net-worth/home-model'
 import { isWholeMonth, monthlyHistoryPoints } from '@/features/net-worth/net-worth-history-view-model'
-import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
 
 import { reportChangePercent } from './report-change'
 import type { ReportNetWorthPoint } from './reports-contract'
@@ -19,23 +21,25 @@ export type NetWorthHistoryReportViewModel = Readonly<{
 }>
 
 /** Compare adjacent months only, both known in full. When the prior value is zero, only the amount changed is defined. */
-function computeTrend(points: readonly ReportNetWorthPoint[]): NetWorthHistoryReportTrend | null {
+function computeTrend(points: readonly ReportNetWorthPoint[], currency: string): NetWorthHistoryReportTrend | null {
   const latest = points.at(-1)
   const previous = points.at(-2)
   if (!latest || !previous || monthOrdinal(latest.date) - monthOrdinal(previous.date) !== 1) return null
   if (!isWholeMonth(latest) || !isWholeMonth(previous)) return null
-  const previousCents = roundedHundredths(previous.netWorth)
-  const deltaCents = roundedHundredths(latest.netWorth) - previousCents
-  return { delta: deltaCents / 100, percent: reportChangePercent(deltaCents, Math.abs(previousCents), 1) }
+  const decimals = currencyDecimals(currency)
+  const unitsOf = (value: number) => Math.sign(value) * roundedUnits(value, decimals)
+  const previousUnits = unitsOf(previous.netWorth)
+  const deltaUnits = unitsOf(latest.netWorth) - previousUnits
+  return { delta: deltaUnits / 10 ** decimals, percent: reportChangePercent(deltaUnits, Math.abs(previousUnits), 1) }
 }
 
-export function mapNetWorthHistoryReport(response: { data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {
+export function mapNetWorthHistoryReport(response: { currencyCode?: string; data: readonly ReportNetWorthPoint[] }): NetWorthHistoryReportViewModel {
   const points = monthlyHistoryPoints(response.data)
   return {
     points: points.map((point, index) => ({ x: index, value: point.netWorth })),
     dates: points.map((point) => point.date),
     months: points.map(({ date, isComplete }) => ({ date, isComplete })),
-    trend: computeTrend(points),
+    trend: computeTrend(points, response.currencyCode ?? ''),
     latestBreakdown: points.length > 0 ? points[points.length - 1]!.breakdown : null,
   }
 }

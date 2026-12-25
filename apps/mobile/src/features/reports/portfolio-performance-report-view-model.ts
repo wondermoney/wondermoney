@@ -1,4 +1,5 @@
-import { roundedHundredths } from '@/lib/formatters/rounded-hundredths'
+import { currencyDecimals } from '@wondermoney/shared/budget-recurrence'
+import { roundedUnits } from '@wondermoney/shared/decimal'
 
 import { reportChangePercent } from './report-change'
 import type { PortfolioPerformanceReportRow } from './reports-contract'
@@ -29,23 +30,27 @@ export type PortfolioPerformanceTotals = Readonly<{
   isComplete: boolean
 }>
 
-/** Sums in cents so a column of 2-decimal amounts adds up exactly. */
-const sumCents = (values: readonly number[]) => values.reduce((sum, value) => sum + roundedHundredths(value), 0) / 100
-const sumKnown = (values: readonly (number | null)[]) => values.some((value) => value === null) ? null : sumCents(values as number[])
+/** Every row is in the viewer's currency, whose smallest amounts the totals are counted in. */
+const decimalsOf = (rows: readonly PortfolioPerformanceReportRow[]) => currencyDecimals(rows[0]?.currency ?? '')
+const unitsOf = (value: number, decimals: number) => Math.sign(value) * roundedUnits(value, decimals)
+/** Sums in smallest amounts so a column of rounded amounts adds up exactly. */
+const sumUnits = (values: readonly number[], decimals: number) => values.reduce((sum, value) => sum + unitsOf(value, decimals), 0) / 10 ** decimals
 
 /** The percentage is recomputed from the totals (change over start plus contributions), never averaged. */
 function totalsOf(rows: readonly PortfolioPerformanceReportRow[]): PortfolioPerformanceTotals {
+  const decimals = decimalsOf(rows)
+  const sumKnown = (values: readonly (number | null)[]) => values.some((value) => value === null) ? null : sumUnits(values as number[], decimals)
   const startValue = sumKnown(rows.map((row) => row.startValue))
   const netContributions = sumKnown(rows.map((row) => row.netContributions))
   const change = sumKnown(rows.map((row) => row.change))
   const isComplete = rows.every((row) => row.isComplete !== false)
-  const invested = startValue === null || netContributions === null ? null : sumCents([startValue, netContributions])
+  const invested = startValue === null || netContributions === null ? null : sumUnits([startValue, netContributions], decimals)
   return {
     startValue,
     netContributions,
     change,
     changePercent: change !== null && invested !== null
-      ? reportChangePercent(roundedHundredths(change), roundedHundredths(invested), 2)
+      ? reportChangePercent(unitsOf(change, decimals), unitsOf(invested, decimals), 2)
       : null,
     dividends: sumKnown(rows.map((row) => row.dividends)),
     endValue: isComplete ? sumKnown(rows.map((row) => row.endValue)) : null,
@@ -63,7 +68,7 @@ export function mapPortfolioPerformanceReport(response: { data: readonly Portfol
     (b.change === null ? -1 : Math.abs(b.change)) - (a.change === null ? -1 : Math.abs(a.change)),
   )
   const changes = response.data.map((row) => row.change)
-  const aggregateChange = changes.some((change) => change === null) ? null : sumCents(changes as number[])
+  const aggregateChange = changes.some((change) => change === null) ? null : sumUnits(changes as number[], decimalsOf(response.data))
   // Weighted returns don't add up across portfolios, so the totals carry none.
   const hasPeriodReturns = response.data.some((row) => row.timeWeightedReturn !== undefined || row.moneyWeightedReturn !== undefined)
   return { rows, generatedAt: response.generatedAt, aggregateChange, totals: totalsOf(response.data), hasPeriodReturns }

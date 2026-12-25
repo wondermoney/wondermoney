@@ -258,6 +258,8 @@ const UNKNOWN_PERIOD_RETURNS: PeriodReturns = { missingSnapshotDates: [], moneyW
 
 /** What one portfolio's period figures are measured from. */
 interface PeriodInputs {
+  /** The viewer's currency, which every amount is in. */
+  currency: string;
   flows: PeriodCashFlow[];
   liveValue: number;
   portfolioKey: number;
@@ -359,11 +361,11 @@ export class PortfolioDashboardService {
       findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency),
     ]);
     const flows = await loadCashFlowsInViewerCurrency(recorded, viewerCurrency, periodFlowsSince(periodStartDate, startSnapshot));
-    return { flows, liveValue, portfolioKey, startSnapshot };
+    return { currency: viewerCurrency, flows, liveValue, portfolioKey, startSnapshot };
   }
 
-  private measurePeriod({ flows, liveValue, startSnapshot }: PeriodInputs, periodStartDate: Date): PortfolioPeriodMeasure {
-    return measurePortfolioPeriod({ end: { kind: 'live', value: liveValue }, flows, fromDate: periodStartDate, startSnapshot });
+  private measurePeriod({ currency, flows, liveValue, startSnapshot }: PeriodInputs, periodStartDate: Date): PortfolioPeriodMeasure {
+    return measurePortfolioPeriod({ currency, end: { kind: 'live', value: liveValue }, flows, fromDate: periodStartDate, startSnapshot });
   }
 
   /**
@@ -448,7 +450,7 @@ export class PortfolioDashboardService {
     const totalValue = sumMoney(portfolioBreakdown.map((item) => item.value));
 
     // Net of the money put in during the period, so new contributions are not counted as return.
-    const periodReturn = measurable ? combinePeriodMeasures(periodInputs.map((inputs) => this.measurePeriod(inputs, periodStartDate))).changePercent : null;
+    const periodReturn = measurable ? combinePeriodMeasures(periodInputs.map((inputs) => this.measurePeriod(inputs, periodStartDate)), periodInputs[0]?.currency).changePercent : null;
     const periodReturns = await this.periodReturnsSummary(appuser, measurable ? periodInputs : null, periodStartDate, options, tenantKey);
 
     // Get unique asset count

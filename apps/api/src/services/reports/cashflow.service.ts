@@ -7,7 +7,7 @@ import { transactionCalendarDay } from '@service/transaction/transaction-date-ra
 import { addMoney, sumMoney } from '@utils/money';
 import { savingsRateNumber } from '@utils/savings-rate';
 
-import { round2, toCsv } from './csv';
+import { formatAmount, roundAmount, toCsv } from './csv';
 import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 import { getMonthStartIso, resolveReportTimeZone } from './report-months';
@@ -46,13 +46,13 @@ export interface CashflowRow {
 
 const CATEGORY_POPULATE = [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE] as const;
 
-export function buildCashflowCsv(rows: CashflowRow[]): string {
+export function buildCashflowCsv(rows: CashflowRow[], currency: string): string {
   const header = ['month', 'income', 'expenses', 'net'];
   const body = rows.map((row) => [
     row.month,
-    row.income.toFixed(2),
-    row.expenses.toFixed(2),
-    row.net.toFixed(2),
+    formatAmount(row.income, currency),
+    formatAmount(row.expenses, currency),
+    formatAmount(row.net, currency),
   ]);
   return toCsv(header, body);
 }
@@ -64,7 +64,8 @@ export function buildCashflowCsv(rows: CashflowRow[]): string {
  * export and the chart are the same numbers by construction.
  */
 export async function getCashflowCsv(input: ReportServiceInput): Promise<string> {
-  return buildCashflowCsv((await getCashflowReport(input)).data);
+  const { completeness, data } = await getCashflowReport(input);
+  return buildCashflowCsv(data, completeness.currencyCode);
 }
 
 export async function getCashflowReport(input: ReportServiceInput): Promise<TransactionReportResult<CashflowRow[]>> {
@@ -106,13 +107,13 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Tran
   const data = [...monthlyTotals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([monthKey, totals]) => {
-      const income = round2(totals.income);
-      const expenses = round2(totals.expenses);
+      const income = roundAmount(totals.income, amounts.currencyCode);
+      const expenses = roundAmount(totals.expenses, amounts.currencyCode);
       return {
         expenses,
         income,
         month: getMonthStartIso(monthKey),
-        net: round2(income - expenses),
+        net: roundAmount(income - expenses, amounts.currencyCode),
         savingsRate: savingsRateNumber(income, expenses),
       };
     });

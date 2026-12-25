@@ -12,6 +12,17 @@ const dividend = (day: string, amount: number): InvestmentCashFlow => ({ amount,
 const fromDate = new Date('2026-01-01T00:00:00.000Z');
 
 describe('measurePortfolioPeriod', () => {
+  it.each([
+    { change: 101, currency: 'JPY', end: 1101, start: 1000 },
+    { change: 100.45, currency: 'EUR', end: 1100.57, start: 1000.12 },
+    { change: 100.445, currency: 'KWD', end: 1100.568, start: 1000.123 },
+  ])('states $currency amounts in their decimals, alone and combined', ({ change, currency, end, start }) => {
+    const measure = measurePortfolioPeriod({ currency, end: { kind: 'live', value: 1100.5678 }, flows: [], fromDate, startSnapshot: { day: '2025-12-31', value: 1000.1234 } });
+
+    expect(measure).toMatchObject({ change, endValue: end, startValue: start });
+    expect(combinePeriodMeasures([measure], currency).change).toBe(change);
+  });
+
   it('shows no change for monthly buys when prices did not move', () => {
     const flows = Array.from({ length: 10 }, (_, month) => buy(`2026-${String(month + 1).padStart(2, '0')}-05`, 1000));
 

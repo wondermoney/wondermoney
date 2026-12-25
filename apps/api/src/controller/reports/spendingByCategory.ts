@@ -18,6 +18,6 @@ export async function getSpendingByCategoryReport(req: Request, res: Response) {
 export async function getSpendingByCategoryReportCsv(req: Request, res: Response) {
   if (!req.user || !req.tenant) throw new Error('User not found');
   const { query } = await zParse(reportsQuerySchema, req);
-  const { data } = await getSpendingByCategoryReportData({ filters: query, tenant: req.tenant, user: req.user });
-  return sendCsv(res, 'spending-by-category.csv', buildSpendingByCategoryCsv(data));
+  const { completeness, data } = await getSpendingByCategoryReportData({ filters: query, tenant: req.tenant, user: req.user });
+  return sendCsv(res, 'spending-by-category.csv', buildSpendingByCategoryCsv(data, completeness.currencyCode));
 }

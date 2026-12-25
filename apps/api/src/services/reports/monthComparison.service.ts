@@ -1,7 +1,7 @@
 import { subtractMoney } from '@utils/money';
 
 import { getCashflowReport } from './cashflow.service';
-import { reportPercentage, toCsv } from './csv';
+import { formatAmount, reportPercentage, toCsv } from './csv';
 import type { ReportCompleteness, ReportResult, TransactionReportResult } from './report-currency';
 import type { ReportServiceInput } from './report-filters';
 import { monthRange, resolveReportTimeZone } from './report-months';
@@ -150,15 +150,15 @@ function stripBom(section: string): string {
  * The CSV is the same rows the JSON response returns, in two labelled sections: the
  * month totals, then the category deltas. Follows the Sankey export's section style.
  */
-export function buildMonthComparisonCsv(data: MonthComparisonData): string {
+export function buildMonthComparisonCsv(data: MonthComparisonData, currency: string): string {
   const totals = `# totals\n${stripBom(
     toCsv(
       ['month', 'income', 'expenses', 'net', 'savingsRate'],
       [data.base, data.compare].map((row) => [
         row.month,
-        row.income.toFixed(2),
-        row.expenses.toFixed(2),
-        row.net.toFixed(2),
+        formatAmount(row.income, currency),
+        formatAmount(row.expenses, currency),
+        formatAmount(row.net, currency),
         row.savingsRate === null ? '' : row.savingsRate.toFixed(2),
       ]),
     ),
@@ -170,9 +170,9 @@ export function buildMonthComparisonCsv(data: MonthComparisonData): string {
         row.categoryKey,
         row.name,
         row.color,
-        row.base.toFixed(2),
-        row.compare.toFixed(2),
-        row.delta.toFixed(2),
+        formatAmount(row.base, currency),
+        formatAmount(row.compare, currency),
+        formatAmount(row.delta, currency),
         row.deltaPct === null ? '' : row.deltaPct.toFixed(2),
       ]),
     ),
@@ -182,5 +182,6 @@ export function buildMonthComparisonCsv(data: MonthComparisonData): string {
 
 /** The CSV export, rendered from the rows the JSON response returns. */
 export async function getMonthComparisonCsv(input: ReportServiceInput, months: MonthComparisonMonths): Promise<string> {
-  return buildMonthComparisonCsv((await getMonthComparisonReport(input, months)).data);
+  const { completeness, data } = await getMonthComparisonReport(input, months);
+  return buildMonthComparisonCsv(data, completeness.currencyCode);
 }
