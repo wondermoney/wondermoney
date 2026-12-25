@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, TextInput, View } from 'react-native'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { IconButton } from '@/components/ui/icon-button'
 import { List, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
@@ -62,7 +63,7 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onRetry, onSe
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[marketsStyles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={marketsStyles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={marketsStyles.content}>
         <View style={marketsStyles.page}>
           <PageHeader
             action={<IconButton accessibilityLabel={t('common.moreActions')} icon="more-vertical" onPress={() => setMenuOpen(true)} testID="markets-more" />}
@@ -138,7 +139,7 @@ export function MarketsSearchScreen({ state, query, onQueryChange, onRetry, onSe
           ) : null}
 
         </View>
-      </ScrollView>
+      </FormScrollView>
       {/* Mobile-only: web reaches the screener from elsewhere. It sits behind the title row's
           overflow so it never competes with the search. */}
       <OptionSheet

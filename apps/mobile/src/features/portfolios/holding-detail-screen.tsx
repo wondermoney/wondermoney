@@ -20,9 +20,11 @@ import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-displa
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
+import { translateAssetType } from './asset-type'
 import { FeeConversionNotice } from './fee-conversion-notice'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
+import { points } from './portfolio-sections'
 import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
 import { formatTradeDate } from './trade-date'
@@ -73,7 +75,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
     { key: 'gain', label: t('holdingDetail.gainLoss'), text: gainText, available: holding.gain !== null },
     // Lifetime, so shown even at 0; hidden only when the server has no figure for it.
     ...realizedCell,
-    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
+    { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: holding.allocation === null ? t('holdingDetail.unavailable') : points(holding.allocation, locale), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
     {
       key: 'price', label: t('holdingDetail.currentPrice'), text: unitPrice(holding.currentPrice), available: holding.currentPrice !== null,
@@ -91,7 +93,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onRetryActivity,
           <View style={styles.header}>
             <BackControl fallback="/portfolio" onPress={onBack} label={t('holdingDetail.back')} />
             <ObjectHeader
-              descriptor={`${holding.name} · ${holding.type}`}
+              descriptor={`${holding.name} · ${translateAssetType(holding.type, t)}`}
               leading={<EntityMark {...assetMark(holding.symbol, holding.logoUrl)} />}
               title={holding.symbol}
               figure={(

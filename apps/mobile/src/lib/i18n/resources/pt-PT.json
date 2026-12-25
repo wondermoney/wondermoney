@@ -2097,7 +2097,6 @@
     "interest": "Juros",
     "fee": "Comissões",
     "totalNote": "O pagamento total inclui capital, juros e comissões. Apenas o capital reduz o saldo do empréstimo",
-    "transactionAmountNoCurrency": "Montante registado da transação {{value}}; este endpoint não fornece a moeda da transação",
     "transactionDate": "Data da transação {{date}}",
     "needsReview": "A repartição precisa de revisão",
     "edit": "Editar detalhes do empréstimo",
@@ -5498,6 +5497,16 @@
     "security": {
       "passwordDescription": "Atualiza a palavra-passe associada à tua conta."
     }
+  },
+  "assetTypes": {
+    "stock": "Ação",
+    "etf": "ETF",
+    "mutualFund": "Fundo de investimento",
+    "bond": "Obrigação",
+    "loan": "Empréstimo",
+    "derivative": "Derivado",
+    "cash": "Dinheiro",
+    "savingsCertificate": "Certificado de Aforro"
   },
   "portfolioSections": {
     "totalValue": "Valor total",

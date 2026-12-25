@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormGroup, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
+import { renderFormScrollView } from '@/components/ui/form-scroll-view'
 import { ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -198,7 +199,7 @@ export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onRe
         keyExtractor={(row, index) => `${row.symbol}-${index}`}
         renderItem={renderRow}
         initialNumToRender={50}
-        keyboardShouldPersistTaps="handled"
+        renderScrollComponent={renderFormScrollView}
         contentContainerStyle={headingStyles.content}
         ListHeaderComponent={header}
         ListFooterComponent={footer ?? undefined}

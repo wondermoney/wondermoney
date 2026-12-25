@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { DateField } from '@/components/ui/date-field'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -68,7 +69,7 @@ export function TransactionOcrScreen({
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <BackControl fallback="/accounts/transactions" onPress={onBack} disabled={state.phase === 'scanning' || state.phase === 'confirming'} />
           <PageHeader title={t('transactionOcr.title')} instruction={t('transactionOcr.helper')} />
@@ -128,7 +129,7 @@ export function TransactionOcrScreen({
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

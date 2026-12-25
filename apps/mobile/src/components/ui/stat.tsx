@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Icon, type IconName } from '@/components/ui/icon'
-import { Text } from '@/components/ui/text'
+import { FIGURE_FIT, Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -120,6 +120,19 @@ export function Stat({
  * 18pt (`size="amountLarge"`) where web drops to `text-lg` (portfolio metrics).
  */
 export function StatValue({ children, tone = 'default', size = 'stat' }: { children: string; tone?: 'default' | 'muted' | 'warning'; size?: 'stat' | 'amountLarge' }) {
+  // Two figures ("+€48.44 · +1.2%") go on two lines when one is too narrow, never one number on two.
+  const figures = children.split(' · ')
+  if (figures.length > 1) {
+    return (
+      <View style={styles.figures}>
+        {figures.map((figure, index) => (
+          <Text key={index} tone={tone} variant={size}>
+            {index < figures.length - 1 ? `${figure}\u00a0·` : figure}
+          </Text>
+        ))}
+      </View>
+    )
+  }
   return (
     <Text tone={tone} variant={size}>
       {children}
@@ -134,7 +147,9 @@ function SignedAmount({ value, currency, locale, signed }: { value: number | nul
     return (
       <View style={styles.signed}>
         <Text variant="stat">+</Text>
-        <Amount currency={currency} locale={locale} size="stat" value={value} />
+        <View style={styles.shrink}>
+          <Amount currency={currency} locale={locale} size="stat" value={value} />
+        </View>
       </View>
     )
   }
@@ -206,8 +221,8 @@ export function StatCell({ label, value, currency, locale, children, testID }: {
       <Text tone="muted" variant="meta">{label}</Text>
       {/* The value never wraps: it stays on one line and shrinks to fit its column. */}
       {children !== undefined
-        ? <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} variant="amountBase">{children}</Text>
-        : <Amount currency={currency} fit locale={locale} size="amountBase" value={value ?? null} />}
+        ? <Text {...FIGURE_FIT} variant="amountBase">{children}</Text>
+        : <Amount currency={currency} locale={locale} size="amountBase" value={value ?? null} />}
     </View>
   )
 }
@@ -253,6 +268,7 @@ const styles = StyleSheet.create({
   valueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: themeTokens.spacing[2], rowGap: 2 },
   comparison: { flexDirection: 'row', alignItems: 'baseline', gap: themeTokens.spacing[1] },
   signed: { flexDirection: 'row', alignItems: 'baseline' },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[3] },
   rule: { height: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: themeTokens.spacing[2], columnGap: themeTokens.spacing[4] },
   gridCell: { flexBasis: '45%', flexGrow: 1 },

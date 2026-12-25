@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { AmountEntry, type SettledSum } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
@@ -8,6 +8,7 @@ import { DateField } from '@/components/ui/date-field'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormRow, FormRowNote, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Text } from '@/components/ui/text'
 
@@ -309,7 +310,7 @@ export function ManualTransactionScreen({
         saving={frozen !== null && pending}
         title={t('transactionCreate.title')}
       />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {frozen ? (
             <View style={styles.form}>
@@ -446,7 +447,7 @@ export function ManualTransactionScreen({
             />
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
       <TemplateEditorSheet
         currency={accounts.find((item) => item.accountId === editingTemplate?.account?.accountKey)?.originalCurrencyCode ?? null}
         onClose={() => { if (!templatesPending) setTemplateEditorOpen(false) }}

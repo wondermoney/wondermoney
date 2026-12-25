@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 
 import { Button } from '@/components/ui/button'
 import { pageColumn, useSheetPanelStyle } from '@/components/ui/content-column'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
 import { FormBar } from '@/components/ui/form-bar'
@@ -151,7 +152,7 @@ export function OfflineAccountCreateScreen({
         saving={!editing && pending}
         title={t('offlineAccount.title')}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScrollView contentContainerStyle={styles.content}>
         <View style={styles.page}>
           {editing ? <>
             <UiText tone="muted" variant="meta">{t('offlineAccount.helper')}</UiText>
@@ -247,7 +248,7 @@ export function OfflineAccountCreateScreen({
             </View>}
           </> : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

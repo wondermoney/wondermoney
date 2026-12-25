@@ -22,6 +22,22 @@ export type TextProps = RNTextProps & {
 }
 
 /**
+ * Keeps a figure on one line. It still grows with the system font size, and
+ * shrinks only when its column can't hold it: "€252,417.8 / 7" on two lines
+ * reads as another number.
+ */
+export const FIGURE_FIT = { adjustsFontSizeToFit: true, minimumFontScale: 0.5, numberOfLines: 1 } as const
+
+const FIGURE_ROLES: ReadonlySet<Role> = new Set<Role>(['display', 'figure', 'stat', 'amountLarge', 'amountBase', 'amount', 'amountSmall'])
+
+/**
+ * One number ("€252,417.87", "1 234,56 €" with its no-break space, "+17.1%"): it holds a digit and
+ * no space a line may break at. Anything longer ("277 months", a server's address) wraps as text.
+ */
+const isSingleFigure = (children: unknown): boolean =>
+  typeof children === 'number' || (typeof children === 'string' && /\d/.test(children) && !/[ \t\n/:]/.test(children))
+
+/**
  * The only `Text` screens should reach for.
  *
  * Before this existed, 23 distinct literal `fontSize` values were spread across
@@ -32,6 +48,8 @@ export type TextProps = RNTextProps & {
  *
  * `allowFontScaling` defaults on and is not overridable to `false` here: the
  * system requires that long `pt`/`es` strings and a 200% type scale reflow.
+ * The exception is a single number in a mono role, which can't reflow: see
+ * `FIGURE_FIT`.
  */
 export function Text({ variant = 'body', tone = 'default', align, style, ...rest }: TextProps) {
   const palette = usePalette()
@@ -52,6 +70,7 @@ export function Text({ variant = 'body', tone = 'default', align, style, ...rest
   return (
     <RNText
       allowFontScaling
+      {...(FIGURE_ROLES.has(variant) && isSingleFigure(rest.children) ? FIGURE_FIT : null)}
       {...rest}
       style={[
         {

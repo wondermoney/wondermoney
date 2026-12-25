@@ -1,10 +1,10 @@
 import { createElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, StyleSheet, TextInput, useColorScheme, View } from 'react-native'
-import { SymbolView } from 'expo-symbols'
 import type { DateTimePickerProps } from '@expo/ui/community/datetime-picker'
 
 import { Icon } from '@/components/ui/icon'
+import { SymbolGlyph } from '@/components/ui/symbol-glyph'
 import { Text } from '@/components/ui/text'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -356,7 +356,7 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, op
 function ClearButton({ label, onPress, palette }: { label: string; onPress: () => void; palette: Palette }) {
   return (
     <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.clear, pressed && styles.pressed]}>
-      <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} tintColor={palette.mutedForeground} />
+      <SymbolGlyph android="cancel" color={palette.mutedForeground} ios="xmark.circle.fill" size={18} />
     </Pressable>
   )
 }

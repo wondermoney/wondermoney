@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -97,7 +98,7 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
     <View accessibilityLabel={t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })} accessibilityRole="progressbar" accessible style={styles.progressBar}>
       <View style={[styles.progressTrack, { backgroundColor: palette.muted }]}><View style={[styles.progressFill, { width: `${((step + 1) / (LAST_STEP + 1)) * 100}%`, backgroundColor: palette.primary }]} /></View>
     </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}><View style={styles.page}>
+    <FormScrollView contentContainerStyle={styles.content}><View style={styles.page}>
     {failure ? <FormNotice tone="destructive">{t(`budgetCreate.failures.${failure}`)}</FormNotice> : null}
     {step === 0 ? <View style={styles.step}>
       <StepHeading title={t('budgetCreate.household.question')} description={t('budgetCreate.household.description')} />
@@ -128,7 +129,7 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
       <UiText tone="muted" variant="meta">{t('budgetCreate.review.safety')}</UiText>
     </View> : null}
     {step > 0 ? <View style={styles.actions}><Button disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /></View> : null}
-  </View></ScrollView>
+  </View></FormScrollView>
   </SafeAreaView>
 }
 

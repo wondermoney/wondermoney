@@ -1,12 +1,13 @@
-import { SymbolView } from 'expo-symbols'
-import type { AndroidSymbol } from 'expo-symbols'
 import type { StyleProp, ViewStyle } from 'react-native'
 import type { SFSymbol } from 'sf-symbols-typescript'
 
-// Each category icon name maps to an SF Symbol (iOS) and a Material Symbol (Android/web) name. Categories can
+import type { MaterialGlyph } from '@/components/ui/material-glyphs'
+import { SymbolGlyph } from '@/components/ui/symbol-glyph'
+
+// Each category icon name maps to an SF Symbol (iOS) and a Material Symbol (Android) name. Categories can
 // carry an icon name the client doesn't recognize (the read schema allows any
 // string), and falls back to `folder`.
-const CATEGORY_ICON_SYMBOLS: Readonly<Record<string, { ios: SFSymbol; android: AndroidSymbol }>> = {
+const CATEGORY_ICON_SYMBOLS: Readonly<Record<string, { ios: SFSymbol; android: MaterialGlyph }>> = {
   house: { ios: 'house.fill', android: 'home' },
   home: { ios: 'house.fill', android: 'home' },
   banknote: { ios: 'banknote.fill', android: 'payments' },
@@ -95,7 +96,7 @@ const CATEGORY_ICON_SYMBOLS: Readonly<Record<string, { ios: SFSymbol; android: A
 
 const FALLBACK_SYMBOL = CATEGORY_ICON_SYMBOLS.folder!
 
-export function resolveCategorySymbol(icon: string | null | undefined): { ios: SFSymbol; android: AndroidSymbol } {
+export function resolveCategorySymbol(icon: string | null | undefined): { ios: SFSymbol; android: MaterialGlyph } {
   if (!icon) return FALLBACK_SYMBOL
   const normalized = icon.trim().replace(/_/g, '-').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
   return CATEGORY_ICON_SYMBOLS[normalized] ?? FALLBACK_SYMBOL
@@ -108,5 +109,5 @@ export function CategoryIcon({ icon, color, size = 18, style }: {
   style?: StyleProp<ViewStyle>
 }) {
   const symbol = resolveCategorySymbol(icon)
-  return <SymbolView name={{ ios: symbol.ios, android: symbol.android, web: symbol.android }} size={size} tintColor={color} style={style} />
+  return <SymbolGlyph android={symbol.android} color={color} ios={symbol.ios} size={size} style={style} />
 }

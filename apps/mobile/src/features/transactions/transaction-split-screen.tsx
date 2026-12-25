@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Modal, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
+import { expressionOrPercentKeyboard } from '@/components/ui/expression-keyboard'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import type { SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -138,7 +140,7 @@ export function TransactionSplitScreen({
           testID="transaction-split"
           title={t('transactions.split.title')}
         />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.totalRow}>
             <Text tone="muted" variant="meta">{t('transactions.split.total')}</Text>
             <Amount currency={transaction.settlementCurrency} locale={locale} size="amountLarge" value={unitsToNumber(totalUnits)} />
@@ -176,7 +178,7 @@ export function TransactionSplitScreen({
                       accessibilityLabel={t('transactions.split.lineAmount', { number })}
                       editable={!pending}
                       error={lineError ? t(`transactions.split.lineErrors.${lineError}`) : null}
-                      keyboardType="numbers-and-punctuation"
+                      {...expressionOrPercentKeyboard}
                       label={t('transactions.split.amount')}
                       onChangeText={(value) => update(index, { amount: value })}
                       placeholder="0"
@@ -252,7 +254,7 @@ export function TransactionSplitScreen({
               variant="destructive-quiet"
             />
           ) : null}
-        </ScrollView>
+        </FormScrollView>
       </SafeAreaView>
     </Modal>
   )

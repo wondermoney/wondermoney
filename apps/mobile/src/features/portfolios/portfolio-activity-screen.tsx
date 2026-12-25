@@ -2,7 +2,7 @@ import { numberToPlainDecimal } from '@wondermoney/shared/decimal'
 import { tradeDisplayDate } from '@wondermoney/shared/trade-date'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
 import { pageColumn } from '@/components/ui/content-column'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
 import { FLOATING_ACTION_SIZE, FloatingActionButton } from '@/components/ui/floating-action-button'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Notice } from '@/components/ui/notice'
 import { ListGroupHeading, ListRow } from '@/components/ui/list-row'
 import { PageHeader } from '@/components/ui/page-header'
@@ -99,7 +100,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   return (
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, canAdd && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
+      <FormScrollView contentContainerStyle={[styles.content, canAdd && styles.contentUnderButton]} refreshControl={<RefreshControl refreshing={Boolean(state.refreshing)} onRefresh={() => void onRefresh()} tintColor={palette.primary} />}>
         <View style={styles.page}>
           {/* The aggregate page is a section tab (Overview | Transactions), as web: no back link. */}
           {!aggregate ? <BackControl fallback="/portfolio" onPress={onBack} label={t('portfolioActivity.back')} /> : null}
@@ -129,7 +130,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
             <Button disabled={paging.loadingMore} label={paging.loadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMore() }} style={styles.loadMore} testID="portfolio-activity-load-more" variant="secondary" />
           ) : null}
         </View>
-      </ScrollView>
+      </FormScrollView>
       <OptionSheet mode="menu" onClose={() => setPicking(false)} onSelect={(id) => onAddTransaction?.(id)} options={portfolioOptions} title={t('portfolios.selectPortfolio')} visible={picking} />
     </SafeAreaView>
     {canAdd ? <FloatingActionButton accessibilityLabel={t('portfolioActivity.addTransaction')} onPress={add} testID="portfolio-activity-add" /> : null}

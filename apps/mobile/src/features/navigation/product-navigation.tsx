@@ -181,10 +181,10 @@ const styles = StyleSheet.create({
     paddingVertical: themeTokens.spacing[4],
     gap: themeTokens.spacing[1],
   },
-  // Web BottomNav: a plain `h-16` bar, five equal cells, hairline on top.
+  // Web BottomNav: a plain `h-16` bar, five equal cells, hairline on top. It grows with large text, so the icons are never cut off.
   bottomBar: {
     flexDirection: 'row',
-    height: themeTokens.size.bottomBar,
+    minHeight: themeTokens.size.bottomBar,
     alignItems: 'center',
   },
   target: {

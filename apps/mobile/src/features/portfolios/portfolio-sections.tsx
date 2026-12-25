@@ -19,6 +19,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { allocationSegments } from './allocation-segments'
+import { translateAssetType } from './asset-type'
 import { FeeConversionNotice } from './fee-conversion-notice'
 import type { PortfolioAllocationDto, PortfolioMetricsDto } from './portfolios-contract'
 import type { HoldingViewModel, PeriodReturnsViewModel, PortfolioRowViewModel } from './portfolios-view-model'
@@ -263,7 +264,7 @@ export function PortfolioPositionsSection({ allocation, holdings, locale, onOpen
   const items = (view === 'asset' ? data?.byAsset : view === 'sector' ? data?.bySector : data?.byType) ?? []
   const segments = allocationSegments(items, palette)
   const colors = view === 'asset' ? new Map(segments.flatMap((segment) => segment.names.map((name) => [name, segment.color] as const))) : undefined
-  const nameOf = (names: readonly string[]) => (names.length > 1 || (view === 'sector' && names[0] === 'Other') ? t('portfolioSections.other') : names[0]!.replace('CURRENCY_', ''))
+  const nameOf = (names: readonly string[]) => (names.length > 1 || (view === 'sector' && names[0] === 'Other') ? t('portfolioSections.other') : view === 'type' ? translateAssetType(names[0]!, t) : names[0]!.replace('CURRENCY_', ''))
   const options: { value: AllocationView; label: string }[] = [
     { value: 'asset', label: t('portfolioSections.byAsset') },
     ...(data?.bySector?.length ? [{ value: 'sector' as const, label: t('portfolioSections.bySector') }] : []),

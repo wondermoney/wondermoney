@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { paddedPageColumn } from '@/components/ui/content-column'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
@@ -156,7 +157,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
           testID="transaction-reimbursement"
           title={t('transactions.reimbursement.title')}
         />
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <FormScrollView contentContainerStyle={styles.content}>
           <View style={styles.summary}>
             <Text numberOfLines={2} variant="bodyStrong">{transaction.title ?? t('transactions.unnamed')}</Text>
             <View style={styles.figureRow}>
@@ -277,7 +278,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
           )}
 
           {error ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{error}</Text> : null}
-        </ScrollView>
+        </FormScrollView>
       </SafeAreaView>
     </Modal>
   )
