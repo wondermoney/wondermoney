@@ -64,7 +64,8 @@ interface PortfolioHoldingsTableProps {
   /**
    * The table of a portfolio's own page: what each position weighs, how it
    * moved over the period, what it has made and what it is worth. Prices and
-   * the rest are one row click away, and on the full holdings page.
+   * the rest are one row click away, and side by side on
+   * the full holdings page, which `PortfolioPositions` links to.
    */
   overview?: {
     /** Each asset's colour in the allocation bar above, by symbol. */
@@ -145,7 +146,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
     const columns: ColumnDef<PortfolioHolding, any>[] = useMemo(
       () => [
         columnHelper.accessor("financialAssetSymbol", {
-          header: t("ticker"),
+          header: t("portfolio-overview.asset"),
           cell: (info) => (
             <div
               className={cn(
@@ -189,14 +190,14 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         }),
         columnHelper.accessor("currentValue", {
           header: () => (
-            <div className="min-w-[7.5rem] text-right">
-              {t("current-value")}
+            <div className="text-right">
+              {t("value")}
             </div>
           ),
           cell: (info) =>
             info.row.original.financialAssetType.toLowerCase() ===
             "cash" ? null : (
-              <CellNumeric className="min-w-[7.5rem] text-right">
+              <CellNumeric>
                 {info.getValue() != null
                   ? formatCurrency(info.getValue(), info.row.original.currency)
                   : cannotBeValued(info.row.original)
@@ -209,7 +210,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         }),
         columnHelper.accessor("unrealizedGains", {
           header: () => (
-            <div className="min-w-44 pr-4 text-right whitespace-nowrap">
+            <div className="text-right">
               {t("gain-loss")}
             </div>
           ),
@@ -218,7 +219,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             const gainsPercent = info.row.original.unrealizedGainsPercentage;
             if (gains == null)
               return (
-                <CellNumeric className="text-muted-foreground inline-block min-w-44 pr-4 text-right whitespace-nowrap">
+                <CellNumeric className="text-muted-foreground text-right">
                   {willNotBeValued(info.row.original) ||
                   costIsUnknown(info.row.original)
                     ? NOT_VALUED
@@ -228,13 +229,18 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             return (
               <CellNumeric
                 className={cn(
-                  "inline-block min-w-44 pr-4 text-right whitespace-nowrap",
+                  "text-right",
                   getFinancialColor(gains),
                 )}
               >
-                <Amount value={gains} currency={info.row.original.currency} />
+                <Amount
+                  value={gains}
+                  currency={info.row.original.currency}
+                  tone="delta"
+                  signed
+                />
                 {gainsPercent != null && (
-                  <span className="ml-1 text-xs">
+                  <span className="text-xs">
                     (
                     {formatPercentage(gainsPercent / 100, {
                       minimumFractionDigits: 1,
@@ -249,9 +255,9 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           },
         }),
         columnHelper.accessor("allocation", {
-          header: () => <div className="min-w-28">{t("allocation")}</div>,
+          header: t("weight"),
           cell: (info) => (
-            <div className="flex min-w-28 items-center gap-4">
+            <div className="flex items-center gap-4">
               {info.getValue() != null ? (
                 <>
                   <Progress value={info.getValue() as any} className="w-12" />
@@ -274,7 +280,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         }),
         columnHelper.accessor("quantity", {
           header: () => (
-            <div className="min-w-[5rem] text-right">{t("quantity")}</div>
+            <div className="text-right">{t("quantity")}</div>
           ),
           cell: (info) =>
             info.row.original.financialAssetType.toLowerCase() ===
@@ -283,7 +289,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
                 value={formatQuantity(info.getValue(), {
                   maximumFractionDigits: 6,
                 })}
-                className="block min-w-20 text-right font-mono"
+                className="block text-right font-mono"
               />
             ),
         }),
@@ -298,18 +304,18 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         }),
         columnHelper.accessor("averageBuyPrice", {
           header: () => (
-            <div className="min-w-[7.5rem] text-right">
+            <div className="text-right">
               {t("average-price")}
             </div>
           ),
           cell: (info) =>
             info.row.original.financialAssetType.toLowerCase() ===
             "cash" ? null : costIsUnknown(info.row.original) ? (
-              <CellNumeric className="text-muted-foreground min-w-[7.5rem] text-right">
+              <CellNumeric className="text-muted-foreground text-right">
                 {NOT_VALUED}
               </CellNumeric>
             ) : (
-              <CellNumeric className="min-w-[7.5rem] text-right">
+              <CellNumeric>
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}
@@ -323,7 +329,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
         }),
         columnHelper.accessor("currentPrice", {
           header: () => (
-            <div className="min-w-[7.5rem] text-right">
+            <div className="text-right">
               {t("current-price")}
             </div>
           ),
@@ -334,7 +340,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             // the holding details modal for their actual valuation).
             info.row.original.financialAssetType.toLowerCase() ===
             "savings certificate" ? null : info.getValue() != null ? (
-              <CellNumeric className="min-w-[7.5rem] text-right">
+              <CellNumeric>
                 {info.row.original.priceStale ? <StalePriceMarker /> : null}
                 <Amount
                   value={info.getValue()}
@@ -348,23 +354,23 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             ) : info.row.original.symbolUnrecognised ? (
               // No price comes until the provider knows the symbol again: say
               // so, rather than "waiting for prices".
-              <CellNumeric className="min-w-[7.5rem] text-right">
+              <CellNumeric>
                 <SymbolUnrecognisedMarker />
               </CellNumeric>
             ) : (
-              <CellNumeric className="text-muted-foreground min-w-[7.5rem] text-right">
+              <CellNumeric className="text-muted-foreground text-right">
                 {t("portfolio-holdings-price-pending")}
               </CellNumeric>
             ),
         }),
         columnHelper.accessor("realizedGains", {
           header: () => (
-            <div className="min-w-[8rem] text-right whitespace-nowrap">
+            <div className="text-right whitespace-nowrap">
               {t("holdings-realized-gains")}
             </div>
           ),
           cell: (info) => (
-            <CellNumeric className="min-w-[8rem] text-right whitespace-nowrap">
+            <CellNumeric className="text-right whitespace-nowrap">
               <Amount
                 value={info.getValue()}
                 currency={info.row.original.currency}
@@ -431,7 +437,6 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
       return [
         {
           ...asset,
-          header: t("portfolio-overview.asset"),
           cell: (info: any) => (
             <div className="flex items-center gap-3">
               {colors ? (
@@ -511,7 +516,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             ]
           : []),
         columnHelper.accessor("unrealizedGains", {
-          header: () => right(t("portfolio-overview.total-gain")),
+          header: () => right(t("gain-loss")),
           cell: (info) => {
             const holding = info.row.original;
             const value = info.getValue();

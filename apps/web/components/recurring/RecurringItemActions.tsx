@@ -60,7 +60,7 @@ export function RecurringItemActions({
         type="button"
         size="sm"
         variant="ghost"
-        className="text-muted-foreground hover:text-foreground min-h-11 max-lg:-ml-3 lg:-mr-3 lg:min-h-9"
+        className="text-muted-foreground hover:text-foreground min-h-11 max-lg:-ml-3 lg:min-h-9"
         aria-label={markNotRecurringAriaLabel}
         onClick={() => onDismiss(recurringSeriesKey)}
         disabled={pending}

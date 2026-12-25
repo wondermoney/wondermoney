@@ -1309,7 +1309,6 @@
   "portfolio-holdings-empty-feature-2": "Asset allocation breakdown across your portfolios",
   "portfolio-holdings-empty-feature-3": "Risk assessment with diversification insights",
   "portfolio-holdings-empty-feature-4": "Holdings consolidated across multiple brokers",
-  "portfolio-holdings-empty-create-first": "Create your first portfolio",
   "portfolio-holdings-empty-preview-title": "Your Holdings",
   "portfolio-holdings-empty-preview-total-pnl": "Total P&L",
   "empty-accounts": "Ready to track your finances?",
@@ -2103,6 +2102,7 @@
     "spent": "Spent"
   },
   "portfolio-overview": {
+    "full-table": "Full table",
     "count": "{count, plural, one {in # portfolio} other {in # portfolios}}",
     "since-invested": "since you invested",
     "gain-unknown": "The gain can't be worked out yet",
@@ -2110,7 +2110,6 @@
     "realized": "From sales",
     "asset": "Asset",
     "price-change": "Price, {period}",
-    "total-gain": "Total gain",
     "other": "Other",
     "share-of-total": "{share} of the total",
     "portfolios": "Portfolios",

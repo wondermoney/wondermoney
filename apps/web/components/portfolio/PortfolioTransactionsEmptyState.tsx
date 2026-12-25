@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 
 interface PortfolioTransactionsEmptyStateProps {
@@ -18,32 +19,32 @@ const sampleTransactions = [
     type: "Buy",
     ticker: "AAPL",
     qty: 10,
-    unitPrice: "€185.20",
-    total: "€1,852.00",
+    unitPrice: 185.2,
+    total: 1852,
   },
   {
     date: "Feb 10, 2026",
     type: "Buy",
     ticker: "VWCE",
     qty: 15,
-    unitPrice: "€109.40",
-    total: "€1,641.00",
+    unitPrice: 109.4,
+    total: 1641,
   },
   {
     date: "Feb 05, 2026",
     type: "Buy",
     ticker: "MSFT",
     qty: 5,
-    unitPrice: "€392.10",
-    total: "€1,960.50",
+    unitPrice: 392.1,
+    total: 1960.5,
   },
   {
     date: "Jan 28, 2026",
     type: "Sell",
     ticker: "TSLA",
     qty: 3,
-    unitPrice: "€270.00",
-    total: "€810.00",
+    unitPrice: 270,
+    total: 810,
   },
 ];
 
@@ -57,6 +58,7 @@ const PortfolioTransactionsEmptyState: React.FC<
   PortfolioTransactionsEmptyStateProps
 > = ({ onAddTransaction, noPortfolios = false }) => {
   const t = useTranslations();
+  const formatSample = useSampleMoney();
 
   return (
     <div className="flex flex-col gap-6">
@@ -137,10 +139,10 @@ const PortfolioTransactionsEmptyState: React.FC<
                     {tx.qty}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
-                    {tx.unitPrice}
+                    {formatSample(tx.unitPrice)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs font-medium text-foreground">
-                    {tx.total}
+                    {formatSample(tx.total)}
                   </td>
                 </tr>
               ))}

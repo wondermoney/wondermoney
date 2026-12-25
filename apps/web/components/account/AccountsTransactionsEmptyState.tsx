@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 
 interface AccountsTransactionsEmptyStateProps {
@@ -23,8 +24,8 @@ const sampleTransactions = [
     description: "Supermarket",
     merchant: "Whole Foods",
     category: "Groceries",
-    amount: "-€85.40",
-    balance: "€2,364.60",
+    amount: -85.4,
+    balance: 2364.6,
     isExpense: true,
   },
   {
@@ -33,8 +34,8 @@ const sampleTransactions = [
     description: "Monthly Transfer",
     merchant: "—",
     category: "Savings",
-    amount: "+€500.00",
-    balance: "€8,500.00",
+    amount: 500,
+    balance: 8500,
     isExpense: false,
   },
   {
@@ -43,8 +44,8 @@ const sampleTransactions = [
     description: "Coffee Shop",
     merchant: "Starbucks",
     category: "Dining",
-    amount: "-€4.50",
-    balance: "€2,450.00",
+    amount: -4.5,
+    balance: 2450,
     isExpense: true,
   },
   {
@@ -53,8 +54,8 @@ const sampleTransactions = [
     description: "Salary Payment",
     merchant: "—",
     category: "Income",
-    amount: "+€3,200.00",
-    balance: "€2,454.50",
+    amount: 3200,
+    balance: 2454.5,
     isExpense: false,
   },
 ];
@@ -63,6 +64,7 @@ const AccountsTransactionsEmptyState: React.FC<
   AccountsTransactionsEmptyStateProps
 > = ({ onAddAccount, onAddTransaction, onImport, noAccounts = false }) => {
   const t = useTranslations();
+  const formatSample = useSampleMoney();
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,10 +141,10 @@ const AccountsTransactionsEmptyState: React.FC<
                       tx.isExpense ? "text-destructive-text" : "text-success-text",
                     )}
                   >
-                    {tx.amount}
+                    {formatSample(tx.amount, { signDisplay: "always" })}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
-                    {tx.balance}
+                    {formatSample(tx.balance)}
                   </td>
                 </tr>
               ))}

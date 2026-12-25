@@ -17,6 +17,9 @@ import { FirstTransactionsActions } from "./FirstTransactionsActions";
 
 const h = vi.hoisted(() => ({ importAvailable: true }));
 
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { accounts: [], currencyCode: "EUR" }, isPending: false }),
+}));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => h.importAvailable,
 }));

@@ -1408,7 +1408,6 @@
   "portfolio-holdings-empty-feature-2": "Distribuição de alocação de ativos nos teus portefólios",
   "portfolio-holdings-empty-feature-3": "Indicadores de risco e diversificação",
   "portfolio-holdings-empty-feature-4": "Posições consolidadas de múltiplas corretoras",
-  "portfolio-holdings-empty-create-first": "Cria o teu primeiro portefólio",
   "portfolio-holdings-empty-preview-title": "As Tuas Posições",
   "portfolio-holdings-empty-preview-total-pnl": "P&L Total",
   "empty-accounts": "Pronto para acompanhar as tuas finanças?",
@@ -2103,6 +2102,7 @@
     "spent": "Gasto"
   },
   "portfolio-overview": {
+    "full-table": "Tabela completa",
     "count": "{count, plural, one {em # portefólio} other {em # portefólios}}",
     "since-invested": "desde que investiste",
     "gain-unknown": "Ainda não é possível calcular o ganho",
@@ -2110,7 +2110,6 @@
     "realized": "Realizado",
     "asset": "Ativo",
     "price-change": "Preço, {period}",
-    "total-gain": "Ganho total",
     "other": "Outros",
     "share-of-total": "{share} do total",
     "portfolios": "Portefólios",

@@ -3,7 +3,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { Link } from "@/components/ui/Link";
 import { RowsSkeleton, Section } from "@/components/ui/RuledSection";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import usePortfolioAllocation from "@/lib/api/portfolio/usePortfolioAllocation";
@@ -24,7 +26,9 @@ const MOVERS_LIMIT = 100;
  * What is held: how it is split, drawn as one bar, over one table of the
  * positions with their weight, how they moved over the period, what they have
  * made and what they are worth. By asset, each row carries its colour in the
- * bar; by sector or type, the bar names its own parts.
+ * bar; by sector or type, the bar names its own parts. One portfolio's section
+ * links to its full table, which adds each position's type, average and current
+ * price and realized gain, side by side.
  */
 export default function PortfolioPositions({
   portfolioId,
@@ -121,17 +125,26 @@ export default function PortfolioPositions({
       title={t("holdings")}
       busy={isLoading}
       aside={
-        allocation?.byAsset?.length ? (
-          <Tabs value={view} onValueChange={(value) => setView(value as View)}>
-            <TabsList aria-label={t("allocation")}>
-              <TabsTrigger value="asset">{t("by-asset")}</TabsTrigger>
-              {allocation.bySector?.length ? (
-                <TabsTrigger value="sector">{t("by-sector")}</TabsTrigger>
-              ) : null}
-              <TabsTrigger value="type">{t("by-type")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        ) : null
+        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">
+          {portfolioId !== null && holdings && holdings.length > 0 ? (
+            <Button asChild variant="link" className="h-auto p-0 max-sm:min-h-11">
+              <Link href={`/portfolio/${portfolioId}/holdings`}>
+                {t("portfolio-overview.full-table")}
+              </Link>
+            </Button>
+          ) : null}
+          {allocation?.byAsset?.length ? (
+            <Tabs value={view} onValueChange={(value) => setView(value as View)}>
+              <TabsList aria-label={t("allocation")}>
+                <TabsTrigger value="asset">{t("by-asset")}</TabsTrigger>
+                {allocation.bySector?.length ? (
+                  <TabsTrigger value="sector">{t("by-sector")}</TabsTrigger>
+                ) : null}
+                <TabsTrigger value="type">{t("by-type")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : null}
+        </div>
       }
     >
       {segments.length > 0 ? (

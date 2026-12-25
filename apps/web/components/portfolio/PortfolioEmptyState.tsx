@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 
 interface PortfolioEmptyStateProps {
@@ -64,6 +65,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
   onCreatePortfolio,
 }) => {
   const t = useTranslations();
+  const formatSample = useSampleMoney();
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,7 +104,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
             </p>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-foreground min-w-0 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">
-                €24,680.50
+                {formatSample(24680.5)}
               </span>
               <span className="text-success-text font-mono text-sm font-medium whitespace-nowrap tabular-nums">
                 +12.4%
@@ -126,7 +128,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 </p>
               </div>
               <p className="text-foreground mt-1 font-mono text-lg font-semibold whitespace-nowrap tabular-nums">
-                €2,720.30
+                {formatSample(2720.3)}
               </p>
             </div>
             <div className="p-4">
@@ -137,7 +139,7 @@ const PortfolioEmptyState: React.FC<PortfolioEmptyStateProps> = ({
                 </p>
               </div>
               <p className="text-success-text mt-1 font-mono text-lg font-semibold whitespace-nowrap tabular-nums">
-                +€1,840.00
+                {formatSample(1840, { signDisplay: "always" })}
               </p>
             </div>
             <div className="p-4">

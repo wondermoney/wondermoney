@@ -1430,7 +1430,6 @@
   "portfolio-holdings-empty-feature-2": "Desglose de asignación de activos entre tus carteras",
   "portfolio-holdings-empty-feature-3": "Evaluación de riesgo con insights de diversificación",
   "portfolio-holdings-empty-feature-4": "Posiciones consolidadas entre varios brókers",
-  "portfolio-holdings-empty-create-first": "Crea tu primera cartera",
   "portfolio-holdings-empty-preview-title": "Tus posiciones",
   "portfolio-holdings-empty-preview-total-pnl": "P y G total",
   "empty-accounts": "¿Listo para seguir tus finanzas?",
@@ -2103,6 +2102,7 @@
     "spent": "Gastado"
   },
   "portfolio-overview": {
+    "full-table": "Tabla completa",
     "count": "{count, plural, one {en # cartera} other {en # carteras}}",
     "since-invested": "desde que invertiste",
     "gain-unknown": "Todavía no se puede calcular la ganancia",
@@ -2110,7 +2110,6 @@
     "realized": "Realizado",
     "asset": "Activo",
     "price-change": "Precio, {period}",
-    "total-gain": "Ganancia total",
     "other": "Otros",
     "share-of-total": "{share} del total",
     "portfolios": "Carteras",

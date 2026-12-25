@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 
 // These were pre-formatted strings ("2,400") with no currency, so the preview
 // showed bare numbers where the real product shows €2,400.00. Numbers now,
@@ -40,11 +40,7 @@ export default function GoalsEmptyState({
   onCreateGoal: () => void;
 }) {
   const t = useTranslations();
-  const formatCurrency = useFormatCurrency();
-
-  // The euro sign was glued on in front, so /pt read "€2.400,00" instead of
-  // "2400,00 €". The locale decides where the symbol goes.
-  const fmt = (value: number) => formatCurrency(value, "EUR");
+  const fmt = useSampleMoney();
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -117,7 +113,7 @@ export default function GoalsEmptyState({
         </p>
       </div>
 
-      <Button className="w-fit gap-2" onClick={onCreateGoal}>
+      <Button className="w-fit gap-2 max-sm:min-h-11" onClick={onCreateGoal}>
         <Plus className="size-4" aria-hidden="true" />
         {t("goals.create")}
       </Button>
