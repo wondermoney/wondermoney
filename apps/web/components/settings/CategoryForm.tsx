@@ -439,7 +439,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               control={methods.control}
               name="countsAsSpending"
               render={({ field }) => (
-                <FormItem className="flex items-start gap-3">
+                <FormItem className="flex flex-row items-start gap-3">
                   <FormControl>
                     <Switch
                       checked={parentExcludesSpending ? false : field.value}

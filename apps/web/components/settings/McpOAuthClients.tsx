@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import {
   type McpOAuthClient,
   useMcpOAuthClients,
@@ -22,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 
 /** A client's name as the list shows it: its self-declared name, else where it redirects. */
 function clientLabel(client: McpOAuthClient, fallback: string): string {
@@ -65,15 +66,11 @@ export default function McpOAuthClients({
   if (!oauthEnabled && (isLoading || clients.length === 0)) return null;
 
   return (
-    <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-      <div>
-        <Heading variant="h2">{t("oauth-title")}</Heading>
-        <Text variant="lead" className="mt-1 text-sm">
-          {t("oauth-description")}
-        </Text>
-      </div>
-
-      <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <SettingsSection
+      title={t("oauth-title")}
+      description={t("oauth-description")}
+    >
+      <div className="flex flex-col gap-4">
         {oauthEnabled ? (
           <div className="flex flex-col gap-1.5">
             <Text className="font-medium">{t("oauth-chatgpt-title")}</Text>
@@ -175,6 +172,6 @@ export default function McpOAuthClients({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </SettingsSection>
   );
 }

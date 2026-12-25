@@ -3,11 +3,12 @@
 import { BellOff, Circle, CircleCheck, CirclePause } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/Label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import type { UpdateEmailNotificationPreferencesInput } from "@/lib/api/email-notification-preferences/types";
 import useEmailNotificationPreferences from "@/lib/api/email-notification-preferences/useEmailNotificationPreferences";
 import useUpdateEmailNotificationPreferences from "@/lib/api/email-notification-preferences/useUpdateEmailNotificationPreferences";
@@ -124,16 +125,12 @@ export default function Notifications() {
   };
 
   return (
-    <div className="divide-border divide-y">
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+    <div>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
         <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-
-        <div className="md:col-span-2">
           {!preferencesQuery.data ? (
             preferencesQuery.isPending ? (
               <NotificationPreferencesSkeleton loadingLabel={t("loading")} />
@@ -171,7 +168,7 @@ export default function Notifications() {
                 onRetry={retryUpdate}
               />
 
-              <div className="border-border bg-card rounded-lg border px-5">
+              <div className="border-border border-t">
                 {NOTIFICATION_STREAMS.flatMap((stream) => {
                   // A category an older API does not return gets no row.
                   const preference = preferencesQuery.data[stream];
@@ -210,7 +207,7 @@ export default function Notifications() {
             </div>
           )}
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }
@@ -266,10 +263,13 @@ function NotificationPreferenceControl({
             >
               {t(config.titleKey)}
             </h3>
+            {/* The switch already says it is on: only another state is named. */}
+            {viewState.status !== "active" ? (
             <span className="border-border bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium">
               <StatusIcon status={viewState.status} />
               {t(`status.${viewState.status}`)}
             </span>
+            ) : null}
           </div>
 
           {/* `Text` renders inline: as two inline runs the detail line ran on
@@ -362,7 +362,7 @@ function MarketingOptOutControl({
 
   return (
     <section
-      className="border-border bg-muted/40 rounded-lg border px-5 py-5"
+      className="py-1"
       aria-labelledby={`${switchId}-title`}
     >
       <div className="flex items-start justify-between gap-5">
@@ -465,7 +465,7 @@ function NotificationPreferencesLoadError({
 
   return (
     <div className="border-border bg-card rounded-lg border p-5" role="alert">
-      <Heading variant="h4">{t("loadError.title")}</Heading>
+      <h3 className="text-foreground text-base font-medium">{t("loadError.title")}</h3>
       <Text className="text-muted-foreground mt-2 text-sm">
         {t("loadError.description")}
       </Text>
@@ -540,7 +540,7 @@ function NotificationPreferencesSkeleton({
         </div>
       </div>
 
-      <div className="border-border bg-card rounded-lg border px-5">
+      <div className="border-border border-t">
         {NOTIFICATION_STREAMS.map((stream, index) => (
           <div
             key={stream}

@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { usePathname } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -22,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/Select";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import PreviewFeatures from "./PreviewFeatures";
 
 export default function Appearance() {
@@ -59,16 +60,12 @@ export default function Appearance() {
   }
 
   return (
-    <div className="divide-border divide-y">
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+    <div>
+      <SettingsSection
+        title={t("appearance-title")}
+        description={t("appearance-description")}
+      >
         <div>
-          <Heading variant="h2">{t("appearance-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("appearance-description")}
-          </Text>
-        </div>
-
-        <div className="bg-card rounded p-4 md:col-span-2">
           <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:max-w-xl sm:grid-cols-6">
             <div className="col-span-full">
               <label className="block text-sm leading-6 font-medium">
@@ -125,7 +122,7 @@ export default function Appearance() {
             </div>
           </div>
         </div>
-      </div>
+      </SettingsSection>
 
       <PreviewFeatures />
     </div>

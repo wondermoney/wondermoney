@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import useAssistantAuditLog from "@/lib/api/assistant/useAssistantAuditLog";
 import useAssistantConsent from "@/lib/api/assistant/useAssistantConsent";
 import useUpdateAssistantConsent from "@/lib/api/assistant/useUpdateAssistantConsent";
@@ -11,7 +12,7 @@ import { useFeature } from "@/lib/api/instance/useInstance";
 
 import { Label } from "../ui/Label";
 import { Switch } from "../ui/switch";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import AssistantPendingChanges from "./AssistantPendingChanges";
 
 const SAFE_METADATA_KEYS = new Set([
@@ -125,31 +126,25 @@ export default function Assistant() {
 
   if (!hasAssistantModel) {
     return (
-      <div className="divide-border divide-y">
-        <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+      <div>
+        <SettingsSection
+          title={t("assistant.settings.title")}
+        >
           <div>
-            <Heading variant="h2">{t("assistant.settings.title")}</Heading>
-          </div>
-
-          <div className="bg-card rounded p-4 md:col-span-2">
             <AssistantPendingChanges className="border-t-0 pt-0" />
           </div>
-        </div>
+        </SettingsSection>
       </div>
     );
   }
 
   return (
-    <div className="divide-border divide-y">
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("assistant.settings.title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("assistant.settings.description")}
-          </Text>
-        </div>
-
-        <div className="bg-card space-y-8 rounded p-4 md:col-span-2">
+    <div>
+      <SettingsSection
+        title={t("assistant.settings.title")}
+        description={t("assistant.settings.description")}
+      >
+        <div className="space-y-8">
           {consentIsError ? (
             <Text className="text-destructive-text text-sm">
               {t("assistant.settings.error")}
@@ -227,7 +222,7 @@ export default function Assistant() {
 
           <div className="border-border/60 space-y-4 border-t pt-6">
             <div className="space-y-1">
-              <Heading variant="h4">{t("assistant.settings.auditLog")}</Heading>
+              <h3 className="text-foreground text-base font-medium">{t("assistant.settings.auditLog")}</h3>
               <Text className="text-muted-foreground text-sm">
                 {t("assistant.settings.auditLogDescription")}
               </Text>
@@ -298,7 +293,7 @@ export default function Assistant() {
             )}
           </div>
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }

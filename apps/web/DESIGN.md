@@ -275,5 +275,6 @@ Desktop: a 248px sidebar (`components/layout/Sidebar.tsx`), the destinations def
 - **Don't** add elevation via shadow to an ordinary content card; hierarchy comes from the border, not a lift.
 - **Don't** cycle chart colors past slot 5, or let a chart series change hue between light and dark mode.
 - **Don't** use a switch to disguise an opt-in as a default-on preference — switches are for immediate binary settings, checkboxes are for explicit acknowledgements.
+- **Do** build every settings subject with `SettingsSection` (`components/settings/SettingsSection.tsx`): an 18px title, one muted description, the controls under them, a hairline between subjects. No card around the controls, and no second heading style inside.
 - **Don't** fade a fill toward the canvas to build a pressed/active state (e.g. `bg-primary/80`) — fading raises lightness and can drop label contrast below the floor; use `active:scale` or a distinct darker token instead.
 - **Don't** stack multiple independently-bordered elements (buttons, chips, mini-cards) directly against each other with no shared container — three or more bordered boxes in a row read as a wall of boxes, not a section. Group them inside one container and let internal spacing or dividers carry the separation, per the No-Nesting Rule.

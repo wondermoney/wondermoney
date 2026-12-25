@@ -1,13 +1,16 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { SettingsHeading } from "@/components/settings/SettingsSection";
 import useCategories from "@/lib/api/category/useCategories";
 
 import { Button } from "../ui/button";
+import { DrawerDialog } from "../ui/dialog-responsive";
 import { Spinner } from "../ui/Spinner";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import CategoriesTable from "./CategoriesTable";
 import CategoryForm from "./CategoryForm";
 import { CategoryWithUI, transformCategoryToUI } from "./types";
@@ -17,6 +20,8 @@ const UserCategoriesTable: React.FC = () => {
   const [editingCategory, setEditingCategory] = useState<CategoryWithUI | null>(
     null,
   );
+
+  const [formOpen, setFormOpen] = useState(false);
 
   const { data, isLoading, isFetching, refetch } = useCategories(undefined, {
     select: (data) => {
@@ -38,9 +43,11 @@ const UserCategoriesTable: React.FC = () => {
 
   const handleEditCategory = (category: CategoryWithUI) => {
     setEditingCategory(category);
+    setFormOpen(true);
   };
 
-  const handleFormReset = () => {
+  const closeForm = () => {
+    setFormOpen(false);
     setEditingCategory(null);
   };
 
@@ -88,22 +95,27 @@ const UserCategoriesTable: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Heading variant="h2">{t("navigation.categories")}</Heading>
-        <Text variant="lead" className="mt-1 text-sm">
-          {t("categories-description")}
-        </Text>
-      </div>
+      <SettingsHeading
+        title={t("navigation.categories")}
+        description={t("categories-description")}
+        action={
+          <Button type="button" onClick={() => setFormOpen(true)}>
+            <Plus className="size-4" aria-hidden="true" />
+            {t("add-category")}
+          </Button>
+        }
+      />
 
       <CategoriesTable
         categories={data.categories}
         onEditCategory={handleEditCategory}
       />
 
-      <div className="space-y-6">
-        <Heading variant="h4">
-          {editingCategory ? t("edit-category") : t("add-category")}
-        </Heading>
+      <DrawerDialog
+        open={formOpen}
+        onOpenChange={(open) => (open ? setFormOpen(true) : closeForm())}
+        title={editingCategory ? t("edit-category") : t("add-category")}
+      >
         <CategoryForm
           categories={allCategoriesFlattened}
           editingCategory={
@@ -120,9 +132,9 @@ const UserCategoriesTable: React.FC = () => {
                 }
               : null
           }
-          onFormReset={handleFormReset}
+          onFormReset={closeForm}
         />
-      </div>
+      </DrawerDialog>
     </div>
   );
 };

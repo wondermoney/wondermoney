@@ -24,6 +24,7 @@ import {
   RulePresetsButton,
 } from "@/components/rules/RulePresetOffer";
 import { useRuleLookups } from "@/components/rules/useRuleLookups";
+import { SettingsHeading } from "@/components/settings/SettingsSection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +47,7 @@ import {
 } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { Switch } from "@/components/ui/switch";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import {
   API_ERROR_CODE,
   getApiErrorCode,
@@ -243,14 +244,18 @@ export default function Rules() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 max-w-prose text-sm">
-            {t("description")}
-          </Text>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+      <SettingsHeading
+        title={t("title")}
+        description={t("description")}
+        action={<Button
+            disabled={atLimit}
+            onClick={() => setEditor({ key: `new-${Date.now()}` })}
+          >
+            <Plus className="size-4" />
+            {t("create")}
+          </Button>}
+      />
+      <div className="grid grid-cols-2 gap-2 sm:-ml-4 sm:flex sm:flex-wrap">
           <Button
             variant="ghost"
             title={t("export.hint")}
@@ -271,6 +276,7 @@ export default function Rules() {
           {rules.some((rule) => rule.active) ? (
             <Button
               variant="secondary"
+              className="max-sm:col-span-2"
               title={t("apply.action-all-hint")}
               onClick={() =>
                 setApplying({
@@ -284,14 +290,6 @@ export default function Rules() {
               {t("apply.action-all")}
             </Button>
           ) : null}
-          <Button
-            disabled={atLimit}
-            onClick={() => setEditor({ key: `new-${Date.now()}` })}
-          >
-            <Plus className="size-4" />
-            {t("create")}
-          </Button>
-        </div>
       </div>
       {atLimit ? (
         <Text className="text-muted-foreground text-sm">
@@ -349,7 +347,7 @@ export default function Rules() {
               {t("no-results")}
             </Text>
           ) : (
-            <ol className="divide-border border-border divide-y rounded-md border">
+            <ol className="divide-border border-border divide-y border-y">
               {visible.map((rule) => {
                 const index = rules.findIndex(
                   (candidate) => candidate.ruleKey === rule.ruleKey,
@@ -359,8 +357,8 @@ export default function Rules() {
                     key={rule.ruleKey}
                     className={
                       dragging === rule.ruleKey
-                        ? "bg-muted flex items-start gap-2 px-2 py-2 opacity-60"
-                        : "flex items-start gap-2 px-2 py-2"
+                        ? "bg-muted flex flex-wrap items-start gap-2 py-2 opacity-60 sm:flex-nowrap"
+                        : "flex flex-wrap items-start gap-2 py-2 sm:flex-nowrap"
                     }
                     draggable={canReorder}
                     onDragStart={(event) => {
@@ -412,7 +410,7 @@ export default function Rules() {
                         {summarizeRule(rule, t, lookups)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:pl-8">
                       <Switch
                         checked={rule.active}
                         onCheckedChange={(active) =>

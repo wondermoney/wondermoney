@@ -4,11 +4,11 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useInstanceName } from "@/components/instance/InstanceNameProvider";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { useRouter } from "@/i18n/navigation";
 import { useDataRestoreOverview } from "@/lib/api/user/useDataRestore";
 
 import { Button } from "../ui/button";
-import { Heading, Text } from "../ui/Typography";
 import UserAccountDelete from "../user/UserAccountDelete";
 import AiFeatures from "./AiFeatures";
 import AnalyticsSettings from "./AnalyticsSettings";
@@ -25,19 +25,15 @@ export default function Privacy() {
     useState(false);
 
   return (
-    <div className="divide-border divide-y">
+    <div>
       <AnalyticsSettings />
       <AiFeatures />
 
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+      <SettingsSection
+        title={t("privacy-data-sharing-title")}
+        description={t("privacy-data-sharing-description")}
+      >
         <div>
-          <Heading variant="h2">{t("privacy-data-sharing-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("privacy-data-sharing-description")}
-          </Text>
-        </div>
-
-        <div className="flex items-start md:col-span-2">
           <Button
             type="button"
             variant="outline"
@@ -46,19 +42,13 @@ export default function Privacy() {
             {t("privacy-data-sharing-cta")}
           </Button>
         </div>
-      </div>
+      </SettingsSection>
 
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+      <SettingsSection
+        title={t("privacy-account-visibility-title")}
+        description={t("privacy-account-visibility-description")}
+      >
         <div>
-          <Heading variant="h2">
-            {t("privacy-account-visibility-title")}
-          </Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("privacy-account-visibility-description")}
-          </Text>
-        </div>
-
-        <div className="flex items-start md:col-span-2">
           <Button
             type="button"
             variant="outline"
@@ -67,31 +57,23 @@ export default function Privacy() {
             {t("privacy-account-visibility-cta")}
           </Button>
         </div>
-      </div>
+      </SettingsSection>
 
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+      <SettingsSection
+        title={t("privacy-data-export-title")}
+        description={t("privacy-data-export-description")}
+      >
         <div>
-          <Heading variant="h2">{t("privacy-data-export-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("privacy-data-export-description")}
-          </Text>
-        </div>
-
-        <div className="flex items-start md:col-span-2">
           <DataExport />
         </div>
-      </div>
+      </SettingsSection>
 
       {shouldOfferRestore(restoreOverview) ? (
-        <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+        <SettingsSection
+          title={t("privacy-data-restore-title")}
+          description={t("privacy-data-restore-description")}
+        >
           <div>
-            <Heading variant="h2">{t("privacy-data-restore-title")}</Heading>
-            <Text variant="lead" className="mt-1 text-sm">
-              {t("privacy-data-restore-description")}
-            </Text>
-          </div>
-
-          <div className="flex items-start md:col-span-2">
             <DataRestore
               restoredAction={
                 <Button
@@ -104,20 +86,14 @@ export default function Privacy() {
               }
             />
           </div>
-        </div>
+        </SettingsSection>
       ) : null}
 
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
+      <SettingsSection
+        title={t("delete-wondermoney-account", { instanceName })}
+        description={t("delete-wondermoney-account-description", { instanceName })}
+      >
         <div>
-          <Heading variant="h2">
-            {t("delete-wondermoney-account", { instanceName })}
-          </Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("delete-wondermoney-account-description", { instanceName })}
-          </Text>
-        </div>
-
-        <div className="flex items-start md:col-span-2">
           <Button
             type="button"
             variant="destructive"
@@ -130,7 +106,7 @@ export default function Privacy() {
             closeModal={() => setIsDeleteUserAccountModalOpen(false)}
           />
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }
