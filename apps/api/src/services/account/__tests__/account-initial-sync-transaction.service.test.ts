@@ -79,11 +79,16 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
       if (name === 'TransactionMerchant') return merchants.get(String(where['normalizedName'])) ?? null;
       return null;
     }),
+    // The account's own row, for its balance chain. What a fork undoes is covered against a real
+    // database in `account-initial-sync.refused-writes.test.ts`.
+    findOneOrFail: vi.fn((_entity: unknown, where: { accountKey?: number }) => (overrides.accounts ?? accounts).find((account) => (account as { accountKey?: number }).accountKey === where.accountKey)),
     flush,
+    fork: (): unknown => em,
     getConnection: () => ({ execute }),
     getTransactionContext: () => undefined,
     isInTransaction: () => true,
     persist: vi.fn().mockReturnThis(),
+    refresh: vi.fn().mockResolvedValue(null),
     // The account's lock is covered against a real database in `transaction-lock.test.ts`.
     transactional: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work(em),
   };
@@ -541,7 +546,7 @@ describe('account initial sync transaction service', () => {
     })).rejects.toMatchObject({ status: 404 });
 
     expect(syncedAccount.transactionsRefreshedAt).toBeInstanceOf(Date);
-    expect(em.persist).toHaveBeenCalledWith([syncedAccount]);
+    expect(em.persist).toHaveBeenCalledWith(syncedAccount);
   });
 
   it('reports a per-account transaction fetch failure to Sentry instead of only logging it', async () => {
@@ -1525,9 +1530,7 @@ describe('the window a sync asks the bank for', () => {
   /** Runs one sync over `accounts`, each answering with no rows unless named in `fail`; returns the `dateFrom` each was asked for. */
   async function sync(accounts: Record<string, unknown>[], window: { fetchWindowDays: number; maxFetchWindowDays?: number }, fail: string[] = []) {
     const em = createEm({ accounts });
-    // Transfer matching and installment linking run on a fork, in a transaction.
-    const withFork = { ...em, fork: () => ({ transactional: (work: (tx: unknown) => unknown) => work(em) }) };
-    const result = await service.syncTransactionsForRequisition({ connection: conn(1), ...window }, { em: asEm(withFork), provider: bankSyncFactory(Object.fromEntries(accounts.map((account) => [String(account['accountId']), { booked: [], pending: [] }])), fail) });
+    const result = await service.syncTransactionsForRequisition({ connection: conn(1), ...window }, { em: asEm(em), provider: bankSyncFactory(Object.fromEntries(accounts.map((account) => [String(account['accountId']), { booked: [], pending: [] }])), fail) });
     const askedFrom = Object.fromEntries(getTransactionsMock.mock.calls.map(([accountId, args]) => [accountId, (args as { dateFrom?: string }).dateFrom]));
     return { askedFrom, result };
   }
@@ -1583,14 +1586,13 @@ describe('the window a sync asks the bank for', () => {
   async function syncAnswering(fields: Record<string, unknown>, answer: (dateFrom: string) => Error | TxRow[]) {
     const synced = account(fields) as Record<string, unknown>;
     const em = createEm({ accounts: [synced] });
-    const withFork = { ...em, fork: () => ({ transactional: (work: (tx: unknown) => unknown) => work(em) }) };
     const asked: string[] = [];
     const provider = providerFromClient({ account: () => ({ getTransactions: (args?: { dateFrom?: string }) => {
       asked.push(args?.dateFrom ?? '');
       const answered = answer(args?.dateFrom ?? '');
       return answered instanceof Error ? Promise.reject(answered) : Promise.resolve({ transactions: { booked: answered, pending: [] } });
     } }) });
-    const result = await service.syncTransactionsForRequisition({ connection: conn(1), ...SCHEDULED_SYNC_WINDOW }, { em: asEm(withFork), provider });
+    const result = await service.syncTransactionsForRequisition({ connection: conn(1), ...SCHEDULED_SYNC_WINDOW }, { em: asEm(em), provider });
     const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data['externalTransactionId']).filter(Boolean);
     return { asked, created, result, synced };
   }

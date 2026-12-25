@@ -17,7 +17,7 @@ import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCa
 import { Category } from '@entity/Category';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { isUncategorisableByDescription } from '@service/transaction-enrichment/enrichment-eligibility';
-import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { writeCategorizationOutcome } from '@service/transaction/categorization-confidence';
 import { assignableCategoryWhere } from '@service/transaction/household-category';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { getRef } from '@utils/em-helpers';
@@ -113,8 +113,7 @@ export async function applyBayesCategorization(
       assignment.categoryKey = category;
       assignment.source = Source.DETERMINISTIC;
       await em.persist(assignment).flush();
-      applyCategorizationOutcome(transaction, 'bayes_suggested');
-      await em.persist(transaction).flush();
+      await writeCategorizationOutcome(em, transaction, 'bayes_suggested');
       assigned += 1;
     } catch (error) {
       // A row a concurrent writer already categorized is skipped; anything else is logged and the
