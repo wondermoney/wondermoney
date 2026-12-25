@@ -16,9 +16,9 @@ import { Text } from "@/components/ui/Typography";
 import { useRouter } from "@/i18n/navigation";
 import type { Category } from "@/lib/api/category/useCategories";
 import {
+  findCategory,
+  getCategoryLabel,
   getCategorySearchKeywords,
-  getCategoryTranslationKey,
-  getSelectableCategories,
   getSelectableCategoriesForGroup,
 } from "@/lib/utils/categories";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
@@ -111,10 +111,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
 
     // Memoize expensive flatMap operation to prevent recalculation on every render
     const selectedCategory = useMemo(
-      () =>
-        getSelectableCategories(categories).find(
-          (category) => category.categoryKey.toString() === value,
-        ),
+      () => findCategory(categories, value),
       [categories, value],
     );
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -123,9 +120,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
       (category: Category) => {
         // The label actually shown to the user — search must match this,
         // not just the raw untranslated `category.name` enum.
-        const label = category.isSystemCategory
-          ? t(getCategoryTranslationKey(category.name))
-          : category.name;
+        const label = getCategoryLabel(t, category);
 
         return (
           <CommandItem
@@ -153,12 +148,15 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
         if (selectableCategories.length === 0) return null;
 
         return (
-          <CommandGroup key={category.categoryKey} heading={category.name}>
+          <CommandGroup
+            key={category.categoryKey}
+            heading={getCategoryLabel(t, category)}
+          >
             {selectableCategories.map(renderCategoryItem)}
           </CommandGroup>
         );
       },
-      [renderCategoryItem],
+      [renderCategoryItem, t],
     );
 
     useEffect(() => {
@@ -173,11 +171,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
               {loading ? null : value && selectedCategory ? (
                 <CategoryCellContent
                   category={selectedCategory}
-                  label={
-                    selectedCategory?.isSystemCategory
-                      ? t(getCategoryTranslationKey(selectedCategory?.name))
-                      : selectedCategory?.name
-                  }
+                  label={getCategoryLabel(t, selectedCategory)}
                 />
               ) : (
                 /*
@@ -230,11 +224,7 @@ const CategorySelect: React.FC<CategorySelectProps> = React.memo(
             {loading ? null : value && selectedCategory ? (
               <CategoryCellContent
                 category={selectedCategory}
-                label={
-                  selectedCategory?.isSystemCategory
-                    ? t(getCategoryTranslationKey(selectedCategory?.name))
-                    : selectedCategory?.name
-                }
+                label={getCategoryLabel(t, selectedCategory)}
               />
             ) : (
               <CategoryCellContent

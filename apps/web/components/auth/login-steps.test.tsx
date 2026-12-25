@@ -19,6 +19,9 @@ import {
 } from "@/lib/api/instance/instance-fixture";
 
 import enMessages from "../../messages/en/common.json";
+import esMessages from "../../messages/es/common.json";
+import itMessages from "../../messages/it/common.json";
+import ptMessages from "../../messages/pt/common.json";
 import LoginForm from "./LoginForm";
 
 const { api, authClient, sentry, toast } = vi.hoisted(() => ({
@@ -51,10 +54,12 @@ afterEach(() => {
 
 function renderLogin(
   features = instanceFeatures({ googleSignIn: true, demo: true }),
+  locale = "en",
+  messages: typeof enMessages = enMessages,
 ) {
   render(
     <QueryClientProvider client={queryClientWithInstance(features)}>
-      <NextIntlClientProvider locale="en" messages={enMessages}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
         <LoginForm />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -89,7 +94,7 @@ test("an address that isn't one stays on the email step, without asking the serv
   });
   fireEvent.click(continueButton()!);
 
-  assert.ok(await screen.findByText("Invalid email"));
+  assert.ok(await screen.findByText(enMessages["invalid-email"]));
   assert.equal(passwordField() === null, true);
   assert.ok(continueButton());
   assert.equal(authClient.signIn.email.mock.calls.length, 0);
@@ -169,7 +174,7 @@ test("a wrong email or password is told to the person and reported nowhere", asy
 
   await waitFor(() =>
     assert.deepEqual(toast.error.mock.calls, [
-      [enMessages["toast-login-error"]],
+      [enMessages["toast-login-invalid-credentials"]],
     ]),
   );
   assert.equal(authClient.signIn.email.mock.calls.length, 1);
@@ -177,3 +182,60 @@ test("a wrong email or password is told to the person and reported nowhere", asy
   assert.equal(sentry.captureClientException.mock.calls.length, 0);
   assert.equal(sentry.captureClientMessage.mock.calls.length, 0);
 });
+
+async function signInWith(messages: typeof enMessages, password: string) {
+  fireEvent.change(screen.getByLabelText(messages.email), {
+    target: { value: "a@example.com" },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: messages["sign-in-steps"].continue }),
+  );
+  fireEvent.change(await screen.findByLabelText(messages.password), {
+    target: { value: password },
+  });
+  fireEvent.click(screen.getByRole("button", { name: messages["log-in"] }));
+  await waitFor(() => assert.equal(toast.error.mock.calls.length, 1));
+  return toast.error.mock.calls[0][0] as string;
+}
+
+for (const [locale, messages, expected] of [
+  ["en", enMessages, "Email or password is incorrect."],
+  ["pt", ptMessages, "O email ou a palavra-passe estão incorretos."],
+  [
+    "es",
+    esMessages,
+    "El correo electrónico o la contraseña son incorrectos.",
+  ],
+  ["it", itMessages, "L'email o la password non sono corrette."],
+] as const) {
+  test(`a wrong email or password says so in ${locale}`, async () => {
+    authClient.signIn.email.mockResolvedValue({
+      data: null,
+      error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 },
+    });
+    renderLogin(undefined, locale, messages as typeof enMessages);
+
+    // Shorter than a new password may be: still only a wrong password here.
+    assert.equal(
+      await signInWith(messages as typeof enMessages, "short"),
+      expected,
+    );
+  });
+}
+
+for (const [name, error] of [
+  ["too many attempts", { status: 429 }],
+  ["a server that can't be reached", { status: 0 }],
+  ["a server error", { status: 500 }],
+  ["an unverified email", { code: "EMAIL_NOT_VERIFIED", status: 403 }],
+] as const) {
+  test(`${name} is not called a wrong password`, async () => {
+    authClient.signIn.email.mockResolvedValue({ data: null, error });
+    renderLogin();
+
+    assert.equal(
+      await signInWith(enMessages, "the-password"),
+      enMessages["toast-login-error"],
+    );
+  });
+}

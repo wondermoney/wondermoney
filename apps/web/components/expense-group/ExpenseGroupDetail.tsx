@@ -67,7 +67,7 @@ import {
 } from "@/lib/expense-group/expense-group";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { parseDateInputValue } from "@/lib/loans/calendar-day";
-import { getSelectableCategories } from "@/lib/utils/categories";
+import { findCategory } from "@/lib/utils/categories";
 import { transactionDisplayDate } from "@/lib/utils/transaction-date";
 
 import { ChooseGroupExpenseDialog } from "./ChooseGroupExpenseDialog";
@@ -222,9 +222,7 @@ function ExpensesSection({ group }: { group: ExpenseGroup }) {
   const t = useTranslations("expenseGroups.expenses");
   const query = useExpenseGroupExpenses(group.expenseGroupKey);
   const expenses = query.data ?? [];
-  const categories = getSelectableCategories(
-    useCategories().data?.categories ?? [],
-  );
+  const categories = useCategories().data?.categories ?? [];
 
   return (
     <Section id="group-expenses" title={t("title")} busy={query.isPending}>
@@ -253,9 +251,7 @@ function ExpensesSection({ group }: { group: ExpenseGroup }) {
                   />
                 ) : null}
                 <CategoryTile
-                  category={categories.find(
-                    (category) => category.categoryKey === expense.categoryKey,
-                  )}
+                  category={findCategory(categories, expense.categoryKey)}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="text-foreground truncate text-sm font-medium">

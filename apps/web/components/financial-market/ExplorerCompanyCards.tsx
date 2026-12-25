@@ -77,30 +77,8 @@ function CompanyCard({ symbol, name }: { symbol: string; name: string }) {
         pathname: "/financial-markets/explorer",
         query: { ticker: symbol },
       }}
-      className="border-border hover:border-input focus-visible:ring-ring relative isolate flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border p-4 focus-visible:ring-2 focus-visible:outline-hidden"
+      className="border-border hover:border-input focus-visible:ring-ring flex min-w-0 flex-col gap-4 overflow-hidden rounded-lg border p-4 focus-visible:ring-2 focus-visible:outline-hidden"
     >
-      {points.length >= 2 ? (
-        <div
-          aria-hidden="true"
-          inert
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 opacity-30"
-        >
-          <AreaLineChartBase
-            data={points}
-            xKey="date"
-            series={[{ key: "close", type: "area" }]}
-            config={chartConfig}
-            className="h-full w-full"
-            showGrid={false}
-            showXAxis={false}
-            showYAxis={false}
-            showLegend={false}
-            showTooltip={false}
-          >
-            <YAxis hide domain={[min - pad, max + pad]} />
-          </AreaLineChartBase>
-        </div>
-      ) : null}
       <div className="flex items-start gap-3">
         <FinancialAssetLogo symbol={symbol} />
         <div className="min-w-0 flex-1">
@@ -159,6 +137,32 @@ function CompanyCard({ symbol, name }: { symbol: string; name: string }) {
             }),
           })}
         </p>
+      ) : null}
+      {/* Below the text, never behind it. Its space is kept while the prices
+          load, so the cards don't grow when they arrive. */}
+      {history.isPending || points.length >= 2 ? (
+        <div
+          aria-hidden="true"
+          inert
+          className="pointer-events-none -mx-4 mt-auto -mb-4 h-16"
+        >
+          {points.length >= 2 ? (
+            <AreaLineChartBase
+              data={points}
+              xKey="date"
+              series={[{ key: "close", type: "area" }]}
+              config={chartConfig}
+              className="h-full w-full"
+              showGrid={false}
+              showXAxis={false}
+              showYAxis={false}
+              showLegend={false}
+              showTooltip={false}
+            >
+              <YAxis hide domain={[min - pad, max + pad]} />
+            </AreaLineChartBase>
+          ) : null}
+        </div>
       ) : null}
     </Link>
   );

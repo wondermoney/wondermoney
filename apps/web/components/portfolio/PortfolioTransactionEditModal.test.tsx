@@ -10,6 +10,9 @@ import { afterEach, beforeAll, test, vi } from "vitest";
 import api from "@/lib/api/api";
 
 import messages from "../../messages/en/common.json";
+import esMessages from "../../messages/es/common.json";
+import itMessages from "../../messages/it/common.json";
+import ptMessages from "../../messages/pt/common.json";
 import PortfolioTransactionEditModal from "./PortfolioTransactionEditModal";
 
 const mutateAsync = vi.hoisted(() => vi.fn());
@@ -68,10 +71,10 @@ const typeLabel = (name: string) =>
     messages[`financial-transaction-type-${name}` as keyof typeof messages],
   );
 
-function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}) {
+function renderEditor(data: Partial<React.ComponentProps<typeof PortfolioTransactionEditModal>["data"]> = {}, locale = "en", localeMessages: object = messages) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <NextIntlClientProvider locale="en" messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={localeMessages as typeof messages}>
         <PortfolioTransactionEditModal
           isOpen
           closeModal={() => {}}
@@ -297,3 +300,20 @@ test("a redemption kept in another currency turns to euros only with the amount 
   await userEvent.setup().click(useEstimate);
   assert.equal(Number((await savedBody()).settlementCurrencyId), 151);
 });
+
+for (const [locale, localeMessages, example] of [
+  ["pt", ptMessages, "Ex.: comprado antes dos resultados"],
+  ["es", esMessages, "Ej.: comprado antes de los resultados"],
+  ["it", itMessages, "es. comprato prima dei risultati"],
+] as const) {
+  test(`the notes example is in ${locale}`, () => {
+    renderEditor({}, locale, localeMessages);
+
+    assert.equal(
+      screen
+        .getByRole("textbox", { name: localeMessages.notes })
+        .getAttribute("placeholder"),
+      example,
+    );
+  });
+}

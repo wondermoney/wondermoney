@@ -47,6 +47,20 @@ export const getSelectableCategories = (categories: Category[]): Category[] =>
   categories.flatMap(getSelectableCategoriesForGroup);
 
 /**
+ * A category by its key, main categories included. A transaction can sit on a
+ * built-in main category (chosen on the phone, by a rule or an import), which
+ * `getSelectableCategories` leaves out: use that list for what can be chosen,
+ * and this for what already is.
+ */
+export const findCategory = (
+  categories: Category[],
+  categoryKey: number | string | null | undefined,
+): Category | undefined =>
+  categories
+    .flatMap((category) => [category, ...(category.childCategory ?? [])])
+    .find((category) => String(category.categoryKey) === String(categoryKey));
+
+/**
  * The categories a budget can hold: subcategories only. A group's budget
  * figures are the sum of its subcategories', so the API refuses a group.
  */
@@ -110,6 +124,18 @@ export function getCategoryDisplayName(
   const key = getCategoryTranslationKey(name);
   return t.has(key) ? t(key) : name;
 }
+
+/**
+ * A category's name as the reader sees it: a built-in one in their language, a
+ * person's own exactly as they wrote it.
+ */
+export const getCategoryLabel = (
+  t: (key: string) => string,
+  category: Pick<Category, "isSystemCategory" | "name">,
+): string =>
+  category.isSystemCategory
+    ? t(getCategoryTranslationKey(category.name))
+    : category.name;
 
 /**
  * Small, hand-maintained list of common real-world search terms that share no

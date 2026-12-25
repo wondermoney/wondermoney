@@ -5,6 +5,8 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+import { CloseLabel } from "./close-label";
+
 const Sheet = SheetPrimitive.Root;
 
 const SheetTrigger = SheetPrimitive.Trigger;
@@ -66,7 +68,7 @@ const SheetContent = React.forwardRef<
       {/* Same 16px-target fix as dialog.tsx — see the note there. */}
       <SheetPrimitive.Close className="ring-offset-background focus-visible:ring-ring data-[state=open]:bg-secondary text-muted-foreground absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-md transition-[color,background-color,transform] duration-[var(--duration-micro)] ease-out hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden active:scale-95 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:active:scale-100">
         <X className="size-4" />
-        <span className="sr-only">Close</span>
+        <CloseLabel />
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
   </SheetPortal>

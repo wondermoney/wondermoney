@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderTree,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { NextIntlClientProvider } from "next-intl";
+import { type ReactElement, useState } from "react";
 import { afterEach, beforeAll, test } from "vitest";
 
 import {
@@ -30,6 +36,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+import messages from "../../../messages/en/common.json";
+
 // The overlays below share module-level state (Radix's layer stack, focus-scope
 // stack and focus-guard count). These tests only pass when every overlay sees
 // the same copy of that state, which is what the dependency overrides in
@@ -48,6 +56,14 @@ beforeAll(() => {
 });
 
 afterEach(cleanup);
+
+// The dialog's close button is translated.
+const render = (tree: ReactElement) =>
+  renderTree(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {tree}
+    </NextIntlClientProvider>,
+  );
 
 function SearchableSelectInDialog() {
   return (

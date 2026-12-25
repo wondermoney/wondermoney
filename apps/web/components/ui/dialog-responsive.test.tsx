@@ -3,8 +3,13 @@ import assert from "node:assert/strict";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import enCommon from "../../messages/en/common.json";
+import esCommon from "../../messages/es/common.json";
+import itCommon from "../../messages/it/common.json";
+import ptCommon from "../../messages/pt/common.json";
 import { DrawerDialog } from "./dialog-responsive";
 
 afterEach(cleanup);
@@ -21,6 +26,7 @@ function setViewport(isDesktop: boolean) {
 function renderOpen(dismissible: boolean | undefined) {
   const onOpenChange = vi.fn();
   render(
+    <NextIntlClientProvider locale="en" messages={enCommon}>
     <DrawerDialog
       dismissible={dismissible}
       onOpenChange={onOpenChange}
@@ -28,7 +34,8 @@ function renderOpen(dismissible: boolean | undefined) {
       title="Add"
     >
       <p>Form</p>
-    </DrawerDialog>,
+    </DrawerDialog>
+    </NextIntlClientProvider>,
   );
   return onOpenChange;
 }
@@ -81,3 +88,33 @@ test("a drawer that is not dismissible does not follow a swipe", async () => {
   assert.equal(await isMovedBySwipe(true), true);
   assert.equal(await isMovedBySwipe(false), false);
 });
+
+for (const [locale, messages] of [
+  ["pt", ptCommon],
+  ["es", esCommon],
+  ["it", itCommon],
+] as const) {
+  test(`the close buttons are in ${locale}, on a dialog and on a drawer`, () => {
+    // A dialog has the footer's button and the X in its corner; a drawer has only the first.
+    for (const [isDesktop, count] of [
+      [true, 2],
+      [false, 1],
+    ] as const) {
+      setViewport(isDesktop);
+      render(
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <DrawerDialog closable open title="Link repayments">
+            <p>Repayments</p>
+          </DrawerDialog>
+        </NextIntlClientProvider>,
+      );
+
+      assert.equal(
+        screen.getAllByRole("button", { name: messages.close }).length,
+        count,
+      );
+      assert.equal(screen.queryByText("Close"), null);
+      cleanup();
+    }
+  });
+}
