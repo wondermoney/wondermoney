@@ -49,7 +49,7 @@ export const statementImportAdapter: transactionImport.ImportAdapter<StatementAd
     }
     if (!detection.applied) throw new StatementUnreadableError('columns_not_found');
     const rows = [
-      ...detection.applied.rows.map((row) => fromLine(statementRowToLine(row, options.accountCurrency), row.sourceRow)),
+      ...detection.applied.rows.map((row) => withSharedIdentity(fromLine(statementRowToLine(row, options.accountCurrency), row.sourceRow), row.sharedIdentity)),
       ...detection.applied.invalid.map((row): transactionImport.ParsedImportRow => ({ error: row.reason, raw: {}, sourceRow: row.row })),
     ].sort((a, b) => a.sourceRow - b.sourceRow);
     return { rows, sourceAccounts: [], warnings: [] };
@@ -61,7 +61,7 @@ function bankLine(row: NativeBankRow): StatementLine {
   return row;
 }
 
-/** The ids a bank parser's row may be known by, for the import to settle against the account (`shared-import-ids.ts`). */
+/** The ids a row may be known by, for the import to settle against the account (`shared-import-ids.ts`). */
 function withSharedIdentity(row: transactionImport.ParsedImportRow, sharedIdentity: NativeBankRow['sharedIdentity']): transactionImport.ParsedImportRow {
   return row.normalized && sharedIdentity ? { ...row, normalized: { ...row.normalized, sharedIdentity } } : row;
 }

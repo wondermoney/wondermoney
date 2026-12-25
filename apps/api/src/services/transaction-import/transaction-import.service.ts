@@ -257,6 +257,7 @@ interface ClassifiedRow {
   bySharedId?: boolean;
   externalId?: string;
   matched: null | number;
+  renumbered?: boolean;
   status: transactionImport.ImportRowStatus;
 }
 
@@ -634,7 +635,7 @@ export class TransactionImportService {
           decision: decisionOf(defaultDecision(session, outcome)),
           error: row.error?.slice(0, 500) ?? null,
           matchedTransactionKey: outcome.matched,
-          normalized: row.error === undefined && row.normalized ? { ...row.normalized, externalId: outcome.externalId ?? row.normalized.externalId } : null,
+          normalized: row.error === undefined && row.normalized ? identifiedAs(row.normalized, outcome) : null,
           raw: row.raw,
           sourceRow: row.sourceRow,
           status: ROW_STATUS_OF[outcome.status],
@@ -892,7 +893,7 @@ export class TransactionImportService {
       }
       const shared = settled.get(row.sourceRow);
       if (shared) {
-        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null, externalId: shared.externalId, matched: shared.matched, status: shared.status });
+        outcome.set(row.sourceRow, { bySharedId: shared.matched !== null && !shared.otherNumber, externalId: shared.externalId, matched: shared.matched, renumbered: shared.renumbered, status: shared.status });
         if (shared.matched !== null) claimed.set(row.target, (claimed.get(row.target) ?? new Set()).add(shared.matched));
         else unmatched.set(row.target, [...(unmatched.get(row.target) ?? []), { normalized, sourceRow: row.sourceRow }]);
         continue;
@@ -937,7 +938,7 @@ export class TransactionImportService {
       if (!keepChoices || (row.status !== ROW_STATUS.DUPLICATE && next.status === 'duplicate')) {
         row.decision = decisionOf(defaultDecision(session, next));
       }
-      if (row.normalized && next.externalId !== undefined) row.normalized = { ...row.normalized, externalId: next.externalId };
+      row.normalized &&= identifiedAs(row.normalized, next);
       row.status = ROW_STATUS_OF[next.status];
       row.matchedTransactionKey = next.matched === null ? null : transactionRef(em, next.matched);
     }
@@ -1131,7 +1132,7 @@ export class TransactionImportService {
       byAccount.set(accountKey, [...(byAccount.get(accountKey) ?? []), row]);
     }
     for (const [accountKey, accountRows] of byAccount) {
-      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows, { sameOnly: !autoCommit });
+      const resettled = await this.resettleSharedIds(tx, accountKey, accountRows, { recheck: true, sameOnly: !autoCommit });
       let context = contexts.get(accountKey);
       if (!context) {
         // A fresh context per chunk: a merchant created in a chunk that rolled back does not exist.
@@ -1182,7 +1183,7 @@ export class TransactionImportService {
    * review matched it to, since each accounts for one. The account is locked first, so two imports settle and write one after the other.
    * Rewrites the rows' ids; the outcomes are by `transactionImportRowKey`.
    */
-  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], options: { sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
+  private async resettleSharedIds(tx: EntityManager, accountKey: number, rows: TransactionImportRow[], options: { recheck: boolean; sameOnly: boolean }): Promise<Map<number, SharedIdOutcome>> {
     const ids = [...new Set(rows.flatMap((row) => row.normalized?.sharedIdentity?.id ?? []))];
     if (ids.length === 0) return new Map();
     await tx.findOneOrFail(Account, { accountKey }, { fields: ['accountKey'], filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
@@ -1594,6 +1595,12 @@ const LIKELY_MATCH_REASONS: ReadonlySet<transactionImport.ImportMatchReason> = n
 function defaultDecision(session: TransactionImportSession, { bySharedId, matched, status }: ClassifiedRow): null | transactionImport.ImportDecision {
   const reason = transactionImport.matchReason(status, matched !== null);
   return session.autoCommit && !bySharedId && reason !== null && LIKELY_MATCH_REASONS.has(reason) ? 'import' : transactionImport.defaultDecision(status);
+}
+
+/** A row under the id its classification gave it, with what the commit has to know to settle it again. */
+function identifiedAs(normalized: transactionImport.NormalizedImportRow, { externalId, renumbered }: ClassifiedRow): transactionImport.NormalizedImportRow {
+  const { sharedIdentity } = normalized;
+  return { ...normalized, externalId: externalId ?? normalized.externalId, ...(sharedIdentity && renumbered !== undefined ? { sharedIdentity: { ...sharedIdentity, renumbered } } : {}) };
 }
 
 function rowView(row: TransactionImportRow): TransactionImportRowView {

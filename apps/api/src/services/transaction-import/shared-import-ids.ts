@@ -5,12 +5,15 @@ import type { Transaction } from '@entity/Transaction';
 import { findTransactionsSharingIds, type SharedIdHolder } from '@service/transaction/transaction-dedup.service';
 import { roundMoney } from '@utils/money';
 
+import { importedText, statedAmounts } from './imported-transaction';
 import { MERCHANT_SIMILARITY_THRESHOLD, merchantSimilarity } from './likely-duplicate-match';
+import { settleStatementLines } from './statement-line-ids';
 
 /**
  * Which stored transaction each file row is, for rows whose id another transaction may have too
  * (`sharedIdentity`): the date-and-amount id of a bank's own parser, and a statement's entry
- * number, which a bank may start again in its next file.
+ * number, which a bank may start again in its next file. A statement's lines (`line`) have their own
+ * rules, in `statement-line-ids.ts`.
  *
  * Finding the shared id on the account therefore proves nothing by itself. All rows under one
  * shared id are settled together against all live transactions stored under it, or under an id
@@ -41,6 +44,10 @@ export interface SharedIdOutcome {
   /** The matched transaction's id for a `duplicate`, else one no live transaction of the account holds. */
   externalId: string;
   matched: null | number;
+  /** For a statement's line: the transaction says the same under another number, and none has the line's, which may be a payment like it. */
+  otherNumber?: boolean;
+  /** For a statement's line: its file gives again numbers already stored for other transactions. */
+  renumbered?: boolean;
   status: 'duplicate' | 'new' | 'possible_duplicate';
 }
 
@@ -58,17 +65,25 @@ type IdentifiedRow = SharedIdRow & { identity: transactionImport.SharedImportIde
 /** Ids per query, as the import's other lookups. */
 const LOOKUP_BATCH = 500;
 
-/** Each row's outcome by its `key`. `rows` are in the file's order; those with no shared id are left out. */
-export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
+/**
+ * Each row's outcome by its `key`. `rows` are in the file's order; those with no shared id are left
+ * out. `recheck`: the commit settles again rows already classified.
+ */
+export async function settleSharedIds(em: Pick<EntityManager, 'find'>, accountKey: number, rows: readonly SharedIdRow[], options: { recheck?: boolean; sameOnly?: boolean } = {}): Promise<Map<number, SharedIdOutcome>> {
   const groups = new Map<string, IdentifiedRow[]>();
+  const lines: IdentifiedRow[] = [];
   for (const row of rows) {
     const identity = row.normalized.sharedIdentity;
     if (!identity) continue;
+    if (identity.basis === 'line') {
+      lines.push({ ...row, identity });
+      continue;
+    }
     const group = groups.get(identity.id) ?? [];
     groups.set(identity.id, group);
     group.push({ ...row, identity });
   }
-  const outcomes = new Map<number, SharedIdOutcome>();
+  const outcomes = await settleStatementLines(em, accountKey, lines, options);
   const all = [...groups.values()];
   for (let start = 0; start < all.length; start += LOOKUP_BATCH) {
     const batch = all.slice(start, start + LOOKUP_BATCH);
@@ -150,10 +165,7 @@ function agreement({ identity, normalized }: IdentifiedRow, { transaction }: Sha
     return imported === csv.bankRowText(normalized.description) ? 'same' : 'partly';
   }
   const sameDate = transaction.transactionDate?.toISOString().slice(0, 10) === normalized.date.slice(0, 10);
-  const { originalAmount, originalCurrencyKey, settlementCurrencyKey } = transaction;
-  // A row in another currency is stored in the account's, with what the file stated as its original amount.
-  const stated = originalCurrencyKey && settlementCurrencyKey && originalCurrencyKey.currencyKey !== settlementCurrencyKey.currencyKey ? originalAmount : undefined;
-  const sameAmount = [transaction.uneditedSettlementAmount ?? transaction.settlementAmount, stated].some((amount) => typeof amount === 'number' && roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
+  const sameAmount = statedAmounts(transaction).some((amount) => roundMoney(amount, 2) === roundMoney(normalized.amount, 2));
   if (sameDate && sameAmount) return 'same';
   return sameDate || sameAmount ? 'partly' : 'no';
 }
@@ -169,13 +181,6 @@ function byName(rows: IdentifiedRow[], { description, descriptionDirty, transact
   return rows
     .map((row) => ({ row, similarity: merchantSimilarity(row.normalized.merchant ?? row.normalized.description, name) ?? 0 }))
     .sort((a, b) => b.similarity - a.similarity);
-}
-
-/** The description a file gave the transaction, or null when no file import did: a bank sync writes its own. */
-function importedText({ descriptionDirty, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId }: Transaction): null | string {
-  // A file import stores its line's id as the provider id, or none when the person imported a repeat.
-  const fromFile = !enableBankingTransactionId && !externalTransactionId && (!nordigenInternalTransactionId || nordigenInternalTransactionId === internalTransactionId);
-  return fromFile && typeof descriptionDirty === 'string' ? csv.bankRowText(descriptionDirty) : null;
 }
 
 const textOf = (row: IdentifiedRow) => csv.bankRowText(row.normalized.description);
