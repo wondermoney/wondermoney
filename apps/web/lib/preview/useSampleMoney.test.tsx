@@ -13,6 +13,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 
 import AccountsTransactionsEmptyState from "@/components/account/AccountsTransactionsEmptyState";
 import BudgetsEmptyState from "@/components/budget/BudgetsEmptyState";
+import GoalsEmptyState from "@/components/goals/GoalsEmptyState";
 import PortfolioEmptyState from "@/components/portfolio/PortfolioEmptyState";
 import PortfolioHoldingsEmptyState from "@/components/portfolio/PortfolioHoldingsEmptyState";
 import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTransactionsEmptyState";
@@ -93,6 +94,12 @@ test.each([
     <AccountsTransactionsEmptyState key="a" onAddAccount={noop} onAddTransaction={noop} />,
     ["-$85.40", "+$3,200.00", "$2,364.60"],
     ["-¥8,540", "+¥320,000", "¥236,460"],
+  ],
+  [
+    "goals",
+    <GoalsEmptyState key="g" onCreateGoal={noop} />,
+    ["$2,400.00", "$6,000.00", "$850.00"],
+    ["¥240,000", "¥600,000", "¥85,000"],
   ],
   [
     "portfolios",

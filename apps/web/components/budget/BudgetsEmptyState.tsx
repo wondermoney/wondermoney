@@ -69,7 +69,7 @@ const BudgetsEmptyState: React.FC<BudgetsEmptyStateProps> = ({
           empty states, so the action is reachable without reading past a
           sample table. */}
       <div className="flex flex-wrap items-center gap-3">
-        <Button className="gap-2" onClick={onCreateBudget}>
+        <Button className="gap-2 max-sm:min-h-11" onClick={onCreateBudget}>
           <Plus className="size-4" />
           {t("create-first-budget")}
         </Button>
