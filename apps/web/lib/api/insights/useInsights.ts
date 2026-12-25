@@ -10,6 +10,8 @@ export type InsightSeverity = "critical" | "info" | "warning";
 export interface SpendingVsNormalFacts {
   categoryKey: number;
   categoryName: string;
+  /** Whether the category is built in; an older API sends none. */
+  isSystemCategory?: boolean;
   categoryKeys: number[];
   currentAmount: string;
   baselineAmount: string;
@@ -27,7 +29,10 @@ export interface BudgetPaceFacts {
   budgetTemplateCategoryKey: number;
   categoryKey: number;
   categoryName: string;
+  /** Whether the category is built in; an older API sends none. */
+  isSystemCategory?: boolean;
   parentCategoryName: null | string;
+  parentIsSystemCategory?: boolean | null;
   currencyCode: string;
   amountBudgeted: string;
   amountSpent: string;

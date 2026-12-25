@@ -722,6 +722,7 @@ export const budgetIncomeSchema = open('BudgetIncome', {
 
 export const budgetSuggestionSchema = open('BudgetSuggestion', {
   categoryKey: id,
+  isSystemCategory: z.boolean().optional().describe('Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written.'),
   reason: z.string().optional(),
   suggestedAmount: money,
 });
@@ -860,7 +861,11 @@ export const ruleSchema = open('Rule', {
  * editor in the app; creating it or dismissing the suggestion is only possible signed in.
  */
 export const ruleSuggestionSchema = open('RuleSuggestion', {
-  category: z.object({ categoryKey: id, name: z.string() }).passthrough(),
+  category: z.object({
+    categoryKey: id,
+    isSystemCategory: z.boolean().optional().describe('Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written.'),
+    name: z.string(),
+  }).passthrough(),
   fingerprint: z.string().describe('Identifies the suggestion: its pattern and category.'),
   kind: z.enum(['description', 'merchant']).describe('The pattern: the same merchant, or the same cleaned description prefix.'),
   matchCount: z.number().int().describe('Transactions the member moved this way within the window, this change included.'),
@@ -1273,7 +1278,9 @@ const proposalValue = z.union([z.string(), z.boolean(), z.null()]);
 
 export const assistantProposalChangeSchema = open('AssistantProposalChange', {
   after: proposalValue.openapi({ description: 'The proposed value: a category name, `true` for reviewed, or the note (null clears it).' }),
+  afterIsSystemCategory: z.boolean().optional().describe('For a category change: whether `after` is a built-in category, whose name is a key to translate. False for one the household made.'),
   before: proposalValue.openapi({ description: 'The current value, read when the response is built.' }),
+  beforeIsSystemCategory: z.boolean().optional().describe('The same for `before`; absent when the transaction has no category.'),
   description: nullableString,
   field: z.enum(['category', 'note', 'reviewed']),
   transactionDate: nullableString,

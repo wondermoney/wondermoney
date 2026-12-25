@@ -375,7 +375,7 @@ describe('POST /v1/mcp', () => {
       const changes = responses.map((response) => (JSON.parse(response.body.result.content[0].text) as { proposal: { changes: unknown[] } }).proposal.changes[0]);
       const common = { description: 'Marker payee', transactionDate: '2026-11-02T12:00:00.000Z', transactionId: transaction.transactionKey };
       expect(changes).toEqual([
-        { ...common, after: 'Marker target', before: 'Marker category', field: 'category' },
+        { ...common, after: 'Marker target', afterIsSystemCategory: false, before: 'Marker category', beforeIsSystemCategory: false, field: 'category' },
         { ...common, after: true, before: false, field: 'reviewed' },
         { ...common, after: null, before: 'Marker note', field: 'note' },
       ]);

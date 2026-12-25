@@ -10,7 +10,12 @@ import type { RuleAction, RuleCondition, RuleMatch } from "./useRules";
  * and bulk), null when there is none.
  */
 export interface RuleSuggestion {
-  category: { categoryKey: number; name: string };
+  category: {
+    categoryKey: number;
+    /** Whether the category is built in; an older API sends none. */
+    isSystemCategory?: boolean;
+    name: string;
+  };
   /** Names the suggestion for "Don't suggest again". */
   fingerprint: string;
   kind: "description" | "merchant";

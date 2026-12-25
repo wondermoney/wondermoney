@@ -30,7 +30,11 @@ export type ProposalRefusalReason = 'ai_hidden' | ProposalFailureReason;
 /** The member a proposal is for. `em` must carry their tenant context (the request EM does). */
 export interface AssistantProposalChangeDto {
   after: boolean | null | string;
+  /** For a category change: whether `after` is a built-in category, whose name is a key to translate. */
+  afterIsSystemCategory?: boolean;
   before: boolean | null | string;
+  /** The same for `before`; absent when the transaction has no category. */
+  beforeIsSystemCategory?: boolean;
   description: null | string;
   field: 'category' | 'note' | 'reviewed';
   transactionDate: null | string;
@@ -240,9 +244,9 @@ export async function toProposalDtos(em: EntityManager, viewer: ProposalViewer, 
       )
     : [];
   const transactionsById = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction]));
-  const categoryNames = new Map<number, null | string>();
+  const categories = new Map<number, Category | null>();
   for (const categoryId of categoryIds) {
-    categoryNames.set(categoryId, (await findAssignableCategory(em, viewer.tenant, categoryId))?.name ?? null);
+    categories.set(categoryId, await findAssignableCategory(em, viewer.tenant, categoryId));
   }
 
   return proposals.map((proposal) => {
@@ -251,7 +255,7 @@ export async function toProposalDtos(em: EntityManager, viewer: ProposalViewer, 
     const changes = parsed
       ? ids.flatMap((id) => {
           const transaction = transactionsById.get(id);
-          return transaction ? [changeOf(parsed, transaction, categoryNames)] : [];
+          return transaction ? [changeOf(parsed, transaction, categories)] : [];
         })
       : [];
     return {
@@ -317,20 +321,25 @@ async function applyChange(em: EntityManager, viewer: ProposalViewer, parsed: Pr
   }
 }
 
-function changeOf(parsed: ProposalPayload, transaction: Transaction, categoryNames: Map<number, null | string>): AssistantProposalChangeDto {
+function changeOf(parsed: ProposalPayload, transaction: Transaction, categories: Map<number, Category | null>): AssistantProposalChangeDto {
   const base = {
     description: transaction.description ?? null,
     transactionDate: transaction.transactionDate?.toISOString() ?? null,
     transactionId: transaction.transactionKey,
   };
   switch (parsed.kind) {
-    case AssistantProposalKind.CATEGORIZE_TRANSACTIONS:
+    case AssistantProposalKind.CATEGORIZE_TRANSACTIONS: {
+      const after = categories.get(parsed.payload.categoryId);
+      const before = transaction.appuserTransactionCategories.getItems()[0]?.categoryKey;
       return {
         ...base,
-        after: categoryNames.get(parsed.payload.categoryId) ?? null,
-        before: transaction.appuserTransactionCategories.getItems()[0]?.categoryKey.name ?? null,
+        after: after?.name ?? null,
+        ...(after ? { afterIsSystemCategory: after.isSystemCategory } : {}),
+        before: before?.name ?? null,
+        ...(before ? { beforeIsSystemCategory: before.isSystemCategory } : {}),
         field: 'category',
       };
+    }
     case AssistantProposalKind.MARK_TRANSACTIONS_REVIEWED:
       return { ...base, after: true, before: transaction.reviewed, field: 'reviewed' };
     case AssistantProposalKind.UPDATE_TRANSACTION_NOTE:

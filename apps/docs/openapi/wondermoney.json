@@ -1092,6 +1092,10 @@
             ],
             "description": "The proposed value: a category name, `true` for reviewed, or the note (null clears it)."
           },
+          "afterIsSystemCategory": {
+            "type": "boolean",
+            "description": "For a category change: whether `after` is a built-in category, whose name is a key to translate. False for one the household made."
+          },
           "before": {
             "anyOf": [
               {
@@ -1105,6 +1109,10 @@
               }
             ],
             "description": "The current value, read when the response is built."
+          },
+          "beforeIsSystemCategory": {
+            "type": "boolean",
+            "description": "The same for `before`; absent when the transaction has no category."
           },
           "description": {
             "type": [
@@ -1529,6 +1537,10 @@
         "properties": {
           "categoryKey": {
             "type": "integer"
+          },
+          "isSystemCategory": {
+            "type": "boolean",
+            "description": "Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written."
           },
           "reason": {
             "type": "string"
@@ -7351,6 +7363,10 @@
             "properties": {
               "categoryKey": {
                 "type": "integer"
+              },
+              "isSystemCategory": {
+                "type": "boolean",
+                "description": "Whether the category is built in, so its name is a key to translate. False for one the household made, which is shown as written."
               },
               "name": {
                 "type": "string"

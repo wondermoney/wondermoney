@@ -71,7 +71,8 @@ export default function AssistantProposalCard({
   const t = useTranslations("assistant.proposals");
   const tRoot = useTranslations();
   // The API sends a system category as its key (`GYM_AND_SPORTS`): show it in the person's language.
-  const categoryName = (name: string) => getCategoryDisplayName(tRoot, name);
+  const categoryName: CategoryName = (name, isSystemCategory) =>
+    getCategoryDisplayName(tRoot, name, isSystemCategory);
   const locale = useLocale();
   const apply = useApplyAssistantProposal();
   const reject = useRejectAssistantProposal();
@@ -237,20 +238,24 @@ export default function AssistantProposalCard({
 }
 
 type Translate = ReturnType<typeof useTranslations>;
+type CategoryName = (name: string, isSystemCategory?: boolean) => string;
 
 function title(
   proposal: AssistantProposal,
   count: number,
   t: Translate,
-  categoryName: (name: string) => string,
+  categoryName: CategoryName,
 ) {
   switch (proposal.kind) {
     case "categorize_transactions": {
-      const category = proposal.changes.find(
-        (change) => typeof change.after === "string",
-      )?.after;
-      return typeof category === "string"
-        ? t("title.categorize", { category: categoryName(category), count })
+      const change = proposal.changes.find(
+        ({ after }) => typeof after === "string",
+      );
+      return typeof change?.after === "string"
+        ? t("title.categorize", {
+            category: categoryName(change.after, change.afterIsSystemCategory),
+            count,
+          })
         : t("title.categorizeGeneric", { count });
     }
     case "mark_transactions_reviewed":
@@ -264,13 +269,13 @@ function valueLabel(
   change: AssistantProposalChange,
   side: "before" | "after",
   t: Translate,
-  categoryName: (name: string) => string,
+  categoryName: CategoryName,
 ) {
   const value = change[side];
   switch (change.field) {
     case "category":
       return typeof value === "string" && value
-        ? categoryName(value)
+        ? categoryName(value, change[`${side}IsSystemCategory`])
         : t("uncategorized");
     case "reviewed":
       return value === true ? t("reviewed") : t("notReviewed");

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
@@ -9,6 +9,10 @@ import type { Insight } from "@/lib/api/insights/useInsights";
 
 import commonMessages from "../../messages/en/common.json";
 import homeMessages from "../../messages/en/home.json";
+import ptCategories from "../../messages/pt/categories.json";
+import ptCommon from "../../messages/pt/common.json";
+import ptHome from "../../messages/pt/home.json";
+import { useInsightPrompt } from "./insight-prompt";
 import { InsightsSection } from "./InsightsSection";
 
 const state = vi.hoisted(() => ({
@@ -200,3 +204,48 @@ test("hides the assistant link when the person turned AI off", () => {
     null,
   );
 });
+
+// "Food" is also a built-in category: the API says which of the two this is (#1916).
+for (const [kind, isSystemCategory, shown] of [
+  ["a person's own", false, "Food"],
+  ["the built-in", true, "Alimentação"],
+  ["an older server's", undefined, "Alimentação"],
+] as const) {
+  test(`names ${kind} category on both kinds of card and in the question`, () => {
+    const facts = { categoryName: "Food", isSystemCategory };
+    state.query = {
+      data: {
+        insights: [
+          { ...spending, facts: { ...spending.facts, ...facts } },
+          {
+            ...budget,
+            facts: {
+              ...budget.facts,
+              ...facts,
+              parentCategoryName: "Food",
+              parentIsSystemCategory: isSystemCategory,
+            },
+          },
+        ],
+      },
+      error: null,
+      isPending: false,
+    };
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <NextIntlClientProvider
+        locale="pt"
+        messages={{ ...ptCommon, ...ptCategories, ...ptHome } as never}
+      >
+        {children}
+      </NextIntlClientProvider>
+    );
+    render(<InsightsSection />, { wrapper });
+    assert.equal(screen.getAllByRole("heading", { name: shown }).length, 2);
+
+    const question = renderHook(
+      () => useInsightPrompt((state.query.data as { insights: Insight[] }).insights[1]!),
+      { wrapper },
+    ).result.current;
+    assert.ok(question.includes(`${shown} / ${shown}`), question);
+  });
+}
