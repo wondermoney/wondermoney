@@ -124,10 +124,10 @@ export const createFetchTransport = ({
   return {
     request: async (request) => {
       const url = endpointUrl(validatedBaseUrl, request.path)
-      const headers: Record<string, string> = {
-        Authorization: request.headers.Authorization,
-        Accept: 'application/json',
-      }
+      const headers: Record<string, string> = { Accept: 'application/json' }
+      // Left out rather than undefined for someone signed out (the check of an invite): the
+      // native fetch refuses a request whose header has no value.
+      if (request.headers.Authorization) headers.Authorization = request.headers.Authorization
       // The one other header a request may carry: a sensitive action's authenticator code.
       const totpCode = request.headers[TOTP_CODE_HEADER]
       if (totpCode) headers[TOTP_CODE_HEADER] = totpCode
