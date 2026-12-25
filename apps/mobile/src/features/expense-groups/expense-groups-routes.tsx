@@ -64,7 +64,7 @@ export function ExpenseGroupCreateRoute() {
       currencies={currencies.data?.currencies.map((currency) => currency.code) ?? []}
       defaultCurrency={defaultCurrency}
       error={error}
-      onClose={() => router.back()}
+      onClose={() => (router.canGoBack() ? router.back() : router.replace('/groups' as Href))}
       onSubmit={submit}
       pending={create.isPending}
     />
