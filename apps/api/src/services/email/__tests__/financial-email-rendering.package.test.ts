@@ -12,6 +12,8 @@ type FinancialOrchestrationReservations = ConstructorParameters<typeof Financial
 const optOutService = new EmailGlobalOptOutService({ secret: 'package-render-test-secret-at-least-32-characters' });
 const rendering = new FinancialEmailRenderingService({ optOutService });
 
+const firstMonth = { incomeSubject: '1200', spendingSubject: '830.5', topCategories: [{ amount: '312.4', displayName: 'Supermercado' }] };
+
 const budgetFact = {
   actualPercentage: '100.00',
   amountBudgeted: '100',
@@ -172,9 +174,10 @@ describe('installed React Email package rendering', () => {
     expect(story.html).toContain('https://docs.wonder.money/es/about/privacy-policy');
     expect(story.html).not.toContain('/en/');
 
-    const thin = await rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', incomeSubject: '1200', language: SupportedLanguages.ES, monthLabel: 'julio de 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
-    expect(thin.subject).toBe('Preparando tu resumen financiero');
-    expect(thin.text).toContain('Necesitamos 2 meses más de historial antes de poder comparar este mes con lo habitual.');
+    const thin = await rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', language: SupportedLanguages.ES, month: firstMonth, monthLabel: 'julio de 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
+    expect(thin.subject).toContain('julio de 2026');
+    expect(thin.text).toContain('Supermercado');
+    expect(thin.text).toContain('830,50\u00a0€');
     expect(thin.text).toContain('1200,00\u00a0€');
     expect(thin.html).toContain('/es/settings?tab=notifications');
   });
@@ -195,7 +198,7 @@ describe('installed React Email package rendering', () => {
     const week = { end: new Date('2026-07-12T23:00:00Z'), start: new Date('2026-07-05T23:00:00Z') };
     const weekly = (language: SupportedLanguages, subjectWeek = week) => rendering.renderWeekly({ appuserKey: 7, currencyCode: 'EUR', facts: weeklyFacts, language, recipient: 'user@example.com', subjectWeek });
     const story = (language: SupportedLanguages) => rendering.renderMonthlyStory({ appuserKey: 7, currencyCode: 'EUR', facts: storyFacts, firstName: 'Giulia', language, monthLabel: 'luglio 2026', narrativeSentences: ['A luglio 2026 hai speso 420.00 € in più del solito: 1820.00 € in totale.'], netWorth: { subject: '50100', tone: 'positive' }, recipient: 'giulia@example.com' });
-    const thin = (language: SupportedLanguages) => rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', incomeSubject: '1200', language, monthLabel: 'luglio 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
+    const thin = (language: SupportedLanguages) => rendering.renderMonthlyStoryInsufficient({ appuserKey: 7, currencyCode: 'EUR', language, month: firstMonth, monthLabel: 'luglio 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: 'user@example.com' });
     const budget = (language: SupportedLanguages) => rendering.renderBudget({ appuserKey: 7, facts: [budgetFact], firstName: 'Giulia', language, recipient: 'user@example.com' });
 
     /** The sentences of the English email: lines of three words or more, without figures, links or the household's own names. */
@@ -492,6 +495,7 @@ describe('installed React Email package rendering', () => {
   it('renders the insufficient-data monthly story variant when history is too short', async () => {
     const rendered = await rendering.renderMonthlyStoryInsufficient({
       appuserKey: 7,
+      currencyCode: 'EUR',
       firstName: 'Marta',
       language: SupportedLanguages.PT,
       monthLabel: 'julho de 2026',
@@ -504,40 +508,6 @@ describe('installed React Email package rendering', () => {
     expect(rendered.html).toContain('Marta');
     expect(rendered.html).toContain('/pt/reports');
     expect(rendered.headers['List-Unsubscribe']).toContain('/v1/marketing/email-opt-out?token=');
-  });
-
-  it('renders the insufficient-data monthly story variant with subject-month totals when reason is zero_activity and currencyCode is available', async () => {
-    const rendered = await rendering.renderMonthlyStoryInsufficient({
-      appuserKey: 7,
-      currencyCode: 'EUR',
-      firstName: 'John',
-      incomeSubject: '2000',
-      language: SupportedLanguages.EN,
-      monthLabel: 'July 2026',
-      monthsAvailable: 1,
-      monthsNeeded: 3,
-      reason: 'zero_activity',
-      recipient: 'john@example.com',
-      spendingSubject: '0',
-    });
-    expect(rendered.subject).toBeTruthy();
-    expect(rendered.html).toContain('Hi John,');
-  });
-
-  it('omits the metrics panel in the insufficient-data variant when currencyCode is unavailable, even with subject totals present', async () => {
-    const withoutCurrency = await rendering.renderMonthlyStoryInsufficient({
-      appuserKey: 7,
-      firstName: 'John',
-      incomeSubject: '2000',
-      language: SupportedLanguages.EN,
-      monthLabel: 'July 2026',
-      monthsAvailable: 1,
-      monthsNeeded: 3,
-      reason: 'zero_activity',
-      recipient: 'john@example.com',
-      spendingSubject: '0',
-    });
-    expect(withoutCurrency.html).not.toContain('2,000.00');
   });
 
   it('orchestrates direct jump once and passes exact rendered payload to the adapter', async () => {

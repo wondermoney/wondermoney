@@ -130,7 +130,7 @@ export class FinancialEmailUserWorkerService {
           language: fresh.language,
           month: combined.period.month,
           recipient: fresh.emailAddress,
-          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
+          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, firstName: fresh.firstName ?? undefined, language: fresh.language, month: combined.month, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
           year: combined.period.year,
         });
         return { ...delivered, counts: { memberships: tenantKeys.length } };
@@ -220,8 +220,8 @@ export function combineMonthlyStoryResults(results: (MonthlyStoryAggregationResu
   if (!first) throw new Error('combineMonthlyStoryResults requires at least one tenant result');
   const ok = results.find((r): r is MonthlyStoryAggregationResult => r.status === 'ok');
   if (ok) return ok;
-  const insufficient = results.find((r): r is MonthlyStoryInsufficientResult => r.status === 'insufficient_data');
-  return insufficient ?? first;
+  // No household can be compared yet: the one with figures to tell, before one with none.
+  return results.find((r) => r.status === 'insufficient_data' && r.month) ?? first;
 }
 
 export function combineWeeklyResults(results: (AggregationSuppressedResult | WeeklyAggregationResult)[], expectedMemberships = results.length) {

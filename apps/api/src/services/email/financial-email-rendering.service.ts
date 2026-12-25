@@ -4,7 +4,7 @@ import type { BudgetThresholdItem } from '@wondermoney/react-email';
 import { FINANCIAL_EMAIL_TIME_ZONE } from '@app/jobs/financial-emails.queue';
 import { instanceName } from '@config/instance-name';
 import type { SupportedLanguages } from '@entity/Appuser';
-import type { BudgetThresholdFact, MonthlyStoryFacts, WeeklyInsightFacts } from '@service/budget/aggregation-types';
+import type { BudgetThresholdFact, MonthlyStoryFacts, MonthlyStoryMonthFacts, WeeklyInsightFacts } from '@service/budget/aggregation-types';
 import type { RenderedEmailInput, RenderedEmailOutcome } from '@service/email/email';
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailCategory } from '@service/email/email-preferences';
@@ -161,14 +161,11 @@ export class FinancialEmailRenderingService {
 
   /**
    * Renders the low-data monthly story variant (< 3 months of history, or a
-   * subject month with zero activity). Unlike every other renderer in this
-   * file, `currencyCode` is optional — the insufficient-data path may run
-   * before a tenant's currency context is fully relevant to the message — so
-   * it's passed through when available (subject-month totals exist even in
-   * the `zero_activity` case) and the metrics panel is omitted entirely when
-   * it isn't.
+   * subject month with zero activity). With `month`, it tells the month itself:
+   * income, spending and the largest categories. Without it there is nothing to
+   * tell, and the email says what is missing.
    */
-  async renderMonthlyStoryInsufficient(input: { appuserKey: number; currencyCode?: string; firstName?: string; incomeSubject?: string; language: FinancialLanguage; monthLabel: string; monthsAvailable: number; monthsNeeded: number; reason: 'insufficient_history' | 'zero_activity'; recipient: string; spendingSubject?: string }): Promise<RenderedEmailInput> {
+  async renderMonthlyStoryInsufficient(input: { appuserKey: number; currencyCode: string; firstName?: string; language: FinancialLanguage; month?: MonthlyStoryMonthFacts; monthLabel: string; monthsAvailable: number; monthsNeeded: number; reason: 'insufficient_history' | 'zero_activity'; recipient: string }): Promise<RenderedEmailInput> {
     const frontendUrl = FRONTEND_URL;
     const { lang, link, locale } = languagesFor(input.language);
     const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.MONTHLY_STORY, input.language);
@@ -177,9 +174,14 @@ export class FinancialEmailRenderingService {
       brandName: instanceName(),
       ctaUrl: `${frontendUrl}/${link}/reports`,
       firstName: input.firstName,
-      formattedIncomeSubject: input.incomeSubject != null && input.currencyCode ? formatMoney(input.incomeSubject, input.currencyCode, locale) : undefined,
-      formattedSpendingSubject: input.spendingSubject != null && input.currencyCode ? formatMoney(input.spendingSubject, input.currencyCode, locale) : undefined,
       language: lang,
+      month: input.month
+        ? {
+            formattedIncome: formatMoney(input.month.incomeSubject, input.currencyCode, locale),
+            formattedSpending: formatMoney(input.month.spendingSubject, input.currencyCode, locale),
+            topCategories: input.month.topCategories.map((category) => ({ categoryName: category.displayName, formattedAmount: formatMoney(category.amount, input.currencyCode, locale) })),
+          }
+        : undefined,
       monthLabel: input.monthLabel,
       monthsAvailable: input.monthsAvailable,
       monthsNeeded: input.monthsNeeded,

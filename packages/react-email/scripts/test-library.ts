@@ -230,12 +230,13 @@ assert.ok(monthlyStoryInsufficientRendered.html.trim());
 assert.ok(monthlyStoryInsufficientRendered.text.trim());
 assert.match(monthlyStoryInsufficientRendered.preheader, /2/);
 
-const monthlyStoryZeroActivityRendered = await renderMonthlyStory({
+const firstMonthRendered = await renderMonthlyStory({
   ...monthlyStoryInsufficientProps,
-  reason: "zero_activity",
-  formattedIncomeSubject: "0,00 €",
+  month: { formattedIncome: "1200,00 €", formattedSpending: "830,00 €", topCategories: [{ categoryName: "CategoriaExclusiva", formattedAmount: "312,40 €" }] },
 });
-assert.ok(monthlyStoryZeroActivityRendered.html.includes("0,00"), "monthly-story zero-activity metrics panel missing");
+for (const fragment of ["1200,00 €", "830,00 €", "CategoriaExclusiva", "312,40 €"]) assert.ok(firstMonthRendered.text.includes(fragment), `first monthly story missing: ${fragment}`);
+assert.ok(firstMonthRendered.subject.includes(monthlyStoryInsufficientProps.monthLabel), "the first monthly story's subject names the month");
+assert.ok(!firstMonthRendered.text.includes("vs. habitual"), "the first monthly story must not label its figures as compared");
 
 for (const previewValue of ["Marta", "July 2026", "EXAMPLE"]) {
   assert.ok(!monthlyStoryRendered.html.includes(previewValue), `monthly-story preview value leaked: ${previewValue}`);

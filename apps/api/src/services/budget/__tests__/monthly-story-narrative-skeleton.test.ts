@@ -38,6 +38,7 @@ describe('buildNarrativeSkeleton', () => {
       const facts = {
         ...baseFacts(),
         categoryDeltas: [{ baselineAmount: '50', categoryKey: 1, direction: 'increase' as const, displayName: 'Travel', percentOfBaseline: '400.00', subjectAmount: '250' }],
+        spendingSubject: '1600',
       };
       const netWorth = { baseline: '50000', subject: '50100' }; // +0.2% — tiny relative change despite large absolute €
       const skeleton = buildNarrativeSkeleton(facts, netWorth, 'julho de 2026', language, 'EUR');
@@ -158,5 +159,17 @@ describe('buildNarrativeSkeleton', () => {
     ]));
     const cheaper = buildNarrativeSkeleton({ ...baseFacts(), spendingSubject: '1000' }, null, 'julho de 2026', 'pt', 'EUR').sentences;
     expect(cheaper).toContain('Em julho de 2026 gastaste menos 400,00\u00a0€ do que o habitual: 1000,00\u00a0€ no total.');
+  });
+
+  it('credits categories with the change in spending only when they make up most of it', () => {
+    const rent = { baselineAmount: '100', categoryKey: 1, direction: 'increase' as const, displayName: 'Rent', percentOfBaseline: '30.00', subjectAmount: '130' };
+    const travel = { baselineAmount: '200', categoryKey: 2, direction: 'decrease' as const, displayName: 'Travel', percentOfBaseline: '-50.00', subjectAmount: '100' };
+    const told = (spendingSubject: string) => buildNarrativeSkeleton({ ...baseFacts(), categoryDeltas: [travel, rent], spendingBaseline: '1000', spendingSubject }, null, 'July 2026', 'en', 'EUR').sentences.join(' ');
+
+    // Up 40 in all: Rent's 30 is most of it, and Travel, which fell, explains none of a rise.
+    expect(told('1040')).toContain('Rent explains most of the increase');
+    expect(told('1040')).not.toContain('Travel');
+    // Up 500, nearly all of it in transactions with no category.
+    expect(told('1500')).not.toContain('Rent');
   });
 });

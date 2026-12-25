@@ -148,7 +148,7 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
     });
   }
 
-  const topCategories = [...facts.categoryDeltas].slice(0, 2);
+  const topCategories = categoriesBehindTheChange(facts);
   if (topCategories.length > 0) {
     const names = topCategories.map((c) => c.displayName).join(copy.conjunction);
     drivers.push({
@@ -189,6 +189,20 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
     .slice(0, MAX_DRIVERS)
     .map((d) => d.sentence);
   return { sentences };
+}
+
+/**
+ * The up to two categories that explain most of the month's change in spending: they moved the same
+ * way as the total and make up over half of its change. None when no two do, as when most of the
+ * change is in uncategorized transactions, which count in the total and have no row here.
+ */
+function categoriesBehindTheChange(facts: MonthlyStoryFacts): MonthlyStoryFacts['categoryDeltas'] {
+  const change = new Big(facts.spendingSubject).minus(facts.spendingBaseline);
+  if (change.eq(0)) return [];
+  const moved = (delta: MonthlyStoryFacts['categoryDeltas'][number]) => new Big(delta.subjectAmount).minus(delta.baselineAmount).times(change.s);
+  const candidates = facts.categoryDeltas.filter((delta) => moved(delta).gt(0)).sort((left, right) => moved(right).cmp(moved(left))).slice(0, 2);
+  const explained = candidates.reduce((sum, delta) => sum.plus(moved(delta)), new Big(0));
+  return explained.times(2).gt(change.abs()) ? candidates : [];
 }
 
 function pctDeviation(baseline: string, subject: string): null | number {

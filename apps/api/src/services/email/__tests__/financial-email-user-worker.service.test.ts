@@ -296,6 +296,8 @@ describe('financial email per-user fan-in', () => {
       const insufficient = { appuserKey: 7, monthsAvailable: 1, monthsNeeded: 3, period: monthlyPeriod, reason: 'insufficient_history', status: 'insufficient_data', tenantKey: 2 } satisfies MonthlyStoryInsufficientResult;
       expect(combineMonthlyStoryResults([insufficient, ok])).toBe(ok);
       expect(combineMonthlyStoryResults([insufficient])).toBe(insufficient);
+      const withFigures = { ...insufficient, month: { incomeSubject: '1200', spendingSubject: '830', topCategories: [] }, tenantKey: 2 };
+      expect(combineMonthlyStoryResults([insufficient, withFigures])).toBe(withFigures);
       expect(() => combineMonthlyStoryResults([])).toThrow('combineMonthlyStoryResults requires at least one tenant result');
     });
   });
