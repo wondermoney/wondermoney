@@ -31,6 +31,15 @@ export function SafeAreaView({ edges, ...props }: SafeAreaViewProps) {
   return <NativeSafeAreaView {...props} edges={underTopBar ? withoutTop(edges) : edges} />
 }
 
+/**
+ * The safe area of a `Modal` that covers the whole screen, or a page sheet, which Android opens
+ * full screen. Its React parents may sit under the shell's top bar, but the modal covers that bar,
+ * so it keeps clear of the status bar itself.
+ */
+export function FullScreenSafeAreaView(props: SafeAreaViewProps) {
+  return <NativeSafeAreaView {...props} />
+}
+
 function withoutTop(edges: SafeAreaViewProps['edges']): SafeAreaViewProps['edges'] {
   if (edges === undefined) return ALL_EDGES.filter((edge) => edge !== 'top')
   if (Array.isArray(edges)) return (edges as readonly Edge[]).filter((edge) => edge !== 'top')

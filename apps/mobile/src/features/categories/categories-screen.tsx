@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { RefreshControl, StyleSheet, Switch, View } from 'react-native'
+import { RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { EntityMark } from '@/components/ui/entity-mark'
@@ -7,6 +7,7 @@ import { FloatingActionButton } from '@/components/ui/floating-action-button'
 import { Icon } from '@/components/ui/icon'
 import { ListRow } from '@/components/ui/list-row'
 import { Text } from '@/components/ui/text'
+import { Toggle } from '@/components/ui/toggle'
 import { SettingsGroup, SettingsLoading, SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -101,15 +102,12 @@ function CategoryRow({ category, meta, onEdit, onToggle, editBlocked, toggleBloc
   const lines = [category.system ? null : t('categories.customLabel'), category.countsAsSpending ? null : t('categories.notSpending'), meta].filter((line): line is string => Boolean(line))
   const editable = !category.system
   const spendingSwitch = (
-    <Switch
+    <Toggle
       accessibilityHint={category.lockedByParent === true ? t('categoryManage.countsAsSpendingParentOff') : undefined}
       accessibilityLabel={t('categories.countsAsSpendingNamed', { name: category.name })}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: category.countsAsSpending, disabled: category.lockedByParent === true || toggleBlocked }}
       disabled={category.lockedByParent === true || toggleBlocked}
       onValueChange={(next) => onToggle(category.id, next)}
       testID={`category-counts-as-spending-${category.id}`}
-      trackColor={{ false: palette.muted, true: palette.primary }}
       value={category.countsAsSpending}
     />
   )

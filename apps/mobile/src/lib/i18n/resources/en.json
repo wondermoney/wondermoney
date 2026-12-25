@@ -2,6 +2,14 @@
   "loading": "Loading",
   "error": "Could not load the app",
   "retry": "Retry",
+  "startup": {
+    "unreachable": "The server at {{host}} can't be reached. Check your connection, then try again."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This link doesn't open anything in the app.",
+    "home": "Go home"
+  },
   "common": {
     "back": "Back",
     "selectDate": "Select a date",
@@ -17,6 +25,7 @@
     "preview": "Preview",
     "unavailable": "Not available",
     "expressionResult": "Expression result: {{amount}}",
+    "readAsThousands": "Read as {{amount}}. Type a comma for decimals.",
     "mixedCurrencies_one": "{{count}} currency",
     "mixedCurrencies_other": "{{count}} currencies",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "Updating",
       "success": "Password updated. Sign in with your new password"
     },
+    "linkElsewhere": {
+      "title": "Link opened on another server",
+      "body": "To open it on {{host}}, tap the link again while the app is open."
+    },
     "join": {
       "validating": "Checking your invitation…",
       "greetingNamed": "{{name}} invited you to their household",
@@ -163,6 +176,8 @@
       "emailLockedHint": "Signing up with {{email}}",
       "invalidTitle": "This invitation isn't valid",
       "invalidBody": "This invitation link is invalid, has already been used, or has expired.",
+      "unavailableTitle": "Couldn't check this invitation",
+      "unavailableBody": "The server can't be reached. Check your connection, then try again.",
       "continueWithoutInvite": "Create an account anyway",
       "backToSignIn": "Back to sign in"
     },

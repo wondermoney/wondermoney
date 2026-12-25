@@ -1,11 +1,12 @@
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, RefreshControl, StyleSheet, Switch, View } from 'react-native'
+import { Alert, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { ListRow } from '@/components/ui/list-row'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { Toggle } from '@/components/ui/toggle'
 import { SettingsGroup, SettingsLoading, SettingsNotice, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -103,14 +104,11 @@ export function RulesScreen({
                       accessibilityLabel={[rule.name, rule.summary, rule.active ? null : t('rules.inactive'), rule.stopProcessing ? t('rules.stops') : null, rule.editable ? null : t('rules.readOnly')].filter(Boolean).join(', ')}
                       density="comfortable"
                       figure={(
-                        <Switch
+                        <Toggle
                           accessibilityLabel={t('rules.toggleNamed', { name: rule.name })}
-                          accessibilityRole="switch"
-                          accessibilityState={{ checked: rule.active, disabled: writeBlocked || pending }}
                           disabled={writeBlocked || pending}
                           onValueChange={(next) => onToggleActive(rule.id, next)}
                           testID={`rule-active-${rule.id}`}
-                          trackColor={{ false: palette.muted, true: palette.primary }}
                           value={rule.active}
                         />
                       )}

@@ -22,7 +22,7 @@ import { SsoSignIn } from './sso-sign-in'
  */
 export function ServerSetup({ server }: Readonly<{ server: { host: string; name: string } }>) {
   const { t } = useTranslation()
-  const { signUp } = useProductRuntime()
+  const { activationError, signUp } = useProductRuntime()
   const queryClient = useQueryClient()
   const apiBaseUrl = useServerSwitch()?.apiBaseUrl ?? null
   // OIDC_ONLY: the account comes through the identity provider only.
@@ -38,6 +38,7 @@ export function ServerSetup({ server }: Readonly<{ server: { host: string; name:
         </>
       )}
       lead={<Text tone="muted" variant="meta">{t('auth.setup.lead', { host: server.host, name: server.name })}</Text>}
+      notice={activationError === 'provision-failed' ? t('auth.errors.provisionFailed') : undefined}
       onSubmit={async (email, password) => {
         const outcome = await signUp(email, password)
         // A refusal can mean someone set the server up in the meantime (on the web, say): ask

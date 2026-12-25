@@ -57,7 +57,7 @@ describe('account detail view model', () => {
 
 describe('bank unavailable date', () => {
   it('gives the date the bank first said it no longer gives access to the account', () => {
-    expect(bankUnavailableSinceDate(mapAccountDetail({ ...dto, bankUnavailableSince: '2026-12-01T06:00:00.000Z' }), 'en')).toMatch(/Dec 1, 2026/)
+    expect(bankUnavailableSinceDate(mapAccountDetail({ ...dto, bankUnavailableSince: new Date(2026, 11, 1, 6).toISOString() }), 'en')).toMatch(/Dec 1, 2026/)
   })
 
   it('is null while the bank gives access, or without a valid date', () => {

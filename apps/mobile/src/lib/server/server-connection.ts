@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { isValidApiBaseUrl } from '@/lib/api/fetch-transport'
 import { knownValues, tolerantEnum } from '@/lib/api/runtime-schema'
+import { DeadlineExceededError, withDeadline } from '@/lib/async/with-deadline'
 
 /**
  * Which WonderMoney server the app talks to. The build has a default (EXPO_PUBLIC_API_BASE_URL);
@@ -144,15 +145,16 @@ type InstanceFetch =
 export async function fetchInstance(baseUrl: string, fetchImpl: typeof fetch = fetch): Promise<InstanceFetch> {
   let response: Response
   try {
-    response = await fetchImpl(`${baseUrl}/v1/instance`, { headers: { Accept: 'application/json' } })
+    response = await withDeadline(fetchImpl(`${baseUrl}/v1/instance`, { headers: { Accept: 'application/json' } }))
   } catch {
     return { status: 'unreachable' }
   }
   if (!response.ok) return { status: 'not-wondermoney' }
   let parsed
   try {
-    parsed = instanceSchema.safeParse(await response.json())
-  } catch {
+    parsed = instanceSchema.safeParse(await withDeadline(response.json()))
+  } catch (error: unknown) {
+    if (error instanceof DeadlineExceededError) return { status: 'unreachable' }
     return { status: 'not-wondermoney' }
   }
   if (!parsed.success) return { status: 'not-wondermoney' }

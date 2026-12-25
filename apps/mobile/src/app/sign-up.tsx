@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { AuthLink, AuthLead } from '@/features/auth/auth-form-styles'
 import { InviteInvalidScreen } from '@/features/auth/invite-invalid-screen'
+import { InviteUnavailableScreen } from '@/features/auth/invite-unavailable-screen'
 import { ServerSetup } from '@/features/auth/server-setup'
 import { SignUpScreen } from '@/features/auth/sign-up-screen'
 import { SocialSignIn } from '@/features/auth/social-sign-in'
@@ -19,15 +20,18 @@ type InviteState =
   | { status: 'validating' }
   | { status: 'valid'; token: string; invite: InviteValidationDto }
   | { status: 'invalid' }
+  /** The server could not be asked; the invite may be fine. */
+  | { status: 'unavailable' }
 
 export default function SignUpRoute() {
   const { t } = useTranslation()
-  const { signUp, validateHouseholdInvite } = useProductRuntime()
+  const { activationError, signUp, validateHouseholdInvite } = useProductRuntime()
   const router = useRouter()
   // "Continue with email" on the intro's last step (#799): Apple and Google were the buttons
   // beside it, so they are not offered again under the form.
   const fromIntro = useLocalSearchParams<{ via?: string }>().via === 'intro'
   const [pendingToken] = useState(() => takePendingInviteToken())
+  const [attempt, setAttempt] = useState(0)
   const [invite, setInvite] = useState<InviteState>(() => (pendingToken ? { status: 'validating' } : { status: 'none' }))
   // OIDC_ONLY: accounts come through the identity provider only.
   const passwordSignIn = usePasswordSignIn()
@@ -41,10 +45,10 @@ export default function SignUpRoute() {
       if (cancelled) return
       setInvite(outcome.status === 'valid'
         ? { status: 'valid', token: pendingToken, invite: outcome.invite }
-        : { status: 'invalid' })
+        : { status: outcome.status })
     })
     return () => { cancelled = true }
-  }, [pendingToken, validateHouseholdInvite])
+  }, [pendingToken, validateHouseholdInvite, attempt])
 
   if (serverSetup) return <ServerSetup server={serverSetup} />
 
@@ -63,6 +67,18 @@ export default function SignUpRoute() {
     )
   }
 
+  if (invite.status === 'unavailable') {
+    return (
+      <InviteUnavailableScreen
+        onBackToSignIn={() => router.replace('/sign-in')}
+        onRetry={() => {
+          setInvite({ status: 'validating' })
+          setAttempt((current) => current + 1)
+        }}
+      />
+    )
+  }
+
   const greeting = invite.status === 'valid'
     ? (invite.invite.inviterName
       ? t('auth.join.greetingNamed', { name: invite.invite.inviterName })
@@ -73,6 +89,7 @@ export default function SignUpRoute() {
     <SignUpScreen
       emailLocked={invite.status === 'valid'}
       greeting={greeting}
+      notice={activationError === 'provision-failed' ? t('auth.errors.provisionFailed') : undefined}
       initialEmail={invite.status === 'valid' ? invite.invite.email : undefined}
       onSubmit={async (email, password) => {
         const inviteToken = invite.status === 'valid' ? invite.token : undefined

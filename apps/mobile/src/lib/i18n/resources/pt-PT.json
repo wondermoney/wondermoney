@@ -2,6 +2,14 @@
   "loading": "A carregar",
   "error": "Não foi possível carregar a aplicação",
   "retry": "Tentar novamente",
+  "startup": {
+    "unreachable": "Não é possível ligar ao servidor {{host}}. Verifica a tua ligação e tenta novamente."
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "body": "Esta ligação não abre nada na aplicação.",
+    "home": "Ir para o início"
+  },
   "common": {
     "back": "Voltar",
     "selectDate": "Selecionar data",
@@ -17,6 +25,7 @@
     "preview": "Pré-visualização",
     "unavailable": "Indisponível",
     "expressionResult": "Resultado da expressão: {{amount}}",
+    "readAsThousands": "Lido como {{amount}}. Usa a vírgula para os decimais.",
     "mixedCurrencies_one": "{{count}} moeda",
     "mixedCurrencies_other": "{{count}} moedas",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "A atualizar",
       "success": "Palavra-passe atualizada. Inicia sessão com a nova palavra-passe"
     },
+    "linkElsewhere": {
+      "title": "Link aberto noutro servidor",
+      "body": "Para o abrires em {{host}}, toca de novo no link com a app aberta."
+    },
     "join": {
       "validating": "A verificar o teu convite…",
       "greetingNamed": "{{name}} convidou-te para o seu agregado familiar",
@@ -163,6 +176,8 @@
       "emailLockedHint": "A criar conta com {{email}}",
       "invalidTitle": "Este convite não é válido",
       "invalidBody": "Este link de convite é inválido, já foi utilizado ou expirou.",
+      "unavailableTitle": "Não foi possível verificar este convite",
+      "unavailableBody": "Não é possível ligar ao servidor. Verifica a tua ligação e tenta novamente.",
       "continueWithoutInvite": "Criar conta mesmo assim",
       "backToSignIn": "Voltar a iniciar sessão"
     },

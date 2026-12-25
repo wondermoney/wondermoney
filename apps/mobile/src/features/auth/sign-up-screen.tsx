@@ -10,7 +10,7 @@ import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
-import { AuthField, AuthFooter, AuthLayout, AuthLink, AuthTextInput, FieldError } from './auth-form-styles'
+import { AuthField, AuthFooter, AuthLayout, AuthLink, AuthNotice, AuthTextInput, FieldError } from './auth-form-styles'
 
 export type SignUpOutcomeView = 'accepted' | 'email-taken' | 'weak-password' | 'app-check-failed' | 'unavailable'
 
@@ -23,6 +23,8 @@ export type SignUpScreenProps = {
   emailLocked?: boolean
   /** Extra copy shown above the title, e.g. a household-invite greeting. */
   greeting?: string
+  /** Why the last sign-up did not go through, said above the form as sign-in does. */
+  notice?: string
   /** The muted line under the title ("Free and open source. Already a member? Login here"). */
   lead?: ReactNode
   /** False under `OIDC_ONLY`: no password sign-up; the footer's single sign-on button creates the account. */
@@ -39,6 +41,7 @@ export function SignUpScreen({
   initialEmail,
   emailLocked = false,
   greeting,
+  notice,
   lead,
   passwordSignIn = true,
   title,
@@ -99,6 +102,7 @@ export function SignUpScreen({
       eyebrow={greeting}
       footer={footer ? <AuthFooter>{footer}</AuthFooter> : undefined}
       lead={lead ?? <Text tone="muted" variant="meta">{t('auth.signup.helper')}</Text>}
+      notice={notice ? <AuthNotice message={notice} tone="destructive" /> : undefined}
       title={title ?? t('auth.signup.title')}
     >
       {passwordSignIn ? (

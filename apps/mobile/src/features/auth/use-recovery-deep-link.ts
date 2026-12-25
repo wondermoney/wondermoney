@@ -6,25 +6,26 @@ import { parseRecoveryDeepLink } from '@/lib/auth/parse-recovery-deep-link'
 
 import { setPendingRecoveryTokens } from './recovery-token-store'
 import { useLeavingGuardedScreen } from './use-leaving-guarded-screen'
+import { type TappedLink, useTappedLink } from './use-tapped-link'
 
 /**
  * `wondermoney://reset-password?token=…`. A followed link is cleared, as `useInviteDeepLink` does:
  * a server switch must not hand the old server's reset token to the new one.
  */
 export function useRecoveryDeepLink(): void {
-  const url = Linking.useLinkingURL()
+  const link = useTappedLink()
   const router = useRouter()
-  const handledUrl = useRef<string | null>(null)
+  const handledLink = useRef<TappedLink | null>(null)
   const leaving = useLeavingGuardedScreen()
 
   useEffect(() => {
-    if (!url || leaving) return
-    if (url === handledUrl.current) return
+    if (!link || leaving) return
+    if (link === handledLink.current) return
 
-    const result = parseRecoveryDeepLink(url)
+    const result = parseRecoveryDeepLink(link.url)
     if (result.type === 'none') return
 
-    handledUrl.current = url
+    handledLink.current = link
     Linking.clearInitialURL()
 
     if (result.type === 'expired') {
@@ -34,5 +35,5 @@ export function useRecoveryDeepLink(): void {
 
     setPendingRecoveryTokens({ token: result.token })
     router.replace('/reset-password')
-  }, [url, router, leaving])
+  }, [link, router, leaving])
 }

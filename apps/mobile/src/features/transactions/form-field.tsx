@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
 
 import { Text } from '@/components/ui/text'
+import { useReadingNote } from '@/components/ui/use-reading-note'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 import { usePalette } from '@/theme/use-palette'
@@ -23,6 +24,7 @@ export function TextField({
 }: { label: string; invalid?: boolean; hint?: string | null } & React.ComponentProps<typeof TextInput>) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
+  const readingNote = useReadingNote(props)
   return (
     <View style={styles.field}>
       <Text variant="metaStrong">{label}</Text>
@@ -48,6 +50,7 @@ export function TextField({
         ]}
         {...props}
       />
+      {readingNote ? <Text accessibilityLiveRegion="polite" style={styles.hint} tone="muted" variant="meta">{readingNote}</Text> : null}
       {hint ? (
         <Text accessibilityLiveRegion="polite" style={styles.hint} tone="muted" variant="meta">
           {hint}

@@ -1,3 +1,5 @@
+import { SERVER_ANSWER_DEADLINE_MS } from '@/lib/async/with-deadline'
+
 import {
   createSessionLifecycle,
   type AppStatePort,
@@ -103,6 +105,41 @@ describe('session lifecycle', () => {
 
     expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
     expect(error).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, unknown, unknown, boolean]>([
+    ['takes a late session', { data: { session: { opaqueId: 'late' } }, error: null }, { status: 'ready', session: { opaqueId: 'late' } }, false],
+    ['takes a late answer that nobody is signed in', { data: { session: null }, error: null }, { status: 'ready', session: null }, false],
+    ['ignores a late error', { data: { session: null }, error: new Error('down') }, { status: 'recoverable-error' }, false],
+    ['ignores a late session after a retry replaced it', { data: { session: { opaqueId: 'late' } }, error: null }, { status: 'disposed' }, true],
+  ])('ends a bootstrap the server does not answer in time as recoverable, and %s', async (_case, late, expected, replaced) => {
+    jest.useFakeTimers()
+    try {
+      const harness = createHarness()
+      let answer!: (value: never) => void
+      jest.mocked(harness.auth.getSession).mockReturnValue(new Promise((resolve) => { answer = resolve }) as never)
+      const lifecycle = createSessionLifecycle(harness)
+      void lifecycle.start()
+      await jest.advanceTimersByTimeAsync(SERVER_ANSWER_DEADLINE_MS - 1)
+      expect(lifecycle.state).toEqual({ status: 'loading' })
+
+      await jest.advanceTimersByTimeAsync(1)
+      expect(lifecycle.state).toEqual({ status: 'recoverable-error' })
+
+      if (replaced) await lifecycle.dispose()
+      answer(late as never)
+      await jest.advanceTimersByTimeAsync(0)
+      expect(lifecycle.state).toEqual(expected)
+
+      // Still following the phone after it, and only then.
+      harness.appStateListeners[0]?.('active')
+      await lifecycle.whenIdle()
+      expect(harness.auth.startAutoRefresh).toHaveBeenCalledTimes(replaced ? 0 : 1)
+      await lifecycle.dispose()
+      expect(harness.unsubscribe).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('updates from auth events and follows current and changed AppState', async () => {

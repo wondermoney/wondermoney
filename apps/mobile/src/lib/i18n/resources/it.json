@@ -2,6 +2,14 @@
   "loading": "Caricamento",
   "error": "Impossibile caricare l'app",
   "retry": "Riprova",
+  "startup": {
+    "unreachable": "Impossibile raggiungere il server {{host}}. Controlla la connessione e riprova."
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "body": "Questo link non apre nulla nell'app.",
+    "home": "Vai alla home"
+  },
   "common": {
     "back": "Indietro",
     "selectDate": "Seleziona una data",
@@ -17,6 +25,7 @@
     "preview": "Anteprima",
     "unavailable": "Non disponibile",
     "expressionResult": "Risultato dell'espressione: {{amount}}",
+    "readAsThousands": "Letto come {{amount}}. Usa la virgola per i decimali.",
     "mixedCurrencies_one": "{{count}} valuta",
     "mixedCurrencies_other": "{{count}} valute",
     "relativeTime": {
@@ -156,6 +165,10 @@
       "submitting": "Aggiornamento in corso",
       "success": "Password aggiornata. Accedi con la nuova password"
     },
+    "linkElsewhere": {
+      "title": "Link aperto su un altro server",
+      "body": "Per aprirlo su {{host}}, tocca di nuovo il link con l'app aperta."
+    },
     "join": {
       "validating": "Verifica dell'invito in corso…",
       "greetingNamed": "{{name}} ti invita a unirti alla sua famiglia",
@@ -163,6 +176,8 @@
       "emailLockedHint": "Registrazione con {{email}}",
       "invalidTitle": "Questo invito non è valido",
       "invalidBody": "Questo link di invito non è valido, è già stato usato o è scaduto.",
+      "unavailableTitle": "Impossibile verificare questo invito",
+      "unavailableBody": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
       "continueWithoutInvite": "Crea comunque un account",
       "backToSignIn": "Torna all'accesso"
     },

@@ -7,6 +7,12 @@ import { CashflowChart } from '@/features/reports/cashflow-chart'
 import { chartScale } from './home-model'
 import { NetWorthChart } from './net-worth-chart'
 
+const mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 }
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}))
+
 /** The canvas inside the frame: its height less the inset above and below. */
 const PLOT_HEIGHT = 160
 
@@ -108,5 +114,18 @@ describe('money charts plot on the scale their labels name', () => {
   it('leaves a month with nothing recorded out', async () => {
     await render(<CashflowChart {...frame} months={['2026-06-01', '2026-07-01']} points={[{ x: 0, income: null, expenses: null, net: null }, { x: 1, income: 900, expenses: 200, net: 700 }]} />)
     expect(drawn.series.net![0]).toBeNull()
+  })
+})
+
+describe('money labels beside the plot', () => {
+  afterEach(() => { mockWindow.fontScale = 1 })
+
+  it.each([1, 1.3, 2])('are never cut short at font size %d', async (fontScale) => {
+    mockWindow.fontScale = fontScale
+    await render(<NetWorthChart {...frame} points={[{ date: '2026-01-28', value: 92_000 }, { date: '2026-02-28', value: 103_070 }]} />)
+    const label = screen.getByText('€104K')
+    // The column grows with the text, and what still doesn't fit shrinks instead of ending in "…".
+    expect(StyleSheet.flatten(label.parent!.props.style).width).toBeGreaterThanOrEqual(56 * Math.min(fontScale, 1.5))
+    expect(label.props).toMatchObject({ adjustsFontSizeToFit: true, numberOfLines: 1 })
   })
 })

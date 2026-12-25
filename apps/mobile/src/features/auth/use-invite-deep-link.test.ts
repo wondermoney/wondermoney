@@ -5,26 +5,29 @@ import { takeJoinInviteToken } from '@/lib/auth/join-invite-token-store'
 
 import { useInviteDeepLink } from './use-invite-deep-link'
 
-const mockUseLinkingURL = jest.fn()
+const mockLinkingURL = jest.fn()
 const mockReplace = jest.fn()
 const mockRouteState = jest.fn()
 const mockSegments = jest.fn()
 
 jest.mock('expo-linking', () => ({
   clearInitialURL: jest.fn(),
-  useLinkingURL: () => mockUseLinkingURL(),
+  addEventListener: () => ({ remove: () => undefined }),
+  getLinkingURL: () => mockLinkingURL(),
 }))
 jest.mock('expo-router', () => ({
   useSegments: () => mockSegments(),
   useRouter: () => ({ replace: mockReplace }),
 }))
+jest.mock('@/components/providers/server-switch-provider', () => ({ useServerSwitch: () => ({ apiBaseUrl: 'https://api.example.test' }) }))
+jest.mock('@/lib/auth/link-server', () => ({ ...jest.requireActual('@/lib/auth/link-server'), bindTokenToServer: jest.fn(async () => 'usable') }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ routeState: mockRouteState() }),
 }))
 
 describe('useInviteDeepLink', () => {
   beforeEach(() => {
-    mockUseLinkingURL.mockReset()
+    mockLinkingURL.mockReset()
     mockReplace.mockClear()
     mockSegments.mockReset().mockReturnValue(['welcome'])
     mockRouteState.mockReset().mockReturnValue({ status: 'signed-out' })
@@ -33,21 +36,21 @@ describe('useInviteDeepLink', () => {
   })
 
   it('does nothing when there is no url', async () => {
-    mockUseLinkingURL.mockReturnValue(null)
+    mockLinkingURL.mockReturnValue(null)
     await renderHook(() => useInviteDeepLink())
     await act(async () => {})
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
   it('does nothing for an unrelated url', async () => {
-    mockUseLinkingURL.mockReturnValue('wondermoney://sign-in')
+    mockLinkingURL.mockReturnValue('wondermoney://sign-in')
     await renderHook(() => useInviteDeepLink())
     await act(async () => {})
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
   it('stashes the token and navigates to sign-up on a join link while signed out', async () => {
-    mockUseLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
+    mockLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
     await renderHook(() => useInviteDeepLink())
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sign-up'))
     expect(takePendingInviteToken()).toBe('abc123')
@@ -57,7 +60,7 @@ describe('useInviteDeepLink', () => {
   it('opens the join confirmation, not sign-up, while signed in', async () => {
     mockRouteState.mockReturnValue({ status: 'authenticated' })
     mockSegments.mockReturnValue(['(app)', '(tabs)'])
-    mockUseLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
+    mockLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
     await renderHook(() => useInviteDeepLink())
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/join'))
     expect(mockReplace).not.toHaveBeenCalledWith('/sign-up')
@@ -68,7 +71,7 @@ describe('useInviteDeepLink', () => {
 
   it('waits while the session resolves, then routes by its outcome', async () => {
     mockRouteState.mockReturnValue({ status: 'activating' })
-    mockUseLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
+    mockLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
     const { rerender } = await renderHook(() => useInviteDeepLink())
     await act(async () => {})
     expect(mockReplace).not.toHaveBeenCalled()
@@ -79,7 +82,7 @@ describe('useInviteDeepLink', () => {
   })
 
   it('does not re-navigate on re-render with the same url', async () => {
-    mockUseLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
+    mockLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
     const { rerender } = await renderHook(() => useInviteDeepLink())
     await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1))
     mockRouteState.mockReturnValue({ status: 'authenticated' })
@@ -94,7 +97,7 @@ describe('useInviteDeepLink', () => {
   ])('waits for the guards to leave a screen that is not for someone %s', async (status, before, after, href) => {
     mockRouteState.mockReturnValue({ status })
     mockSegments.mockReturnValue(before)
-    mockUseLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
+    mockLinkingURL.mockReturnValue('wondermoney://join?token=abc123')
     const { rerender } = await renderHook(() => useInviteDeepLink())
     await act(async () => {})
     expect(mockReplace).not.toHaveBeenCalled()

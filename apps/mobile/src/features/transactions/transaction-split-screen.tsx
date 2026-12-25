@@ -9,7 +9,7 @@ import { expressionOrPercentKeyboard } from '@/components/ui/expression-keyboard
 import { FormBar } from '@/components/ui/form-bar'
 import { FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { FormScrollView } from '@/components/ui/form-scroll-view'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
+import { FullScreenSafeAreaView } from '@/components/ui/screen-safe-area'
 import type { SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
@@ -128,7 +128,7 @@ export function TransactionSplitScreen({
 
   return (
     <Modal animationType="slide" onRequestClose={() => { if (!pending) onClose() }} presentationStyle="fullScreen" visible>
-      <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <FullScreenSafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <FormBar
           closeDisabled={pending}
           closeLabel={t('transactions.split.close')}
@@ -255,7 +255,7 @@ export function TransactionSplitScreen({
             />
           ) : null}
         </FormScrollView>
-      </SafeAreaView>
+      </FullScreenSafeAreaView>
     </Modal>
   )
 }

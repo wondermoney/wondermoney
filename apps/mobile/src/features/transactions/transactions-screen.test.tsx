@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
@@ -515,6 +515,37 @@ describe('TransactionsScreen', () => {
       await fireEvent.changeText(view.getByLabelText('Transaction amount'), typed)
       await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
       expect(editAmount).toHaveBeenCalledWith(41, sent, undefined)
+    })
+
+    /** The part of the screen that holds both the message and `control`. */
+    const around = (message: ReturnType<View['getByText']>, control: { role: 'button'; name: string | RegExp }) => {
+      let part = message.parent
+      while (part && !within(part).queryByRole(control.role, { name: control.name })) part = part.parent
+      return within(part!)
+    }
+
+    it('says a refused edit beside its Save, not above the list', async () => {
+      const editAmount = jest.fn().mockResolvedValue('error')
+      const { view } = await renderLoaded([transactionFixture], {}, { onEditAmount: editAmount })
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      await fireEvent.press(view.getByRole('button', { name: 'Edit amount' }))
+      await fireEvent.changeText(view.getByLabelText('Transaction amount'), '45')
+      await fireEvent.press(view.getByRole('button', { name: 'Save amount' }))
+
+      const message = view.getByText('The selected transactions could not be changed. Try again')
+      expect(around(message, { role: 'button', name: 'Save amount' }).queryByRole('button', { name: /^Date range,/ })).toBeNull()
+
+      await fireEvent.press(view.getByRole('button', { name: 'Cancel' }))
+      expect(view.queryByText('The selected transactions could not be changed. Try again')).toBeNull()
+    })
+
+    it('says a refused review on the row it was asked for, open or not', async () => {
+      const { view } = await renderLoaded([transactionFixture], {}, { onMarkReviewed: jest.fn().mockResolvedValue('network') })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as reviewed' }))
+
+      const message = view.getByText(/uncertain network result/)
+      expect(around(message, { role: 'button', name: 'Actions for Corner shop' }).queryByRole('button', { name: /^Date range,/ })).toBeNull()
     })
 
     it('sends nothing when the amount typed is the one stored, with its sign or without', async () => {
@@ -1060,6 +1091,16 @@ describe('TransactionsScreen', () => {
       expect(view.getByRole('radio', { name: 'Savings pot' })).toBeOnTheScreen()
       await fireEvent.press(view.getByRole('radio', { name: 'ETFs' }))
       expect(setTransfer).toHaveBeenCalledWith({ transactionId: 41, direction: 'debit', transfer: true, destination: { type: 'portfolio', key: 3 } })
+    })
+
+    it('closes the picker when a destination is refused, and says why on the row it covered', async () => {
+      const { view } = await renderLoaded([outgoing], {}, { onSetTransfer: jest.fn().mockResolvedValue('demo'), transferDestinations: destinations })
+      await fireEvent.press(view.getByRole('button', { name: 'Actions for Corner shop' }))
+      await fireEvent.press(view.getByRole('menuitem', { name: 'Mark as transfer' }))
+      expect(view.getByTestId('transfer-destination-sheet')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('radio', { name: 'ETFs' }))
+      expect(await view.findByText(/Demo profiles are read-only/)).toBeOnTheScreen()
+      expect(view.queryByTestId('transfer-destination-sheet')).not.toBeOnTheScreen()
     })
 
     it('marks money coming in as a transfer straight away, and undoes a transfer back to its direction', async () => {

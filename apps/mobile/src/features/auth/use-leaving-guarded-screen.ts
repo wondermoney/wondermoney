@@ -14,6 +14,9 @@ export function useLeavingGuardedScreen(): boolean {
   const screen: string | undefined = useSegments()[0]
   const { status } = useProductRuntime().routeState
   if (screen === undefined) return false
+  // The two-factor and stopped sign-out screen: nothing opens over it, and once it is done with,
+  // the guards send it on to Home or the signed-out screens.
+  if (screen === 'access') return true
   if (status === 'signed-out') return SIGNED_IN.includes(screen)
   if (status === 'authenticated') return SIGNED_OUT.includes(screen)
   return false

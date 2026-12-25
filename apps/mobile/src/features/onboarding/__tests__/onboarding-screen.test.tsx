@@ -43,6 +43,24 @@ async function renderScreen(props: React.ComponentProps<typeof OnboardingScreen>
 }
 
 describe('OnboardingScreen', () => {
+  it('opens again on the step, with the ticks, it was on when the app lock covered it', async () => {
+    const props = {
+      state: { status: 'loaded', view: newUserView }, pending: false, outcome: 'idle',
+      onSkip: jest.fn(), onConnectBank: jest.fn(), onCreateAccount: jest.fn(), onImportStatement: jest.fn(), onRetry: jest.fn(),
+    } as const
+    const onProgress = jest.fn()
+    const view = await renderScreen({ ...props, onProgress })
+    await fireEvent.press(view.getByLabelText('Start setup'))
+    await fireEvent.press(view.getAllByRole('checkbox')[0]!)
+    const progress = onProgress.mock.lastCall![0]
+    await view.unmount()
+
+    const again = await renderScreen({ ...props, progress })
+
+    expect(again.getByText('Step 2 of 4')).toBeOnTheScreen()
+    expect(again.getAllByRole('checkbox')[0]).toBeChecked()
+  })
+
   it('renders the first step of the six-step journey', async () => {
     const view = await renderScreen({
       state: { status: 'loaded', view: newUserView },
