@@ -110,6 +110,8 @@ export const budgetSuggestionSchema = z.object({
   average: moneySchema,
   categoryKey: positiveSafeIdSchema,
   categoryName: z.string(),
+  /** Whether the category is built in; an older server sends none. */
+  isSystemCategory: z.boolean().optional(),
   hasEnoughData: z.boolean(),
   median: moneySchema,
   monthsWithData: z.number().int().nonnegative(),

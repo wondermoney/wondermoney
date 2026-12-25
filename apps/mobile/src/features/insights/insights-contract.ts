@@ -10,6 +10,8 @@ const spendingFactsSchema = z.object({
   categoryKey: z.number().int(),
   categoryKeys: z.array(z.number().int()),
   categoryName: z.string(),
+  /** Whether the category is built in; an older server sends none. */
+  isSystemCategory: z.boolean().optional(),
   currency: z.string(),
   currentAmount: z.string(),
   daysElapsed: z.number().int().nonnegative(),
@@ -27,12 +29,15 @@ const budgetFactsSchema = z.object({
   budgetTemplateCategoryKey: z.number().int().positive(),
   categoryKey: z.number().int(),
   categoryName: z.string(),
+  /** Whether the category is built in; an older server sends none. */
+  isSystemCategory: z.boolean().optional(),
   currencyCode: z.string(),
   daysElapsed: z.number().int().nonnegative(),
   daysInMonth: z.number().int().positive(),
   elapsedPercent: z.string(),
   overBy: z.string(),
   parentCategoryName: z.string().nullable(),
+  parentIsSystemCategory: z.boolean().nullish(),
   projectedAmount: z.string(),
 })
 

@@ -46,7 +46,7 @@ export function RuleSuggestionPrompt({
         </View>
       )}
       onClose={onClose}
-      title={t('rules.suggestion.title', { category: categoryName ?? translateCategoryName(suggestion.category.name, t) })}
+      title={t('rules.suggestion.title', { category: categoryName ?? translateCategoryName(suggestion.category.name, t, suggestion.category.isSystemCategory) })}
       visible
     >
       <View style={styles.body}>

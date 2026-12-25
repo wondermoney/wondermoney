@@ -82,8 +82,8 @@ export function SankeyReportBody({ state, currencyCode, exportState, onExport, o
             { key: 'value', label: t('reports.sankey.value'), align: 'right' },
           ]}
           rows={report.links.map((link) => {
-            const source = categoryName(link.sourceLabel)
-            const target = categoryName(link.targetLabel)
+            const source = categoryName(link.sourceLabel, link.sourceIsSystem)
+            const target = categoryName(link.targetLabel, link.targetIsSystem)
             return {
               key: link.key,
               accessibilityLabel: `${source} → ${target}, ${money(link.value)}`,

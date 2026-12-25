@@ -242,7 +242,7 @@ export function NetWorthRoute() {
   if (insight.isLoading || insight.isAccessTransition) insightState = { status: 'loading' }
   else if (insight.data) {
     const [top] = mapCategorySpending(insight.data.categorySpending, 1)
-    insightState = top ? { status: 'loaded', data: { name: top.name, amount: top.amount, currency: top.currency } } : { status: 'hidden' }
+    insightState = top ? { status: 'loaded', data: { name: top.name, isSystemCategory: top.isSystemCategory, amount: top.amount, currency: top.currency } } : { status: 'hidden' }
   } else if (insight.error) insightState = { status: 'error' }
   else insightState = { status: 'hidden' }
 

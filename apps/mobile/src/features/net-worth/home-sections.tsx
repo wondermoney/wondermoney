@@ -544,7 +544,7 @@ export function CreditCardsSection({ state, locale, accountMarks, onNavigate, on
 export type InsightsState =
   | { status: 'hidden' }
   | SectionState<{
-      fallback: { amount: number; currency: string | null; name: string } | null
+      fallback: { amount: number; currency: string | null; isSystemCategory?: boolean; name: string } | null
       insights: readonly InsightDto[]
     }>
 
@@ -568,7 +568,7 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
     const amount = formatMoney(fallback.amount, { locale, currency: fallback.currency ?? fallbackCurrency })
     return (
       <Section title={title} variant="open">
-        <Text variant="meta">{t('netWorth.insights.topCategory', { name: insightCategoryName({ categoryName: fallback.name }, t), amount })}</Text>
+        <Text variant="meta">{t('netWorth.insights.topCategory', { name: insightCategoryName({ categoryName: fallback.name, isSystemCategory: fallback.isSystemCategory }, t), amount })}</Text>
       </Section>
     )
   }

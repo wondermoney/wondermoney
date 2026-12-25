@@ -151,7 +151,12 @@ export type RulesResponse = z.infer<typeof rulesResponseSchema>
  * "Don't suggest again".
  */
 export const ruleSuggestionSchema = z.object({
-  category: z.object({ categoryKey: positiveId, name: z.string() }),
+  category: z.object({
+    categoryKey: positiveId,
+    /** Whether the category is built in; an older server sends none. */
+    isSystemCategory: z.boolean().optional(),
+    name: z.string(),
+  }),
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
   matchCount: z.number().int().positive(),
   rule: z.object({

@@ -111,7 +111,7 @@ export function TransactionSplitScreen({
   const largestCategory = largestCategoryId === null
     ? t('transactions.split.uncategorized')
     : categories.flatMap((category) => [category, ...category.children]).find((category) => category.id === largestCategoryId)?.name
-      ?? (largestLine?.category?.name ? translateCategoryName(largestLine.category.name, t) : null)
+      ?? (largestLine?.category?.name ? translateCategoryName(largestLine.category.name, t, largestLine.category.isSystemCategory) : null)
       ?? t('transactions.split.uncategorized')
   const confirmRemove = () => {
     Alert.alert(t('transactions.split.removeTitle'), t('transactions.split.removeDescription', { category: largestCategory }), [

@@ -111,6 +111,8 @@ const sankeyNodeSchema = z.object({
   label: z.string(),
   // Only 'income' changes how a node is used; a kind this build doesn't know reads as 'unknown'.
   kind: tolerantEnum(['income', 'expense', 'account'], 'unknown'),
+  /** On a category: whether it is built in; an older server sends none. */
+  isSystemCategory: z.boolean().optional(),
   color: z.string().optional(),
   value: z.number().finite().optional(),
 })

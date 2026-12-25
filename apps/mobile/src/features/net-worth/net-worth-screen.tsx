@@ -84,7 +84,7 @@ export type NetWorthViewState =
 
 export type InsightState =
   | { status: 'hidden' }
-  | SectionState<{ name: string; amount: number; currency: string | null }>
+  | SectionState<{ name: string; isSystemCategory?: boolean; amount: number; currency: string | null }>
 
 export type HomeSections = {
   /** Month-closing net worth, resolved points only. */

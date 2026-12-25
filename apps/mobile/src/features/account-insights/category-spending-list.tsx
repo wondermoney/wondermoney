@@ -36,7 +36,7 @@ export function CategorySpendingList({ rows, currency, locale, completeness, tot
       <List divided>
         {rows.map((row, index) => {
           const share = total > 0 ? Math.abs(row.amount) / total : 0
-          const name = translateCategoryName(row.name, t)
+          const name = translateCategoryName(row.name, t, row.isSystemCategory)
           const percent = formatShare(share, locale)
           const rowCurrency = row.currency ?? completeness?.currencyCode ?? currency
           return (
