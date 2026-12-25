@@ -1,168 +1,179 @@
+import { Car, GraduationCap, House, UserRound, type LucideIcon } from "lucide-react";
+
 import { useTranslations } from "@/lib/reactTranslations";
 import { usePreviewFormat, type PreviewFormat } from "@/lib/usePreviewFormat";
-
-type CreditStatus = "ACTIVE" | "PAID_OFF" | "CLOSED";
+import { cn } from "@/lib/utils";
 
 interface SampleLoan {
 	nameKey: string;
 	typeKey: string;
-	principal: string;
-	monthlyPayment: string;
-	rate: string;
-	status: CreditStatus;
+	icon: LucideIcon;
+	borrowed: number;
+	outstanding: number;
+	monthlyPayment: number;
+	/** Day of January its next payment is due, fixed so a static build stays deterministic. */
+	nextPaymentDay: number;
 }
 
-const sampleLoansFor = (fmt: PreviewFormat, perMonth: string): SampleLoan[] => [
+const SAMPLE_LOANS: SampleLoan[] = [
 	{
 		nameKey: "preview.credits.loan1",
 		typeKey: "preview.credits.type.mortgage",
-		principal: fmt.money(142500, { decimals: 2 }),
-		monthlyPayment: `${fmt.money(820)}${perMonth}`,
-		rate: fmt.pct(3.2, { decimals: 1 }),
-		status: "ACTIVE",
+		icon: House,
+		borrowed: 185000,
+		outstanding: 142500,
+		monthlyPayment: 820,
+		nextPaymentDay: 2,
 	},
 	{
 		nameKey: "preview.credits.loan2",
 		typeKey: "preview.credits.type.auto",
-		principal: fmt.money(8200, { decimals: 2 }),
-		monthlyPayment: `${fmt.money(285)}${perMonth}`,
-		rate: fmt.pct(5.9, { decimals: 1 }),
-		status: "ACTIVE",
+		icon: Car,
+		borrowed: 17500,
+		outstanding: 8200,
+		monthlyPayment: 285,
+		nextPaymentDay: 8,
 	},
 	{
 		nameKey: "preview.credits.loan3",
 		typeKey: "preview.credits.type.student",
-		principal: fmt.money(12300, { decimals: 2 }),
-		monthlyPayment: `${fmt.money(142)}${perMonth}`,
-		rate: fmt.pct(4.5, { decimals: 1 }),
-		status: "ACTIVE",
+		icon: GraduationCap,
+		borrowed: 20000,
+		outstanding: 12300,
+		monthlyPayment: 142,
+		nextPaymentDay: 15,
 	},
 	{
 		nameKey: "preview.credits.loan4",
 		typeKey: "preview.credits.type.personal",
-		principal: fmt.money(1847, { decimals: 2 }),
-		monthlyPayment: `${fmt.money(0)}${perMonth}`,
-		rate: fmt.pct(8.9, { decimals: 1 }),
-		status: "ACTIVE",
+		icon: UserRound,
+		borrowed: 5000,
+		outstanding: 1847,
+		monthlyPayment: 165,
+		nextPaymentDay: 20,
 	},
 ];
 
-// Aligned with the real `CreditOverview` aggregate in
-// `web/lib/api/credit/types.ts` — `totalOutstandingDebt`,
-// `monthlyRepaymentTotal`, `netWorthImpact`, `repaymentsNeedingReviewCount`.
-const summaryItemsFor = (fmt: PreviewFormat): ReadonlyArray<{ labelKey: string; value: string }> => [
-	{ labelKey: "preview.credits.totalDebt", value: fmt.money(164847) },
-	{ labelKey: "preview.credits.monthlyPayment", value: fmt.money(1247) },
-	{ labelKey: "preview.credits.netWorth", value: fmt.money(-164847) },
-	{ labelKey: "preview.credits.count", value: "4" },
-];
+/** The four loans' interest for one month, at 3.2%, 5.9%, 4.5% and 8.9% a year. */
+const INTEREST_THIS_MONTH = 480;
+
+const sum = (pick: (loan: SampleLoan) => number) =>
+	SAMPLE_LOANS.reduce((total, loan) => total + pick(loan), 0);
+
+const repaidPercent = (borrowed: number, outstanding: number) => ((borrowed - outstanding) / borrowed) * 100;
+
+/** "2 Jan". Composed, because Intl's day-month pattern differs between Node and browsers. */
+const dayMonth = (fmt: PreviewFormat, locale: string, day: number) =>
+	`${day}${locale === "de" ? "." : ""} ${fmt.month(new Date(Date.UTC(2027, 0, day)))}`;
+
+function RepaidBar({ percent, className }: { percent: number; className?: string }) {
+	return (
+		<div className={cn("h-2 overflow-hidden rounded bg-border", className)}>
+			<div className="h-full rounded bg-primary" style={{ width: `${percent}%` }} />
+		</div>
+	);
+}
 
 type Props = { size?: "compact" | "hero" };
 
+/**
+ * The app's loans page (`LoansLead` and `LoansTable` in `apps/web/components/loan`), with its
+ * loans stacked as on a phone: the card is as narrow as one.
+ */
 export default function CreditsPreview({ size = "compact" }: Props) {
-	const { t } = useTranslations();
+	const { locale, t } = useTranslations();
 	const fmt = usePreviewFormat();
-	const sampleLoans = sampleLoansFor(fmt, t("preview.perMonth"));
-	const summaryItems = summaryItemsFor(fmt);
 	const isHero = size === "hero";
+
+	const borrowed = sum((loan) => loan.borrowed);
+	const outstanding = sum((loan) => loan.outstanding);
+	const percent = repaidPercent(borrowed, outstanding);
+	const repaidLabel = (value: number) =>
+		t("preview.credits.repaid", { percent: fmt.pct(value, { decimals: 0 }) });
+
+	const stats = [
+		{ labelKey: "preview.credits.monthlyRepayments", value: fmt.money(sum((loan) => loan.monthlyPayment)) },
+		{ labelKey: "preview.credits.interestAndFees", value: fmt.money(INTEREST_THIS_MONTH) },
+	];
 
 	return (
 		<div
-			className={
-				isHero
-					? "rounded-3xl border border-border bg-card p-8"
-					: "rounded-2xl border border-border bg-card px-5 py-6"
-			}
+			className={cn(
+				"border border-border bg-card",
+				isHero ? "rounded-3xl p-6 sm:p-8" : "rounded-2xl px-5 py-6",
+			)}
 		>
-			<div className="flex items-center justify-between">
-				<span
-					className={
-						isHero
-							? "text-base font-semibold text-foreground"
-							: "text-sm font-semibold text-foreground"
-					}
-				>
-					{t("preview.credits.title")}
-				</span>
-			</div>
+			<p className={cn("font-medium text-foreground", isHero ? "text-base" : "text-sm")}>
+				{t("preview.credits.title")}
+			</p>
 
-			<div
-				className={
-					isHero
-						? "mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
-						: "mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"
-				}
+			<p
+				className={cn(
+					"mt-4 font-mono font-medium leading-tight tracking-tight text-foreground",
+					isHero ? "text-4xl sm:text-5xl" : "text-3xl",
+				)}
 			>
-				{summaryItems.map((item) => (
-					<div
-						key={item.labelKey}
-						className={
-							isHero
-								? "rounded-xl border border-border bg-muted/60 p-4"
-								: "rounded-lg bg-muted/60 px-3 py-2"
-						}
-					>
-						<p
-							className={
-								isHero ? "text-xs text-muted-foreground" : "text-[11px] text-muted-foreground"
-							}
-						>
-							{t(item.labelKey)}
-						</p>
-						<p
-							className={
-								isHero
-									? "mt-1 font-mono text-base font-semibold text-foreground"
-									: "mt-0.5 font-mono text-sm font-semibold text-foreground"
-							}
-						>
-							{item.value}
-						</p>
+				{fmt.money(outstanding)}
+			</p>
+			<p className="mt-1 text-sm text-muted-foreground">{t("preview.credits.outstandingDebt")}</p>
+
+			<dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+				{stats.map((stat) => (
+					<div key={stat.labelKey} className="min-w-0">
+						<dt className="text-xs text-muted-foreground">{t(stat.labelKey)}</dt>
+						<dd className="mt-1 font-mono text-base text-foreground">{stat.value}</dd>
 					</div>
 				))}
+			</dl>
+
+			<div className="mt-5">
+				<RepaidBar percent={percent} />
+				<div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+					<span>{repaidLabel(percent)}</span>
+					<span className="font-mono">
+						{t("preview.credits.repaidOf", {
+							repaid: fmt.money(borrowed - outstanding),
+							borrowed: fmt.money(borrowed),
+						})}
+					</span>
+				</div>
 			</div>
 
-			<div className={isHero ? "mt-6" : "mt-4"}>
-				<div className="grid grid-cols-12 gap-2 border-b border-border pb-2 text-[11px] text-muted-foreground">
-					<span className="col-span-7">{t("preview.credits.loan")}</span>
-					<span className="col-span-5 text-right">{t("preview.credits.principal")}</span>
-				</div>
-				<div className="divide-y divide-border">
-					{sampleLoans.map((loan) => (
-						<div
-							key={loan.nameKey}
-							className={
-								isHero
-									? "grid grid-cols-12 gap-2 py-3 text-sm"
-									: "grid grid-cols-12 gap-2 py-2 text-xs"
-							}
-						>
-							<div className="col-span-7 min-w-0">
-								<p className="truncate font-medium text-foreground">
-									{t(loan.nameKey)}
-								</p>
-								<p className="mt-0.5 text-[11px] text-muted-foreground">
-									{t(loan.typeKey)}
-								</p>
-							</div>
-							<div className="col-span-5 text-right">
-								<p
-									className={
-										isHero
-											? "font-mono text-sm font-semibold text-foreground"
-											: "font-mono text-xs font-semibold text-foreground"
-									}
+			<ul className="mt-6 divide-y divide-border border-t border-border">
+				{SAMPLE_LOANS.map((loan) => {
+					const loanPercent = repaidPercent(loan.borrowed, loan.outstanding);
+					const Icon = loan.icon;
+					return (
+						<li key={loan.nameKey} className="flex flex-col gap-2 py-3 last:pb-0">
+							<div className="flex items-center gap-3">
+								<span
+									aria-hidden="true"
+									className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
 								>
-									{loan.principal}
-								</p>
-								<p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-									{loan.monthlyPayment} · {loan.rate} {t("preview.credits.apr")}
-								</p>
+									<Icon className="size-4" />
+								</span>
+								<div className="min-w-0 flex-1">
+									<p className="truncate text-sm font-medium text-foreground">{t(loan.nameKey)}</p>
+									<p className="truncate text-xs text-muted-foreground">{t(loan.typeKey)}</p>
+								</div>
+								<p className="shrink-0 font-mono text-sm text-foreground">{fmt.money(loan.outstanding)}</p>
 							</div>
-						</div>
-					))}
-				</div>
-			</div>
+							<div className="flex items-center gap-2">
+								<RepaidBar percent={loanPercent} className="flex-1" />
+								<span className="min-w-16 text-right text-xs text-muted-foreground">
+									{repaidLabel(loanPercent)}
+								</span>
+							</div>
+							<p className="flex justify-between gap-3 text-xs text-muted-foreground">
+								<span>
+									{t("preview.credits.nextPayment")} {dayMonth(fmt, locale, loan.nextPaymentDay)}
+								</span>
+								<span className="font-mono">{fmt.money(loan.monthlyPayment)}</span>
+							</p>
+						</li>
+					);
+				})}
+			</ul>
 		</div>
 	);
 }

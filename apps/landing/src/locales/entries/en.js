@@ -9923,25 +9923,21 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "credits": {
       "title": "Loans",
-      "totalDebt": "Total outstanding",
-      "monthlyPayment": "Monthly payment",
-      "netWorth": "Net worth impact",
-      "apr": "APR",
-      "count": "Active loans",
-      "loan": "Loan",
-      "principal": "Outstanding",
+      "outstandingDebt": "Outstanding debt",
+      "monthlyRepayments": "Monthly repayments",
+      "interestAndFees": "Interest and fees this month",
+      "repaid": "{{percent}} repaid",
+      "repaidOf": "{{repaid}} of {{borrowed}}",
+      "nextPayment": "Next payment",
       "loan1": "Home mortgage",
       "loan2": "Car loan",
       "loan3": "Student loan",
       "loan4": "Home renovation",
-      "statusActive": "Active",
-      "statusPaidOff": "Paid off",
-      "statusClosed": "Closed",
       "type": {
         "mortgage": "Mortgage",
-        "auto": "Auto loan",
-        "student": "Student loan",
-        "personal": "Personal loan"
+        "auto": "Auto",
+        "student": "Student",
+        "personal": "Personal"
       }
     },
     "netWorth": {
