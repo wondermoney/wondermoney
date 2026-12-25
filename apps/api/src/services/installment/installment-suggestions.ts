@@ -108,11 +108,26 @@ const isEnd = (row: MarkedRow) => row.installmentNumber === 1 || row.installment
 
 const spread = (amounts: number[]) => Math.max(...amounts) - Math.min(...amounts);
 
+/** How far from its month a bank may post an installment: less than half a month, so its month is still the nearest. */
+const MAX_DAYS_OFF = 15;
+
+/** Whether `rows` are all dated one day, as some banks do, or about as many months apart as their numbers. */
+function datesFitOnePurchase(rows: MarkedRow[]): boolean {
+  const day = (row: MarkedRow) => utcDayNumber(row.transactionDate);
+  if (new Set(rows.map(day)).size === 1) return true;
+  return rows.every((from) => rows.every((to) => {
+    if (to.installmentNumber <= from.installmentNumber) return true;
+    const expected = addMonthsClamped(startOfUtcDay(from.transactionDate), to.installmentNumber - from.installmentNumber);
+    return Math.abs(day(to) - utcDayNumber(expected)) <= MAX_DAYS_OFF;
+  }));
+}
+
 /**
  * Whether the rounding of one split can explain the differences between `rows`. With decimals any two
  * may be a cent per installment apart. In a currency without them that would be whole yen, so the
  * installments may be a yen apart, except one: the first or the last, which takes what the split
- * leaves over or lacks, always less than a yen per installment.
+ * leaves over or lacks, always less than a yen per installment, and only when the dates fit one
+ * purchase: another purchase at the shop can be as many yen away.
  */
 function fitsOneSplit(rows: MarkedRow[], decimals: number): boolean {
   const compared = comparedDecimals(decimals);
@@ -120,7 +135,7 @@ function fitsOneSplit(rows: MarkedRow[], decimals: number): boolean {
   const count = rows[0]?.installmentCount ?? 0;
   if (compared > 0) return spread(amountsOf(rows)) <= count;
   if (spread(amountsOf(rows)) <= 1) return true;
-  return spread(amountsOf(rows)) < count && rows.some((end) => isEnd(end) && spread(amountsOf(rows.filter((row) => row !== end))) <= 1);
+  return spread(amountsOf(rows)) < count && datesFitOnePurchase(rows) && rows.some((end) => isEnd(end) && spread(amountsOf(rows.filter((row) => row !== end))) <= 1);
 }
 
 /** The most common amount in cents, the smallest on a tie. */

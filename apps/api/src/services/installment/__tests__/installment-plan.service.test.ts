@@ -268,6 +268,15 @@ describe('installment plans', () => {
       await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(count);
     });
 
+    it('links the other charges when an old plan is too small for its currency to split', async () => {
+      const { account, em, owner } = await inHundredths('JPY', 11.6, [...Array<number>(11).fill(0.96), 1.04]);
+      await charge(em, owner, 'LOJAS X PARC 02/12', -5, '2026-02-01', account);
+      await plan(em, owner, { account, count: 3, description: 'Sofa', total: 3000 });
+      await charge(em, owner, 'SOFA PARC 01/3', -1000, '2026-02-01', account);
+
+      await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(1);
+    });
+
     it('takes the remainder on the first or last yen installment only', async () => {
       const { account, em, owner } = await card('JPY');
       await plan(em, owner, { account, count: 12, total: 12_008 });

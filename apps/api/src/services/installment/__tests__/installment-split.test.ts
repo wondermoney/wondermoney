@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canSplitInstallments, drawableDecimals, splitInstallmentAmounts } from '../installment-split';
+import { canSplitInstallments, drawableDecimals, isInstallmentCharge, splitInstallmentAmounts } from '../installment-split';
 
 const centsOf = (amounts: number[]) => amounts.reduce((sum, amount) => sum + Math.round(amount * 100), 0);
 
@@ -58,6 +58,15 @@ describe('splitting a purchase into installments', () => {
     expect(drawableDecimals(12, 12, 0)).toBe(0);
     expect(drawableDecimals(0.012, 12, 3)).toBe(3);
     expect(drawableDecimals(100, 12, 2)).toBe(2);
+  });
+
+  it('answers whether a charge fits a plan its currency cannot split, rather than throwing', () => {
+    // 11.6 rounds to 12 yen, a yen each, but only hundredths split it.
+    const old = { count: 12, decimals: 0, number: 2, scheduled: 0.96, total: 11.6 };
+    expect(isInstallmentCharge({ ...old, charge: 5 })).toBe(false);
+    expect(isInstallmentCharge({ ...old, charge: 1 })).toBe(true);
+    expect(isInstallmentCharge({ ...old, charge: 5, scheduled: 0, total: 0.05 })).toBe(false);
+    expect(isInstallmentCharge({ ...old, charge: 5, scheduled: 0, total: 0.116 })).toBe(false);
   });
 
   it('rejects a count it cannot split into', () => {

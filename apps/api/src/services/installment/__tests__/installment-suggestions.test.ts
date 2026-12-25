@@ -104,6 +104,24 @@ describe('installment plan suggestions', () => {
     });
 
     it.each([
+      { name: 'the first of a later purchase', result: [[1000, 1000], [1008]], rows: [['4/12', 1000, '2026-04-10'], ['5/12', 1000, '2026-05-10'], ['1/12', 1008, '2026-04-12']] },
+      { name: 'the last of an earlier purchase', result: [[995], [1000]], rows: [['12/12', 995, '2026-04-10'], ['2/12', 1000, '2026-04-12']] },
+      { name: 'the first of a purchase begun when another was under way', result: [[12], [45]], rows: [['1/36', 45, '2026-04-10'], ['7/36', 12, '2026-04-12']] },
+      { name: 'numbers a month out of step', result: [[1000], [1008]], rows: [['1/12', 1008, '2026-04-10'], ['2/12', 1000, '2026-04-12']] },
+    ] as { name: string; result: number[][]; rows: [string, number, string][] }[])('keeps yen purchases apart when the dates do not fit one: $name', ({ result, rows }) => {
+      expect(posted('JPY', rows)).toEqual(result);
+    });
+
+    it.each([
+      { name: 'all dated on the purchase day', rows: [['1/36', 170, '2026-01-10'], ['2/36', 138, '2026-01-10'], ['36/36', 138, '2026-01-10']] },
+      { name: 'months apart, moved by a weekend', rows: [['1/36', 170, '2026-01-10'], ['4/36', 138, '2026-04-13'], ['7/36', 138, '2026-07-08']] },
+      { name: 'at the end of a month', rows: [['1/36', 170, '2026-01-31'], ['2/36', 138, '2026-02-28'], ['3/36', 138, '2026-03-31']] },
+      { name: 'a last one whose earlier parts are missing', rows: [['2/12', 1000, '2026-02-10'], ['12/12', 995, '2026-12-10']] },
+    ] as { name: string; rows: [string, number, string][] }[])('keeps a yen purchase together when the dates fit one: $name', ({ rows }) => {
+      expect(posted('JPY', rows)).toEqual([rows.map(([, amount]) => amount)]);
+    });
+
+    it.each([
       { amounts: [833, 834, 837], currency: 'JPY', name: 'a yen of rounding and the remainder on the last one' },
       { amounts: [10, 10.12, 10.05], currency: 'EUR', name: 'up to a cent per installment' },
       { amounts: [10, 10.12, 10.05], currency: 'KWD', name: 'up to ten fils per installment' },

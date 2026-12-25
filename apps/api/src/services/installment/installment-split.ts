@@ -51,12 +51,16 @@ export function splitInstallmentAmounts(totalAmount: number, installmentCount: n
   return Array.from({ length: installmentCount }, (_, index) => (index === installmentCount - 1 ? last : base) / LEDGER_UNITS);
 }
 
+/** Whether `splitInstallmentAmounts` can split the total: unlike `canSplitInstallments`, it doesn't round the total up first. */
+const isDrawable = (totalAmount: number, installmentCount: number, decimals: number) =>
+  ledgerUnits(totalAmount) >= installmentCount * (LEDGER_UNITS / 10 ** decimals);
+
 /**
  * The decimals to draw a stored plan's missing schedule with: its currency's, or hundredths for a
  * plan its currency cannot split (12 installments of 5 yen, made when every currency was split so).
  */
 export function drawableDecimals(totalAmount: number, installmentCount: number, decimals: number): number {
-  return ledgerUnits(totalAmount) >= installmentCount * (LEDGER_UNITS / 10 ** decimals) ? decimals : Math.max(decimals, CENT_DECIMALS);
+  return isDrawable(totalAmount, installmentCount, decimals) ? decimals : Math.max(decimals, CENT_DECIMALS);
 }
 
 /**
@@ -89,7 +93,7 @@ export function isInstallmentCharge(input: { charge: number; count: number; deci
   if (Math.abs(due - charge) <= Math.min(1, Math.floor(due * MAX_ROUNDING_SHARE))) return true;
 
   // An edited plan can hold another amount here, which the split of its whole total says nothing about.
-  const isEvenShare = [0, CENT_DECIMALS].some((split) => canSplitInstallments(input.total, count, split) && splitInstallmentAmounts(input.total, count, split)[number - 1] === scheduled);
+  const isEvenShare = [0, CENT_DECIMALS].some((split) => isDrawable(input.total, count, split) && splitInstallmentAmounts(input.total, count, split)[number - 1] === scheduled);
   const base = Math.floor(total / count);
   const remainder = total - base * count;
   if (!isEvenShare || remainder === 0) return false;
