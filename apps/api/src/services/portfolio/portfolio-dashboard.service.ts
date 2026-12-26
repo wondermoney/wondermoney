@@ -20,11 +20,13 @@ import { filterValidHoldings, type PortfolioHolding } from './portfolio-holdings
 import { aggregatePortfolioKeys, aggregatePortfolioScope } from './portfolio-member-scope';
 import {
   calculateTimeWeightedReturn,
+  carriedValueOn,
   combinePeriodMeasures,
   combineValuedReturnSeries,
   combineValuedReturnSeriesFrom,
   findSnapshotPointOnOrBefore,
   loadCashFlowsInViewerCurrency,
+  loadLastWholePoints,
   loadPortfolioSnapshotValues,
   measurePortfolioPeriod,
   type MeasurePortfolioPeriodInput,
@@ -742,10 +744,18 @@ export class PortfolioDashboardService {
     if (!firstDay) return { completeness, dataPoints, normalizedDataPoints: [] };
 
     const periodStartDay = new Date(`${utcDay(periodStartDate)}T00:00:00.000Z`);
+    // Beside others, one that opens on a day without a whole value is carried from its last one: left
+    // out, it would let a small portfolio stand for all of them. Alone, its line waits for a whole day.
+    const unopened = portfolioIds.length > 1 ? portfolioIds.filter((_, index) => startSnapshots[index]?.value === null) : [];
+    const lastWhole = await loadLastWholePoints(unopened, periodStartDay, viewerCurrency, tenantKey);
     const flowsByPortfolio = new Map(await Promise.all(portfolioIds.map(async (portfolioKey, index) =>
-      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, startSnapshots[index] ?? null))] as const)));
+      [portfolioKey, await loadCashFlowsInViewerCurrency(recordedFlows[index] ?? [], viewerCurrency, periodFlowsSince(periodStartDay, lastWhole.get(portfolioKey) ?? startSnapshots[index] ?? null))] as const)));
     const valuesByPortfolio = await snapshotSeriesInViewerCurrency(snapshots, viewerCurrency, window);
-    const startByPortfolio = new Map(portfolioIds.map((portfolioKey, index) => [portfolioKey, startSnapshots[index] ?? null]));
+    const startByPortfolio = new Map(portfolioIds.map((portfolioKey, index) => {
+      const known = lastWhole.get(portfolioKey);
+      const day = utcDay(periodStartDay);
+      return [portfolioKey, known ? { day, value: carriedValueOn({ flows: flowsByPortfolio.get(portfolioKey) ?? [], snapshots: [known] }, day) } : startSnapshots[index] ?? null];
+    }));
     // One with a value before the period but none in it keeps its weight.
     const charted = new Set([...valuesByPortfolio.keys(), ...portfolioIds.filter((portfolioKey) => startByPortfolio.get(portfolioKey)?.value != null)]);
     const combined = openReturnSeries([...charted].map((portfolioKey) => ({

@@ -194,6 +194,7 @@ describe('whether a portfolio holds anything after its trades', () => {
     { items: [buy(1, '2024-01-01', 10, 5), buy(3, '2024-01-01', 1, 5, other), sell(2, '2024-01-02', 10, 5)], name: 'another holding is left', want: true },
     { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 2, 1), sell(2, '2024-01-02', 10, 5)], name: 'half is sold on the day of a split', want: true },
     { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 1, 3), sell(2, '2024-01-02', 3.333_333_33, 5)], name: 'a split leaves a rounded unit', want: false },
+    { items: [...Array.from({ length: 100 }, (_, index) => buy(index + 1, '2024-01-01', 0.001, 5)), sell(200, '2024-01-02', 0.099_999_99, 5)], name: 'a sale of many small lots leaves a rounded unit', want: false },
     { items: [buy(1, '2024-01-01', 10_000_000, 5), sell(2, '2024-01-01', 10_000_000, 5), buy(3, '2024-01-02', 1, 5)], name: 'a little is bought after a large sale', want: true },
     { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 10, 5), buy(3, '2024-01-02', 1, 5)], name: 'something is bought again on the same day', want: true },
     { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 12, 5)], name: 'more is sold than was held', want: false },

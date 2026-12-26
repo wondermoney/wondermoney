@@ -623,18 +623,30 @@ function stepOf(portfolio: CarriedPortfolio, value: number | undefined, total: n
 }
 
 /**
- * {@link combineValuedReturnSeries} from the close of `firstDay`, whatever each portfolio was worth
- * before. One with no value on that day counts as 0 when it held nothing, else as unknown until its
- * next snapshot.
+ * What a portfolio is carried at on `day`: its last value on or before it, plus what was bought and
+ * less what was sold since, never below 0. Null when that is unknown: it never had a value, was at 0
+ * before a purchase with no price, or a trade since has no amount.
+ */
+export function carriedValueOn({ flows, snapshots }: ReturnSeries, day: string): null | number {
+  const last = snapshots.findLast((point) => point.day <= day) ?? { day: '', value: 0 };
+  const trades = flows.filter((flow) => isTrade(flow) && utcDay(flow.date) > last.day && utcDay(flow.date) <= day);
+  if (trades.length === 0) return last.value;
+  if (trades.at(-1)?.holdsAfter === false) return 0;
+  if (last.value === null) return null;
+  if (last.value === 0) return trades.some((flow) => flow.kind === 'BUY') ? null : 0;
+  const received = sumKnown(trades);
+  return received === null ? null : Math.max(0, toNumber(big(last.value).minus(received)));
+}
+
+/**
+ * {@link combineValuedReturnSeries} from the close of `firstDay`: one with no value on that day opens
+ * at what it is carried at ({@link carriedValueOn}).
  */
 export function combineValuedReturnSeriesFrom(series: ReturnSeries[], firstDay: string, carriedDays?: ReadonlySet<string>): ReturnSeries {
-  return combineValuedReturnSeries(series.map(({ flows, snapshots }) => {
-    const later = snapshots.filter((point) => point.day >= firstDay);
-    if (later[0]?.day === firstDay) return { flows, snapshots: later };
-    const before = snapshots.findLast((point) => point.day < firstDay) ?? { day: '', value: 0 };
-    const isEmpty = before.value === 0 && !flows.some((flow) => flow.kind === 'BUY' && utcDay(flow.date) > before.day && utcDay(flow.date) <= firstDay);
-    return { flows, snapshots: [{ day: firstDay, value: isEmpty ? 0 : null }, ...later] };
-  }), firstDay, carriedDays);
+  return combineValuedReturnSeries(series.map((entry) => ({
+    flows: entry.flows,
+    snapshots: [{ day: firstDay, value: carriedValueOn(entry, firstDay) }, ...entry.snapshots.filter((point) => point.day > firstDay)],
+  })), firstDay, carriedDays);
 }
 
 function hasOpeningValuation({ snapshots }: ReturnSeries): boolean {
@@ -696,16 +708,58 @@ export function periodReturnSeries({ end, flows, fromDate, now = new Date(), sna
   return { flows: counted, snapshots: [start, ...between, last] };
 }
 
+/**
+ * Each portfolio's last value of everything it held before the day of `before`, in the viewer's currency
+ * and by portfolio key, to carry it from into a period ({@link carriedValueOn}). One that never had such
+ * a value, or was last worth 0, is not in it. Raw SQL bypasses MikroORM's tenant filter, so `tenantKey`
+ * scopes it explicitly.
+ */
+export async function loadLastWholePoints(portfolioKeys: number[], before: Date, viewerCurrency: string, tenantKey?: number, options: { isRounded?: boolean } = {}): Promise<Map<number, SnapshotPoint>> {
+  if (portfolioKeys.length === 0) return new Map();
+  const rows = await snapshotRows(portfolioKeys, tenantKey)
+    .where('ps.snapshot_date', '<', before)
+    .where(sql<boolean>`ps.is_partly_priced IS NOT TRUE AND COALESCE(ps.appuser_currency_total_value, ps.total_value) IS NOT NULL`)
+    .distinctOn('ps.portfolio_key')
+    .orderBy('ps.portfolio_key')
+    .orderBy('ps.snapshot_date', 'desc')
+    .execute();
+  const values = (rows as StoredSnapshotRow[]).map(toSnapshotRow).filter(({ value }) => value !== 0);
+  const from = values.map(({ date }) => date).toSorted()[0];
+  if (from === undefined) return new Map();
+  const series = await snapshotSeriesInViewerCurrency(values, viewerCurrency, { from: new Date(`${from}T00:00:00.000Z`), to: before }, options);
+  return new Map([...series].flatMap(([portfolioKey, [point]]) => (point ? [[portfolioKey, point] as const] : [])));
+}
+
 /** One portfolio's stored value on one day, and whether it leaves out something held. */
 export type PortfolioSnapshotRow = PortfolioSnapshotValue & { isPartlyPriced?: boolean | null; portfolioKey: number };
 
+interface StoredSnapshotRow {
+  currency_code: null | string;
+  is_partly_priced: boolean | null;
+  portfolio_key: number;
+  snapshot_date: Date | string;
+  value: null | number | string;
+}
+
 /**
  * Every snapshot of `portfolioKeys` on or after `from`, in the currency each was stored in, oldest
- * first, without the zeros stored for want of a price (`withoutRecordedZeros`). Raw SQL bypasses MikroORM's tenant filter, so `tenantKey` scopes it explicitly.
+ * first, without the zeros stored for want of a price (`withoutRecordedZeros`). Raw SQL bypasses
+ * MikroORM's tenant filter, so `tenantKey` scopes it explicitly.
  */
 export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from: Date, tenantKey?: number): Promise<PortfolioSnapshotRow[]> {
   if (portfolioKeys.length === 0) return [];
-  const rows = await sqlQuery(DI.em)
+  const rows = await snapshotRows(portfolioKeys, tenantKey)
+    .where('ps.snapshot_date', '>=', from)
+    // A row with no value at all marks a day nothing held could be valued: a day without one.
+    .where((eb) => eb.or([eb('ps.appuser_currency_total_value', 'is not', null), eb('ps.total_value', 'is not', null)]))
+    .orderBy('ps.snapshot_date', 'asc')
+    .execute();
+  return portfolioSnapshotService.withoutRecordedZeros((rows as StoredSnapshotRow[]).map(toSnapshotRow));
+}
+
+/** The stored values of `portfolioKeys`, for the caller to narrow to its days. */
+function snapshotRows(portfolioKeys: number[], tenantKey?: number) {
+  return sqlQuery(DI.em)
     .selectFrom('portfolio_snapshot as ps')
     .innerJoin('portfolio as p', 'ps.portfolio_key', 'p.portfolio_key')
     .leftJoin('currency as appuser_c', 'ps.appuser_currency_key', 'appuser_c.currency_key')
@@ -721,22 +775,19 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
       sql<null | string>`CASE WHEN ps.appuser_currency_total_value IS NOT NULL THEN COALESCE(appuser_c.code, owner_c.code) ELSE snapshot_c.code END`.as('currency_code'),
     ])
     .where(anyOf('ps.portfolio_key', portfolioKeys))
-    .where('ps.snapshot_date', '>=', from)
-    // A row with no value at all marks a day nothing held could be valued: a day without one.
-    .where((eb) => eb.or([eb('ps.appuser_currency_total_value', 'is not', null), eb('ps.total_value', 'is not', null)]))
     .where('ps.deleted_at', 'is', null)
     .where('p.deleted_at', 'is', null)
-    .$if(tenantKey != null, (query) => query.where('p.tenant_key', '=', tenantKey))
-    .orderBy('ps.snapshot_date', 'asc')
-    .execute() as { currency_code: null | string; is_partly_priced: boolean | null; portfolio_key: number; snapshot_date: Date | string; value: null | number | string }[];
+    .$if(tenantKey != null, (query) => query.where('p.tenant_key', '=', tenantKey));
+}
 
-  return portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
+function toSnapshotRow(row: StoredSnapshotRow): PortfolioSnapshotRow {
+  return {
     currencyCode: row.value == null ? null : row.currency_code,
     date: format(toDate(row.snapshot_date), 'yyyy-MM-dd'),
     isPartlyPriced: row.is_partly_priced,
     portfolioKey: row.portfolio_key,
     value: row.value == null ? 0 : Number(row.value),
-  })));
+  };
 }
 
 /**

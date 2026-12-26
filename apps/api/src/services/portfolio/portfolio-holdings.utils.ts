@@ -346,7 +346,7 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
 /** Units left below this are the residue of split and average arithmetic, not a holding. */
 export const OPEN_QUANTITY = 1e-9;
 
-/** The share of a purchase that a sale of all of it can leave, its units rounded by a broker or a split. */
+/** The share of what was bought that a sale of all of it can leave, its units rounded by a broker or a split. */
 const ROUNDING_SHARE = 1e-6;
 
 /**
@@ -361,14 +361,23 @@ export function holdingsAfterTrades(items: readonly HoldingTimelineItem[]): Map<
     // The units left are the same under every cost basis method.
     const replays = new Map([...assets].map((assetKey) => [assetKey, createHoldingReplay()]));
     const held = new Set<number>();
+    // Units bought since nothing was held, in units after the splits so far.
+    const bought = new Map<number, number>();
     const heldAfter = new Map<string, boolean>();
     for (const item of sortHoldingTimeline([...splits, ...own])) {
       const replay = replays.get(item.financial_asset_key);
       replay?.apply(item);
-      if (item.itemType === 'SPLIT') continue;
+      const boughtBefore = bought.get(item.financial_asset_key) ?? 0;
+      if (item.itemType === 'SPLIT') {
+        const { denominator, numerator } = normalizeSplitRatio(item);
+        if (isFinitePositiveRatio(numerator, denominator)) bought.set(item.financial_asset_key, boughtBefore * Number(numerator) / Number(denominator));
+        continue;
+      }
+      const total = boughtBefore + (Number(item.financial_transaction_type_key) === FINANCIAL_TRANSACTION_TYPES.BUY ? Math.abs(Number(item.quantity)) : 0);
       const { openBatches, oversoldByPortfolioAsset } = replay?.result() ?? { openBatches: [], oversoldByPortfolioAsset: new Map() };
-      const isHeld = oversoldByPortfolioAsset.size === 0
-        && openBatches.some(({ quantity, remaining_batch: left }) => (left ?? 0) > Math.max(OPEN_QUANTITY, quantity * ROUNDING_SHARE));
+      const left = openBatches.reduce((sum, batch) => sum + (batch.remaining_batch ?? 0), 0);
+      const isHeld = oversoldByPortfolioAsset.size === 0 && left > Math.max(OPEN_QUANTITY, total * ROUNDING_SHARE);
+      bought.set(item.financial_asset_key, isHeld ? total : 0);
       if (isHeld) held.add(item.financial_asset_key);
       else held.delete(item.financial_asset_key);
       heldAfter.set(toDateKey(item.transaction_date), held.size > 0);

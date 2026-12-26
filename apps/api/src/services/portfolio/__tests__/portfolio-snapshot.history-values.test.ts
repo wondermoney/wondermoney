@@ -31,6 +31,7 @@ import portfolioDashboardService from '../portfolio-dashboard.service';
 import portfolioHistoryStatusService from '../portfolio-history-status.service';
 import portfolioHoldingsService from '../portfolio-holdings.service';
 import portfolioMetricsService from '../portfolio-metrics.service';
+import { loadLastWholePoints } from '../portfolio-period-performance';
 import portfolioSnapshotService from '../portfolio-snapshot.service';
 import portfolioTransactionService from '../portfolio-transaction.service';
 
@@ -902,6 +903,69 @@ describe('rebuilt portfolio history', () => {
       const fall = rounded(-200 / 2100 * 100);
       expect(['2026-11-10', '2026-11-11', '2026-11-12', TODAY].map((day) => line.get(day))).toEqual([0, fall, fall, fall]);
       expect(await risk()).toMatchObject({ drawdown: rounded(200 / 2100 * 100) });
+    });
+
+    describe('of a large portfolio beside a small one that falls from 100 to 80 on 1 December', () => {
+      const storeDays = async (portfolio: Portfolio, from: string, to: string, value: number, isPartlyPriced: boolean) => {
+        await run(`insert into portfolio_snapshot (portfolio_key, snapshot_date, currency_key, appuser_currency_key, total_value, appuser_currency_total_value, is_partly_priced, created_at, updated_at)
+          select ?, day::date, ?, ?, ?, ?, ?, now(), now() from generate_series(?::date, ?::date, interval '1 day') as day`, [portfolio.portfolioKey, eur.currencyKey, eur.currencyKey, value, value, isPartlyPriced, from, to]);
+      };
+      const riskFrom = async (day: string) => rounded((await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, at(day), household.tenant.tenantKey)).metrics.maxDrawdown);
+      let small: Portfolio;
+      let unpriced: FinancialAsset;
+
+      beforeEach(async () => {
+        small = setup.em.create(Portfolio, { currencyKey: eur, name: 'Small', portfolioOwnerAppuserKey: setup.appuser, tenantKey: setup.portfolio.tenantKey }, { partial: true });
+        await setup.em.flush();
+        await storeDays(small, '2026-08-01', '2026-11-30', 100, false);
+        await storeDays(small, '2026-12-01', TODAY, 80, false);
+        // 12,500 dollars are 10,000 euros.
+        await priceOn(setup.asset, '2026-08-01', 1250);
+        await trade(T.BUY, '2026-08-01', 10, 1250);
+        unpriced = await newAsset('NEVER');
+      });
+
+      it.each(['2026-10-01', '2026-11-01', '2026-11-11'])('keeps the weight of the large one, partly priced from %s', async (day) => {
+        await trade(T.BUY, day, 1, 62.5, unpriced);
+        await storeDays(setup.portfolio, '2026-08-01', new Date(at(day).getTime() - 86_400_000).toISOString().slice(0, 10), 10_000, false);
+        await storeDays(setup.portfolio, day, TODAY, 10_000, true);
+
+        const fall = rounded(20 / 10_150 * 100) ?? Number.NaN;
+        expect((await chart('1M', null)).line.get(TODAY)).toBeCloseTo(-fall, 3);
+        expect(await riskFrom('2026-11-01')).toBeCloseTo(fall, 3);
+        // The large one's own period still opens on a day without a whole value.
+        expect(await report('2026-11-20')).toMatchObject({ change: null, startValue: null, timeWeightedReturn: null });
+      });
+
+      it('counts what was sold before the period, and the change since the last whole value once it is whole again', async () => {
+        await trade(T.BUY, '2026-10-01', 1, 62.5, unpriced);
+        await trade(T.SELL, '2026-10-20', 9, 1250);
+        await storeDays(setup.portfolio, '2026-08-01', '2026-09-30', 10_000, false);
+        await storeDays(setup.portfolio, '2026-10-01', '2026-12-09', 1000, true);
+        await storeDays(setup.portfolio, '2026-12-10', TODAY, 945, false);
+
+        // 10,000 plus 50 less 9,000 is carried; 105 of it is gone on 10 December.
+        const fall = 1 - (1130 / 1150) * (1025 / 1130);
+        expect((await chart('1M', null)).line.get(TODAY)).toBeCloseTo(-fall * 100, 3);
+        expect(await riskFrom('2026-11-01')).toBeCloseTo(fall * 100, 3);
+      });
+
+      it('reads no value of another household', async () => {
+        await storeDays(setup.portfolio, '2026-08-01', '2026-09-30', 10_000, false);
+        const load = (tenantKey: number) => loadLastWholePoints([setup.portfolio.portfolioKey], at('2026-11-01'), 'EUR', tenantKey);
+        expect((await load(household.tenant.tenantKey)).get(setup.portfolio.portfolioKey)).toEqual({ day: '2026-09-30', value: 10_000 });
+        expect((await load(household.tenant.tenantKey + 1)).size).toBe(0);
+      });
+
+      it('leaves out one that sold everything before the period', async () => {
+        await trade(T.BUY, '2026-10-01', 1, 62.5, unpriced);
+        await trade(T.SELL, '2026-10-20', 10, 1000);
+        await trade(T.SELL, '2026-10-20', 1, 62.5, unpriced);
+        await storeDays(setup.portfolio, '2026-08-01', '2026-09-30', 10_000, false);
+        await storeDays(setup.portfolio, '2026-10-01', '2026-10-19', 10_000, true);
+        expect((await chart('1M', null)).line.get(TODAY)).toBe(-20);
+        expect(await riskFrom('2026-11-01')).toBe(20);
+      });
     });
 
     it('keeps its weight in a period in which it has no whole day', async () => {
