@@ -328,7 +328,8 @@ export function replayHoldingTimeline(
 }
 
 /**
- * Splits precede trades on their day. A sale without a time can use the day's last buy.
+ * Splits precede trades on their UTC day. Both use the same execution order for every
+ * viewer. A sale without a time can use the day's last buy.
  * Keep a broker's key order at identical timestamps when the sale is already covered:
  * selling then buying again matters to average cost.
  */
@@ -387,33 +388,7 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
     ordered.push(item);
     for (const sale of deferred.get(index) ?? []) ordered.push(sale);
   });
-  return withReportSplits(ordered);
-}
-
-/** Keep the trade order, but use the viewer’s calendar for date-only stock splits. */
-function withReportSplits(ordered: HoldingTimelineItem[]): HoldingTimelineItem[] {
-  if (!ordered.some((item) => item.itemType === 'TRANSACTION' && item.transaction_instant != null)) return ordered;
-  const splits = ordered.filter((item) => item.itemType === 'SPLIT');
-  if (splits.length === 0) return ordered;
-  const pending = Map.groupBy(splits.reverse(), (split) => split.financial_asset_key);
-  const result: HoldingTimelineItem[] = [];
-  for (const trade of ordered) {
-    if (trade.itemType === 'SPLIT') continue;
-    const asset = pending.get(trade.financial_asset_key);
-    if (asset) {
-      let next = asset.at(-1);
-      while (next && next.date <= trade.transaction_date) {
-        result.push(next);
-        asset.pop();
-        next = asset.at(-1);
-      }
-    }
-    result.push(trade);
-  }
-  for (const remaining of pending.values()) {
-    for (const split of remaining.reverse()) result.push(split);
-  }
-  return result;
+  return ordered;
 }
 
 /** Units left below this are the residue of split and average arithmetic, not a holding. */

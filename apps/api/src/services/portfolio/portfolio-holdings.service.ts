@@ -308,7 +308,7 @@ class PortfolioHoldingsService {
     );
 
     await Promise.all(transactionRows.map(async (row) => {
-      // A gains report uses the viewer's days for splits, lot dates and daily rates.
+      // A gains report uses the viewer's days for disposals, lot dates and daily rates.
       // Keep the original instant for the same trade order as the oversell check,
       // including when a timed buy and an untimed sale land on different local days.
       if (timeZone) {
@@ -1068,7 +1068,7 @@ class PortfolioHoldingsService {
   /**
    * Every sale as a disposal (see {@link RealizedGainsReport}), from the replay that prices the
    * holdings and the realized total, so the per-sale figures add up to `getRealizedGains`: the
-   * proceeds at the rate of the sale's UTC day, the cost it relieved at the rate of each lot's
+   * proceeds at the rate of the sale's report day, the cost it relieved at the rate of each lot's
    * purchase day, both in the viewer's currency. A sale that reads a trade no rate converts (the
    * sale itself, or a lot it relieved) lists only its stored proceeds (the recording member's
    * currency, else its settlement currency), with unknown cost and gain, left out of every

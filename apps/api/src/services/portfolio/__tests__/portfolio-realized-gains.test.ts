@@ -179,10 +179,10 @@ describe('realized gains report', () => {
     }
   });
 
-  it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('uses the viewer’s calendar for the sale, holding period and split under %s', async (method) => {
+  it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('uses the viewer’s calendar for the sale and holding period without moving a split under %s', async (method) => {
     await setMethod(method);
     await addExchangeRate(DI.em, setup.usd, household.currency, '2025-01-01', 1);
-    // Both dates were entered as local midnight in Madrid. A split applies before the day's trades.
+    // Both dates were entered as local midnight in Madrid. The split still follows the sale in UTC.
     await buy('2025-01-09T23:00:00Z', 10, 100);
     await sell('2025-12-31T23:00:00Z', 10, 150);
     DI.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-01-01T00:00:00Z'), denominator: 1, financialAssetKey: setup.asset, name: 'AAPL 2:1', numerator: 2, splitRatio: 2 }, { partial: true });
@@ -190,14 +190,29 @@ describe('realized gains report', () => {
 
     const result = await report({ timeZone: 'Europe/Madrid', year: 2026 });
 
-    expect(result.byYear).toMatchObject([{ costBasis: 500, realizedGain: 1000, sales: 1, year: 2026 }]);
-    expect(result.totals).toMatchObject({ costBasis: 500, realizedGain: 1000, sales: 1 });
+    expect(result.byYear).toMatchObject([{ costBasis: 1000, realizedGain: 500, sales: 1, year: 2026 }]);
+    expect(result.totals).toMatchObject({ costBasis: 1000, realizedGain: 500, sales: 1 });
     expect(result.disposals).toMatchObject([{ date: '2026-01-01T00:00:00.000Z', holdingPeriodStart: '2025-01-10T00:00:00.000Z' }]);
-    expect(result.closedPositions).toEqual([]);
+    expect(result.closedPositions).toMatchObject([{ lastSaleDate: '2026-01-01T00:00:00.000Z' }]);
     const realized = await portfolioHoldingsService.getRealizedGains(setup.appuser, undefined, tenantKey(), 'Europe/Madrid');
     expect(realized.totalRealizedGains).toBe(result.totals.realizedGain);
     const lots = await portfolioHoldingsService.getHoldingLots(setup.appuser, setup.portfolio.portfolioKey, setup.asset.financialAssetKey, tenantKey(), 'Europe/Madrid');
-    expect(lots).toMatchObject({ openQuantity: 10, realizedCostBasis: result.totals.costBasis });
+    expect(lots).toMatchObject({ openQuantity: 0, realizedCostBasis: result.totals.costBasis });
+  });
+
+  it('keeps a sale before the next UTC day’s reverse split even when they share a report date', async () => {
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2026-07-16', 1);
+    await buy('2026-07-16T18:00:00Z', 10, 100);
+    DI.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-07-18T00:00:00Z'), denominator: 2, financialAssetKey: setup.asset, name: 'AAPL 1:2', numerator: 1, splitRatio: 0.5 }, { partial: true });
+    await DI.em.flush();
+    await sell('2026-07-17T23:00:00Z', 6, 150);
+
+    for (const timeZone of ['UTC', 'Europe/Madrid']) {
+      const result = await report({ timeZone });
+      expect(result.disposals).toMatchObject([{ costBasis: 600, realizedGain: 300 }]);
+      const lots = await portfolioHoldingsService.getHoldingLots(setup.appuser, setup.portfolio.portfolioKey, setup.asset.financialAssetKey, tenantKey(), timeZone);
+      expect(lots).toMatchObject({ openQuantity: 2, realizedCostBasis: 600 });
+    }
   });
 
   it('still consumes timed buys in instant order within a report day', async () => {
