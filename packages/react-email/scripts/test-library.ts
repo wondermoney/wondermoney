@@ -8,6 +8,7 @@ import {
   renderFirstDataEmail,
   renderFirstTransactionsNudgeEmail,
   renderLastActivationNudgeEmail,
+  renderQuietEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
@@ -526,6 +527,30 @@ for (const language of ["en", "pt", "es", "it"] as const) {
   await assert.rejects(renderFirstDataEmail({ ...empty, ctaUrl: "javascript:alert(1)", places: 1, transactions: 1 }), /must be an absolute http\(s\) URL/);
 }
 
+// The quiet email: in every language its own subject, how many transactions and accounts, one button,
+// how often it goes, the reply sentence only when replies are read, and never an amount.
+{
+  const subjects = new Set<string>();
+  for (const [language, count] of [["en", "1,234"], ["pt", "1234"], ["es", "1234"], ["it", "1234"]] as const) {
+    const ctaUrl = `https://app.wonder.money/${language}/accounts/transactions`;
+    const props = { language, accounts: 3, ctaUrl, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, transactions: 1234, unsubscribeUrl } as const;
+    const email = await renderQuietEmail(props);
+    const single = await renderQuietEmail({ ...props, accounts: 1, transactions: 1 });
+    const replying = await renderQuietEmail({ ...props, replyEnabled: true });
+    subjects.add(email.subject);
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `quiet must declare ${language}`);
+    assert.ok(email.text.includes(count) && /\b3\b/.test(email.text), `quiet must say how many transactions and accounts in ${language}`);
+    const plural = { en: "transactions have", pt: "chegaram", es: "han llegado", it: "sono arrivate" }[language];
+    assert.ok(email.text.includes(plural) && !single.text.includes(plural), `quiet must agree with a single transaction in ${language}`);
+    assert.equal(email.html.split(marked(ctaUrl, "while_away")).length - 1, 1, `quiet has one button in ${language}`);
+    assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"), `quiet must carry its unsubscribe and settings links in ${language}`);
+    assert.ok(email.text.length < replying.text.length, `quiet invites a reply only when replies are read (${language})`);
+    assert.ok(!/[€$£]/.test(email.text), `quiet must not carry an amount (${language})`);
+  }
+  assert.equal(subjects.size, 4, "quiet needs its own subject in each language");
+  await assert.rejects(renderQuietEmail({ language: "en", accounts: 0, ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", transactions: 0, unsubscribeUrl }), /at least 1/);
+}
+
 // Bank sync alerts: every kind renders in every language with the bank, its date and both links.
 {
   const kinds = ["consent_expiring_7d", "consent_expiring_1d", "consent_revoked", "sync_failing"] as const;
@@ -829,6 +854,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["tips to get started", await renderActivationNudgeEmail({ language: "en", ctaUrl: "https://a.test/", connectUrl: "https://a.test/", manualUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", keyExpiresAt: new Date(), settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderFirstDataEmail({ language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 1, settingsUrl, since: new Date(), transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderQuietEmail({ language: "en", accounts: 1, ctaUrl: "https://a.test/", settingsUrl, transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", ctaUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {

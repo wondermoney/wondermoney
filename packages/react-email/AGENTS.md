@@ -64,7 +64,7 @@ Run `pnpm run check` before calling a template change done.
   household invite, security alert, account deleted) says why it was sent and links the settings
   (except the account-deleted one: there is no account left); it has no
   unsubscribe, and the API sends no `List-Unsubscribe`. A **notification** (budget alerts, weekly insights, monthly
-  story, bank connection alerts, bank recovery, card reminders, the activation nudges, the first-data email) adds an
+  story, bank connection alerts, bank recovery, card reminders, the activation nudges, the first-data email, the quiet email) adds an
   unsubscribe for its own kind only, named in the template's copy, beside the notification
   settings. The link opens the
   web app's confirmation page (`/{locale}/unsubscribe?token=…`); the API sends the same token in
