@@ -263,18 +263,18 @@ export default function RecurringClient({
         switch (action) {
           case "confirm":
             await confirmRecurringMutation.mutateAsync(recurringSeriesKey);
-            toast.success(t("confirmSuccess"), { position: "bottom-center" });
+            toast.success(t("confirmSuccess"));
             break;
           case "dismiss":
             await dismissRecurringMutation.mutateAsync(recurringSeriesKey);
-            toast.success(t("dismissSuccess"), { position: "bottom-center" });
+            toast.success(t("dismissSuccess"));
             break;
           case "restore":
             await updateRecurringMutation.mutateAsync({
               recurringSeriesKey,
               status: "candidate",
             });
-            toast.success(t("restoreSuccess"), { position: "bottom-center" });
+            toast.success(t("restoreSuccess"));
             break;
           default: {
             const exhaustiveAction: never = action;
@@ -290,7 +290,7 @@ export default function RecurringClient({
           dismiss: t("dismissError"),
           restore: t("restoreError"),
         } satisfies Record<RecurringAction, string>;
-        toast.error(errorMessages[action], { position: "bottom-center" });
+        toast.error(errorMessages[action]);
       } finally {
         setPendingActions((current) => {
           const next = new Set(current);
