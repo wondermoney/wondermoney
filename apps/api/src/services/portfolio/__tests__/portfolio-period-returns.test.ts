@@ -348,6 +348,16 @@ describe('combineValuedReturnSeries', () => {
     expect(snapshots.map(({ day }) => day)).toEqual(['2026-03-01', '2026-03-02']);
   });
 
+  it('counts the gain on the sale and values empty days at zero before a repurchase', () => {
+    const sold = {
+      flows: [{ ...sell('2026-03-02', 120), holdsAfter: false }, partial(buy('2026-03-04', 100))],
+      snapshots: rows(100, null, null, 100),
+    };
+    const series = [{ flows: [], snapshots: rows(100, 100, 100, 100) }, sold];
+    expect(returns(series)).toEqual([0, 10, 10, 10]);
+    expect(combineReturnSeries(series, '2026-03-01').snapshots).toEqual(rows(200, 100, 100, 200));
+  });
+
   it('is not sold out any more once something is bought again', () => {
     const { snapshots } = combineReturnSeries([steadyAt(1000), { flows: [sell('2026-03-03', 400), partial(buy('2026-03-05', 300))], snapshots: rows(400, 400) }], '2026-03-01');
     expect(snapshots.map(({ value }) => value)).toEqual([1400, 1400, 1000, 1000]);

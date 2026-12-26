@@ -12,6 +12,7 @@ import fc from 'fast-check';
 import { combineReturnSeries, type SnapshotPoint } from '../portfolio-period-performance';
 
 interface History {
+  holdsAfter?: boolean;
   sales: number[];
   start: number;
   valuations: Valuation[];
@@ -40,12 +41,12 @@ oracleProperty<History, SnapshotPoint[]>({
   ],
   check: (_history, seen, expected) =>
     differs('combined valuations', DAILY_VALUE, seen.find((item) => item.checkpoint === 'combined valuations')?.value, expected) ?? pass,
-  driver: ({ sales, start, valuations }, observe) => {
+  driver: ({ holdsAfter, sales, start, valuations }, observe) => {
     try {
       const { snapshots } = combineReturnSeries([
         { flows: [], snapshots: Array.from({ length: END - start + 1 }, (_, index) => ({ day: day(start + index), value: 1000 })) },
         {
-          flows: sales.map((offset) => ({ amount: 100, date: new Date(day(offset)), kind: 'SELL' })),
+          flows: sales.map((offset) => ({ amount: 100, date: new Date(day(offset)), holdsAfter, kind: 'SELL' })),
           snapshots: valuations.toSorted((a, b) => a.day - b.day).map((point) => ({ day: day(point.day), value: point.value })),
         },
       ], day(start));
@@ -56,14 +57,17 @@ oracleProperty<History, SnapshotPoint[]>({
   },
   histories: {
     arbitrary: fc.record({
+      holdsAfter: fc.boolean(),
       sales: fc.uniqueArray(fc.integer({ max: END, min: 1 }), { maxLength: 4 }),
       start: fc.integer({ max: 4, min: 1 }),
       valuations: fc.uniqueArray(fc.record({
         day: fc.integer({ max: END, min: 1 }),
         value: fc.oneof(fc.constant(0), fc.option(fc.integer({ max: 3000, min: 1 }))),
       }), { maxLength: END, selector: (point) => point.day }),
-    }),
+    }, { requiredKeys: ['sales', 'start', 'valuations'] }),
     constructed: [
+      { build: () => ({ holdsAfter: false, sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(7, 1000)] }), enters: ['priced valuation'], name: 'a sale confirms zero before the next priced holding' },
+      { build: () => ({ holdsAfter: true, sales: [3], start: 1, valuations: [valuation(1, 1000)] }), enters: ['priced valuation'], name: 'a partial sale leaves holdings without a price' },
       { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(3, null)] }), enters: ['unavailable valuation'], name: 'a sale before an unavailable valuation' },
       { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(3, null), valuation(7, 1000)] }), enters: ['unavailable valuation'], name: 'a valuation recovers after a gap' },
       { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(7, 0)] }), enters: ['confirmed zero'], name: 'a sale before a confirmed zero' },
@@ -82,7 +86,7 @@ oracleProperty<History, SnapshotPoint[]>({
     limits: 'One fully priced portfolio plus a portfolio with daily snapshots and sales. The oracle observes the input to the benchmark return index.',
     statement: 'For every date on the combined series, report a total only when both portfolio values can be determined. An explicit unavailable valuation remains unavailable until a newer observation provides a value.',
   },
-  model: ({ sales, start, valuations }) => {
+  model: ({ holdsAfter, sales, start, valuations }) => {
     const result: SnapshotPoint[] = [];
     for (let date = start; date <= END; date++) {
       // Look up each day afresh. A missing observation can invalidate earlier
@@ -99,7 +103,8 @@ oracleProperty<History, SnapshotPoint[]>({
       }
       const future = valuations.filter((point) => point.day > date).toSorted((a, b) => a.day - b.day)[0];
       const saleSinceValuation = sales.some((trade) => trade > past.day && trade <= date);
-      if (saleSinceValuation && (future === undefined || future.value === 0)) result.push({ day: day(date), value: 1000 });
+      const empty = holdsAfter === undefined ? future === undefined || future.value === 0 : !holdsAfter;
+      if (saleSinceValuation && empty) result.push({ day: day(date), value: 1000 });
     }
     return result;
   },
