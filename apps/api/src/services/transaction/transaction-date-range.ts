@@ -90,7 +90,11 @@ export function transactionCalendarDay(date: Date, timeZone: string): string {
  * {@link transactionDateRangeSql}, for rows a query already loaded and a caller buckets by period.
  */
 export function isInTransactionDateRange(date: Date, range: TransactionDateRange): boolean {
-  const { lower, upper } = boundsOf(range);
+  return isInTransactionDateBounds(date, boundsOf(range));
+}
+
+/** The same test for many transactions in one range, with its calendar days resolved once. */
+export function isInTransactionDateBounds(date: Date, { lower, upper }: DateRangeBounds): boolean {
   const bound = (value: DateRangeBound) => (isDateOnlyTransactionDate(date) ? value.day ?? value.instant : value.instant);
   return (!lower || date >= bound(lower)) && (!upper || date <= bound(upper));
 }
