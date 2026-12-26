@@ -5824,6 +5824,7 @@
     "suggestions": {
       "title": "Rate rilevate",
       "helper": "Queste transazioni della carta sembrano rate di un acquisto senza piano. Non cambia nulla finché non ne crei uno.",
+      "estimatedSchedule": "{{total}} rate da {{amount}} · totale stimato",
       "schedule": "{{total}} rate da {{amount}}",
       "found_one": "{{count}} trovata · acquistato il {{date}}",
       "found_other": "{{count}} trovate · acquistato il {{date}}",
