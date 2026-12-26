@@ -6,6 +6,7 @@ import { CREDIT_CARD_STATEMENT_WINDOW_DAYS } from '@service/account/credit-card-
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import { loadConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-health.repository';
 import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-policy';
+import { QUIET_EMAIL_EVERY, QUIET_UNTIL_DAYS } from '@service/email/quiet-email-window';
 
 import { eraseDeletedAccounts } from './deleted-account-erasure';
 import { retentionCutoff } from './retention-period';
@@ -24,6 +25,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
+ * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
@@ -102,6 +104,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['enableBankingKeys', () => purgeRetiredEnableBankingKeys(em, now, limits)],
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
+    ['quietPeople', () => clearQuietEmailDates(em, now)],
     ['signInDevices', () => purgeSignInDevices(em, now, limits)],
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
@@ -181,10 +184,31 @@ const crossingMonthOver = (column: string) => `coalesce(
  * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
  * activation nudge's (`activation-nudge:v2`, `v1` before it): the nudge goes only in an account's first four days.
  * The last reminder's (`activation-nudge-last:v1`) too: it goes only within five days of the first.
- * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one.
+ * And the first-data email's (`first-data:v1`): `appuser.first_data_email_from` keeps it to one. The
+ * quiet email's (`quiet:v1`) too: `appuser.quiet_email_at` keeps it to one in six months.
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
+}
+
+/**
+ * The two dates the quiet email goes by, on the account itself, each cleared once it can no longer
+ * decide one: the last day of use past the days it looks back, when the person was last sent it
+ * past its six months. Someone who comes back has the day recorded again.
+ */
+export async function clearQuietEmailDates(em: EntityManager, now: Date): Promise<{ emailed: number; lastUsed: number }> {
+  const connection = em.getConnection();
+  const lastUsed = affected(await connection.execute(
+    'update appuser set last_used_on = null where last_used_on < ?::date',
+    [new Date(now.getTime() - QUIET_UNTIL_DAYS * DAY_MS).toISOString().slice(0, 10)],
+    'run',
+  ));
+  const emailed = affected(await connection.execute(
+    `update appuser set quiet_email_at = null where quiet_email_at <= ?::timestamptz - interval '${QUIET_EMAIL_EVERY}'`,
+    [now],
+    'run',
+  ));
+  return { emailed, lastUsed };
 }
 
 /**

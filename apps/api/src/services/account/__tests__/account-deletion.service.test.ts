@@ -61,10 +61,12 @@ describe('deleteWonderMoneyAccount', () => {
       externalUserId: 'better-auth-user-123',
       firstName: 'Real',
       lastName: 'User',
+      lastUsedOn: '2026-01-02',
       marketingOptIn: new Date('2026-01-01T00:00:00.000Z'),
       marketingOptOut: undefined,
       mobileNumber: '+351912345678',
       mobileNumberPrefix: '+351',
+      quietEmailAt: new Date('2026-01-03T00:00:00.000Z'),
       recordActive: true,
     };
 
@@ -110,6 +112,8 @@ describe('deleteWonderMoneyAccount', () => {
       recordActive: false,
     });
     expect(appuser.marketingOptIn).toBeNull();
+    expect(appuser.lastUsedOn).toBeNull();
+    expect(appuser.quietEmailAt).toBeNull();
 
     expect(tenantMembership).toMatchObject({ deletedAt: now, recordActive: false });
     expect(requisition).toMatchObject({ deletedAt: now });
