@@ -48,3 +48,14 @@ test("an older API without account counts or currencies leaves nothing out it ca
 
   assert.deepEqual(netWorth.unconverted, { count: 0, currencies: [] });
 });
+
+test("distinguishes an unpriced portfolio from a real zero and a partially valued one", async () => {
+  const { netWorth } = await getNetWorth(clientReturning(summary({
+    rows: [
+      { type: "portfolios", name: "Missing", balance: 0, supportedCurrency: false },
+      { type: "portfolios", name: "Empty", balance: 0, supportedCurrency: true },
+      { type: "portfolios", name: "Partial", balance: 5, supportedCurrency: false },
+    ],
+  })));
+  assert.deepEqual(netWorth.rows?.map((row) => row.amount), [null, 0, 5]);
+});

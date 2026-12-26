@@ -189,8 +189,8 @@ describe('home model', () => {
     expect(oldestRefresh([{ refreshedAt: null }], now)).toBeNull()
   })
   it('tolerates partial or missing data instead of throwing', () => {
-    expect(balanceSheet(undefined)).toEqual({ own: [], owe: [], ownTotal: 0, oweTotal: 0 })
-    expect(balanceSheet(null)).toEqual({ own: [], owe: [], ownTotal: 0, oweTotal: 0 })
+    expect(balanceSheet(undefined)).toEqual({ isNetWorthKnown: true, own: [], owe: [], ownTotal: 0, oweTotal: 0 })
+    expect(balanceSheet(null)).toEqual({ isNetWorthKnown: true, own: [], owe: [], ownTotal: 0, oweTotal: 0 })
     const partial = balanceSheet([
       { type: 'accounts', name: 'Checking', balance: 1000 },
       { type: 'accounts', name: 'Broken' } as never,

@@ -173,7 +173,7 @@ export function NetWorthHero({
   const currency = summary.currencyCode ?? "EUR";
   const sheet = balanceSheet(summary);
 
-  if (sheet.own.length === 0 && sheet.owe.length === 0) {
+  if (sheet.isNetWorthKnown && sheet.own.length === 0 && sheet.owe.length === 0) {
     return wrap(
       <SectionEmpty
         title={t("empty-title")}
@@ -259,7 +259,10 @@ export function NetWorthHero({
   return wrap(
     <PageLead
       figure={
-        <LeadFigure value={summary.netWorth} currency={currency}>
+        <LeadFigure
+          value={sheet.isNetWorthKnown ? summary.netWorth : null}
+          currency={currency}
+        >
           {/* A figure that leaves something out says so beside itself. */}
           <UnconvertedTotalWarning
             unconverted={summary.unconverted}
