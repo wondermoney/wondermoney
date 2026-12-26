@@ -196,6 +196,19 @@ for (const [selector, label] of HALVES) {
       `--ring on the ${label} canvas is ${ring.toFixed(2)}:1`,
     );
   });
+
+  test(`a control's outline and a tour's slide dots show on the canvas (${label})`, () => {
+    // WCAG 1.4.11: what identifies a control needs 3:1 against what is behind it.
+    const tokens = tokensIn(globals, selector);
+    const canvas = parseOklch(tokens.get("--background")!);
+    for (const role of ["input", "primary"]) {
+      const measured = contrast(parseOklch(tokens.get(`--${role}`)!), canvas);
+      assert.ok(
+        measured >= 3,
+        `--${role} on the ${label} canvas is ${measured.toFixed(2)}:1`,
+      );
+    }
+  });
 }
 
 test("a chart series keeps its hue when the theme changes", () => {

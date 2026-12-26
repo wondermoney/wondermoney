@@ -186,7 +186,11 @@ test("each slide's button says which slide it opens", () => {
       />
     </NextIntlClientProvider>,
   );
-  screen.getByRole("button", { name: "Diapositivo 1 de 1" });
+  const button = screen.getByRole("button", { name: "Diapositivo 1 de 1" });
+  assert.equal(button.getAttribute("aria-current"), "true");
+  // 44 by 44 pixels to tap, around a small dot.
+  assert.ok(button.classList.contains("size-11"));
+  assert.ok(button.querySelector(".h-2"));
 });
 
 test("dates are today's, written the reader's way", () => {
