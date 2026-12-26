@@ -9,6 +9,8 @@ import useUpdateOnboarding from "@/lib/api/user/useUpdateOnboarding";
 import { useUser } from "@/lib/auth/user-context";
 import {
   PREVIEW_ACCOUNTS,
+  PREVIEW_MONTH,
+  PREVIEW_SPENDING,
   PREVIEW_TOTAL_BALANCE,
 } from "@/lib/preview/sample-accounts";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
@@ -40,7 +42,7 @@ function BalanceOverviewPreview() {
         </p>
         <p className="text-muted-foreground mt-1 text-xs">
           <span className="text-success-text font-mono font-medium">
-            {money(1100, { signDisplay: "exceptZero" })}
+            {money(PREVIEW_MONTH.saved, { signDisplay: "exceptZero" })}
           </span>{" "}
           <span>{t("accounts-overview-lead.change-1m")}</span>
         </p>
@@ -81,9 +83,12 @@ function MetricsPreview() {
       <TourPanel>
         <TourStats
           stats={[
-            { label: t("inflow"), value: money(3200) },
-            { label: t("outflow"), value: money(2100) },
-            { label: t("accounts-overview-lead.saved"), value: money(1100) },
+            { label: t("inflow"), value: money(PREVIEW_MONTH.income) },
+            { label: t("outflow"), value: money(PREVIEW_MONTH.spent) },
+            {
+              label: t("accounts-overview-lead.saved"),
+              value: money(PREVIEW_MONTH.saved),
+            },
           ]}
         />
       </TourPanel>
@@ -118,11 +123,10 @@ function SpendingCategoriesPreview() {
     <div className="space-y-3">
       <TourPanel title={t("spending-by-category")}>
         <TourSpending
-          rows={[
-            { category: "HOUSING", amount: 850, share: 0.4 },
-            { category: "FOOD", amount: 420, share: 0.2 },
-            { category: "TRANSPORTATION", amount: 180, share: 0.09 },
-          ]}
+          rows={PREVIEW_SPENDING.map((row) => ({
+            ...row,
+            share: row.amount / PREVIEW_MONTH.spent,
+          }))}
         />
       </TourPanel>
       <TourPanel title={t("last-transactions")}>

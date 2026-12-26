@@ -3,9 +3,7 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  CreditCard,
   FileText,
-  Landmark,
   Lock,
   MoveUpRight,
   Pencil,
@@ -23,6 +21,11 @@ import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
+import {
+  useCategoryName,
+  useRoundSampleMoney,
+  useSampleTransactions,
+} from "@/components/onboarding/tour-parts";
 import { Button } from "@/components/ui/button";
 import { HelpHint } from "@/components/ui/help-hint";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
@@ -38,11 +41,13 @@ import {
   getFirstRunStepRoute,
 } from "@/lib/onboarding/firstRunOnboarding";
 import {
-  formatPreviewAmount as fmt,
   PREVIEW_ACCOUNTS,
+  PREVIEW_MONTH,
+  PREVIEW_SPENDING,
   PREVIEW_TOTAL_BALANCE,
 } from "@/lib/preview/sample-accounts";
-import { cn } from "@/lib/utils";
+import { useSampleMoney } from "@/lib/preview/useSampleMoney";
+import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface AccountsEmptyStateV2Props {
   recoveryState?: ReactNode;
@@ -107,52 +112,12 @@ export default function AccountsEmptyStateV2({
     }
   }, [router, user?.id]);
 
-  // Balances and institutions come from the shared preview fixture so this
-  // screen and Home describe the same fictional person; only the presentation
-  // (which icon, which tint) belongs to this surface.
-  const ACCOUNT_PRESENTATION = [
-    { icon: Landmark, iconBg: "bg-info/10", iconColor: "text-info-text" },
-    {
-      icon: PiggyBank,
-      iconBg: "bg-success/10",
-      iconColor: "text-success-text",
-    },
-    { icon: CreditCard, iconBg: "bg-primary/10", iconColor: "text-primary" },
-  ];
-  const sampleAccounts = PREVIEW_ACCOUNTS.map((account, index) => ({
-    ...account,
-    ...ACCOUNT_PRESENTATION[index % ACCOUNT_PRESENTATION.length]!,
-  }));
-
-  const sampleTransactions = [
-    {
-      date: "Today",
-      merchant: "Continente",
-      category: "Groceries",
-      amount: -47.3,
-    },
-    {
-      date: "Today",
-      merchant: "Padaria Lisboa",
-      category: "Restaurants",
-      amount: -4.2,
-    },
-    {
-      date: "Yesterday",
-      merchant: "Netflix",
-      category: "Streaming Services",
-      amount: -15.99,
-    },
-    {
-      date: "Yesterday",
-      merchant: "Uber",
-      category: "Transport",
-      amount: -8.5,
-    },
-    { date: "15 Feb", merchant: "Salary", category: "Income", amount: 2400.0 },
-  ];
-
-  const sampleTotal = PREVIEW_TOTAL_BALANCE;
+  // The same made-up person as the accounts tour, in the reader's language and currency.
+  const formatSample = useSampleMoney();
+  const money = useRoundSampleMoney();
+  const formatPercentage = useFormatPercentage();
+  const categoryName = useCategoryName();
+  const sampleTransactions = useSampleTransactions();
 
   const docsHref = getDocsLink("accountsTransactions", locale);
 
@@ -242,12 +207,12 @@ export default function AccountsEmptyStateV2({
                 it. min-w-0 lets the amount shrink instead of overflowing. */}
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-foreground min-w-0 font-mono text-2xl font-semibold tracking-tight sm:text-3xl">
-                {fmt(sampleTotal)}
+                {formatSample(PREVIEW_TOTAL_BALANCE)}
               </span>
               <div className="flex min-w-0 items-center gap-1">
                 <TrendingUp className="text-success-text h-3.5 w-3.5 shrink-0" />
                 <span className="text-success-text font-mono text-sm font-medium whitespace-nowrap tabular-nums">
-                  +{fmt(552.7)}
+                  {money(PREVIEW_MONTH.saved, { signDisplay: "exceptZero" })}
                 </span>
                 <span className="text-muted-foreground text-xs">
                   {t("vs-previous-period")}
@@ -256,8 +221,8 @@ export default function AccountsEmptyStateV2({
             </div>
           </div>
 
-          {/* Metrics — hairline-separated on mobile, three columns from `sm`. */}
-          <div className="divide-border grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {/* Metrics — hairline-separated, three columns once an amount of many digits fits in one. */}
+          <div className="divide-border grid grid-cols-1 divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
             <div className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -269,12 +234,12 @@ export default function AccountsEmptyStateV2({
                 <div className="flex items-center gap-1">
                   <TrendingUp className="text-success-text h-3 w-3" />
                   <span className="text-success-text text-xs font-medium">
-                    12%
+                    {formatPercentage(0.12)}
                   </span>
                 </div>
               </div>
               <p className="text-foreground mt-2 font-mono text-xl font-semibold tracking-tight">
-                {fmt(2400)}
+                {money(PREVIEW_MONTH.income)}
               </p>
             </div>
             <div className="p-4 sm:p-6">
@@ -288,12 +253,12 @@ export default function AccountsEmptyStateV2({
                 <div className="flex items-center gap-1">
                   <TrendingDown className="text-success-text h-3 w-3" />
                   <span className="text-success-text text-xs font-medium">
-                    8%
+                    {formatPercentage(0.08)}
                   </span>
                 </div>
               </div>
               <p className="text-foreground mt-2 font-mono text-xl font-semibold tracking-tight">
-                {fmt(1847.3)}
+                {money(PREVIEW_MONTH.spent)}
               </p>
             </div>
             <div className="p-4 sm:p-6">
@@ -305,11 +270,14 @@ export default function AccountsEmptyStateV2({
                   </span>
                 </div>
                 <span className="text-success-text text-xs font-medium">
-                  23.0%
+                  {formatPercentage(
+                    PREVIEW_MONTH.saved / PREVIEW_MONTH.income,
+                    { maximumFractionDigits: 1 },
+                  )}
                 </span>
               </div>
               <p className="text-foreground mt-2 font-mono text-xl font-semibold tracking-tight">
-                {fmt(552.7)}
+                {money(PREVIEW_MONTH.saved)}
               </p>
               <p className="text-muted-foreground mt-0.5 text-xs">
                 {t("net-savings")}
@@ -325,34 +293,13 @@ export default function AccountsEmptyStateV2({
               </h2>
             </div>
             <div className="divide-border divide-y">
-              {[
-                {
-                  name: "Groceries",
-                  amount: 320,
-                  pct: 35,
-                  color: "var(--chart-1)",
-                },
-                {
-                  name: "Restaurants",
-                  amount: 180,
-                  pct: 20,
-                  color: "var(--chart-2)",
-                },
-                {
-                  name: "Transport",
-                  amount: 95,
-                  pct: 10,
-                  color: "var(--chart-3)",
-                },
-                {
-                  name: "Streaming Services",
-                  amount: 65,
-                  pct: 7,
-                  color: "var(--chart-4)",
-                },
-              ].map((cat) => (
+              {PREVIEW_SPENDING.map((cat, index) => ({
+                ...cat,
+                color: `var(--chart-${index + 1})`,
+                share: cat.amount / PREVIEW_MONTH.spent,
+              })).map((cat) => (
                 <div
-                  key={cat.name}
+                  key={cat.category}
                   className="flex items-center gap-3 px-4 py-3 sm:px-6"
                 >
                   <div
@@ -364,12 +311,12 @@ export default function AccountsEmptyStateV2({
                     <Wallet className="h-4 w-4" style={{ color: cat.color }} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-foreground truncate text-sm">
-                        {cat.name}
+                    <div className="flex flex-wrap items-center justify-between gap-x-3">
+                      <span className="text-foreground text-sm">
+                        {categoryName(cat.category)}
                       </span>
                       <span className="text-foreground shrink-0 font-mono text-sm font-medium">
-                        {fmt(cat.amount)}
+                        {money(cat.amount)}
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
@@ -377,13 +324,13 @@ export default function AccountsEmptyStateV2({
                         <div
                           className="h-full rounded-full"
                           style={{
-                            width: `${cat.pct}%`,
+                            width: `${cat.share * 100}%`,
                             backgroundColor: `color-mix(in oklch, ${cat.color} 40%, transparent)`,
                           }}
                         />
                       </div>
                       <span className="text-muted-foreground w-8 text-right text-xs">
-                        {cat.pct}%
+                        {formatPercentage(cat.share)}
                       </span>
                     </div>
                   </div>
@@ -451,33 +398,30 @@ export default function AccountsEmptyStateV2({
                   </h2>
                 </div>
                 <div className="divide-border divide-y">
-                  {sampleAccounts.map((account) => (
+                  {PREVIEW_ACCOUNTS.map((account) => (
                     <div
-                      key={account.name}
-                      className="flex items-center justify-between px-4 py-3.5 sm:px-6"
+                      key={account.institution}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3.5 sm:px-6"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="bg-muted flex h-9 w-9 items-center justify-center rounded-lg">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                           <Wallet className="text-muted-foreground h-4 w-4" />
                         </div>
                         <div>
                           <p className="text-foreground text-sm font-medium">
-                            {account.name}
+                            {t(
+                              `onboarding.samples.accounts.${account.nameKey}`,
+                            )}
                           </p>
                           <p className="text-muted-foreground text-xs">
                             {account.institution}
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={cn(
-                          "font-mono text-sm font-medium",
-                          // A balance is a level — the minus sign carries the
-                          // direction. § 9 rule 2.
-                          "text-foreground",
-                        )}
-                      >
-                        {fmt(account.balance)}
+                      {/* A balance is a level — the minus sign carries the
+                          direction. § 9 rule 2. */}
+                      <span className="text-foreground ml-auto shrink-0 font-mono text-sm font-medium whitespace-nowrap">
+                        {formatSample(account.balance)}
                       </span>
                     </div>
                   ))}
@@ -500,15 +444,13 @@ export default function AccountsEmptyStateV2({
                   </span>
                 </div>
                 <div className="divide-border divide-y">
-                  {sampleTransactions.map((tx, i) => (
+                  {sampleTransactions.map((tx) => (
                     <div
-                      key={i}
-                      className="flex items-center justify-between px-4 py-3 sm:px-6"
+                      key={tx.key}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-6"
                     >
-                      {/* min-w-0 on the description and shrink-0 on the amount:
-                          without them, "Yesterday · Subscriptions" refuses to
-                          shrink at 360px and squeezes the amount until it breaks
-                          between the minus sign and the digits ("-" / "€15.99"). */}
+                      {/* The amount never breaks: one too long to fit beside the
+                          text takes a line of its own. */}
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="bg-muted flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
                           <Wallet className="text-muted-foreground h-4 w-4" />
@@ -524,8 +466,8 @@ export default function AccountsEmptyStateV2({
                           </div>
                         </div>
                       </div>
-                      <span className="text-foreground shrink-0 pl-3 font-mono text-sm whitespace-nowrap tabular-nums">
-                        {fmt(tx.amount)}
+                      <span className="text-foreground ml-auto shrink-0 font-mono text-sm whitespace-nowrap tabular-nums">
+                        {formatSample(tx.amount)}
                       </span>
                     </div>
                   ))}

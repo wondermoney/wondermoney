@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
+import { useSampleTransactions } from "@/components/onboarding/tour-parts";
 import { Button } from "@/components/ui/button";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
+import { PREVIEW_ACCOUNTS } from "@/lib/preview/sample-accounts";
 import { useSampleMoney } from "@/lib/preview/useSampleMoney";
 import { cn } from "@/lib/utils";
 
@@ -17,54 +19,20 @@ interface AccountsTransactionsEmptyStateProps {
   noAccounts?: boolean;
 }
 
-const sampleTransactions = [
-  {
-    date: "Feb 14, 2026",
-    account: "Main Checking",
-    description: "Supermarket",
-    merchant: "Whole Foods",
-    category: "Groceries",
-    amount: -85.4,
-    balance: 2364.6,
-    isExpense: true,
-  },
-  {
-    date: "Feb 12, 2026",
-    account: "Savings",
-    description: "Monthly Transfer",
-    merchant: "—",
-    category: "Savings",
-    amount: 500,
-    balance: 8500,
-    isExpense: false,
-  },
-  {
-    date: "Feb 08, 2026",
-    account: "Main Checking",
-    description: "Coffee Shop",
-    merchant: "Starbucks",
-    category: "Dining",
-    amount: -4.5,
-    balance: 2450,
-    isExpense: true,
-  },
-  {
-    date: "Feb 03, 2026",
-    account: "Main Checking",
-    description: "Salary Payment",
-    merchant: "—",
-    category: "Income",
-    amount: 3200,
-    balance: 2454.5,
-    isExpense: false,
-  },
-];
-
 const AccountsTransactionsEmptyState: React.FC<
   AccountsTransactionsEmptyStateProps
 > = ({ onAddAccount, onAddTransaction, onImport, noAccounts = false }) => {
   const t = useTranslations();
   const formatSample = useSampleMoney();
+  const transactions = useSampleTransactions();
+  // They are all in the sample current account, so the newest leaves its balance.
+  const account = PREVIEW_ACCOUNTS[0]!;
+  const rows = transactions.map((tx, index) => ({
+    ...tx,
+    balance: transactions
+      .slice(0, index)
+      .reduce((balance, newer) => balance - newer.amount, account.balance),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,9 +69,6 @@ const AccountsTransactionsEmptyState: React.FC<
                   {t("account")}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
-                  {t("description")}
-                </th>
-                <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
                   {t("merchant")}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
@@ -118,18 +83,15 @@ const AccountsTransactionsEmptyState: React.FC<
               </tr>
             </thead>
             <tbody>
-              {sampleTransactions.map((tx, i) => (
-                <tr key={i} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
+              {rows.map((tx) => (
+                <tr key={tx.key} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
                     {tx.date}
                   </td>
                   <td className="px-4 py-3 text-xs text-foreground">
-                    {tx.account}
+                    {t(`onboarding.samples.accounts.${account.nameKey}`)}
                   </td>
                   <td className="px-4 py-3 text-xs text-foreground">
-                    {tx.description}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
                     {tx.merchant}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
@@ -137,13 +99,13 @@ const AccountsTransactionsEmptyState: React.FC<
                   </td>
                   <td
                     className={cn(
-                      "px-4 py-3 text-right font-mono text-xs font-medium",
-                      tx.isExpense ? "text-destructive-text" : "text-success-text",
+                      "px-4 py-3 text-right font-mono text-xs font-medium whitespace-nowrap",
+                      tx.amount < 0 ? "text-destructive-text" : "text-success-text",
                     )}
                   >
                     {formatSample(tx.amount, { signDisplay: "always" })}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs text-muted-foreground">
+                  <td className="px-4 py-3 text-right font-mono text-xs whitespace-nowrap text-muted-foreground">
                     {formatSample(tx.balance)}
                   </td>
                 </tr>
