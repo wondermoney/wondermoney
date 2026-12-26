@@ -58,6 +58,8 @@ O mesmo worker envia também um email a cada pessoa, uma única vez, depois de a
 
 Uma vez por dia, às 14:30 de Lisboa, o mesmo worker envia um email a até 100 pessoas cujas próprias contas têm transações novas e que usaram o servidor pela última vez entre 21 e 35 dias antes, no máximo uma vez a cada seis meses por pessoa. A API regista o dia em que cada pessoa a usa pela última vez (exceto o de quem desativou estas dicas ou todos os emails opcionais) a partir da versão com este email, por isso o primeiro destes emails é enviado cerca de três semanas depois de atualizares, e quem não voltou desde a atualização não recebe nenhum. Também está em **Dicas para começar** e, com `AI_REQUIRES_VERIFIED_EMAIL=true`, só é enviado para um endereço verificado.
 
+Nos primeiros dias de cada mês, do dia 4 ao dia 8 às 15:30 de Lisboa, o mesmo worker lembra até 100 pessoas por dia de importarem o extrato do mês que terminou, para as contas que mantêm com a importação de ficheiros. Os lembretes precisam de armazenamento de ficheiros e param sozinhos depois de dois sem nenhuma importação. A primeira execução depois de atualizares conta as importações dos três meses anteriores, por isso, se atualizares nesses dias ou pouco antes, quem já importa pode receber um logo. Têm uma categoria própria, **Lembretes de importação**, e com `AI_REQUIRES_VERIFIED_EMAIL=true` só são enviados para um endereço verificado.
+
 ## Armazenamento de ficheiros
 
 As importações CSV e as cópias de recibos precisam de armazenamento compatível com S3. Para usar o armazenamento incluído ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), define estes valores no `.env` e corre `docker compose up -d`:

@@ -12,6 +12,7 @@ export enum EmailCategory {
   BUDGET_ALERTS = 'BUDGET_ALERTS',
   CREDIT_CARD_DUE_REMINDERS = 'CREDIT_CARD_DUE_REMINDERS',
   GROWTH = 'GROWTH',
+  IMPORT_REMINDERS = 'IMPORT_REMINDERS',
   MONTHLY_STORY = 'MONTHLY_STORY',
   WEEKLY_INSIGHTS = 'WEEKLY_INSIGHTS',
 }
@@ -23,6 +24,7 @@ export interface EmailCategoryFlags {
   budgetAlertsEnabled: boolean;
   creditCardDueRemindersEnabled: boolean;
   growthEmailsEnabled: boolean;
+  importRemindersEnabled: boolean;
   monthlyStoryEnabled: boolean;
   weeklyInsightsEnabled: boolean;
 }
@@ -34,6 +36,7 @@ export const EMAIL_CATEGORY_FLAG: Record<EmailCategory, keyof EmailCategoryFlags
   [EmailCategory.BUDGET_ALERTS]: 'budgetAlertsEnabled',
   [EmailCategory.CREDIT_CARD_DUE_REMINDERS]: 'creditCardDueRemindersEnabled',
   [EmailCategory.GROWTH]: 'growthEmailsEnabled',
+  [EmailCategory.IMPORT_REMINDERS]: 'importRemindersEnabled',
   [EmailCategory.MONTHLY_STORY]: 'monthlyStoryEnabled',
   [EmailCategory.WEEKLY_INSIGHTS]: 'weeklyInsightsEnabled',
 };

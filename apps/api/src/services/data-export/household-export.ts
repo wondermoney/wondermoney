@@ -544,7 +544,7 @@ class HouseholdExport {
     const [user] = await rowsOf(this.db, sql`
       select au.language, au.preferences, c.code as currency, ${sql.raw(tsx('au.onboarding_completed_at'))} as onboarding_completed_at, ${sql.raw(tsx('au.marketing_opt_in'))} as marketing_opt_in, ${sql.raw(tsx('au.marketing_opt_out'))} as marketing_opt_out,
         enp.weekly_insights_enabled, enp.monthly_story_enabled, enp.budget_alerts_enabled, enp.growth_emails_enabled, enp.account_recovery_enabled, enp.bank_sync_alerts_enabled,
-        enp.credit_card_due_reminders_enabled
+        enp.credit_card_due_reminders_enabled, enp.import_reminders_enabled
       from appuser au
       left join currency c on c.currency_key = au.currency_key
       left join email_notification_preference enp on enp.appuser_key = au.appuser_key and enp.deleted_at is null
@@ -561,6 +561,7 @@ class HouseholdExport {
         budgetAlerts: flag(user['budget_alerts_enabled']),
         creditCardDueReminders: flag(user['credit_card_due_reminders_enabled']),
         growthEmails: flag(user['growth_emails_enabled']),
+        importReminders: flag(user['import_reminders_enabled']),
         monthlyStory: flag(user['monthly_story_enabled']),
         weeklyInsights: flag(user['weekly_insights_enabled']),
       },

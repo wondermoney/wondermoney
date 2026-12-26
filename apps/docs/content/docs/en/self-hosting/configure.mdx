@@ -58,6 +58,8 @@ The same worker also emails each person once, after their first bank sync or imp
 
 Once a day, at 14:30 Lisbon time, the same worker emails up to 100 people whose own accounts have new transactions and who last used the server 21 to 35 days earlier, at most once every six months each. The API records the day each person last uses it (unless they turned off these tips or every optional email) from the version with this email on, so the first of these emails goes about three weeks after you update, and people who have not come back since the update get none. This one is under **Tips to get started** too, and with `AI_REQUIRES_VERIFIED_EMAIL=true` it goes only to a verified address.
 
+In the first days of each month, from the 4th to the 8th at 15:30 Lisbon time, the same worker reminds up to 100 people a day to import the statement of the month that ended, for the accounts they keep by importing files. The reminders need file storage and stop by themselves after two with no import. The first run after you update counts the imports of the previous three months, so if you update in those days, or just before, people who already import can get one at once. They have their own category, **Import reminders**, and with `AI_REQUIRES_VERIFIED_EMAIL=true` they go only to a verified address.
+
 ## File storage
 
 CSV imports and receipt copies need S3-compatible storage. To use the bundled store ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), set these in `.env` and run `docker compose up -d`:

@@ -13,7 +13,7 @@ import type { TransactionalEmailLanguage } from "../types";
  *   carries no unsubscribe link, and the API sends no `List-Unsubscribe` header with it.
  * - `notification`: optional mail with its own switch in the notification settings (budget alerts,
  *   weekly insights, monthly story, bank connection alerts, bank recovery, card reminders, the
- *   activation nudges, the first-data email, the quiet email). Its
+ *   activation nudges, the first-data email, the quiet email, the import reminder). Its
  *   unsubscribe link opens the web app's confirmation page, which turns off that kind of email
  *   only when its button is pressed; the API sends the same token in the one-click
  *   `List-Unsubscribe` header.

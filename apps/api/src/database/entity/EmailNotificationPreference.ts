@@ -34,6 +34,10 @@ export class EmailNotificationPreference extends Base {
   @Property({ default: true })
   growthEmailsEnabled = true;
 
+  /** The monthly reminder to import a statement (`services/email/import-reminder.service.ts`). */
+  @Property({ default: true })
+  importRemindersEnabled = true;
+
   @Property({ default: true })
   monthlyStoryEnabled = true;
 

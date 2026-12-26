@@ -20,6 +20,7 @@ const CATEGORY_COLUMN: Record<EmailCategory, string> = {
   [EmailCategory.BUDGET_ALERTS]: 'budget_alerts_enabled',
   [EmailCategory.CREDIT_CARD_DUE_REMINDERS]: 'credit_card_due_reminders_enabled',
   [EmailCategory.GROWTH]: 'growth_emails_enabled',
+  [EmailCategory.IMPORT_REMINDERS]: 'import_reminders_enabled',
   [EmailCategory.MONTHLY_STORY]: 'monthly_story_enabled',
   [EmailCategory.WEEKLY_INSIGHTS]: 'weekly_insights_enabled',
 };

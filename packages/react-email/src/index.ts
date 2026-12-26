@@ -53,6 +53,11 @@ import HouseholdInviteEmail, {
   getHouseholdInvitePreheader,
   getHouseholdInviteSubject,
 } from "./templates/household-invite.js";
+import ImportReminderEmail, {
+  type ImportReminderEmailProps,
+  getImportReminderPreheader,
+  getImportReminderSubject,
+} from "./templates/import-reminder.js";
 import LastActivationNudgeEmail, {
   type LastActivationNudgeEmailProps,
   getLastActivationNudgePreheader,
@@ -119,6 +124,7 @@ export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js"
 export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { FirstDataEmailProps } from "./templates/first-data.js";
 export type { FirstTransactionsNudgeEmailProps } from "./templates/first-transactions-nudge.js";
+export type { ImportReminderEmailProps } from "./templates/import-reminder.js";
 export type { LastActivationNudgeEmailProps } from "./templates/last-activation-nudge.js";
 export type { QuietEmailProps } from "./templates/quiet.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
@@ -257,6 +263,20 @@ export async function renderQuietEmail(
   const output = await renderElement(createElement(QuietEmail, props));
 
   return { subject: getQuietSubject(props), preheader: getQuietPreheader(props), ...output };
+}
+
+/** Which accounts kept by statement imports lack the month that ended: names and links, never an amount. */
+export async function renderImportReminderEmail(
+  props: ImportReminderEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  if (props.accounts.length === 0) throw new TypeError("accounts must name at least one account to import into");
+  for (const account of props.accounts) assertWebUrl("importUrl", account.importUrl);
+  const output = await renderElement(createElement(ImportReminderEmail, props));
+
+  return { subject: getImportReminderSubject(props), preheader: getImportReminderPreheader(props), ...output };
 }
 
 export async function renderBudgetThresholdAlert(

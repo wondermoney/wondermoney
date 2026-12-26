@@ -45,6 +45,7 @@ describe('mapNotificationPreferences', () => {
     budgetAlerts: { deliverySupported: true, effectiveEnabled: false, storedEnabled: true },
     creditCardDueReminders: { effectiveEnabled: true, storedEnabled: true },
     growth: { effectiveEnabled: false, storedEnabled: false },
+    importReminders: { effectiveEnabled: false, storedEnabled: true },
     marketingOptOut: true,
     monthlyStory: { deliverySupported: true, effectiveEnabled: false, storedEnabled: true },
     weeklyInsights: { deliverySupported: false, effectiveEnabled: false, storedEnabled: false },
@@ -65,7 +66,13 @@ describe('mapNotificationPreferences', () => {
   it('omits the bank connection alerts row when an older server does not return it', () => {
     const { bankSyncAlerts: _omitted, ...older } = preferences
     const mapped = mapNotificationPreferences(older)
-    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'monthlyStory', 'accountRecovery', 'creditCardDueReminders', 'growth'])
+    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'monthlyStory', 'accountRecovery', 'creditCardDueReminders', 'importReminders', 'growth'])
+  })
+
+  it('shows no import reminder row when the server predates them, and turns only them off', () => {
+    const { importReminders: _omitted, ...older } = preferences
+    expect(mapNotificationPreferences(older).rows.map((row) => row.stream)).not.toContain('importReminders')
+    expect(buildNotificationPreferencePatch('importReminders', false)).toEqual({ importRemindersEnabled: false })
   })
 
   it('shows no card reminder row when the server predates the preference', () => {

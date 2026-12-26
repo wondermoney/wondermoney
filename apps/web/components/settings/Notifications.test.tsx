@@ -55,6 +55,7 @@ const preferences: EmailNotificationPreferencesResponse = {
   accountRecovery: { storedEnabled: true, effectiveEnabled: false },
   bankSyncAlerts: { storedEnabled: true, effectiveEnabled: false },
   creditCardDueReminders: { storedEnabled: true, effectiveEnabled: false },
+  importReminders: { storedEnabled: true, effectiveEnabled: false },
   marketingOptOut: true,
 };
 
@@ -113,6 +114,20 @@ test("card reminders show their saved value and a toggle sends only that field",
   assert.deepEqual(state.mutate.mock.calls, [[{ creditCardDueRemindersEnabled: false }]]);
 });
 
+test("import reminders show their saved value and a toggle sends only that field", async () => {
+  renderPanel({ data: preferences });
+  const reminders = screen.getByRole("switch", { name: t("toggleOffLabel", { name: t("importReminders.title") }) });
+  assert.equal(reminders.getAttribute("aria-checked"), "true");
+  await userEvent.click(reminders);
+  assert.deepEqual(state.mutate.mock.calls, [[{ importRemindersEnabled: false }]]);
+});
+
+test("a server without the import reminders shows no row for them", () => {
+  const { importReminders: _omitted, ...older } = preferences;
+  renderPanel({ data: older });
+  assert.equal(screen.queryByText(t("importReminders.title")), null);
+});
+
 test("tips to get started show their saved value and a toggle sends only that field", async () => {
   renderPanel({ data: preferences });
   const tips = screen.getByRole("switch", { name: t("toggleOffLabel", { name: t("tipsToGetStarted.title") }) });
@@ -134,7 +149,7 @@ test("shows no card reminder switch when an older API does not return the prefer
     screen.queryByRole("switch", { name: t("toggleOffLabel", { name: t("creditCardDueReminders.title") }) }),
     null,
   );
-  assert.equal(screen.getAllByRole("switch").length, 7);
+  assert.equal(screen.getAllByRole("switch").length, 8);
 });
 
 test("keeps the persisted value and exposes retry after a reminder save fails", () => {
@@ -176,7 +191,7 @@ test("a failed refresh keeps the saved controls on screen with a warning", () =>
   renderPanel({ data: preferences, isError: true });
 
   screen.getByText(t("refreshWarning.title"));
-  assert.equal(screen.getAllByRole("switch").length, 8);
+  assert.equal(screen.getAllByRole("switch").length, 9);
 });
 
 test("a first load that fails offers a retry instead of the controls", () => {

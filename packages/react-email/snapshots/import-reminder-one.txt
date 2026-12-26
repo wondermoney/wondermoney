@@ -1,0 +1,93 @@
+# import-reminder-one: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Time to import your December statement
+Preheader: Keep the accounts you update by hand current.
+
+Hi Marta,
+
+
+DECEMBER IS OVER
+
+The December statement for "Everyday account" hasn't been imported yet. Download it from your bank and import it to bring the account up to date.
+
+We send this at most once a month, and stop after two reminders with no import.
+
+Import the statement https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+You're receiving this because you import statements into WonderMoney.
+
+Unsubscribe from import reminders https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Está na altura de importar o extrato de dezembro
+Preheader: Mantém em dia as contas que atualizas à mão.
+
+Olá Marta,
+
+
+O MÊS DE DEZEMBRO TERMINOU
+
+O extrato de dezembro da conta "Everyday account" ainda não foi importado. Descarrega-o do teu banco e importa-o para pores a conta em dia.
+
+Enviamos este email, no máximo, uma vez por mês e paramos depois de dois lembretes sem nenhuma importação.
+
+Importar o extrato https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+Recebes este email porque importas extratos para o WonderMoney.
+
+Deixar de receber lembretes de importação https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Es hora de importar el extracto de diciembre
+Preheader: Mantén al día las cuentas que actualizas a mano.
+
+Hola Marta,
+
+
+EL MES DE DICIEMBRE HA TERMINADO
+
+El extracto de diciembre de la cuenta "Everyday account" todavía no se ha importado. Descárgalo de tu banco e impórtalo para poner la cuenta al día.
+
+Enviamos este correo como máximo una vez al mes y paramos tras dos recordatorios sin ninguna importación.
+
+Importar el extracto https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+Recibes este correo porque importas extractos en WonderMoney.
+
+Dejar de recibir recordatorios de importación https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: È ora di importare l'estratto conto di dicembre
+Preheader: Tieni aggiornati i conti che gestisci a mano.
+
+Ciao Marta,
+
+
+IL MESE DI DICEMBRE È FINITO
+
+L'estratto conto di dicembre del conto "Everyday account" non è ancora stato importato. Scaricalo dalla tua banca e importalo per aggiornare il conto.
+
+Inviamo questa email al massimo una volta al mese e ci fermiamo dopo due promemoria senza nessuna importazione.
+
+Importa l'estratto conto https://app.wonder.money/en/accounts/12?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=import_reminder
+
+Ricevi questa email perché importi estratti conto in WonderMoney.
+
+Annulla l'iscrizione ai promemoria di importazione https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
