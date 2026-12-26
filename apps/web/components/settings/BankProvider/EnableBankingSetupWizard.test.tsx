@@ -780,7 +780,7 @@ test("a session too old to set up a key asks to sign in again before step 1, and
   try {
     const { user } = await openWizard();
 
-    heading("Sign in again first");
+    heading("Connect to Enable Banking");
     assert.equal(screen.queryByText("Step 1 of 4"), null);
     await user.click(screen.getByRole("button", { name: "Sign in again" }));
 
@@ -892,7 +892,7 @@ test("analytics: a step behind the sign-in-again notice is not counted as shown"
   };
   await openWizard();
 
-  heading("Sign in again first");
+  heading("Connect to Enable Banking");
   assert.deepEqual(tracked(), [STARTED]);
 });
 
@@ -997,22 +997,23 @@ test.each(["create_application", "activate", "application_id"])(
   },
 );
 
-test("manual setup remains available before sensitive-session reauthentication", async () => {
+test("signing back in to resume setup only offers the Enable Banking connection", async () => {
   h.session = {
     user: { id: "user-1", twoFactorEnabled: false },
     session: {
       createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
     },
   };
-  const onChooseManual = vi.fn();
-  const { user } = await openWizard(vi.fn(), onChooseManual);
-  heading("Sign in again first");
-  await user.click(
-    screen.getByRole("button", { name: "Add an account manually instead" }),
-  );
-  assert.equal(onChooseManual.mock.calls.length, 1);
-  assert.equal(h.signOut.mock.calls.length, 0);
-  assert.equal(h.create.mock.calls.length, 0);
+  h.credential = PENDING_WITH_CERTIFICATE;
+  await openWizard(vi.fn(), vi.fn());
+
+  heading("Connect to Enable Banking");
+  const { handoff, manual, signInAgain } = enCommon.bankProvider.wizard;
+  assert.ok(screen.getByText(signInAgain.body));
+  assert.ok(screen.getByRole("button", { name: signInAgain.action }));
+  assert.equal(screen.queryByText(handoff.resume), null);
+  assert.equal(importButton(), null);
+  assert.equal(screen.queryByRole("button", { name: manual.action }), null);
 });
 
 test("step 2 lists the values in the order of Enable Banking's form, with the person's own email for data protection", async () => {

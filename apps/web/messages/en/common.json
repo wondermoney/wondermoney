@@ -2918,8 +2918,8 @@
         "chooseBank": "Choose your bank"
       },
       "signInAgain": {
-        "title": "Sign in again first",
-        "body": "For your security, setting up bank sync needs a recent sign-in. You'll come straight back here.",
+        "title": "Connect to Enable Banking",
+        "body": "For your security, sign in to WonderMoney again.",
         "action": "Sign in again"
       },
       "handoff": {

@@ -2918,8 +2918,8 @@
         "chooseBank": "Elegir tu banco"
       },
       "signInAgain": {
-        "title": "Vuelve a iniciar sesión primero",
-        "body": "Por seguridad, configurar la sincronización bancaria requiere un inicio de sesión reciente. Volverás aquí enseguida.",
+        "title": "Conectar con Enable Banking",
+        "body": "Por seguridad, vuelve a iniciar sesión en WonderMoney.",
         "action": "Volver a iniciar sesión"
       },
       "handoff": {

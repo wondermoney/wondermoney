@@ -4755,8 +4755,8 @@
       "openFailed": "Couldn't open the browser. Go to enablebanking.com in your browser instead.",
       "viewerTitle": "View-only access",
       "viewerNotice": "You have view-only access to this household, so you can't add a bank key. Ask an owner or admin to connect the bank.",
-      "staleSessionTitle": "Sign in again first",
-      "staleSessionMessage": "Setting up the key needs a recent sign-in. Sign in again now, and WonderMoney brings you back here to start.",
+      "staleSessionTitle": "Connect to Enable Banking",
+      "staleSessionMessage": "For your security, sign in to WonderMoney again.",
       "values": {
         "loading": "Loading the values to enter in Enable Banking…",
         "failed": "Couldn't load the values to enter in Enable Banking. Check your connection and try again.",
