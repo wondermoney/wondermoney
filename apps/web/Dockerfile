@@ -4,7 +4,7 @@
 #
 # Build context is the monorepo root: `docker build -f apps/web/Dockerfile .`
 
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS builder
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /repo
 # Node 25+ no longer bundles corepack, so install it (pinned) before enabling it; it then
 # provides the pnpm version in the root package.json's packageManager field.
@@ -39,7 +39,7 @@ ENV WM_VERSION=$WM_VERSION \
     NEXT_PUBLIC_TERMS_URL=__WM_RUNTIME_NEXT_PUBLIC_TERMS_URL__
 RUN pnpm --filter @wondermoney/web run build
 
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runner
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

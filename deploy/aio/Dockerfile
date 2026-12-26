@@ -13,7 +13,7 @@ ARG WM_VERSION=latest
 FROM ${WM_IMAGE_REGISTRY}/wondermoney-web:${WM_VERSION} AS web
 
 # The S3 store the compose install's `storage` profile runs; `weed` is one static binary.
-FROM chrislusf/seaweedfs:4.48 AS seaweedfs
+FROM chrislusf/seaweedfs:4.58 AS seaweedfs
 
 FROM ${WM_IMAGE_REGISTRY}/wondermoney-api:${WM_VERSION}
 
