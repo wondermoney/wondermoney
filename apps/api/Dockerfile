@@ -12,7 +12,7 @@
 #   builder       dev dependencies, source and the compile
 #   dist          the compiled API alone, for the Sentry source map upload
 #   runtime-base  the image: pruned node_modules, then the builds; `api` and `worker` set CMD
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS manifests
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS manifests
 WORKDIR /repo
 # Node 25+ no longer bundles corepack, so install it (pinned) before enabling it; it then
 # provides the pnpm version in the root package.json's packageManager field.
@@ -57,7 +57,7 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=lock
 # binary that needs no cairo/pango headers and no compiler. The toolchain was a
 # multi-minute apk install on every cache miss for nothing. If a dependency ever
 # genuinely needs to compile against cairo, add it back with a comment naming it.
-FROM --platform=$BUILDPLATFORM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS builder
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /repo
 RUN npm install -g corepack@0.36.0 && corepack enable
 COPY --from=manifests /repo ./
@@ -94,7 +94,7 @@ COPY --from=builder /repo/apps/api/dist /
 # Install the upstream source on the build platform so pruning runs natively
 # even when the production dependencies target another CPU. The Go image and
 # pruner stay in this stage. The runtime image copies only node_modules.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS pruner
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS pruner
 
 RUN go install github.com/tj/node-prune@v1.2.0
 
@@ -115,7 +115,7 @@ RUN node-prune /home/node/app/node_modules
 # - A failed download, a digest that differs or a file that is not a DB-IP country database is a
 #   loud warning, and the image is built without it: sign-ups then record no country, and the API
 #   says so when it starts. DBIP_REQUIRED=1 makes any of them fail the build instead.
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS geoip
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS geoip
 ARG DBIP_COUNTRY_LITE_MONTH=
 ARG DBIP_COUNTRY_LITE_SHA256=
 ARG DBIP_CACHE_MONTH=
@@ -157,7 +157,7 @@ RUN set -u; mkdir -p /geoip; \
     echo "DB-IP country database $month: $size bytes"
 
 # Start production image build
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime-base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runtime-base
 
 # `curl` is for the container health check, not the app — and it is a cosmetic
 # fix, not a correctness one. Coolify generates a `curl ... || wget ...` check on
