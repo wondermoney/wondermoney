@@ -25,6 +25,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | Step | Deleted | 30 days after |
  * |---|---|---|
  * | `deletedAccounts` | a dissolved household's records, the anonymised account record, the rows only that person saw | the account deletion |
+ * | `deletedLogins` | a login that outlived its account, and the request to delete it | (not 30 days) retry daily from deletion, unless the login was used again |
  * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
@@ -106,6 +107,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
   const { em, now } = input;
   const steps: [string, () => Promise<unknown>][] = [
     ['deletedAccounts', () => eraseDeletedAccounts({ em, logger: input.logger, now, storage })],
+    ['deletedLogins', () => retryLoginDeletions(em, limits.batchSize)],
     ['enableBankingKeys', () => purgeRetiredEnableBankingKeys(em, now, limits)],
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
@@ -132,6 +134,44 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     }
   }
   return result;
+}
+
+/**
+ * A login is removed immediately on account deletion. Retry failures independently of erasing
+ * the account, which may have gone by now. Each attempt claims its request in the same transaction
+ * that deletes the login, so failure restores just that request for tomorrow.
+ */
+async function retryLoginDeletions(em: EntityManager, limit: number) {
+  const requests = await em.getConnection().execute<{ login_id: string }[]>(
+    'select login_id from pending_login_deletion order by requested_at, login_id limit ?', [limit],
+  );
+  let failed = 0;
+  for (const { login_id: id } of requests) {
+    try {
+      await em.fork().transactional(async (tx) => {
+        const connection = tx.getConnection();
+        const context = tx.getTransactionContext();
+        const [request] = await connection.execute<{ requested_at: Date }[]>(
+          'delete from pending_login_deletion where login_id = ? returning requested_at', [id], 'all', context,
+        );
+        if (!request) return;
+        // A session insert references this row. Lock it first so a sign-in already underway
+        // finishes before we check for a new session or an account using this login again.
+        await connection.execute('select id from better_auth."user" where id = ? for update', [id], 'all', context);
+        await connection.execute(
+          `delete from better_auth."user" u where u.id = ?
+             and not exists (select 1 from appuser where external_user_id = u.id)
+             and not exists (select 1 from better_auth.session where "userId" = u.id and "createdAt" > ?)`,
+          [id, request.requested_at], 'run', context,
+        );
+      });
+    } catch {
+      failed += 1;
+    }
+  }
+  // Report the failure without logging the login id or a query that contains it.
+  if (failed > 0) throw new Error(`Could not remove ${failed} deleted account logins`);
+  return { processed: requests.length };
 }
 
 /**
