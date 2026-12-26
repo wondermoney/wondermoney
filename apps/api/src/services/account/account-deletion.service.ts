@@ -6,6 +6,7 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { ImportReminder } from '@entity/ImportReminder';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
@@ -127,6 +128,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     await txEm.nativeDelete(PushNotificationClaim, { appuserKey: appuser });
     // The devices it signed in from go with its sign-in record.
     await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
+    await txEm.nativeDelete(ImportReminder, { appuserKey: appuser });
     // Attachment uploads they were issued and never confirmed, in every household: nothing can
     // confirm them now, and one left in a household they had left would keep the erasure of their
     // record from going ahead. Their files go once the deletion is saved.

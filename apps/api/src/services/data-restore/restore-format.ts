@@ -99,8 +99,8 @@ const preferences = z.object({
    */
   appPreferences: userPreferencesSchema.nullable().optional(),
   currency: currency.nullable(),
-  /** `bankSyncAlerts` and `creditCardDueReminders` are absent from older exports. */
-  emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, monthlyStory: flag, weeklyInsights: flag }),
+  /** `bankSyncAlerts`, `creditCardDueReminders` and `importReminders` are absent from older exports. */
+  emailNotifications: z.object({ accountRecovery: flag, bankSyncAlerts: flag.optional(), budgetAlerts: flag, creditCardDueReminders: flag.optional(), growthEmails: flag, importReminders: flag.optional(), monthlyStory: flag, weeklyInsights: flag }),
   language: text(10),
   memberId: ref,
 });

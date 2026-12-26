@@ -42,8 +42,16 @@ function visibleTo(alias: string, viewer: string): string {
  * account, which the caller decides. The key is inlined, validated as an integer.
  */
 export function writableAccountSql(alias: string, appuserKey: number): string {
+  return writableBy(alias, integer(appuserKey, 'appuserKey'));
+}
+
+/** {@link writableAccountSql} for the person in the row aliased `personAlias`, as {@link visibleAccountToPersonSql}. */
+export function writableAccountToPersonSql(alias: string, personAlias: string): string {
+  return writableBy(alias, `${tableAlias(personAlias)}."appuser_key"`);
+}
+
+function writableBy(alias: string, member: string): string {
   const account = tableAlias(alias);
-  const member = integer(appuserKey, 'appuserKey');
   return `(${account}."is_private" = false or ${account}."account_owner_appuser_key" = ${member} or exists (select 1 from "account_share" writable_share where writable_share."account_key" = ${account}."account_key" and writable_share."appuser_key" = ${member} and writable_share."access" = 'write' and writable_share."deleted_at" is null))`;
 }
 

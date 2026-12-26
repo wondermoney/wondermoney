@@ -2,7 +2,8 @@
  * SQL: no optional email went to the person `a` after `since`, or may be about to go. Optional
  * emails leave their record in four places:
  *
- * - `sent_email`: budget alerts, weekly insights, the monthly story and every tip to get started.
+ * - `sent_email`: budget alerts, weekly insights, the monthly story, the import
+ *   reminder and every tip to get started.
  *   It also holds security emails, which are not optional and do not count;
  * - the deliveries of the bank connection alerts, of the account recovery email and of the card
  *   payment reminders, whose email goes to the card's owner.

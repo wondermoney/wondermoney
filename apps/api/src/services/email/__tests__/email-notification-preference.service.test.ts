@@ -51,6 +51,7 @@ describe('EmailNotificationPreferenceService', () => {
       budgetAlerts: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
       creditCardDueReminders: { effectiveEnabled: true, storedEnabled: true },
       growth: { effectiveEnabled: true, storedEnabled: true },
+      importReminders: { effectiveEnabled: true, storedEnabled: true },
       marketingOptOut: false,
       monthlyStory: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
       weeklyInsights: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
@@ -152,7 +153,7 @@ describe('EmailNotificationPreferenceService', () => {
     expect(sql).toContain('"budget_alerts_enabled" = excluded."budget_alerts_enabled"');
     expect(sql).not.toContain('do update set "weekly_insights_enabled"');
     expect(sql).toContain('"deleted_at" = null');
-    expect(sql).toContain('returning "account_recovery_enabled", "bank_sync_alerts_enabled", "budget_alerts_enabled", "credit_card_due_reminders_enabled", "growth_emails_enabled", "monthly_story_enabled", "weekly_insights_enabled"');
+    expect(sql).toContain('returning "account_recovery_enabled", "bank_sync_alerts_enabled", "budget_alerts_enabled", "credit_card_due_reminders_enabled", "growth_emails_enabled", "import_reminders_enabled", "monthly_story_enabled", "weekly_insights_enabled"');
     expect(execute.mock.calls[1]?.[2]).toBe('get');
     expect(result.weeklyInsights.storedEnabled).toBe(true);
     expect(result.budgetAlerts.storedEnabled).toBe(false);
