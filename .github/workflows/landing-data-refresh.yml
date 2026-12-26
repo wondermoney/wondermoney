@@ -131,6 +131,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: develop
+          # Use BOT_PR_TOKEN when configured so bot PRs automatically trigger CI; otherwise fall
+          # back to GITHUB_TOKEN (which needs a maintainer close/reopen to start CI).
+          token: ${{ secrets.BOT_PR_TOKEN || github.token }}
           # The token is kept: the job pushes the branch with it.
           persist-credentials: true
       - id: setup
@@ -183,7 +186,8 @@ jobs:
       - name: Open or update the pull request
         if: steps.changes.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.BOT_PR_TOKEN || github.token }}
+          HAS_BOT_TOKEN: ${{ secrets.BOT_PR_TOKEN != '' }}
           BRANCH: ${{ steps.set.outputs.branch }}
           TITLE: ${{ steps.set.outputs.title }}
           SET: ${{ steps.set.outputs.set }}
@@ -223,7 +227,9 @@ jobs:
             echo
             echo "The related landing tests passed in the workflow."
             echo
-            echo "This pull request was opened with the workflow token, so CI did not start. Close and reopen it to run CI before merging."
+            if [ "$HAS_BOT_TOKEN" != "true" ]; then
+              echo "This pull request was opened with the workflow token, so CI did not start. Close and reopen it to run CI before merging."
+            fi
             echo "Review the diff for plausible figures: the scripts only check the shape of the response."
           } > "$body_file"
 
