@@ -1,9 +1,9 @@
 "use client";
 
-import { format, startOfYear, subDays } from "date-fns";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
+import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   AreaLineChartBase,
@@ -11,24 +11,25 @@ import {
   pickDateAxisTicks,
   useChartFormatters,
 } from "@/components/ui/charts";
-import ChartTimeframe, {
-  type ChartTimeframeT,
-} from "@/components/ui/ChartTimeframe";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import useTickerHistoryPrice from "@/lib/api/financial-markets/useTickerHistoryPrice";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
+import type { Period } from "@/lib/api/portfolio/usePortfolioDashboard";
+import { getPortfolioFromDate } from "@/lib/portfolio/portfolio-date-range";
 import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
-const timeframes: ChartTimeframeT[] = [
-  { label: "1w", valueInDays: 7 },
-  { label: "1m", valueInDays: 30 },
-  { label: "3m", valueInDays: 90 },
-  { label: "1y", valueInDays: 365 },
-  { label: "YTD", valueInDays: null },
-  { label: "All", valueInDays: null },
-];
+/** The periods every other chart offers. */
+const PERIODS = [
+  ["1M", "timeframe-1m"],
+  ["3M", "timeframe-3m"],
+  ["6M", "timeframe-6m"],
+  ["YTD", "timeframe-ytd"],
+  ["1Y", "timeframe-1y"],
+  ["ALL", "timeframe-all"],
+] as const;
+
 interface FinancialMarketsTickerPriceProps {
   ticker: string;
   compact?: boolean;
@@ -40,18 +41,11 @@ const FinancialMarketsTickerPrice: React.FC<
   const t = useTranslations();
   const { formatChartDate } = useChartFormatters();
   const formatCurrency = useFormatCurrency();
-  const [timeframe, setTimeframe] = useState(timeframes[4]);
-  const today = new Date();
-  const from = timeframe.label === "YTD"
-    ? startOfYear(today)
-    : timeframe.valueInDays === null
-      ? undefined
-      : subDays(today, timeframe.valueInDays);
-  const timeframeFormatted = from && format(from, "yyyy-MM-dd");
+  const [period, setPeriod] = useState<Period>("YTD");
 
   const { data, isError: isHistoryError } = useTickerHistoryPrice(
     ticker,
-    timeframeFormatted,
+    getPortfolioFromDate(period),
     undefined,
     true,
     {
@@ -119,12 +113,13 @@ const FinancialMarketsTickerPrice: React.FC<
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <ChartTimeframe
-        timeframes={timeframes}
-        activeTimeframe={timeframe}
-        onTimeframeChange={setTimeframe}
-        compact={compact}
-      />
+      <div className="flex justify-end">
+        <TimeframeSelect
+          timeframes={PERIODS.map(([value, key]) => ({ label: t(key), value }))}
+          timeframe={period}
+          setTimeframe={(value) => setPeriod(value as Period)}
+        />
+      </div>
       {/* One height, not a contradictory `h-[400px] min-h-[500px]` pair where
           the min silently wins and the chart eats 500px of a data-dense page. */}
       <div

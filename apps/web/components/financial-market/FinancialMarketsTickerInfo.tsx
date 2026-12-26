@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Spinner } from "@/components/ui/Spinner";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import useCompanyInfo from "@/lib/api/financial-markets/useTickerInfo";
 import useTickerLastClose from "@/lib/api/financial-markets/useTickerLastClose";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import { unitPriceDigits } from "@/lib/utils/unitPriceDigits";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
+import { FinancialAssetLogo } from "../FinancialAssetLogo";
 import { Card } from "../ui/card";
 import {
   LiveQuoteUnavailableNote,
@@ -62,7 +63,7 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
 
   if (isError || !data) {
     return (
-      <div className="flex items-center justify-center rounded-lg border border-dashed p-6 text-center">
+      <div>
         <Text variant="smallText" className="text-muted-foreground">
           {t("market-data-unavailable")}
         </Text>
@@ -202,72 +203,51 @@ const CompanyInformation: React.FC<CompanyInformationProps> = ({
   }
 
   return (
-    <Card className="w-full">
-      <div className="flex flex-wrap justify-between gap-4 p-4">
-        <div className="bg-muted relative flex size-[40px] shrink-0 items-center justify-center self-center rounded-sm">
-          {data.companyInformation.image ? (
-            <Image
-              src={data.companyInformation.image}
-              alt={companyName}
-              sizes="40px"
-              fill
-            />
-          ) : null}
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <FinancialAssetLogo
+            symbol={symbol}
+            logoUrl={data.companyInformation.image}
+          />
+          <div className="min-w-0">
+            <h2 className="text-foreground truncate text-base font-medium">
+              {companyName}
+            </h2>
+            <p className="text-muted-foreground truncate text-sm">
+              <span className="font-mono">{symbol}</span>
+              {data.companyInformation.industry
+                ? `, ${data.companyInformation.industry}`
+                : null}
+            </p>
+          </div>
         </div>
-        <div className="flex max-w-[430px] flex-col self-end">
-          <Heading
-            variant={compact ? "h4" : "h1"}
-            className={cn(compact && "truncate")}
-          >
-            {companyName}
-          </Heading>
-          <Text variant="smallText" className="text-muted-foreground font-mono">
-            {symbol}
-          </Text>
-        </div>
-        <div className="flex flex-col self-end">
-          <Text variant="smallText">{t("price")}</Text>
-          <Text variant="largeText" className="font-bold whitespace-nowrap">
-            {price ?? <LiveQuoteUnavailableValue />}
-          </Text>
-        </div>
-        <div className="flex flex-col self-end">
-          <Text variant="smallText">{t("change-day")}</Text>
-          <Text
-            variant="largeText"
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-foreground font-mono text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl">
+          {price ?? <LiveQuoteUnavailableValue />}
+        </p>
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span
             className={cn(
-              "font-bold",
+              "font-mono text-base",
               getDeltaClassName(changePercentage ?? 0),
             )}
           >
             {change === null ? <LiveQuoteUnavailableValue /> : change}
-          </Text>
-        </div>
-        {data.companyInformation.industry && (
-          <div className="flex flex-col self-end">
-            <Text variant="smallText">{t("industry")}</Text>
-            <Text className="flex flex-wrap items-center font-bold">
-              {data.companyInformation.industry}
-            </Text>
-          </div>
-        )}
-        {action ? (
-          <div className="ml-auto flex shrink-0 items-center self-center">
-            {action}
-          </div>
-        ) : null}
+          </span>
+          <span className="text-muted-foreground text-sm">
+            {t("change-day")}
+          </span>
+        </p>
         {lastCloseNote ? (
-          <Text
-            variant="smallText"
-            className="text-muted-foreground basis-full text-xs"
-          >
-            {lastCloseNote}
-          </Text>
+          <p className="text-muted-foreground text-xs">{lastCloseNote}</p>
         ) : isQuoteUnavailable ? (
-          <LiveQuoteUnavailableNote className="basis-full" />
+          <LiveQuoteUnavailableNote />
         ) : null}
       </div>
-    </Card>
+    </div>
   );
 };
 

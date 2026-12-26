@@ -3,10 +3,10 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarketDataNotCovered } from "@/components/financial-market/MarketDataNotCovered";
+import { MarketPanel } from "@/components/financial-market/MarketPanel";
 import { Amount } from "@/components/ui/Amount";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import { isMarketDataNotCovered } from "@/lib/api/financial-markets/market-data-coverage";
 import useTickerFundamentals from "@/lib/api/financial-markets/useTickerFundamentals";
 import useTickerInfo from "@/lib/api/financial-markets/useTickerInfo";
@@ -44,13 +44,13 @@ function formatEarningsDate(
 
 function MetricRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex w-full items-baseline justify-between gap-4">
+    <div className="border-border flex w-full items-baseline justify-between gap-4 border-b py-2.5">
       <Text variant="smallText" className="text-muted-foreground">
         {label}
       </Text>
       <Text
         variant="smallText"
-        className="text-foreground whitespace-nowrap font-mono font-semibold tabular-nums"
+        className="text-foreground whitespace-nowrap font-mono"
       >
         {value}
       </Text>
@@ -92,9 +92,9 @@ const FinancialMarketsTickerFundamentals: React.FC<
     (isFundamentalsNotCovered && isLoadingStatistics)
   ) {
     return (
-      <Card className="flex min-h-[260px] w-full items-center justify-center">
-        <Spinner />
-      </Card>
+      <MarketPanel>
+<div className="flex min-h-50 items-center justify-center"><Spinner /></div>
+</MarketPanel>
     );
   }
 
@@ -106,13 +106,8 @@ const FinancialMarketsTickerFundamentals: React.FC<
     }
 
     return (
-      <Card className="w-full">
-        <CardHeader className="pb-2">
-          <Heading variant="h2" className="text-base">
-            {t("key-statistics")}
-          </Heading>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      <MarketPanel title={t("key-statistics")}>
+        <div className="flex flex-col">
           <MetricRow
             label={t("last-close")}
             value={<Amount
@@ -170,22 +165,22 @@ const FinancialMarketsTickerFundamentals: React.FC<
           />
           <Text
             variant="smallText"
-            className="text-muted-foreground text-xs text-pretty"
+            className="text-muted-foreground mt-3 text-xs text-pretty"
           >
             {t("key-statistics-basis", { count: statistics.sessions })}
           </Text>
-        </CardContent>
-      </Card>
+        </div>
+      </MarketPanel>
     );
   }
 
   if (isFundamentalsError || isInfoError || !fundamentalsData || !infoData) {
     return (
-      <Card className="flex min-h-[260px] w-full items-center justify-center border-dashed p-6 text-center">
+      <MarketPanel>
         <Text variant="smallText" className="text-muted-foreground">
           {t("market-data-unavailable")}
         </Text>
-      </Card>
+      </MarketPanel>
     );
   }
 
@@ -193,13 +188,8 @@ const FinancialMarketsTickerFundamentals: React.FC<
   const currency = infoData.companyInformation?.currency;
 
   return (
-    <Card className="w-full">
-      <CardHeader className="pb-2">
-        <Heading variant="h2" className="text-base">
-          {t("fundamentals")}
-        </Heading>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <MarketPanel title={t("fundamentals")}>
+      <div className="flex flex-col">
         <MetricRow
           label={t("market-cap")}
           value={quote.marketCap != null ? formatNumber(quote.marketCap) : "-"}
@@ -266,8 +256,8 @@ const FinancialMarketsTickerFundamentals: React.FC<
           label={t("next-earnings")}
           value={formatEarningsDate(metrics?.nextEarningsDate, locale)}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </MarketPanel>
   );
 };
 
