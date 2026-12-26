@@ -4257,6 +4257,11 @@
       "description": "Get an email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "importReminders": {
+      "title": "Import reminders",
+      "description": "Get an email in the first days of a month if an account you keep by importing statements doesn't have the month that ended.",
+      "detail": "At most one email a month. They stop after two with no import."
+    },
     "growth": {
       "title": "Tips to get started",
       "description": "Get a few emails: how to add your first account or transactions if you haven't yet, what your first bank sync or import brought in, and what's new in your accounts if you haven't used the app for a few weeks.",

@@ -10,6 +10,7 @@ const valid = {
   budgetAlerts: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
   creditCardDueReminders: { effectiveEnabled: true, storedEnabled: true },
   growth: { effectiveEnabled: false, storedEnabled: false },
+  importReminders: { effectiveEnabled: true, storedEnabled: true },
   marketingOptOut: false,
   weeklyInsights: { deliverySupported: false, effectiveEnabled: false, storedEnabled: true },
 }
@@ -41,6 +42,11 @@ describe('notification preferences contract', () => {
     const { bankSyncAlerts: _omitted, ...older } = valid
     const parsed = notificationPreferencesSchema.parse(older)
     expect(parsed.bankSyncAlerts).toBeUndefined()
+  })
+
+  it('accepts a response from before the import reminders existed', () => {
+    const { importReminders: _omitted, ...older } = valid
+    expect(notificationPreferencesSchema.parse(older)).toEqual(older)
   })
 
   it('accepts a response from before card reminders existed and validates the new state', () => {

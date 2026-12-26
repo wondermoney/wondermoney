@@ -2525,6 +2525,11 @@
       "description": "Un email unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un email por extracto."
     },
+    "importReminders": {
+      "title": "Recordatorios de importación",
+      "description": "Un correo en los primeros días del mes si una cuenta que mantienes importando extractos todavía no tiene el mes que terminó.",
+      "detail": "Como máximo un correo al mes. Se detienen tras dos sin ninguna importación."
+    },
     "tipsToGetStarted": {
       "title": "Consejos para empezar",
       "description": "Algunos correos: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, lo que ha traído tu primera sincronización bancaria o importación, y las novedades de tus cuentas si llevas unas semanas sin usar la aplicación.",

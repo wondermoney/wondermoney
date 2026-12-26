@@ -33,6 +33,8 @@ export interface EmailNotificationPreferencesResponse {
   bankSyncAlerts: EmailCategoryPreferenceState;
   /** Optional for compatibility with servers deployed before card reminders. Defaults on. */
   creditCardDueReminders?: EmailCategoryPreferenceState;
+  /** The monthly reminder to import a statement. On by default; optional for servers that predate it. */
+  importReminders?: EmailCategoryPreferenceState;
   /** Global unsubscribe: when true, every category's `effectiveEnabled` is false regardless of `storedEnabled`. */
   marketingOptOut: boolean;
 }
@@ -45,6 +47,7 @@ export interface UpdateEmailNotificationPreferencesInput {
   accountRecoveryEnabled?: boolean;
   bankSyncAlertsEnabled?: boolean;
   creditCardDueRemindersEnabled?: boolean;
+  importRemindersEnabled?: boolean;
   marketingOptOut?: boolean;
 }
 

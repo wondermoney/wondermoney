@@ -53,6 +53,11 @@ const streamConfig = {
     descriptionKey: "creditCardDueReminders.description",
     detailKey: "creditCardDueReminders.detail",
   },
+  importReminders: {
+    titleKey: "importReminders.title",
+    descriptionKey: "importReminders.description",
+    detailKey: "importReminders.detail",
+  },
   growth: {
     titleKey: "tipsToGetStarted.title",
     descriptionKey: "tipsToGetStarted.description",
@@ -67,6 +72,7 @@ const NOTIFICATION_STREAMS = [
   "accountRecovery",
   "bankSyncAlerts",
   "creditCardDueReminders",
+  "importReminders",
   "growth",
 ] as const satisfies readonly NotificationStream[];
 
@@ -83,6 +89,7 @@ function getMutationTarget(
   if (input.bankSyncAlertsEnabled !== undefined) return "bankSyncAlerts";
   if (input.creditCardDueRemindersEnabled !== undefined)
     return "creditCardDueReminders";
+  if (input.importRemindersEnabled !== undefined) return "importReminders";
   if (input.growthEmailsEnabled !== undefined) return "growth";
   if (input.marketingOptOut !== undefined) return "marketingOptOut";
   return null;
