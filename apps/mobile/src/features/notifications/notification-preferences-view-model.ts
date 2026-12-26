@@ -18,6 +18,7 @@ export type NotificationStream =
   | 'accountRecovery'
   | 'bankSyncAlerts'
   | 'creditCardDueReminders'
+  | 'importReminders'
   | 'growth'
 
 /** Fixed display order, matching the web Notifications screen. */
@@ -28,6 +29,7 @@ export const NOTIFICATION_STREAMS: readonly NotificationStream[] = [
   'accountRecovery',
   'bankSyncAlerts',
   'creditCardDueReminders',
+  'importReminders',
   'growth',
 ]
 
@@ -48,6 +50,7 @@ const STREAM_PATCH_FIELD: Record<NotificationStream, keyof NotificationPreferenc
   bankSyncAlerts: 'bankSyncAlertsEnabled',
   accountRecovery: 'accountRecoveryEnabled',
   creditCardDueReminders: 'creditCardDueRemindersEnabled',
+  importReminders: 'importRemindersEnabled',
   growth: 'growthEmailsEnabled',
 }
 
@@ -58,6 +61,7 @@ const STREAM_PREFERENCE: Record<NotificationStream, keyof Omit<NotificationPrefe
   bankSyncAlerts: 'bankSyncAlerts',
   accountRecovery: 'accountRecovery',
   creditCardDueReminders: 'creditCardDueReminders',
+  importReminders: 'importReminders',
   growth: 'growth',
 }
 
@@ -109,7 +113,7 @@ export type NotificationRowViewModel = Readonly<{
 /**
  * Prepares the ordered rows plus the master marketing-opt-out state for rendering.
  * A category the server doesn't return (an older self-hosted API without
- * `bankSyncAlerts`, `creditCardDueReminders` or `monthlyStory`) gets no row.
+ * `bankSyncAlerts`, `creditCardDueReminders`, `importReminders` or `monthlyStory`) gets no row.
  */
 export function mapNotificationPreferences(preferences: NotificationPreferencesDto): Readonly<{
   rows: readonly NotificationRowViewModel[]
