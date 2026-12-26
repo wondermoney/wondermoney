@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.39.0
+description: Start from a bank statement at any step of the bank setup, a monthly story from your first month, and more accurate totals.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.39.0)
+
+## Upgrading
+
+Nothing to do: there are no migrations and no new settings.
+
+Some figures can change after the upgrade:
+
+- **Installments and report totals** move by a few cents in some cases, because they are rounded once, with each currency's own decimals.
+- **Past month-end net worth** can change, because a loan repayment counts in the month its payment leaves the account.
+- **The weekly summary** counts expenses without a category, so its total can be higher than before.
+
+## New
+
+- **Start without connecting a bank.** The bank key setup offers "Import a statement instead" at every step.
+- **The monthly story from your first month,** with your income, spending and largest categories.
+
+## Improved
+
+- **The reminder to add your first account** arrives about an hour after you sign up, not two days. It is still a single email.
+- **Portfolio:** your holdings link to their full table, which now fits an ordinary laptop screen.
+- **Empty pages** show their examples in your own currency.
+
+## Fixes
+
+- **Weekly summary:** the total and the comparison count every expense, with or without a category, and income no longer lowers them.
+- **Monthly story:** income and spending count transactions without a category.
+- **Imports:** a file whose id column only numbers its rows no longer skips new transactions or adds a trade twice.
+- **Bank sync:** a value that can't be stored in one account no longer affects the next one.
+- **Categories:** transactions in a main category, such as Food, show it instead of "uncategorized".
+- **Sign-in:** a wrong email or password now says so.
+
+## Security and privacy
+
+- **Debt goals** made from a loan suggest a neutral name, so your household does not see the loan's name.
+- **Links in optional emails** say which email they come from, so visits can be counted. Nothing is recorded when usage analytics is off.
+
+## Mobile app
+
+These changes come with the next version for iOS and Android. After a bank connects, the app offers alerts about that connection as push notifications. Household invites open when you are signed out, and amounts show in your own currency.
+
+## Thanks to
+
+- @nip10
