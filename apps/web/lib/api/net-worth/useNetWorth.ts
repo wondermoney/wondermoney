@@ -70,6 +70,8 @@ export interface NetWorth {
    * currencies with no exchange rate among them.
    */
   unconverted?: { count: number; currencies: string[] };
+  /** The same count by side, to tell a side of which nothing is known from one at 0. */
+  unvalued?: { assets: number; loans: number; portfolios: number };
   suggestPortfolioLink?: boolean;
 }
 
@@ -128,6 +130,14 @@ export async function getNetWorth(
           data.unsupportedCurrencies.portfolios +
           (data.unsupportedCurrencies.manualAssets ?? 0),
         currencies: data.unconvertedCurrencies ?? [],
+      },
+      unvalued: {
+        assets:
+          (data.unsupportedCurrencies.accounts ?? 0) +
+          data.unsupportedCurrencies.portfolios +
+          (data.unsupportedCurrencies.manualAssets ?? 0),
+        loans: data.unsupportedCurrencies.loans,
+        portfolios: data.unsupportedCurrencies.portfolios,
       },
     },
   };
