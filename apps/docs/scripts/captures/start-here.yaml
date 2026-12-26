@@ -1,63 +1,68 @@
-# Start here — docs shell hero + auth pages + first account + dashboard.
-# Section user: the docs account (see the header of capture-screens.ts).
 section: start-here
 user: docs
 pages:
   - slug: index
     step: overview
-    url: "{docs}/en/docs/start-here"
+    url: '{docs}/en/docs/start-here'
     login: false
-    anchor:
-      text: "Start here"
     actions:
       - type: eval
-        script: "document.querySelectorAll('figure').forEach(f => { if (f.querySelector('img')) f.remove(); })"
+        script: >-
+          document.querySelectorAll('figure').forEach(f => { if (f.querySelector('img')) f.remove();
+          })
+      - type: wait-text
+        text: Start here
+        locales:
+          pt: Começar
+          es: Empezar por aquí
     note: >-
-      Docs shell hero: the docs site must be running ({docs}, by default
-      :3100). Start it with `pnpm --filter @wondermoney/docs dev -p 3100`
-      before running this section. This is the only page that targets the docs
-      site; everything else targets the product web app. The URL is the
-      start-here section page (matches the recipe §5.1 and the existing
-      capture), not the docs home at /en — the hero shot shows the section list
-      in the sidebar, per the MDX caption. The eval removes the self-referential
-      <DocsImage> (this page embeds its own screenshot), so the full-page height
+      Docs shell hero: the docs site must be running ({docs}, by default :3100). Start it with `pnpm
+      --filter @wondermoney/docs dev -p 3100` before running this section. This is the only page that
+      targets the docs site; everything else targets the product web app. The URL is the start-here
+      section page (matches the recipe §5.1 and the existing capture), not the docs home at /en — the
+      hero shot shows the section list in the sidebar, per the MDX caption. The eval removes the
+      self-referential <DocsImage> (this page embeds its own screenshot), so the full-page height
       matches the original pre-wiring capture (2880x2742).
-
   - slug: create-account
     step: signup-form
-    url: "{web}/en/auth/signup"
+    url: '{web}/en/auth/signup'
+    actions:
+      - type: wait-text
+        text: Create your WonderMoney account
+        locales:
+          pt: Cria a tua conta em WonderMoney
+          es: Crea tu cuenta en WonderMoney
     login: false
-    anchor:
-      text: "Create your WonderMoney account"
-    note: "Empty signup form."
-
   - slug: sign-in-password-recovery
     step: login
-    url: "{web}/en/auth/login"
+    url: '{web}/en/auth/login'
+    actions:
+      - type: wait-text
+        text: Welcome back to WonderMoney
+        locales:
+          pt: Bem-vindo de volta a WonderMoney
+          es: Te damos la bienvenida de nuevo a WonderMoney
     login: false
-    anchor:
-      text: "Welcome back"
-
   - slug: sign-in-password-recovery
     step: forgot-password
-    url: "{web}/en/auth/forgot"
+    url: '{web}/en/auth/forgot'
+    actions:
+      - type: wait-text
+        text: Send reset email
+        locales:
+          pt: Enviar email para repor a palavra-passe
+          es: Enviar correo de restablecimiento
     login: false
-    anchor:
-      text: "Send reset email"
-
   - slug: multi-factor-authentication
     step: otp
-    url: "{web}/en/auth/mfa"
-    user: mfa
-    login: true
-    anchor:
-      text: "Multi-factor authentication"
-    note: >-
-      Requires an account with two-factor on: set DOCS_SCREENS_USER_MFA_EMAIL
-      and DOCS_SCREENS_USER_MFA_PASSWORD for a local account you enrolled. The
-      docs account has no two-factor and is sent past this page. Do not
-      submit the code.
-
+    url: '{web}/en/auth/mfa'
+    actions:
+      - type: wait-text
+        text: Two-factor authentication
+        locales:
+          pt: Autenticação de dois fatores
+          es: Autenticación de dos factores
+    login: false
   - slug: understand-dashboard
     step: overview
-    url: "{web}/en"
+    url: '{web}/en'

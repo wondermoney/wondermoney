@@ -1,129 +1,105 @@
-# Accounts & transactions — overview, connect, manual, CSV import, categorize,
-# recurring, review inbox.
 section: accounts-transactions
 user: docs
 pages:
   - slug: index
     step: accounts-overview
-    url: "{web}/en/accounts"
-    anchor:
-      text: "Accounts overview"
-
+    url: '{web}/en/accounts'
+    actions:
+      - type: wait-text
+        text: Add account
+        locales:
+          pt: Adicionar conta
+          es: Añadir cuenta
   - slug: connect-bank-account
     step: bank-picker
-    url: "{web}/en/accounts"
-    anchor:
-      text: "Add Account"
+    url: '{web}/en/accounts'
     actions:
       - type: click-role
-        name: "Add Account"
+        exact: true
+        name: Add account
         locales:
-          pt: "Adicionar Conta"
-          es: "Añadir cuenta"
+          pt: Adicionar conta
+          es: Añadir cuenta
       - type: wait-text
-        text: "Linked"
+        text: Linked
         locales:
-          pt: "Ligada"
-          es: "Vinculada"
-      - type: click-role
-        name: "Linked"
-        locales:
-          pt: "Ligada"
-          es: "Vinculada"
-      - type: wait-text
-        text: "Sandbox Finance"
+          pt: Ligada
+          es: Vinculada
     note: >-
-      Same flow as start-here/connect-first-bank-account. Capture the open
-      picker, do not click the institution.
-
+      The linked account option explains how to set up a bank provider on an instance without
+      credentials.
   - slug: manual-offline-account
     step: add-form
-    url: "{web}/en/accounts"
-    anchor:
-      text: "Add Account"
+    url: '{web}/en/accounts'
     actions:
       - type: click-role
-        name: "Add Account"
+        exact: true
+        name: Add account
         locales:
-          pt: "Adicionar Conta"
-          es: "Añadir cuenta"
+          pt: Adicionar conta
+          es: Añadir cuenta
+      - type: click-text
+        exact: true
+        text: Unlinked
+        locales:
+          pt: Não ligada
+          es: Sin vincular
       - type: wait-text
-        text: "Linked"
+        text: Account details
         locales:
-          pt: "Ligada"
-          es: "Vinculada"
-      - type: click-role
-        name: "Unlinked"
-        locales:
-          pt: "Não ligada"
-          es: "Sin vincular"
-      - type: wait-text
-        text: "Account name"
-    note: >-
-      The dialog's manual option is labelled "Unlinked" in this build (there is
-      no "Manual" label). The wait-text target is the account name field on the
-      manual form; if the field label differs, adjust the wait text.
-
+          pt: Detalhes da conta
+          es: Detalles de la cuenta
   - slug: manage-bank-connections
     step: overview
-    url: "{web}/en/settings?tab=connections"
+    url: '{web}/en/settings?tab=connections'
   - slug: understand-transactions
     step: list
-    url: "{web}/en/accounts/transactions"
-    anchor:
-      text: "Transactions"
-
+    url: '{web}/en/accounts/transactions'
+    actions:
+      - type: wait-text
+        text: Add transaction
+        locales:
+          pt: Adicionar transação
+          es: Añadir transacción
   - slug: import-transactions-csv
     step: import-modal
-    url: "{web}/en/accounts/transactions"
-    anchor:
-      text: "Transactions"
+    url: '{web}/en/accounts'
     actions:
-      - type: wait-text
-        text: "Import Transactions"
-        locales:
-          pt: "Importar transações"
-          es: "Importar transacciones"
       - type: click-role
-        name: "Import Transactions"
+        exact: true
+        name: Import transactions
         locales:
-          pt: "Importar transações"
-          es: "Importar transacciones"
+          pt: Importar transações
+          es: Importar transacciones
       - type: wait-text
-        text: "Import transactions"
+        text: Transactions file
         locales:
-          pt: "Importar transações"
-          es: "Importar transacciones"
-    note: >-
-      The capture target is the open import modal. Fallback anchor text if the
-      heading differs: "Drag".
-
+          pt: Ficheiro de transações
+          es: Archivo de transacciones
+    note: File storage must be enabled for imports.
   - slug: categorize-transactions
     step: category-picker
-    url: "{web}/en/accounts/transactions"
-    anchor:
-      text: "Transactions"
+    url: '{web}/en/accounts/transactions'
     actions:
-      - type: wait-text
-        text: "Edit category"
       - type: click-first
-        selector: "[role=combobox]"
+        selector: 'button[aria-label="Edit category"]'
+        locales:
+          pt: 'button[aria-label="Editar Categoria"]'
+          es: 'button[aria-label="Editar categoría"]'
       - type: wait-text
-        text: "Category"
-    note: >-
-      The transactions table has one "Edit category" combobox per row, so the
-      semantic locator would be ambiguous — click the first combobox instead.
-
+        text: Housing
+        locales:
+          pt: Habitação
+          es: Vivienda
   - slug: recurring-payments
     step: detected
-    url: "{web}/en/accounts/recurring"
-    anchor:
-      text: "Needs review"
-    note: >-
-      The seeded user already has detected items in the "Needs review" state.
-      If the page is empty instead, click the "Scan again" button and wait for
-      "Needs review" to appear.
-
+    url: '{web}/en/accounts/recurring'
+    actions:
+      - type: wait-text
+        text: Bills & subscriptions
+        locales:
+          pt: Faturas e subscrições
+          es: Facturas y suscripciones
   - slug: missing-duplicate-transactions
     step: review
-    url: "{web}/en/accounts/transactions/review"
+    url: '{web}/en/accounts/transactions/review'

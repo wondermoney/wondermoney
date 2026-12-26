@@ -9,7 +9,7 @@ pages:
     login: false
     actions:
       - type: reuse
-        from: dogfood-output/docs-screens/start-here/index-overview.png
+        from: start-here/index-overview.png
     note: >-
       REUSE the existing start-here/index-overview.png (or copy it) — it is the
       same docs shell. Don't recapture.

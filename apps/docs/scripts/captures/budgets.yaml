@@ -1,69 +1,116 @@
-# Budgets — overview, first-run wizard, month detail, overflow menu.
-# envelope-method (conceptual, no app surface) is intentionally not captured.
 section: budgets
 user: docs
 pages:
   - slug: index
     step: overview
-    url: "{web}/en/budgets"
+    url: '{web}/en/budgets'
   - slug: create-first-budget
     step: household
-    url: "{web}/en/budgets/wizard/household"
+    url: '{web}/en/budgets/wizard/household'
   - slug: create-first-budget
     step: income
-    url: "{web}/en/budgets/wizard/household"
+    url: '{web}/en/budgets/wizard/household'
     actions:
       - type: click-role
-        name: "Continue"
+        exact: true
+        name: Continue
         locales:
-          pt: "Continuar"
-          es: "Continuar"
+          pt: Continuar
+          es: Continuar
       - type: wait-text
-        text: "Income"
+        text: 'From your household, how many dependents do you have?'
         locales:
-          pt: "Rendimento anual"
-          es: "Ingresos anuales"
-    note: >-
-      The income step is reached by stepping through the household step (the
-      wizard is stateful), so this page opens the household step and clicks
-      Continue. If the wizard pre-navigates via URL instead, change the url to
-      {web}/en/budgets/wizard/income and drop the actions.
-      The wait-text anchor "Income" only exists in the EN heading text
-      ("household income"/"annual income") — pt uses "rendimento" and es uses
-      "ingresos" throughout, with no "Income" substring anywhere on the page,
-      so the locale overrides target a distinctive substring of
-      total-annual-income instead ("Rendimento anual total" / "Ingresos
-      anuales totales").
-
+          pt: 'Das pessoas que vivem na tua casa, quantas são dependentes?'
+          es: 'En tu hogar, ¿cuántas personas dependen de ti?'
+      - type: click-role
+        exact: true
+        name: Continue
+        locales:
+          pt: Continuar
+          es: Continuar
+      - type: wait-text
+        text: What is your total household income?
+        locales:
+          pt: Qual é o teu rendimento total da família?
+          es: ¿Cuáles son los ingresos totales de tu hogar?
   - slug: household-size-dependents
     step: dependents
-    url: "{web}/en/budgets/wizard/dependents"
+    url: '{web}/en/budgets/wizard/household'
+    actions:
+      - type: click-role
+        exact: true
+        name: Continue
+        locales:
+          pt: Continuar
+          es: Continuar
+      - type: wait-text
+        text: 'From your household, how many dependents do you have?'
+        locales:
+          pt: 'Das pessoas que vivem na tua casa, quantas são dependentes?'
+          es: 'En tu hogar, ¿cuántas personas dependen de ti?'
   - slug: choose-budget-categories
     step: categories
-    url: "{web}/en/budgets/wizard/categories"
+    url: '{web}/en/budgets/wizard/household'
+    actions:
+      - type: click-role
+        exact: true
+        name: Continue
+        locales:
+          pt: Continuar
+          es: Continuar
+      - type: wait-text
+        text: 'From your household, how many dependents do you have?'
+        locales:
+          pt: 'Das pessoas que vivem na tua casa, quantas são dependentes?'
+          es: 'En tu hogar, ¿cuántas personas dependen de ti?'
+      - type: click-role
+        exact: true
+        name: Continue
+        locales:
+          pt: Continuar
+          es: Continuar
+      - type: wait-text
+        text: What is your total household income?
+        locales:
+          pt: Qual é o teu rendimento total da família?
+          es: ¿Cuáles son los ingresos totales de tu hogar?
+      - type: click-role
+        exact: true
+        name: Continue
+        locales:
+          pt: Continuar
+          es: Continuar
+      - type: wait-text
+        text: How much are you spending?
+        locales:
+          pt: Quanto estás a gastar?
+          es: ¿Cuánto estás gastando?
+    note: >-
+      The wizard keeps state in memory. Continuing from Income creates a budget in the local sample
+      household.
   - slug: track-monthly-spending
     step: month-detail
-    url: "{web}/en/budgets"
+    url: '{web}/en/budgets'
     actions:
-      - type: click-text
-        text: "View"
+      - type: click-first
+        selector: 'a[href*="/budgets/"]:not([href*="/wizard"])'
       - type: wait-text
-        text: "Remaining"
-    note: >-
-      Click the first budget row / its "View" action to open the month detail.
-      If the row label is not "View", click the first budget link instead
-      (click-first `a[href*="/budgets/"]`). If a "Welcome" modal appears, dismiss
-      it with click-role "Got it" / "Close" first.
-
+        text: Categories
+        locales:
+          pt: Categorias
+          es: Categorías
   - slug: adjust-delete-budget
     step: overflow-menu
-    url: "{web}/en/budgets"
+    url: '{web}/en/budgets'
     actions:
-      - type: click-text
-        text: "More"
+      - type: click-role
+        exact: true
+        name: Open menu
+        locales:
+          pt: Abrir menu
+          es: Abrir menú
       - type: wait-text
-        text: "Edit"
-    note: >-
-      The budget row overflow menu is labelled "More" (same pattern as the
-      recurring table). If the label differs, fall back to click-role "More
-      options" or click-ref on the row's kebab button.
+        text: Edit
+        locales:
+          pt: Editar
+          es: Editar
