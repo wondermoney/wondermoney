@@ -17,33 +17,27 @@ export interface PreviewAccount {
   /** Two-letter chip used where a bank logo would need a network round-trip. */
   initials: string;
   institution: string;
-  name: string;
   /** The name's key under `onboarding.samples.accounts`. */
   nameKey: "checking" | "credit-card" | "savings";
 }
 
 export const PREVIEW_ACCOUNTS: readonly PreviewAccount[] = [
-  { balance: 3280.5, initials: "BP", institution: "Banco BPI", name: "Main checking", nameKey: "checking" },
-  { balance: 8150, initials: "RE", institution: "Revolut", name: "Savings", nameKey: "savings" },
-  { balance: -1000.5, initials: "AB", institution: "ActivoBank", name: "Credit card", nameKey: "credit-card" },
+  { balance: 3280.5, initials: "BP", institution: "Banco BPI", nameKey: "checking" },
+  { balance: 8150, initials: "RE", institution: "Revolut", nameKey: "savings" },
+  { balance: -1000.5, initials: "AB", institution: "ActivoBank", nameKey: "credit-card" },
 ];
 
-/** €10,430.00 — derived, never written down twice. */
+/** 10,430 — derived, never written down twice. */
 export const PREVIEW_TOTAL_BALANCE = PREVIEW_ACCOUNTS.reduce(
   (total, account) => total + account.balance,
   0,
 );
 
-/**
- * Formats a preview amount the way the real ledger does — sign outside the
- * symbol, always two decimals. Deliberately fixed to `en-IE` rather than the
- * viewer's locale: these are illustrative euro figures, not the viewer's money,
- * and a locale-switched preview reads as though it were their data.
- */
-export function formatPreviewAmount(value: number): string {
-  const formatted = Math.abs(value).toLocaleString("en-IE", {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  });
-  return value < 0 ? `-€${formatted}` : `€${formatted}`;
-}
+/** The same person's month: its totals, and what the largest categories took of its spending. */
+export const PREVIEW_MONTH = { income: 3200, spent: 2100, saved: 1100 } as const;
+
+export const PREVIEW_SPENDING = [
+  { category: "HOUSING", amount: 850 },
+  { category: "FOOD", amount: 420 },
+  { category: "TRANSPORTATION", amount: 180 },
+] as const;

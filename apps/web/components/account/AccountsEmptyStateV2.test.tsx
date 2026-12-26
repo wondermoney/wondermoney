@@ -6,8 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
+import categories from "../../messages/en/categories.json";
 import common from "../../messages/en/common.json";
 import home from "../../messages/en/home.json";
+import onboarding from "../../messages/en/onboarding.json";
 import AccountsEmptyStateV2 from "./AccountsEmptyStateV2";
 
 const h = vi.hoisted(() => ({
@@ -23,6 +25,9 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, ...props }: React.ComponentProps<"a">) => (
     <a {...props}>{children}</a>
   ),
+}));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { accounts: [], currencyCode: "EUR" } }),
 }));
 vi.mock("@/lib/auth/user-context", () => ({
   useUser: () => ({ id: "user-1" }),
@@ -58,7 +63,10 @@ afterEach(() => {
 
 function renderEmpty() {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ ...common, ...home }}>
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...common, ...home, ...categories, ...onboarding }}
+    >
       <AccountsEmptyStateV2 />
     </NextIntlClientProvider>,
   );

@@ -76,7 +76,7 @@ function TourBar({ share }: { share: number }) {
 }
 
 /** A category's name, by the key the API stores it under. */
-function useCategoryName() {
+export function useCategoryName() {
   const t = useTranslations();
   return (name: string) => t(getCategoryTranslationKey(name));
 }
@@ -194,19 +194,33 @@ const SAMPLE_TRANSACTIONS = [
   },
 ] as const;
 
-/** The first `limit` example transactions, newest first. */
-export function TourTransactions({ limit }: { limit?: number }) {
+/** The example transactions, newest first, named and dated for the reader. */
+export function useSampleTransactions() {
   const t = useTranslations("onboarding.samples.merchants");
   const locale = useLocale();
-  const formatSample = useSampleMoney();
   const categoryName = useCategoryName();
   const today = new Date();
 
+  return SAMPLE_TRANSACTIONS.map((tx) => ({
+    key: tx.merchant,
+    merchant: t(tx.merchant),
+    category: categoryName(tx.category),
+    date: formatShortDateForLocale(subDays(today, tx.daysAgo), locale),
+    amount: tx.amount,
+    color: tx.color,
+  }));
+}
+
+/** The first `limit` example transactions, newest first. */
+export function TourTransactions({ limit }: { limit?: number }) {
+  const formatSample = useSampleMoney();
+  const transactions = useSampleTransactions();
+
   return (
     <div className="divide-border divide-y">
-      {SAMPLE_TRANSACTIONS.slice(0, limit).map((tx) => (
+      {transactions.slice(0, limit).map((tx) => (
         <div
-          key={tx.merchant}
+          key={tx.key}
           className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0"
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -217,15 +231,12 @@ export function TourTransactions({ limit }: { limit?: number }) {
                 tx.color,
               )}
             >
-              <span className="text-xs font-bold">{t(tx.merchant)[0]}</span>
+              <span className="text-xs font-bold">{tx.merchant[0]}</span>
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium">{t(tx.merchant)}</p>
+              <p className="text-sm font-medium">{tx.merchant}</p>
               <p className="text-muted-foreground text-xs">
-                <span>
-                  {formatShortDateForLocale(subDays(today, tx.daysAgo), locale)}
-                </span>{" "}
-                &middot; <span>{categoryName(tx.category)}</span>
+                <span>{tx.date}</span> &middot; <span>{tx.category}</span>
               </p>
             </div>
           </div>

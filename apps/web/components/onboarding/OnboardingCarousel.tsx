@@ -92,27 +92,32 @@ export function OnboardingCarousel({
         </CarouselContent>
       </Carousel>
 
-      <div className="mt-4 flex justify-center gap-2">
+      {/* The buttons' own height is the space above and below the dots. */}
+      <div className="mb-1 flex justify-center">
         {Array.from({ length: count }).map((_, index) => (
           <button
             key={index}
             type="button"
             aria-label={t("slide", { number: index + 1, count })}
             aria-current={index === current}
-            className={cn(
-              "h-2 w-2 rounded-full transition-colors",
-              index === current ? "bg-primary" : "bg-muted",
-            )}
+            className="focus-visible:ring-ring flex size-11 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-hidden focus-visible:ring-inset"
             onClick={() => api?.scrollTo(index)}
-          />
+          >
+            {/* Told apart by width too, not only by colour. */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-2 rounded-full",
+                index === current ? "bg-primary w-4" : "bg-input w-2",
+              )}
+            />
+          </button>
         ))}
       </div>
 
-      <div className="mt-4">
-        <Button onClick={handleNext} className="w-full">
-          {isLastSlide ? completeLabel : nextLabel}
-        </Button>
-      </div>
+      <Button onClick={handleNext} className="w-full">
+        {isLastSlide ? completeLabel : nextLabel}
+      </Button>
     </div>
   );
 }
