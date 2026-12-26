@@ -265,6 +265,18 @@ describe('periodReturnsOf', () => {
     expect(returns.missingSnapshotDates).toEqual(days('2025-01-02', '2025-03-31').filter((day) => day !== '2025-02-15'));
   });
 
+  it.each([
+    { name: 'has a snapshot when the period starts', next: [point('2026-03-02', 550), point('2026-03-03', 550)] },
+    { name: 'gets its first one days later', next: [point('2026-03-03', 550)] },
+  ])('counts a purchase from before the start, on a day with no snapshot, once the portfolio $name', ({ next }) => {
+    // Empty at its last snapshot, then 500 put in; the other opens the period later.
+    const returns = periodReturnsOf([
+      { flows: [], snapshots: [point('2026-02-28', 1000), point('2026-03-01', 1000), point('2026-03-02', 1000), point('2026-03-03', 1000)] },
+      { flows: [buy('2026-02-25', 500)], snapshots: [point('2026-02-20', 0), ...next] },
+    ]);
+    expect(returns.timeWeighted).toBeCloseTo(5, 10);
+  });
+
   it('is unknown with no portfolio', () => {
     expect(periodReturnsOf([])).toEqual({ missingSnapshotDates: [], moneyWeighted: null, moneyWeightedAnnualized: false, timeWeighted: null });
   });

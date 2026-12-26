@@ -22,6 +22,7 @@ import {
   calculateTimeWeightedReturn,
   combinePeriodMeasures,
   combineReturnSeries,
+  combineReturnSeriesFrom,
   findSnapshotPointOnOrBefore,
   loadCashFlowsInViewerCurrency,
   loadPortfolioSnapshotValues,
@@ -329,12 +330,7 @@ function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | Sn
     const last = snapshots.at(-1);
     return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
   });
-  const fromFirstDay = () => combineReturnSeries(portfolios.map((portfolio, index) => {
-    const known = opened[index]?.snapshots ?? [];
-    const latest = known.findLast((point) => point.day <= firstDay);
-    const isUnvalued = latest !== undefined && latest.day < firstDay && latest.value !== 0;
-    return { flows: portfolio.flows, snapshots: [...(isUnvalued ? [{ day: firstDay, value: null }] : []), ...known.filter((point) => point.day >= firstDay)] };
-  }), firstDay);
+  const fromFirstDay = () => combineReturnSeriesFrom(opened.map(({ snapshots }, index) => ({ flows: portfolios[index]?.flows ?? [], snapshots })), firstDay);
   if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return fromFirstDay();
   const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), '');
   const combined = combineReturnSeries(opened, startDay);

@@ -165,7 +165,7 @@ export async function findSnapshotPointOnOrBefore(portfolioKey: number, date: Da
   const stored = storedSnapshotValue(snapshot, snapshot.portfolioKey.portfolioOwnerAppuserKey.currencyKey.code);
   const day = new Date(`${stored.date}T00:00:00.000Z`);
   const rates = await loadRateTable(DI.em, historyRatePairs([stored], viewerCurrency), { from: day, to: startOfNextUtcDay(day) }, FEED_RATES_ONLY);
-  const [known] = await portfolioSnapshotService.withoutRecordedZeros([{ ...stored, portfolioKey }]);
+  const [known] = await portfolioSnapshotService.withoutRecordedZeros([{ ...stored, isPartlyPriced: snapshot.isPartlyPriced, portfolioKey }]);
   return { day: stored.date, value: known ? snapshotInViewerCurrency(known, viewerCurrency, rates) : null };
 }
 
@@ -447,6 +447,16 @@ function dailyValue(series: ReturnSeries, startDay: string): (day: string) => nu
   };
 }
 
+/** `points` with one of no value on each day of a purchase that has no snapshot and comes after a value of 0. */
+function withUnvaluedPurchases(points: SnapshotPoint[], flows: PeriodCashFlow[]): SnapshotPoint[] {
+  const buyDays = flows.filter((flow) => flow.kind === 'BUY').map((flow) => utcDay(flow.date)).toSorted();
+  return points.flatMap((point, index) => {
+    const next = points[index + 1];
+    const bought = point.value === 0 ? buyDays.find((day) => day > point.day && (!next || day < next.day)) : undefined;
+    return bought === undefined ? [point] : [point, { day: bought, value: null }];
+  });
+}
+
 /**
  * Several portfolios as one, for a household return measured the same way as a single
  * portfolio's. A day is the sum of every portfolio's value (see `dailyValue`), and is left out
@@ -455,29 +465,45 @@ function dailyValue(series: ReturnSeries, startDay: string): (day: string) => nu
  * `startDay` opens the span. A portfolio whose first snapshot is older (its latest before the
  * period) is carried up to it, and its trades since that snapshot count on the next day; one whose
  * first snapshot is later was worth nothing before, so its trades from `startDay` on are flows.
+ *
+ * What was bought while a portfolio held nothing has no value until its next snapshot, rather than a
+ * value of 0: its price is not known yet.
  */
 export function combineReturnSeries(series: ReturnSeries[], startDay: string): ReturnSeries {
   const lastDay = series.reduce((last, entry) => {
     const day = entry.snapshots.at(-1)?.day;
     return day && day > last ? day : last;
   }, startDay);
-  const values = series.map((entry) => dailyValue(entry, startDay));
-
-  const snapshots: SnapshotPoint[] = [];
-  for (let day = startDay; day <= lastDay; day = addDays(day, 1)) {
-    const dayValues = values.map((valueOn) => valueOn(day));
-    if (dayValues.every((value) => value !== undefined)) snapshots.push({ day, value: sumMoney(dayValues) });
-  }
-
   const firstStep = new Date(`${addDays(startDay, 1)}T00:00:00.000Z`);
-  const flows = series.flatMap((entry) => {
+  const flowsOf = series.map((entry) => {
     const firstDay = entry.snapshots[0]?.day ?? startDay;
     const countsAfter = firstDay < startDay ? firstDay : startDay;
     return entry.flows
       .filter((flow) => utcDay(flow.date) > countsAfter)
       .map((flow) => (utcDay(flow.date) <= startDay ? { ...flow, date: firstStep } : flow));
   });
-  return { flows, snapshots };
+  const values = series.map((entry, index) => dailyValue({ flows: entry.flows, snapshots: withUnvaluedPurchases(entry.snapshots, flowsOf[index] ?? []) }, startDay));
+
+  const snapshots: SnapshotPoint[] = [];
+  for (let day = startDay; day <= lastDay; day = addDays(day, 1)) {
+    const dayValues = values.map((valueOn) => valueOn(day));
+    if (dayValues.every((value) => value !== undefined)) snapshots.push({ day, value: sumMoney(dayValues) });
+  }
+  return { flows: flowsOf.flat(), snapshots };
+}
+
+/**
+ * {@link combineReturnSeries} from the close of `firstDay`, whatever each portfolio was worth before. One
+ * with no value on that day counts as 0 when it held nothing, else as unknown until its next snapshot.
+ */
+export function combineReturnSeriesFrom(series: ReturnSeries[], firstDay: string): ReturnSeries {
+  return combineReturnSeries(series.map(({ flows, snapshots }) => {
+    const later = snapshots.filter((point) => point.day >= firstDay);
+    if (later[0]?.day === firstDay) return { flows, snapshots: later };
+    const before = snapshots.findLast((point) => point.day < firstDay) ?? { day: '', value: 0 };
+    const isEmpty = before.value === 0 && !flows.some((flow) => flow.kind === 'BUY' && utcDay(flow.date) > before.day && utcDay(flow.date) <= firstDay);
+    return { flows, snapshots: [{ day: firstDay, value: isEmpty ? 0 : null }, ...later] };
+  }), firstDay);
 }
 
 function hasOpeningValuation({ snapshots }: ReturnSeries): boolean {
@@ -519,8 +545,7 @@ export function periodReturnsOf(series: ReturnSeries[]): PeriodReturns {
  * One portfolio's {@link ReturnSeries} over a period, bounded as {@link measurePortfolioPeriod}
  * bounds it: from the start snapshot (or 0 on the day before `fromDate` when nothing was held, or
  * no value when something was but no snapshot says what), through `snapshots` after it, to the end
- * (the live value today, the end snapshot, or nothing). What was bought while nothing was held and has
- * no snapshot yet (its first price came later) has no value from that day, rather than a value of 0.
+ * (the live value today, the end snapshot, or nothing).
  */
 export function periodReturnSeries({ end, flows, fromDate, now = new Date(), snapshots, startSnapshot }: MeasurePortfolioPeriodInput & { now?: Date; snapshots: SnapshotPoint[] }): ReturnSeries {
   const heldBefore = (date: Date) => flows.some((flow) => isTrade(flow) && flow.date.getTime() < date.getTime());
@@ -537,17 +562,7 @@ export function periodReturnSeries({ end, flows, fromDate, now = new Date(), sna
   const counted = end.kind === 'live' ? flows.map((flow) => (utcDay(flow.date) > last.day ? { ...flow, date: lastDay } : flow)) : flows;
 
   const between = snapshots.filter((snapshot) => snapshot.day > start.day && snapshot.day < last.day);
-  return { flows: counted, snapshots: withUnvaluedPurchases([start, ...between, last], counted) };
-}
-
-/** `points` with one of no value on each day of a purchase that has no snapshot and comes after a value of 0. */
-function withUnvaluedPurchases(points: SnapshotPoint[], flows: PeriodCashFlow[]): SnapshotPoint[] {
-  const buyDays = flows.filter((flow) => flow.kind === 'BUY').map((flow) => utcDay(flow.date)).toSorted();
-  return points.flatMap((point, index) => {
-    const next = points[index + 1];
-    const bought = point.value === 0 && next ? buyDays.find((day) => day > point.day && day < next.day) : undefined;
-    return bought === undefined ? [point] : [point, { day: bought, value: null }];
-  });
+  return { flows: counted, snapshots: [start, ...between, last] };
 }
 
 /**
@@ -564,6 +579,7 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
     .leftJoin('currency as owner_c', 'owner.currency_key', 'owner_c.currency_key')
     .leftJoin('currency as snapshot_c', 'ps.currency_key', 'snapshot_c.currency_key')
     .select([
+      'ps.is_partly_priced',
       'ps.portfolio_key',
       'ps.snapshot_date',
       sql<null | string>`COALESCE(ps.appuser_currency_total_value, ps.total_value)`.as('value'),
@@ -578,11 +594,12 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
     .where('p.deleted_at', 'is', null)
     .$if(tenantKey != null, (query) => query.where('p.tenant_key', '=', tenantKey))
     .orderBy('ps.snapshot_date', 'asc')
-    .execute() as { currency_code: null | string; portfolio_key: number; snapshot_date: Date | string; value: null | number | string }[];
+    .execute() as { currency_code: null | string; is_partly_priced: boolean | null; portfolio_key: number; snapshot_date: Date | string; value: null | number | string }[];
 
   return portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
     currencyCode: row.value == null ? null : row.currency_code,
     date: format(toDate(row.snapshot_date), 'yyyy-MM-dd'),
+    isPartlyPriced: row.is_partly_priced,
     portfolioKey: row.portfolio_key,
     value: row.value == null ? 0 : Number(row.value),
   })));

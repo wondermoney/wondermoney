@@ -617,6 +617,60 @@ describe('rebuilt portfolio history', () => {
     });
   });
 
+  describe('a portfolio with an unpriced purchase beside another', () => {
+    let steady: Portfolio;
+    const daysFrom = (from: string, to: string) => Array.from({ length: (at(to).getTime() - at(from).getTime()) / 86_400_000 + 1 }, (_, index) => new Date(at(from).getTime() + index * 86_400_000).toISOString().slice(0, 10));
+    const store = (portfolio: Portfolio, days: string[], value: null | number) => db.em().getConnection().execute(`insert into portfolio_snapshot (portfolio_key, snapshot_date, currency_key, appuser_currency_key, total_value, appuser_currency_total_value, created_at, updated_at) values ${days.map(() => '(?, ?, ?, ?, ?, ?, now(), now())').join(', ')}`, days.flatMap((day) => [portfolio.portfolioKey, day, eur.currencyKey, eur.currencyKey, value, value]));
+
+    /** 800 held in the steady portfolio all along; no price ever moves. */
+    beforeEach(async () => {
+      steady = setup.em.create(Portfolio, { currencyKey: eur, name: 'Steady', portfolioOwnerAppuserKey: setup.appuser, tenantKey: setup.portfolio.tenantKey }, { partial: true });
+      await setup.em.flush();
+      await addAssetPrice(setup.em, setup.asset, '2026-08-01', 100);
+      await portfolioTransactionService.createPortfolioTransaction(setup.appuser, {
+        assetSymbol: setup.asset.symbol, financialAsset: setup.asset, financialTransactionTypeId: T.BUY, portfolioId: steady.portfolioKey,
+        quantity: 10, settlementCurrencyId: setup.usd.currencyKey, skipMaintenance: true, transactionDate: at('2026-08-01'), unitPrice: 100,
+      }, setup.em);
+      await store(steady, daysFrom('2026-08-01', TODAY), 800);
+    });
+
+    const buyUnpriced = async (day: string) => {
+      const asset = await newAsset('UNL');
+      await trade(T.BUY, day, 5, 100, asset);
+      return asset;
+    };
+    const chartReturns = async () => new Set((await portfolioDashboardService.getPerformanceData(setup.appuser, null, 'ALL', household.tenant.tenantKey)).normalizedDataPoints?.map((point) => point.value));
+    const risk = async () => {
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, undefined, household.tenant.tenantKey);
+      return [metrics.maxDrawdown, metrics.volatility];
+    };
+
+    it.each([{ name: 'empty until then', wasEmpty: true }, { name: 'with no history before', wasEmpty: false }])('takes no loss from it while there is no price, $name', async ({ wasEmpty }) => {
+      if (wasEmpty) await store(setup.portfolio, daysFrom('2026-08-10', '2026-11-30'), 0);
+      await buyUnpriced('2026-12-01');
+      await store(setup.portfolio, daysFrom('2026-12-01', TODAY), null);
+      expect(await chartReturns()).toEqual(new Set([0]));
+      expect(await risk()).toEqual([0, 0]);
+    });
+
+    it.each([{ name: 'empty until then', wasEmpty: true }, { name: 'with no history before', wasEmpty: false }])('takes no loss or gain when the price comes, $name', async ({ wasEmpty }) => {
+      if (wasEmpty) await store(setup.portfolio, daysFrom('2026-08-10', '2026-11-30'), 0);
+      const asset = await buyUnpriced('2026-12-01');
+      await store(setup.portfolio, daysFrom('2026-12-01', '2026-12-09'), null);
+      await addAssetPrice(setup.em, asset, '2026-12-10', 100);
+      await store(setup.portfolio, daysFrom('2026-12-10', TODAY), 400);
+      expect(await chartReturns()).toEqual(new Set([0]));
+      expect(await risk()).toEqual([0, 0]);
+    });
+
+    it('still counts a fall of the prices', async () => {
+      await buyUnpriced('2026-12-01');
+      await store(setup.portfolio, daysFrom('2026-12-01', TODAY), null);
+      await db.em().getConnection().execute('update portfolio_snapshot set total_value = 600, appuser_currency_total_value = 600 where portfolio_key = ? and snapshot_date >= ?', [steady.portfolioKey, '2026-11-01']);
+      expect((await risk())[0]).toBeCloseTo(25, 6);
+    });
+  });
+
   describe('the mark of a day on which only some holdings had a value', () => {
     const marks = async (...days: string[]) => {
       const found = await rows();

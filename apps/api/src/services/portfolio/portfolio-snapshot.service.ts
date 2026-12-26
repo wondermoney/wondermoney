@@ -291,28 +291,30 @@ class PortfolioSnapshotService {
   /**
    * `snapshots` without the zeros that versions before 1.38 stored for holdings that never had a price,
    * whose worth is unknown: a rebuilt history has no row on those days either. Such a zero comes before
-   * any day with a worth, and the trades and prices don't bear it out ({@link daysWithoutKnownZero}).
+   * any day with a worth, and the trades and prices don't bear it out ({@link daysWithoutKnownZero}). One
+   * whose row says whether it is partly priced is newer, and known.
    */
-  async withoutRecordedZeros<T extends PortfolioSnapshotValue & { portfolioKey: number }>(snapshots: T[], em: EntityManager = DI.em): Promise<T[]> {
-    const zeros = Map.groupBy(snapshots.filter((snapshot) => snapshot.value === 0 && snapshot.currencyCode !== null), (snapshot) => snapshot.portfolioKey);
+  async withoutRecordedZeros<T extends PortfolioSnapshotValue & { isPartlyPriced?: boolean | null; portfolioKey: number }>(snapshots: T[], em: EntityManager = DI.em): Promise<T[]> {
+    const zeros = Map.groupBy(snapshots.filter((snapshot) => snapshot.value === 0 && snapshot.currencyCode !== null && snapshot.isPartlyPriced == null), (snapshot) => snapshot.portfolioKey);
     if (zeros.size === 0) return snapshots;
-    const portfolios = await em.find(Portfolio, { portfolioKey: { $in: [...zeros.keys()] } }, { populate: ['portfolioOwnerAppuserKey.currencyKey'] });
     const worths = await sqlQuery(em)
       .selectFrom('portfolio_snapshot')
       .select(['portfolio_key', sql<string>`to_char(min(snapshot_date), 'YYYY-MM-DD')`.as('first_day')])
-      .where(anyOf('portfolio_key', portfolios.map((portfolio) => portfolio.portfolioKey)))
+      .where(anyOf('portfolio_key', [...zeros.keys()]))
       .where('deleted_at', 'is', null)
       .where(sql<boolean>`coalesce(appuser_currency_total_value, total_value) <> 0`)
       .groupBy('portfolio_key')
       .execute() as { first_day: string; portfolio_key: number }[];
     const firstWorth = new Map(worths.map((row) => [row.portfolio_key, row.first_day]));
-    const suspects = portfolios.flatMap((portfolio) => {
-      const firstDay = firstWorth.get(portfolio.portfolioKey);
-      const days = (zeros.get(portfolio.portfolioKey) ?? []).map(({ date }) => date).filter((date) => firstDay === undefined || date < firstDay);
-      return days.length > 0 ? [[portfolio, days] as const] : [];
-    });
-    const unknown = await this.daysWithoutKnownZero(new Map(suspects), em);
-    return snapshots.filter((snapshot) => !(snapshot.value === 0 && unknown.get(snapshot.portfolioKey)?.has(snapshot.date)));
+    const suspects = new Map([...zeros].flatMap(([portfolioKey, rows]) => {
+      const firstDay = firstWorth.get(portfolioKey);
+      const days = rows.map(({ date }) => date).filter((date) => firstDay === undefined || date < firstDay);
+      return days.length > 0 ? [[portfolioKey, days] as const] : [];
+    }));
+    if (suspects.size === 0) return snapshots;
+    const portfolios = await em.find(Portfolio, { portfolioKey: { $in: [...suspects.keys()] } }, { populate: ['portfolioOwnerAppuserKey.currencyKey'] });
+    const unknown = await this.daysWithoutKnownZero(new Map(portfolios.map((portfolio) => [portfolio, suspects.get(portfolio.portfolioKey) ?? []])), em);
+    return snapshots.filter((snapshot) => !(snapshot.value === 0 && snapshot.isPartlyPriced == null && unknown.get(snapshot.portfolioKey)?.has(snapshot.date)));
   }
 
   /**
