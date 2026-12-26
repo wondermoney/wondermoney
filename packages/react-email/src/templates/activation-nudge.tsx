@@ -1,3 +1,4 @@
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
 import type { TransactionalEmailLanguage } from "../types";
@@ -125,9 +126,9 @@ export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
   const t = COPY[props.language];
   const brand = resolveBrandName(props.brandName);
   const steps = [
-    { ...t.connect, href: props.connectUrl },
-    ...(props.importUrl ? [{ ...t.import, href: props.importUrl }] : []),
-    { ...t.manual, href: props.manualUrl },
+    { ...t.connect, href: campaignUrl(props.connectUrl, "activation_first_account") },
+    ...(props.importUrl ? [{ ...t.import, href: campaignUrl(props.importUrl, "activation_first_account") }] : []),
+    { ...t.manual, href: campaignUrl(props.manualUrl, "activation_first_account") },
   ];
   const body = [t.intro(brand), t.free(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
 
@@ -140,7 +141,7 @@ export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
       body={body}
       steps={steps}
       ctaLabel={t.cta}
-      ctaUrl={props.ctaUrl}
+      ctaUrl={campaignUrl(props.ctaUrl, "activation_first_account")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     />

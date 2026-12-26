@@ -76,9 +76,6 @@ export class FinancialEmailRenderingService {
       privacyUrl: privacyPolicyUrl(link),
       settingsUrl: `${frontendUrl}/${link}/settings?tab=notifications`,
       unsubscribeUrl: unsubscribe.url,
-      utmCampaign: 'budget_alert',
-      utmMedium: 'email',
-      utmSource: 'financial_notification',
     });
     return renderedInput(input.recipient, rendered, unsubscribe);
   }
@@ -150,9 +147,6 @@ export class FinancialEmailRenderingService {
       settingsUrl: `${frontendUrl}/${link}/settings?tab=notifications`,
       ...(input.facts.topCategory ? { formattedTopCategoryAmount: formatMoney(input.facts.topCategory.amount, input.currencyCode, locale), topCategoryDisplay: input.facts.topCategory.displayName } : {}),
       unsubscribeUrl: unsubscribe.url,
-      utmCampaign: 'weekly_insights',
-      utmMedium: 'email',
-      utmSource: 'financial_notification',
       week: { end: input.subjectWeek.end, start: input.subjectWeek.start, timeZone: FINANCIAL_EMAIL_TIME_ZONE },
     });
     return renderedInput(input.recipient, rendered, unsubscribe);

@@ -64,6 +64,9 @@ export function AnalyticsInit() {
         autocapture: false,
         disable_session_recording: true,
         disable_surveys: true,
+        // posthog-js would add the address's `utm_*` and ad click parameters, whatever they say,
+        // to every event of the page. The one campaign counted is `email_link_opened`'s.
+        save_campaign_params: false,
         // A person is identified only by their account's distinct id, and only while analytics
         // are on (AnalyticsIdentity, `lib/analytics/identity.ts`); events before that, and
         // everyone else's, stay anonymous.

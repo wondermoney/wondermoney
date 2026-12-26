@@ -14,4 +14,8 @@ await copyFile(
   resolve(root, ".types/src/weekly-insights-preheader.d.ts"),
   resolve(root, "dist/weekly-insights-preheader.d.ts"),
 );
+await copyFile(
+  resolve(root, ".types/src/campaign-url.d.ts"),
+  resolve(root, "dist/campaign-url.d.ts"),
+);
 await rm(resolve(root, ".types"), { recursive: true, force: true });

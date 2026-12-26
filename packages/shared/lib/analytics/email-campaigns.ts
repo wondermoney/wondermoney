@@ -1,0 +1,23 @@
+/**
+ * How the links of WonderMoney's optional emails are marked: `utm_source`, `utm_medium` and, as
+ * `utm_campaign`, one of these names. The email package marks them
+ * (`packages/react-email/src/campaign-url.ts`; a test in the API keeps the two equal) and the web
+ * app counts a visit from one as `email_link_opened`. Append only: an email already sent keeps its
+ * name.
+ */
+export const EMAIL_LINK_SOURCE = 'wondermoney';
+export const EMAIL_LINK_MEDIUM = 'email';
+
+export const ANALYTICS_EMAIL_CAMPAIGNS = [
+  'activation_bank_key_waiting',
+  'activation_first_account',
+  'activation_first_transactions',
+  'bank_connection_alert',
+  'bank_recovery',
+  'budget_alert',
+  'card_payment_reminder',
+  'monthly_story',
+  'weekly_insights',
+] as const;
+
+export type AnalyticsEmailCampaign = (typeof ANALYTICS_EMAIL_CAMPAIGNS)[number];

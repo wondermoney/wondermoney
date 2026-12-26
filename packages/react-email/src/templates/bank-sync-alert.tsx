@@ -1,6 +1,7 @@
 import { Link, Text } from "react-email";
 
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
+import { campaignUrl } from "../campaign-url";
 import { resolveBrandName } from "../components/Brand";
 import type { BankSyncAlertEmailProps, BankSyncAlertKind, TransactionalEmailLanguage } from "../types";
 
@@ -291,14 +292,14 @@ export default function BankSyncAlertEmail(props: BankSyncAlertEmailProps) {
       heading={copy.heading}
       intro={copy.intro(props.bankName, brand, date)}
       ctaLabel={atProvider ? t.ctaAtProvider : t.cta}
-      ctaUrl={atProvider && props.bankProviderUrl ? props.bankProviderUrl : props.reconnectUrl}
+      ctaUrl={campaignUrl(atProvider && props.bankProviderUrl ? props.bankProviderUrl : props.reconnectUrl, "bank_connection_alert")}
       footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
     >
       {atProvider ? (
         <Text className="m-0 font-sans text-[14px] leading-[22px] text-[#4b5563]">
           {t.reconnectAtProvider.lead}{" "}
-          <Link href={props.reconnectUrl} className="text-[#7c3aed] underline">
+          <Link href={campaignUrl(props.reconnectUrl, "bank_connection_alert")} className="text-[#7c3aed] underline">
             {t.reconnectAtProvider.link}
           </Link>
         </Text>

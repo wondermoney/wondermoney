@@ -704,7 +704,7 @@ describe('the activation nudge email', () => {
     expect(message.to).toEqual({ email: 'ana@example.test', name: 'Ana' });
     expect(message.headers).toEqual(unsubscribe.headers);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
-    for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}"`));
+    for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_account"`));
     expect(message.html).toContain(unsubscribe.url);
     expect(message.text).toContain('Olá Ana');
   });
@@ -730,7 +730,7 @@ describe('the activation nudge email', () => {
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
     expect(message.headers).toEqual(unsubscribe.headers);
-    expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=resume"/);
+    expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=resume&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_bank_key_waiting"/);
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('5 de dezembro de 2026');
   });
@@ -745,7 +745,7 @@ describe('the activation nudge email', () => {
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
     expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
     expect(message.headers).toEqual(unsubscribe.headers);
-    for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}"`));
+    for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"`));
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('Olá Ana');
   });
@@ -757,6 +757,6 @@ describe('the activation nudge email', () => {
 
     const message = lastMessage();
     expect(message.html).not.toContain('start=import');
-    expect(message.html).toMatch(/href="[^"]*\/en\/accounts\/42\?start=add"/);
+    expect(message.html).toMatch(/href="[^"]*\/en\/accounts\/42\?start=add&amp;utm_source=wondermoney&amp;utm_medium=email&amp;utm_campaign=activation_first_transactions"/);
   });
 });

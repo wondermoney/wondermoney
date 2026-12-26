@@ -11,7 +11,7 @@ YOUR BANK ISN'T RESPONDING
 
 We haven't been able to update your Example Bank accounts since 3 November, because the bank isn't responding. This is usually on the bank's side and passes on its own, and we keep trying. If it keeps failing, reconnecting the bank may help.
 
-Reconnect your bank https://app.wonder.money/en/settings?tab=connections
+Reconnect your bank https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 You're receiving this because a bank is connected to your WonderMoney account.
 
@@ -32,7 +32,7 @@ O TEU BANCO NÃO ESTÁ A RESPONDER
 
 Não conseguimos atualizar as tuas contas do Example Bank desde 3 November, porque o banco não está a responder. Normalmente o problema é do banco e passa sozinho, e continuamos a tentar. Se continuar a falhar, voltar a ligar o banco pode ajudar.
 
-Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections
+Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recebes este email porque tens um banco ligado à tua conta WonderMoney.
 
@@ -53,7 +53,7 @@ TU BANCO NO RESPONDE
 
 No hemos podido actualizar tus cuentas de Example Bank desde el 3 November, porque el banco no responde. Suele ser un problema del banco que se resuelve solo, y seguimos intentándolo. Si sigue fallando, volver a conectar el banco puede ayudar.
 
-Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections
+Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
 
@@ -74,7 +74,7 @@ LA TUA BANCA NON RISPONDE
 
 Non riusciamo ad aggiornare i tuoi conti di Example Bank dal 3 November, perché la banca non risponde. Di solito il problema è della banca e si risolve da solo, e continuiamo a riprovare. Se il problema continua, ricollegare la banca può aiutare.
 
-Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections
+Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections&utm_source=wondermoney&utm_medium=email&utm_campaign=bank_connection_alert
 
 Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
 

@@ -90,6 +90,16 @@ test("preserves the original provisioning error when best-effort sign-out rollba
 });
 
 
+test("a link from an email keeps its campaign and its own query through sign-in", async () => {
+  mocked.postError = undefined;
+  mocked.outcome = "login";
+  const page = "/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_first_account";
+
+  await completeAuthAndRedirect("en", {}, "login_form", page);
+
+  assert.equal(assign.mock.calls.at(-1)?.[0], `${window.location.origin}${page}`);
+});
+
 test("an older account that needs email verification sees the next step and keeps its destination", async () => {
   mocked.postError = { response: { data: { code: "account_reconnect_email_unverified" }, status: 400 } };
 
