@@ -329,41 +329,63 @@ export function replayHoldingTimeline(
 
 /**
  * Splits precede trades on their day. A sale without a time can use the day's last buy.
- * Keep the key order of trades with identical timestamps, which carries a broker file's
- * own order (a sale followed by a repurchase matters to average cost).
- *
- * Give each sale a single place in the order. A pairwise exception for a buy and an
- * untimed sale could form a cycle with a third, timed trade.
+ * Keep a broker's key order at identical timestamps when the sale is already covered:
+ * selling then buying again matters to average cost.
  */
 export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): HoldingTimelineItem[] {
-  const lastBuy = new Map<string, number>();
   const entries = items.map((item) => {
-    if (item.itemType === 'SPLIT') return { day: toDateKey(item.date), deferred: false, item, time: item.date.getTime() };
+    if (item.itemType === 'SPLIT') return { day: toDateKey(item.date), item, time: item.date.getTime() };
     const day = toDateKey(item.transaction_date);
     const time = item.transaction_instant ?? item.transaction_date.getTime();
     const positionDay = `${item.portfolio_key}:${item.financial_asset_key}:${day}`;
     const type = Number(item.financial_transaction_type_key);
-    if (type === FINANCIAL_TRANSACTION_TYPES.BUY) lastBuy.set(positionDay, Math.max(time, lastBuy.get(positionDay) ?? time));
-    const untimedSale = type === FINANCIAL_TRANSACTION_TYPES.SELL && isTradeCalendarDay(new Date(time));
-    return { day, deferred: false, item, positionDay: untimedSale ? positionDay : undefined, time };
-  });
-  // Move an untimed sale just behind the last purchase when it would otherwise come first.
-  // Leave the instant intact for the order of two timed trades, even on a report calendar.
-  for (const entry of entries) {
-    if (!entry.positionDay) continue;
-    const after = lastBuy.get(entry.positionDay);
-    if (after !== undefined && after > entry.time) {
-      entry.deferred = true;
-      entry.time = after;
-    }
-  }
-  return entries.sort((a, b) => {
+    return { day, item, positionDay, time, type };
+  }).sort((a, b) => {
     if (a.day !== b.day) return a.day.localeCompare(b.day);
     if (a.item.itemType !== b.item.itemType) return a.item.itemType === 'SPLIT' ? -1 : 1;
     if (a.time !== b.time) return a.time - b.time;
-    if (a.deferred !== b.deferred) return a.deferred ? 1 : -1;
     return a.item.itemType === 'TRANSACTION' && b.item.itemType === 'TRANSACTION' ? a.item.transaction_key - b.item.transaction_key : 0;
-  }).map(({ item }) => item);
+  });
+
+  // Moving a sale separately keeps the chronological order of timed trades. A
+  // pairwise exception in the comparator could form a cycle with a third trade.
+  const lastBuy = new Map<string, number>();
+  entries.forEach(({ positionDay, type }, index) => {
+    if (positionDay && type === FINANCIAL_TRANSACTION_TYPES.BUY) lastBuy.set(positionDay, index);
+  });
+  const ordered: HoldingTimelineItem[] = [];
+  const deferred = new Map<number, HoldingTransactionTimelineItem[]>();
+  // Only replay the prefix when an untimed sale actually precedes a buy at the
+  // same timestamp. Reuse the normal lot and split arithmetic across such ties.
+  let prior: HoldingReplay | undefined;
+  let inspected = 0;
+  const covered = (sale: HoldingTransactionTimelineItem) => {
+    prior ??= createHoldingReplay();
+    while (inspected < ordered.length) {
+      const earlier = ordered[inspected++];
+      if (earlier) prior.apply(earlier);
+    }
+    let left = big(Math.abs(Number(sale.quantity)));
+    for (const batch of prior.result().openBatches) {
+      if (batch.portfolio_key === sale.portfolio_key && batch.financial_asset_key === sale.financial_asset_key) left = left.minus(big(batch.remaining_batch ?? 0));
+    }
+    return left.lte(OPEN_QUANTITY);
+  };
+
+  entries.forEach(({ item, positionDay, time, type }, index) => {
+    if (positionDay && type === FINANCIAL_TRANSACTION_TYPES.SELL && isTradeCalendarDay(new Date(time))) {
+      const after = lastBuy.get(positionDay);
+      if (after !== undefined && after > index && (entries[after]?.time !== time || !covered(item))) {
+        const sales = deferred.get(after) ?? [];
+        sales.push(item);
+        deferred.set(after, sales);
+        return;
+      }
+    }
+    ordered.push(item);
+    for (const sale of deferred.get(index) ?? []) ordered.push(sale);
+  });
+  return ordered;
 }
 
 /** Units left below this are the residue of split and average arithmetic, not a holding. */
