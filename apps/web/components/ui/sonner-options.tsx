@@ -1,3 +1,5 @@
+"use client";
+
 import {
   AlertTriangle,
   CheckCircle,
@@ -5,67 +7,54 @@ import {
   Loader,
   XCircle,
 } from "lucide-react";
-import type { ToasterProps } from "sonner";
+import { useTheme } from "next-themes";
+import type { CSSProperties } from "react";
+import { Toaster } from "sonner";
 
-// Toast styling follows the same status language as `Alert.tsx`: a neutral
-// popover surface, a semantic border, and semantic text + icon. It is not four
-// saturated fills — a toast is already announced by its motion and elevation,
-// and this app is meant to read as quiet.
-//
-// What this replaces was broken rather than merely inconsistent. The previous
-// palette referenced three class names that do not exist anywhere in the
-// project — `text-pale-green-100`, `text-pale-green-1000` and `bg-toast-error`.
-// They compiled to nothing, so the error toast had no background rule at all
-// and the success toast had no text colour; both fell back to whatever sonner's
-// `richColors` happened to paint. The rest was hardcoded Tailwind palette
-// (`emerald-500`, `orange-400`, `blue-100`) that tracked neither the theme
-// tokens nor, in two cases, dark mode.
-//
-// `richColors` is off: it exists to supply a palette, and this one is supplied
-// here. Leaving it on means fighting sonner's own colours with `!`-free
-// utilities and losing intermittently.
-const surface =
-  "group-[.toaster]:bg-popover group-[.toaster]:text-popover-foreground";
+import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
-export function getToastOptions(
-  overrides?: Partial<ToasterProps>,
-): Partial<ToasterProps> {
-  const defaultClassNames = {
-    toast:
-      "group text-sm rounded-lg p-5 min-w-64 border font-sans font-semibold toast group-[.toaster]:shadow-lg flex items-center gap-3",
-    actionButton:
-      "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-    cancelButton:
-      "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-    success: `${surface} group-[.toaster]:border-success-text/50`,
-    error: `${surface} group-[.toaster]:border-destructive-text/50`,
-    warning: `${surface} group-[.toaster]:border-warning-text/50`,
-    info: `${surface} group-[.toaster]:border-info-text/50`,
-  };
+// Sonner sets these variables on the stack, including its own versions of
+// three status tokens. Inherit those from the app so icons and borders agree.
+const surface = {
+  "--normal-bg": "var(--popover)",
+  "--normal-text": "var(--popover-foreground)",
+  "--normal-border": "var(--border)",
+  "--normal-bg-hover": "var(--muted)",
+  "--normal-border-hover": "var(--input)",
+  "--success-text": "inherit",
+  "--warning-text": "inherit",
+  "--info-text": "inherit",
+} as CSSProperties;
 
-  return {
-    richColors: false,
-    ...overrides,
-    toastOptions: {
-      ...(overrides?.toastOptions || {}),
-      classNames: {
-        ...defaultClassNames,
-        closeButton:
-          "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-        ...(overrides?.toastOptions?.classNames || {}),
-      },
-    },
-    icons: {
-      // The icon carries the status alongside the border, so the meaning does
-      // not rest on colour alone.
-      success: <CheckCircle className="text-success-text h-4 w-4" />,
-      info: <Info className="text-info-text h-4 w-4" />,
-      warning: <AlertTriangle className="text-warning-text h-4 w-4" />,
-      error: <XCircle className="text-destructive-text h-4 w-4" />,
-      loading: (
-        <Loader className="text-muted-foreground h-4 w-4 animate-spin" />
-      ),
-      ...(overrides?.icons || {}),
-    },
-  };
+export function AppToaster() {
+  const { resolvedTheme } = useTheme();
+  // DrawerDialog puts the main action at the bottom below this breakpoint.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
+  return (
+    <Toaster
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
+      position={isDesktop ? "bottom-right" : "top-center"}
+      mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+      style={surface}
+      toastOptions={{
+        classNames: {
+          toast: "font-sans shadow-lg!",
+          description: "text-muted-foreground!",
+          actionButton: "bg-primary! text-primary-foreground!",
+          cancelButton: "bg-muted! text-muted-foreground!",
+          success: "border-success-text/50!",
+          error: "border-destructive-text/50!",
+          warning: "border-warning-text/50!",
+          info: "border-info-text/50!",
+        },
+      }}
+      icons={{
+        success: <CheckCircle className="text-success-text h-4 w-4" />,
+        info: <Info className="text-info-text h-4 w-4" />,
+        warning: <AlertTriangle className="text-warning-text h-4 w-4" />,
+        error: <XCircle className="text-destructive-text h-4 w-4" />,
+        loading: <Loader className="text-muted-foreground h-4 w-4 animate-spin" />,
+      }}
+    />
+  );
 }
