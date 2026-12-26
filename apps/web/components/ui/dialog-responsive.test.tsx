@@ -59,6 +59,51 @@ for (const [name, isDesktop] of [
   });
 }
 
+for (const [name, isDesktop] of [
+  ["dialog", true],
+  ["drawer", false],
+] as const) {
+  test(`a ${name} with several pages opens each at its top, with focus on its title`, () => {
+    setViewport(isDesktop);
+    const dialog = (page: string | undefined, description = "") => (
+      <NextIntlClientProvider locale="en" messages={enCommon}>
+        <DrawerDialog
+          description={description}
+          open
+          page={page}
+          title={`Page ${page}`}
+        >
+          <button type="button">{`Action ${page}`}</button>
+        </DrawerDialog>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(dialog(undefined));
+    const title = () => screen.getByRole("heading");
+    const content = () =>
+      screen.getByRole("button", { name: /Action/ }).parentElement!;
+
+    // Opening is not a change of page: focus stays where the dialog puts it.
+    rerender(dialog("one"));
+    assert.ok(document.activeElement !== title());
+
+    for (const page of ["two", "one"]) {
+      content().scrollTop = 300;
+      rerender(dialog(page));
+      assert.equal(content().scrollTop, 0);
+      assert.ok(document.activeElement === title(), `focus on the title of ${page}`);
+      assert.equal(title().textContent, `Page ${page}`);
+    }
+
+    // Anything else that changes on the page leaves the person where they are.
+    const action = screen.getByRole("button", { name: "Action one" });
+    action.focus();
+    content().scrollTop = 300;
+    rerender(dialog("one", "Saved"));
+    assert.equal(content().scrollTop, 300);
+    assert.ok(document.activeElement === action);
+  });
+}
+
 test("a drawer that is not dismissible does not follow a swipe", async () => {
   setViewport(false);
   Element.prototype.setPointerCapture ??= () => {};
