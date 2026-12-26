@@ -120,6 +120,8 @@ export default function SignupForm({
   const [landingVisitorId] = useState(() => readLandingVisitorId(searchParams));
   useEffect(() => {
     const address = withoutLandingVisitorId(window.location.href);
+    // Next's own state, not `null`: this runs before Next patches `replaceState` to keep it, and
+    // without it the browser's Back does not return to this page.
     if (address) window.history.replaceState(window.history.state, "", address);
   }, []);
   const forceRecaptchaFailure = searchParams.get("testRecaptcha") === "fail";
