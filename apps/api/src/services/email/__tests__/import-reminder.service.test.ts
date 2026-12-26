@@ -8,6 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { IMPORT_REMINDER_CRON } from '@app/jobs/import-reminder.queue';
 import { handleImportReminderJob } from '@app/jobs/import-reminder.worker';
 import type { Account } from '@entity/Account';
+import { AccountType } from '@entity/AccountType';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
@@ -22,6 +23,7 @@ import { EmailCategory } from '@service/email/email-preferences';
 import { reminderMonth } from '@service/email/import-reminder-window';
 import { type ImportReminderEmailInput, sendImportReminderEmail, sendImportReminders } from '@service/email/import-reminder.service';
 import { purgeImportReminders, purgeSentEmails } from '@service/privacy/retention-purge.service';
+import { sweepTransactionImportSessions } from '@service/transaction-import/transaction-import-sweep';
 
 const url = vi.hoisted(() => ({ value: 'https://money.example.test/finance/' }));
 vi.mock('@utils/constants', async (importOriginal) => ({
@@ -96,32 +98,39 @@ describe('the import reminder', () => {
     /** The account it was started on, when the file's lines go to another. */
     startedOn?: Account;
     status?: TransactionImportSessionStatus;
-    /** Its lines and file were deleted, as 7 days after an import. */
+    /** Its lines and file were deleted, as 7 days after an import, by the daily sweep. */
     swept?: boolean;
+    /** Deleted so before the sweep kept which accounts the lines reached. */
+    sweptWithoutSummary?: boolean;
   }
 
   async function imported(em: EntityManager, home: Household, input: ImportInput): Promise<void> {
-    const { account = home.account, at, by = home.appuser, days = [], repeats = [], startedOn = account, swept = false } = input;
+    const { account = home.account, at, by = home.appuser, days = [], repeats = [], startedOn = account, status = TransactionImportSessionStatus.SUCCEEDED } = input;
     const session = em.create(TransactionImportSession, {
-      accountKey: startedOn, appuserKey: by, committedAt: at, createdAt: at, expiresAt: at, format: 'generic-csv', publicId: randomUUID(), s3Bucket: 'bucket', s3Key: randomUUID(),
-      status: input.status ?? TransactionImportSessionStatus.SUCCEEDED, tenantKey: home.tenant, updatedAt: at,
-      ...(swept ? { detailsDeletedAt: at, rowCounts: { duplicate: 0, failed: 0, imported: days.length, invalid: 0, new: 0, possible_duplicate: 0, skipped: repeats.length } } : {}),
+      accountKey: startedOn, appuserKey: by, createdAt: at, expiresAt: new Date(at.getTime() + 7 * DAY_MS), format: 'generic-csv', publicId: randomUUID(), s3Bucket: 'bucket', s3Key: randomUUID(),
+      status, tenantKey: home.tenant, updatedAt: at,
+      ...(status === TransactionImportSessionStatus.SUCCEEDED || status === TransactionImportSessionStatus.PARTIAL ? { committedAt: at } : {}),
     }, { partial: true });
     await em.flush();
+    const repeated = session.committedAt ? TransactionImportRowStatus.SKIPPED : TransactionImportRowStatus.POSSIBLE_DUPLICATE;
+    const written = session.committedAt ? TransactionImportRowStatus.IMPORTED : TransactionImportRowStatus.NEW;
     for (const [index, day] of [...days, ...repeats].entries()) {
       const isNew = index < days.length;
-      if (isNew) {
-        const { transactionKey } = await addTransaction(em, home, { account, amount: -10, appuser: account.accountOwnerAppuserKey!, date: on(day), status: 'BOOKED' });
+      if (isNew && session.committedAt) {
+        const { transactionKey } = await addTransaction(em, home, { account, amount: -10, appuser: account.accountOwnerAppuserKey, date: on(day), status: 'BOOKED' });
         await sql('update "transaction" set "created_at" = ?, "description_dirty" = \'FROM THE FILE\', "nordigen_internal_transaction_id" = "internal_transaction_id" where "transaction_key" = ?', [at, transactionKey]);
       }
-      if (!swept) {
-        em.create(TransactionImportRow, {
-          normalized: { date: day } as TransactionImportRow['normalized'], raw: {}, sourceRow: index, status: isNew ? TransactionImportRowStatus.IMPORTED : TransactionImportRowStatus.SKIPPED,
-          targetAccountKey: account, transactionImportSessionKey: session,
-        }, { partial: true });
-      }
+      em.create(TransactionImportRow, {
+        normalized: { date: day } as TransactionImportRow['normalized'], raw: {}, sourceRow: index, status: isNew ? written : repeated,
+        targetAccountKey: account, transactionImportSessionKey: session,
+      }, { partial: true });
     }
     await em.flush();
+    if (input.swept || input.sweptWithoutSummary) {
+      await sweepTransactionImportSessions({ em: db.em(), now: new Date(at.getTime() + 8 * DAY_MS), storage: { deleteObject: () => Promise.resolve() } });
+      expect(await db.em().fork().count(TransactionImportRow, { transactionImportSessionKey: { transactionImportSessionKey: session.transactionImportSessionKey } })).toBe(0);
+    }
+    if (input.sweptWithoutSummary) await sql('update "transaction_import_session" set "reached_accounts" = null where "transaction_import_session_key" = ?', [session.transactionImportSessionKey]);
   }
 
   /** Someone who imported November's statement at the start of December, and nothing since. */
@@ -142,7 +151,7 @@ describe('the import reminder', () => {
     const em = db.em();
     const home = await behind(em);
     const savings = await addAccount(em, home, { name: 'Savings' });
-    await imported(em, home, { account: savings, at: on('2026-12-20'), days: ['2026-12-19'], swept: true });
+    await imported(em, home, { account: savings, at: on('2026-12-14'), days: ['2026-12-13'], swept: true });
     const provider = acceptingProvider();
 
     expect(await run(provider.send)).toMatchObject({ due: 1, sent: 1 });
@@ -183,24 +192,73 @@ describe('the import reminder', () => {
     expect(provider.told()).toEqual([part, recent].map((home) => [home.appuser.appuserKey, [home.account.accountKey]]));
   });
 
-  describe('judges the month by the dates the file held, not by the day of the import', () => {
-    it.each<[string, Omit<ImportInput, 'account' | 'by'>, boolean]>([
-      ['the statement of the month, imported after it', { at: on('2027-01-02'), days: ['2026-12-05', '2026-12-30'] }, true],
-      ['an import on the last day of the month', { at: on('2026-12-31'), days: ['2026-12-30'], swept: true }, true],
-      ['a quiet month, whose statement ends early', { at: on('2027-01-03'), days: ['2026-12-04'] }, true],
-      ['an import after the month of lines the account had already', { at: on('2027-01-03'), repeats: ['2026-12-04'] }, true],
-      ['an import after the month of an older statement', { at: on('2027-01-03'), days: ['2026-11-30'] }, false],
-      ['an import in the middle of the month', { at: on('2026-12-15'), days: ['2026-12-14'], swept: true }, false],
-      ['an import in the middle of the month with a payment still to come', { at: on('2026-12-15'), days: ['2026-12-14', '2026-12-28'], swept: true }, false],
-      ['a line with no readable date', { at: on('2027-01-03'), repeats: ['soon'] }, false],
-    ])('%s', async (_case, input, hasMonth) => {
+  describe('counts an account as having the month', () => {
+    it.each<[string, Omit<ImportInput, 'account' | 'by'>]>([
+      ['the statement of the month, imported after it', { at: on('2027-01-02'), days: ['2026-12-05', '2026-12-30'] }],
+      ['an older statement, imported after the month', { at: on('2027-01-03'), days: ['2026-11-30'] }],
+      ['a full export of a quiet account, imported after the month, in which every line repeats', { at: on('2027-01-03'), repeats: ['2026-10-05', '2026-11-28'] }],
+      ['a file with no line at all, imported after the month', { at: on('2027-01-03') }],
+      ['a file whose lines have no readable date, imported after the month', { at: on('2027-01-03'), repeats: ['soon'] }],
+      ['an import on the first of the month, where it is the first already', { at: new Date('2026-12-31T11:00:00.000Z'), days: ['2026-11-30'] }],
+      ['a statement that closes in the middle of the month', { at: on('2026-12-18'), days: ['2026-11-20', '2026-12-16'] }],
+      ['an import on the last day of the month, whose lines are deleted since', { at: on('2026-12-31'), days: ['2026-12-30'], swept: true }],
+      ['lines that repeat transactions typed by hand, deleted since', { at: on('2026-12-30'), repeats: ['2026-12-29'], swept: true }],
+      ['the same, deleted before the summary kept their dates', { at: on('2026-12-20'), repeats: ['2026-12-18'], sweptWithoutSummary: true }],
+      ['a file in which every line repeats, reviewed and not imported', { at: on('2027-01-03'), repeats: ['2026-11-28'], status: TransactionImportSessionStatus.READY }],
+    ])('%s', async (_case, input) => {
       const em = db.em();
-      await imported(em, await seedHousehold(em), input);
+      const home = await behind(em);
+      await imported(em, home, input);
+      const provider = acceptingProvider();
+
+      await run(provider.send, on('2027-01-07'));
+
+      expect(provider.sent).toEqual([]);
+    });
+  });
+
+  describe('counts an account as lacking the month', () => {
+    it.each<[string, Omit<ImportInput, 'account' | 'by'>]>([
+      ['a file that stops in the first half of the month', { at: on('2026-12-20'), days: ['2026-12-15'], swept: true }],
+      ['a payment still to come', { at: on('2026-12-15'), days: ['2026-12-14', '2026-12-28'], swept: true }],
+      ['a line with no readable date', { at: on('2026-12-30'), days: ['2026-11-30'], repeats: ['soon'], swept: true }],
+      ['new lines the person reviewed and did not import', { at: on('2027-01-03'), days: ['2026-12-30'], repeats: ['2026-11-28'], status: TransactionImportSessionStatus.READY }],
+      ['a file that was never read', { at: on('2027-01-03'), status: TransactionImportSessionStatus.WAITING_FOR_UPLOAD }],
+    ])('%s', async (_case, input) => {
+      const em = db.em();
+      const home = await behind(em);
+      await imported(em, home, input);
+      const provider = acceptingProvider();
+
+      await run(provider.send, on('2027-01-07'));
+
+      expect(provider.told()).toEqual([[home.appuser.appuserKey, [home.account.accountKey]]]);
+    });
+
+    it('a file cancelled after its review, unless every line of it repeated', async () => {
+      const em = db.em();
+      const [withNew, repeating] = [await behind(em), await behind(em)];
+      for (const home of [withNew, repeating]) await imported(em, home, { at: on('2027-01-03'), status: TransactionImportSessionStatus.CANCELLED });
+      // What the cancel keeps of a file in which every line repeats.
+      await sql('update "transaction_import_session" set "reached_accounts" = ? where "tenant_key" = ? and "status" = \'cancelled\'', [JSON.stringify({ [repeating.account.accountKey]: '2026-11-28' }), repeating.tenant.tenantKey]);
       const provider = acceptingProvider();
 
       await run(provider.send);
 
-      expect(provider.sent).toHaveLength(hasMonth ? 0 : 1);
+      expect(provider.told()).toEqual([[withNew.appuser.appuserKey, [withNew.account.accountKey]]]);
+    });
+
+    it('whatever was imported into another account, or in another household', async () => {
+      const em = db.em();
+      const home = await behind(em);
+      await imported(em, home, { account: await addAccount(em, home), at: on('2027-01-02'), days: ['2026-12-30'] });
+      const other = await seedHousehold(em);
+      await imported(em, other, { at: on('2027-01-02'), days: ['2026-12-30'] });
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.told()).toEqual([[home.appuser.appuserKey, [home.account.accountKey]]]);
     });
 
     it('a transaction typed by hand does not stand for the statement', async () => {
@@ -215,18 +273,20 @@ describe('the import reminder', () => {
     });
   });
 
-  it('knows which accounts a file with several went to while its lines are kept, and after that only the one it wrote to where it started', async () => {
+  it('knows every account a file with several went to, after its lines are deleted too', async () => {
     const em = db.em();
-    const home = await seedHousehold(em);
-    const other = await addAccount(em, home);
-    await imported(em, home, { account: other, at: on('2026-12-30'), days: ['2026-11-20'], startedOn: home.account });
-    const swept = await seedHousehold(em);
-    await imported(em, swept, { account: await addAccount(em, swept), at: on('2026-12-02'), days: ['2026-11-20'], startedOn: swept.account, swept: true });
+    const kept = await seedHousehold(em);
+    const [keptOther, sweptOther] = [await addAccount(em, kept), await addAccount(em, kept)];
+    await imported(em, kept, { account: sweptOther, at: on('2026-12-02'), days: ['2026-11-20'], startedOn: kept.account, swept: true });
+    await imported(em, kept, { account: keptOther, at: on('2026-12-30'), days: ['2026-11-20'], startedOn: kept.account });
+    // Deleted before the accounts were kept: only the one it started on is known, and it wrote nothing there.
+    const old = await seedHousehold(em);
+    await imported(em, old, { account: await addAccount(em, old), at: on('2026-12-02'), days: ['2026-11-20'], startedOn: old.account, sweptWithoutSummary: true });
     const provider = acceptingProvider();
 
     await run(provider.send);
 
-    expect(provider.told()).toEqual([[home.appuser.appuserKey, [other.accountKey]]]);
+    expect(provider.told()).toEqual([[kept.appuser.appuserKey, [keptOther.accountKey, sweptOther.accountKey]]]);
   });
 
   describe('leaves out an account', () => {
@@ -258,6 +318,20 @@ describe('the import reminder', () => {
       await run(provider.send);
 
       expect(provider.sent).toHaveLength(3);
+    });
+
+    it('that is a credit card, whose statements close on any day', async () => {
+      const em = db.em();
+      const card = await behind(em);
+      card.account.accountTypeKey = em.create(AccountType, { description: 'CREDIT_CARD' }, { partial: true });
+      const savings = await behind(em);
+      savings.account.accountTypeKey = em.create(AccountType, { description: 'SAVINGS' }, { partial: true });
+      await em.flush();
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.told()).toEqual([[savings.appuser.appuserKey, [savings.account.accountKey]]]);
     });
 
     it('that is closed or deleted', async () => {
@@ -406,7 +480,7 @@ describe('the import reminder', () => {
       await run(provider.send, on('2027-01-04'));
 
       // Another account falls behind meanwhile: it waits for the next month.
-      await imported(db.em(), home, { account: savings, at: on('2027-01-05'), days: ['2026-11-20'] });
+      await imported(db.em(), home, { account: savings, at: on('2026-12-20'), days: ['2026-11-20'] });
       await run(provider.send, on('2027-01-06'));
       await sql('update "sent_email" set "sent_at" = ?, "updated_at" = ?', [on('2026-11-01'), on('2026-11-01')]);
       await purgeSentEmails(db.em(), on('2027-01-07'));

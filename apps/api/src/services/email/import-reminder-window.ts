@@ -1,4 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 
 /** An account counts as kept by imports while the last one is this recent, as a PostgreSQL interval. */
 export const IMPORTED_WITHIN = '3 months';
@@ -13,13 +13,12 @@ export const IMPORT_REMINDER_DAYS = { first: 4, last: 8 } as const;
 
 /** The month a reminder at a given time asks for, in UTC. */
 export interface ReminderMonth {
-  /** The first moment after it. */
-  end: Date;
   /** Its first day, `yyyy-mm-dd`. */
   firstDay: string;
-  /** Data from here to the month's end says a file reached the end of it: its last seven days. */
-  lastWeek: Date;
-  start: Date;
+  /** An import finished from here on was made after the month: its end in the time zone furthest ahead. */
+  importedFrom: Date;
+  /** A file that reached this day, the 16th, has the month: a statement need not close with it. */
+  secondHalf: string;
 }
 
 /** The month that ended, when `now` is one of the days a reminder may go; null on any other day. */
@@ -28,5 +27,6 @@ export function reminderMonth(now: Date): null | ReminderMonth {
   if (day < IMPORT_REMINDER_DAYS.first || day > IMPORT_REMINDER_DAYS.last) return null;
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  return { end, firstDay: start.toISOString().slice(0, 10), lastWeek: new Date(end.getTime() - 7 * DAY_MS), start };
+  const firstDay = start.toISOString().slice(0, 10);
+  return { firstDay, importedFrom: new Date(end.getTime() - 14 * HOUR_MS), secondHalf: `${firstDay.slice(0, 7)}-16` };
 }

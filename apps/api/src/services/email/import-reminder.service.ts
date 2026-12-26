@@ -6,7 +6,6 @@ import { AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { TenantType } from '@entity/Tenant';
-import { TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
 import { writableAccountToPersonSql } from '@service/account/account-visibility-sql';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
@@ -18,6 +17,7 @@ import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/
 import { noOptionalEmailSince } from '@service/email/recent-optional-email';
 import { noArrivalInProgress } from '@service/email/setup-activity';
 import { fromFileSql } from '@service/transaction-import/imported-transaction';
+import { committedReachSql, importedAtSql, reviewedReachSql } from '@service/transaction-import/reached-accounts';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
@@ -70,67 +70,72 @@ export interface RemindedAccount {
   name: null | string;
 }
 
-const COMMITTED = `('${TransactionImportSessionStatus.SUCCEEDED}', '${TransactionImportSessionStatus.PARTIAL}')`;
-/** SQL: when the committed import `alias` finished; imports from before that was recorded go by their last change. */
-const importedAt = (alias: string) => `coalesce("${alias}"."committed_at", "${alias}"."updated_at")`;
-const isCommitted = (alias: string) => `("${alias}"."status" in ${COMMITTED} and "${alias}"."deleted_at" is null)`;
-/** SQL: the line `alias` of a committed import went to its account, or repeats what is there already. */
-const isRead = (alias: string) => `"${alias}"."status" in ('${TransactionImportRowStatus.IMPORTED}', '${TransactionImportRowStatus.SKIPPED}')`;
+const isCommitted = (alias: string) => `("${alias}"."status" in ('${TransactionImportSessionStatus.SUCCEEDED}', '${TransactionImportSessionStatus.PARTIAL}') and "${alias}"."deleted_at" is null)`;
 
 /**
- * SQL: the finished imports of the last three months, by person and account. While an import keeps
- * its lines (7 days), they say which accounts it went to. The summary kept after that names only the
- * account it was started on, which counts if the import wrote there or wrote nothing new at all.
- * `scope` narrows the imports `s`.
+ * SQL: the finished imports of the last three months, one row per account reached, with the newest
+ * day of the lines there (`committedReachSql`, or what the sweep kept of it). A summary from before
+ * that was kept names only the account the import was started on: `known` says whether it wrote
+ * there, or wrote nothing new at all. When it left lines out, whose days are gone, they may have
+ * reached the day of the import. `scope` narrows the imports `s`.
  */
 const importsSql = (scope: string) => `
-  select "s"."appuser_key", "s"."tenant_key", "target"."account_key", max(${importedAt('s')}) as "at"
+  select "s"."appuser_key", "s"."tenant_key", "reach"."account_key", "reach"."newest", "reach"."known", ${importedAtSql('s')} as "at"
     from "transaction_import_session" "s" cross join "clock"
     cross join lateral (
-      select "r"."target_account_key" as "account_key" from "transaction_import_row" "r"
-       where "r"."transaction_import_session_key" = "s"."transaction_import_session_key" and "r"."target_account_key" is not null and ${isRead('r')}
-      union
-      select "s"."account_key"
-       where "s"."details_deleted_at" is not null and "s"."account_key" is not null and (
-         coalesce(("s"."row_counts" ->> 'imported')::int, 0) = 0 or exists (
-           select 1 from "transaction" "t"
-            where "t"."account_key" = "s"."account_key" and "t"."deleted_at" is null
-              and "t"."created_at" between "s"."created_at" and ${importedAt('s')} and ${fromFileSql('t')}))) "target"
+      select "lines"."account_key", "lines"."newest", true as "known" from ${committedReachSql('s')} "lines" where "s"."details_deleted_at" is null
+      union all
+      select "kept"."key"::int, "kept"."value", true from jsonb_each_text("s"."reached_accounts") "kept" where "s"."details_deleted_at" is not null
+      union all
+      select "s"."account_key",
+             case when coalesce(("s"."row_counts" ->> 'skipped')::int, 0) > 0 then to_char(${importedAtSql('s')} at time zone 'UTC', 'YYYY-MM-DD') end,
+             coalesce(("s"."row_counts" ->> 'imported')::int, 0) = 0 or exists (
+               select 1 from "transaction" "t"
+                where "t"."account_key" = "s"."account_key" and "t"."deleted_at" is null
+                  and "t"."created_at" between "s"."created_at" and ${importedAtSql('s')} and ${fromFileSql('t')})
+       where "s"."details_deleted_at" is not null and "s"."reached_accounts" is null and "s"."account_key" is not null) "reach"
    where ${isCommitted('s')} and ${scope}
-     and ${importedAt('s')} > "clock"."now" - interval '${IMPORTED_WITHIN}' and ${importedAt('s')} <= "clock"."now"
-   group by "s"."appuser_key", "s"."tenant_key", "target"."account_key"`;
+     and ${importedAtSql('s')} > "clock"."now" - interval '${IMPORTED_WITHIN}' and ${importedAtSql('s')} <= "clock"."now"`;
 
 /**
- * SQL: the account `acc` has the month that ended. Judged by the dates of what a file (or a bank)
- * brought, whoever imported it, never by the day of the import alone:
- *
- * - something dated in the month's last seven days, so an import on the 31st is not asked for again;
- * - or something dated earlier in the month, brought after it ended: a quiet account's statement.
- *
- * An import that still has its lines also covers the dates of those that repeat what was there. A
- * line dated after its import (a payment still to come) says nothing about the month.
+ * SQL: the files read and not imported, by the accounts in which every line repeats what is there
+ * (`reviewedReachSql`, or what a cancel kept of it). They say an account has the month, for the 7
+ * days such a session lasts. They make nobody the last to import, and answer no reminder.
  */
-function hasMonth(): string {
-  // `bound` brings a moment to the form the day is in.
-  const covers = (day: string, at: string, bound = (moment: string) => moment) =>
-    `${day} <= ${bound(`${at} + interval '1 day'`)} and (${day} >= ${bound('"clock"."last_week"')} or (${day} >= ${bound('"clock"."month_start"')} and ${at} >= "clock"."month_end"))`;
-  // Compared as text, `yyyy-mm-dd`: a line no reader should have written cannot fail the whole run.
-  const lineDay = `left("r"."normalized" ->> 'date', 10)`;
-  const asDay = (moment: string) => `to_char((${moment}) at time zone 'UTC', 'YYYY-MM-DD')`;
-  return `(exists (
-      select 1 from "transaction" "t"
-       where "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null and "t"."transaction_date" >= "clock"."month_start"
-         and ("t"."enable_banking_transaction_id" is not null or "t"."nordigen_internal_transaction_id" is not null or ${fromFileSql('t')})
-         and ${covers('"t"."transaction_date"', '"t"."created_at"')})
+const reviewsSql = (scope: string) => `
+  select "s"."tenant_key", "reach"."account_key", "reach"."newest", "s"."updated_at" as "at"
+    from "transaction_import_session" "s"
+    cross join lateral (
+      select "lines"."account_key", "lines"."newest" from ${reviewedReachSql('s')} "lines" where "s"."status" <> '${TransactionImportSessionStatus.CANCELLED}'
+      union all
+      select "kept"."key"::int, "kept"."value" from jsonb_each_text("s"."reached_accounts") "kept" where "s"."status" = '${TransactionImportSessionStatus.CANCELLED}') "reach"
+   where "s"."status" in ('${TransactionImportSessionStatus.READY}', '${TransactionImportSessionStatus.NEEDS_MAPPING}', '${TransactionImportSessionStatus.CANCELLED}') and "s"."deleted_at" is null and ${scope}`;
+
+/**
+ * SQL: the account `acc` has the month that ended, whoever brought it. In doubt it does, so that
+ * nobody who did import is told they did not:
+ *
+ * - any import into it finished after the month, whatever its lines are dated: a quiet account's
+ *   file may only repeat what is there;
+ * - or a file, or a bank, reached the second half of the month: a statement may close mid-month.
+ *
+ * A file reviewed in which every line repeats counts as an import. A line dated after it was brought
+ * (a payment still to come) says nothing, nor does a transaction typed by hand.
+ */
+const hasMonth = `(exists (
+      select 1 from (select "tenant_key", "account_key", "newest", "at" from "import" union all select "tenant_key", "account_key", "newest", "at" from "review") "brought"
+       where "brought"."account_key" = "acc"."account_key" and "brought"."tenant_key" = "acc"."tenant_key"
+         and ("brought"."at" >= "clock"."imported_from" or "brought"."newest" >= "clock"."second_half"))
     or exists (
-      select 1 from "transaction_import_session" "s" join "transaction_import_row" "r" on "r"."transaction_import_session_key" = "s"."transaction_import_session_key"
-       where "s"."tenant_key" = "acc"."tenant_key" and ${isCommitted('s')} and "s"."details_deleted_at" is null and ${importedAt('s')} >= "clock"."month_start"
-         and "r"."target_account_key" = "acc"."account_key" and ${isRead('r')} and ${covers(lineDay, importedAt('s'), asDay)}))`;
-}
+      select 1 from "transaction" "t"
+       where "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null
+         and ("t"."enable_banking_transaction_id" is not null or "t"."nordigen_internal_transaction_id" is not null or ${fromFileSql('t')})
+         and ("t"."created_at" >= "clock"."imported_from"
+           or ("t"."transaction_date" >= "clock"."second_half"::date and "t"."transaction_date" <= "t"."created_at" + interval '1 day'))))`;
 
 /** SQL: a file was imported into the account `accountKey` after `since`, by anyone. */
 const importedIntoSince = (accountKey: string, since: string) => `(exists (
-      select 1 from "transaction_import_session" "later" where "later"."account_key" = ${accountKey} and ${isCommitted('later')} and ${importedAt('later')} > ${since})
+      select 1 from "import" "later" where "later"."account_key" = ${accountKey} and "later"."at" > ${since})
     or exists (
       select 1 from "transaction" "later" where "later"."account_key" = ${accountKey} and "later"."deleted_at" is null and "later"."created_at" > ${since} and ${fromFileSql('later')}))`;
 
@@ -149,6 +154,7 @@ const isUnanswered = `not exists (
  *   reminder is that person's: one account is never named to two people, even when that one has the
  *   reminders off. May change is the rule of `account-access.ts`: an active member of the household,
  *   not a viewer, and for a private account its owner or a member it is shared with for changes;
+ * - it is not a credit card, whose statements close on a day of their own;
  * - it is open, and no live bank connection syncs it. One whose bank no longer gives access to the
  *   account syncs nothing;
  * - it does not have the month that ended ({@link hasMonth});
@@ -173,8 +179,9 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
   const scope = appuserKey === undefined ? 'true' : '"s"."tenant_key" in (select "tenant_key" from "appuser_tenant" where "appuser_key" = ?)';
   return em.getConnection().execute<ImportReminderRecipient[]>(
     `with "clock" as (
-       select ?::timestamptz as "now", ?::timestamptz as "month_start", ?::timestamptz as "month_end", ?::timestamptz as "last_week", ?::date as "month"),
-     "import" as (${importsSql(scope)}),
+       select ?::timestamptz as "now", ?::timestamptz as "imported_from", ?::text as "second_half", ?::date as "month"),
+     "import" as materialized (${importsSql(scope)}),
+     "review" as materialized (${reviewsSql(scope)}),
      "importer" as (
        select distinct on ("acc"."account_key") "acc"."account_key", "acc"."account_name", "acc"."tenant_key", "import"."appuser_key", "import"."at"
          from "import" cross join "clock"
@@ -182,7 +189,8 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
          join "appuser_tenant" "m" on "m"."appuser_key" = "person"."appuser_key" and "m"."tenant_key" = "import"."tenant_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> ?
          join "tenant" "h" on "h"."tenant_key" = "m"."tenant_key" and "h"."tenant_type" = ? and "h"."record_active" = true and "h"."deleted_at" is null
          join "account" "acc" on "acc"."account_key" = "import"."account_key" and "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null and "acc"."closed" = false
-        where ${writableAccountToPersonSql('acc', 'person')}
+        where "import"."known" and ${writableAccountToPersonSql('acc', 'person')}
+          and not exists (select 1 from "account_type" "type" where "type"."account_type_key" = "acc"."account_type_key" and "type"."description" = 'CREDIT_CARD')
           and ("acc"."bank_unavailable_since" is not null or not exists (
             select 1 from "bank_connection" "c"
              where "c"."bank_connection_key" = "acc"."bank_connection_key" and "c"."deleted_at" is null and "c"."status" = ?
@@ -193,12 +201,12 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
        from "importer" "acc" cross join "clock"
        join "appuser" "a" on "a"."appuser_key" = "acc"."appuser_key"
        left join "sent_email" "refused" on "refused"."appuser_appuser_key" = "a"."appuser_key" and "refused"."email_type" = ? and "refused"."status" = 'failed'
-      where not ${hasMonth()}
+      where not ${hasMonth}
         and (select count(*) from "import_reminder" "reminded"
               where "reminded"."appuser_key" = "a"."appuser_key" and "reminded"."account_key" = "acc"."account_key" and ${isUnanswered}) < ${MAX_UNANSWERED}
         and (select count(distinct "reminded"."month") from "import_reminder" "reminded"
               where "reminded"."appuser_key" = "a"."appuser_key" and ${isUnanswered}
-                and not exists (select 1 from "transaction_import_session" "own" where "own"."appuser_key" = "a"."appuser_key" and ${isCommitted('own')} and ${importedAt('own')} > "reminded"."reminded_at")) < ${MAX_UNANSWERED}
+                and not exists (select 1 from "transaction_import_session" "own" where "own"."appuser_key" = "a"."appuser_key" and ${isCommitted('own')} and ${importedAtSql('own')} > "reminded"."reminded_at")) < ${MAX_UNANSWERED}
         and not exists (select 1 from "import_reminder" "this" where "this"."appuser_key" = "a"."appuser_key" and "this"."month" = "clock"."month")
         and not exists (select 1 from "sent_email" "this" where "this"."appuser_appuser_key" = "a"."appuser_key" and "this"."email_type" = ? and not ("this"."status" = 'failed' and "this"."retryable" is true))
         and "a"."account_type" <> ? and "a"."marketing_opt_out" is null
@@ -214,8 +222,8 @@ export async function findImportReminderRecipients(em: EntityManager, now: Date,
       order by "refused"."updated_at" nulls first, max("acc"."at") desc, "a"."appuser_key"
       limit ?`,
     [
-      now, month.start, month.end, month.lastWeek, month.firstDay,
-      ...(appuserKey === undefined ? [] : [appuserKey]),
+      now, month.importedFrom, month.secondHalf, month.firstDay,
+      ...(appuserKey === undefined ? [] : [appuserKey, appuserKey]),
       HouseholdRole.VIEWER, TenantType.REGULAR, BankConnectionStatus.LINKED,
       importReminderEmailType(month), importReminderEmailType(month), AppuserAccountType.DEMO, new Date(now.getTime() - AFTER_QUIET_EMAIL_MS),
       ...noRecentEmail.params, ...nothingInProgress.params,

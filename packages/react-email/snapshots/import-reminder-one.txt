@@ -9,7 +9,7 @@ Hi Marta,
 
 DECEMBER IS OVER
 
-"Everyday account" doesn't have the end of December yet. Download the statement from your bank and import it to bring the account up to date.
+The December statement for "Everyday account" hasn't been imported yet. Download it from your bank and import it to bring the account up to date.
 
 We send this at most once a month, and stop after two reminders with no import.
 
@@ -32,7 +32,7 @@ Olá Marta,
 
 O MÊS DE DEZEMBRO TERMINOU
 
-A conta "Everyday account" ainda não tem o fim de dezembro. Descarrega o extrato do teu banco e importa-o para pores a conta em dia.
+O extrato de dezembro da conta "Everyday account" ainda não foi importado. Descarrega-o do teu banco e importa-o para pores a conta em dia.
 
 Enviamos este email, no máximo, uma vez por mês e paramos depois de dois lembretes sem nenhuma importação.
 
@@ -55,7 +55,7 @@ Hola Marta,
 
 EL MES DE DICIEMBRE HA TERMINADO
 
-La cuenta "Everyday account" todavía no tiene el final de diciembre. Descarga el extracto de tu banco e impórtalo para ponerla al día.
+El extracto de diciembre de la cuenta "Everyday account" todavía no se ha importado. Descárgalo de tu banco e impórtalo para poner la cuenta al día.
 
 Enviamos este correo como máximo una vez al mes y paramos tras dos recordatorios sin ninguna importación.
 
@@ -78,7 +78,7 @@ Ciao Marta,
 
 IL MESE DI DICEMBRE È FINITO
 
-Il conto "Everyday account" non ha ancora la fine di dicembre. Scarica l'estratto conto dalla tua banca e importalo per aggiornarlo.
+L'estratto conto di dicembre del conto "Everyday account" non è ancora stato importato. Scaricalo dalla tua banca e importalo per aggiornare il conto.
 
 Inviamo questa email al massimo una volta al mese e ci fermiamo dopo due promemoria senza nessuna importazione.
 

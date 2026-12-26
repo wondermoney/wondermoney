@@ -7,6 +7,8 @@ import { TransactionImportSessionStatus } from '@entity/TransactionImportSession
 import { ImportSessionCounts, logUncommittedImportsDeleted } from '@service/analytics/import-diagnostics';
 import s3Service from '@service/storage/s3';
 
+import { committedReachSql } from './reached-accounts';
+
 /**
  * The daily sweep of staged imports (`jobs/transaction-import.queue.ts`), in every household. Rows
  * hold a statement's lines, so none stay longer than they are of use:
@@ -15,7 +17,8 @@ import s3Service from '@service/storage/s3';
  *            with its rows and its uploaded file. How many went, by format and last status, is logged.
  *   cleared  {@link COMMITTED_RETENTION_MS} after a commit (`succeeded`, `partial`), its rows and
  *            file are deleted and the session stays as a summary: the file's name, status,
- *            dates and the row counts by status (`rowCounts`), with `detailsDeletedAt` set.
+ *            dates, the row counts by status (`rowCounts`) and which accounts its lines reached, with
+ *            the newest day of each (`reachedAccounts`), with `detailsDeletedAt` set.
  *
  * Never touched: a session being committed (`importing`, whether its job is live or stopped and
  * waiting to be resumed), and one whose file a live job is still reading (`parsing`).
@@ -163,8 +166,8 @@ const EXPIRED: Step = {
 };
 
 /**
- * Sessions committed over {@link COMMITTED_RETENTION_MS} ago: the row counts are kept on the
- * session, then the rows and what the file told about itself (its accounts, its warnings) go. A
+ * Sessions committed over {@link COMMITTED_RETENTION_MS} ago: the row counts and the accounts the
+ * lines reached are kept on the session, then the rows and what the file told about itself (its accounts, its warnings) go. A
  * session committed before `committed_at` was recorded is judged by when it last changed, which
  * was its commit.
  */
@@ -176,6 +179,13 @@ const COMMITTED: Step = {
       `select transaction_import_session_key, status, count(*) as count from transaction_import_row where transaction_import_session_key in (${placeholders(keys)}) group by transaction_import_session_key, status`,
       keys,
       'all',
+      tx.getTransactionContext(),
+    );
+    await connection.execute(
+      `update transaction_import_session s set reached_accounts = coalesce((select jsonb_object_agg(reach.account_key, reach.newest) from ${committedReachSql('s')} reach), '{}'::jsonb)
+       where s.transaction_import_session_key in (${placeholders(keys)})`,
+      keys,
+      'run',
       tx.getTransactionContext(),
     );
     const rows = await deleteRows(tx, keys);

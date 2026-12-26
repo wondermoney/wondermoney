@@ -561,6 +561,8 @@ for (const language of ["en", "pt", "es", "it"] as const) {
     const props = { language, month: "2026-12-01", settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl } as const;
     const single = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: "Joint <account>" }] });
     const both = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: "Everyday" }, { importUrl: link(2), name: "Everyday" }, { importUrl: link(3) }] });
+    const unnamed = await renderImportReminderEmail({ ...props, accounts: [{ importUrl: link(1), name: " " }] });
+    assert.ok(unnamed.text.includes(months[language]) && !/["“”«»]/.test(unnamed.text), `import-reminder quotes no name when the account has none (${language})`);
     assert.ok(single.subject.includes(months[language]) && single.text.includes(months[language]), `import-reminder names the month in ${language}`);
     assert.ok(single.text.includes("Joint <account>") && !single.html.includes("<account>"), `import-reminder names its account, escaped, in ${language}`);
     for (const email of [single, both]) assert.ok(!/Joint|Everyday/.test(`${email.subject}${email.preheader}`), `import-reminder keeps names out of the subject and preheader (${language})`);
