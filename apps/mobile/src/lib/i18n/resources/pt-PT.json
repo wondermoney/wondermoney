@@ -5675,28 +5675,6 @@
       }
     }
   },
-  "transactionTemplates": {
-    "newTemplate": "Novo modelo",
-    "use": "Usar modelo {{name}}",
-    "longPressHint": "Prime sem soltar para editar ou eliminar",
-    "newTitle": "Novo modelo",
-    "editTitle": "Editar modelo",
-    "name": "Nome",
-    "namePlaceholder": "Compras semanais",
-    "nameRequired": "Dá um nome ao modelo.",
-    "amount": "Montante",
-    "amountInvalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
-    "optional": "Opcional",
-    "description": "Descrição",
-    "notes": "Notas",
-    "direction": "Sentido",
-    "directionOut": "Dinheiro a sair",
-    "directionIn": "Dinheiro a entrar",
-    "save": "Guardar",
-    "saving": "A guardar…",
-    "delete": "Eliminar modelo",
-    "writeError": "Não foi possível guardar as alterações ao modelo. Tenta novamente."
-  },
   "creditCardStatement": {
     "title": "Extrato atual",
     "stale": "Não foi possível atualizar. Estão visíveis os extratos carregados anteriormente.",

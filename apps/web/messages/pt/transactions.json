@@ -169,27 +169,6 @@
       "load": "Não foi possível carregar as associações de reembolso."
     }
   },
-  "transactionTemplates": {
-    "menu": "Modelos",
-    "new-template": "Novo modelo",
-    "new-template-description": "Guarda os campos de um lançamento que fazes muitas vezes. Usá-lo preenche o formulário; nunca cria uma transação.",
-    "name": "Nome",
-    "name-placeholder": "Compras semanais",
-    "name-required": "Dá um nome ao modelo.",
-    "direction": "Sentido",
-    "direction-out": "Dinheiro a sair",
-    "direction-in": "Dinheiro a entrar",
-    "amount": "Montante",
-    "amount-placeholder": "Opcional",
-    "amount-invalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
-    "description": "Descrição",
-    "notes": "Notas",
-    "created": "Modelo guardado",
-    "save-failed": "Não foi possível guardar o modelo.",
-    "save-as-template": "Guardar como modelo",
-    "save-as-template-description": "Copia os campos desta transação. Usá-lo mais tarde preenche o formulário de adição; nunca cria uma transação.",
-    "save-as-template-hint": "Torna este lançamento reutilizável."
-  },
   "transactionAttachments": {
     "label": "Anexos",
     "description": "Recibos, faturas e garantias, guardados com esta transação.",
