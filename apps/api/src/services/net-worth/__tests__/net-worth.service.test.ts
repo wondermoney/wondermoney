@@ -161,7 +161,7 @@ describe('NetWorthService history: today is the live net worth', () => {
     // The account's running balance at every past point (the prefetch's lateral join).
     emMocks.getKysely.mockReturnValue(kyselyDouble((query) => {
       const bounds = (query.parameters[0] ?? []) as string[];
-      return bounds.map((bound) => ({ account_key: 6, balance: 291402.18, point_date: bound }));
+      return bounds.map((bound) => ({ account_key: 6, balance: 291402.18, evening: 0, point_date: bound }));
     }).db);
     portfolioValuesMock.mockResolvedValue(new Map([[7, { isComplete: true, value: 14989.14 }]]));
     return { currencyKey: { code: 'EUR' } } as Appuser;
