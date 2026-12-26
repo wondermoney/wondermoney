@@ -44,11 +44,13 @@ export default function ForgotPasswordForm() {
   });
   const onSubmit = async (values: FormSchema) => {
     form.clearErrors();
-    const { error } = await authClient.requestPasswordReset({
-      email: values.email,
-      redirectTo: getResetPasswordCallbackURL(params.locale as string),
-    });
-    if (error) {
+    const result = await authClient
+      .requestPasswordReset({
+        email: values.email,
+        redirectTo: getResetPasswordCallbackURL(params.locale as string),
+      })
+      .catch(() => null);
+    if (!result || result.error) {
       toast.error(t("toast-reset-pw-error"));
     } else {
       toast.success(t("toast-reset-pw-success"));
