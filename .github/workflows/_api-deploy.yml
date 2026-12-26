@@ -1,0 +1,243 @@
+name: API Deployment (reusable)
+
+# Shared build, CI-gate, GHCR push, Sentry release and Coolify deploy pipeline used by
+# api-staging.yml and api-production.yml.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment name (staging or production)
+        type: string
+        required: true
+      require_deploy_flag:
+        description: Require vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true' before calling Coolify
+        type: boolean
+        default: false
+      extra_tag:
+        description: Optional extra static image tag (e.g. master for production)
+        type: string
+        default: ''
+      strict_commit_verify:
+        description: Fail if /v1/health does not expose gitCommitHash (staging) vs warn-and-pass fallback (production)
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy API (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    # Typically 6-15 minutes, most of it waiting for CI; the CI wait alone may take 40.
+    timeout-minutes: 75
+    environment: ${{ inputs.environment }}
+    permissions:
+      # Reads CI's runs for the gate below.
+      actions: read
+      contents: read
+      # Pushes the images to GitHub Container Registry.
+      packages: write
+    env:
+      # The Coolify instance's base URL, a secret so run logs (public in the public repository)
+      # mask it, and the API's public base URL, an environment variable; both without a
+      # trailing slash.
+      DEPLOY_API_BASE: ${{ secrets.DEPLOY_API_BASE }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      # The deploy targets come from settings, so a missing one fails here instead of halfway
+      # through the deploy.
+      - name: Check deploy configuration
+        if: inputs.require_deploy_flag == false || vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true'
+        run: |
+          missing=0
+          for name in DEPLOY_API_BASE API_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set (Settings > Secrets and variables > Actions: the DEPLOY_API_BASE secret, the API_URL variable of the ${{ inputs.environment }} environment)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Clone repository
+        uses: actions/checkout@v7
+        with:
+          # Full history for Sentry release commit association.
+          fetch-depth: 0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      # The DB-IP country database's cache key (apps/api/Dockerfile, `geoip` stage): a new month
+      # downloads its new file even where every other layer comes from the cache.
+      - id: dbip-month
+        name: This month, for the country database layer
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      # Everything is built here, while CI runs on the same commit; nothing is pushed before the
+      # gate below. apps/api/Dockerfile substitutes ##REPLACE_GITHUB_COMMIT_SHA_HERE## from
+      # GIT_COMMIT_SHA itself. The first build exports the compiled API (`dist` target) for the
+      # Sentry release so Sentry gets source maps of the exact files the image runs. The second
+      # builds the API image into this builder's cache and saves its layers to the GHA cache.
+      - name: Build the API
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: dist
+          outputs: type=local,dest=apps/api/dist
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
+          cache-from: type=gha,scope=api
+      - name: Build the images
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: api
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
+            APP_ENV=${{ inputs.environment }}
+            DEPLOY_ENV=${{ inputs.environment }}
+          cache-from: type=gha,scope=api
+          # mode=min saves the image's own layers (above all the production node_modules, which
+          # only change with the lockfile), not the build stages: saving and restoring the
+          # builder's multi-gigabyte dependency layer took longer than installing it again.
+          cache-to: type=gha,mode=min,scope=api,ignore-error=true
+      # CI (.github/workflows/ci.yml) runs on this same commit; wait for it before pushing or
+      # deploying. On verified main merges, ci.yml finishes in ~30s.
+      - name: Wait for CI to pass on this commit
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-ci.sh
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The immutable commit tag that both Coolify apps deploy (.github/scripts/coolify-deploy.sh),
+      # so a server cannot silently start an older image under a moving tag (#766).
+      - name: Image tag
+        id: image
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Docker meta API
+        id: meta-api
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/${{ github.repository_owner }}/api
+          tags: |
+            type=schedule
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=${{ steps.image.outputs.tag }}
+            type=raw,value=${{ inputs.extra_tag }},enable=${{ inputs.extra_tag != '' }}
+      - name: Docker meta worker
+        id: meta-worker
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ghcr.io/${{ github.repository_owner }}/api-worker
+          tags: |
+            type=schedule
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=${{ steps.image.outputs.tag }}
+            type=raw,value=${{ inputs.extra_tag }},enable=${{ inputs.extra_tag != '' }}
+      # Both images were built before the CI gate; these steps take them from the builder's
+      # cache and upload them.
+      - name: Build and push API
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          context: .
+          file: apps/api/Dockerfile
+          target: api
+          cache-from: type=gha,scope=api
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
+            APP_ENV=${{ inputs.environment }}
+            DEPLOY_ENV=${{ inputs.environment }}
+      - name: Build and push worker
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          context: .
+          file: apps/api/Dockerfile
+          target: worker
+          cache-from: type=gha,scope=api
+          tags: ${{ steps.meta-worker.outputs.tags }}
+          labels: ${{ steps.meta-worker.outputs.labels }}
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
+            APP_ENV=${{ inputs.environment }}
+            DEPLOY_ENV=${{ inputs.environment }}
+      - name: Create Sentry release
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: api
+        with:
+          environment: ${{ inputs.environment }}
+          sourcemaps: './apps/api/dist'
+      - name: Deploy API via Coolify
+        id: deploy-api
+        if: inputs.require_deploy_flag == false || vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true'
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ inputs.environment == 'production' && secrets.COOLIFY_PRD_API_UUID || secrets.COOLIFY_STAGING_API_UUID }}
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" API
+      # Coolify reporting "finished" only proves the orchestrator finished, not that the app is
+      # serving the new commit. In production `/v1/health` deliberately hides gitCommitHash unless
+      # PUBLIC_DIAGNOSTICS_ENABLED=true, so fall back to admin-gated /v1/health/details.
+      - name: Verify API is serving the new commit
+        if: inputs.require_deploy_flag == false || vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true'
+        env:
+          ADMIN_API_KEY: ${{ secrets.ADMIN_API_KEY }}
+          TARGET_SHA: ${{ github.sha }}
+          STRICT: ${{ inputs.strict_commit_verify }}
+        run: |
+          seen=""
+          for i in $(seq 1 60); do
+            hash=$(curl -fsS --max-time 10 "${API_URL}/v1/health" 2>/dev/null | jq -r '.gitCommitHash // empty' || true)
+            if [ -z "$hash" ] && [ -n "${ADMIN_API_KEY:-}" ]; then
+              hash=$(curl -fsS --max-time 10 -H "x-api-key: ${ADMIN_API_KEY}" \
+                "${API_URL}/v1/health/details" 2>/dev/null | jq -r '.gitCommitHash // empty' || true)
+            fi
+            if [ -n "$hash" ]; then
+              seen="$hash"
+              if [ "$hash" = "$TARGET_SHA" ]; then
+                echo "API is serving ${hash}"
+                exit 0
+              fi
+            fi
+            if [ "$STRICT" != "true" ] && [ -z "$seen" ] && [ "$i" -ge 12 ]; then
+              echo "::warning::${{ inputs.environment }} did not expose gitCommitHash after 2 minutes. /v1/health hides it unless PUBLIC_DIAGNOSTICS_ENABLED=true and no usable ADMIN_API_KEY secret is configured for /v1/health/details. Falling back to the Coolify status check only."
+              exit 0
+            fi
+            echo "waiting... currently: ${hash:-unavailable}"
+            sleep 10
+          done
+          echo "API did not report ${TARGET_SHA} within 10 minutes (last seen: ${seen:-unavailable})" >&2
+          exit 1
+      # Sets the worker's image tag to this commit's and waits for Coolify to report finished, so
+      # a crash-looping worker fails the deploy instead of silently rolling back (#766).
+      - name: Deploy worker via Coolify
+        id: deploy-worker
+        if: inputs.require_deploy_flag == false || vars.COOLIFY_PRD_DEPLOY_ENABLED == 'true'
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          APP_UUID: ${{ inputs.environment == 'production' && secrets.COOLIFY_PRD_WORKER_UUID || secrets.COOLIFY_STAGING_WORKER_UUID }}
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: .github/scripts/coolify-deploy.sh "$APP_UUID" "$IMAGE_TAG" worker

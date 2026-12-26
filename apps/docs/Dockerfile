@@ -3,11 +3,16 @@ FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43dd
 WORKDIR /repo
 RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
-COPY packages/indexnow packages/indexnow
-# The docs postinstall generates the MDX collection, so its sources must be present.
-COPY apps/docs apps/docs
+COPY apps/docs/package.json apps/docs/
+COPY packages/indexnow/package.json packages/indexnow/
+# Install from manifests alone so content edits reuse the dependency layer; docs' postinstall
+# (fumadocs-mdx) needs the MDX sources, so it runs after copying them below.
 RUN --mount=type=cache,id=pnpm-docs,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter @wondermoney/docs...
+    pnpm install --frozen-lockfile --ignore-scripts --filter @wondermoney/docs... \
+    && pnpm rebuild --pending
+COPY packages/indexnow packages/indexnow
+COPY apps/docs apps/docs
+RUN pnpm --filter @wondermoney/docs run postinstall
 ARG NEXT_PUBLIC_SITE_URL=https://docs.wonder.money
 ARG NEXT_PUBLIC_VERCEL_ENV=production
 ARG BING_SITE_VERIFICATION=""
