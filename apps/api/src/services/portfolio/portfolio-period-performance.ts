@@ -734,13 +734,13 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
  * Each portfolio's snapshots as {@link SnapshotPoint}s in the viewer's currency, at the rate in
  * force at the end of each day; a snapshot with no rate has no value, never its stored figure.
  */
-export async function snapshotSeriesInViewerCurrency(snapshots: (PortfolioSnapshotValue & { portfolioKey: number })[], viewerCurrency: string, window: { from: Date; to: Date }): Promise<Map<number, SnapshotPoint[]>> {
+export async function snapshotSeriesInViewerCurrency(snapshots: (PortfolioSnapshotValue & { portfolioKey: number })[], viewerCurrency: string, window: { from: Date; to: Date }, options: { isRounded?: boolean } = {}): Promise<Map<number, SnapshotPoint[]>> {
   const rates = await loadRateTable(DI.em, historyRatePairs(snapshots, viewerCurrency), window, FEED_RATES_ONLY);
   const byPortfolio = new Map<number, SnapshotPoint[]>();
   for (const snapshot of snapshots) {
     const points = byPortfolio.get(snapshot.portfolioKey) ?? [];
     byPortfolio.set(snapshot.portfolioKey, points);
-    points.push({ day: snapshot.date, value: snapshotInViewerCurrency(snapshot, viewerCurrency, rates) });
+    points.push({ day: snapshot.date, value: snapshotInViewerCurrency(snapshot, viewerCurrency, rates, options) });
   }
   return byPortfolio;
 }

@@ -127,6 +127,21 @@ describe('portfolio metrics in the viewer\'s currency', () => {
       expect(metrics.maxDrawdown).toBeCloseTo(calculateMaxDrawdown(inEuros) ?? Number.NaN, 6);
     });
 
+    it('rounds the day\'s total once, not each portfolio before adding them up', async () => {
+      const { em, eur, household, portfolio, usd } = await mixedHousehold();
+      await addExchangeRate(em, usd, eur, dayKey(daysAgo(400)), 0.33335);
+      const second = em.create(Portfolio, { currencyKey: usd, name: 'More dollar shares', portfolioOwnerAppuserKey: household.appuser, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+      const halves = Array.from({ length: 100 }, (_, i) => (i < 50 ? 2 : 1));
+      await addSnapshots(em, portfolio, usd, halves);
+      await addSnapshots(em, second, usd, halves);
+      liveValue(2);
+
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(household.appuser, undefined, household.tenant.tenantKey);
+
+      expect(metrics.maxDrawdown).toBeCloseTo(50, 9);
+    });
+
     it('carries a portfolio over missing days at its value in the viewer\'s currency', async () => {
       const { em, household, ownerValues, partner } = await twoPortfolios(true);
       await em.getConnection().execute(

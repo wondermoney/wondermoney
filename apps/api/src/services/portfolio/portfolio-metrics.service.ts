@@ -167,7 +167,7 @@ class PortfolioMetricsService {
     const last = stored.at(-1);
     if (!first || !last) return NO_RISK_HISTORY;
     const window = { from: new Date(`${first.date}T00:00:00Z`), to: new Date(`${last.date}T23:59:59.999Z`) };
-    const values = [...await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window)];
+    const values = [...await snapshotSeriesInViewerCurrency(stored, viewerCurrency, window, { isRounded: false })];
     // Too few days for any risk metric, or a value that is not known.
     if (days.size < MIN_METRICS_HISTORY_SNAPSHOTS || values.some(([, points]) => points.some((point) => point.value === null))) return { days: days.size, flows: null, snapshots: [] };
     const since = new Date(`${first.date}T00:00:00Z`);
