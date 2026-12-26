@@ -1,0 +1,228 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { renderLastActivationNudgeEmail } from '@wondermoney/react-email';
+
+import { instanceName } from '@config/instance-name';
+import { AppuserAccountType } from '@entity/Appuser';
+import { ACTIVATION_NUDGE_EMAIL_TYPE } from '@service/email/activation-nudge.service';
+import { type ClaimedEmailRun, claimSentEmail, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { confirmedAddressSql } from '@service/email/confirmed-address';
+import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
+import { supportInbox } from '@service/email/email-transport';
+import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { noSetupStepSince } from '@service/email/setup-activity';
+import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
+import { FRONTEND_URL } from '@utils/constants';
+
+/** The last reminder's `sent_email` key: one row per person, so it goes once. */
+export const LAST_ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge-last:v1';
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+/** It goes once the account is this old... */
+export const LAST_ACTIVATION_NUDGE_AFTER_MS = 3 * DAY_MS;
+/** ...and the first reminder went at least this long ago... */
+export const LAST_ACTIVATION_NUDGE_GAP_MS = 2 * DAY_MS;
+/**
+ * ...and at most this long ago. The days of margin let a later run catch up after an outage, and
+ * people who signed up long before this email existed never get it. It is also what keeps the email
+ * to one ever: the retention purge deletes `sent_email` rows 30 days after the send, so both rows
+ * outlast this window, and once the first reminder's row is gone nothing is due. Keep it well under
+ * `PERSONAL_DATA_RETENTION_DAYS`.
+ */
+export const LAST_ACTIVATION_NUDGE_UNTIL_MS = 5 * DAY_MS;
+/** ...and this long after the person's last setup step or work on an import. */
+export const LAST_ACTIVATION_NUDGE_QUIET_MS = HOUR_MS;
+/** At most this many a run; any left over go in the next one. */
+export const LAST_ACTIVATION_NUDGE_BATCH_SIZE = 300;
+/** The languages the template is written in; any other account language reads English. */
+const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
+
+export interface LastActivationNudgeDeps {
+  em: EntityManager;
+  /** Read for whether this server asks people to confirm their address; the worker's own by default. */
+  env?: NodeJS.ProcessEnv;
+  importAvailable: boolean;
+  limit?: number;
+  now: Date;
+  send?: (input: LastActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>;
+  /** The pause between sends; tests pass 0. */
+  spacingMs?: number;
+}
+
+export interface LastActivationNudgeEmailInput {
+  appuserKey: number;
+  emailAddress: string;
+  firstName?: string;
+  /** Whether the server can import files (file storage is configured); without it the import is left out. */
+  importAvailable: boolean;
+  language: AccountLanguage;
+  start: LastActivationNudgeStart;
+}
+
+export interface LastActivationNudgeRecipient {
+  appuserKey: number;
+  emailAddress: string;
+  firstName: null | string;
+  language: AccountLanguage;
+  /** Their own open account to put transactions into, one added by hand before a bank-linked one. */
+  ownAccountKey: null | number;
+  /** Whether they see any account: the web home offers the ways to add a first one only to someone who sees none. */
+  seesAccounts: boolean;
+}
+
+/**
+ * Where the email's links open, by what the person has in the web app:
+ *
+ * - `own_account`: the page of an open account of theirs, which imports a statement or adds a transaction;
+ * - `first_account`: home, which offers the ways to add a first account;
+ * - `another_account`: the accounts page's add dialog, for someone who sees only accounts they do
+ *   not own (or closed ones), where home offers none of those ways.
+ */
+export type LastActivationNudgeStart = { accountKey: number; kind: 'own_account' } | { kind: 'another_account' } | { kind: 'first_account' };
+
+/**
+ * The people due the last reminder at `now`: created at least three days earlier, sent the first
+ * reminder between two and five days earlier (the provider took it: a send that was refused, or whose
+ * answer never came, does not count), active and not deleted, not the demo account, not opted out of
+ * tips to get started (nor of every optional email), with a confirmed address where the server asks
+ * for one, a member who can add an account (not a household viewer), with no setup step or import
+ * worked on in the last hour, never sent it before, and with no data of their own.
+ *
+ * Their own data is the activation measure's (`docs/analytics/activation-reporting.md`):
+ * transactions on accounts they own or in portfolios they own, never another member's. Any row
+ * counts here, though, a pending or deleted one too: the email says nothing has arrived, and
+ * someone who removed their data knows the way in.
+ *
+ * The worker has no tenant context, so this reads every household; ownership and membership keep
+ * the account a link opens, and what decides the links, to what the person sees in their own.
+ */
+export async function findLastActivationNudgeRecipients(em: EntityManager, now: Date, limit = LAST_ACTIVATION_NUDGE_BATCH_SIZE, env: NodeJS.ProcessEnv = process.env): Promise<LastActivationNudgeRecipient[]> {
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const quietSince = ago(LAST_ACTIVATION_NUDGE_QUIET_MS);
+  const noRecentSetupStep = noSetupStepSince({ appuserKey: '"a"."appuser_key"', tenantKey: '"home"."tenant_key"' }, quietSince, now);
+  return em.getConnection().execute<LastActivationNudgeRecipient[]>(
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."first_name" as "firstName", "a"."language",
+            "own"."account_key" as "ownAccountKey",
+            exists (
+              select 1 from "account" "v"
+               where "v"."tenant_key" = "home"."tenant_key" and "v"."deleted_at" is null
+                 and ("v"."is_private" = false or "v"."account_owner_appuser_key" = "a"."appuser_key" or exists (
+                   select 1 from "account_share" "vs"
+                    where "vs"."account_key" = "v"."account_key" and "vs"."appuser_key" = "a"."appuser_key" and "vs"."deleted_at" is null))) as "seesAccounts"
+       from "appuser" "a"
+       join "sent_email" "first" on "first"."appuser_appuser_key" = "a"."appuser_key" and "first"."email_type" = ? and "first"."status" = 'sent'
+        and "first"."sent_at" <= ? and "first"."sent_at" > ?
+       left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
+       cross join lateral (
+         select min("m"."tenant_key") as "tenant_key" from "appuser_tenant" "m"
+          where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer') "home"
+       left join lateral (
+         select "o"."account_key" from "account" "o"
+          where "o"."tenant_key" = "home"."tenant_key" and "o"."account_owner_appuser_key" = "a"."appuser_key" and "o"."deleted_at" is null and "o"."closed" = false
+          order by "o"."bank_connection_key" is not null, "o"."created_at", "o"."account_key"
+          limit 1) "own" on true
+      where "a"."created_at" <= ?
+        and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
+        and "a"."marketing_opt_out" is null
+        ${confirmedAddressSql(env)}
+        and coalesce("p"."growth_emails_enabled", true)
+        and "home"."tenant_key" is not null
+        and ${noRecentSetupStep.sql}
+        and not exists (
+          select 1 from "transaction_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
+        and not exists (
+          select 1 from "portfolio_import_session" "i" where "i"."appuser_key" = "a"."appuser_key" and "i"."updated_at" > ? and "i"."updated_at" <= ?)
+        and not exists (
+          select 1 from "account" "acc" join "transaction" "t" on "t"."account_key" = "acc"."account_key"
+           where "acc"."account_owner_appuser_key" = "a"."appuser_key")
+        and not exists (
+          select 1 from "portfolio" "pf" join "financial_transaction" "f" on "f"."portfolio_key" = "pf"."portfolio_key"
+           where "pf"."portfolio_owner_appuser_key" = "a"."appuser_key")
+        and not exists (
+          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+      order by "first"."sent_at", "a"."appuser_key"
+      limit ?`,
+    [
+      ACTIVATION_NUDGE_EMAIL_TYPE, ago(LAST_ACTIVATION_NUDGE_GAP_MS), ago(LAST_ACTIVATION_NUDGE_UNTIL_MS),
+      ago(LAST_ACTIVATION_NUDGE_AFTER_MS), AppuserAccountType.DEMO,
+      ...noRecentSetupStep.params, quietSince, now, quietSince, now, LAST_ACTIVATION_NUDGE_EMAIL_TYPE, limit,
+    ],
+  );
+}
+
+/** The links of the email for where the person starts; `home` is the web app's home in their locale. */
+function startLinks(start: LastActivationNudgeStart, home: string, importAvailable: boolean) {
+  switch (start.kind) {
+    case 'another_account': {
+      const add = `${home}/accounts?add=true`;
+      return { connectUrl: add, ctaUrl: add, ...(importAvailable ? { importUrl: add } : {}), manualUrl: add };
+    }
+    case 'first_account': {
+      const importUrl = `${home}?start=import`;
+      return { connectUrl: `${home}?start=connect`, ctaUrl: importAvailable ? importUrl : home, ...(importAvailable ? { importUrl } : {}), manualUrl: `${home}?start=manual` };
+    }
+    case 'own_account': {
+      const account = `${home}/accounts/${start.accountKey}`;
+      const importUrl = `${account}?start=import`;
+      return { addUrl: `${account}?start=add`, ctaUrl: importAvailable ? importUrl : account, ...(importAvailable ? { importUrl } : {}) };
+    }
+  }
+}
+
+/**
+ * Renders and sends one last reminder. It leads with importing a statement where the server takes
+ * files, each link opening where that starts for this person ({@link LastActivationNudgeStart}). A
+ * notification (tips to get started): it carries that category's unsubscribe, in the footer and as
+ * the one-click `List-Unsubscribe`. With a support inbox it asks what stopped them, and replies go there.
+ */
+export async function sendLastActivationNudgeEmail(
+  input: LastActivationNudgeEmailInput,
+  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+): Promise<RenderedEmailOutcome> {
+  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
+  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
+  const inbox = supportInbox();
+  const rendered = await renderLastActivationNudgeEmail({
+    ...startLinks(input.start, home, input.importAvailable),
+    brandName: instanceName(),
+    ...(input.firstName ? { firstName: input.firstName } : {}),
+    language: copyLocale(input.language, COPY_LOCALES),
+    replyEnabled: Boolean(inbox),
+    settingsUrl: `${home}/settings?tab=notifications`,
+    unsubscribeUrl: unsubscribe.url,
+  });
+  return sendRenderedEmail({
+    headers: unsubscribe.headers,
+    html: rendered.html,
+    // One per person: a send the provider accepted but answered with an error is not repeated.
+    idempotencyKey: `${LAST_ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
+    ...(inbox ? { replyTo: { email: inbox } } : {}),
+    subject: rendered.subject,
+    text: rendered.text,
+    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+  });
+}
+
+/** One run of the last reminder: everyone due it gets it, once ({@link sendClaimedEmails} has what each outcome does). */
+export async function sendLastActivationNudges(deps: LastActivationNudgeDeps): Promise<ClaimedEmailRun> {
+  const { em } = deps;
+  const send = deps.send ?? sendLastActivationNudgeEmail;
+  return sendClaimedEmails({
+    claim: (recipient) => claimSentEmail(em, recipient.appuserKey, LAST_ACTIVATION_NUDGE_EMAIL_TYPE),
+    em,
+    label: 'Last activation nudge',
+    recipients: await findLastActivationNudgeRecipients(em, deps.now, deps.limit, deps.env),
+    send: (recipient) => send({
+      appuserKey: recipient.appuserKey,
+      emailAddress: recipient.emailAddress,
+      ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
+      importAvailable: deps.importAvailable,
+      language: recipient.language,
+      start: recipient.ownAccountKey !== null
+        ? { accountKey: recipient.ownAccountKey, kind: 'own_account' }
+        : { kind: recipient.seesAccounts ? 'another_account' : 'first_account' },
+    }),
+    spacingMs: deps.spacingMs,
+  });
+}

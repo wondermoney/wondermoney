@@ -9,8 +9,8 @@ import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { TenantType } from '@entity/Tenant';
 import { TransactionImportSessionStatus } from '@entity/TransactionImportSession';
-import { aiRequiresVerifiedEmail } from '@service/auth/email-verification-policy';
 import { type ClaimedEmailRun, type EmailClaim, sendClaimedEmails } from '@service/email/claimed-email-run';
+import { confirmedAddressSql } from '@service/email/confirmed-address';
 import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailCategory } from '@service/email/email-preferences';
 import { supportInbox } from '@service/email/email-transport';
@@ -97,9 +97,6 @@ type RecipientRow = Omit<FirstDataRecipient, 'arrival' | 'from'> & Pick<FirstDat
 const BROUGHT_IN_SQL = `("t"."enable_banking_transaction_id" is not null or "t"."nordigen_internal_transaction_id" is not null
   or exists (select 1 from "transaction_import_row" "r" where "r"."imported_transaction_key" = "t"."transaction_key"))`;
 
-/** SQL: the login behind the person `a` has confirmed its address. */
-const CONFIRMED_ADDRESS_SQL = 'and exists (select 1 from "better_auth"."user" "u" where "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true)';
-
 /** SQL: household `alias` is a real one the person `a` belongs to now, so they see their accounts and portfolios in it. */
 const inOwnHouseholdSql = (alias: string) => `exists (
   select 1 from "appuser_tenant" "m" join "tenant" "h" on "h"."tenant_key" = "m"."tenant_key"
@@ -136,7 +133,7 @@ export async function closePassedFirstDataEmails(em: EntityManager, now: Date): 
  * The people due the first-data email at `now`: active, not the demo account, not opted out of tips
  * to get started (nor of every optional email), never sent it, and whose first bank sync or import
  * brought transactions in the last days ({@link closePassedFirstDataEmails} runs first and leaves
- * only those). On a server that asks people to confirm their address (`aiRequiresVerifiedEmail`),
+ * only those). On a server that asks people to confirm their address ({@link confirmedAddressSql}),
  * only to a confirmed one: a name, counts and dates should not reach somebody else's mailbox. Someone
  * who confirms before {@link FIRST_DATA_UNTIL_MS} is up still gets it.
  *
@@ -206,7 +203,7 @@ export async function findFirstDataRecipients(em: EntityManager, now: Date, limi
       where "a"."first_data_email_from" is not null
         and "a"."deleted_at" is null and "a"."record_active" = true and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
-        ${aiRequiresVerifiedEmail(env) ? CONFIRMED_ADDRESS_SQL : ''}
+        ${confirmedAddressSql(env)}
         and coalesce("p"."growth_emails_enabled", true)
         and greatest("cash"."arrived_at", "trades"."arrived_at") <= ?
         and not exists (

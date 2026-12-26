@@ -1,0 +1,165 @@
+# last-activation-nudge: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your own transactions aren't in WonderMoney yet
+Preheader: A statement from your bank is enough to start.
+
+Hi Marta,
+
+
+START WITH A BANK STATEMENT
+
+None of your own transactions are in WonderMoney yet. You don't need to connect your bank to start: download a statement from its website and import it.
+
+1
+
+Import a statement https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+A CSV or PDF from your bank's website brings in many at once.
+
+2
+
+Connect your bank https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Transactions arrive on their own, every day.
+
+3
+
+Add an account by hand https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+For cash, or a bank that isn't supported yet.
+
+This is the last reminder we'll send about it. What stopped you? Reply to this email and tell us: we read every message.
+
+Import a statement https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+You're receiving this because you created a WonderMoney account and none of your own transactions are in it yet.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: As tuas transações ainda não estão no WonderMoney
+Preheader: Um extrato do teu banco chega para começar.
+
+Olá Marta,
+
+
+COMEÇA COM UM EXTRATO BANCÁRIO
+
+Ainda não há transações tuas no WonderMoney. Não precisas de ligar o teu banco para começar: descarrega um extrato do site dele e importa-o.
+
+1
+
+Importa um extrato https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Um CSV ou PDF do site do teu banco traz muitas de uma vez.
+
+2
+
+Liga o teu banco https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Os movimentos chegam sozinhos, todos os dias.
+
+3
+
+Cria uma conta à mão https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Para dinheiro, ou um banco que ainda não é suportado.
+
+É o último lembrete que te enviamos sobre isto. O que te impediu de avançar? Responde a este email e conta-nos: lemos todas as mensagens.
+
+Importar um extrato https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Recebes este email porque criaste uma conta WonderMoney e ainda não tens lá transações tuas.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tus transacciones todavía no están en WonderMoney
+Preheader: Un extracto de tu banco basta para empezar.
+
+Hola Marta,
+
+
+EMPIEZA CON UN EXTRACTO BANCARIO
+
+Todavía no hay transacciones tuyas en WonderMoney. No necesitas conectar tu banco para empezar: descarga un extracto de su web e impórtalo.
+
+1
+
+Importa un extracto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Un CSV o PDF de la web de tu banco trae muchas de una vez.
+
+2
+
+Conecta tu banco https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Los movimientos llegan solos, cada día.
+
+3
+
+Añade una cuenta a mano https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Para el efectivo, o un banco que todavía no es compatible.
+
+Es el último recordatorio que te enviaremos sobre esto. ¿Qué te ha frenado? Responde a este correo y cuéntanoslo: leemos todos los mensajes.
+
+Importar un extracto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Recibes este correo porque creaste una cuenta de WonderMoney y todavía no tiene transacciones tuyas.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Le tue transazioni non sono ancora su WonderMoney
+Preheader: Per iniziare basta un estratto conto della tua banca.
+
+Ciao Marta,
+
+
+INIZIA CON UN ESTRATTO CONTO
+
+Su WonderMoney non ci sono ancora transazioni tue. Per iniziare non serve collegare la banca: scarica un estratto conto dal suo sito e importalo.
+
+1
+
+Importa un estratto conto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Un CSV o un PDF dal sito della tua banca ne porta molte in una volta.
+
+2
+
+Collega la tua banca https://app.wonder.money/en?start=connect&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+I movimenti arrivano da soli, ogni giorno.
+
+3
+
+Aggiungi un conto a mano https://app.wonder.money/en?start=manual&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Per i contanti, o una banca non ancora supportata.
+
+È l'ultimo promemoria che ti invieremo su questo. Che cosa ti ha fermato? Rispondi a questa email e raccontacelo: leggiamo ogni messaggio.
+
+Importa un estratto conto https://app.wonder.money/en?start=import&utm_source=wondermoney&utm_medium=email&utm_campaign=activation_last_reminder
+
+Ricevi questa email perché hai creato un account WonderMoney e non contiene ancora transazioni tue.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

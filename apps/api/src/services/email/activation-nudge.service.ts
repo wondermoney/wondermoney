@@ -16,7 +16,10 @@ import { mayUseInstanceEnableBankingCredential } from '@service/enable-banking/i
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 
-/** The nudge's `sent_email` key: one row per account, so it goes once. */
+/**
+ * The first reminder's `sent_email` key: one row per account, so it goes once. The second and last
+ * one (`last-activation-nudge.service.ts`) reads that row to know that this one went, and when.
+ */
 export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -88,7 +91,7 @@ export interface ActivationNudgeRecipient {
 export type ActivationNudgeRun = ClaimedEmailRun;
 
 /**
- * What the one nudge speaks of. Each account gets one of them, once, under the same
+ * What this nudge speaks of. Each account gets one of them, once, under the same
  * `sent_email` row, schedule and opt-outs; {@link activationNudgeVariant} picks it.
  *
  * - `first_account`: the three ways to add a first account.

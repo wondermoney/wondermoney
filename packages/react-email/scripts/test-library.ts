@@ -7,6 +7,7 @@ import {
   renderBankKeyWaitingNudgeEmail,
   renderFirstDataEmail,
   renderFirstTransactionsNudgeEmail,
+  renderLastActivationNudgeEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
@@ -473,6 +474,24 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "javascript:alert(1)", ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl }),
     /must be an absolute http\(s\) URL/,
   );
+}
+
+// The last reminder: it leads with the statement import only when there is a link for it, shows only
+// the ways in it was given, and asks what stopped them only when replies are read.
+for (const language of ["en", "pt", "es", "it"] as const) {
+  const app = `https://app.wonder.money/${language}`;
+  const importUrl = `${app}?start=import`;
+  const shared = { language, connectUrl: `${app}?start=connect`, manualUrl: `${app}?start=manual`, settingsUrl: `${app}/settings?tab=notifications`, unsubscribeUrl };
+  const withImport = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: importUrl, importUrl });
+  const noImport = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: app });
+  const replying = await renderLastActivationNudgeEmail({ ...shared, ctaUrl: app, replyEnabled: true });
+  const first = withImport.html.match(/href="[^"]*utm_[^"]*"/)?.[0];
+  assert.equal(first, marked(importUrl, "activation_last_reminder"), `last-activation-nudge must lead with the import in ${language}`);
+  assert.equal(withImport.html.split(marked(importUrl, "activation_last_reminder")).length - 1, 2, `last-activation-nudge's button must start the import in ${language}`);
+  assert.ok(!noImport.html.includes("start=import") && noImport.html.includes("start=connect") && noImport.html.includes("start=manual"), `last-activation-nudge drops only the import without imports (${language})`);
+  assert.ok(!noImport.html.includes("start=add"), `last-activation-nudge leaves out a way in with no link (${language})`);
+  assert.ok(noImport.html.includes(unsubscribeUrl) && noImport.html.includes("tab=notifications"), `last-activation-nudge must carry its unsubscribe and settings links in ${language}`);
+  assert.ok(noImport.text.length < replying.text.length, `last-activation-nudge asks what stopped them only when replies are read (${language})`);
 }
 
 // The first-data email: in every language its own subject for accounts and portfolios, how many
