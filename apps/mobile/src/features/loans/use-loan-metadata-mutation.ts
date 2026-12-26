@@ -54,10 +54,10 @@ export function useLoanMetadataMutation() {
           body,
           commit: () => {
             void Promise.all([
-              queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId), exact: true }),
-              queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId), exact: true }),
-              queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId), exact: true }),
-              queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId), exact: true }),
+              queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId) }),
+              queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId) }),
+              queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId) }),
+              queryClient.invalidateQueries({ queryKey: loanProjectionKey(runtime.epochId, loanId) }),
               queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
               queryClient.invalidateQueries({ queryKey: netWorthHistoryReportRootKey(runtime.epochId) }),
               // Linked debt and equity on the assets the loan secures.

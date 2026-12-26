@@ -30,7 +30,7 @@ export default function useLoanSchedule<R = GetLoanScheduleResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.schedule(loanId),
+    queryKey: [...loanKeys.schedule(loanId), viewerTimeZoneParams()],
     queryFn: () => getLoanSchedule(loanId),
     enabled: loanId !== undefined && loanId !== null,
     ...options,

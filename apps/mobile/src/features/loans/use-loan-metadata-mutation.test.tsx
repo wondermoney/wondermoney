@@ -49,9 +49,9 @@ describe('loan metadata write', () => {
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'PATCH', path: '/v1/loan/7?timezone=Pacific%2FTongatapu' })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ providerName: '', notes: 'Retained' })
     expect(invalidate).toHaveBeenCalledTimes(7)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     // Not exact: home's history chart and a member's net worth show the same total.
     expect(invalidatedKeys(client, netWorthViews)).toEqual(netWorthViews)

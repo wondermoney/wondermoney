@@ -31,8 +31,10 @@ async function verifyReadHook(hookFactory: () => { data: unknown }, value: unkno
   const hook = await renderHook(() => hookFactory(), { wrapper })
   await waitFor(() => expect(hook.result.current.data).toEqual(value))
   expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path }))
-  expect(client.getQueryData(key)).toEqual(value)
-  expect(client.getQueryCache().find({ queryKey: key })?.options).toMatchObject({ retry: false, refetchOnReconnect: false, refetchOnWindowFocus: false })
+  // Another zone's answer is another entry.
+  const zoned = [...key, { timeZone: 'Pacific/Tongatapu' }]
+  expect(client.getQueryData(zoned)).toEqual(value)
+  expect(client.getQueryCache().find({ queryKey: zoned })?.options).toMatchObject({ retry: false, refetchOnReconnect: false, refetchOnWindowFocus: false })
   expect(mockWrite).not.toHaveBeenCalled()
   await hook.unmount(); client.clear()
 }

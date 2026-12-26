@@ -43,7 +43,10 @@ export default function useLoanRepaymentCandidates<
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.repaymentCandidates(loanId, filters),
+    queryKey: [
+      ...loanKeys.repaymentCandidates(loanId, filters),
+      viewerTimeZoneParams(),
+    ],
     queryFn: () => getLoanRepaymentCandidates(loanId, filters),
     enabled: loanId !== undefined && loanId !== null,
     ...options,

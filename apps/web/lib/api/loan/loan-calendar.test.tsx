@@ -130,3 +130,22 @@ test("the writes that check a loan's balance name it too", async () => {
     ].map((path) => ({ path, timezone: "Pacific/Tongatapu" })),
   );
 });
+
+test("a reader who changes time zone does not see the other one's balance", async () => {
+  const { rerender } = render(() => {
+    useLoan(5);
+    useNetWorth();
+  });
+  await waitFor(() => expect(sent).toHaveLength(2));
+
+  process.env.TZ = "Europe/Lisbon";
+  rerender();
+
+  await waitFor(() => expect(sent).toHaveLength(4));
+  expect(sent.map(({ timezone }) => timezone)).toEqual([
+    "Pacific/Tongatapu",
+    "Pacific/Tongatapu",
+    "Europe/Lisbon",
+    "Europe/Lisbon",
+  ]);
+});

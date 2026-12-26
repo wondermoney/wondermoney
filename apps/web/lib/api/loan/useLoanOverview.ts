@@ -28,7 +28,7 @@ export default function useLoanOverview<R = GetLoanOverviewResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: loanKeys.overview(),
+    queryKey: [...loanKeys.overview(), viewerTimeZoneParams()],
     queryFn: () => getLoanOverview(),
     ...options,
   });
