@@ -9,7 +9,7 @@ Hi Marta,
 
 DECEMBER IS OVER
 
-These accounts don't have the end of December yet. Download each statement from your bank, then choose the account to import it:
+The December statements for these accounts haven't been imported yet. Download each one from your bank, then choose the account to import it:
 
 1
 
@@ -38,7 +38,7 @@ Olá Marta,
 
 O MÊS DE DEZEMBRO TERMINOU
 
-Estas contas ainda não têm o fim de dezembro. Descarrega cada extrato do teu banco e escolhe a conta para o importares:
+Os extratos de dezembro destas contas ainda não foram importados. Descarrega cada um do teu banco e escolhe a conta para o importares:
 
 1
 
@@ -67,7 +67,7 @@ Hola Marta,
 
 EL MES DE DICIEMBRE HA TERMINADO
 
-Estas cuentas todavía no tienen el final de diciembre. Descarga cada extracto de tu banco y elige la cuenta para importarlo:
+Los extractos de diciembre de estas cuentas todavía no se han importado. Descarga cada uno de tu banco y elige la cuenta para importarlo:
 
 1
 
@@ -96,7 +96,7 @@ Ciao Marta,
 
 IL MESE DI DICEMBRE È FINITO
 
-Questi conti non hanno ancora la fine di dicembre. Scarica ogni estratto conto dalla tua banca e scegli il conto in cui importarlo:
+Gli estratti conto di dicembre di questi conti non sono ancora stati importati. Scaricali dalla tua banca e scegli il conto in cui importare ciascuno:
 
 1
 

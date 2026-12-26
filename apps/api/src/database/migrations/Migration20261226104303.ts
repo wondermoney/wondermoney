@@ -12,6 +12,8 @@ export class Migration20261226104303 extends Migration {
 
     this.addSql(`alter table "email_notification_preference" add "import_reminders_enabled" boolean not null default true;`);
 
+    this.addSql(`alter table "transaction_import_session" add "reached_accounts" jsonb null;`);
+
     this.addSql(`alter table "import_reminder" add constraint "import_reminder_account_key_foreign" foreign key ("account_key") references "account" ("account_key") on delete cascade;`);
     this.addSql(`alter table "import_reminder" add constraint "import_reminder_appuser_key_foreign" foreign key ("appuser_key") references "appuser" ("appuser_key") on delete cascade;`);
   }
@@ -20,6 +22,8 @@ export class Migration20261226104303 extends Migration {
     this.addSql(`drop table if exists "import_reminder" cascade;`);
 
     this.addSql(`alter table "email_notification_preference" drop column "import_reminders_enabled";`);
+
+    this.addSql(`alter table "transaction_import_session" drop column "reached_accounts";`);
   }
 
 }
