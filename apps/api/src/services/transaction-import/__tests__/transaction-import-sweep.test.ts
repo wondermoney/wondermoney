@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { Appuser } from '@entity/Appuser';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { TransactionImportRow, TransactionImportRowDecision, TransactionImportRowStatus } from '@entity/TransactionImportRow';
 import { TransactionImportSession, TransactionImportSessionStatus } from '@entity/TransactionImportSession';
@@ -234,6 +235,26 @@ describe('the daily sweep of expired imports', () => {
     const reached = async (session?: TransactionImportSession) => (await db.em().fork().findOneOrFail(TransactionImportSession, { transactionImportSessionKey: session?.transactionImportSessionKey }, { filters: false })).reachedAccounts;
     expect(await reached(old)).toBeNull();
     expect(await reached(recent)).toEqual({ 1: '2026-08-01' });
+  });
+
+  it('forgets which accounts the imports of a deleted account reached, however recent', async () => {
+    const [gone, stays] = [await seedHousehold(db.em()), await seedHousehold(db.em())];
+    const add = async (household: Household, status: TransactionImportSessionStatus) => {
+      const session = await addSession(household, { ...(status === TransactionImportSessionStatus.SUCCEEDED ? { committedAt: daysAgo(1) } : {}), expiresAt: daysAgo(-6), rows: 0, status });
+      return session.transactionImportSessionKey;
+    };
+    const theirs = [await add(gone, TransactionImportSessionStatus.SUCCEEDED), await add(gone, TransactionImportSessionStatus.CANCELLED)];
+    const others = [await add(stays, TransactionImportSessionStatus.SUCCEEDED), await add(stays, TransactionImportSessionStatus.CANCELLED)];
+    // Written by a sweep or a cancel at the moment of the deletion, which did not see it.
+    await db.em().nativeUpdate(TransactionImportSession, {}, { reachedAccounts: { 1: '2026-11-01' } }, { filters: false });
+    await db.em().nativeUpdate(Appuser, { appuserKey: gone.appuser.appuserKey }, { deletedAt: daysAgo(0) }, { filters: false });
+
+    expect(await purgeReachedAccounts(db.em(), now)).toEqual({ imports: { cleared: 2, more: false }, reviews: { deleted: 0, more: false } });
+
+    const stored = await db.em().fork().find(TransactionImportSession, {}, { filters: false });
+    const holding = stored.filter((session) => session.reachedAccounts).map((session) => session.transactionImportSessionKey);
+    expect(new Set(holding)).toEqual(new Set(others));
+    expect(stored).toHaveLength(theirs.length + others.length);
   });
 
   describe('committed sessions', () => {

@@ -30,7 +30,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `sentEmails` | sent email records | the last send attempt |
  * | `quietPeople` | the day an account was last used, and when its quiet email went | (not 30 days) they can no longer decide a quiet email |
  * | `importReminders` | which accounts an import reminder named, and when | (not 30 days) it can no longer decide one: three months |
- * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported |
+ * | `reachedAccounts` | which accounts a statement import reached, and the newest day in each | (not 30 days) an import reminder no longer reads it: three months after the import, or the 9th after a file was reviewed and not imported; at once for a deleted account |
  * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
@@ -231,7 +231,9 @@ export function purgeImportReminders(em: EntityManager, now: Date, limits: Limit
  * Which accounts a statement import reached and the newest day in each
  * (`transaction_import_session.reached_accounts`), once no import reminder reads it. An import's go
  * three months after it, and its summary stays. A file reviewed and not imported has nothing else
- * left once it expired (`transaction-import-sweep.ts`), so its session goes.
+ * left once it expired (`transaction-import-sweep.ts`), so its session goes. Those of a deleted
+ * account go whatever their age: its deletion clears them, but cannot see one that a sweep or a
+ * cancel is writing at that moment.
  */
 export async function purgeReachedAccounts(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<{ imports: { cleared: number; more: boolean }; reviews: BatchedDelete }> {
   const imports = { cleared: 0, more: true };
@@ -239,7 +241,9 @@ export async function purgeReachedAccounts(em: EntityManager, now: Date, limits:
     const cleared = affected(await em.getConnection().execute(
       `update transaction_import_session set reached_accounts = null where transaction_import_session_key in (
          select s.transaction_import_session_key from transaction_import_session s
-          where s.reached_accounts is not null and s.status in (?, ?) and ${importedAtSql('s')} <= ?::timestamptz - interval '${IMPORTED_WITHIN}'
+          where s.reached_accounts is not null and (
+            (s.status in (?, ?) and ${importedAtSql('s')} <= ?::timestamptz - interval '${IMPORTED_WITHIN}')
+            or exists (select 1 from appuser a where a.appuser_key = s.appuser_key and a.deleted_at is not null))
           order by s.transaction_import_session_key limit ?)`,
       [TransactionImportSessionStatus.SUCCEEDED, TransactionImportSessionStatus.PARTIAL, now, limits.batchSize],
       'run',
