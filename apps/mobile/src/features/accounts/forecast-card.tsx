@@ -2,16 +2,15 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { Amount } from '@/components/ui/amount'
-import { Card } from '@/components/ui/card'
+import { DateBlock } from '@/components/ui/date-block'
 import { List, ListRow } from '@/components/ui/list-row'
-import { Divider } from '@/components/ui/section'
+import { Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
-import { formatTransactionDate } from '@/lib/dates/transaction-date'
+import { formatTransactionDate, transactionDisplayDate } from '@/lib/dates/transaction-date'
 import { themeTokens } from '@/theme/tokens'
 import { InstallmentBadge } from '@/features/installments/installment-badge'
 
 import type { AccountForecastDto } from './forecast-contract'
-import { SectionMessage } from './screen-states'
 
 export type AccountForecastState =
   | { status: 'error' }
@@ -19,97 +18,75 @@ export type AccountForecastState =
   | { status: 'unavailable' }
   | { series: AccountForecastDto; status: 'loaded' }
 
-/**
- * The account's projected low point and the recurring payments still to come.
- *
- * A projection, so it is stated as one: the card names the window, the day the
- * lowest balance is expected and the figure in the account's own currency. The
- * rows are not transactions and are not counted in any total.
- */
-export function ForecastCard({ days, locale, state }: { days: number; locale: string; state: AccountForecastState }) {
+/** The lowest the balance is expected to go, in one line under the balance and its line. */
+export function ForecastLine({ days, locale, state }: { days: number; locale: string; state: AccountForecastState }) {
   const { t } = useTranslation()
-
-  if (state.status === 'loading') {
-    return (
-      <Card testID="account-forecast">
-        <SectionMessage loading />
-      </Card>
-    )
+  if (state.status !== 'loaded' || !state.series.lowPoint || state.series.openingBalance === null) {
+    const label = state.status === 'loading' ? null : t(state.status === 'error' ? 'accountsOverview.sectionUnavailable' : 'accountForecast.unavailable')
+    return label ? <Text testID="account-forecast" tone="muted" variant="meta">{label}</Text> : null
   }
-  if (state.status === 'error') {
-    return (
-      <Card testID="account-forecast">
-        <Text tone="muted" variant="meta">{t('accountsOverview.sectionUnavailable')}</Text>
-      </Card>
-    )
-  }
-  if (state.status === 'unavailable') {
-    return (
-      <Card testID="account-forecast">
-        <Text tone="muted" variant="meta">{t('accountForecast.unavailable')}</Text>
-      </Card>
-    )
-  }
-
-  const { series } = state
-  const installments = series.projectedInstallments ?? []
-  if (!series.lowPoint || series.openingBalance === null) {
-    return (
-      <Card testID="account-forecast">
-        <Text tone="muted" variant="meta">{t('accountForecast.unavailable')}</Text>
-      </Card>
-    )
-  }
-
+  const { currency, lowPoint } = state.series
   return (
-    <Card testID="account-forecast">
-      <Text tone="muted" variant="label">{t('accountForecast.lowPoint', { days })}</Text>
-      <View style={styles.figureRow}>
-        <Amount currency={series.currency} locale={locale} size="stat" value={series.lowPoint.balance} />
-        <Text tone="muted" variant="meta">{formatTransactionDate(`${series.lowPoint.date}T00:00:00.000Z`, locale)}</Text>
-      </View>
+    <View style={styles.line} testID="account-forecast">
+      <Text tone="muted" variant="meta">{t('accountForecast.lowPoint', { days })}</Text>
+      <Amount currency={currency} locale={locale} size="amount" value={lowPoint.balance} />
+      <Text tone="muted" variant="meta">{formatTransactionDate(`${lowPoint.date}T00:00:00.000Z`, locale)}</Text>
+    </View>
+  )
+}
+
+const UPCOMING = 3
+
+/**
+ * The payments still to come on the account: its installments and what recurs. Projections, so no
+ * total counts them, and the note says so. Nothing while there are none.
+ */
+export function ForecastUpcoming({ locale, state }: { locale: string; state: AccountForecastState }) {
+  const { t } = useTranslation()
+  if (state.status !== 'loaded') return null
+  const installments = state.series.projectedInstallments ?? []
+  const { projected } = state.series
+  if (installments.length === 0 && projected.length === 0) return null
+  const day = (date: string) => <DateBlock date={transactionDisplayDate(`${date}T00:00:00.000Z`)} />
+  return (
+    <>
       {installments.length > 0 ? (
-        <>
-          <Divider />
-          <Text variant="metaStrong">{t('accountForecast.nextInstallments')}</Text>
+        <Section title={t('accountForecast.nextInstallments')} variant="open">
           <List>
-            {installments.slice(0, 3).map((item, index) => (
+            {installments.slice(0, UPCOMING).map((item, index) => (
               <ListRow
                 key={`${item.installmentPlanKey}-${item.installmentNumber}`}
                 badge={<InstallmentBadge installment={item} testID={`forecast-installment-${item.installmentPlanKey}-${item.installmentNumber}`} />}
                 figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
-                meta={[formatTransactionDate(`${item.date}T00:00:00.000Z`, locale)]}
+                leading={day(item.date)}
                 separated={index > 0}
                 title={item.name}
               />
             ))}
           </List>
-        </>
+          {projected.length === 0 ? <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text> : null}
+        </Section>
       ) : null}
-      {series.projected.length > 0 ? (
-        <>
-          <Divider />
-          <Text variant="metaStrong">{t('accountForecast.next')}</Text>
+      {projected.length > 0 ? (
+        <Section title={t('accountForecast.next')} variant="open">
           <List>
-            {series.projected.slice(0, 3).map((item, index) => (
+            {projected.slice(0, UPCOMING).map((item, index) => (
               <ListRow
                 key={`${item.seriesKey}-${item.date}-${index}`}
                 figure={<Amount currency={item.currency} locale={locale} size="amount" value={-item.amount} />}
-                meta={[formatTransactionDate(`${item.date}T00:00:00.000Z`, locale)]}
+                leading={day(item.date)}
                 separated={index > 0}
                 title={item.name}
               />
             ))}
           </List>
-        </>
+          <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text>
+        </Section>
       ) : null}
-      {series.projected.length > 0 || installments.length > 0 ? (
-        <Text tone="muted" variant="label">{t('accountForecast.notCounted')}</Text>
-      ) : null}
-    </Card>
+    </>
   )
 }
 
 const styles = StyleSheet.create({
-  figureRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
+  line: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: themeTokens.spacing[2] },
 })

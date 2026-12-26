@@ -245,6 +245,7 @@
   "you-may-now": "Ahora puedes",
   "reset-password": "Enviar correo de restablecimiento",
   "passwords-match-error": "Las contraseñas no coinciden",
+  "password-too-short": "Usa al menos {min} caracteres.",
   "enter-otp": "Introduce a continuación el código de tu app de autenticación:",
   "asset-class": "Clase de activo / Nombre del fondo",
   "chart-1m": "Gráfico 1 m",
@@ -1576,7 +1577,6 @@
   "stats": "Estadísticas",
   "cashflow": "Flujo de caja",
   "account-name": "Nombre de la cuenta",
-  "no-metrics": "No hay métricas para mostrar",
   "not-applicable": "No aplicable",
   "page-not-found": "Página no encontrada",
   "page-not-found-description": "Lo sentimos, no hemos podido encontrar la página que buscas.",
@@ -1792,7 +1792,6 @@
   "mfa-title": "Autenticación de dos factores",
   "mfa-description": "Añade una capa extra de seguridad a tu cuenta activando la autenticación de dos factores.",
   "transaction-review-title": "Revisar transacciones",
-  "transaction-review-description": "Aprueba lo que esté bien. Cambia lo que no lo esté. WonderMoney usa tus correcciones para futuras transacciones.",
   "transaction-review-left": "{count, plural, =1 {<figure>#</figure> restante} other {<figure>#</figure> restantes}}",
   "transaction-review-needs-category-count": "{count, plural, =1 {<figure>#</figure> necesita categoría} other {<figure>#</figure> necesitan categoría}}",
   "transaction-review-suggested-count": "{count, plural, =1 {<figure>#</figure> sugerida} other {<figure>#</figure> sugeridas}}",
@@ -2528,8 +2527,8 @@
     },
     "tipsToGetStarted": {
       "title": "Consejos para empezar",
-      "description": "Un correo alrededor de una hora después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
-      "detail": "Se envía una sola vez."
+      "description": "Algunos correos después de registrarte: cómo añadir tu primera cuenta o tus primeras transacciones, si aún no lo has hecho, y lo que ha traído tu primera sincronización bancaria o importación.",
+      "detail": "Cada uno se envía una sola vez."
     },
     "marketingOptOut": {
       "title": "Pausar todos los correos opcionales",

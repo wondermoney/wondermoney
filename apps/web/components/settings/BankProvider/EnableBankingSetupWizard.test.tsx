@@ -250,6 +250,24 @@ test("step 3 says which activation button to press and which to skip", async () 
   heading("Create the application");
 });
 
+test("each step, with Next and with Back, starts from its title", async () => {
+  h.credential = PENDING;
+  const { user } = await openWizard();
+  heading("Create the application");
+  const back = () => screen.getByRole("button", { name: "Back" });
+
+  for (const [press, title] of [
+    [next, "Activate the application"],
+    [next, "Paste the application ID"],
+    [back, "Activate the application"],
+    [back, "Create the application"],
+    [back, "Sign in to Enable Banking"],
+  ] as const) {
+    await user.click(press());
+    assert.ok(document.activeElement === heading(title), `focus on "${title}"`);
+  }
+});
+
 test("steps 4 and 5: a pasted application ID is checked at once, then on to choosing the bank", async () => {
   h.credential = PENDING;
   h.activate.mockImplementation((_input, { onSuccess }) => onSuccess?.({}));
@@ -355,6 +373,11 @@ test("a refusal moves to the activate step with its usual causes, and the ID is 
   heading("Activate the application");
   const alert = screen.getByRole("alert");
   assert.match(alert.textContent ?? "", /refused this application/);
+  // Above the step's own instructions: the step opens at its top, and this is why they are here.
+  assert.ok(
+    alert.compareDocumentPosition(screen.getByRole("link", { name: "Open Control Panel" })) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  );
   assert.match(alert.textContent ?? "", /isn't finished/);
   assert.match(alert.textContent ?? "", /"Request activation" was chosen/);
   assert.match(alert.textContent ?? "", /still in progress at the bank/);
@@ -1088,6 +1111,15 @@ test("where the browser can, the steps move into a floating window above Enable 
     await waitFor(() => assert.deepEqual(clipboard.writeText.mock.calls.at(-1), [SETUP.applicationName]));
     // Actions that open a dialog on the page stay out of the floating window.
     assert.equal(inFloating.queryByRole("button", { name: "I already have a key" }), null);
+
+    // Its steps start from their titles too.
+    for (const [press, title] of [
+      ["Back", "Sign in to Enable Banking"],
+      ["Next", "Create the application"],
+    ]) {
+      act(() => inFloating.getByRole("button", { name: press }).click());
+      assert.ok(floatingDocument.activeElement === inFloating.getByRole("heading", { name: title }), `focus on "${title}"`);
+    }
 
     await user.click(screen.getByRole("button", { name: "Bring the steps back here" }));
     assert.equal(floating.close.mock.calls.length, 1);

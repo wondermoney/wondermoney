@@ -136,6 +136,8 @@ interface AccountTransactionTableProps {
   transactionDateRange?: DateRange;
   setTransactionDateRange?: (dataRange?: DateRange) => void;
   withAccountFilter?: boolean;
+  /** False where every row is of the one account the page is about. */
+  withAccountName?: boolean;
   withFilters?: boolean;
   withPagination?: boolean;
   paginationBoundsKnown?: boolean;
@@ -214,6 +216,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       transactionDateRange,
       setTransactionDateRange,
       withAccountFilter = true,
+      withAccountName = true,
       accountChoices,
       transactionTypeChoices,
       withFilters = true,
@@ -682,8 +685,10 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                               />
                             ) : null}
                             <span className="truncate">
-                              {transaction.accountKey.accountName ??
-                                t("unknown")}
+                              {withAccountName
+                                ? (transaction.accountKey.accountName ??
+                                  t("unknown"))
+                                : null}
                               {!isLedger
                                 ? ` · ${formatShortDate(
                                     transactionDisplayDate(
@@ -874,7 +879,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
               const detail = isLedger
                 ? [
                     distinctMerchant(info.row.original) ? description : null,
-                    account.accountName ?? t("unknown"),
+                    withAccountName ? (account.accountName ?? t("unknown")) : null,
                   ]
                     .filter(Boolean)
                     .join(", ")
@@ -982,7 +987,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
                         ) : null}
                         {/* The account is supporting context: a small, desaturated
                           logo so the bank's colours don't outshine the merchant. */}
-                        {logoUrl ? (
+                        {logoUrl && withAccountName ? (
                           <Image
                             src={logoUrl}
                             height={12}
@@ -1255,6 +1260,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           desktopColumns,
           isLedger,
           withAccountFilter,
+          withAccountName,
           openLinkedTransaction,
           canEditRow,
           showMembers,

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
+import { newPasswordSchema } from "@/lib/auth/password-rules";
 import { INVALID_RESET_LINK_REDIRECT } from "@/lib/auth/reset-link";
 
 import { Button } from "../ui/button";
@@ -23,26 +24,25 @@ import {
   FormMessage,
 } from "../ui/Form";
 
-const formSchema = z
-  .object({
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters"),
-  })
-  .refine(
-    (values) => {
-      return values.password === values.confirmPassword;
-    },
-    { message: "Passwords must match!", path: ["confirmPassword"] },
-  );
+const createFormSchema = (t: ReturnType<typeof useTranslations>) =>
+  z
+    .object({
+      password: newPasswordSchema(t),
+      confirmPassword: newPasswordSchema(t),
+    })
+    .refine((values) => values.password === values.confirmPassword, {
+      message: t("passwords-match-error"),
+      path: ["confirmPassword"],
+    });
+
+type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
 
 export default function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations();
   const form = useForm({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(t)),
     defaultValues: { password: "", confirmPassword: "" },
   });
   // better-auth's reset-password email link redirects here with either
@@ -62,7 +62,7 @@ export default function ResetPasswordForm() {
     router.replace(INVALID_RESET_LINK_REDIRECT);
   }, [resetToken, router]);
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: FormSchema) => {
     form.clearErrors();
     if (!resetToken) {
       toast.error(t("toast-reset-pw-error"));

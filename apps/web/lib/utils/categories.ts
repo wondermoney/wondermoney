@@ -116,11 +116,17 @@ export const getCategoryTranslationKey = (category: Category["name"]) => {
  * instead of inventing a second mapping. `t.has` guards a
  * user-defined category name (never a translation key) so it passes through
  * unchanged rather than rendering a missing-message fallback.
+ *
+ * A person's own category can be called like a built-in one ("Food"). Pass
+ * `isSystemCategory` where the answer has it: false keeps the name as written.
+ * An older API sends none, and the name alone decides.
  */
 export function getCategoryDisplayName(
   t: { has: (key: string) => boolean; (key: string): string },
   name: string,
+  isSystemCategory?: boolean | null,
 ): string {
+  if (isSystemCategory === false) return name;
   const key = getCategoryTranslationKey(name);
   return t.has(key) ? t(key) : name;
 }

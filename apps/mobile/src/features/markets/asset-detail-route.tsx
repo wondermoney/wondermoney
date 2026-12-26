@@ -7,7 +7,7 @@ import type { AssetPriceChartState } from './asset-price-chart'
 import type { AssetDetailViewState, WatchlistToggleState } from './asset-detail-screen'
 import { AssetDetailScreen } from './asset-detail-screen'
 import { parseSymbol, type HistoricalPricePeriod } from './markets-contract'
-import { mapEarningsChart, mapFinancialsChart, mapFundamentals, mapHistoricalPrice, mapQuote, mergeCompanyInfo } from './markets-view-model'
+import { mapEarningsChart, mapFinancialsChart, mapFundamentals, mapHistoricalPrice, mapQuote, mergeCompanyInfo, selectLastClose } from './markets-view-model'
 import type { TickerEarningsState } from './ticker-earnings-panel'
 import type { TickerFinancialsState } from './ticker-financials-panel'
 import type { TickerFundamentalsState } from './ticker-fundamentals-panel'
@@ -36,6 +36,8 @@ export function AssetDetailRoute() {
   const companyInfo = useCompanyInfo(symbol)
   const [pricePeriod, setPricePeriod] = useState<HistoricalPricePeriod>('1Y')
   const priceHistory = useHistoricalPrice(symbol, pricePeriod)
+  // Read only when the source has no live price: the tail of the last month is the last close.
+  const closes = useHistoricalPrice(query.data?.price === null ? symbol : null, '1M')
   const fundamentals = useTickerFundamentals(symbol)
   const financials = useTickerFinancials(symbol)
   const earnings = useTickerEarnings(symbol)
@@ -87,6 +89,7 @@ export function AssetDetailRoute() {
 
   return (
     <AssetDetailScreen
+      lastClose={closes.data?.prices ? selectLastClose(closes.data.prices) : null}
       state={state}
       onBack={() => {
         if (router.canGoBack()) router.back()

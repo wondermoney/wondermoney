@@ -1,7 +1,9 @@
+import { EntityManager } from '@mikro-orm/core';
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+vi.mock('@utils/restarted-numbers', { spy: true });
 // Follow-up jobs after a commit; they have no bearing on the stored rows.
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
@@ -13,6 +15,7 @@ import type { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import type { StatementMapping } from '@service/account/account-statement-mapping.schema';
+import { restartEvidence } from '@utils/restarted-numbers';
 
 import { TransactionImportService } from '../transaction-import.service';
 
@@ -56,8 +59,9 @@ describe('a statement whose ids are small numbers', () => {
     const scope = { appuserKey: of.appuser.appuserKey, tenantKey: of.tenant.tenantKey };
     const ctx = ynabStorage();
     const files = new Map<string, Buffer>();
+    const hooks: { onChunk?: (index: number) => Promise<void> } = {};
     const storage = { ...ctx.storage, getObjectBuffer: (_bucket: string, key: string) => Promise.resolve(files.get(key) ?? Buffer.alloc(0)), getObjectSize: (_bucket: string, key: string) => Promise.resolve(files.get(key)?.length) };
-    const service = () => new TransactionImportService(DI.em.fork(), { chunkSize: 2, enqueue: ctx.enqueue, storage });
+    const service = () => new TransactionImportService(DI.em.fork(), { chunkSize: 2, enqueue: ctx.enqueue, onChunk: (index) => hooks.onChunk?.(index), storage });
     const runLastJob = () => {
       const job = ctx.sent.at(-1)!;
       return service().run(job.data.correlationId, `job-${ctx.sent.length}`, job.data.mode);
@@ -78,7 +82,7 @@ describe('a statement whose ids are small numbers', () => {
       }
       return (await view()).session.counts;
     };
-    return { commit: async (id: string) => { await service().commit(scope, id); await runLastJob(); }, importAll, scope, service, stage, statuses };
+    return { commit: async (id: string) => { await service().commit(scope, id); await runLastJob(); }, hooks, importAll, scope, service, stage, statuses };
   }
 
   const live = () => db.em().find(Transaction, { accountKey: household.account, deletedAt: null }, { filters: false, orderBy: { transactionKey: 'ASC' } });
@@ -150,8 +154,13 @@ describe('a statement whose ids are small numbers', () => {
     const ctx = setup();
     await ctx.importAll(numbered(CAFE, CAFE));
 
-    expect(await ctx.importAll(numbered(RENT, CAFE, CAFE, CAFE))).toMatchObject({ imported: 2, skipped: 2 });
-    expect(await ctx.statuses(numbered(CAFE, CAFE, CAFE, RENT))).toEqual(['duplicate', 'duplicate', 'duplicate', 'duplicate']);
+    // The rent under the first cafe's number is the cafe changed whole, or a new row that moved it down: the person decides.
+    const { id, view } = await ctx.stage(numbered(RENT, CAFE, CAFE, CAFE));
+    expect((await view()).rows.items.map((row) => row.status)).toEqual(['possible_duplicate', 'duplicate', 'possible_duplicate', 'new']);
+    await ctx.service().decide(ctx.scope, id, { decision: 'import', rowIds: [(await view()).rows.items[0]!.id] });
+    await ctx.commit(id);
+    expect((await view()).session.counts).toMatchObject({ imported: 2, skipped: 2 });
+    expect(await ctx.statuses(numbered(CAFE, CAFE, CAFE, RENT))).toEqual(['duplicate', 'duplicate', 'possible_duplicate', 'duplicate']);
   });
 
   it('writes a row the person included although it repeats another', async () => {
@@ -236,6 +245,37 @@ describe('a statement whose ids are small numbers', () => {
       expect(await ctx.importAll(next, { autoCommit: true })).toMatchObject({ imported: 1, skipped: 1 });
     });
 
+    const booked = day(8, 'Hotel Lisboa', '-120.00');
+    it.each<[string, Line[], string[]]>([
+      ['two payments were changed whole', [day(7, 'Cafe Central', '-4.00'), booked, day(9, 'Books', '-24.90')], ['possible_duplicate', 'possible_duplicate', 'new']],
+      ['one was changed whole beside a new one like it was', [cafe, booked, pending], ['duplicate', 'possible_duplicate', 'possible_duplicate']],
+      ['it is alone with the new one', [booked, pending], ['possible_duplicate', 'possible_duplicate']],
+      ['two were changed on their day beside new ones like they were', [day(5, 'Cafe Central', '-4.00'), day(6, 'Hotel Lisboa', '-120.00'), cafe, pending], ['possible_duplicate', 'possible_duplicate', 'possible_duplicate', 'possible_duplicate']],
+    ])('shows what may be stored as possible, and loses no new row, when %s', async (_when, lines, expected) => {
+      const ctx = setup();
+      await ctx.importAll(from(502, cafe, pending), { autoCommit: true });
+      const next = from(lines[0] === booked ? 503 : 502, ...lines);
+      const fresh = lines.length - 2 + Number(lines[0] === booked);
+
+      const { id, view } = await ctx.stage(next);
+      expect((await view()).rows.items.map((row) => row.status)).toEqual(expected);
+      // The person includes the rows under a free number: they are stored under it.
+      await ctx.service().decide(ctx.scope, id, { decision: 'import', rowIds: (await view()).rows.items.slice(-fresh).map((row) => row.id) });
+      await ctx.commit(id);
+      expect((await view()).rows.items.map((row) => row.status === 'imported')).toEqual(lines.map((_, index) => index >= lines.length - fresh));
+      expect(await ctx.statuses(from(504, ...lines.slice(-fresh)))).toEqual(lines.slice(-fresh).map(() => 'duplicate'));
+    });
+
+    it('in one step, where nobody sees what is possible, leaves out and lists a row equal to a stored one', async () => {
+      const ctx = setup();
+      await ctx.importAll(from(502, cafe, pending), { autoCommit: true });
+      const { view } = await ctx.stage(from(503, booked, pending), { autoCommit: true });
+      const { rows, session } = await view();
+      expect(session.counts).toMatchObject({ imported: 1, skipped: 1 });
+      expect(rows.items.map((row) => row.status)).toEqual(['imported', 'skipped']);
+      expect(await texts()).toEqual(['Cafe', 'HOTEL PENDING', 'Hotel Lisboa']);
+    });
+
     it('stores a payment once from two open reviews, pending in one and booked in the other', async () => {
       const ctx = setup();
       const [first, second] = [await ctx.stage(from(501, rent, cafe, pending)), await ctx.stage(from(501, rent, cafe, day(8, 'GRAND HOTEL', '-120.00'), BOOKS))];
@@ -251,6 +291,80 @@ describe('a statement whose ids are small numbers', () => {
     await ctx.commit(first.id);
     await ctx.commit(second.id);
     expect((await texts()).sort()).toEqual(['Bookshop', 'Cafe Central', 'Rent', 'Train tickets']);
+  });
+
+  it('decides for the whole file, read once for all chunks, when another review stored its numbers since', async () => {
+    const ctx = setup();
+    const [first, second] = [await ctx.stage(numbered(RENT, CAFE, SALARY, APRIL_RENT, BOOKS)), await ctx.stage(numbered(TRAIN, BOOKS, ['2026-05-02', 'Rent', '-800.00'], ['2026-05-03', 'Fuel', '-60.00'], SALARY))];
+    await ctx.commit(first.id);
+    const find = vi.spyOn(EntityManager.prototype, 'find');
+    await ctx.commit(second.id);
+    const reads = find.mock.calls.filter(([, where]) => JSON.stringify((where as { normalized?: unknown }).normalized) === '{"sharedIdentity":{"basis":"line"}}').length;
+    find.mockRestore();
+    expect(reads).toBe(1);
+    expect((await second.view()).rows.items.map((row) => row.status)).toEqual(['imported', 'skipped', 'imported', 'imported', 'skipped']);
+  });
+
+  /* Under other numbers, that did not start again: each chunk finds its payments stored since the review. */
+  async function twoReviews(ctx: ReturnType<typeof setup>) {
+    const lines = Array.from({ length: 10 }, (_, index): Line => [`2026-03-${String(index + 1).padStart(2, '0')}`, `Shop ${index}`, `-${index + 1}.00`]);
+    const [first, second] = [await ctx.stage(withIds(lines, (index) => 20_001 + index)), await ctx.stage(withIds(lines, (index) => 40_000 - index))];
+    await ctx.commit(first.id);
+    vi.mocked(restartEvidence).mockClear();
+    return second;
+  }
+
+  it('decides once for all chunks that the numbers did not start again', async () => {
+    const ctx = setup();
+    await ctx.commit((await twoReviews(ctx)).id);
+    expect(restartEvidence).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, number, (others: Household) => Household]>([
+    ['again once another transaction is in the account', 2, () => household],
+    ['no more when one is in another household', 1, (others) => others],
+  ])('decides %s', async (_when, times, ownerOf) => {
+    const ctx = setup();
+    const second = await twoReviews(ctx);
+    const owner = ownerOf(await seedHousehold(db.em()));
+    ctx.hooks.onChunk = async (index) => {
+      if (index !== 2) return;
+      const em = db.em();
+      em.create(Transaction, { accountKey: owner.account, descriptionDirty: 'Synced', nordigenInternalTransactionId: 'sync-1', settlementAmount: -5, settlementCurrencyKey: owner.currency, transactionDate: new Date('2026-03-04T00:00:00Z') }, { partial: true });
+      await em.flush();
+    };
+    await ctx.commit(second.id);
+    expect(restartEvidence).toHaveBeenCalledTimes(times);
+  });
+
+  it.each([['a word', 'TOTAL', '-54.90'], ['a word and no amount', 'SALDO', ''], ['a dash', '-', '-54.90'], ['a code and no amount', 'T-2026-04', '']])('reads the rows as without it when a summary row has %s for its id', async (_what, id, amount) => {
+    const ctx = setup();
+    const withSummary = (...lines: Line[]) => `${numbered(...lines)}\n${id},${lines.at(-1)![0]},Total,${amount}`;
+    // The summary row is listed, left out unless the person includes it.
+    const summary = amount === '' ? [] : ['new, skip'];
+    const read = async (...lines: Line[]) => (await (await ctx.stage(withSummary(...lines))).view()).rows.items.map(({ decision, status }) => `${status}, ${decision}`);
+    expect(await read(RENT, CAFE, SALARY)).toEqual(['new, import', 'new, import', 'new, import', ...summary]);
+    expect(await ctx.importAll(withSummary(RENT, CAFE, SALARY), { autoCommit: true })).toMatchObject({ imported: 3, skipped: summary.length });
+    expect(await read(APRIL_RENT, BOOKS, TRAIN)).toEqual(['new, import', 'new, import', 'new, import', ...summary]);
+    expect(await read(CAFE, SALARY, APRIL_RENT)).toEqual(['duplicate, skip', 'duplicate, skip', 'new, import', ...summary]);
+    expect(await ctx.importAll(withSummary(APRIL_RENT, BOOKS, TRAIN), { autoCommit: true })).toMatchObject({ imported: 3, skipped: summary.length });
+    expect(await texts()).toEqual(['Rent', 'Cafe Central', 'Salary', 'Rent', 'Bookshop', 'Train tickets']);
+  });
+
+  it('writes a summary row the person included, and knows it afterwards', async () => {
+    const ctx = setup();
+    const file = `${numbered(RENT, CAFE)}\nTOTAL,2026-03-05,Total,-803.50`;
+    const { id, view } = await ctx.stage(file);
+    await ctx.service().decide(ctx.scope, id, { decision: 'import', rowIds: [(await view()).rows.items[2]!.id] });
+    await ctx.commit(id);
+    expect(await texts()).toEqual(['Rent', 'Cafe Central', 'Total']);
+    expect(await ctx.statuses(file)).toEqual(['duplicate', 'duplicate', 'duplicate']);
+  });
+
+  it('shows the new row of a short file that numbers its rows again as new', async () => {
+    const ctx = setup();
+    await ctx.importAll(numbered(CAFE, ['2026-03-06', 'Rent', '-800.00']));
+    expect(await ctx.statuses(numbered(['2026-03-09', 'Gym', '-30.00'], CAFE, ['2026-03-06', 'Rent', '-800.00']))).toEqual(['new', 'duplicate', 'duplicate']);
   });
 
   /*
@@ -296,16 +410,22 @@ describe('a statement whose ids are small numbers', () => {
     }
 
     /**
-     * The cases the file cannot settle, which its numbers starting again would look like too: rows that share
-     * nothing with what is stored under their numbers, two with no row agreeing, or one beside a new row that says what it did.
+     * The cases the file cannot settle, which its numbers starting again would look like too: three or more
+     * rows that share nothing with what is stored under their numbers and none that agrees, or three
+     * renamed and priced anew beside new rows that say what they did. What reached the account after the
+     * review or in one step (`unseen`) is not shown as possible, so there two rows do, or one beside such a new row.
      */
-    function looksRestarted(rows: Payment[], stored: Map<number, Payment>) {
+    function looksRestarted(rows: Payment[], stored: Map<number, Payment>, { unseen = false } = {}) {
       const pairs = rows.flatMap((row) => (stored.has(row.number) ? [[row, stored.get(row.number)!] as const] : []));
       const isSame = (a: Payment, b: Payment) => a.day === b.day && a.amount === b.amount && a.text === b.text;
-      const unlike = pairs.filter(([a, b]) => a.day !== b.day && a.amount !== b.amount && a.text !== b.text);
+      const isOther = (a: Payment, b: Payment) => a.amount !== b.amount && a.text !== b.text;
+      const agreeing = pairs.filter(([a, b]) => isSame(a, b)).length;
       const isAgain = (one: Payment) => rows.some((row) => row.number !== one.number && isSame(row, one));
-      const renamed = pairs.filter(([a, b]) => a.amount !== b.amount && a.text !== b.text && isAgain(b));
-      return (unlike.length >= 2 && !pairs.some(([a, b]) => isSame(a, b))) || unlike.some(([, was]) => isAgain(was)) || renamed.length >= 2;
+      const enough = unseen ? 2 : 3;
+      return (agreeing === 0 && pairs.filter(([a, b]) => a.day !== b.day && isOther(a, b)).length >= enough)
+        || pairs.filter(([a, b]) => isOther(a, b) && isAgain(b)).length >= enough
+        || (unseen && pairs.some(([a, b]) => a.day !== b.day && isOther(a, b) && isAgain(b)))
+        || pairs.some(([a, b]) => Math.abs(a.day - b.day) > 14);
     }
 
     async function sync({ amount, day, text }: Step<typeof payment>, index: number) {
@@ -321,7 +441,7 @@ describe('a statement whose ids are small numbers', () => {
         const storedAs = new Map<number, Payment>();
         for (const [index, { csv, rows, synced }] of exportsOf(one).entries()) {
           if (synced) await sync(synced, index);
-          if (looksRestarted(rows, storedAs)) return;
+          if (looksRestarted(rows, storedAs, { unseen: true })) return;
           const before = await live();
           const { view } = await ctx.stage(csv, { autoCommit: true });
           const imported = (await view()).rows.items.map((row) => row.status === 'imported');
@@ -345,7 +465,7 @@ describe('a statement whose ids are small numbers', () => {
             staged.push({ ...file, ...await ctx.stage(file.csv) });
           }
           for (const { csv, id, rows, view } of staged) {
-            if (looksRestarted(rows, storedAs)) return;
+            if (looksRestarted(rows, storedAs, { unseen: open > 1 })) return;
             const before = await live();
             const proposed = (await view()).rows.items;
             if (proposed.some((row) => row.decision === 'import')) await ctx.commit(id);

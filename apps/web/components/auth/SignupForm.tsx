@@ -59,12 +59,12 @@ import { useRecaptchaReload } from "./ReCaptchaProvider";
 import {
   canBypassRecaptchaClientFailure,
   CAPTCHA_RESPONSE_HEADER,
+  createSignupFormSchema,
   deriveNameFromEmail,
   INVITE_TOKEN_HEADER,
   isRecaptchaConfigured,
   RECAPTCHA_SCRIPT_WAIT_MS,
   type SignupFormSchema,
-  signupFormSchema,
 } from "./signup-form-contract";
 import { SignupFormView } from "./SignupFormView";
 
@@ -84,7 +84,7 @@ export default function SignupForm({
 }: SignupFormProps) {
   const t = useTranslations();
   const form = useForm<SignupFormSchema>({
-    resolver: zodResolver(signupFormSchema),
+    resolver: zodResolver(createSignupFormSchema(t)),
     defaultValues: {
       email: lockedEmail || "",
       inviteToken: inviteToken || undefined,
@@ -120,6 +120,8 @@ export default function SignupForm({
   const [landingVisitorId] = useState(() => readLandingVisitorId(searchParams));
   useEffect(() => {
     const address = withoutLandingVisitorId(window.location.href);
+    // Next's own state, not `null`: this runs before Next patches `replaceState` to keep it, and
+    // without it the browser's Back does not return to this page.
     if (address) window.history.replaceState(window.history.state, "", address);
   }, []);
   const forceRecaptchaFailure = searchParams.get("testRecaptcha") === "fail";

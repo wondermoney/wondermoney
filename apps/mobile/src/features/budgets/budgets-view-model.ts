@@ -158,11 +158,11 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], currency: st
       .filter((child) => child.parent_category_key == null
         ? child.parent_category_name === parent.parent_category_name
         : child.parent_category_key === parent.category_key)
-      .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t), currency))
+      .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t, child.category_is_system_category), currency))
     const planned = children.reduce((sum, child) => sum + child.planned, 0)
     return {
       id: parent.category_key,
-      name: translateCategoryName(parent.parent_category_name, t),
+      name: translateCategoryName(parent.parent_category_name, t, parent.category_is_system_category),
       recurrence: null,
       ...swatch(parent),
       children,

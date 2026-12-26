@@ -240,7 +240,7 @@ function HouseholdLoaded({
 
         <View style={styles.block}>
           <SettingsSubheading title={t('household.members.heading')} />
-          <View style={[styles.list, { borderColor: palette.border }]}>
+          <View>
             {data.members.map((member, index) => {
               const label = householdMemberLabel(member)
               const hasActions = menuOptions(member).length > 0
@@ -279,7 +279,7 @@ function HouseholdLoaded({
         {data.pendingInvites.length > 0 ? (
           <View style={styles.block}>
             <SettingsSubheading title={t('household.pending.heading')} />
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               {data.pendingInvites.map((invite, index) => (
                 <PendingInviteRow
                   first={index === 0}
@@ -487,11 +487,9 @@ function HouseholdFailure({ status, onBack, onRetry }: {
 
 const styles = StyleSheet.create({
   block: { gap: themeTokens.spacing[3] },
-  // The members as one settings group: a subtle rounded box, hairlines between rows.
-  list: { borderWidth: 1, borderRadius: themeTokens.radius.xl, overflow: 'hidden' },
-  memberRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
+  memberRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3], paddingVertical: themeTokens.spacing[3] },
   memberText: { flex: 1, minWidth: 0, gap: 2 },
   memberMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: themeTokens.spacing[2], paddingTop: themeTokens.spacing[1] },
-  pending: { paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[3] },
+  pending: { paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[3] },
   pendingActions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
 })

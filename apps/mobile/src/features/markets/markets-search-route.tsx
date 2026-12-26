@@ -4,7 +4,22 @@ import { useState } from 'react'
 import type { MarketsSearchScreenState } from './markets-search-screen'
 import { MarketsSearchScreen } from './markets-search-screen'
 import { mapSearchResults } from './markets-view-model'
+import { useTickerRows } from './use-ticker-rows'
 import { useTickerSearch } from './use-ticker-search'
+
+// Web's list (`ExplorerCompanyCards`): familiar starting points, not a ranking or a recommendation.
+const COMPANIES = [
+  ['AAPL.US', 'Apple'],
+  ['MSFT.US', 'Microsoft'],
+  ['NVDA.US', 'NVIDIA'],
+  ['AMZN.US', 'Amazon'],
+  ['GOOGL.US', 'Alphabet'],
+  ['META.US', 'Meta'],
+  ['BRK-B.US', 'Berkshire Hathaway'],
+  ['JPM.US', 'JPMorgan Chase'],
+  ['V.US', 'Visa'],
+] as const
+const COMPANY_SYMBOLS = COMPANIES.map(([symbol]) => symbol)
 
 function resolveViewState(query: string, search: ReturnType<typeof useTickerSearch>): MarketsSearchScreenState {
   if (search.isAccessTransition) return { status: 'access-transition' }
@@ -29,9 +44,11 @@ export function MarketsSearchRoute() {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const search = useTickerSearch(query)
+  const { rows } = useTickerRows(COMPANY_SYMBOLS, undefined, { staleTime: 5 * 60_000 })
 
   return (
     <MarketsSearchScreen
+      companies={COMPANIES.map(([, name], index) => ({ name, row: rows[index]! }))}
       state={resolveViewState(query, search)}
       query={query}
       onQueryChange={setQuery}

@@ -80,7 +80,7 @@ export function CustomizeHomeScreen({
               tone="destructive"
             />
           ) : (
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               {layout.map((entry, index) => {
                 const pinned = entry.id === 'net-worth'
                 const name = sectionName(entry.id)
@@ -158,14 +158,11 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { ...pageColumn, gap: themeTokens.spacing[8] },
   head: { gap: themeTokens.spacing[4] },
-  list: { borderWidth: 1, borderRadius: themeTokens.radius.lg },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: themeTokens.spacing[3],
     minHeight: themeTokens.touchTarget.minimum,
-    paddingLeft: themeTokens.spacing[4],
-    paddingRight: themeTokens.spacing[2],
     paddingVertical: themeTokens.spacing[2],
   },
   rowLabel: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },

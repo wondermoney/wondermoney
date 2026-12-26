@@ -45,6 +45,14 @@ function Page({ status }: { status: LoanDetail["status"] }) {
       <NextIntlClientProvider locale="en" messages={{ ...common, ...messages }}>
         <LoanDetailHeader
           loan={{ ...loan, status }}
+          summary={{
+            principal: 0,
+            outstanding: 0,
+            payment: null,
+            progress: 0,
+            rate: null,
+            remaining: null,
+          }}
           onEdit={vi.fn()}
           onLinkRepayments={vi.fn()}
           onReopen={() => setOpen(true)}

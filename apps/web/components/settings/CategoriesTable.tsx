@@ -6,9 +6,8 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
-import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
+import { CategoryTile } from "@/components/ui/CategoryTile";
 import { Table } from "@/components/ui/Table";
-import TableCellDefault from "@/components/ui/Table/Cell/TableCellDefault";
 import {
   type ColumnDef,
   createColumnHelper,
@@ -183,38 +182,26 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
         // classes it finds whole in the source, so one built at runtime has
         // no CSS behind it.
         <div
+          className="flex min-w-0 items-center gap-3"
           style={
             info.row.depth > 0
-              ? { paddingLeft: `${info.row.depth * 2}rem` }
+              ? { paddingLeft: `${info.row.depth}rem` }
               : undefined
           }
         >
-          <TableCellDefault
-            value={categoryName(info.row.original)}
-            className={cn(info.row.depth === 0 && "font-bold")}
+          <CategoryTile
+            category={info.row.original}
+            size={info.row.depth === 0 ? "default" : "sm"}
           />
+          <span
+            className={cn(
+              "min-w-0 text-sm break-words",
+              info.row.depth === 0 && "font-medium",
+            )}
+          >
+            {categoryName(info.row.original)}
+          </span>
         </div>
-      ),
-    }),
-    columnHelper.accessor("bgColor", {
-      header: t("color"),
-      cell: (info) => (
-        <div
-          className="size-6 rounded-full"
-          style={{ backgroundColor: info.getValue() }}
-          title={info.getValue()}
-        />
-      ),
-    }),
-    columnHelper.accessor("icon", {
-      header: t("icon"),
-      cell: (info) => (
-        <CategoryIcon
-          icon={info.getValue() as any}
-          // The pastel colour darkened with `brightness(0.8)` stayed low
-          // contrast; the shared helper mixes it toward the foreground ink.
-          style={categoryIconStyle(info.row.original.bgColor)}
-        />
       ),
     }),
     columnHelper.display({
@@ -286,12 +273,17 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
   ];
 
   return (
-    <Table
-      columns={columns}
-      data={categories}
-      withExpandableRows
-      defaultExpanded
-    />
+    // On a phone the columns are fixed so the name wraps and every control
+    // stays on screen, instead of the table scrolling sideways.
+    <div className="max-sm:[&_table]:table-fixed max-sm:[&_td]:px-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:w-12 max-sm:[&_th:last-child]:w-23 max-sm:[&_th:nth-child(3)]:w-16">
+      <Table
+        columns={columns}
+        data={categories}
+        withExpandableRows
+        defaultExpanded
+        variant="ledger"
+      />
+    </div>
   );
 };
 

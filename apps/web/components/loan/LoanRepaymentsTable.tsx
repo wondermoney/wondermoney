@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import DataLoadError from "@/components/ui/DataLoadError";
+import { DateBlock } from "@/components/ui/DateBlock";
 import { Section } from "@/components/ui/RuledSection";
 import {
   SimpleTable,
@@ -80,17 +81,16 @@ export default function LoanRepaymentsTable({
           repayments.map((repayment) => (
             <li
               key={repayment.loanRepaymentLinkKey}
-              className="border-border flex items-start justify-between gap-3 border-b py-3"
+              className="border-border flex items-start gap-3 border-b py-3"
             >
-              <div className="min-w-0">
+              <DateBlock date={calendarDay(repayment.paymentDate)} withYear />
+              <div className="min-w-0 flex-1">
                 <p className="text-foreground truncate text-sm font-medium">
                   {repayment.accountName ??
                     repayment.transaction?.description ??
                     t("detail.unavailableAccount")}
                 </p>
                 <p className="text-muted-foreground text-xs">
-                  {formatShortDate(calendarDay(repayment.paymentDate))}
-                  {", "}
                   {repayment.needsReview
                     ? t("detail.repayments.needsReview")
                     : t("detail.repayments.linked")}

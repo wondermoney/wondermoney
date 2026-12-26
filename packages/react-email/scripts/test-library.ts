@@ -5,6 +5,7 @@ import {
   getWeeklyInsightsPreheader,
   renderActivationNudgeEmail,
   renderBankKeyWaitingNudgeEmail,
+  renderFirstDataEmail,
   renderFirstTransactionsNudgeEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
@@ -474,6 +475,38 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   );
 }
 
+// The first-data email: in every language its own subject for accounts and portfolios, how many
+// transactions and places and since when, one button, the reply sentence only when replies are
+// read, and never an amount.
+{
+  const subjects = new Set<string>();
+  for (const [language, count, day] of [["en", "1,234", "8 January 2026"], ["pt", "1234", "8 de janeiro de 2026"], ["es", "1234", "8 de enero de 2026"], ["it", "1234", "8 gennaio 2026"]] as const) {
+    const ctaUrl = `https://app.wonder.money/${language}/accounts/transactions`;
+    const props = { language, firstName: "Ada", arrivedIn: "accounts", ctaUrl, places: 2, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, since: "2026-01-08T00:00:00.000Z", transactions: 1234, unsubscribeUrl } as const;
+    const email = await renderFirstDataEmail(props);
+    const portfolio = await renderFirstDataEmail({ ...props, arrivedIn: "portfolios" });
+    const single = await renderFirstDataEmail({ ...props, places: 1, transactions: 1 });
+    const replying = await renderFirstDataEmail({ ...props, replyEnabled: true });
+    const older = await renderFirstDataEmail({ ...props, arrivedIn: "portfolios", ctaShows: "portfolio" });
+    const button = { en: ["See your transactions", "See your portfolio"], pt: ["Ver as transações", "Ver a carteira"], es: ["Ver las transacciones", "Ver la cartera"], it: ["Vedi le transazioni", "Vedi il portafoglio"] }[language];
+    assert.ok(portfolio.text.includes(button[0]!) && older.text.includes(button[1]!) && !older.text.includes(button[0]!), `first-data's button must name what it opens in ${language}`);
+    subjects.add(email.subject).add(portfolio.subject);
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `first-data must declare ${language}`);
+    for (const fact of [count, day]) {
+      assert.ok(email.text.includes(fact) && portfolio.text.includes(fact), `first-data must say ${fact} in ${language}`);
+    }
+    assert.ok(!single.text.includes("transactions from") && single.text !== email.text, `first-data must agree with a single transaction in ${language}`);
+    assert.equal(email.html.split(marked(ctaUrl, "first_data")).length - 1, 1, `first-data has one button in ${language}`);
+    assert.ok(email.html.includes(unsubscribeUrl) && email.html.includes("tab=notifications"), `first-data must carry its unsubscribe and settings links in ${language}`);
+    assert.ok(email.text.length < replying.text.length, `first-data invites a reply only when replies are read (${language})`);
+    assert.ok(!/[€$£]/.test(email.text + portfolio.text), `first-data must not carry an amount (${language})`);
+  }
+  assert.equal(subjects.size, 8, "first-data needs its own subjects in each language");
+  const empty = { language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 0, settingsUrl: "https://a.test/", since: new Date(), transactions: 0, unsubscribeUrl } as const;
+  await assert.rejects(renderFirstDataEmail(empty), /at least 1/);
+  await assert.rejects(renderFirstDataEmail({ ...empty, ctaUrl: "javascript:alert(1)", places: 1, transactions: 1 }), /must be an absolute http\(s\) URL/);
+}
+
 // Bank sync alerts: every kind renders in every language with the bank, its date and both links.
 {
   const kinds = ["consent_expiring_7d", "consent_expiring_1d", "consent_revoked", "sync_failing"] as const;
@@ -776,6 +809,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     ["account recovery emails", await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("RECOVERY") }), own("RECOVERY")],
     ["tips to get started", await renderActivationNudgeEmail({ language: "en", ctaUrl: "https://a.test/", connectUrl: "https://a.test/", manualUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderBankKeyWaitingNudgeEmail({ language: "en", ctaUrl: "https://a.test/", keyExpiresAt: new Date(), settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
+    ["tips to get started", await renderFirstDataEmail({ language: "en", arrivedIn: "accounts", ctaUrl: "https://a.test/", places: 1, settingsUrl, since: new Date(), transactions: 3, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
     ["tips to get started", await renderFirstTransactionsNudgeEmail({ language: "en", addUrl: "https://a.test/", ctaUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("GROWTH") }), own("GROWTH")],
   ] as const;
   for (const [kind, email, url] of notifications) {

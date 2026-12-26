@@ -130,7 +130,7 @@ export function MonthComparisonReportBody({ state, currencyCode, categoryMarks, 
     ]
 
     const categoryRows: ReportCardRow[] = report.rows.map((row) => {
-      const title = categoryName(row.name)
+      const title = categoryName(row.name, categoryMarks?.get(row.key)?.isSystemCategory)
       const change = (
         <View style={styles.change}>
           <Text variant="amount">{signedMoney(row.delta)}</Text>

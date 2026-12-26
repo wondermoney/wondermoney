@@ -516,7 +516,12 @@ export function bankKeyWaitingCard(input: {
  * as its key (`FOOD`), and a budget line on a subcategory with its main category ("Food /
  * Groceries"). A person's own category keeps its name.
  */
-export function insightCategoryName(facts: Readonly<{ categoryName: string; parentCategoryName?: string | null }>, t: TFunction): string {
-  const name = translateCategoryName(facts.categoryName, t)
-  return facts.parentCategoryName ? `${translateCategoryName(facts.parentCategoryName, t)} / ${name}` : name
+export function insightCategoryName(facts: Readonly<{
+  categoryName: string
+  isSystemCategory?: boolean
+  parentCategoryName?: string | null
+  parentIsSystemCategory?: boolean | null
+}>, t: TFunction): string {
+  const name = translateCategoryName(facts.categoryName, t, facts.isSystemCategory)
+  return facts.parentCategoryName ? `${translateCategoryName(facts.parentCategoryName, t, facts.parentIsSystemCategory)} / ${name}` : name
 }

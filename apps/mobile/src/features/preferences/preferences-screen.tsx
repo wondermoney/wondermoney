@@ -8,11 +8,11 @@ import {
   type ThemePreference,
   useSessionPreferences,
 } from '@/components/providers/session-preferences-provider'
-import { FormGroup, FormSelectRow, FormSwitchRow } from '@/components/ui/form-row'
+import { FormSelectRow, FormSwitchRow } from '@/components/ui/form-row'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
-import { SettingsField, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
+import { SettingsField, SettingsGroup, SettingsPage, SettingsSection } from '@/features/more/settings-ui'
 
 import { useAccountLanguageSync } from './account-language'
 import { AiHiddenSection } from './ai-hidden-section'
@@ -51,7 +51,7 @@ export function PreferencesScreen() {
           />
         </SettingsField>
         <View style={styles.language}>
-          <FormGroup>
+          <SettingsGroup>
             <FormSelectRow
               label={t('settings.appearance.language')}
               onChange={chooseLanguage}
@@ -60,10 +60,10 @@ export function PreferencesScreen() {
               testID="preferences-language"
               value={preferences.languagePreference}
             />
-          </FormGroup>
+          </SettingsGroup>
           <Text tone="muted" variant="meta">{t('preferences.languageScope')}</Text>
         </View>
-        <FormGroup>
+        <SettingsGroup>
           <FormSwitchRow
             hint={t('privacy.settingHelp')}
             label={t('privacy.setting')}
@@ -71,7 +71,7 @@ export function PreferencesScreen() {
             testID="preferences-privacy-mode"
             value={preferences.privacyMode}
           />
-        </FormGroup>
+        </SettingsGroup>
       </SettingsSection>
 
       <PreviewFeaturesSection />

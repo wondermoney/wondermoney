@@ -285,3 +285,13 @@ test("the base interest rate rounds a half basis point like a rate change", asyn
   await waitFor(() => assert.equal(state.update.mock.calls.length, 1));
   assert.equal(state.update.mock.calls[0][0].payload.annualInterestRateBps, 101);
 });
+
+test("a rate out of range is named in the app's own words", async () => {
+  const user = userEvent.setup();
+  renderForm(mortgage);
+  await user.type(screen.getByLabelText(m.fields.interestRate), "101");
+  await user.click(screen.getByRole("button", { name: m.actions.save }));
+
+  await screen.findByText(m.validation.validRate);
+  assert.equal(state.update.mock.calls.length, 0);
+});

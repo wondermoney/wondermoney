@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { getApiErrorCode } from "@/lib/api/errors";
 import {
   calendarFeedUrl,
@@ -25,7 +26,7 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 
 /**
  * Settings > Account > Calendar feed.
@@ -108,16 +109,12 @@ export default function CalendarFeed() {
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-
-        <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
+        <div className="flex flex-col gap-4">
           {createdLink ? (
             <div className="border-border flex flex-col gap-3 rounded border p-3">
               <Text className="font-medium">{t("created-title")}</Text>
@@ -216,20 +213,18 @@ export default function CalendarFeed() {
             <Text variant="mutedText">{t("totp-hint")}</Text>
           </div>
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("instructions-title")}</Heading>
-        </div>
-
-        <div className="bg-card flex flex-col gap-3 rounded p-4 md:col-span-2">
-          <Text>{t("instructions-google")}</Text>
-          <Text>{t("instructions-apple")}</Text>
+      <SettingsSection
+        title={t("instructions-title")}
+      >
+        <div className="flex flex-col gap-3">
+          <Text className="text-sm">{t("instructions-google")}</Text>
+          <Text className="text-sm">{t("instructions-apple")}</Text>
           <Text variant="mutedText">{t("instructions-refresh")}</Text>
           <Text variant="mutedText">{t("instructions-privacy")}</Text>
         </div>
-      </section>
+      </SettingsSection>
 
       <AlertDialog
         open={confirmingRevoke}
@@ -250,6 +245,6 @@ export default function CalendarFeed() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

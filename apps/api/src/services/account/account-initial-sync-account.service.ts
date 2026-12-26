@@ -94,8 +94,8 @@ interface AccountBalanceResponseLike { balances?: { balanceAmount?: { amount?: s
  */
 const BALANCE_TYPE_PREFERENCE = ['closingBooked', 'interimBooked', 'openingBooked', 'expected', 'interimAvailable', 'forwardAvailable', 'nonInvoiced'] as const;
 
-/** A balance the bank gave in this run, with its value in the owner's currency, as stored then. */
-export type BankBalance = Pick<Account, 'appuserCurrencyBalance' | 'balance' | 'fxStatus' | 'refreshedAt'>;
+/** A balance the bank gave in this run, and when it was read. */
+export type BankBalance = Pick<Account, 'balance' | 'refreshedAt'>;
 
 interface Deps {
   backgroundOperationService?: typeof backgroundOperationService;
@@ -124,8 +124,8 @@ interface Deps {
   deadlineAt?: number;
 }
 
-export function bankBalanceOf({ appuserCurrencyBalance, balance, fxStatus, refreshedAt }: BankBalance): BankBalance {
-  return { appuserCurrencyBalance, balance, fxStatus, refreshedAt };
+export function bankBalanceOf({ balance, refreshedAt }: BankBalance): BankBalance {
+  return { balance, refreshedAt };
 }
 
 /**

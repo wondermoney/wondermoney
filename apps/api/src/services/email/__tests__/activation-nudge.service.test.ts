@@ -90,6 +90,19 @@ describe('the activation nudge', () => {
     });
   const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
 
+  it("gives the claim back when asking about the server's shared key fails, so a later run sends it", async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em);
+    await bankKey(em, appuser, 1);
+    const provider = acceptingProvider();
+    const attempt = (mayUseSharedKey: () => Promise<boolean>) =>
+      sendActivationNudges({ em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, mayUseSharedKey, now: NOW, send: provider.send, spacingMs: 0 });
+
+    expect(await attempt(() => Promise.reject(new Error('connection lost')))).toMatchObject({ due: 1, postponed: 1, sent: 0 });
+    expect(await nudgeRow(appuser)).toBeNull();
+    expect(await attempt(() => Promise.resolve(false))).toMatchObject({ due: 1, sent: 1 });
+  });
+
   it('goes once to an account with no financial account an hour after it signed up', async () => {
     const { appuser } = await newcomer(db.em());
     const provider = acceptingProvider();

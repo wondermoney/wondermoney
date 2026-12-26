@@ -3,14 +3,14 @@
 import { useTranslations } from "next-intl";
 
 import { MarketDataNotCovered } from "@/components/financial-market/MarketDataNotCovered";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { MarketPanel } from "@/components/financial-market/MarketPanel";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   BarChartBase,
   useChartFormatters,
 } from "@/components/ui/charts";
 import { Spinner } from "@/components/ui/Spinner";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import { isMarketDataNotCovered } from "@/lib/api/financial-markets/market-data-coverage";
 import useTickerFinancials from "@/lib/api/financial-markets/useTickerFinancials";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
@@ -33,9 +33,9 @@ const FinancialMarketsTickerFinancials: React.FC<
 
   if (isLoading) {
     return (
-      <Card className="flex min-h-[260px] w-full items-center justify-center">
-        <Spinner />
-      </Card>
+      <MarketPanel>
+<div className="flex min-h-50 items-center justify-center"><Spinner /></div>
+</MarketPanel>
     );
   }
 
@@ -47,11 +47,11 @@ const FinancialMarketsTickerFinancials: React.FC<
 
   if (isError || !data) {
     return (
-      <Card className="flex min-h-[260px] w-full items-center justify-center border-dashed p-6 text-center">
+      <MarketPanel>
         <Text variant="smallText" className="text-muted-foreground">
           {t("market-data-unavailable")}
         </Text>
-      </Card>
+      </MarketPanel>
     );
   }
 
@@ -62,18 +62,13 @@ const FinancialMarketsTickerFinancials: React.FC<
 
   if (data.companyFinancials.length === 0) {
     return (
-      <Card className="w-full">
-        <CardHeader className="pb-2">
-          <Heading variant="h2" className="text-base">
-            {t("financials")}
-          </Heading>
-        </CardHeader>
-        <CardContent className="flex min-h-[200px] items-center justify-center">
+      <MarketPanel title={t("financials")}>
+        <div>
           <Text variant="smallText" className="text-muted-foreground">
             {t("financial-markets-no-financials-data")}
           </Text>
-        </CardContent>
-      </Card>
+        </div>
+      </MarketPanel>
     );
   }
 
@@ -86,13 +81,8 @@ const FinancialMarketsTickerFinancials: React.FC<
   );
 
   return (
-    <Card className="w-full">
-      <CardHeader className="pb-2">
-        <Heading variant="h2" className="text-base">
-          {t("financials")}
-        </Heading>
-      </CardHeader>
-      <CardContent className="flex h-[300px] w-full items-center justify-center">
+    <MarketPanel title={t("financials")}>
+      <div className="flex h-[300px] w-full items-center justify-center">
         <BarChartBase
           data={data.companyFinancials}
           xKey="calendarYear"
@@ -103,8 +93,8 @@ const FinancialMarketsTickerFinancials: React.FC<
           yFormatter={(value) => formatCompactCurrency(value, "USD")}
           tooltipValueFormatter={(value) => formatCurrency(Number(value), "USD")}
         />
-      </CardContent>
-    </Card>
+      </div>
+    </MarketPanel>
   );
 };
 

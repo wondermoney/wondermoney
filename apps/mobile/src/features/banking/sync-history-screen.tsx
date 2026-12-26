@@ -68,7 +68,7 @@ export function SyncHistoryScreen({ state, institutionName, refreshing, onBack, 
           state.rows.length === 0 ? (
             <Text tone="muted" variant="meta">{t('bank-sync.history.empty')}</Text>
           ) : (
-            <View style={[styles.list, { borderColor: palette.border }]}>
+            <View>
               {state.rows.map((row, index) => (
                 <SyncRun key={`${row.startedAt}-${row.finishedAt ?? 'running'}`} row={row} separated={index > 0} />
               ))}
@@ -129,7 +129,6 @@ function SyncRun({ row, separated }: { row: BankSyncHistoryRow; separated: boole
 
 const styles = StyleSheet.create({
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[2], alignItems: 'flex-start' },
-  list: { borderTopWidth: 1, borderBottomWidth: 1 },
   run: { paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2] },
   runHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: themeTokens.spacing[2] },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },

@@ -19,7 +19,11 @@ import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 export function useInsightPrompt(insight: Insight): string {
   const t = useTranslations("homeOverview.insights.ask.prompt");
   const tRoot = useTranslations();
-  const categoryLabel = (name: string) => getCategoryDisplayName(tRoot, name);
+  const name = getCategoryDisplayName(
+    tRoot,
+    insight.facts.categoryName,
+    insight.facts.isSystemCategory,
+  );
   const formatPercent = useFormatPercentage();
   const formatCurrency = useFormatCurrency();
   const { hidden } = usePrivacyMode();
@@ -31,15 +35,15 @@ export function useInsightPrompt(insight: Insight): string {
     );
 
     return t(`spending.${facts.direction}`, {
-      category: categoryLabel(facts.categoryName),
+      category: name,
       percent,
     });
   }
 
   const facts = insight.facts;
   const category = facts.parentCategoryName
-    ? `${categoryLabel(facts.parentCategoryName)} / ${categoryLabel(facts.categoryName)}`
-    : categoryLabel(facts.categoryName);
+    ? `${getCategoryDisplayName(tRoot, facts.parentCategoryName, facts.parentIsSystemCategory)} / ${name}`
+    : name;
 
   if (hidden) {
     return t("budgetHidden", { category });

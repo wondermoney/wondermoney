@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AccessibilityInfo } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { clearReturnAfterSignIn, type ReturnAfterSignInHref, takeReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
@@ -25,6 +26,18 @@ let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false
 let mockWebAppUrl: string | null = null
 const mockShareLink = jest.fn().mockResolvedValue(true)
 
+const mockScrollTo = jest.fn()
+
+jest.mock('@/components/ui/form-scroll-view', () => {
+  const { useImperativeHandle } = jest.requireActual<typeof import('react')>('react')
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native')
+  return {
+    FormScrollView: ({ ref, children }: { ref?: import('react').Ref<unknown>; children?: import('react').ReactNode }) => {
+      useImperativeHandle(ref, () => ({ scrollTo: mockScrollTo }))
+      return <View>{children}</View>
+    },
+  }
+})
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
 }))
@@ -124,6 +137,30 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: PENDING, isLoading: false }
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+  })
+
+  it('opens every step at its top, with the screen reader on its title, going on and back', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => undefined)
+    mockScrollTo.mockClear()
+    mockCredential = { data: PENDING, isLoading: false }
+    const { view } = await renderRoute()
+    // The first step shown is left as it opens.
+    expect(mockScrollTo).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+
+    for (const [index, [button, title]] of [
+      ['Back', 'Activate by linking accounts'],
+      ['Back', 'Create the application'],
+      ['Continue', 'Activate by linking accounts'],
+    ].entries()) {
+      await press(view, button)
+      expect(view.getByRole('header', { name: new RegExp(title) })).toBeOnTheScreen()
+      expect(mockScrollTo).toHaveBeenCalledTimes(index + 1)
+      expect(mockScrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }))
+      expect(focus).toHaveBeenCalledTimes(index + 1)
+      expect(focus).toHaveBeenLastCalledWith(expect.anything(), 'focus')
+    }
+    focus.mockRestore()
   })
 
   it('lets the connect route open manual setup while retaining the pending certificate', async () => {

@@ -2,12 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
+import { SettingsHeading } from "@/components/settings/SettingsSection";
 import DataLoadError from "@/components/ui/DataLoadError";
 import useUserData from "@/lib/api/user/useUserData";
 import { useUser } from "@/lib/auth/user-context";
 
 import { Input } from "../ui/input";
-import { Heading } from "../ui/Typography";
 
 /**
  * Profile settings.
@@ -25,10 +25,8 @@ export default function Profile() {
   const { data: userData, error, isError, isLoading, refetch } = useUserData(user?.id, { enabled: !!user?.id });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4 py-6">
-      {/* h3, not h2: "Settings" is the page h1 and a section inside a tab panel
-          must not out-rank it. */}
-      <Heading variant="h3">{t("personal-information")}</Heading>
+    <div className="flex max-w-2xl flex-col gap-5">
+      <SettingsHeading title={t("personal-information")} />
 
       {isError && !userData ? (
         <DataLoadError error={error} onRetry={() => void refetch()} />

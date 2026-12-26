@@ -9,6 +9,8 @@ import { usePalette } from '@/theme/use-palette'
 export type HeadlineFigureProps = {
   /** Names the figure ("Total balance", "Net worth", "Account balance"). */
   label?: string
+  /** Under the figure instead of above it, muted: a page about one thing leads with its figure (web's `ObjectHeader`). */
+  labelBelow?: boolean
   /** `lead` (default): 16/500 foreground, as on home and accounts. `muted`: 14 muted, as on an object header. */
   labelTone?: 'lead' | 'muted'
   /** Right-aligned muted text on the label row (home's "Balances updated 1 day ago"). */
@@ -64,7 +66,8 @@ export type HeadlineFigureProps = {
  */
 export function HeadlineFigure({
   label,
-  labelTone = 'lead',
+  labelBelow = false,
+  labelTone = labelBelow ? 'muted' : 'lead',
   labelAside,
   status,
   labelIsHeader = false,
@@ -122,7 +125,7 @@ export function HeadlineFigure({
   // to); the figure and its changes read as one.
   return (
     <View style={styles.block} testID={testID}>
-      {labelRow}
+      {labelBelow ? null : labelRow}
       <View accessibilityLabel={accessibilityLabel} accessible={accessibilityLabel ? true : undefined} style={styles.figureGroup}>
         <View style={styles.figureRow}>
           <Amount currency={currency} locale={locale} maximumFractionDigits={maximumFractionDigits} size={size === 'lg' ? 'display' : 'figure'} split={splitCents} tone={tone} value={value} />
@@ -147,6 +150,7 @@ export function HeadlineFigure({
             )
           })}
       </View>
+      {labelBelow ? labelRow : null}
       {footer}
     </View>
   )

@@ -38,6 +38,7 @@ export type TransactionViewModel = Readonly<{
   convertedBalance: number | null
   convertedBalanceCurrency: string | null
   category: string | null
+  categoryIsSystem?: boolean
   /** The category's key, for pre-filling a rule's "set category" action. */
   categoryId: number | null
   /** False when the row's category is one that does not count as spending (investments, savings). */
@@ -132,6 +133,7 @@ export function mapTransactions(input: { transactions: readonly TransactionDto[]
       convertedBalance: transaction.appuserCurrencyBalance ?? null,
       convertedBalanceCurrency: transaction.appuserCurrencyKey?.code ?? null,
       category: transaction.appuserTransactionCategories[0]?.name ?? null,
+      categoryIsSystem: transaction.appuserTransactionCategories[0]?.isSystemCategory,
       categoryId: transaction.appuserTransactionCategories[0]?.categoryKey ?? null,
       categoryCountsAsSpending: transaction.appuserTransactionCategories[0]?.countsAsSpending !== false,
       isTransfer: isTransferType(type),

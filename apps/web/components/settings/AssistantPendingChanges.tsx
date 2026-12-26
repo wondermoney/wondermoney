@@ -8,7 +8,7 @@ import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { cn } from "@/lib/utils";
 
 import { Button } from "../ui/button";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 
 /**
  * Settings › Assistant › Pending changes: the proposals waiting for a decision,
@@ -38,7 +38,7 @@ export default function AssistantPendingChanges({
       data-testid="assistant-pending-changes"
     >
       <div className="space-y-1">
-        <Heading variant="h4">{t("pendingTitle")}</Heading>
+        <h3 className="text-foreground text-base font-medium">{t("pendingTitle")}</h3>
         <Text className="text-muted-foreground text-sm">
           {t("pendingDescription")}
         </Text>

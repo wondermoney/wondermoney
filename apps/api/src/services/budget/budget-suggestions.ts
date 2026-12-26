@@ -6,6 +6,8 @@ import { big, toNumber } from '@utils/money';
 export interface BudgetSuggestionCategory {
   categoryKey: number;
   categoryName: string;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory: boolean;
 }
 
 /**
@@ -18,6 +20,8 @@ export interface BudgetSuggestion {
   categoryName: string;
   /** False when the category has fewer than {@link MIN_MONTHS_WITH_DATA} months of spending. */
   hasEnoughData: boolean;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory: boolean;
   /** Median monthly spending across the complete months in the window. */
   median: number;
   monthsWithData: number;
@@ -80,6 +84,7 @@ export function summarizeBudgetSuggestions(input: {
       categoryKey: category.categoryKey,
       categoryName: category.categoryName,
       hasEnoughData,
+      isSystemCategory: category.isSystemCategory,
       median: toNumber(median),
       monthsWithData,
       suggested: hasEnoughData && median.gt(0) ? toNumber(roundUpToNearestFive(median)) : null,

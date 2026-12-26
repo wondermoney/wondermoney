@@ -177,12 +177,7 @@ export default function PortfolioTransactionsClient({
           />
         </div>
       </div>
-      <section className="min-w-0 space-y-3">
-        <div className="border-border hidden border-b px-3 py-3 sm:block">
-          <h2 className="text-foreground text-sm font-medium">
-            {t("all-transactions")}
-          </h2>
-        </div>
+      <section aria-label={t("all-transactions")} className="min-w-0">
         <PortfolioTransactionsTable
           transactions={portfolioTransactionsData?.transactions ?? []}
           serverTotal={portfolioTransactionsData?.total}

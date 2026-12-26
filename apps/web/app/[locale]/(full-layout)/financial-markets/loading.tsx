@@ -1,11 +1,12 @@
-import { CardGridSkeleton, PageHeaderSkeleton } from "@/components/ui/PageSkeleton";
+import { PageHeaderSkeleton } from "@/components/ui/PageSkeleton";
+import { RowsSkeleton } from "@/components/ui/RuledSection";
 
-/** § 9 — the watchlist renders as a card grid. */
+/** Both pages under it, the explorer and the watchlist, are lists of companies. */
 export default function Loading() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeaderSkeleton />
-      <CardGridSkeleton count={4} />
+      <RowsSkeleton />
     </div>
   );
 }

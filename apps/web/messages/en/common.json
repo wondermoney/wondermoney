@@ -227,6 +227,7 @@
   "you-may-now": "You may now",
   "reset-password": "Send reset email",
   "passwords-match-error": "Passwords don't match",
+  "password-too-short": "Use at least {min} characters.",
   "enter-otp": "Enter the code from your authentication app below:",
   "asset-class": "Asset class / Fund name",
   "chart-1m": "Chart 1m",
@@ -1455,7 +1456,6 @@
   "stats": "Stats",
   "cashflow": "Cashflow",
   "account-name": "Account name",
-  "no-metrics": "No metrics to show",
   "not-applicable": "Not applicable",
   "page-not-found": "Page not found",
   "page-not-found-description": "Sorry, we couldn't find the page you're looking for.",
@@ -1774,7 +1774,6 @@
     }
   },
   "transaction-review-title": "Review transactions",
-  "transaction-review-description": "Approve what looks right. Change what does not. WonderMoney uses your corrections for future transactions.",
   "transaction-review-left": "{count, plural, =1 {<figure>#</figure> left} other {<figure>#</figure> left}}",
   "transaction-review-needs-category-count": "{count, plural, =1 {<figure>#</figure> needs category} other {<figure>#</figure> need category}}",
   "transaction-review-suggested-count": "{count, plural, =1 {<figure>#</figure> suggested} other {<figure>#</figure> suggested}}",
@@ -2528,8 +2527,8 @@
     },
     "tipsToGetStarted": {
       "title": "Tips to get started",
-      "description": "One email about an hour after you sign up, if you haven't added an account yet, with the ways to add your first one.",
-      "detail": "Sent once, never again."
+      "description": "A few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
+      "detail": "Each one is sent once."
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",

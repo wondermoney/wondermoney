@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
 import type { EnableBankingCredentialResponse } from "@/lib/api/user/useEnableBankingCredential";
+import { openWithRouterHistory } from "@/lib/navigation/router-history-test-utils";
 
 import homeMessages from "../../messages/en/home.json";
 import { BankKeyWaitingCard } from "./BankKeyWaitingCard";
@@ -136,6 +137,17 @@ test("a link with ?bankKeyStep=activate opens the setup at that step, once, and 
   act(() => h.wizard!.onOpenChange(false));
   assert.equal(screen.queryByTestId("setup-wizard"), null);
   assert.equal(h.wizard?.requestedStep, null);
+});
+
+test("a used ?bankKeyStep= link does not come back with the next filter", () => {
+  h.credential = { data: credential("pending", PENDING), isSuccess: true };
+  h.search = "bankKeyStep=activate&member=7";
+  const router = openWithRouterHistory(`/en?${h.search}`);
+  renderCard();
+  router.restore();
+
+  screen.getByTestId("setup-wizard");
+  assert.equal(router.searchParams().toString(), "member=7");
 });
 
 test("the nudge's ?bankKeyStep=resume opens the setup where the person left off", () => {

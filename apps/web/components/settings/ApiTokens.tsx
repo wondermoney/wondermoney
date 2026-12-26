@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { getApiErrorCode } from "@/lib/api/errors";
 import {
   type ApiToken,
@@ -36,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/Select";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 
 const EXPIRY_OPTIONS = [30, 90, 365] as const;
 type ExpiryDays = (typeof EXPIRY_OPTIONS)[number];
@@ -141,16 +142,12 @@ export default function ApiTokens() {
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-
-        <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
+        <div className="flex flex-col gap-4">
           {createdToken ? (
             <div className="border-border flex flex-col gap-3 rounded border p-3">
               <Text className="font-medium">{t("created-title")}</Text>
@@ -306,17 +303,13 @@ export default function ApiTokens() {
             {t("create")}
           </Button>
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+      <SettingsSection
+        title={t("list-title")}
+        description={t("list-description")}
+      >
         <div>
-          <Heading variant="h2">{t("list-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("list-description")}
-          </Text>
-        </div>
-
-        <div className="md:col-span-2">
           {isLoading ? (
             <Text variant="mutedText">{t("loading")}</Text>
           ) : isError && !tokens ? (
@@ -383,7 +376,7 @@ export default function ApiTokens() {
             </ul>
           )}
         </div>
-      </section>
+      </SettingsSection>
 
       <AlertDialog
         open={revoking !== null}
@@ -404,6 +397,6 @@ export default function ApiTokens() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

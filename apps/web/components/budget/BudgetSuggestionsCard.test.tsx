@@ -8,6 +8,8 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
 import enMessages from "../../messages/en/common.json";
+import ptCategories from "../../messages/pt/categories.json";
+import ptMessages from "../../messages/pt/common.json";
 import { BudgetSuggestionsCard } from "./BudgetSuggestionsCard";
 
 const suggestions = [
@@ -40,10 +42,13 @@ const suggestions = [
   },
 ];
 
+const state = vi.hoisted(() => ({
+  categories: undefined as undefined | object[],
+}));
 vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({
   default: () => ({
     data: {
-      categories: suggestions,
+      categories: state.categories ?? suggestions,
       currencyCode: "EUR",
       months: 3,
       targetMonth: { month: 11, year: 2026 },
@@ -52,7 +57,10 @@ vi.mock("@/lib/api/budget/useBudgetSuggestions", () => ({
   }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  state.categories = undefined;
+});
 
 function renderCard(
   onApply = vi.fn(async (_updates: { amount: number; categoryKey: number }[]) => {}),
@@ -122,3 +130,35 @@ test("a category that is not monthly is offered, applied and applied with all as
     { amount: 480, categoryKey: 11 },
   ]);
 });
+
+// "Food" is also a built-in category: the API says which of the two this is (#1916).
+for (const [kind, isSystemCategory, shown] of [
+  ["a person's own", false, "Food"],
+  ["the built-in", true, "Alimentação"],
+  ["an older server's", undefined, "Alimentação"],
+] as const) {
+  test(`names ${kind} category`, () => {
+    state.categories = [
+      { ...suggestions[0]!, categoryName: "Food", isSystemCategory },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NextIntlClientProvider
+          locale="pt"
+          messages={{ ...ptMessages, ...ptCategories } as never}
+        >
+          <BudgetSuggestionsCard
+            budgetKey={1}
+            currency="EUR"
+            month={11}
+            onApply={async () => {}}
+            rows={[]}
+            year={2026}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+
+    assert.ok(screen.getByText(shown));
+  });
+}

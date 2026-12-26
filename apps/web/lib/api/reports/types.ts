@@ -189,6 +189,8 @@ export interface SankeyNode {
   id: string;
   label: string;
   kind: "income" | "expense" | "account";
+  /** On a category: whether it is built in; an older API sends none. */
+  isSystemCategory?: boolean;
   color?: string;
   value?: number;
 }

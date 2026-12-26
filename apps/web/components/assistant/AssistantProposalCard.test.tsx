@@ -169,3 +169,25 @@ describe.each(FAR_ZONES)("in %s", (zone) => {
     assert.ok(screen.getByText(/^Nov 3/));
   });
 });
+
+// "Food" is also a built-in category: the API says which of the two this is (#1916).
+for (const [kind, isSystemCategory, shown] of [
+  ["a person's own", false, "Food"],
+  ["the built-in", true, "Alimentação"],
+  ["an older server's", undefined, "Alimentação"],
+] as const) {
+  test(`names ${kind} category in the title and both sides`, () => {
+    render(
+      <NextIntlClientProvider locale="pt" messages={{ ...ptMessages, ...ptCategories }}>
+        <AssistantProposalCard
+          proposal={proposal({
+            changes: [{ after: "Food", afterIsSystemCategory: isSystemCategory, before: "Food", beforeIsSystemCategory: isSystemCategory, description: "Corner shop", field: "category", transactionDate: null, transactionId: 1 }],
+          })}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    assert.ok(screen.getByText(`Categorizar 1 transação como ${shown}`));
+    assert.equal(screen.getAllByText(shown).length, 2);
+  });
+}

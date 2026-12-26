@@ -290,7 +290,7 @@ export function ReportCategoryMark({ categoryKey, marks, size = 'md' }: { catego
  */
 export function useReportCategoryName() {
   const { t } = useTranslation()
-  return useCallback((name: string) => translateCategoryName(name, t), [t])
+  return useCallback((name: string, isSystemCategory?: boolean) => translateCategoryName(name, t, isSystemCategory), [t])
 }
 
 /**

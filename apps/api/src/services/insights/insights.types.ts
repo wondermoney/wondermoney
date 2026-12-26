@@ -22,8 +22,11 @@ export interface BudgetPaceFacts {
   daysElapsed: number;
   daysInMonth: number;
   elapsedPercent: string;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean;
   overBy: string;
   parentCategoryName: null | string;
+  parentIsSystemCategory?: boolean | null;
   projectedAmount: string;
 }
 
@@ -70,6 +73,8 @@ export interface SpendingVsNormalFacts {
   deviationPercent: string;
   direction: 'above' | 'below';
   fromDate: string;
+  /** Built in, so its name is a key to translate; false for a household's own. */
+  isSystemCategory?: boolean;
   toDate: string;
 }
 

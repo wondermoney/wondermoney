@@ -12,13 +12,15 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Category } from '@entity/Category';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { isUncategorisableByDescription } from '@service/transaction-enrichment/enrichment-eligibility';
-import { writeCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
 import { assignableCategoryWhere } from '@service/transaction/household-category';
+import { lockTransactionRows } from '@service/transaction/transaction-lock';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
@@ -36,6 +38,8 @@ import {
 
 /** How far back the model looks. A cap keeps a long history from turning one sync into a scan. */
 const TRAINING_ROW_LIMIT = 5000;
+/** How many of the rows it is sure about are written at a time. */
+const WRITE_BATCH_SIZE = 100;
 
 export interface BayesCategorizationTarget {
   tenantKey: number;
@@ -90,43 +94,74 @@ export async function applyBayesCategorization(
 ): Promise<number> {
   if (!batch?.model || transactions.length === 0) return 0;
 
-  const viewer = getRef(em, Appuser, batch.viewerAppuserKey);
-  const existing = await em.find(AppuserTransactionCategory, { appuserKey: viewer, deletedAt: undefined, transactionKey: { $in: [...transactions] } });
+  const { model, thresholds, viewerAppuserKey } = batch;
+  const isSure = (transaction: Transaction) => predict(model, thresholds, transaction) !== null;
+  const existing = await em.find(AppuserTransactionCategory, { appuserKey: getRef(em, Appuser, viewerAppuserKey), deletedAt: undefined, transactionKey: { $in: [...transactions] } });
   const categorized = new Set(existing.map((assignment) => assignment.transactionKey.transactionKey));
-  const categories = new Map<string, Category | null>();
+  const sure = transactions.filter((transaction) => !categorized.has(transaction.transactionKey) && isSure(transaction));
   let assigned = 0;
 
-  for (const transaction of transactions) {
-    if (categorized.has(transaction.transactionKey)) continue;
-    if (transaction.categorizationConfidence === CategorizationConfidence.HIGH) continue;
-    if (isUncategorisableByDescription(transaction)) continue;
-
-    const prediction = decideBayes(scoreBayes(batch.model, featuresOfTransaction(transaction)), batch.thresholds);
-    if (!prediction) continue;
-
+  for (let start = 0; start < sure.length; start += WRITE_BATCH_SIZE) {
+    const together = sure.slice(start, start + WRITE_BATCH_SIZE);
     try {
-      const category = await resolveCategory(em, categories, prediction.categoryKey, transaction);
+      assigned += await categorizeSure(em, { model, thresholds, viewerAppuserKey }, together);
+    } catch {
+      // One by one, because one row must never cost the sync its other suggestions.
+      for (const transaction of together) {
+        try {
+          assigned += await categorizeSure(em, { model, thresholds, viewerAppuserKey }, [transaction]);
+        } catch (error) {
+          // A row a concurrent writer already categorized is skipped; anything else is logged.
+          if (error instanceof UniqueConstraintViolationException) continue;
+          logger.warn({ error: error instanceof Error ? error.message : 'unknown', transactionKey: transaction.transactionKey }, 'Bayes categorization failed for a transaction');
+        }
+      }
+    }
+  }
+
+  return assigned;
+}
+
+/** The category the model is sure of, for a row that may get one. */
+function predict(model: BayesModel, thresholds: BayesThresholds, transaction: Transaction) {
+  if (transaction.categorizationConfidence === CategorizationConfidence.HIGH) return null;
+  if (isUncategorisableByDescription(transaction)) return null;
+  return decideBayes(scoreBayes(model, featuresOfTransaction(transaction)), thresholds);
+}
+
+/**
+ * Write the categories in one database transaction, on an entity manager of its own. The rows, on any
+ * of the household's accounts, are locked and read again first: one a person has categorized or changed
+ * since is decided on as it is now.
+ */
+function categorizeSure(em: EntityManager, { model, thresholds, viewerAppuserKey }: BayesCategorizationBatch & { model: BayesModel }, sure: readonly Transaction[]): Promise<number> {
+  return em.fork({ keepTransactionContext: true }).transactional(async (tx) => {
+    const keys = sure.map((transaction) => transaction.transactionKey);
+    for (const tenantKey of [...new Set(sure.flatMap((transaction) => transaction.tenantKey?.tenantKey ?? []))].sort((a, b) => a - b)) await lockTransactionRows(tx, tenantKey, keys);
+    const viewer = getRef(tx, Appuser, viewerAppuserKey);
+    const rows = await tx.find(Transaction, { deletedAt: null, transactionKey: { $in: keys } }, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionTypeKey'] });
+    const existing = await tx.find(AppuserTransactionCategory, { appuserKey: viewer, deletedAt: undefined, transactionKey: { $in: [...rows] } });
+    const categorized = new Set(existing.map((assignment) => assignment.transactionKey.transactionKey));
+    const categories = new Map<string, Category | null>();
+    let assigned = 0;
+    for (const transaction of rows) {
+      // A category a person chose, or took away, is theirs, whoever in the household did.
+      if (categorized.has(transaction.transactionKey) || transaction.categorizationReason === 'user_edit') continue;
+      const prediction = predict(model, thresholds, transaction);
+      const category = prediction && await resolveCategory(tx, categories, prediction.categoryKey, transaction);
       if (!category) continue;
       const assignment = new AppuserTransactionCategory();
       assignment.appuserKey = viewer;
       assignment.transactionKey = transaction;
       assignment.categoryKey = category;
       assignment.source = Source.DETERMINISTIC;
-      await em.persist(assignment).flush();
-      await writeCategorizationOutcome(em, transaction, 'bayes_suggested');
+      tx.persist(assignment);
+      applyCategorizationOutcome(transaction, 'bayes_suggested');
       assigned += 1;
-    } catch (error) {
-      // A row a concurrent writer already categorized is skipped; anything else is logged and the
-      // batch continues, because one row must never cost the sync its other suggestions.
-      if (error instanceof UniqueConstraintViolationException) continue;
-      logger.warn(
-        { error: error instanceof Error ? error.message : 'unknown', transactionKey: transaction.transactionKey },
-        'Bayes categorization failed for a transaction',
-      );
     }
-  }
-
-  return assigned;
+    await tx.flush();
+    return assigned;
+  });
 }
 
 /**

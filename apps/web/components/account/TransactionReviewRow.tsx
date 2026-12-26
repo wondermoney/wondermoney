@@ -1,12 +1,13 @@
 "use client";
 
 import { Check, TriangleAlert } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import CategorySelect from "@/components/CategorySelect";
 import { MerchantAvatar } from "@/components/merchant/MerchantAvatar";
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
+import { DateBlock } from "@/components/ui/DateBlock";
 import { getCategorizationReviewHint } from "@/lib/account/categorization-confidence-copy";
 import { getTransactionDisplayName } from "@/lib/account/transaction-review-groups";
 import type { Transaction } from "@/lib/api/account/useTransactions";
@@ -35,7 +36,6 @@ export default function TransactionReviewRow({
   transaction,
 }: TransactionReviewRowProps) {
   const t = useTranslations();
-  const locale = useLocale();
   const hint = getCategorizationReviewHint(transaction);
   const merchant = transaction.transactionMerchantKey;
   const suggestedCategory = transaction.appuserTransactionCategories[0];
@@ -43,16 +43,14 @@ export default function TransactionReviewRow({
   // A suggestion is approved as it is. So is a split row waiting for a category (its largest
   // line has none): its lines carry the categories, and a picker here would undo the split.
   const canApprove = onApprove && (mode === "suggested" || isSplit);
-  const transactionDate = new Intl.DateTimeFormat(locale, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(transactionDisplayDate(transaction.transactionDate));
 
   return (
-    <div className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_14rem_7rem_auto] md:items-center md:gap-4">
+    <div className="grid gap-3 py-3 md:grid-cols-[minmax(0,1fr)_14rem_7rem_auto] md:items-center md:gap-4">
       <div className="flex min-w-0 items-start justify-between gap-4 md:contents">
         <div className="flex min-w-0 items-start gap-3">
+          <DateBlock
+            date={transactionDisplayDate(transaction.transactionDate)}
+          />
           {merchant?.name.trim() ? (
             <MerchantAvatar merchant={merchant} className="mt-0.5" />
           ) : null}
@@ -61,8 +59,7 @@ export default function TransactionReviewRow({
               {getTransactionDisplayName(transaction)}
             </div>
             <div className="text-muted-foreground truncate text-xs">
-              {transaction.accountKey.accountName ?? t("unknown")} ·{" "}
-              {transactionDate}
+              {transaction.accountKey.accountName ?? t("unknown")}
             </div>
             {hint && (
               <div

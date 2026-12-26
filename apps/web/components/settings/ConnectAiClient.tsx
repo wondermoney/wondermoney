@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { getApiUrl } from "@/lib/api/api";
 import { getApiErrorCode } from "@/lib/api/errors";
 import { useConfirmedFeature, useFeature } from "@/lib/api/instance/useInstance";
@@ -15,7 +16,7 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
-import { Heading, Text } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import McpOAuthClients from "./McpOAuthClients";
 
 /** The token name the shortcut creates, so it is recognisable in the API-token list. */
@@ -113,16 +114,12 @@ export default function ConnectAiClient() {
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-
-        <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-endpoint`}>{t("endpoint")}</Label>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -250,19 +247,15 @@ export default function ConnectAiClient() {
             </div>
           </div>
         </div>
-      </section>
+      </SettingsSection>
 
       <McpOAuthClients endpoint={endpoint} oauthEnabled={mcpOAuthEnabled} />
 
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+      <SettingsSection
+        title={t("calls-title")}
+        description={t("calls-description")}
+      >
         <div>
-          <Heading variant="h2">{t("calls-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("calls-description")}
-          </Text>
-        </div>
-
-        <div className="md:col-span-2">
           {callsLoading ? (
             <Text variant="mutedText">{t("calls-loading")}</Text>
           ) : calls.length === 0 ? (
@@ -283,7 +276,7 @@ export default function ConnectAiClient() {
             </ul>
           )}
         </div>
-      </section>
-    </div>
+      </SettingsSection>
+    </>
   );
 }

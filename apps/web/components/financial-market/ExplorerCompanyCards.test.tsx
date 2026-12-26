@@ -41,7 +41,7 @@ vi.mock("../FinancialAssetLogo", () => ({ FinancialAssetLogo: () => null }));
 
 afterEach(cleanup);
 
-test("the chart comes after the card's text, in the flow, so it never sits under it", () => {
+test("the chart has its own place in the row, so it never sits under the text", () => {
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <ExplorerCompanyCards />
@@ -52,11 +52,7 @@ test("the chart comes after the card's text, in the flow, so it never sits under
   const card = chart.closest("a")!;
   const texts = [...card.querySelectorAll("h3, p")];
   assert.ok(texts.length >= 3);
-  for (const text of texts) {
-    assert.ok(
-      text.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  }
+  for (const text of texts) assert.ok(!text.contains(chart));
   for (let box = chart.parentElement!; box !== card; box = box.parentElement!) {
     assert.ok(!box.classList.contains("absolute"));
   }

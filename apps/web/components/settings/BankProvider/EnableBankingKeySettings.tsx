@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import { Alert } from "@/components/ui/Alert";
 import {
   AlertDialog,
@@ -18,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import { getApiErrorCode } from "@/lib/api/errors";
 import useEnableBankingCredential, {
   type EnableBankingCredentialApiError,
@@ -49,18 +50,15 @@ const apiMessage = (error: unknown): string | undefined =>
 function Shell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("bankProvider");
   return (
-    <div className="divide-border divide-y">
-      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("description")}
-          </Text>
-        </div>
-        <div className="bg-card space-y-6 rounded p-4 md:col-span-2">
+    <div>
+      <SettingsSection
+        title={t("title")}
+        description={t("description")}
+      >
+        <div className="space-y-6">
           {children}
         </div>
-      </div>
+      </SettingsSection>
     </div>
   );
 }

@@ -81,7 +81,9 @@ export function NoAccountsCard() {
     if (!startHandled) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("start");
-    window.history.replaceState(window.history.state, "", url);
+    // `null`, so Next updates `useSearchParams` too: a write with its own state leaves the parameter
+    // there, and the member filter would write it back.
+    window.history.replaceState(null, "", url);
   }, [startHandled]);
   if (connectRequested && connectPath) {
     setConnectRequested(false);

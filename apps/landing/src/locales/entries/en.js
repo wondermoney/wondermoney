@@ -9840,7 +9840,14 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "budgets": {
       "title": "Budgets",
-      "total": "Total"
+      "spent": "Spent",
+      "planned": "Planned",
+      "leftLine": "left to spend in January, {{days}} days to go",
+      "left": "Left",
+      "today": "Today, {{day}}",
+      "planSpent": "{{share}} of the plan spent",
+      "monthPassed": "{{share}} of the month gone",
+      "spentOf": "{{spent}} of {{planned}}"
     },
     "envelope": {
       "title": "March budget",
@@ -9856,12 +9863,14 @@ self.__WM_TRANSLATIONS__.en = {
     },
     "portfolio": {
       "title": "Portfolio",
-      "totalValue": "Total value",
-      "totalReturn": "Total return",
-      "gainLoss": "Gain/Loss",
-      "yield": "Yield",
+      "sinceInvested": "since you invested",
+      "unrealized": "Not sold yet",
+      "realized": "From sales",
       "holdings": "Holdings",
-      "allocation": "Allocation"
+      "asset": "Asset",
+      "gainLoss": "Gain/Loss",
+      "value": "Value",
+      "example": "Sample figures, not a forecast."
     },
     "financialMarkets": {
       "title": "Financial Markets",
@@ -9901,20 +9910,15 @@ self.__WM_TRANSLATIONS__.en = {
     "goals": {
       "title": "Goals",
       "available": "Available",
+      "assignedThisMonth": "Assigned this month",
+      "neededThisMonth": "Needed this month",
+      "target": "Target",
+      "ofTarget": "of {{amount}}",
       "remaining": "Remaining",
       "payoffBy": "Payoff by",
-      "targetTotal": "Total target",
-      "active": "Active",
-      "funded": "Total funded",
-      "statusActive": "Active",
-      "statusArchived": "Archived",
-      "statusCompleted": "Completed",
-      "statusFunded": "Funded",
-      "statusBehind": "Behind",
-      "statusOnTrack": "On track",
       "statusPaused": "Paused",
-      "typeDebtPaydown": "Debt paydown",
-      "typeSaveUp": "Savings",
+      "typeDebtPaydown": "Pay off debt",
+      "typeSaveUp": "Save up",
       "goal1": "Vacation fund",
       "goal2": "House deposit",
       "goal3": "Pay off credit card",

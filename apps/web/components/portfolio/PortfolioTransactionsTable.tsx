@@ -1,14 +1,14 @@
 "use client";
 
 import { tradeDisplayDate } from "@wondermoney/shared/trade-date";
-import { Edit, Filter, Trash2, X } from "lucide-react";
+import { Edit, Filter, MoreHorizontal, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React, { useCallback, useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 
+import { DateBlock } from "@/components/ui/DateBlock";
 import DatePickerRange from "@/components/ui/DatePickerRange";
 import { Table } from "@/components/ui/Table";
-import TableCellDate from "@/components/ui/Table/Cell/TableCellDate";
 import TableCellDefault from "@/components/ui/Table/Cell/TableCellDefault";
 import { ColumnDef, createColumnHelper } from "@/components/ui/Table/features";
 import {
@@ -26,6 +26,12 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { ComboBoxMulti } from "../ui/combobox-multi";
 import { DrawerDialog } from "../ui/dialog-responsive";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -245,8 +251,53 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         () => [
           columnHelper.accessor("transactionDate", {
             header: t("date"),
-            cell: (info) => (
-              <TableCellDate value={tradeDisplayDate(info.getValue())} />
+            cell: (info) => {
+              const day = info.getValue()
+                ? new Date(tradeDisplayDate(info.getValue()))
+                : null;
+              return day && !Number.isNaN(day.getTime()) ? (
+                <DateBlock date={day} withYear />
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              );
+            },
+          }),
+          columnHelper.display({
+            id: "ticker",
+            header: t("ticker"),
+            cell: ({ row }) => (
+              <div className="flex items-center gap-3">
+                <FinancialAssetLogo
+                  symbol={row.original.financialAssetKey.symbol}
+                  logoUrl={row.original.financialAssetKey.logoUrl}
+                />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-foreground text-sm font-medium">
+                    {row.original.financialAssetKey.symbol.replace(
+                      "CURRENCY_",
+                      "",
+                    )}
+                  </span>
+                  {/* A phone has no column for the type: it goes under the name. */}
+                  <span className="text-muted-foreground text-xs sm:hidden">
+                    {isStockSplit(row.original)
+                      ? `${t("stock-split")}, ${row.original.numerator}:${row.original.denominator}`
+                      : [
+                          t(
+                            row.original.financialTransactionTypeKey.name.toLowerCase() as any,
+                          ),
+                          isTransactionItem(row.original) &&
+                          !row.original.financialAssetKey.symbol.startsWith(
+                            "CURRENCY_",
+                          )
+                            ? formatQuantity(row.original.quantity)
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                  </span>
+                </span>
+              </div>
             ),
           }),
           columnHelper.display({
@@ -267,24 +318,6 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
                   )}
                 />
               ),
-          }),
-          columnHelper.display({
-            id: "ticker",
-            header: t("ticker"),
-            cell: ({ row }) => (
-              <div className="flex items-center gap-2">
-                <FinancialAssetLogo
-                  symbol={row.original.financialAssetKey.symbol}
-                  logoUrl={row.original.financialAssetKey.logoUrl}
-                />
-                <Text>
-                  {row.original.financialAssetKey.symbol.replace(
-                    "CURRENCY_",
-                    "",
-                  )}
-                </Text>
-              </div>
-            ),
           }),
           columnHelper.display({
             id: "quantity",
@@ -357,36 +390,46 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
           }),
           columnHelper.display({
             id: "actions",
-            header: t("actions"),
+            header: () => <span className="sr-only">{t("actions")}</span>,
             cell: ({ row }) =>
               isStockSplit(row.original) ? (
-                <TableCellDefault value={t("automatic-corporate-action")} />
+                <span className="text-muted-foreground hidden text-xs sm:inline">
+                  {t("automatic-corporate-action")}
+                </span>
               ) : (
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("edit-transaction")}
-                    title={t("edit-transaction")}
-                    onClick={() =>
-                      isTransactionItem(row.original) &&
-                      setEditingTransaction(row.original)
-                    }
-                  >
-                    <Edit className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("delete-transaction")}
-                    title={t("delete-transaction")}
-                    onClick={() =>
-                      isTransactionItem(row.original) &&
-                      setDeletingTransaction(row.original)
-                    }
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
+                <div className="flex justify-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${t("actions")}, ${row.original.financialAssetKey.symbol.replace("CURRENCY_", "")}`}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          isTransactionItem(row.original) &&
+                          setEditingTransaction(row.original)
+                        }
+                      >
+                        <Edit className="mr-2 size-4" aria-hidden="true" />
+                        {t("edit-transaction")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive-text focus:text-destructive-text"
+                        onSelect={() =>
+                          isTransactionItem(row.original) &&
+                          setDeletingTransaction(row.original)
+                        }
+                      >
+                        <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                        {t("delete-transaction")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               ),
           }),
@@ -690,6 +733,8 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
             </>
           )}
           {bodyPlaceholder ?? (
+            // A phone keeps the day, the asset, the amount and the menu.
+            <div className="max-sm:[&_:is(th,td)]:px-1.5 max-sm:[&_:is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(7))]:hidden">
             <Table
               columns={columns}
               data={transactions}
@@ -704,6 +749,7 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
               footerActions={footerActions}
               variant="ledger"
             />
+            </div>
           )}
           {editingTransaction && (
             <PortfolioTransactionEditModal

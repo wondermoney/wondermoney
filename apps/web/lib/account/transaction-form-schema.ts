@@ -58,7 +58,7 @@ export const createTransactionFormSchema = (
       originalCurrencyId: z.string().optional(),
       exchangeRate: zOptionalLocaleNumber(locale, t("invalid-amount"))
         .optional()
-        .pipe(z.number().min(0).optional())
+        .pipe(z.number().min(0, t("invalid-amount")).optional())
         .transform((val) => (val === 0 ? undefined : val)),
       settlementAmount: zLocaleNumber(locale, t("invalid-amount"))
         .transform((val) => Math.abs(val))

@@ -220,3 +220,29 @@ test("Don't suggest again dismisses the suggestion by its fingerprint", async ()
   );
   assert.equal(screen.queryByRole("dialog"), null);
 });
+
+// "Food" is also a built-in category: the API says which of the two this is (#1916).
+for (const [kind, isSystemCategory, shown] of [
+  ["a person's own", false, "STREAMING_SERVICES"],
+  ["the built-in", true, "Streaming Services"],
+  ["an older server's", undefined, "Streaming Services"],
+] as const) {
+  test(`names ${kind} category in the question`, () => {
+    renderHarness();
+
+    act(() =>
+      prompt({
+        ruleSuggestion: {
+          ...suggestion,
+          category: {
+            categoryKey: 5,
+            isSystemCategory,
+            name: "STREAMING_SERVICES",
+          },
+        },
+      }),
+    );
+
+    assert.ok(shownPrompt().title.includes(shown), shownPrompt().title);
+  });
+}

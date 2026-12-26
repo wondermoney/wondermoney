@@ -12,6 +12,8 @@ export interface BudgetSuggestion {
   categoryName: string;
   /** False when the category has fewer than two months of spending. */
   hasEnoughData: boolean;
+  /** Whether the category is built in; an older API sends none. */
+  isSystemCategory?: boolean;
   /** Median monthly spending across the complete months in the window. */
   median: number;
   monthsWithData: number;

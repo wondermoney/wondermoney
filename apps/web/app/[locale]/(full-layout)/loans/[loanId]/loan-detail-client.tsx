@@ -9,7 +9,6 @@ import LoanAdjustmentHistory from "@/components/loan/LoanAdjustmentHistory";
 import LoanAmortizationPreview from "@/components/loan/LoanAmortizationPreview";
 import LoanAssumptionsCard from "@/components/loan/LoanAssumptionsCard";
 import LoanDetailHeader from "@/components/loan/LoanDetailHeader";
-import LoanDetailSummaryCards from "@/components/loan/LoanDetailSummaryCards";
 import LoanFormDrawer from "@/components/loan/LoanFormDrawer";
 import LoanPayoffSection from "@/components/loan/LoanPayoffSection";
 import LoanRateHistory from "@/components/loan/LoanRateHistory";
@@ -18,7 +17,8 @@ import ReopenLoanDialog from "@/components/loan/ReopenLoanDialog";
 import RepaymentCandidateDrawer from "@/components/loan/RepaymentCandidateDrawer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { SectionRow } from "@/components/ui/RuledSection";
+import { PageLeadSkeleton } from "@/components/ui/PageLead";
+import { RowsSkeleton, SectionRow } from "@/components/ui/RuledSection";
 import { useRouter } from "@/i18n/navigation";
 import type { LoanAdjustment, LoanRepayment } from "@/lib/api/loan/types";
 import useDeleteLoanRepayment from "@/lib/api/loan/useDeleteLoanRepayment";
@@ -53,12 +53,12 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
 
   if (loanLoading)
     return (
-      <div className="space-y-4">
-        <div className="bg-muted h-10 w-56 animate-pulse rounded motion-reduce:animate-none" />
-        <div className="bg-muted h-40 animate-pulse rounded motion-reduce:animate-none" />
-        <div className="text-muted-foreground text-sm">
+      <div className="flex flex-col gap-8">
+        <p role="status" className="sr-only">
           {t("detail.loading")}
-        </div>
+        </p>
+        <PageLeadSkeleton withAside={false} />
+        <RowsSkeleton />
       </div>
     );
   if (loanError || !loan || !summary)
@@ -83,7 +83,6 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
 
   return (
     <div className="flex flex-col gap-8 sm:gap-12">
-      <div className="flex flex-col gap-6">
         <LoanDetailHeader
           loan={loan}
           summary={summary}
@@ -91,8 +90,6 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
           onEdit={() => setEditOpen(true)}
           onReopen={() => setReopenOpen(true)}
         />
-        <LoanDetailSummaryCards loan={loan} summary={summary} />
-      </div>
       {/* The repayments ledger takes the full width: eight columns do not
           fit beside the assumptions without cutting the last one off. */}
       <LoanRepaymentsTable

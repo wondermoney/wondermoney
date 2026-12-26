@@ -32,7 +32,11 @@ export function useRuleSuggestionPrompt() {
       if (!suggestion) return;
       toast(
         t("rules.suggestion.title", {
-          category: getCategoryDisplayName(t, suggestion.category.name),
+          category: getCategoryDisplayName(
+            t,
+            suggestion.category.name,
+            suggestion.category.isSystemCategory,
+          ),
         }),
         {
           id: `rule-suggestion-${suggestion.fingerprint}`,

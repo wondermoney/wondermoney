@@ -81,7 +81,7 @@ const trade = (overrides: object) =>
     ...overrides,
   }) as unknown as PortfolioTransaction;
 
-/** The cells of the table's only row: date, type, ticker, quantity, unit price, total, ... */
+/** The cells of the table's only row: date, ticker, type, quantity, unit price, total, ... */
 function cells(overrides: object, locale: "en" | "pt" = "en") {
   const container = show(
     <PortfolioTransactionsTable transactions={[trade(overrides)]} serverTotal={1} />,
@@ -101,7 +101,7 @@ for (const [zone, stored] of [
 ] as const) {
   test(`a trade stored at ${stored} shows as 17 July in ${zone}, wherever it is listed`, () => {
     process.env.TZ = zone;
-    assert.equal(cells({ transactionDate: stored })[0], "Jul 17, 2020");
+    assert.equal(cells({ transactionDate: stored })[0], "17 Jul 2020");
     cleanup();
 
     vi.mocked(usePortfolioHoldingLots).mockReturnValue({

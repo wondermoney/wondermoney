@@ -59,13 +59,14 @@ describe('GoalDetailScreen', () => {
   it('leads with the name, status, actions and Available, then target, progress and the monthly contribution', async () => {
     const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true })
     expect(view.getByRole('header', { name: 'Emergency reserve' })).toBeOnTheScreen()
-    expect(view.getByText('Active')).toBeOnTheScreen()
+    // The ordinary state is not named.
+    expect(view.queryByText('Active')).toBeNull()
     expect(view.getByRole('button', { name: 'Assign money' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Move money out' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Manage goal' })).toBeOnTheScreen()
     expect(view.getByText('€1,250.00')).toBeOnTheScreen()
     expect(view.getByLabelText('Target amount, €1,000.00')).toBeOnTheScreen()
-    expect(view.getByLabelText('Progress, 100%')).toBeOnTheScreen()
+    expect(view.getByText('Progress: 100%')).toBeOnTheScreen()
     expect(view.getByLabelText('Target date, Jul 18, 2027')).toBeOnTheScreen()
     expect(StyleSheet.flatten(view.getByTestId('goal-detail-progress-fill').props.style).width).toBe('100%')
     expect(view.getByRole('header', { name: 'Monthly contribution' })).toBeOnTheScreen()

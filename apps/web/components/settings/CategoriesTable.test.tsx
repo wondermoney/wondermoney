@@ -177,7 +177,7 @@ test("subcategory names are indented under their parent", () => {
   const indent = (name: string) =>
     (screen.getByText(name).parentElement as HTMLElement).style.paddingLeft;
 
-  assert.equal(indent("Groceries"), "2rem");
+  assert.equal(indent("Groceries"), "1rem");
   assert.equal(indent("Household"), "");
 });
 

@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { PasskeyCodeField } from "@/components/auth/PasskeyCodeField";
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import {
   addPasskeyErrorKey,
   browserSupportsPasskeys,
@@ -107,15 +108,11 @@ export default function Passkeys() {
   };
 
   return (
-    <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 py-10 md:grid-cols-3">
-      <div>
-        <Heading variant="h2">{t("passkeys-title")}</Heading>
-        <Text variant="lead" className="mt-1 text-sm">
-          {t("passkeys-description")}
-        </Text>
-      </div>
-
-      <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <SettingsSection
+      title={t("passkeys-title")}
+      description={t("passkeys-description")}
+    >
+      <div className="flex flex-col gap-4">
         {isLoading ? (
           <Text variant="mutedText">{t("passkeys-loading")}</Text>
         ) : isError ? (
@@ -287,6 +284,6 @@ export default function Passkeys() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </SettingsSection>
   );
 }

@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.39.0
+description: Empieza con un extracto en cualquier paso de la conexión con el banco, recibe la historia mensual desde el primer mes y ve totales más exactos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.39.0)
+
+## Actualizar
+
+Nada que hacer: no hay migraciones ni ajustes nuevos.
+
+Algunas cifras pueden cambiar después de actualizar:
+
+- **Las cuotas y los totales de los informes** cambian unos céntimos en algunos casos, porque se redondean una sola vez, con los decimales de cada moneda.
+- **El patrimonio neto al final de meses pasados** puede cambiar, porque el pago de un préstamo cuenta en el mes en que sale de la cuenta.
+- **El resumen semanal** cuenta los gastos sin categoría, así que el total puede ser mayor que antes.
+
+## Nuevo
+
+- **Empieza sin conectar un banco.** La configuración de la clave del banco propone importar un extracto en todos los pasos.
+- **La historia mensual desde el primer mes,** con tus ingresos, tus gastos y las categorías más grandes.
+
+## Mejoras
+
+- **El recordatorio para añadir tu primera cuenta** llega alrededor de una hora después del registro, y no a los dos días. Sigue siendo un único correo.
+- **Cartera:** las posiciones enlazan con su tabla completa, que ahora cabe en la pantalla de un portátil normal.
+- **Las páginas vacías** muestran los ejemplos en tu moneda.
+
+## Correcciones
+
+- **Resumen semanal:** el total y la comparación cuentan todos los gastos, con o sin categoría, y los ingresos ya no los reducen.
+- **Historia mensual:** los ingresos y los gastos cuentan las transacciones sin categoría.
+- **Importaciones:** un archivo cuya columna de identificación solo numera las filas ya no omite transacciones nuevas ni añade una operación dos veces.
+- **Sincronización bancaria:** un valor que no se puede guardar en una cuenta ya no afecta a la siguiente.
+- **Categorías:** las transacciones de una categoría principal, como Alimentación, la muestran en lugar de "sin categoría".
+- **Inicio de sesión:** si el correo o la contraseña son incorrectos, la página lo dice.
+
+## Seguridad y privacidad
+
+- **Los objetivos de deuda** creados a partir de un préstamo sugieren un nombre neutro, para que el hogar no vea el nombre del préstamo.
+- **Los enlaces de los correos opcionales** indican de qué correo vienen, para poder contar las visitas. No se registra nada con la analítica de uso desactivada.
+
+## Aplicación móvil
+
+Estos cambios llegan con la próxima versión para iOS y Android. Después de conectar un banco, la aplicación propone avisarte sobre esa conexión con notificaciones push. Las invitaciones a un hogar se abren aunque no hayas iniciado sesión, y los importes aparecen en tu moneda.
+
+## Agradecimientos
+
+- @nip10

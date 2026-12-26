@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { SettingsSection } from "@/components/settings/SettingsSection";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
-import { Heading, Text } from "@/components/ui/Typography";
+import { Text } from "@/components/ui/Typography";
 import { getApiErrorCode } from "@/lib/api/errors";
 import {
   type MobileDevice,
@@ -109,16 +110,12 @@ export default function MobilePairing() {
   };
 
   return (
-    <div>
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 py-10 md:grid-cols-3">
-        <div>
-          <Heading variant="h2">{t("mobile-pairing-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("mobile-pairing-description")}
-          </Text>
-        </div>
-
-        <div className="bg-card flex flex-col gap-4 rounded p-4 md:col-span-2">
+    <>
+      <SettingsSection
+        title={t("mobile-pairing-title")}
+        description={t("mobile-pairing-description")}
+      >
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-totp`}>{t("mobile-pairing-totp")}</Label>
             <Input
@@ -165,17 +162,13 @@ export default function MobilePairing() {
             </div>
           ) : null}
         </div>
-      </section>
+      </SettingsSection>
 
-      <section className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-6 py-10 md:grid-cols-3">
+      <SettingsSection
+        title={t("mobile-devices-title")}
+        description={t("mobile-devices-description")}
+      >
         <div>
-          <Heading variant="h2">{t("mobile-devices-title")}</Heading>
-          <Text variant="lead" className="mt-1 text-sm">
-            {t("mobile-devices-description")}
-          </Text>
-        </div>
-
-        <div className="md:col-span-2">
           {isLoading ? (
             <Text variant="mutedText">{t("mobile-devices-loading")}</Text>
           ) : devices.length === 0 ? (
@@ -215,7 +208,7 @@ export default function MobilePairing() {
             </ul>
           )}
         </div>
-      </section>
+      </SettingsSection>
 
       <AlertDialog
         open={revoking !== null}
@@ -238,6 +231,6 @@ export default function MobilePairing() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

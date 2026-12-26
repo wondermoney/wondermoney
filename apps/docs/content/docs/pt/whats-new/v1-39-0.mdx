@@ -1,0 +1,49 @@
+---
+title: WonderMoney 1.39.0
+description: Começa com um extrato em qualquer passo da ligação ao banco, recebe a história mensal desde o primeiro mês e vê totais mais certos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.39.0)
+
+## Atualizar
+
+Nada a fazer: não há migrações nem definições novas.
+
+Alguns valores podem mudar depois da atualização:
+
+- **As prestações e os totais dos relatórios** mudam alguns cêntimos em certos casos, porque são arredondados uma só vez, com as casas decimais de cada moeda.
+- **O património líquido no fim de meses passados** pode mudar, porque o reembolso de um empréstimo conta no mês em que o pagamento sai da conta.
+- **O resumo semanal** conta as despesas sem categoria, por isso o total pode ser maior do que antes.
+
+## Novo
+
+- **Começa sem ligar um banco.** A configuração da chave do banco sugere importar um extrato em todos os passos.
+- **A história mensal desde o primeiro mês,** com os teus rendimentos, as tuas despesas e as maiores categorias.
+
+## Melhorias
+
+- **O lembrete para adicionares a primeira conta** chega cerca de uma hora depois do registo, e não dois dias. Continua a ser um único email.
+- **Carteira:** as posições têm uma ligação para a tabela completa, que agora cabe no ecrã de um portátil comum.
+- **As páginas vazias** mostram os exemplos na tua moeda.
+
+## Correções
+
+- **Resumo semanal:** o total e a comparação contam todas as despesas, com ou sem categoria, e os rendimentos já não os fazem baixar.
+- **História mensal:** os rendimentos e as despesas contam as transações sem categoria.
+- **Importações:** um ficheiro cuja coluna de identificação só numera as linhas já não salta transações novas nem acrescenta uma operação duas vezes.
+- **Sincronização bancária:** um valor que não pode ser guardado numa conta já não afeta a conta seguinte.
+- **Categorias:** as transações numa categoria principal, como Alimentação, mostram-na em vez de "sem categoria".
+- **Início de sessão:** quando o email ou a palavra-passe estão errados, a página di-lo.
+
+## Segurança e privacidade
+
+- **Os objetivos de dívida** criados a partir de um empréstimo sugerem um nome neutro, para que o agregado não veja o nome do empréstimo.
+- **As ligações nos emails opcionais** indicam de que email vêm, para que as visitas possam ser contadas. Nada é registado com as estatísticas de utilização desligadas.
+
+## Aplicação móvel
+
+Estas alterações chegam com a próxima versão para iOS e Android. Depois de ligares um banco, a aplicação propõe avisar-te sobre essa ligação com notificações push. Os convites para um agregado abrem mesmo sem sessão iniciada, e os valores aparecem na tua moeda.
+
+## Agradecimentos
+
+- @nip10
