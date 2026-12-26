@@ -2180,7 +2180,7 @@
   "recurrency_biannually": "Semestral 2x",
   "or-email-us-at": "O escríbenos a",
   "realized-gains": "Ganancias realizadas",
-  "realized-gains-description": "Lo que ganó o perdió cada venta: el importe de la venta después de su comisión, menos el coste que liberó el método de coste de adquisición de la cartera. Los años son años naturales (UTC).",
+  "realized-gains-description": "Lo que ganó o perdió cada venta: el importe de la venta después de su comisión, menos el coste que liberó el método de coste de adquisición de la cartera. Cada venta cuenta en el año que ves en tu lista de operaciones.",
   "realized-gains-year-filter": "Año de la venta",
   "realized-gains-all-years": "Todos los años",
   "realized-gains-date": "Fecha",

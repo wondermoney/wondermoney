@@ -1,3 +1,5 @@
+import { deviceTimeZone } from '@/lib/dates/transaction-date'
+
 export const portfoliosKey = (epochId: number) => ['portfolios', epochId] as const
 export const portfolioCurrenciesKey = (epochId: number) => ['portfolio-create', epochId, 'currencies'] as const
 export const portfolioTransactionTypesKey = (epochId: number) => ['portfolio-transaction-create', epochId, 'transaction-types'] as const
@@ -10,14 +12,14 @@ export const portfolioSettingsUnknownKey = (epochId: number, portfolioId: number
 const memberTail = (member?: string) => (member === undefined ? [] as const : [member] as const)
 
 export const aggregatePortfolioDashboardKey = (epochId: number, period: string = 'YTD', member?: string) => (
-  ['portfolio-dashboard', epochId, 'aggregate', period, ...memberTail(member)] as const
+  ['portfolio-dashboard', epochId, 'aggregate', period, deviceTimeZone(), ...memberTail(member)] as const
 )
 /** Every period of the aggregate dashboard, for invalidation. */
 export const aggregatePortfolioDashboardPrefix = (epochId: number) => (
   ['portfolio-dashboard', epochId, 'aggregate'] as const
 )
 export const aggregatePortfolioHoldingsKey = (epochId: number, member?: string) => (
-  ['portfolio-holdings', epochId, 'aggregate', ...memberTail(member)] as const
+  ['portfolio-holdings', epochId, 'aggregate', deviceTimeZone(), ...memberTail(member)] as const
 )
 export const portfolioAllocationKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'allocation'] as const
@@ -26,10 +28,10 @@ export const portfolioKey = (epochId: number, portfolioId: number) => (
   ['portfolio', epochId, portfolioId] as const
 )
 export const portfolioDashboardKey = (epochId: number, portfolioId: number, period: string = 'YTD') => (
-  ['portfolio-dashboard', epochId, portfolioId, period] as const
+  ['portfolio-dashboard', epochId, portfolioId, period, deviceTimeZone()] as const
 )
 export const portfolioHoldingsKey = (epochId: number, portfolioId: number) => (
-  ['portfolio-holdings', epochId, portfolioId] as const
+  ['portfolio-holdings', epochId, portfolioId, deviceTimeZone()] as const
 )
 export const portfolioActivityKey = (epochId: number, portfolioId: number | 'aggregate', fromDate?: string, toDate?: string, ticker?: string, assetId?: number, type?: string | null, portfolio?: number) => (
   ['portfolio-activity', epochId, portfolioId, fromDate ?? null, toDate ?? null, ticker ?? null, assetId ?? null, type ?? null, portfolio ?? null, 50] as const

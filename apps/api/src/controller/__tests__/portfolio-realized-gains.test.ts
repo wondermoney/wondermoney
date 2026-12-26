@@ -50,12 +50,12 @@ describe('GET /v1/portfolio/realized-gains', () => {
         quantity,
         settlementCurrencyId: setup.usd.currencyKey,
         skipMaintenance: true,
-        transactionDate: new Date(`${day}T00:00:00Z`),
+        transactionDate: new Date(day),
         unitPrice,
       }, setup.em);
     await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 100);
     await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-03-10', 4, 150);
-    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-03-10', 6, 90);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-01-01T03:00:00Z', 6, 90);
   });
 
   const path = (query = '') => `/v1/portfolio/realized-gains${query}`;
@@ -125,7 +125,15 @@ describe('GET /v1/portfolio/realized-gains', () => {
     expect((await client.get(path())).body.totals.sales).toBe(0);
   });
 
-  it.each(['?year=25', '?year=abcd', '?portfolioId=0'])('rejects a malformed query %s', async (query) => {
+  it('places a timed sale on the last day of the previous year west of UTC', async () => {
+    const response = await http.as(partner).get(path('?year=2025&timezone=America/New_York'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.totals).toMatchObject({ realizedGain: 140, sales: 2 });
+    expect(response.body.closedPositions).toMatchObject([{ lastSaleDate: '2025-12-31T00:00:00.000Z' }]);
+  });
+
+  it.each(['?timezone=not-a-zone', '?year=25', '?year=abcd', '?portfolioId=0'])('rejects a malformed query %s', async (query) => {
     const response = await http.as(household.appuser).get(path(query));
 
     expect(response.status).toBe(400);

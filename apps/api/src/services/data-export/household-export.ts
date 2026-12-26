@@ -7,6 +7,7 @@ import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { liveSplitLineSql } from '@service/expense-group/expense-group-sql';
 import { spendingWithoutPayments } from '@service/goal/goal-debt-spending';
+import { tradeCalendarDay } from '@service/portfolio/portfolio-trade-date-range';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { bankSyncedTransactionSql } from '@service/transaction/transaction-deletion.service';
 import { buildInfo } from '@utils/constants';
@@ -69,6 +70,7 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
 export interface ExportScope {
   appuserKey: number;
   tenantKey: number;
+  timeZone?: string;
 }
 
 export interface HoldingRow {
@@ -88,7 +90,7 @@ export interface HoldingRow {
 
 export interface HouseholdExportDeps {
   /** Current holdings of one portfolio, for `csv/holdings.csv`. */
-  holdings?: (input: { appuserKey: number; portfolioKey: number; tenantKey: number }) => Promise<HoldingRow[]>;
+  holdings?: (input: ExportScope & { portfolioKey: number }) => Promise<HoldingRow[]>;
   now?: () => Date;
 }
 
@@ -1407,7 +1409,7 @@ class HouseholdExport {
     if (!holdings) return;
     for (const row of this.portfolioRows) {
       const portfolioKey = Number(row['portfolio_key']);
-      for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
+      for (const holding of await holdings({ ...this.scope, portfolioKey })) {
         // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
         const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
         yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, plain(holding.quantity), plain(averageBuyPrice), plain(priceForCsv(holding.currentPrice, holding.currentPriceInAssetCurrency)), holding.currentValue, holding.currency];
@@ -1420,7 +1422,8 @@ class HouseholdExport {
     let id = 0;
     for await (const row of this.portfolioTransactionRows()) {
       id += 1;
-      yield [id, dayOf(str(row['transaction_date'])), portfolioNames.get(Number(row['portfolio_key'])) ?? null, str(row['type']), str(row['symbol']), str(row['exchange']), str(row['isin']), str(row['asset_name']), dec(row['quantity']), dec(row['settlement_unit_amount']), dec(row['settlement_amount']), str(row['settlement_currency']), dec(row['fee_amount']), str(row['fee_currency']), str(row['broker']), str(row['notes'])];
+      const date = str(row['transaction_date']);
+      yield [id, date ? tradeCalendarDay(new Date(date), this.scope.timeZone) : null, portfolioNames.get(Number(row['portfolio_key'])) ?? null, str(row['type']), str(row['symbol']), str(row['exchange']), str(row['isin']), str(row['asset_name']), dec(row['quantity']), dec(row['settlement_unit_amount']), dec(row['settlement_amount']), str(row['settlement_currency']), dec(row['fee_amount']), str(row['fee_currency']), str(row['broker']), str(row['notes'])];
     }
   }
 

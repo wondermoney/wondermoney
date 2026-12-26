@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import type { AmountsCompleteness } from "@/lib/api/completeness";
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
 
 import api from "../api";
 import {
@@ -93,7 +94,7 @@ export async function getPortfoliosHoldings(
 ): Promise<GetPortfoliosHoldingsResponse> {
   const { data } = await apiClient.get<GetPortfoliosHoldingsResponse>(
     `/v1/portfolio/holdings`,
-    { params: portfolioMembersParams(memberKeys) },
+    { params: { ...portfolioMembersParams(memberKeys), ...viewerTimeZoneParams() } },
   );
   return data;
 }
@@ -108,7 +109,7 @@ export default function usePortfoliosHoldings<
   memberKeys?: readonly string[],
 ) {
   return useQuery({
-    queryKey: ["portfolios-holdings", ...portfolioMembersKey(memberKeys)],
+    queryKey: ["portfolios-holdings", ...portfolioMembersKey(memberKeys), viewerTimeZoneParams()],
     queryFn: () => getPortfoliosHoldings(api, memberKeys),
     ...options,
   });

@@ -12,7 +12,11 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 
 import { addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
+import { FinancialTransaction } from '@entity/FinancialTransaction';
+import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import userRoutes from '@route/user';
 import { openExportArchive } from '@service/data-export/export-archive-reader';
 import logger from '@utils/logger';
@@ -51,6 +55,24 @@ describe('/v1/user/me/exports', () => {
     expect(download.headers['content-disposition']).toMatch(/^attachment; filename="wondermoney-export-\d{4}-\d{2}-\d{2}\.zip"$/u);
     const entries = unzipSync(new Uint8Array(download.body as Buffer));
     expect(JSON.parse(strFromU8(entries['manifest.json']!))).toEqual(expect.objectContaining({ format: 'wondermoney-export', formatVersion: EXPORT_FORMAT_VERSION }));
+  });
+
+  it('uses the requesting calendar in the trades spreadsheet and keeps the original instant for restore', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const { asset, portfolio } = await seedPortfolio(em, owner);
+    const sale = await em.findOneOrFail(FinancialTransactionType, { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.SELL });
+    const date = '2025-12-31T23:00:00.000Z';
+    em.create(FinancialTransaction, { appuserKey: owner.appuser, financialAssetKey: asset, financialTransactionTypeKey: sale, internalTransactionId: 'sale-1', portfolioKey: portfolio, quantity: -1, settlementAmount: 50, settlementCurrencyKey: owner.currency, settlementUnitAmount: 50, tenantKey: owner.tenant, transactionDate: new Date(date) }, { partial: true });
+    await em.flush();
+
+    const client = http.as(owner.appuser);
+    const started = await client.post('/v1/user/me/exports').send({ timezone: 'Europe/Madrid' });
+    const id = encodeURIComponent(started.body.export.id as string);
+    const download = await client.get(`/v1/user/me/exports/${id}/download`).buffer(true).parse(binary);
+    const entries = unzipSync(new Uint8Array(download.body as Buffer));
+    expect(strFromU8(entries['csv/portfolio-transactions.csv']!)).toContain('1,2026-01-01,Shares,SELL');
+    expect(JSON.parse(strFromU8(entries['data/portfolio-transactions.json']!))).toMatchObject([{ date }]);
   });
 
   it("hides one member's export from the other", async () => {

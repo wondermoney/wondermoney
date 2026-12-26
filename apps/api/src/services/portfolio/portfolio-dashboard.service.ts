@@ -74,6 +74,8 @@ export interface DashboardOptions {
   includeFeeConversion?: boolean;
   /** `include=periodReturns`: the period's time- and money-weighted returns (`summary.periodReturns`). */
   includePeriodReturns?: boolean;
+  /** Calendar for trade dates in holdings and realized gains. */
+  timeZone?: string;
 }
 
 type BenchmarkStatus = 'missing_benchmark_data' | 'ready' | 'waiting_for_portfolio_history';
@@ -424,13 +426,13 @@ export class PortfolioDashboardService {
     );
 
     // Get all holdings across those portfolios
-    const holdings = await portfolioHoldingsService.getPortfoliosHoldings(appuser, tenantKey, selected);
+    const holdings = await portfolioHoldingsService.getPortfoliosHoldings(appuser, tenantKey, selected, options.timeZone);
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const realized = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey, options.timeZone);
     const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
@@ -446,7 +448,7 @@ export class PortfolioDashboardService {
     const measurable = !hasInvalidHoldings && figures.isPriced;
 
     for (const portfolio of portfolios) {
-      const { gainPercent: portfolioGain, isComplete: portfolioComplete, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey));
+      const { gainPercent: portfolioGain, isComplete: portfolioComplete, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey, { timeZone: options.timeZone }));
 
       if (measurable) periodInputs.push(await this.loadPeriodInputs(appuser, portfolio.portfolioKey, periodStartDate, portfolioValue, tenantKey));
 
@@ -471,7 +473,7 @@ export class PortfolioDashboardService {
 
     const excludedRows: PortfolioBreakdownItem[] = [];
     for (const portfolio of excluded) {
-      excludedRows.push({ ...this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey)), currency: appuser.currencyKey.code || 'EUR', excluded: true, name: portfolio.name, portfolioKey: portfolio.portfolioKey, weight: 0 });
+      excludedRows.push({ ...this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey, { timeZone: options.timeZone })), currency: appuser.currencyKey.code || 'EUR', excluded: true, name: portfolio.name, portfolioKey: portfolio.portfolioKey, weight: 0 });
     }
 
     return {
@@ -533,13 +535,13 @@ export class PortfolioDashboardService {
     }
 
     // Get holdings
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, tenantKey);
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, tenantKey, { timeZone: options.timeZone });
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const realized = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey, options.timeZone);
     const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const totalValue = valuePortfolioHoldings(holdings).value;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);

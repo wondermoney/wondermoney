@@ -15,6 +15,7 @@ import {
   deletePortfolioTransactionRequestSchema,
   getAggregateAllocationRequestSchema,
   getAggregateDashboardRequestSchema,
+  getAggregateHoldingsRequestSchema,
   getAggregatePerformanceRequestSchema,
   getAggregatePortfolioReadRequestSchema,
   getAggregateTopMoversRequestSchema,
@@ -350,6 +351,7 @@ export async function getPortfolioHoldingLots(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { financialAssetKey, portfolioId },
+    query: { timezone },
   } = await zParse(getPortfolioHoldingLotsRequestSchema, req);
   // Scoped to the household: another household's portfolio is indistinguishable from a missing
   // one, as everywhere else on this router.
@@ -359,7 +361,7 @@ export async function getPortfolioHoldingLots(req: Request, res: Response) {
     tenantKey: { tenantKey: tenant.tenantKey },
   });
   if (!portfolio) throw new NotFoundError('Portfolio not found');
-  const lots = await portfolioHoldingsService.getHoldingLots(user, portfolioId, financialAssetKey, tenant.tenantKey);
+  const lots = await portfolioHoldingsService.getHoldingLots(user, portfolioId, financialAssetKey, tenant.tenantKey, timezone);
   if (!lots) throw new NotFoundError('Holding not found');
   return res.json(lots);
 }
@@ -368,8 +370,9 @@ export async function getPortfolioHoldings(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { portfolioId },
+    query: { timezone },
   } = await zParse(getPortfolioHoldingsRequestSchema, req);
-  const holdings = await portfolioHoldingsService.getPortfolioHoldings(user, portfolioId, tenant.tenantKey);
+  const holdings = await portfolioHoldingsService.getPortfolioHoldings(user, portfolioId, tenant.tenantKey, { timeZone: timezone });
   return res.json({ holdings });
 }
 
@@ -403,8 +406,8 @@ export async function getPortfolios(req: Request, res: Response) {
 
 export async function getPortfoliosHoldings(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
-  const { query: { memberKeys } } = await zParse(getAggregatePortfolioReadRequestSchema, req);
-  const holdings = await portfolioHoldingsService.getPortfoliosHoldings(user, tenant.tenantKey, await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys));
+  const { query: { memberKeys, timezone } } = await zParse(getAggregateHoldingsRequestSchema, req);
+  const holdings = await portfolioHoldingsService.getPortfoliosHoldings(user, tenant.tenantKey, await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys), timezone);
   return res.json({ holdings });
 }
 
@@ -442,7 +445,7 @@ export async function getPortfolioTransactions(req: Request, res: Response) {
 export async function getRealizedGains(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
-    query: { memberKeys, portfolioId, year },
+    query: { memberKeys, portfolioId, timezone, year },
   } = await zParse(getRealizedGainsRequestSchema, req);
   if (portfolioId != null) {
     const portfolio = await DI.em.findOne(Portfolio, {
@@ -462,7 +465,7 @@ export async function getRealizedGains(req: Request, res: Response) {
     const members = await memberPortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
     portfolios = members === undefined ? portfolioId : members.filter((key) => key === portfolioId);
   }
-  return res.json(await portfolioHoldingsService.getRealizedGainsReport(user, { portfolioId: portfolios, tenantKey: tenant.tenantKey, year }));
+  return res.json(await portfolioHoldingsService.getRealizedGainsReport(user, { portfolioId: portfolios, tenantKey: tenant.tenantKey, timeZone: timezone, year }));
 }
 
 export async function getTransactionTypes(_req: Request, res: Response) {
@@ -583,9 +586,9 @@ async function queuePortfolioSnapshotRebuild(
 export async function getAggregateDashboard(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
-    query: { include, memberKeys, period },
+    query: { include, memberKeys, period, timezone },
   } = await zParse(getAggregateDashboardRequestSchema, req);
-  const dashboard = await portfolioDashboardService.getAggregateDashboard(user, period || 'YTD', tenant.tenantKey, dashboardOptionsFrom(include), memberKeys);
+  const dashboard = await portfolioDashboardService.getAggregateDashboard(user, period || 'YTD', tenant.tenantKey, { ...dashboardOptionsFrom(include), timeZone: timezone }, memberKeys);
   return res.json(dashboard);
 }
 
@@ -688,9 +691,9 @@ export async function getPortfolioDashboard(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
     params: { portfolioId },
-    query: { include, period },
+    query: { include, period, timezone },
   } = await zParse(getPortfolioDashboardRequestSchema, req);
-  const dashboard = await portfolioDashboardService.getPortfolioDashboard(user, portfolioId, period || 'YTD', tenant.tenantKey, dashboardOptionsFrom(include));
+  const dashboard = await portfolioDashboardService.getPortfolioDashboard(user, portfolioId, period || 'YTD', tenant.tenantKey, { ...dashboardOptionsFrom(include), timeZone: timezone });
   return res.json(dashboard);
 }
 

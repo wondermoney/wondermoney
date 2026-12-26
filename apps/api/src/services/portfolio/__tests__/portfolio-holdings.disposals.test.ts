@@ -63,6 +63,23 @@ function split(day: string, numerator: number, denominator: number): StockSplitT
 const disposals = (items: HoldingTimelineItem[], method = PortfolioCostBasisMethod.FIFO) => replayHoldingTimeline(items, method).disposals;
 
 describe('replayHoldingTimeline disposals', () => {
+  it.each(['00:00', '12:00'])('covers a sale keyed before its purchase at the same %s UTC day marker', (time) => {
+    const day = '2026-03-10';
+    const marker = { transaction_date: new Date(`${day}T${time}:00Z`) };
+    const result = replayHoldingTimeline([sell(1, day, 6, 150, marker), buy(2, day, 10, 100, marker)]);
+    expect(result.oversells).toEqual([]);
+    expect(result.disposals).toMatchObject([{ costBasis: 600, realizedGain: 300 }]);
+    expect(result.openBatches).toMatchObject([{ remaining_batch: 4 }]);
+  });
+
+  it('preserves a covered sale before a repurchase at the same day marker', () => {
+    const day = '2026-03-10';
+    const items = [buy(1, '2026-03-01', 5, 50), split(day, 2, 1), sell(2, day, 10, 100), buy(3, day, 10, 200)];
+    const result = replayHoldingTimeline(items, PortfolioCostBasisMethod.AVERAGE);
+    expect(result.disposals).toMatchObject([{ costBasis: 250, realizedGain: 750 }]);
+    expect(result.openBatches).toMatchObject([{ remaining_batch: 10, unit_settlement_amount: 200 }]);
+  });
+
   it('relieves the oldest lots per sale under FIFO', () => {
     const result = disposals([
       buy(1, '2024-01-01', 10, 100),

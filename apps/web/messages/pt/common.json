@@ -2180,7 +2180,7 @@
   "recurrency_biannually": "Bianual 2x",
   "or-email-us-at": "Ou entra em contacto por email",
   "realized-gains": "Ganhos realizados",
-  "realized-gains-description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Os anos são anos civis (UTC).",
+  "realized-gains-description": "O que cada venda ganhou ou perdeu: o valor da venda depois da comissão, menos o custo que o método de custo de aquisição do portefólio abateu. Cada venda conta no ano que vês na tua lista de operações.",
   "realized-gains-year-filter": "Ano da venda",
   "realized-gains-all-years": "Todos os anos",
   "realized-gains-date": "Data",

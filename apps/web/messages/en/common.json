@@ -2180,7 +2180,7 @@
   "recurrency_biannually": "Biannually 2x",
   "or-email-us-at": "Or email us at",
   "realized-gains": "Realized Gains",
-  "realized-gains-description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Years are calendar years (UTC).",
+  "realized-gains-description": "What each sale made or lost: proceeds after the sale's fee, less the cost the portfolio's cost basis method relieved. Each sale counts in the year shown in your trade list.",
   "realized-gains-year-filter": "Year of sale",
   "realized-gains-all-years": "All years",
   "realized-gains-date": "Date",

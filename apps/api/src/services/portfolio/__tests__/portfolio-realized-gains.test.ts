@@ -27,7 +27,7 @@ import portfolioTransactionService from '../portfolio-transaction.service';
  * Realized gains per sale, per asset and per tax year, on real trades. Every sale is one
  * disposal out of the replay that prices holdings, so the per-sale figures add up to the
  * portfolio's realized total, under either cost basis method. Amounts are in the viewer's
- * currency; a year is a UTC calendar year.
+ * currency; without a viewer time zone, a year is a UTC calendar year.
  */
 describe('realized gains report', () => {
   const db = useTestDatabase();
@@ -60,7 +60,7 @@ describe('realized gains report', () => {
   const setMethod = (method: PortfolioCostBasisMethod) =>
     DI.em.nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: method });
 
-  const report = (options: { portfolioId?: number; year?: number } = {}) =>
+  const report = (options: { portfolioId?: number; timeZone?: string; year?: number } = {}) =>
     portfolioHoldingsService.getRealizedGainsReport(setup.appuser, { ...options, tenantKey: tenantKey() });
 
   const total = (portfolioId?: number) => portfolioHoldingsService.getRealizedGains(setup.appuser, portfolioId, tenantKey());
@@ -177,6 +177,66 @@ describe('realized gains report', () => {
       expect(sumOf(result.byYear.map((year) => year.realizedGain))).toBeCloseTo(expected.totalRealizedGains, 2);
       expect(sumOf(result.byAsset.map((asset) => asset.realizedGain))).toBeCloseTo(expected.totalRealizedGains, 2);
     }
+  });
+
+  it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('uses the viewer’s calendar for the sale and holding period without moving a split under %s', async (method) => {
+    await setMethod(method);
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2025-01-01', 1);
+    // Both dates were entered as local midnight in Madrid. The split still follows the sale in UTC.
+    await buy('2025-01-09T23:00:00Z', 10, 100);
+    await sell('2025-12-31T23:00:00Z', 10, 150);
+    DI.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-01-01T00:00:00Z'), denominator: 1, financialAssetKey: setup.asset, name: 'AAPL 2:1', numerator: 2, splitRatio: 2 }, { partial: true });
+    await DI.em.flush();
+
+    const result = await report({ timeZone: 'Europe/Madrid', year: 2026 });
+
+    expect(result.byYear).toMatchObject([{ costBasis: 1000, realizedGain: 500, sales: 1, year: 2026 }]);
+    expect(result.totals).toMatchObject({ costBasis: 1000, realizedGain: 500, sales: 1 });
+    expect(result.disposals).toMatchObject([{ date: '2026-01-01T00:00:00.000Z', holdingPeriodStart: '2025-01-10T00:00:00.000Z' }]);
+    expect(result.closedPositions).toMatchObject([{ lastSaleDate: '2026-01-01T00:00:00.000Z' }]);
+    const realized = await portfolioHoldingsService.getRealizedGains(setup.appuser, undefined, tenantKey(), 'Europe/Madrid');
+    expect(realized.totalRealizedGains).toBe(result.totals.realizedGain);
+    const lots = await portfolioHoldingsService.getHoldingLots(setup.appuser, setup.portfolio.portfolioKey, setup.asset.financialAssetKey, tenantKey(), 'Europe/Madrid');
+    expect(lots).toMatchObject({ openQuantity: 0, realizedCostBasis: result.totals.costBasis });
+  });
+
+  it('keeps a sale before the next UTC day’s reverse split even when they share a report date', async () => {
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2026-07-16', 1);
+    await buy('2026-07-16T18:00:00Z', 10, 100);
+    DI.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-07-18T00:00:00Z'), denominator: 2, financialAssetKey: setup.asset, name: 'AAPL 1:2', numerator: 1, splitRatio: 0.5 }, { partial: true });
+    await DI.em.flush();
+    await sell('2026-07-17T23:00:00Z', 6, 150);
+
+    for (const timeZone of ['UTC', 'Europe/Madrid']) {
+      const result = await report({ timeZone });
+      expect(result.disposals).toMatchObject([{ costBasis: 600, realizedGain: 300 }]);
+      const lots = await portfolioHoldingsService.getHoldingLots(setup.appuser, setup.portfolio.portfolioKey, setup.asset.financialAssetKey, tenantKey(), timeZone);
+      expect(lots).toMatchObject({ openQuantity: 2, realizedCostBasis: 600 });
+    }
+  });
+
+  it('still consumes timed buys in instant order within a report day', async () => {
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2025-01-01', 1);
+    // The later buy was recorded first. The clock moves back in Madrid between these instants.
+    await buy('2025-10-26T01:15:00Z', 1, 200);
+    await buy('2025-10-26T00:45:00Z', 1, 100);
+    await sell('2025-10-26T04:30:00Z', 1, 300);
+
+    const result = await report({ timeZone: 'Europe/Madrid' });
+
+    expect(result.disposals).toMatchObject([{ costBasis: 100, realizedGain: 200 }]);
+  });
+
+  it.each(['America/Los_Angeles', 'Pacific/Kiritimati'])('keeps date-only trades on their own days in %s', async (timeZone) => {
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2025-01-01', 1);
+    await buy('2025-01-01', 10, 100);
+    await sell('2025-12-31T12:00:00Z', 5, 120);
+    await sell('2026-01-01', 5, 140);
+
+    const result = await report({ timeZone, year: 2026 });
+
+    expect(result.byYear).toMatchObject([{ realizedGain: 100, year: 2025 }, { realizedGain: 200, year: 2026 }]);
+    expect(result.closedPositions).toMatchObject([{ holdingPeriodStart: '2025-01-01T00:00:00.000Z', lastSaleDate: '2026-01-01T00:00:00.000Z' }]);
   });
 
   it('returns only the sales dated in the requested UTC year', async () => {

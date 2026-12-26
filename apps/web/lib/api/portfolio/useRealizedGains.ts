@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { viewerTimeZoneParams } from "@/lib/reports/viewer-timezone";
+
 import api from "../api";
 import type { AmountsCompleteness } from "../completeness";
 import {
@@ -92,6 +94,7 @@ export async function getRealizedGains(
     {
       params: {
         ...(portfolioId ? { portfolioId } : {}),
+        ...viewerTimeZoneParams(),
         ...(year ? { year } : {}),
         ...portfolioMembersParams(memberKeys, portfolioId),
       },
@@ -102,7 +105,7 @@ export async function getRealizedGains(
 
 /**
  * Realized gains for one portfolio (or all, with `null`, narrowed to the
- * member filter's with `memberKeys`) and one UTC year (or all).
+ * member filter's with `memberKeys`) and one calendar year (or all).
  */
 export default function useRealizedGains<R = RealizedGainsResponse>(
   portfolioId: number | null,
@@ -119,6 +122,7 @@ export default function useRealizedGains<R = RealizedGainsResponse>(
       portfolioId,
       year,
       ...portfolioMembersKey(memberKeys, portfolioId),
+      viewerTimeZoneParams(),
     ],
     queryFn: () => getRealizedGains(portfolioId, year, api, memberKeys),
     ...options,

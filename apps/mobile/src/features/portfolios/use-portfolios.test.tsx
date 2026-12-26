@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 import { refetchOnMountWhenInvalidated } from '@/lib/query/refetch-on-mount'
+import { inTimeZone } from '@/test/time-zone'
 
 import { createAggregateDividendIncomeEndpoint } from './portfolios-contract'
 import { portfolioAnalyticsKey } from './query-keys'
@@ -32,6 +33,7 @@ function setup() {
 }
 
 describe('portfolio query hooks', () => {
+  inTimeZone('Europe/Madrid')
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('loads aggregate data with exactly two reads and no automatic refetch behavior', async () => {
@@ -40,7 +42,7 @@ describe('portfolio query hooks', () => {
     const hook = await renderHook(() => usePortfolios(), { wrapper })
     await waitFor(() => expect(hook.result.current.data).toBeDefined())
     expect(mockRead).toHaveBeenCalledTimes(2)
-    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path).sort()).toEqual(['/v1/portfolio', '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness'])
+    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path).sort()).toEqual(['/v1/portfolio', '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&timezone=Europe%2FMadrid'])
     for (const query of client.getQueryCache().getAll()) expect(query.options).toMatchObject({ refetchOnMount: refetchOnMountWhenInvalidated, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
     await hook.rerender({})
     expect(mockRead).toHaveBeenCalledTimes(2)
@@ -78,7 +80,7 @@ describe('portfolio query hooks', () => {
   it('keeps a portfolio on screen while its next period loads, and never shows it as another portfolio', async () => {
     mockRead.mockImplementation((endpoint) => {
       if (endpoint.path.includes('period=1M') || endpoint.path.startsWith('/v1/portfolio/4/dashboard')) return new Promise(() => {})
-      return Promise.resolve(endpoint.path.includes('/dashboard') ? individual : endpoint.path.endsWith('/holdings') ? holdings : metadata)
+      return Promise.resolve(endpoint.path.includes('/dashboard') ? individual : endpoint.path.endsWith('/holdings?timezone=Europe%2FMadrid') ? holdings : metadata)
     })
     const { client, wrapper } = setup()
     const hook = await renderHook(({ id, period }: { id: number; period: 'YTD' | '1M' }) => usePortfolioDetail(id, period), { wrapper, initialProps: { id: 3, period: 'YTD' } })
@@ -98,7 +100,7 @@ describe('portfolio query hooks', () => {
     const metadataReady = new Promise<void>((resolve) => { releaseMetadata = resolve })
     mockRead.mockImplementation((endpoint) => endpoint.path.endsWith('/portfolio/3')
       ? metadataReady.then(() => metadata)
-      : Promise.resolve(endpoint.path.endsWith('/dashboard?period=YTD&include=feeConversion,periodReturns,completeness') ? individual : holdings))
+      : Promise.resolve(endpoint.path.endsWith('/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&timezone=Europe%2FMadrid') ? individual : holdings))
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioDetail(3), { wrapper })
     expect(mockRead).toHaveBeenCalledTimes(1)
@@ -116,7 +118,7 @@ describe('portfolio query hooks', () => {
   it('retries metadata and fetches gated dashboard and holdings after the initial metadata failure', async () => {
     mockRead.mockImplementationOnce(() => Promise.reject(new Error('metadata unavailable')))
     mockRead.mockImplementation((endpoint) => Promise.resolve(
-      endpoint.path.endsWith('/dashboard?period=YTD&include=feeConversion,periodReturns,completeness') ? individual : endpoint.path.endsWith('/holdings') ? holdings : metadata,
+      endpoint.path.endsWith('/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&timezone=Europe%2FMadrid') ? individual : endpoint.path.endsWith('/holdings?timezone=Europe%2FMadrid') ? holdings : metadata,
     ))
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioDetail(3), { wrapper })
@@ -145,10 +147,10 @@ describe('portfolio query hooks', () => {
 
     const dashboardPaths = mockRead.mock.calls.map(([endpoint]) => endpoint.path as string).filter((path) => path.includes('/dashboard'))
     expect(dashboardPaths).toEqual([
-      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness',
-      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns',
-      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns,completeness',
-      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns',
+      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&timezone=Europe%2FMadrid',
+      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns&timezone=Europe%2FMadrid',
+      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns,completeness&timezone=Europe%2FMadrid',
+      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns&timezone=Europe%2FMadrid',
     ])
     await overview.unmount()
     await detail.unmount()

@@ -133,13 +133,15 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.24 added `importReminders` to the email notifications in `data/preferences.json`.
  * 1.25 removed `data/transaction-templates.json`: the app no longer has transaction templates. A
  * restore of an older export ignores the file.
+ * 1.26 writes the viewer's trade day in `csv/portfolio-transactions.csv`. The JSON backup
+ * keeps the original timestamp for restore.
  *
  * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
  * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
  * to the household as its own, like any other. The format did not change, so the version did not
  * either.
  */
-export const EXPORT_FORMAT_VERSION = '1.25';
+export const EXPORT_FORMAT_VERSION = '1.26';
 
 export interface ExportManifest {
   appVersion: string;
