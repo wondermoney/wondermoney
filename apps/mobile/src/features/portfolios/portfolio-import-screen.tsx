@@ -107,7 +107,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
             <View style={styles.form}>
               {failedMatch ? null : (
                 <Text accessibilityRole="alert" style={[styles.alert, { color: palette.destructive }]}>
-                  {t(`portfolioImport.failures.${state.reason}`)}
+                  {state.failureReason ?? t(`portfolioImport.failures.${state.reason}`)}
                 </Text>
               )}
               {state.matchProblem ? (

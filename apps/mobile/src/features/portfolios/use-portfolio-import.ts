@@ -43,6 +43,7 @@ export type PortfolioImportPhase =
   | {
       phase: 'failed'
       reason: PortfolioImportFailure
+      failureReason?: string
       /** Why the columns are still unmatched on this upload. */
       matchProblem?: ColumnMatchProblem
       /** This is the answer to a `retryMatch`. */
@@ -50,6 +51,33 @@ export type PortfolioImportPhase =
     }
 
 export type PortfolioImportFile = Readonly<{ uri: string; name: string }>
+
+// Older self-hosted servers can include database and parser errors in the summary.
+// Use the translated fallback unless the entire sentence is one we recognise.
+const SAFE_FAILURE_REASONS = new Set([
+  'The uploaded file could not be retrieved. Try again later.',
+  'The import stopped unexpectedly. Try again later.',
+  'The transactions were saved, but the portfolio could not be updated',
+  'The assets could not be matched automatically',
+  'No supported assets were found',
+  'The file has no rows to import',
+  'The file could not be read',
+  'The file could not be read within the import limits',
+  'Unsupported spreadsheet format',
+  'Spreadsheet could not be read within the import limits',
+  'This row could not be imported',
+  'This line could not be saved',
+  'This line has a value that cannot be saved',
+  'This line breaks a rule for saved transactions',
+  'Insufficient quantity to sell',
+  'Sell quantity exceeds available holdings for this portfolio',
+])
+
+function failedImport(preview: PortfolioImportPreviewDto): PortfolioImportPhase {
+  if (preview.summary.failureClass === 'rate_limited') return { phase: 'failed', reason: 'reader-busy' }
+  const failureReason = preview.status === 'failed' ? preview.summary.failureReason : undefined
+  return { phase: 'failed', reason: 'processing-failed', ...(failureReason && SAFE_FAILURE_REASONS.has(failureReason) ? { failureReason } : {}) }
+}
 
 const TERMINAL_FAILURE_STATUSES: ReadonlySet<string> = new Set(['failed', 'cancelled', 'expired'])
 const PARSE_IN_FLIGHT_STATUSES: ReadonlySet<string> = new Set(['waiting_for_upload', 'uploaded', 'parsing'])
@@ -170,7 +198,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
     const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
     if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
     if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-      setState({ phase: 'failed', reason: 'processing-failed' })
+      setState(failedImport(preview))
       return
     }
     setState({ phase: 'review', preview })
@@ -208,7 +236,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         return
       }
       if (parsed.status !== 'needs_column_mapping') {
-        setState({ phase: 'failed', reason: parsed.summary.failureClass === 'rate_limited' ? 'reader-busy' : 'processing-failed' })
+        setState(failedImport(parsed))
         // A status this build does not know.
         if (!TERMINAL_FAILURE_STATUSES.has(parsed.status)) funnel.failed({ reason: 'unknown' })
         return
@@ -280,7 +308,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
         void queryClient.invalidateQueries({ predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId) })
         setState({ phase: 'succeeded', preview: final })
       } else {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState(failedImport(final))
         if (!TERMINAL_FAILURE_STATUSES.has(final.status)) funnelRef.current?.failed({ reason: 'unknown' })
       }
     } catch (error) {
@@ -310,7 +338,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       const preview = await runtime.apiClient.read(createPortfolioImportPreviewEndpoint(importSessionId))
       if (funnelRef.current) recordPortfolioImportState(funnelRef.current, preview)
       if (TERMINAL_FAILURE_STATUSES.has(preview.status)) {
-        setState({ phase: 'failed', reason: 'processing-failed' })
+        setState(failedImport(preview))
         return
       }
       setState({ phase: 'review', preview })

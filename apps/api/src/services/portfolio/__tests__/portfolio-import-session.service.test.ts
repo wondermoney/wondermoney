@@ -179,7 +179,7 @@ describe('portfolio import session service', () => {
     expect(em.transactional).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ clear: true }));
     expect(txEm.findOne).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ deletedAt: undefined, portfolioImportSessionKey: 456 }), expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }));
     expect(session.status).toBe(PortfolioImportSessionStatus.FAILED);
-    expect(session.summaryJson).toEqual({ parseCorrelationId: 'cid', parseWorkerError: { code: 'WORKER_FAILED', message: 'parse boom' }, status: PortfolioImportSessionStatus.FAILED });
+    expect(session.summaryJson).toEqual({ parseCorrelationId: 'cid', parseWorkerError: { code: 'WORKER_FAILED', message: 'The import stopped unexpectedly. Try again later.' }, status: PortfolioImportSessionStatus.FAILED });
     expect(txEm.persist).toHaveBeenCalledWith(session);
     expect(em.persist).not.toHaveBeenCalled();
   });

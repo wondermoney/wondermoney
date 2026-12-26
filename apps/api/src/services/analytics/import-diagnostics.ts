@@ -107,7 +107,7 @@ const ROW_FAILURE_BY_SENTENCE: readonly (readonly [RegExp, AnalyticsImportRowFai
  * What a row the database refused keeps and shows the person, instead of the database's own message,
  * which can quote the row or the query. A later job of the same import classes the row by it.
  */
-const DATABASE_REFUSAL_SENTENCES = {
+export const DATABASE_REFUSAL_SENTENCES = {
   constraint: 'This line breaks a rule for saved transactions',
   database: 'This line could not be saved',
   invalid_value: 'This line has a value that cannot be saved',

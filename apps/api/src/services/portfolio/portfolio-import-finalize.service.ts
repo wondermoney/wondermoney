@@ -19,6 +19,7 @@ import { isSmallNumber } from '@utils/small-number';
 
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from './certificado-aforro-holdings.service';
 import { certificateImportAmounts } from './certificate-import-amounts';
+import { MAINTENANCE_FAILURE, portfolioRowFailure } from './portfolio-import-failures';
 import portfolioImportParserSpecService from './portfolio-import-parser-spec.service';
 import { identifyImportRows, type ImportedTradeRow, orderSharedId } from './portfolio-import-row-identity';
 import { buysNeededBySale, inTradeOrder, toDate } from './portfolio-import-row-order';
@@ -93,7 +94,7 @@ class PortfolioImportFinalizeService {
         const key = row.financialAssetKey?.financialAssetKey;
         if (typeof key === 'number') importedAssetKeys.add(key);
       };
-      const recoveredImportErrors: string[] = [];
+      let maintenanceFailed = false;
       // Why each row this run could not write was refused: the row itself keeps only a sentence.
       const rowFailures = new Map<PortfolioImportRow, AnalyticsImportRowFailureClass>();
 
@@ -219,7 +220,7 @@ class PortfolioImportFinalizeService {
           row.skipReason = undefined;
           newlyImportedRows += 1;
           noteImportedAsset(row);
-          recoveredImportErrors.push(error instanceof Error ? error.message : 'Post-insert import maintenance failed');
+          maintenanceFailed = true;
           if (!earliestNewlyImportedDate || created.transactionDate && created.transactionDate < earliestNewlyImportedDate) earliestNewlyImportedDate = created.transactionDate;
         } else {
           const buysAhead = await buysNeededBySale(em, session, row, queue);
@@ -228,7 +229,7 @@ class PortfolioImportFinalizeService {
             continue;
           }
           row.status = PortfolioImportRowStatus.FAILED;
-          row.failureReason = error instanceof Error ? error.message : 'Import failed';
+          row.failureReason = portfolioRowFailure(error, row.rawJson);
           rowFailures.set(row, importRowFailureClass(error));
         }
       }
@@ -243,7 +244,7 @@ class PortfolioImportFinalizeService {
       const sessionTerminalKind: TerminalKind = summary.importedRows === 0 && summary.duplicateRows > 0 && remainingBlocking === summary.duplicateRows ? 'duplicate_only' : terminalKind(nextStatus);
       session.status = nextStatus;
       const preservedSummary = session.summaryJson ?? {};
-      session.summaryJson = { ...preservedSummary, ...summary, ...(rowFailureReason ? { failureReason: rowFailureReason } : {}), ...(recoveredImportErrors.length > 0 ? { importMaintenanceError: recoveredImportErrors.join('; ') } : {}), status: nextStatus, terminalKind: sessionTerminalKind };
+      session.summaryJson = { ...preservedSummary, ...summary, ...(rowFailureReason ? { failureReason: rowFailureReason } : {}), ...(maintenanceFailed ? { importMaintenanceError: MAINTENANCE_FAILURE } : {}), status: nextStatus, terminalKind: sessionTerminalKind };
 
       const refused = rows.filter((row) => row.status === PortfolioImportRowStatus.FAILED || row.status === PortfolioImportRowStatus.INVALID);
       // Logged and recorded once the transaction commits (below).
@@ -305,10 +306,9 @@ class PortfolioImportFinalizeService {
     if (maintenance && deps.triggerMaintenance) {
       try {
         await deps.triggerMaintenance({ earliestTransactionDate: maintenance.earliestTransactionDate, importedAssetKeys: maintenance.importedAssetKeys, portfolioId: maintenance.portfolioId });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Maintenance trigger failed';
+      } catch {
         const target = (await DI.em.findOne(PortfolioImportSession, { deletedAt: undefined, portfolioImportSessionKey: input.importSessionId })) ?? maintenance.session;
-        target.summaryJson = { ...(target.summaryJson ?? {}), importMaintenanceError: message };
+        target.summaryJson = { ...(target.summaryJson ?? {}), importMaintenanceError: MAINTENANCE_FAILURE };
         try {
           await DI.em.persist(target).flush();
         } catch (persistError) { // no-excuse-ok: catch -- the import itself already committed
@@ -368,7 +368,7 @@ function createdDate(transaction: FinancialTransaction) {
 
 function getFirstRowFailureReason(rows: PortfolioImportRow[]): string | undefined {
   const failedRow = rows.find((row) => [PortfolioImportRowStatus.FAILED, PortfolioImportRowStatus.INVALID].includes(row.status) && row.failureReason?.trim());
-  return failedRow?.failureReason?.trim();
+  return failedRow ? portfolioRowFailure(failedRow.failureReason, failedRow.rawJson) : undefined;
 }
 
 function hasPromotionTerminalEvidence(summary: Record<string, unknown> | undefined) {

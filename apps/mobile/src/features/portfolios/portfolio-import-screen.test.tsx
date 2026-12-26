@@ -140,6 +140,12 @@ describe('PortfolioImportScreen', () => {
     announce.mockRestore()
   })
 
+  it('shows the reason supplied by the import instead of asking for a different file', async () => {
+    const failureReason = 'This line could not be saved'
+    const { view } = await renderScreen({ failureReason, phase: 'failed', reason: 'processing-failed' })
+    expect(view.getByRole('alert')).toHaveTextContent(failureReason)
+  })
+
   it('disables navigation while an import is in flight', async () => {
     const { view } = await renderScreen({ phase: 'uploading' })
     expect(view.getByRole('button', { name: 'Back to portfolio' })).toBeDisabled()

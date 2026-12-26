@@ -272,7 +272,9 @@ describe('portfolio import asset mapping service', () => {
     const result = await service.confirmAssetMappings({ appuser, decisions: [{ action: 'skip_group', groupId: 101 }], importSessionId: 10, tenant });
 
     expect(state.session.summaryJson).toMatchObject({ assetGroups: { skippedGroups: 1 }, assetResolutionError: 'err', columnMappingWarning: 'warn', customMeta: { hello: 'world' }, parseCorrelationId: 'corr-1' });
-    expect(result.summary).toMatchObject({ assetGroups: { skippedGroups: 1 }, assetResolutionError: 'err', columnMappingWarning: 'warn', customMeta: { hello: 'world' }, parseCorrelationId: 'corr-1' });
+    expect(result.summary).toMatchObject({ assetGroups: { skippedGroups: 1 } });
+    expect(result.summary).not.toHaveProperty('assetResolutionError');
+    expect(result.summary).not.toHaveProperty('columnMappingWarning');
   });
 
   it('leaves unrelated groups unchanged', async () => {
