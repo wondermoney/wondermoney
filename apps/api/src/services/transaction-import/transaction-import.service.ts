@@ -52,6 +52,7 @@ import { importedAccountName } from './imported-account-name';
 import { findLikelyDuplicateCandidates } from './likely-duplicate-candidates';
 import { type LikelyDuplicateRow, matchLikelyDuplicates } from './likely-duplicate-match';
 import { type OpenPdf, PdfStatementError, readPdfStatement, type ReadStatementPage } from './pdf-statement/pdf-statement-reader';
+import { reviewedReach } from './reached-accounts';
 import { settleSharedIds, type SharedIdOutcome, type SharedIdRow } from './shared-import-ids';
 import { statementImportAdapter, StatementUnreadableError, toStatementLine } from './statement-import-adapter';
 import type { DecideForFile } from './statement-line-ids';
@@ -522,7 +523,8 @@ export class TransactionImportService {
   }
 
   /**
-   * Close a session that is waiting for the person; its rows are deleted. A PDF statement can also
+   * Close a session that is waiting for the person; its rows are deleted, and which accounts they
+   * only repeated is kept for the import reminder (`reachedAccounts`). A PDF statement can also
    * be cancelled while it is being read: the job stops after the page it is on, and the PDF goes.
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
@@ -533,6 +535,7 @@ export class TransactionImportService {
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
     if (!['expired', 'failed', 'needs_mapping', 'ready', 'waiting_for_upload'].includes(view.status) && !stoppable) throw new ConflictError('This import cannot be cancelled now');
     await this.changeSession(session, async (tx) => {
+      if (session.status === SESSION_STATUS.READY || session.status === SESSION_STATUS.NEEDS_MAPPING) session.reachedAccounts = await reviewedReach(tx, session.transactionImportSessionKey);
       session.status = SESSION_STATUS.CANCELLED;
       await tx.nativeDelete(TransactionImportRow, { transactionImportSessionKey: bySession(session.transactionImportSessionKey) });
     });
@@ -1450,7 +1453,8 @@ export class TransactionImportService {
     const session = /^[0-9a-f-]{36}$/i.test(id)
       ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
       : null;
-    if (!session) throw new NotFoundError('Import not found');
+    // One that expired is gone for the person, also while the sweep keeps which accounts it repeated.
+    if (!session || (session.status === SESSION_STATUS.CANCELLED && session.detailsDeletedAt)) throw new NotFoundError('Import not found');
     return session;
   }
 

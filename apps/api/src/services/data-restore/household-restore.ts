@@ -470,6 +470,7 @@ class HouseholdRestore {
       budget_alerts_enabled: flags.budgetAlerts ?? true,
       credit_card_due_reminders_enabled: flags.creditCardDueReminders ?? true,
       growth_emails_enabled: flags.growthEmails ?? true,
+      import_reminders_enabled: flags.importReminders ?? true,
       monthly_story_enabled: flags.monthlyStory ?? true,
       weekly_insights_enabled: flags.weeklyInsights ?? true,
     };

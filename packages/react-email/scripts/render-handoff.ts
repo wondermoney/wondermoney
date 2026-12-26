@@ -42,6 +42,7 @@ import {
   renderFirstDataEmail,
   renderFirstTransactionsNudgeEmail,
   renderHouseholdInviteEmail,
+  renderImportReminderEmail,
   renderInternalAlertEmail,
   renderLastActivationNudgeEmail,
   renderMonthlyStory,
@@ -80,6 +81,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "first-data": renderFirstDataEmail,
   "first-transactions-nudge": renderFirstTransactionsNudgeEmail,
   "household-invite": renderHouseholdInviteEmail,
+  "import-reminder": renderImportReminderEmail,
   "internal-alert": renderInternalAlertEmail,
   "last-activation-nudge": renderLastActivationNudgeEmail,
   "monthly-story": renderMonthlyStory,
@@ -100,6 +102,7 @@ const CAMPAIGNS: Record<string, EmailCampaign> = {
   "credit-card-due-reminder": "card_payment_reminder",
   "first-data": "first_data",
   "first-transactions-nudge": "activation_first_transactions",
+  "import-reminder": "import_reminder",
   "last-activation-nudge": "activation_last_reminder",
   "monthly-story": "monthly_story",
   quiet: "while_away",
@@ -126,7 +129,9 @@ function campaignProblems(template: string, html: string, props: Record<string, 
 
   const problems: string[] = [];
   const footer = new Set(Object.entries(props).filter(([name]) => UNMARKED_PROPS.has(name)).map(([, url]) => url));
-  const own = new Set(Object.entries(props).filter(([name]) => name.endsWith("Url") && !UNMARKED_PROPS.has(name)).map(([, url]) => new URL(url as string).toString()));
+  // The import reminder takes a link per account.
+  const accountLinks = Array.isArray(props.accounts) ? props.accounts.flatMap((account: object) => Object.entries(account)) : [];
+  const own = new Set([...Object.entries(props), ...accountLinks].filter(([name]) => name.endsWith("Url") && !UNMARKED_PROPS.has(name)).map(([, url]) => new URL(url as string).toString()));
   const appOrigin = new URL(props.settingsUrl as string).origin;
   let marked = 0;
   for (const href of hrefs) {
