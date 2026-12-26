@@ -611,9 +611,8 @@ export class PortfolioDashboardService {
 
 
   /**
-   * Start-of-period price for MANY assets in one query per source (`DISTINCT ON`, served by
-   * `financial_asset_price_asset_date_desc_idx`), rather than one query per holding against a
-   * small connection pool. With `tenantKey`, the household's price overrides count as well.
+   * Start-of-period prices in one query per source, including the household's
+   * price overrides when `tenantKey` is given.
    */
   private async getHoldingStartPrices(financialAssetKeys: number[], periodStartDate: Date, tenantKey?: number): Promise<Map<number, number>> {
     const prices = await assetPriceService.getPricesAsOf(financialAssetKeys, periodStartDate, tenantKey);

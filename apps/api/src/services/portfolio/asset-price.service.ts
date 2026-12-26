@@ -1,7 +1,6 @@
 import { wrap } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { subDays } from 'date-fns';
-import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
@@ -13,6 +12,7 @@ import type { MarketQuote } from '@service/market-data/providers/types';
 import { marketData, type MarketDataAnswer } from '@service/market-data/registry';
 import logger from '@utils/logger';
 
+import { latestMarketPrices, type PriceRow } from './latest-market-prices';
 import { isBackingOffUnknownSymbol } from './unknown-symbol-backoff';
 
 export interface EffectivePrice {
@@ -21,14 +21,6 @@ export interface EffectivePrice {
   /** For a market price, the provider that supplied it when recorded; null for a manual price. */
   provider?: MarketDataProviderId | null;
   source: 'manual' | 'market';
-}
-
-/** `numeric` comes back as a number (`connectDatabase` installs that parser). */
-interface PriceRow {
-  date: Date | string;
-  financial_asset_key: number;
-  price: number;
-  source?: null | string;
 }
 
 /** The provider recorded on a stored price, when it is one this server knows. */
@@ -85,18 +77,7 @@ class AssetPriceService {
   > {
     const uniqueKeys = [...new Set(assetKeys)];
     if (uniqueKeys.length === 0) return [];
-    // One index lookup per holding. DISTINCT ON would read every historical quote before
-    // discarding all but the latest, even with an index on (financial_asset_key, date).
-    const { rows: marketPrices } = await sql<PriceRow>`
-      select held.financial_asset_key, latest.date, latest.price
-      from unnest(${uniqueKeys}::int[]) as held(financial_asset_key)
-      cross join lateral (
-        select date, price from financial_asset_price
-        where financial_asset_key = held.financial_asset_key
-        order by date desc
-        limit 1
-      ) latest
-      order by held.financial_asset_key`.execute(sqlQuery(em));
+    const marketPrices = await latestMarketPrices(em, uniqueKeys);
     const overrides = tenantKey === undefined ? [] : await this.latestOverrides(tenantKey, uniqueKeys, undefined, em);
     return [...mergePrices(marketPrices, overrides).entries()].map(([financialAssetKey, price]) => ({
       date: price.date,
@@ -114,15 +95,7 @@ class AssetPriceService {
   async getPricesAsOf(assetKeys: readonly number[], through: Date, tenantKey?: number): Promise<Map<number, EffectivePrice>> {
     const uniqueKeys = [...new Set(assetKeys)];
     if (uniqueKeys.length === 0) return new Map();
-    const marketPrices = (await sqlQuery(DI.em)
-      .selectFrom('financial_asset_price')
-      .distinctOn('financial_asset_key')
-      .select(['financial_asset_key', 'date', 'price', 'source'])
-      .where(anyOf('financial_asset_key', uniqueKeys))
-      .where('date', '<=', through)
-      .orderBy('financial_asset_key')
-      .orderBy('date', 'desc')
-      .execute()) as PriceRow[];
+    const marketPrices = await latestMarketPrices(DI.em, uniqueKeys, { through });
     const overrides = tenantKey === undefined ? [] : await this.latestOverrides(tenantKey, uniqueKeys, through);
     return mergePrices(marketPrices, overrides);
   }
