@@ -321,18 +321,25 @@ function netContributionsByDay(flows: PeriodCashFlow[]): Map<string, null | numb
  * figure, so as of its last snapshot the chart shows the same return: at each one's snapshot
  * before the period, or at 0 before its first buy. When the return up to `firstDay` is unknown
  * (something held that no snapshot values, or a trade with no amount in the viewer's currency),
- * the chart opens at the close of `firstDay` instead.
+ * the chart opens at the close of `firstDay` instead, or on the first day after it on which every
+ * portfolio that held something has a value.
  */
 function openReturnSeries(portfolios: (ReturnSeries & { startSnapshot: null | SnapshotPoint })[], fromDate: Date, firstDay: string): ReturnSeries {
   const opened = portfolios.map(({ flows, snapshots, startSnapshot }) => {
     const last = snapshots.at(-1);
     return last ? periodReturnSeries({ end: { kind: 'snapshot', ...last }, flows, fromDate, snapshots, startSnapshot }) : { flows, snapshots };
   });
-  if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return combineReturnSeries(portfolios, firstDay);
+  const fromFirstDay = () => combineReturnSeries(portfolios.map((portfolio, index) => {
+    const known = opened[index]?.snapshots ?? [];
+    const latest = known.findLast((point) => point.day <= firstDay);
+    const isUnvalued = latest !== undefined && latest.day < firstDay && latest.value !== 0;
+    return { flows: portfolio.flows, snapshots: [...(isUnvalued ? [{ day: firstDay, value: null }] : []), ...known.filter((point) => point.day >= firstDay)] };
+  }), firstDay);
+  if (opened.some(({ snapshots }) => snapshots[0]?.value == null)) return fromFirstDay();
   const startDay = opened.reduce((latest, { snapshots }) => ((snapshots[0]?.day ?? '') > latest ? snapshots[0]?.day ?? '' : latest), '');
   const combined = combineReturnSeries(opened, startDay);
   const unknownFirstStep = combined.flows.some((flow) => flow.amount == null && utcDay(flow.date) <= firstDay);
-  return unknownFirstStep ? combineReturnSeries(portfolios, firstDay) : combined;
+  return unknownFirstStep ? fromFirstDay() : combined;
 }
 
 /** Prices as a % change since the first: the benchmark has no flows, so this is its return. */

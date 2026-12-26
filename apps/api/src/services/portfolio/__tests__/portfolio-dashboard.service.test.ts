@@ -15,6 +15,7 @@ const assetPriceServiceMock = vi.hoisted(() => ({
 vi.mock('../financial-asset.service', () => ({ resolveOrCreateFinancialAsset: vi.fn() }));
 const snapshotServiceMock = vi.hoisted(() => ({
   backfillSnapshotsForPortfolio: vi.fn(),
+  withoutRecordedZeros: vi.fn(async (snapshots: unknown[]) => snapshots),
 }));
 
 vi.mock('@app/app', () => ({ DI: { em: {} } }));

@@ -13,6 +13,7 @@ import { big, Money, roundDisplay, sumMoney, toNumber } from '@utils/money';
 
 import { historyRatePairs, type PortfolioSnapshotValue, snapshotInViewerCurrency, storedSnapshotValue } from './portfolio-history-currency';
 import { type InvestmentCashFlow, MIN_ANNUALIZED_RETURN_DAYS, solveXirr } from './portfolio-metrics.utils';
+import portfolioSnapshotService from './portfolio-snapshot.service';
 
 export interface MeasurePortfolioPeriodInput {
   /** The viewer's currency, whose decimals the amounts are rounded to; cents when not given. */
@@ -150,7 +151,8 @@ function sumKnown(flows: PeriodCashFlow[]): null | number {
  * The latest snapshot of a portfolio on or before `date`'s UTC day, as a point in the viewer's
  * currency. The snapshot is stored in its owner's currency, which a household member viewing it
  * may not share, so it is converted at the rate in force at the end of its day; with no rate its
- * value is null, never the owner-currency figure.
+ * value is null, never the owner-currency figure. It is null too for a zero stored for want of a
+ * price (`withoutRecordedZeros`).
  */
 export async function findSnapshotPointOnOrBefore(portfolioKey: number, date: Date, viewerCurrency: string): Promise<null | SnapshotPoint> {
   const snapshot = await DI.em.findOne(
@@ -163,7 +165,8 @@ export async function findSnapshotPointOnOrBefore(portfolioKey: number, date: Da
   const stored = storedSnapshotValue(snapshot, snapshot.portfolioKey.portfolioOwnerAppuserKey.currencyKey.code);
   const day = new Date(`${stored.date}T00:00:00.000Z`);
   const rates = await loadRateTable(DI.em, historyRatePairs([stored], viewerCurrency), { from: day, to: startOfNextUtcDay(day) }, FEED_RATES_ONLY);
-  return { day: stored.date, value: snapshotInViewerCurrency(stored, viewerCurrency, rates) };
+  const [known] = await portfolioSnapshotService.withoutRecordedZeros([{ ...stored, portfolioKey }]);
+  return { day: stored.date, value: known ? snapshotInViewerCurrency(known, viewerCurrency, rates) : null };
 }
 
 /** A period's amounts before rounding, to state one portfolio with or to add several up from. */
@@ -516,7 +519,8 @@ export function periodReturnsOf(series: ReturnSeries[]): PeriodReturns {
  * One portfolio's {@link ReturnSeries} over a period, bounded as {@link measurePortfolioPeriod}
  * bounds it: from the start snapshot (or 0 on the day before `fromDate` when nothing was held, or
  * no value when something was but no snapshot says what), through `snapshots` after it, to the end
- * (the live value today, the end snapshot, or nothing).
+ * (the live value today, the end snapshot, or nothing). What was bought while nothing was held and has
+ * no snapshot yet (its first price came later) has no value from that day, rather than a value of 0.
  */
 export function periodReturnSeries({ end, flows, fromDate, now = new Date(), snapshots, startSnapshot }: MeasurePortfolioPeriodInput & { now?: Date; snapshots: SnapshotPoint[] }): ReturnSeries {
   const heldBefore = (date: Date) => flows.some((flow) => isTrade(flow) && flow.date.getTime() < date.getTime());
@@ -533,12 +537,22 @@ export function periodReturnSeries({ end, flows, fromDate, now = new Date(), sna
   const counted = end.kind === 'live' ? flows.map((flow) => (utcDay(flow.date) > last.day ? { ...flow, date: lastDay } : flow)) : flows;
 
   const between = snapshots.filter((snapshot) => snapshot.day > start.day && snapshot.day < last.day);
-  return { flows: counted, snapshots: [start, ...between, last] };
+  return { flows: counted, snapshots: withUnvaluedPurchases([start, ...between, last], counted) };
+}
+
+/** `points` with one of no value on each day of a purchase that has no snapshot and comes after a value of 0. */
+function withUnvaluedPurchases(points: SnapshotPoint[], flows: PeriodCashFlow[]): SnapshotPoint[] {
+  const buyDays = flows.filter((flow) => flow.kind === 'BUY').map((flow) => utcDay(flow.date)).toSorted();
+  return points.flatMap((point, index) => {
+    const next = points[index + 1];
+    const bought = point.value === 0 && next ? buyDays.find((day) => day > point.day && day < next.day) : undefined;
+    return bought === undefined ? [point] : [point, { day: bought, value: null }];
+  });
 }
 
 /**
  * Every snapshot of `portfolioKeys` on or after `from`, in the currency each was stored in, oldest
- * first. Raw SQL bypasses MikroORM's tenant filter, so `tenantKey` scopes it explicitly.
+ * first, without the zeros stored for want of a price (`withoutRecordedZeros`). Raw SQL bypasses MikroORM's tenant filter, so `tenantKey` scopes it explicitly.
  */
 export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from: Date, tenantKey?: number): Promise<(PortfolioSnapshotValue & { portfolioKey: number })[]> {
   if (portfolioKeys.length === 0) return [];
@@ -566,12 +580,12 @@ export async function loadPortfolioSnapshotValues(portfolioKeys: number[], from:
     .orderBy('ps.snapshot_date', 'asc')
     .execute() as { currency_code: null | string; portfolio_key: number; snapshot_date: Date | string; value: null | number | string }[];
 
-  return rows.map((row) => ({
+  return portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
     currencyCode: row.value == null ? null : row.currency_code,
     date: format(toDate(row.snapshot_date), 'yyyy-MM-dd'),
     portfolioKey: row.portfolio_key,
     value: row.value == null ? 0 : Number(row.value),
-  }));
+  })));
 }
 
 /**

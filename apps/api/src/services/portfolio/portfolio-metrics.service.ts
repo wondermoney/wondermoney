@@ -6,7 +6,7 @@ import type { Appuser } from '@entity/Appuser';
 import { FEED_RATES_ONLY, loadRateTable } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
 
-import { historyInViewerCurrency, historyRatePairs, type PortfolioSnapshotValue } from './portfolio-history-currency';
+import { historyInViewerCurrency, historyRatePairs } from './portfolio-history-currency';
 import portfolioHoldingsService from './portfolio-holdings.service';
 import { filterValidHoldings } from './portfolio-holdings.utils';
 import { aggregatePortfolioKeys } from './portfolio-member-scope';
@@ -21,6 +21,7 @@ import {
   type PortfolioValueSnapshot,
 } from './portfolio-metrics.utils';
 import { loadCashFlowsInViewerCurrency, type PeriodCashFlow, resolveViewerCurrency, utcDay } from './portfolio-period-performance';
+import portfolioSnapshotService from './portfolio-snapshot.service';
 
 type MetricsHistoryStatus = 'empty' | 'insufficient_history' | 'ready';
 
@@ -99,7 +100,7 @@ class PortfolioMetricsService {
    * snapshot is read in the currency it was stored in and converted at the rate in force at the end
    * of its day (see `historyInViewerCurrency`). `complete` is false when a snapshot could not be
    * converted: the series then misses part of a day's value and cannot be measured. `days` counts
-   * the days with a snapshot, converted or not.
+   * the days with a snapshot, converted or not. A zero stored for want of a price is none.
    */
   private async getPortfolioSnapshots(
     appuser: Appuser,
@@ -118,6 +119,7 @@ class PortfolioMetricsService {
       // The calendar date as text: a `date` column parses to local midnight, which would not line
       // up with the UTC days of the cash flows.
       .select([
+        'ps.portfolio_key',
         sql<string>`to_char(ps.snapshot_date, 'YYYY-MM-DD')`.as('snapshot_day'),
         sql<null | string>`COALESCE(ps.appuser_currency_total_value, ps.total_value)`.as('total_value'),
         // As `storedSnapshotValue` reads it: a value stored before the owner-currency key was
@@ -134,13 +136,14 @@ class PortfolioMetricsService {
       .$if(Boolean(fromDate), (query) => query.where('ps.snapshot_date', '>=', fromDate))
       .$if(portfolios != null, (query) => query.where(anyOf('p.portfolio_key', portfolios ?? [])))
       .orderBy('ps.snapshot_date', 'asc')
-      .execute()) as { currency_code: null | string; snapshot_day: string; total_value: null | number | string }[];
+      .execute()) as { currency_code: null | string; portfolio_key: number; snapshot_day: string; total_value: null | number | string }[];
 
-    const stored: PortfolioSnapshotValue[] = rows.map((row) => ({
+    const stored = await portfolioSnapshotService.withoutRecordedZeros(rows.map((row) => ({
       currencyCode: row.total_value == null ? null : row.currency_code,
       date: row.snapshot_day,
+      portfolioKey: row.portfolio_key,
       value: row.total_value == null ? 0 : Number(row.total_value),
-    }));
+    })));
     const days = new Set(stored.map((snapshot) => snapshot.date)).size;
     const first = stored[0];
     const last = stored.at(-1);

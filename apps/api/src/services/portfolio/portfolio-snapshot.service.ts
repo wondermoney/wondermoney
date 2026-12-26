@@ -1,10 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { isAfter } from 'date-fns';
+import { sql } from 'kysely';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { DI } from '@app/database/di';
-import { sqlQuery } from '@app/database/sql';
+import { anyOf, sqlQuery } from '@app/database/sql';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -13,6 +14,7 @@ import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { ECB_CURRENCIES } from '@service/market-data/ecb-reference-rates';
 import { firstTradeDay, holdsUnpricedTypes, PortfolioValuation } from '@service/portfolio/portfolio-daily-valuation';
 import { MIN_PORTFOLIO_DATE } from '@service/portfolio/portfolio-date-bounds';
+import type { PortfolioSnapshotValue } from '@service/portfolio/portfolio-history-currency';
 import type { HoldingTimelineItem } from '@service/portfolio/portfolio-holdings.utils';
 
 /**
@@ -255,13 +257,13 @@ class PortfolioSnapshotService {
    * Of each portfolio's days (`yyyy-MM-dd`), those on which its trades and prices don't bear out a
    * value of zero: something was held, and what was held was not priced at nothing. By portfolio key.
    *
-   * The portfolios are one household's, with their owners' currencies loaded. Those whose owners share
+   * The portfolios come with their owners' currencies loaded. Those of one household whose owners share
    * a currency are read together.
    */
   async daysWithoutKnownZero(daysByPortfolio: ReadonlyMap<Portfolio, string[]>, em: EntityManager = DI.em): Promise<Map<number, Set<string>>> {
     const unknown = new Map<number, Set<string>>();
     const { default: portfolioHoldingsService } = await import('./portfolio-holdings.service');
-    for (const portfolios of Map.groupBy(daysByPortfolio.keys(), (portfolio) => portfolio.portfolioOwnerAppuserKey.currencyKey.currencyKey).values()) {
+    for (const portfolios of Map.groupBy(daysByPortfolio.keys(), (portfolio) => `${portfolio.tenantKey.tenantKey}:${portfolio.portfolioOwnerAppuserKey.currencyKey.currencyKey}`).values()) {
       const [first] = portfolios;
       const days = portfolios.flatMap((portfolio) => daysByPortfolio.get(portfolio) ?? []).toSorted();
       const [from, to] = [days[0], days.at(-1)];
@@ -282,6 +284,33 @@ class PortfolioSnapshotService {
       }
     }
     return unknown;
+  }
+
+  /**
+   * `snapshots` without the zeros that versions before 1.38 stored for holdings that never had a price,
+   * whose worth is unknown: a rebuilt history has no row on those days either. Such a zero comes before
+   * any day with a worth, and the trades and prices don't bear it out ({@link daysWithoutKnownZero}).
+   */
+  async withoutRecordedZeros<T extends PortfolioSnapshotValue & { portfolioKey: number }>(snapshots: T[], em: EntityManager = DI.em): Promise<T[]> {
+    const zeros = Map.groupBy(snapshots.filter((snapshot) => snapshot.value === 0 && snapshot.currencyCode !== null), (snapshot) => snapshot.portfolioKey);
+    if (zeros.size === 0) return snapshots;
+    const portfolios = await em.find(Portfolio, { portfolioKey: { $in: [...zeros.keys()] } }, { populate: ['portfolioOwnerAppuserKey.currencyKey'] });
+    const worths = await sqlQuery(em)
+      .selectFrom('portfolio_snapshot')
+      .select(['portfolio_key', sql<string>`to_char(min(snapshot_date), 'YYYY-MM-DD')`.as('first_day')])
+      .where(anyOf('portfolio_key', portfolios.map((portfolio) => portfolio.portfolioKey)))
+      .where('deleted_at', 'is', null)
+      .where(sql<boolean>`coalesce(appuser_currency_total_value, total_value) <> 0`)
+      .groupBy('portfolio_key')
+      .execute() as { first_day: string; portfolio_key: number }[];
+    const firstWorth = new Map(worths.map((row) => [row.portfolio_key, row.first_day]));
+    const suspects = portfolios.flatMap((portfolio) => {
+      const firstDay = firstWorth.get(portfolio.portfolioKey);
+      const days = (zeros.get(portfolio.portfolioKey) ?? []).map(({ date }) => date).filter((date) => firstDay === undefined || date < firstDay);
+      return days.length > 0 ? [[portfolio, days] as const] : [];
+    });
+    const unknown = await this.daysWithoutKnownZero(new Map(suspects), em);
+    return snapshots.filter((snapshot) => !(snapshot.value === 0 && unknown.get(snapshot.portfolioKey)?.has(snapshot.date)));
   }
 
   /**

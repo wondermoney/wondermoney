@@ -23,6 +23,7 @@ vi.mock('../asset-price.service', async (importOriginal) => {
 
 import { NetWorthService } from '@service/net-worth/net-worth.service';
 import { getNetWorthHistoryReport } from '@service/reports/netWorthHistory.service';
+import { getPortfolioPerformanceReport } from '@service/reports/portfolioPerformance.service';
 
 import { SAVINGS_CERTIFICATE_TYPE_NAME } from '../certificado-aforro-holdings.service';
 import portfolioDashboardService from '../portfolio-dashboard.service';
@@ -473,6 +474,94 @@ describe('rebuilt portfolio history', () => {
         expect(figures((await rows()).get('2026-10-31'))).toEqual([0, 500, 0, 500]);
         const points = await netWorthPoints();
         expect([points.get('2026-07-31'), points.get('2026-09-30'), points.get('2026-10-31')]).toEqual([0, 0, 0]);
+      });
+
+      describe('measured from days written as zero', () => {
+        const measured = async (period: '1M' | '3M' | 'ALL') => {
+          const chart = await portfolioDashboardService.getPerformanceData(setup.appuser, setup.portfolio.portfolioKey, period, household.tenant.tenantKey);
+          const { summary } = await portfolioDashboardService.getPortfolioDashboard(setup.appuser, setup.portfolio.portfolioKey, period, household.tenant.tenantKey, { includePeriodReturns: true });
+          return { firstPoint: chart.dataPoints[0]?.date, lastReturn: chart.normalizedDataPoints?.at(-1)?.value, timeWeighted: summary.periodReturns?.timeWeighted, values: chart.dataPoints.map((point) => point.value) };
+        };
+        const performance = async (fromDate: string, toDate?: string) => (await getPortfolioPerformanceReport({ filters: { fromDate: `${fromDate}T00:00:00Z`, toDate: toDate && `${toDate}T00:00:00Z` }, tenant: household.tenant, user: setup.appuser } as Parameters<typeof getPortfolioPerformanceReport>[0])).data[0];
+        const firstPriced = async () => {
+          const asset = await buyUnlisted();
+          for (const day of ['2026-08-20', '2026-09-30', '2026-11-19', '2026-11-20']) await nightlyOn(day);
+          await writtenAsZero('2026-08-20', '2026-09-30', '2026-11-19', '2026-11-20');
+          await addAssetPrice(setup.em, asset, '2026-12-10', 100);
+          for (const day of ['2026-12-10', TODAY]) await nightlyOn(day);
+        };
+
+        it('leaves them out of the chart and the return, which had lost everything on the first one', async () => {
+          await firstPriced();
+          // Bought at 100 dollars, worth 100 dollars at the first price.
+          await expect(measured('ALL')).resolves.toMatchObject({ firstPoint: '2026-12-10', lastReturn: 0, timeWeighted: 0, values: [400, 400] });
+          // A rebuilt history has no row before the first price.
+          await rebuild();
+          await expect(measured('ALL')).resolves.toMatchObject({ firstPoint: '2026-12-10', lastReturn: 0, timeWeighted: 0 });
+        });
+
+        it('does so when the portfolio was empty at first', async () => {
+          await nightlyOn('2026-08-10');
+          await firstPriced();
+          await expect(measured('ALL')).resolves.toMatchObject({ lastReturn: 0, timeWeighted: 0, values: [0, 400, 400] });
+        });
+
+        it('takes no gain or loss from the first price into the return of every portfolio together', async () => {
+          await firstPriced();
+          const other = setup.em.create(Portfolio, { currencyKey: eur, name: 'Other', portfolioOwnerAppuserKey: setup.appuser, tenantKey: setup.portfolio.tenantKey }, { partial: true });
+          await setup.em.flush();
+          await addAssetPrice(setup.em, setup.asset, '2026-08-01', 100);
+          await portfolioTransactionService.createPortfolioTransaction(setup.appuser, {
+            assetSymbol: setup.asset.symbol, financialAsset: setup.asset, financialTransactionTypeId: T.BUY, portfolioId: other.portfolioKey,
+            quantity: 10, settlementCurrencyId: setup.usd.currencyKey, skipMaintenance: true, transactionDate: at('2026-08-01'), unitPrice: 100,
+          }, setup.em);
+          await portfolioSnapshotService.backfillSnapshotsForPortfolio(other.portfolioKey);
+          for (const period of ['1M', 'ALL'] as const) {
+            const { normalizedDataPoints } = await portfolioDashboardService.getPerformanceData(setup.appuser, null, period, household.tenant.tenantKey);
+            expect(normalizedDataPoints?.at(-1)?.date).toBe(TODAY);
+            expect(new Set(normalizedDataPoints?.map((point) => point.value))).toEqual(new Set([0]));
+          }
+        });
+
+        it('does not call the first price a gain in a period that opens or closes on one', async () => {
+          await firstPriced();
+          await expect(performance('2026-10-01')).resolves.toMatchObject({ change: null, endValue: 400, startValue: null });
+          await expect(performance('2026-08-01', '2026-10-15')).resolves.toMatchObject({ change: null, endValue: null, startValue: 0 });
+          await expect(performance('2026-12-15')).resolves.toMatchObject({ change: 0, startValue: 400 });
+        });
+
+        it('leaves them out of the risk metrics', async () => {
+          await firstPriced();
+          await rebuild();
+          const days = Array.from({ length: 40 }, (_, index) => new Date(at('2026-10-20').getTime() + index * 86_400_000).toISOString().slice(0, 10));
+          for (const day of days) await nightlyOn(day);
+          await writtenAsZero(...days);
+          const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(setup.appuser, undefined, household.tenant.tenantKey);
+          expect(metrics).toMatchObject({ maxDrawdown: null, readiness: { performance: { status: 'insufficient_history' } } });
+        });
+
+        it('reads no price another household set for the same holding', async () => {
+          await firstPriced();
+          const other = await seedHousehold(db.em());
+          const { financialAssetKey: assetKey } = await setup.em.findOneOrFail(FinancialAsset, { symbol: 'UNL' });
+          const override = 'insert into financial_asset_price_override (tenant_key, financial_asset_key, currency_key, date, price, created_at, updated_at) values (?, ?, ?, ?, 0, now(), now())';
+          await db.em().getConnection().execute(override, [other.tenant.tenantKey, assetKey, setup.usd.currencyKey, at('2026-08-20')]);
+          expect((await measured('ALL')).firstPoint).toBe('2026-12-10');
+          // Their own price of zero makes the stored zeros known.
+          await db.em().getConnection().execute(override, [household.tenant.tenantKey, assetKey, setup.usd.currencyKey, at('2026-08-20')]);
+          expect((await measured('ALL')).firstPoint).toBe('2026-08-20');
+        });
+
+        it('still counts a holding really worth zero as zero', async () => {
+          const worthless = await newAsset('GONE', eur);
+          await trade(T.BUY, '2026-10-05', 5, 100, worthless);
+          await addAssetPrice(setup.em, worthless, '2026-10-05', 0);
+          await rebuild();
+          await expect(performance('2026-10-01')).resolves.toMatchObject({ change: -500, endValue: 0, startValue: 0, timeWeightedReturn: -100 });
+          // Worth nothing throughout, so the report leaves it out; an unknown start would list it.
+          await expect(performance('2026-11-01')).resolves.toBeUndefined();
+          expect((await measured('ALL')).firstPoint).toBe('2026-10-05');
+        });
       });
 
       it('leaves its unknown days out of the chart, and does not call the first price a gain', async () => {
