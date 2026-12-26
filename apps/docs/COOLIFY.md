@@ -18,7 +18,7 @@ output. The API, database and other sites are outside this image's build context
 Build arguments `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_VERCEL_ENV` and
 `BING_SITE_VERIFICATION` configure the public canonical origin, analytics environment
 and optional public Bing verification tag. Defaults target the production docs site;
-set `NEXT_PUBLIC_VERCEL_ENV=preview` for a dedicated preview image. These values
+the workflow passes `NEXT_PUBLIC_VERCEL_ENV=preview` for any build that is not from main. These values
 are compiled into the image and require rebuilding when changed.
 
 Provide `INDEXNOW_KEY` through the application's runtime environment to retain
