@@ -17,6 +17,7 @@ const at = (day: string) => new Date(`${day}T10:00:00.000Z`);
 const buy = (day: string, amount: number): PeriodCashFlow => ({ amount: -amount, date: at(day), kind: 'BUY' });
 const sell = (day: string, amount: number): PeriodCashFlow => ({ amount, date: at(day), kind: 'SELL' });
 const dividend = (day: string, amount: number): PeriodCashFlow => ({ amount, date: at(day), kind: 'DIVIDEND' });
+const partial = (flow: PeriodCashFlow): PeriodCashFlow => ({ ...flow, holdsAfter: true });
 const unconverted = (flow: PeriodCashFlow): PeriodCashFlow => ({ ...flow, amount: null });
 const point = (day: string, value: null | number): SnapshotPoint => ({ day, value });
 
@@ -325,7 +326,7 @@ describe('combineValuedReturnSeries', () => {
     { flows: [sell('2026-03-03', 500)], name: 'a sale above the carried value', values: [400, null, null, 100], want: [0, 0, 0, percent(1600 / 1400)] },
     { flows: [dividend('2026-03-03', 40)], name: 'a dividend', values: [400, null, null, 400], want: [0, 0, 0, percent(1440 / 1400)] },
     { flows: [sell('2026-03-03', 380)], name: 'the sale of all of it, then a row of 0', values: [400, null, null, 0], want: [0, 0, percent(1380 / 1400), percent(1380 / 1400)] },
-    { flows: [sell('2026-03-02', 200), sell('2026-03-03', 190)], name: 'the sale of all of it in two parts', values: [400, null, null, 0], want: [0, 0, percent(1390 / 1400), percent(1390 / 1400)] },
+    { flows: [partial(sell('2026-03-02', 200)), sell('2026-03-03', 190)], name: 'the sale of all of it in two parts', values: [400, null, null, 0], want: [0, 0, percent(1390 / 1400), percent(1390 / 1400)] },
     { flows: [sell('2026-03-03', 380)], name: 'the sale of all of it and no later row', values: [400], want: [0, 0, percent(1380 / 1400), percent(1380 / 1400)] },
     { flows: [sell('2026-03-03', 400), buy('2026-03-05', 300)], name: 'a second start with no price at first', values: [400, 400, 0, 0, null, null, 330], want: [0, 0, 0, 0, 0, 0, percent(1330 / 1300)] },
     { flows: [], name: 'two gaps', values: [400, null, 420, null, 380], want: [0, 0, percent(1420 / 1400), percent(1420 / 1400), percent(1380 / 1400)] },
@@ -339,24 +340,44 @@ describe('combineValuedReturnSeries', () => {
     expect(returns([{ flows: [], snapshots: rows(10, 10, 10) }, large])).toEqual([0, 0, percent(1 + 50.5 / 10_010)]);
   });
 
+  it('takes no loss from a small sale after the last value, alone or beside another', () => {
+    const sold = { flows: [partial(sell('2026-03-03', 1))], snapshots: rows(503, 503) };
+    expect(returns([sold])).toEqual([0, 0]);
+    expect(returns([{ flows: [], snapshots: rows(10, 10, 10, 10) }, sold])).toEqual([0, 0, 0, 0]);
+    const { snapshots } = combineReturnSeries([{ flows: [], snapshots: rows(10, 10, 10, 10) }, sold], '2026-03-01');
+    expect(snapshots.map(({ day }) => day)).toEqual(['2026-03-01', '2026-03-02']);
+  });
+
+  it('is not sold out any more once something is bought again', () => {
+    const { snapshots } = combineReturnSeries([steadyAt(1000), { flows: [sell('2026-03-03', 400), partial(buy('2026-03-05', 300))], snapshots: rows(400, 400) }], '2026-03-01');
+    expect(snapshots.map(({ value }) => value)).toEqual([1400, 1400, 1000, 1000]);
+  });
+
+  it('measures only the returning portfolio against what it was carried at', () => {
+    // The other falls from 1,000 to 750 on the day it returns with nothing gained or lost.
+    const large = { flows: [partial(sell('2026-03-03', 9900))], snapshots: rows(10_000, 10_000, null, null, 100) };
+    expect(returns([falling, large]).at(-1)).toBe(percent(850 / 1100));
+    // And with 50 gained on its 10,000 over the gap.
+    const gained = { ...large, snapshots: rows(10_000, 10_000, null, null, 150) };
+    expect(returns([falling, gained]).at(-1)).toBe(percent(1 - 250 / 1100 + 50 / 11_000));
+  });
+
   const arbitraryHistories = fc.array(fc.record({
     opening: fc.integer({ max: 5000, min: 0 }),
     steps: fc.array(fc.record({ dividend: fc.integer({ max: 50, min: 0 }), isValued: fc.boolean(), move: fc.integer({ max: 150, min: 60 }), trade: fc.integer({ max: 3000, min: -3000 }) }), { maxLength: 7, minLength: 7 }),
   }), { maxLength: 3, minLength: 1 });
 
-  // A sale with no row on its day nor after it is left out: it is read as the last one (`dailyValue`).
   it('never shows a gain or a loss while no price moves, whatever is traded or has no value', () => {
     fc.assert(fc.property(arbitraryHistories, (histories) => {
       const series = histories.map(({ opening, steps }) => {
         let value = opening;
         const flows: PeriodCashFlow[] = [];
         const snapshots = [point('2026-03-01', opening)];
-        const lastRow = steps.findLastIndex(({ isValued }) => isValued);
         for (const [index, { isValued, trade }] of steps.entries()) {
           const day = every[index + 1] ?? '';
-          const traded = index > lastRow ? Math.max(trade, 0) : Math.max(trade, -value);
-          if (traded !== 0) flows.push(traded > 0 ? buy(day, traded) : sell(day, -traded));
+          const traded = Math.max(trade, -value);
           value += traded;
+          if (traded !== 0) flows.push({ ...(traded > 0 ? buy(day, traded) : sell(day, -traded)), holdsAfter: value > 0 });
           if (isValued) snapshots.push(point(day, value));
         }
         return { flows, snapshots };

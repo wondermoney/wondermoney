@@ -32,6 +32,7 @@ export interface MeasurePortfolioPeriodInput {
 export interface PeriodCashFlow {
   amount: null | number;
   date: Date;
+  holdsAfter?: InvestmentCashFlow['holdsAfter'];
   kind: InvestmentCashFlow['kind'];
 }
 
@@ -89,11 +90,11 @@ export function utcDay(value: Date): string {
  */
 export function cashFlowsInViewerCurrency(flows: InvestmentCashFlow[], viewerCurrency: string, rates: RateTable): PeriodCashFlow[] {
   return flows.map((flow) => {
-    const { currencyCode, date, kind } = flow;
-    if (!currencyCode) return { amount: null, date, kind };
-    if (currencyCode === viewerCurrency) return { amount: flow.amount, date, kind };
-    const rate = rates.rateOn(currencyCode, viewerCurrency, date);
-    return { amount: rate == null ? null : Money.toNumber(Money.convert(Money.of(flow.amount, currencyCode), { rate, to: viewerCurrency })), date, kind };
+    const { amount, currencyCode, ...rest } = flow;
+    if (!currencyCode) return { ...rest, amount: null };
+    if (currencyCode === viewerCurrency) return { ...rest, amount };
+    const rate = rates.rateOn(currencyCode, viewerCurrency, rest.date);
+    return { ...rest, amount: rate == null ? null : Money.toNumber(Money.convert(Money.of(amount, currencyCode), { rate, to: viewerCurrency })) };
   });
 }
 
@@ -110,7 +111,7 @@ export async function loadCashFlowsInViewerCurrency(flows: InvestmentCashFlow[],
   const window = times.length === 0 ? { from: since, to: since } : { from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) };
   const rates = await loadRateTable(DI.em, foreign.map((flow) => ({ from: flow.currencyCode ?? '', to: viewerCurrency })), window, FEED_RATES_ONLY);
   const converted = cashFlowsInViewerCurrency(needed, viewerCurrency, rates);
-  const earlier = flows.filter((flow) => flow.date.getTime() < since.getTime()).map((flow) => ({ amount: null, date: flow.date, kind: flow.kind }));
+  const earlier = flows.filter((flow) => flow.date.getTime() < since.getTime()).map((flow) => ({ amount: null, date: flow.date, holdsAfter: flow.holdsAfter, kind: flow.kind }));
   return [...earlier, ...converted];
 }
 
@@ -419,16 +420,18 @@ export function calculatePeriodMoneyWeightedReturn(start: SnapshotPoint, end: Sn
 
 /**
  * One portfolio's value on each day, for {@link combineReturnSeries}, called in day order: its
- * snapshot's value; 0 before its first snapshot, while it holds nothing, and from a sale after its
- * last snapshot when nothing is held after it; the start snapshot's value carried up to the
- * household's `startDay`; otherwise undefined (a missing snapshot).
+ * snapshot's value; 0 before its first snapshot, while it holds nothing, and from a trade after its
+ * last snapshot that leaves nothing held (`holdsAfter`; a sale that does not say so counts as the last
+ * one); the start snapshot's value carried up to the household's `startDay`; otherwise undefined (a
+ * missing snapshot).
  */
 function dailyValue(series: ReturnSeries, startDay: string): (day: string) => number | undefined {
   const { snapshots } = series;
   const [first] = snapshots;
   if (!first) return () => 0;
 
-  const saleDays = series.flows.filter((flow) => flow.kind === 'SELL').map((flow) => utcDay(flow.date));
+  // Latest first.
+  const trades = series.flows.filter(isTrade).map((flow) => ({ day: utcDay(flow.date), isLast: flow.holdsAfter === undefined ? flow.kind === 'SELL' : !flow.holdsAfter })).toSorted((a, b) => b.day.localeCompare(a.day));
   let previous = first;
   let cursor = 1;
   return (day) => {
@@ -442,8 +445,9 @@ function dailyValue(series: ReturnSeries, startDay: string): (day: string) => nu
     // Keep unavailable snapshots in the timeline so they supersede older values.
     if (previous.value === null) return undefined;
     if (previous.day === day || day <= startDay || previous.value === 0) return previous.value;
-    const soldOut = (!next || next.value === 0) && saleDays.some((saleDay) => saleDay > previous.day && saleDay <= day);
-    return soldOut ? 0 : undefined;
+    if (next && next.value !== 0) return undefined;
+    const latest = trades.find((trade) => trade.day <= day);
+    return latest && latest.day > previous.day && latest.isLast ? 0 : undefined;
   };
 }
 
@@ -543,7 +547,7 @@ export function combineValuedReturnSeries(series: ReturnSeries[], startDay: stri
       pending: big(0),
       traded: big(0),
       trades: inflowsByDay(flows.filter(isTrade), startDay, lastDay),
-      valueOn: dailyValue({ flows: closingSales(entry.flows, snapshots), snapshots }, startDay),
+      valueOn: dailyValue({ flows: entry.flows, snapshots }, startDay),
     };
   });
   const flows: PeriodCashFlow[] = [];
@@ -565,18 +569,12 @@ export function combineValuedReturnSeries(series: ReturnSeries[], startDay: stri
     }
 
     let inflow: Big | null = big(0);
-    let sold = big(0);
     for (const { portfolio, value } of today) {
-      sold = sold.plus(value === undefined ? 0 : big(portfolio.peak).minus(portfolio.counted));
-      const step = stepOf(portfolio, value);
+      const step = stepOf(portfolio, value, previous ?? 0);
       inflow = inflow === null || step === null ? null : inflow.plus(step);
     }
     const total = sumMoney(portfolios.map(({ counted }) => counted));
     if (previous !== null) {
-      if (inflow !== null && previous > 0 && sold.gt(0)) {
-        const change = big(total).minus(inflow).minus(previous);
-        inflow = big(total).minus(previous).minus(change.times(previous).div(sold.plus(previous)));
-      }
       const amount = inflow === null ? null : -Number(inflow);
       if (amount !== 0) flows.push({ amount, date: new Date(`${day}T00:00:00.000Z`), kind: amount === null || amount < 0 ? 'BUY' : 'SELL' });
     }
@@ -586,9 +584,12 @@ export function combineValuedReturnSeries(series: ReturnSeries[], startDay: stri
   return { flows, snapshots };
 }
 
-/** Moves a portfolio to a day's `value`, or carries it when there is none, and returns the inflow behind the change that is no return. */
-function stepOf(portfolio: CarriedPortfolio, value: number | undefined): Big | null {
-  const { counted, known, pending, traded } = portfolio;
+/**
+ * Moves a portfolio to a day's `value`, or carries it when there is none, and returns the inflow behind
+ * the change that is no return. `total` is that of the day before, which the change is measured against.
+ */
+function stepOf(portfolio: CarriedPortfolio, value: number | undefined, total: number): Big | null {
+  const { counted, known, peak, pending, traded } = portfolio;
   if (value === undefined) {
     if (known === null) return big(0);
     const carried = Number(big(known).plus(traded));
@@ -600,20 +601,11 @@ function stepOf(portfolio: CarriedPortfolio, value: number | undefined): Big | n
   Object.assign(portfolio, { counted: value, known: value, peak: value, pending: big(0), traded: big(0) });
   if (known === null) return big(value);
   // Its flows since the last value, less those already counted in what was carried.
-  return pending?.minus(big(counted).minus(known)) ?? null;
-}
-
-/**
- * The sales that can have closed a portfolio with no value after them: those with no later trade
- * before its next snapshot. An earlier one left something to sell.
- */
-function closingSales(flows: PeriodCashFlow[], snapshots: SnapshotPoint[]): PeriodCashFlow[] {
-  const trades = flows.filter(isTrade).map((flow) => ({ day: utcDay(flow.date), flow })).toSorted((a, b) => a.day.localeCompare(b.day));
-  return trades.flatMap(({ day, flow }, index) => {
-    const next = trades.slice(index + 1).find((trade) => trade.day > day);
-    const isLast = !next || snapshots.some((point) => point.day >= day && point.day < next.day);
-    return flow.kind === 'SELL' && isLast ? [flow] : [];
-  });
+  const inflow = pending?.minus(big(counted).minus(known)) ?? null;
+  if (inflow === null || total <= 0 || peak <= counted) return inflow;
+  // Its own change against what it was carried at, not the little a sale left: the rest is no return.
+  const change = big(value).minus(counted).minus(inflow);
+  return big(value).minus(counted).minus(change.times(total).div(big(total).plus(peak).minus(counted)));
 }
 
 /**

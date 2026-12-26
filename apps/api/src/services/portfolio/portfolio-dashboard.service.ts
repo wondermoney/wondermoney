@@ -368,7 +368,7 @@ export class PortfolioDashboardService {
   private async loadPeriodInputs(appuser: Appuser, portfolioKey: number, periodStartDate: Date, liveValue: number, tenantKey?: number): Promise<PeriodInputs> {
     const viewerCurrency = await resolveViewerCurrency(appuser);
     const [recorded, startSnapshot] = await Promise.all([
-      portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey),
+      portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }),
       findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency),
     ]);
     const flows = await loadCashFlowsInViewerCurrency(recorded, viewerCurrency, periodFlowsSince(periodStartDate, startSnapshot));
@@ -732,7 +732,7 @@ export class PortfolioDashboardService {
     const [snapshots, startSnapshots, recordedFlows] = await Promise.all([
       loadPortfolioSnapshotValues(portfolioIds, periodStartDate, tenantKey),
       Promise.all(portfolioIds.map((portfolioKey) => findSnapshotPointOnOrBefore(portfolioKey, periodStartDate, viewerCurrency))),
-      Promise.all(portfolioIds.map((portfolioKey) => portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey))),
+      Promise.all(portfolioIds.map((portfolioKey) => portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }))),
     ]);
     const rates = await loadRateTable(DI.em, historyRatePairs(snapshots, viewerCurrency), window, FEED_RATES_ONLY);
     const { dataPoints, incompleteDates } = historyInViewerCurrency(snapshots, viewerCurrency, rates);

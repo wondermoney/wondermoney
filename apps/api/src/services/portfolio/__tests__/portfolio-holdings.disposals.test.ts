@@ -4,6 +4,7 @@ import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transactio
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 
 import {
+  holdingsAfterTrades,
   type HoldingTimelineItem,
   type HoldingTransactionTimelineItem,
   replayHoldingTimeline,
@@ -180,5 +181,28 @@ describe('replayHoldingTimeline disposals', () => {
         expect(perSale).toBeCloseTo(costBasis, 8);
       }
     }
+  });
+});
+
+describe('whether a portfolio holds anything after its trades', () => {
+  const other = { financial_asset_key: 2 };
+  const heldAfter = (items: HoldingTimelineItem[]) => Object.fromEntries(holdingsAfterTrades(items).get(1) ?? []);
+
+  it.each([
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 9, 5)], name: 'part is sold', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 10, 5, { fee_amount: 3 })], name: 'all is sold, with a fee', want: false },
+    { items: [buy(1, '2024-01-01', 10, 5), buy(3, '2024-01-01', 1, 5, other), sell(2, '2024-01-02', 10, 5)], name: 'another holding is left', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 2, 1), sell(2, '2024-01-02', 10, 5)], name: 'half is sold on the day of a split', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), split('2024-01-02', 1, 3), sell(2, '2024-01-02', 3.333_333_33, 5)], name: 'a split leaves a rounded unit', want: false },
+    { items: [buy(1, '2024-01-01', 10_000_000, 5), sell(2, '2024-01-01', 10_000_000, 5), buy(3, '2024-01-02', 1, 5)], name: 'a little is bought after a large sale', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 10, 5), buy(3, '2024-01-02', 1, 5)], name: 'something is bought again on the same day', want: true },
+    { items: [buy(1, '2024-01-01', 10, 5), sell(2, '2024-01-02', 12, 5)], name: 'more is sold than was held', want: false },
+  ])('is $want when $name', ({ items, want }) => {
+    expect(heldAfter(items)).toEqual({ '2024-01-01': expect.any(Boolean), '2024-01-02': want });
+  });
+
+  it('keeps portfolios apart', () => {
+    const held = holdingsAfterTrades([buy(1, '2024-01-01', 10, 5), buy(2, '2024-01-01', 10, 5, { portfolio_key: 2 }), sell(3, '2024-01-02', 10, 5)]);
+    expect([held.get(1)?.get('2024-01-02'), held.get(2)?.get('2024-01-01')]).toEqual([false, true]);
   });
 });

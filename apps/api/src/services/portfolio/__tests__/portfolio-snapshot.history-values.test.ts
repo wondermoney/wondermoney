@@ -707,6 +707,53 @@ describe('rebuilt portfolio history', () => {
       expect((await risk())[0]).toBeCloseTo(fall * 100, 4);
     });
 
+    describe('sold after its last recorded value', () => {
+      const sellAfterLastValue = async (asset: FinancialAsset, trades: [string, number, number][]) => {
+        await store(setup.portfolio, daysFrom('2026-08-01', '2026-10-19'), 400);
+        for (const [day, quantity, unitPrice] of trades) await trade(T.SELL, day, quantity, unitPrice, asset);
+      };
+      /** The chart's last return and the drawdown: a loss of `fall` of the 1,200 shows in both. */
+      const lossFigures = async () => {
+        const { normalizedDataPoints } = await portfolioDashboardService.getPerformanceData(setup.appuser, null, 'ALL', household.tenant.tenantKey);
+        return [normalizedDataPoints?.at(-1)?.value, (await risk())[0]].map((value) => Math.round((value ?? Number.NaN) * 1e4) / 1e4);
+      };
+
+      it.each([{ hasEmptyRows: true }, { hasEmptyRows: false }])('takes no loss from a partial sale, with empty rows after it: $hasEmptyRows', async ({ hasEmptyRows }) => {
+        await sellAfterLastValue(await buyUnpriced('2026-08-01'), [['2026-11-10', 1, 100]]);
+        if (hasEmptyRows) await store(setup.portfolio, daysFrom('2026-10-20', TODAY), null);
+        expect(await lossFigures()).toEqual([0, 0]);
+      });
+
+      it('takes no loss from selling all of one of two holdings', async () => {
+        const other = await newAsset('OTHER');
+        await trade(T.BUY, '2026-08-01', 1, 100, other);
+        await sellAfterLastValue(await buyUnpriced('2026-08-01'), [['2026-11-10', 5, 60]]);
+        expect(await lossFigures()).toEqual([expect.any(Number), 0]);
+      });
+
+      it.each([
+        { name: 'at once', trades: [['2026-11-10', 5, 60]] },
+        { name: 'in two parts', trades: [['2026-11-10', 2, 60], ['2026-11-20', 3, 60]] },
+        { name: 'down to what rounding leaves', trades: [['2026-11-10', 4.999_999_99, 60]] },
+      ] as { name: string; trades: [string, number, number][] }[])('counts the loss when all of it is sold $name', async ({ trades }) => {
+        await sellAfterLastValue(await buyUnpriced('2026-08-01'), trades);
+        // 400 sold for 240.
+        expect(await lossFigures()).toEqual([-13.3333, 13.3333]);
+      });
+
+      it('reads the units after a split, and the sale of the last holding of two', async () => {
+        const other = await newAsset('OTHER');
+        await trade(T.BUY, '2026-08-01', 1, 0.01, other);
+        const asset = await buyUnpriced('2026-08-01');
+        await db.em().getConnection().execute("insert into financial_asset_stock_adjustment (financial_asset_key, name, adjustment_type, date, numerator, denominator, split_ratio, created_at, updated_at) values (?, 'Split', 'SPLIT', '2026-11-01', 2, 1, 2, now(), now())", [asset.financialAssetKey]);
+        await trade(T.SELL, '2026-11-05', 1, 0.01, other);
+        await sellAfterLastValue(asset, [['2026-11-10', 5, 30]]);
+        const [, partly] = await lossFigures();
+        await trade(T.SELL, '2026-11-20', 5, 30, asset);
+        expect([partly, (await lossFigures())[1]]).toEqual([0, expect.closeTo(13.3333, 2)]);
+      });
+    });
+
     it.each([{ hasToday: true }, { hasToday: false }])('keeps the weight of a large portfolio on a day its row is missing, with a row today: $hasToday', async ({ hasToday }) => {
       await buyUnpriced('2026-08-01');
       await store(setup.portfolio, daysFrom('2026-08-01', TODAY), 100);

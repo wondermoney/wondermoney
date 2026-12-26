@@ -343,6 +343,40 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
   });
 }
 
+/** Units left below this are the residue of split and average arithmetic, not a holding. */
+export const OPEN_QUANTITY = 1e-9;
+
+/** The share of a purchase that a sale of all of it can leave, its units rounded by a broker or a split. */
+const ROUNDING_SHARE = 1e-6;
+
+/**
+ * Whether each portfolio still held anything at the end of each UTC day (`YYYY-MM-DD`) it traded on,
+ * by portfolio key. An oversold position counts for nothing, as in the daily valuation.
+ */
+export function holdingsAfterTrades(items: readonly HoldingTimelineItem[]): Map<number, Map<string, boolean>> {
+  const trades = items.filter((item) => item.itemType === 'TRANSACTION');
+  return new Map([...Map.groupBy(trades, (trade) => trade.portfolio_key)].map(([portfolioKey, own]) => {
+    const assets = new Set(own.map((trade) => trade.financial_asset_key));
+    const splits = items.filter((item) => item.itemType === 'SPLIT' && assets.has(item.financial_asset_key));
+    // The units left are the same under every cost basis method.
+    const replays = new Map([...assets].map((assetKey) => [assetKey, createHoldingReplay()]));
+    const held = new Set<number>();
+    const heldAfter = new Map<string, boolean>();
+    for (const item of sortHoldingTimeline([...splits, ...own])) {
+      const replay = replays.get(item.financial_asset_key);
+      replay?.apply(item);
+      if (item.itemType === 'SPLIT') continue;
+      const { openBatches, oversoldByPortfolioAsset } = replay?.result() ?? { openBatches: [], oversoldByPortfolioAsset: new Map() };
+      const isHeld = oversoldByPortfolioAsset.size === 0
+        && openBatches.some(({ quantity, remaining_batch: left }) => (left ?? 0) > Math.max(OPEN_QUANTITY, quantity * ROUNDING_SHARE));
+      if (isHeld) held.add(item.financial_asset_key);
+      else held.delete(item.financial_asset_key);
+      heldAfter.set(toDateKey(item.transaction_date), held.size > 0);
+    }
+    return [portfolioKey, heldAfter];
+  }));
+}
+
 /** A {@link replayHoldingTimeline} taken item by item, in {@link sortHoldingTimeline} order. */
 export interface HoldingReplay {
   apply(item: HoldingTimelineItem): void;

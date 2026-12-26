@@ -232,7 +232,7 @@ class PortfolioMetricsService {
     const trades = new Map<number, Promise<InvestmentCashFlow[]>>();
     const tradesOf = (portfolioKey: number) => {
       const loaded = trades.get(portfolioKey)
-        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
+        ?? portfolioHoldingsService.getInvestmentCashFlows(appuser, tenantKey, portfolioKey, { withHoldings: true }).then((flows) => flows.filter((flow) => flow.kind !== 'DIVIDEND'));
       trades.set(portfolioKey, loaded);
       return loaded;
     };
