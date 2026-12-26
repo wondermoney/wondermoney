@@ -23,18 +23,24 @@ export default function EmailLinkVisit() {
 
   useEffect(() => {
     if (consent === null) return;
-    const params = new URLSearchParams(window.location.search);
-    if (!isEmailLink(params)) return;
-    const campaign = emailCampaign(params);
-    if (campaign && consent === "granted" && isAnalyticsEnabled())
-      track("email_link_opened", { campaign });
-    // Not `window.history.state`: Next takes a write that carries its own state for one of its own and
-    // leaves `useSearchParams` as it was, so the next filter written from it would bring this back.
-    window.history.replaceState(
-      null,
-      "",
-      withoutCampaign(window.location.href),
-    );
+    // In a task of its own, after every effect of this render: on a page React had to build again
+    // (a translator changed it before React started) this runs before the effect in which Next takes
+    // over `replaceState`, and the write would then wipe the state the browser's Back needs.
+    const visit = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (!isEmailLink(params)) return;
+      const campaign = emailCampaign(params);
+      if (campaign && consent === "granted" && isAnalyticsEnabled())
+        track("email_link_opened", { campaign });
+      // Not `window.history.state`: Next takes a write that carries its own state for one of its own
+      // and leaves `useSearchParams` as it was, so the next filter written from it would bring this back.
+      window.history.replaceState(
+        null,
+        "",
+        withoutCampaign(window.location.href),
+      );
+    });
+    return () => clearTimeout(visit);
   }, [consent]);
 
   return null;
