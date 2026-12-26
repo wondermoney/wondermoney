@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { LoanAdjustment, LoanDetail } from "@/lib/api/loan/types";
 
+import common from "../../messages/en/common.json";
 import loans from "../../messages/en/loans.json";
 import LoanAdjustmentDialog from "./LoanAdjustmentDialog";
 
@@ -71,6 +72,7 @@ vi.mock("@/components/ui/DatePicker", () => ({
 }));
 
 const messages = {
+  ...common,
   ...loans,
   "demo-read-only-title": "Read-only demo",
   "demo-read-only-description": "Changes are off.",

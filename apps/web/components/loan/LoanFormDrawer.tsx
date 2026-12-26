@@ -113,8 +113,8 @@ function buildBaseSchema(
   t: (key: string) => string,
   locale: string,
   invalidAmount: string,
-  invalidValue: string,
 ) {
+  const invalidTerm = t("validation.validTerm");
   const amount = () => zLocaleNumber(locale, invalidAmount);
   const optionalAmount = () => zOptionalLocaleNumber(locale, invalidAmount);
   return z.object({
@@ -129,8 +129,8 @@ function buildBaseSchema(
     amortizationMethod: z.enum(["FRENCH", "CONSTANT_PRINCIPAL"]),
     providerName: z.string().optional(),
     currencyKey: z.coerce
-      .number<number | "">()
-      .int()
+      .number<number | "">({ error: t("validation.currencyRequired") })
+      .int(t("validation.currencyRequired"))
       .positive(t("validation.currencyRequired")),
     openingPrincipalBalance: amount().pipe(
       z.number().min(0, invalidAmount),
@@ -157,9 +157,9 @@ function buildBaseSchema(
     ),
     rateType: z.enum(["FIXED", "VARIABLE", "UNKNOWN"]),
     termMonths: z.coerce
-      .number<number>({ error: invalidValue })
-      .int(invalidValue)
-      .positive(invalidValue)
+      .number<number>({ error: invalidTerm })
+      .int(invalidTerm)
+      .positive(invalidTerm)
       .optional(),
     includeInNetWorth: z.boolean(),
     // An asset's key, or NO_SECURED_ASSET.
@@ -231,7 +231,7 @@ export default function LoanFormDrawer({
   }, [loan]);
   const schema = useMemo(
     () =>
-      buildBaseSchema(t, locale, tCommon("invalid-amount"), tCommon("invalid-value")).superRefine(
+      buildBaseSchema(t, locale, tCommon("invalid-amount")).superRefine(
         (data, ctx) => {
           if (
             data.originalPrincipal != null &&

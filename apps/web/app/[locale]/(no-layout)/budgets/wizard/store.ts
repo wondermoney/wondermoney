@@ -12,15 +12,11 @@ export const visibilitySchema = z.object({
   visibility: z.enum(BUDGET_VISIBILITIES),
 });
 
-// Base schema for household
-export const householdSchema = z.object({
-  householdSize: z.number().min(1),
-});
-
-// Schema for dependents
-export const dependentsSchema = z.object({
-  dependentsNum: z.number().min(0),
-});
+export function buildHouseholdSchema(minMessage: string) {
+  return z.object({
+    householdSize: z.number({ error: minMessage }).min(1, minMessage),
+  });
+}
 
 // Schema for income
 export const incomeSchema = z.object({
@@ -46,8 +42,8 @@ export const incomeSchema = z.object({
 });
 
 export type VisibilityData = z.infer<typeof visibilitySchema>;
-export type HouseholdData = z.infer<typeof householdSchema>;
-export type DependentsData = z.infer<typeof dependentsSchema>;
+export type HouseholdData = z.infer<ReturnType<typeof buildHouseholdSchema>>;
+export type DependentsData = z.infer<ReturnType<typeof buildDependentsSchema>>;
 export type IncomeData = z.infer<typeof incomeSchema>;
 
 // The dependents step's slider is capped at `household.householdSize` (see
@@ -61,8 +57,11 @@ export type IncomeData = z.infer<typeof incomeSchema>;
 export function buildDependentsSchema(
   household: HouseholdData | undefined,
   maxDependentsMessage: string,
+  minMessage: string,
 ) {
-  return dependentsSchema.superRefine((data, ctx) => {
+  return z.object({
+    dependentsNum: z.number({ error: minMessage }).min(0, minMessage),
+  }).superRefine((data, ctx) => {
     if (!household) return;
     if (data.dependentsNum > household.householdSize) {
       ctx.addIssue({

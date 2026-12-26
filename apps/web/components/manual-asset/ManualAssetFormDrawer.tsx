@@ -56,15 +56,20 @@ const FORM_ID = "manual-asset-form";
 function buildSchema(
   t: (key: string) => string,
   locale: string,
-  invalidAmount: string,
+  tCommon: ReturnType<typeof useTranslations>,
 ) {
+  const invalidAmount = tCommon("invalid-amount");
   return z.object({
-    name: z.string().trim().min(1, t("validation.required")).max(255),
+    name: z
+      .string()
+      .trim()
+      .min(1, t("validation.required"))
+      .max(255, tCommon("max-characters", { max: 255 })),
     kind: z.enum(MANUAL_ASSET_KINDS),
     // Required: an asset is never created in a currency the reader did not see.
     currencyKey: z.coerce
       .number<number | string>({ error: t("validation.required") })
-      .int()
+      .int(t("validation.required"))
       .positive(t("validation.required")),
     value: zLocaleNumber(locale, invalidAmount).pipe(
       z.number().min(0, t("validation.negative")),
@@ -83,7 +88,10 @@ function buildSchema(
     ),
     growthStartDate: z.string().optional(),
     isPrivate: z.boolean(),
-    notes: z.string().max(10_000).optional(),
+    notes: z
+      .string()
+      .max(10_000, tCommon("max-characters", { max: 10_000 }))
+      .optional(),
   });
 }
 
@@ -150,7 +158,7 @@ export default function ManualAssetFormDrawer({
     [asset],
   );
   const schema = useMemo(
-    () => buildSchema(t, locale, tCommon("invalid-amount")),
+    () => buildSchema(t, locale, tCommon),
     [t, tCommon, locale],
   );
   const form = useForm<FormInput, undefined, FormValues>({

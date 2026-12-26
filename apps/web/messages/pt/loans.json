@@ -69,6 +69,7 @@
     "validation": {
       "required": "Este campo é obrigatório.",
       "positiveAmount": "Introduz um valor positivo.",
+      "validTerm": "Introduz um número inteiro de meses superior a 0.",
       "validRate": "Introduz uma taxa de juro válida.",
       "originalPrincipalTooLow": "O valor original do empréstimo deve ser, no mínimo, igual ao capital.",
       "currencyRequired": "Escolhe uma moeda."
