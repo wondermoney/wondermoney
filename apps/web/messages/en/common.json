@@ -2527,8 +2527,8 @@
     },
     "tipsToGetStarted": {
       "title": "Tips to get started",
-      "description": "A few emails after you sign up: how to add your first account or transactions if you haven't yet, and what your first bank sync or import brought in.",
-      "detail": "Each one is sent once."
+      "description": "A few emails: how to add your first account or transactions if you haven't yet, what your first bank sync or import brought in, and what's new in your accounts if you haven't used the app for a few weeks.",
+      "detail": "Each one is sent once, except the last, which comes at most once every six months."
     },
     "marketingOptOut": {
       "title": "Pause all optional emails",
