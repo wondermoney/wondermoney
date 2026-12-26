@@ -9840,7 +9840,14 @@ self.__WM_TRANSLATIONS__.de = {
     },
     "budgets": {
       "title": "Budgets",
-      "total": "Gesamt"
+      "spent": "Ausgegeben",
+      "planned": "Geplant",
+      "leftLine": "im Januar noch verfügbar, noch {{days}} Tage",
+      "left": "Übrig",
+      "today": "Heute, {{day}}.",
+      "planSpent": "{{share}} des Plans ausgegeben",
+      "monthPassed": "{{share}} des Monats vorbei",
+      "spentOf": "{{spent}} von {{planned}}"
     },
     "envelope": {
       "title": "Budget März",
@@ -9856,12 +9863,14 @@ self.__WM_TRANSLATIONS__.de = {
     },
     "portfolio": {
       "title": "Portfolio",
-      "totalValue": "Gesamtwert",
-      "totalReturn": "Gesamtrendite",
-      "gainLoss": "Gewinn/Verlust",
-      "yield": "Rendite",
+      "sinceInvested": "seit Sie investieren",
+      "unrealized": "Nicht realisiert",
+      "realized": "Realisiert",
       "holdings": "Positionen",
-      "allocation": "Verteilung"
+      "asset": "Anlage",
+      "gainLoss": "Gewinn/Verlust",
+      "value": "Wert",
+      "example": "Beispielwerte, keine Prognose."
     },
     "financialMarkets": {
       "title": "Finanzmärkte",
@@ -9901,25 +9910,20 @@ self.__WM_TRANSLATIONS__.de = {
     "goals": {
       "title": "Ziele",
       "available": "Verfügbar",
-      "statusActive": "Aktiv",
-      "statusFunded": "Erreicht",
-      "statusBehind": "Im Rückstand",
-      "statusOnTrack": "Auf Kurs",
+      "assignedThisMonth": "Diesen Monat zugewiesen",
+      "neededThisMonth": "Diesen Monat nötig",
+      "target": "Zielbetrag",
+      "ofTarget": "von {{amount}}",
+      "remaining": "Offen",
+      "payoffBy": "Getilgt bis",
       "statusPaused": "Pausiert",
+      "typeDebtPaydown": "Schulden tilgen",
+      "typeSaveUp": "Sparen",
       "goal1": "Urlaubsfonds",
       "goal2": "Eigenkapital",
       "goal3": "Kreditkarte tilgen",
       "goal4": "Neuwagen",
-      "goal5": "Notfallfonds",
-      "remaining": "Verbleibend",
-      "payoffBy": "Rückzahlung bis",
-      "targetTotal": "Gesamtziel",
-      "active": "Aktiv",
-      "funded": "Insgesamt finanziert",
-      "statusArchived": "Archiviert",
-      "statusCompleted": "Abgeschlossen",
-      "typeDebtPaydown": "Schuldentilgung",
-      "typeSaveUp": "Sparen"
+      "goal5": "Notfallfonds"
     },
     "credits": {
       "title": "Kredite",

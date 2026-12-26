@@ -9840,7 +9840,14 @@ self.__WM_TRANSLATIONS__.fr = {
     },
     "budgets": {
       "title": "Budgets",
-      "total": "Total"
+      "spent": "Dépensé",
+      "planned": "Prévu",
+      "leftLine": "à dépenser en janvier, encore {{days}} jours",
+      "left": "Restant",
+      "today": "Aujourd’hui, le {{day}}",
+      "planSpent": "{{share}} du budget dépensé",
+      "monthPassed": "{{share}} du mois écoulé",
+      "spentOf": "{{spent}} sur {{planned}}"
     },
     "envelope": {
       "title": "Budget de mars",
@@ -9856,12 +9863,14 @@ self.__WM_TRANSLATIONS__.fr = {
     },
     "portfolio": {
       "title": "Portefeuille",
-      "totalValue": "Valeur totale",
-      "totalReturn": "Rendement total",
-      "gainLoss": "Gain/Perte",
-      "yield": "Rendement",
+      "sinceInvested": "depuis que vous investissez",
+      "unrealized": "Non réalisé",
+      "realized": "Réalisé",
       "holdings": "Positions",
-      "allocation": "Répartition"
+      "asset": "Actif",
+      "gainLoss": "Gain/Perte",
+      "value": "Valeur",
+      "example": "Chiffres d’exemple, pas une prévision."
     },
     "financialMarkets": {
       "title": "Marchés financiers",
@@ -9901,25 +9910,20 @@ self.__WM_TRANSLATIONS__.fr = {
     "goals": {
       "title": "Objectifs",
       "available": "Disponible",
-      "statusActive": "Actif",
-      "statusFunded": "Atteint",
-      "statusBehind": "En retard",
-      "statusOnTrack": "En bonne voie",
+      "assignedThisMonth": "Affecté ce mois-ci",
+      "neededThisMonth": "Nécessaire ce mois-ci",
+      "target": "Cible",
+      "ofTarget": "sur {{amount}}",
+      "remaining": "Restant dû",
+      "payoffBy": "Soldée en",
       "statusPaused": "En pause",
+      "typeDebtPaydown": "Rembourser une dette",
+      "typeSaveUp": "Épargner",
       "goal1": "Fonds vacances",
       "goal2": "Apport maison",
       "goal3": "Rembourser la carte",
       "goal4": "Nouvelle voiture",
-      "goal5": "Fonds d'urgence",
-      "remaining": "Restant",
-      "payoffBy": "Remboursement d'ici",
-      "targetTotal": "Objectif total",
-      "active": "Actifs",
-      "funded": "Total financé",
-      "statusArchived": "Archivée",
-      "statusCompleted": "Terminée",
-      "typeDebtPaydown": "Remboursement de dette",
-      "typeSaveUp": "Épargne"
+      "goal5": "Fonds d'urgence"
     },
     "credits": {
       "title": "Prêts",

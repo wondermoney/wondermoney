@@ -1,80 +1,95 @@
-import { CookingPot, House, Navigation } from "lucide-react";
+import { CookingPot, House, Navigation, type LucideIcon } from "lucide-react";
+
 import { useTranslations } from "@/lib/reactTranslations";
 import { usePreviewFormat } from "@/lib/usePreviewFormat";
 
-type Props = { size?: "compact" | "hero" };
+import { PreviewBar, PreviewBarNote, PreviewCard, PreviewLead, PreviewRow, PreviewRows, type PreviewSize } from "./previewParts";
 
-export default function BudgetsPreview({ size = "compact" }: Props) {
+interface SampleCategory {
+	nameKey: string;
+	icon: LucideIcon;
+	tile: string;
+	spent: number;
+	planned: number;
+}
+
+// Icons follow the app's seeded categories (`CategorySeeder`).
+const SAMPLE_CATEGORIES: SampleCategory[] = [
+	{ nameKey: "preview.categories.housing", icon: House, tile: "bg-chart-1/10 text-chart-1", spent: 1200, planned: 1500 },
+	{ nameKey: "preview.categories.food", icon: CookingPot, tile: "bg-chart-2/10 text-chart-2", spent: 320, planned: 400 },
+	{ nameKey: "preview.categories.transport", icon: Navigation, tile: "bg-chart-5/10 text-chart-5", spent: 85, planned: 150 },
+];
+
+/** The sample month is January (`preview.budgets.leftLine` names it), read on its 20th so a static build stays deterministic. */
+const TODAY = 20;
+const DAYS_IN_MONTH = 31;
+
+/** Spent 1,605 of 2,050 planned: 445 left, which is what the three categories have left (300 + 80 + 65). */
+const SPENT = SAMPLE_CATEGORIES.reduce((total, category) => total + category.spent, 0);
+const PLANNED = SAMPLE_CATEGORIES.reduce((total, category) => total + category.planned, 0);
+
+/** The app's budget month (`BudgetLead` and `BudgetTable` in `apps/web/components/budget`), as on a phone. */
+export default function BudgetsPreview({ size = "compact" }: { size?: PreviewSize }) {
 	const { t } = useTranslations();
 	const fmt = usePreviewFormat();
-	const isHero = size === "hero";
-	const sampleBudgets = [
-		// Icons follow the product app's seeded categories (CategorySeeder: HOUSING house,
-		// FOOD cooking-pot, TRANSPORTATION navigation), rendered with lucide as in the app.
-		{ nameKey: "preview.categories.housing", spent: 1200, budget: 1500, color: "bg-chart-1", tile: "bg-chart-1/10 text-chart-1", icon: House },
-		{ nameKey: "preview.categories.food", spent: 320, budget: 400, color: "bg-chart-2", tile: "bg-chart-2/10 text-chart-2", icon: CookingPot },
-		{ nameKey: "preview.categories.transport", spent: 85, budget: 150, color: "bg-chart-5", tile: "bg-chart-5/10 text-chart-5", icon: Navigation },
-	];
-
-	const totalSpent = sampleBudgets.reduce((sum, item) => sum + item.spent, 0);
-	const totalBudget = sampleBudgets.reduce((sum, item) => sum + item.budget, 0);
+	const share = (part: number, whole: number) => fmt.pct((part / whole) * 100, { decimals: 0 });
+	const monthPassed = (TODAY / DAYS_IN_MONTH) * 100;
 
 	return (
-		<div
-			className={
-				isHero
-					? "rounded-3xl border border-border bg-card p-8"
-					: "rounded-2xl border border-border bg-card px-5 py-6"
-			}
-		>
-			<div className="flex items-center justify-between">
-				<span
-					className={
-						isHero
-							? "text-base font-semibold text-foreground"
-							: "text-sm font-semibold text-foreground"
-					}
-				>
-					{t("preview.budgets.title")}
-				</span>
-			</div>
-			<div className="mt-5 space-y-4">
-				{sampleBudgets.map((budget) => {
-					const progress = Math.min((budget.spent / budget.budget) * 100, 100);
-					return (
-						<div key={budget.nameKey} className="space-y-2">
-							<div className="flex items-center justify-between text-sm">
-								<span className="flex items-center gap-2.5 font-medium text-foreground">
-									<span
-										className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${budget.tile}`}
-										aria-hidden="true"
-									>
-										<budget.icon className="h-3.5 w-3.5" />
-									</span>
-									{t(budget.nameKey)}
-								</span>
-								<span className="font-mono text-xs font-medium text-muted-foreground">
-									{fmt.money(budget.spent)} / {fmt.money(budget.budget)}
-								</span>
-							</div>
-							<div className="h-1.5 w-full rounded-full bg-muted">
-								<div
-									className={`h-1.5 rounded-full ${budget.color}`}
-									style={{ width: `${progress}%` }}
-								/>
-							</div>
-						</div>
-					);
-				})}
-			</div>
-			<div className="mt-4 border-t border-border pt-3">
-				<div className="flex items-center justify-between text-sm">
-					<span className="text-muted-foreground">{t("preview.budgets.total")}</span>
-					<span className="font-mono text-sm font-semibold text-foreground">
-						{fmt.money(totalSpent)} <span className="text-muted-foreground">/ {fmt.money(totalBudget)}</span>
+		<PreviewCard size={size} title={t("preview.budgets.title")}>
+			<PreviewLead
+				size={size}
+				figure={fmt.money(PLANNED - SPENT)}
+				stats={[
+					{ label: t("preview.budgets.spent"), value: fmt.money(SPENT) },
+					{ label: t("preview.budgets.planned"), value: fmt.money(PLANNED) },
+				]}
+			>
+				{t("preview.budgets.leftLine", { days: DAYS_IN_MONTH - TODAY })}
+			</PreviewLead>
+
+			{/* The mark is where today falls in the month: spending short of it is slower than the calendar. */}
+			<div className="relative mt-5 pt-8">
+				<PreviewBar percent={(SPENT / PLANNED) * 100} />
+				<div className="absolute -bottom-1 top-0" style={{ left: `${monthPassed}%` }}>
+					<span
+						className="absolute top-0 whitespace-nowrap rounded-sm bg-foreground px-2 py-0.5 text-xs font-medium text-background"
+						style={{ transform: `translateX(-${monthPassed}%)` }}
+					>
+						{t("preview.budgets.today", { day: TODAY })}
 					</span>
+					<span aria-hidden="true" className="absolute bottom-0 top-6 w-px bg-foreground" />
 				</div>
 			</div>
-		</div>
+			<PreviewBarNote
+				className="mt-3"
+				start={t("preview.budgets.planSpent", { share: share(SPENT, PLANNED) })}
+				end={t("preview.budgets.monthPassed", { share: fmt.pct(monthPassed, { decimals: 0 }) })}
+			/>
+
+			<PreviewRows>
+				{SAMPLE_CATEGORIES.map((category) => (
+					<PreviewRow
+						key={category.nameKey}
+						icon={category.icon}
+						tile={category.tile}
+						name={t(category.nameKey)}
+						note={t("preview.budgets.spentOf", {
+							spent: fmt.money(category.spent),
+							planned: fmt.money(category.planned),
+						})}
+						figure={fmt.money(category.planned - category.spent)}
+						figureNote={t("preview.budgets.left")}
+					>
+						<div className="flex items-center gap-2">
+							<PreviewBar percent={(category.spent / category.planned) * 100} className="flex-1" />
+							<span className="min-w-10 text-right font-mono text-xs text-muted-foreground">
+								{share(category.spent, category.planned)}
+							</span>
+						</div>
+					</PreviewRow>
+				))}
+			</PreviewRows>
+		</PreviewCard>
 	);
 }
