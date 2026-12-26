@@ -19,7 +19,7 @@ let nextOccurrenceKey = 1;
 
 function fakeEmWith({ occurrences, series }: { occurrences: RecurringOccurrence[]; series: RecurringSeries[] }): EntityManager {
   const find = vi.fn((_entity: { name: string }, where: Record<string, unknown>) => Promise.resolve(
-    series.filter((item) => item.tenantKey.tenantKey === where['tenantKey'] && item.status === where['status'] && (item.deletedAt ?? null) === (where['deletedAt'] ?? null)),
+    series.filter((item) => item.tenantKey.tenantKey === where['tenantKey'] && item.status === where['status'] && (item.deletedAt ?? null) === where['deletedAt']),
   ));
   const execute = vi.fn((_query: string, [seriesKeys, end]: [number[], Date]) => Promise.resolve(
     occurrences
