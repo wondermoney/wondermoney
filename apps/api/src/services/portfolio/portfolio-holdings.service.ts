@@ -308,9 +308,9 @@ class PortfolioHoldingsService {
     );
 
     await Promise.all(transactionRows.map(async (row) => {
-      // A gains report replays trades on the viewer's days, including splits, lot dates and
-      // daily rates. Keep the original instant to order trades within a day, even across a
-      // clock change. Only these in-memory rows carry the calendar day at UTC midnight.
+      // A gains report uses the viewer's days for splits, lot dates and daily rates.
+      // Keep the original instant for the same trade order as the oversell check,
+      // including when a timed buy and an untimed sale land on different local days.
       if (timeZone) {
         const instant = new Date(row['transaction_date'] as Date | string);
         row['transaction_instant'] = instant.getTime();

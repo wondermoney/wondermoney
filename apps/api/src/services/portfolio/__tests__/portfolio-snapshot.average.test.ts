@@ -81,6 +81,27 @@ describe('portfolio snapshot cost basis method', () => {
     await expect(trade(FINANCIAL_TRANSACTION_TYPES.SELL, `${day}T${time}:00Z`, 5, 150)).rejects.toThrow('Sell quantity exceeds');
   });
 
+  it.each([
+    { bought: '23:00', saleDay: '2026-07-17', sold: '12:00', timeZone: 'Europe/Madrid' },
+    { bought: '00:00', saleDay: '2026-07-16', sold: '01:00', timeZone: 'America/New_York' },
+  ])('keeps the replay order when the viewer in $timeZone sees the purchase on a later day', async ({ bought, saleDay, sold, timeZone }) => {
+    const day = '2026-07-17';
+    const portfolioKey = setup.portfolio.portfolioKey;
+    const tenantKey = household.tenant.tenantKey;
+    await addExchangeRate(DI.em, setup.usd, household.currency, '2026-07-16', 1);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, `${day}T${bought}:00Z`, 10, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, `${day}T${sold}:00Z`, 6, 150);
+    await addAssetPrice(DI.em, setup.asset, day, 150);
+
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings(setup.appuser, portfolioKey, tenantKey, { timeZone });
+    expect(holdings).toMatchObject([{ quantity: 4, realizedGains: 300 }]);
+    const report = await portfolioHoldingsService.getRealizedGainsReport(setup.appuser, { portfolioId: portfolioKey, tenantKey, timeZone });
+    expect(report.disposals).toMatchObject([{ costBasis: 600, date: `${saleDay}T00:00:00.000Z`, realizedGain: 300 }]);
+
+    await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioKey, new Date(day), new Date(day));
+    await expect(snapshotOn(day)).resolves.toMatchObject({ costBasis: 400, totalValue: 600 });
+  });
+
   it('refuses a timed sale before a timed purchase, even with an untimed sale on that day', async () => {
     await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-07-17T14:30:00Z', 10, 100);
     await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-07-17T12:00:00Z', 6, 150);

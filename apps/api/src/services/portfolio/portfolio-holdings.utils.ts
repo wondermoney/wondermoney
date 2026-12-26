@@ -335,8 +335,10 @@ export function replayHoldingTimeline(
 export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): HoldingTimelineItem[] {
   const entries = items.map((item) => {
     if (item.itemType === 'SPLIT') return { day: toDateKey(item.date), item, time: item.date.getTime() };
-    const day = toDateKey(item.transaction_date);
+    // A report date labels a trade. Using it to order trades could move a
+    // purchase past a sale that the oversell check and history already covered.
     const time = item.transaction_instant ?? item.transaction_date.getTime();
+    const day = toDateKey(new Date(time));
     const positionDay = `${item.portfolio_key}:${item.financial_asset_key}:${day}`;
     const type = Number(item.financial_transaction_type_key);
     return { day, item, positionDay, time, type };
@@ -385,7 +387,33 @@ export function sortHoldingTimeline(items: readonly HoldingTimelineItem[]): Hold
     ordered.push(item);
     for (const sale of deferred.get(index) ?? []) ordered.push(sale);
   });
-  return ordered;
+  return withReportSplits(ordered);
+}
+
+/** Keep the trade order, but use the viewer’s calendar for date-only stock splits. */
+function withReportSplits(ordered: HoldingTimelineItem[]): HoldingTimelineItem[] {
+  if (!ordered.some((item) => item.itemType === 'TRANSACTION' && item.transaction_instant != null)) return ordered;
+  const splits = ordered.filter((item) => item.itemType === 'SPLIT');
+  if (splits.length === 0) return ordered;
+  const pending = Map.groupBy(splits.reverse(), (split) => split.financial_asset_key);
+  const result: HoldingTimelineItem[] = [];
+  for (const trade of ordered) {
+    if (trade.itemType === 'SPLIT') continue;
+    const asset = pending.get(trade.financial_asset_key);
+    if (asset) {
+      let next = asset.at(-1);
+      while (next && next.date <= trade.transaction_date) {
+        result.push(next);
+        asset.pop();
+        next = asset.at(-1);
+      }
+    }
+    result.push(trade);
+  }
+  for (const remaining of pending.values()) {
+    for (const split of remaining.reverse()) result.push(split);
+  }
+  return result;
 }
 
 /** Units left below this are the residue of split and average arithmetic, not a holding. */
