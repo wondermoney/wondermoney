@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
+import FeatureScreenView from "@/app/FeatureScreenView";
 import {
   getAnalyticsConsent,
   getCrashReportsConsent,
@@ -18,7 +19,9 @@ const ACCOUNT_ID = "d429ca40-d20c-4c37-bfbd-f1dbaeced27a";
 
 const mocked = vi.hoisted(() => ({
   env: { NEXT_PUBLIC_POSTHOG_KEY: "phc_key" } as { NEXT_PUBLIC_POSTHOG_KEY?: string },
+  pending: false,
   posthog: {
+    capture: vi.fn(),
     __loaded: true,
     distinctId: "019d5d0b-d629-73b4-a00a-901f7c2392e9",
     identified: false,
@@ -48,9 +51,10 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
 vi.mock("posthog-js", () => ({ default: mocked.posthog }));
+vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/home" }));
 vi.mock("@/lib/auth/user-context", () => ({
   useUser: () => mocked.user,
-  useSessionStatus: () => mocked.user ? "signed-in" : "signed-out",
+  useSessionStatus: () => mocked.pending ? "pending" : mocked.user ? "signed-in" : "signed-out",
 }));
 vi.mock("@/lib/api/service-analytics/useServiceAnalytics", () => ({
   useServiceAnalytics: (options: { enabled?: boolean }) => {
@@ -71,6 +75,8 @@ beforeEach(() => {
   mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true };
   mocked.user = { id: ACCOUNT_ID };
   mocked.demo = false;
+  mocked.pending = false;
+  mocked.posthog.capture.mockClear();
   mocked.mutate.mockReset();
 });
 
@@ -149,3 +155,36 @@ test("an off whose save failed stays off, and is saved again once the account an
   assert.deepEqual(mocked.mutate.mock.calls[0]?.[0], { enabled: false });
   assert.deepEqual(getUnsaved(), []);
 });
+
+test.each(["enabled", "browser off", "account off"])(
+  "the first screen waits for the session and the account choice (%s)",
+  (choice) => {
+    if (choice === "browser off") {
+      setAnalyticsConsent("denied");
+      markUnsaved("analytics");
+    }
+    mocked.pending = true;
+    mocked.user = null;
+    mocked.serviceAnalytics.data = undefined;
+    const app = () => (
+      <>
+        <AnalyticsIdentity />
+        <FeatureScreenView />
+      </>
+    );
+    const view = render(app());
+    mocked.pending = false;
+    mocked.user = { id: ACCOUNT_ID };
+    view.rerender(app());
+    assert.equal(mocked.posthog.capture.mock.calls.length, 0);
+
+    const enabled = choice !== "account off";
+    mocked.serviceAnalytics.data = { enabled, distinctId: enabled ? ACCOUNT_ID : null };
+    view.rerender(app());
+    view.rerender(app());
+    assert.deepEqual(
+      mocked.posthog.capture.mock.calls.map(([event, properties]) => [event, properties]),
+      choice === "enabled" ? [["feature_screen_viewed", { screen: "dashboard" }]] : [],
+    );
+  },
+);
